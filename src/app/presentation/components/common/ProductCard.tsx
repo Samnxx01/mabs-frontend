@@ -45,7 +45,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
             onClick={handleProductClick}
             className="
                 relative cursor-pointer 
-                w-full min-h-[480px] 
+                w-full min-h-[400px] sm:min-h-[440px] lg:min-h-[480px]
                 flex flex-col 
                 overflow-visible 
                 border-none shadow-none 
@@ -58,7 +58,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                 className="
                     relative 
                     overflow-hidden 
-                    h-[360px] w-full 
+                    h-[280px] w-full sm:h-[320px] lg:h-[360px]
                     flex items-center justify-center 
                     bg-muted/30
                 "
@@ -130,17 +130,18 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                     className="
                         absolute 
                         bottom-3 left-3 right-3 
-                        flex gap-2 
+                        grid grid-cols-2 gap-2
                         transition-all duration-300 
-                        opacity-0 group-hover:opacity-100
-                        translate-y-4 group-hover:translate-y-0
+                        opacity-100 translate-y-0
+                        md:opacity-0 md:translate-y-4
+                        md:group-hover:opacity-100 md:group-hover:translate-y-0
                     "
                 >
                     <Button
                         onClick={handleAddToCart}
                         className="
-                            flex-1 
-                            text-xs h-8 
+                            min-w-0 h-auto min-h-8 px-2 py-1.5
+                            whitespace-normal text-center text-xs leading-tight
                             font-semibold
                         "
                     >
@@ -150,8 +151,8 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                         variant="outline"
                         onClick={handleQuickView}
                         className="
-                            flex-1 
-                            text-xs h-8 
+                            min-w-0 h-auto min-h-8 px-2 py-1.5
+                            whitespace-normal text-center text-xs leading-tight
                             font-semibold 
                             border-border bg-card text-foreground hover:bg-muted/50
                         "
@@ -165,7 +166,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
             {/* --- SECCIÓN CONTENIDO (Precio y Nombre) --- */}
             <CardContent
                 className="
-                    min-h-[120px] 
+                    min-h-[120px]
                     flex flex-col 
                     justify-center items-center 
                     text-center 

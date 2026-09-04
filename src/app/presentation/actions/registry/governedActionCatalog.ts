@@ -118,6 +118,20 @@ export const PAYMENT_METHOD_ACTION_IDS = {
   VIEW_COLOMBIA_BANKS: 'payments.banks.colombia.catalog.view',
 } as const satisfies Record<string, ActionId>;
 
+export const APPROVED_ORDERS_ACTION_IDS = {
+  REALTIME_STATUS: 'approved-orders.realtime.status',
+  HELP: 'approved-orders.help',
+  CREATE_MANUAL_INVOICE: 'approved-orders.invoice.manual.create',
+  VIEW_PAYMENT_AUDIT: 'approved-orders.payment-audit.view',
+  VIEW_REFERENCED_SALES: 'approved-orders.referenced-sales.view',
+  MANAGE_THIRD_PARTIES: 'approved-orders.third-parties.manage',
+  SEARCH: 'approved-orders.search',
+  REFRESH: 'approved-orders.refresh',
+  VIEW_DETAIL: 'approved-orders.detail.view',
+  VIEW_INVOICE: 'approved-orders.invoice.view',
+  DOWNLOAD_INVOICE: 'approved-orders.invoice.download',
+} as const satisfies Record<string, ActionId>;
+
 /** Módulo Publicidad: contenido del modal de inicio y de las secciones de página. */
 export const PUBLICIDAD_ACTION_IDS = {
   REFRESH_LIST: 'publicidad.listado.refresh',
@@ -214,6 +228,17 @@ const governanceEndpointConfigureActions: GovernedActionDefinition[] = GOVERNANC
  * Cada migración de botones debe registrar aquí un ID namespaced y estable.
  */
 export const GOVERNED_ACTION_CATALOG = [
+  governedAction(APPROVED_ORDERS_ACTION_IDS.REALTIME_STATUS, 'Estado en tiempo real de pedidos', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'monitoring', 'Monitoreo', 'VIEW', 'Consulta y reconecta la actualización en tiempo real.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.HELP, 'Ayuda de pedidos aprobados', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'help', 'Ayuda', 'VIEW', 'Abre la ayuda del módulo de pedidos aprobados.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.CREATE_MANUAL_INVOICE, 'Crear factura manual', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'CREATE', 'Abre el flujo para crear una factura manual.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_PAYMENT_AUDIT, 'Auditoría de pagos', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'VIEW', 'Consulta la auditoría de pagos de productos.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_REFERENCED_SALES, 'Ventas referenciadas', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'VIEW', 'Consulta las ventas referenciadas y su estado.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.MANAGE_THIRD_PARTIES, 'Administrar terceros', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'UPDATE', 'Consulta y administra los terceros asociados.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.SEARCH, 'Buscar pedidos aprobados', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'query', 'Consulta', 'VIEW', 'Filtra los pedidos aprobados.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.REFRESH, 'Actualizar pedidos aprobados', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'query', 'Consulta', 'VIEW', 'Recarga pedidos y métricas aprobadas.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_DETAIL, 'Ver detalle del pedido', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'rows', 'Acciones por pedido', 'VIEW', 'Expande el desglose del pedido aprobado.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_INVOICE, 'Visualizar factura', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'rows', 'Acciones por pedido', 'VIEW', 'Visualiza la factura del pedido.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.DOWNLOAD_INVOICE, 'Descargar factura', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'rows', 'Acciones por pedido', 'EXECUTE', 'Descarga la factura del pedido.'),
   governedAction(TENANT_GOVERNANCE_ACTION_IDS.VIEW_LEVEL_RESTRICTIONS_HELP, 'Ayuda de restricciones por NVL', 'tenant-governance', 'Gobernanza / TenantSuperAdmin', '/admin/gobernanza/parametros/tenantsuperadmin', 'help', 'Ayuda y alcance', 'VIEW', 'Abre la explicación de restricciones de NVL 0, NVL 1, NVL 2 y la excepción DIOS raíz.'),
   governedAction(PAYMENT_METHOD_ACTION_IDS.VIEW_COLOMBIA_BANKS, 'Catálogo de bancos de Colombia', 'payment-methods', 'Métodos de pago', '/admin/inventory', 'banks', 'Bancos', 'VIEW', 'Consulta y sincroniza las entidades bancarias colombianas disponibles mediante Wompi.'),
   ...governanceEndpointActions,

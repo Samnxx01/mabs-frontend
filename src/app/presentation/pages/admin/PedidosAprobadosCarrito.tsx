@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ChevronDown, ChevronRight, CircleHelp, ClipboardList, Download, Eye, Loader2, MapPin, Package, Plus, Radio, ReceiptText, RefreshCw, Search, User, UserRoundCog, Warehouse } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleDollarSign, CircleHelp, ClipboardList, Download, Eye, Loader2, MapPin, Package, Plus, Radio, ReceiptText, RefreshCw, Search, User, UserRoundCog, Warehouse } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import VentaManualModal from './components/VentaManualModal';
@@ -21,8 +21,11 @@ import TercerosCrudModal from './components/TercerosCrudModal';
 import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
 import { reconectarSocket } from '@/app/socket/socketService';
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
+import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 
 interface PedidosHelpButtonProps {
+  actionId: string;
   id: string;
   title: string;
   description: string;
@@ -30,14 +33,14 @@ interface PedidosHelpButtonProps {
   align?: 'start' | 'center' | 'end';
 }
 
-function PedidosHelpButton({ id, title, description, items, align = 'end' }: PedidosHelpButtonProps): React.ReactElement {
+function PedidosHelpButton({ actionId, id, title, description, items, align = 'end' }: PedidosHelpButtonProps): React.ReactElement {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button id={id} type="button" variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 px-2.5" aria-label={`Ayuda: ${title}`}>
+        <GovernedButton actionId={actionId} id={id} type="button" variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 px-2.5" aria-label={`Ayuda: ${title}`}>
           <CircleHelp className="h-4 w-4" />
           <span className="hidden sm:inline">Ayuda</span>
-        </Button>
+        </GovernedButton>
       </PopoverTrigger>
       <PopoverContent align={align} className="w-80 max-w-[calc(100vw-2rem)] bg-card text-card-foreground">
         <PopoverHeader>
@@ -72,6 +75,8 @@ const formatPorcentaje = (value: number | null | undefined): string =>
 export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [pedidos, setPedidos] = useState<PedidoAprobado[]>([]);
   const [total, setTotal] = useState(0);
+  const [totalVentasAprobadas, setTotalVentasAprobadas] = useState(0);
+  const [monedaVentas, setMonedaVentas] = useState('COP');
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [qAplicada, setQAplicada] = useState('');
@@ -213,10 +218,13 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
       const resp = await carritoService.listarPedidosAprobados({ limit: 100, q: q || undefined });
       setPedidos(resp.data);
       setTotal(resp.total);
+      setTotalVentasAprobadas(resp.totalVentasAprobadas);
+      setMonedaVentas(resp.moneda);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
       setPedidos([]);
       setTotal(0);
+      setTotalVentasAprobadas(0);
     } finally {
       if (!silencioso) setLoading(false);
     }
@@ -288,7 +296,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           </p>
         </div>
         <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-          <Button
+          <GovernedButton
+            actionId={APPROVED_ORDERS_ACTION_IDS.REALTIME_STATUS}
             type="button"
             variant="outline"
             size="sm"
@@ -301,8 +310,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           >
             <Radio className={`mr-2 h-4 w-4 ${realtimeConnected ? 'animate-pulse' : ''}`} />
             <span className="hidden lg:inline">Visualización en tiempo real</span>
-          </Button>
+          </GovernedButton>
           <PedidosHelpButton
+            actionId={APPROVED_ORDERS_ACTION_IDS.HELP}
             id="ayuda-pedidos-aprobados"
             title="Pedidos aprobados"
             description="Consulta facturas confirmadas y verifica su relación con el pago, el cliente y el inventario."
@@ -313,6 +323,26 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           </Badge>
         </div>
       </div>
+
+      <section className="mb-6 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CircleDollarSign className="h-4 w-4 text-primary" />
+            Total de ventas aprobadas
+          </div>
+          <div className="mt-2 text-2xl font-bold" aria-live="polite">
+            {monedaVentas.toUpperCase() === 'COP' ? formatCOP(totalVentasAprobadas) : `${totalVentasAprobadas.toLocaleString('es-CO')} ${monedaVentas}`}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Suma normalizada de todas las facturas confirmadas del filtro actual.</p>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Package className="h-4 w-4 text-primary" /> Pedidos aprobados
+          </div>
+          <div className="mt-2 text-2xl font-bold">{total.toLocaleString('es-CO')}</div>
+          <p className="mt-1 text-xs text-muted-foreground">Facturas confirmadas encontradas.</p>
+        </div>
+      </section>
 
       <section className="mb-6 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -403,24 +433,24 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
             onKeyDown={(e) => e.key === 'Enter' && onBuscar()}
           />
         </div>
-        <Button className="w-full sm:w-auto" type="button" onClick={() => setVentaManualOpen(true)}>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.CREATE_MANUAL_INVOICE} className="w-full sm:w-auto" type="button" onClick={() => setVentaManualOpen(true)}>
           <Plus className="mr-2 h-4 w-4" /> Factura manual
-        </Button>
-        <Button className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setAuditoriaOpen(true); void cargarAuditorias(); }}>
+        </GovernedButton>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_PAYMENT_AUDIT} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setAuditoriaOpen(true); void cargarAuditorias(); }}>
           <ClipboardList className="mr-2 h-4 w-4" /> Auditoría de pagos
-        </Button>
-        <Button className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setVentasOpen(true); void cargarVentasReferencias(); }}>
+        </GovernedButton>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_REFERENCED_SALES} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setVentasOpen(true); void cargarVentasReferencias(); }}>
           <ReceiptText className="mr-2 h-4 w-4" /> Ventas referenciadas
-        </Button>
-        <Button className="w-full sm:w-auto" type="button" variant="outline" onClick={() => setTercerosOpen(true)}>
+        </GovernedButton>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.MANAGE_THIRD_PARTIES} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => setTercerosOpen(true)}>
           <UserRoundCog className="mr-2 h-4 w-4" /> Terceros
-        </Button>
-        <Button className="w-full sm:w-auto" onClick={onBuscar} disabled={loading}>
+        </GovernedButton>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.SEARCH} className="w-full sm:w-auto" onClick={onBuscar} disabled={loading}>
           Buscar
-        </Button>
-        <Button className="w-full sm:w-auto" variant="outline" onClick={() => void cargar()} disabled={loading} aria-label="Actualizar pedidos" title="Actualizar pedidos">
+        </GovernedButton>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.REFRESH} className="w-full sm:w-auto" variant="outline" onClick={() => void cargar()} disabled={loading} aria-label="Actualizar pedidos" title="Actualizar pedidos">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-        </Button>
+        </GovernedButton>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground shadow-sm">
@@ -460,7 +490,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                   <React.Fragment key={pedido.id}>
                     <TableRow className="hover:bg-muted/40">
                       <TableCell>
-                        <Button
+                        <GovernedButton
+                          actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_DETAIL}
                           type="button"
                           variant="ghost"
                           size="icon"
@@ -473,7 +504,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                           ) : (
                             <ChevronRight className="h-4 w-4" />
                           )}
-                        </Button>
+                        </GovernedButton>
                       </TableCell>
                       <TableCell className="font-mono text-xs">
                         <div className="font-semibold text-primary">
@@ -540,7 +571,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                         {formatCOP(pedido.total)}
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
-                        <Button
+                        <GovernedButton
+                          actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_INVOICE}
                           type="button"
                           size="icon-sm"
                           variant="outline"
@@ -551,8 +583,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                           {facturaLoadingId === pedido.id
                             ? <Loader2 className="h-4 w-4 animate-spin" />
                             : <Eye className="h-4 w-4" />}
-                        </Button>{' '}
-                        <Button
+                        </GovernedButton>{' '}
+                        <GovernedButton
+                          actionId={APPROVED_ORDERS_ACTION_IDS.DOWNLOAD_INVOICE}
                           type="button"
                           size="icon-sm"
                           variant="outline"
@@ -561,7 +594,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                           onClick={() => void descargarFactura(pedido)}
                         >
                           <Download className="h-4 w-4" />
-                        </Button>
+                        </GovernedButton>
                       </TableCell>
                     </TableRow>
                     {abierto && (
@@ -724,6 +757,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
               </DialogTitle>
               <PedidosHelpButton
                 id="ayuda-ventas-referenciadas"
+                actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_REFERENCED_SALES}
                 title="Ventas referenciadas"
                 description="Relaciona cada venta con su referencia de pago y el estado reportado por la pasarela."
                 items={['Busca por venta, referencia o transacción.', 'Consulta el cliente, estado de venta, estado del pago y monto.', 'La tabla se desplaza horizontalmente en pantallas pequeñas.']}
@@ -735,7 +769,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
               className="w-full min-w-0"
               value={ventasFiltros.q}
               onChange={(event) => setVentasFiltros((prev) => ({ ...prev, q: event.target.value }))}
-              placeholder="Venta, referencia de pago, transacciÃ³n..."
+              placeholder="Venta, referencia de pago, transacción..."
               onKeyDown={(event) => event.key === 'Enter' && void cargarVentasReferencias()}
             />
             <select
@@ -761,7 +795,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
               <TableHeader className="sticky top-0 z-10 bg-muted/95 backdrop-blur">
                 <TableRow>
                   <TableHead>Fecha</TableHead><TableHead>Venta</TableHead><TableHead>Referencia pago</TableHead>
-                  <TableHead>TransacciÃ³n</TableHead><TableHead>Cliente</TableHead><TableHead>Estado</TableHead>
+                  <TableHead>Transacción</TableHead><TableHead>Cliente</TableHead><TableHead>Estado</TableHead>
                   <TableHead>Pago</TableHead><TableHead className="text-right">Monto</TableHead>
                 </TableRow>
               </TableHeader>
@@ -771,17 +805,17 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                 ) : ventas.length === 0 ? (
                   <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No hay ventas referenciadas para los filtros seleccionados.</TableCell></TableRow>
                 ) : ventas.map((venta) => {
-                  const clienteNombre = venta.terceroId?.nombreCompleto || venta.terceroId?.razonSocial || venta.terceroId?.nombre || venta.auditoriaPagoId?.clienteNombre || 'â€”';
+                  const clienteNombre = venta.terceroId?.nombreCompleto || venta.terceroId?.razonSocial || venta.terceroId?.nombre || venta.auditoriaPagoId?.clienteNombre || '—';
                   const clienteCorreo = venta.terceroId?.correo || venta.terceroId?.email || venta.auditoriaPagoId?.emailCliente || '';
                   return (
                     <TableRow key={venta.id}>
                       <TableCell className="whitespace-nowrap">{formatFecha(venta.confirmadaEn || venta.createdAt)}</TableCell>
-                      <TableCell><div className="font-medium">{venta.ventaReferencia || 'Pendiente de consecutivo'}</div><div className="font-mono text-xs text-muted-foreground">{venta.id}</div></TableCell>
-                      <TableCell className="font-mono text-xs">{venta.referenciaPago || 'â€”'}</TableCell>
-                      <TableCell className="max-w-40 truncate font-mono text-xs" title={venta.transactionId || ''}>{venta.transactionId || 'â€”'}</TableCell>
+                      <TableCell className="max-w-56"><div className="break-words font-medium">{venta.ventaReferencia || 'Pendiente de consecutivo'}</div><div className="break-all font-mono text-xs text-muted-foreground">{venta.id}</div></TableCell>
+                      <TableCell className="max-w-52 break-all font-mono text-xs">{venta.referenciaPago || '—'}</TableCell>
+                      <TableCell className="max-w-52 break-all font-mono text-xs" title={venta.transactionId || ''}>{venta.transactionId || '—'}</TableCell>
                       <TableCell><div>{clienteNombre}</div><div className="text-xs text-muted-foreground">{clienteCorreo}</div></TableCell>
                       <TableCell><Badge variant={venta.estado === 'CONFIRMADO' ? 'default' : 'outline'}>{venta.estado}</Badge></TableCell>
-                      <TableCell><Badge variant={venta.estadoPago === 'APPROVED' ? 'default' : 'outline'}>{venta.estadoPago || 'â€”'}</Badge></TableCell>
+                      <TableCell><Badge variant={venta.estadoPago === 'APPROVED' ? 'default' : 'outline'}>{venta.estadoPago || '—'}</Badge></TableCell>
                       <TableCell className="whitespace-nowrap text-right">{formatCOP(Number(venta.monto || 0))}</TableCell>
                     </TableRow>
                   );
@@ -800,6 +834,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
               </DialogTitle>
               <PedidosHelpButton
                 id="ayuda-auditoria-pagos-productos"
+                actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_PAYMENT_AUDIT}
                 title="Auditoría de pagos"
                 description="Revisa las validaciones de las transacciones de productos y su estado de procesamiento."
                 items={['Combina texto, estado y fechas para limitar los resultados.', 'Procesado indica si el pago aprobado ya fue aplicado al pedido.', 'Limpiar restablece los campos y Filtrar ejecuta la consulta.']}

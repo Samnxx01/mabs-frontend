@@ -505,6 +505,8 @@ const carritoService = {
 
   async listarPedidosAprobados(params: { limit?: number; skip?: number; q?: string } = {}): Promise<{
     total: number;
+    totalVentasAprobadas: number;
+    moneda: string;
     data: PedidoAprobado[];
   }> {
     const qs = new URLSearchParams();
@@ -518,6 +520,8 @@ const carritoService = {
     );
     return {
       total: Number(resp.total || 0),
+      totalVentasAprobadas: Number(resp.totalVentasAprobadas || 0),
+      moneda: String(resp.moneda || 'COP'),
       data: (resp.data || []) as PedidoAprobado[],
     };
   },
@@ -580,6 +584,7 @@ export interface VentaReferenciaAdmin {
   referenciaPago?: string | null;
   transactionId?: string | null;
   monto?: number | null;
+  montoCentavos?: number | null;
   moneda?: string | null;
   origenComision?: string | null;
   confirmadaEn?: string | null;

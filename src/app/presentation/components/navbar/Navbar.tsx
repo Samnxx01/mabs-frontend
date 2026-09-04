@@ -262,10 +262,14 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     };
 
     const cartTriggerButton = (
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 hover:bg-accent transition-colors">
+        <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Carrito de compras: ${totalItems} producto${totalItems === 1 ? '' : 's'}`}
+            className="relative h-9 w-9 rounded-full border border-button/60 bg-popover/80 p-0 shadow-sm transition-colors hover:border-button hover:bg-button/20"
+        >
             <Badge
-                variant="destructive"
-                className="absolute -top-1 -right-1 px-1.5 py-0.5 text-xs font-bold rounded-full h-4 min-w-4 justify-center"
+                className="absolute -right-1.5 -top-1.5 z-10 flex h-4 min-w-4 items-center justify-center rounded-full border border-background bg-button px-1 text-[10px] font-bold leading-none text-button-foreground hover:bg-button"
             >
                 {totalItems}
             </Badge>
@@ -403,7 +407,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     const renderAuthSection = (
         <div className="flex items-center gap-2">
             <div className="hidden md:block"><ThemeToggle /></div>
-            <div className="hidden md:block relative">{renderCartDropdown}</div>
+            <div className="relative">{renderCartDropdown}</div>
             {user ? renderProfileDropdown : (
                 <Button variant="default" onClick={() => navigate(appendPublicAttributionToInternalPath(getGovernedLoginPath()))} className="h-9 px-4 text-sm font-semibold">
                     <LogIn className="mr-2 h-4 w-4" /> Ingresar

@@ -962,6 +962,10 @@ export default function GestionProductos(): React.ReactElement {
       if (valorNorm === null) {
         return `Indique un valor valido para la regla "${catalogo.nombre || asignada.codigo}".`;
       }
+      const precioComercial = Number(form.precio || 0);
+      if (comportamiento === 'DESCUENTO_FIJO' && valorNorm > precioComercial) {
+        return `El descuento de la regla "${catalogo.nombre || asignada.codigo}" no puede superar el precio comercial ($${precioComercial.toLocaleString('es-CO')}).`;
+      }
     }
     return null;
   };
@@ -1909,6 +1913,12 @@ export default function GestionProductos(): React.ReactElement {
                           ? Number(asignada?.valor)
                           : NaN;
                         const reglaResumen = { ...regla, valor: valorMostrar };
+                        const precioComercial = Number(current.precio || 0);
+                        const porcentajeEquivalente = comportamiento === 'DESCUENTO_FIJO'
+                          && Number.isFinite(valorMostrar)
+                          && precioComercial > 0
+                          ? Math.min(100, Math.max(0, (valorMostrar / precioComercial) * 100))
+                          : null;
                         return (
                           <div key={codigo} className="rounded-md border px-3 py-2 text-sm">
                             <label className="flex cursor-pointer items-start gap-2">
@@ -1933,7 +1943,11 @@ export default function GestionProductos(): React.ReactElement {
                                   id={`regla-venta-valor-${codigo}`}
                                   type="number"
                                   min={comportamiento === 'LIMITE_CANTIDAD' ? 1 : 0}
-                                  max={comportamiento === 'DESCUENTO_PORCENTAJE' ? 100 : undefined}
+                                  max={comportamiento === 'DESCUENTO_PORCENTAJE'
+                                    ? 100
+                                    : comportamiento === 'DESCUENTO_FIJO'
+                                      ? Math.max(0, Number(current.precio || 0))
+                                      : undefined}
                                   step={comportamiento === 'LIMITE_CANTIDAD' ? 1 : comportamiento === 'DESCUENTO_PORCENTAJE' ? 0.01 : 1}
                                   className="h-8 w-28"
                                   value={Number.isFinite(Number(asignada?.valor)) ? String(asignada?.valor) : ''}
@@ -1943,7 +1957,7 @@ export default function GestionProductos(): React.ReactElement {
                                 />
                                 <span className="text-xs text-muted-foreground">
                                   {Number.isFinite(valorMostrar)
-                                    ? `En carrito: ${resumenValorReglaVenta(reglaResumen, tiposReglaVenta)}`
+                                    ? `En carrito: ${resumenValorReglaVenta(reglaResumen, tiposReglaVenta)}${porcentajeEquivalente !== null ? ` (${porcentajeEquivalente.toLocaleString('es-CO', { maximumFractionDigits: 2 })}% del precio)` : ''}`
                                     : 'Indique el valor para aplicar esta regla en el carrito'}
                                 </span>
                               </div>
