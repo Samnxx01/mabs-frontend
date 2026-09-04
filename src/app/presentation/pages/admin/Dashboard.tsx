@@ -452,7 +452,7 @@ export default function Dashboard(): React.ReactElement {
         }
         setUserEditSaving(true);
         try {
-            await apiFetch(`/api/seguridad/pruebas/actualizar/registro/${adminEntityIdForPath(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+            await apiFetch(`/api/seguridad/pruebas/actualizar/registro/${adminEntityIdForPath(id)}`, { method: 'PUT', body });
             setUsuarios((prev) => prev.map((u) => (
                 sameAdminEntityId(u, id) ? { ...u, ...body, iud: adminEntityId(u) || id } : u
             )));
