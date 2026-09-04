@@ -5,9 +5,17 @@ import { useMarcoPermisosParametrizacion } from '../hooks/useMarcoPermisosParame
 import { MarcoPermisosPageHeader } from '../components/MarcoPermisosPageHeader';
 import { MarcoPermisosStatsCards } from '../components/MarcoPermisosStatsCards';
 import { MarcoPermisosCatalogCard } from '../components/MarcoPermisosCatalogCard';
+import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 
 export default function MarcoPermisosAfiliadoPage(): React.ReactElement {
   const vm = useMarcoPermisosParametrizacion();
+  const realtimeConnected = useRealtimeConnectionStatus();
+
+  useGobernanzaRealtime(async (evento) => {
+    if (!evento.scopes.some((scope) => ['herencias', 'vistas', 'acciones', 'usuariosTenant'].includes(scope))) return;
+    await vm.cargar();
+  });
 
   if (vm.initialLoading) {
     return (
@@ -31,6 +39,7 @@ export default function MarcoPermisosAfiliadoPage(): React.ReactElement {
         onRolChange={(id) => void vm.seleccionarRol(id)}
         vistasCount={vm.vistasSel.size}
         accionesCount={vm.accionesSel.size}
+        realtimeConnected={realtimeConnected}
         onRecargar={() => void vm.cargar()}
         onSincronizar={() => void vm.sincronizar()}
         onGuardar={() => void vm.guardar()}

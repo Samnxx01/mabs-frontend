@@ -9,6 +9,13 @@ export type BuscarTerceroResultado = {
   edicionIdentidadBloqueada: boolean;
 };
 
+export type ContextoFacturacionUsuario = {
+  existeTercero: boolean;
+  requiereDatosFacturacion: boolean;
+  datosFacturacion?: TerceroFacturacion | null;
+  datosSugeridos?: Partial<TerceroFacturacion> | null;
+};
+
 export type TerceroAdmin = {
   iud?: string;
   _id?: string;
@@ -46,6 +53,11 @@ export type ListarTercerosAdminResultado = {
 };
 
 const terceroService = {
+  async obtenerMiContextoFacturacion(): Promise<ContextoFacturacionUsuario> {
+    const response = await apiFetch('/api/terceros/mi-contexto-facturacion', { method: 'GET' });
+    return response?.data as ContextoFacturacionUsuario;
+  },
+
   async buscarPorDocumento(numeroDocumento: string): Promise<BuscarTerceroResultado> {
     const params = new URLSearchParams({ numeroDocumento });
     const response = await apiFetchPublic(`/api/terceros/buscar?${params.toString()}`, { method: 'GET' });

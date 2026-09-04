@@ -141,6 +141,7 @@ interface DatosFacturacionInvitadoModalProps {
   onContinue: (datosFacturacion: DatosFacturacionInvitado) => Promise<void> | void;
   /** Si false (default), no lee ni guarda tercero en sessionStorage. */
   persistDraft?: boolean;
+  initialData?: Partial<DatosFacturacionInvitado> | null;
 }
 
 export default function DatosFacturacionInvitadoModal({
@@ -148,6 +149,7 @@ export default function DatosFacturacionInvitadoModal({
   onOpenChange,
   onContinue,
   persistDraft = false,
+  initialData = null,
 }: DatosFacturacionInvitadoModalProps): React.ReactElement {
   const [draft, setDraft] = useState<FacturacionDraft>(INITIAL_DRAFT);
   const [submitting, setSubmitting] = useState(false);
@@ -165,7 +167,7 @@ export default function DatosFacturacionInvitadoModal({
       const saved = readDatosFacturacionInvitado();
       if (saved) setDraft((current) => ({ ...current, ...saved }));
     } else {
-      setDraft(INITIAL_DRAFT);
+      setDraft({ ...INITIAL_DRAFT, ...(initialData || {}) });
       setTerceroEncontrado(false);
       setBloqueadoPorPerfilCliente(false);
     }
@@ -184,7 +186,7 @@ export default function DatosFacturacionInvitadoModal({
       })
       .catch(() => setCatalogosError('No se pudieron cargar los catalogos parametrizados.'))
       .finally(() => setLoadingCatalogos(false));
-  }, [open, persistDraft]);
+  }, [open, persistDraft, initialData]);
 
   const tiposDocumentoDisponibles = useMemo(() => {
     const filtrados = catalogos.tiposDocumento.filter((tipo) =>

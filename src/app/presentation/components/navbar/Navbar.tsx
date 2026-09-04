@@ -23,10 +23,12 @@ import type { CartItem as CartItemType } from "@/types/common";
 
 import { fetchSplashLogo, invalidateSplashLogoCache, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import {
+    clearSessionCaches,
     getNavbarNavigationRoutes,
     getMenuUsuarioRoutes,
     MenuUsuarioItem,
 } from "@/app/services/routeService";
+import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { getGovernedLoginPath, getGovernedLogoutPath, getGovernedPublicHomePath } from "@/app/services/governedNavigation";
 import { appendPublicAttributionToInternalPath } from "@/app/services/publicAttributionParams";
 import { resolveUserDisplayName, resolveUserInitial } from "@/app/presentation/utils/resolveUserDisplayName";
@@ -117,6 +119,35 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
         };
         window.addEventListener('mabs-auth-changed', onAuthChanged);
         return () => window.removeEventListener('mabs-auth-changed', onAuthChanged);
+    }, [user]);
+
+    useEffect(() => {
+        let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+        const refreshMenus = (): void => {
+            clearSessionCaches();
+            if (refreshTimer) clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(() => {
+                refreshTimer = null;
+                void Promise.all([
+                    getNavbarNavigationRoutes(Boolean(user)),
+                    user ? getMenuUsuarioRoutes() : Promise.resolve([]),
+                ]).then(([dynamicRoutes, usuarioItems]) => {
+                    setMenuItems(dynamicRoutes.map((route: any) => ({
+                        label: route.label,
+                        path: route.path,
+                    })));
+                    setMenuUsuarioItems(usuarioItems);
+                }).catch((error) => {
+                    console.error('Error actualizando menu en tiempo real:', error);
+                });
+            }, 150);
+        };
+
+        window.addEventListener(GOBERNANZA_BROWSER_EVENT, refreshMenus);
+        return () => {
+            if (refreshTimer) clearTimeout(refreshTimer);
+            window.removeEventListener(GOBERNANZA_BROWSER_EVENT, refreshMenus);
+        };
     }, [user]);
 
     useEffect(() => {

@@ -506,6 +506,8 @@ const carritoService = {
   async listarPedidosAprobados(params: { limit?: number; skip?: number; q?: string } = {}): Promise<{
     total: number;
     totalVentasAprobadas: number;
+    totalVentasSinImpuestos: number;
+    totalImpuestosVentas: number;
     moneda: string;
     data: PedidoAprobado[];
   }> {
@@ -521,9 +523,18 @@ const carritoService = {
     return {
       total: Number(resp.total || 0),
       totalVentasAprobadas: Number(resp.totalVentasAprobadas || 0),
+      totalVentasSinImpuestos: Number(resp.totalVentasSinImpuestos || 0),
+      totalImpuestosVentas: Number(resp.totalImpuestosVentas || 0),
       moneda: String(resp.moneda || 'COP'),
       data: (resp.data || []) as PedidoAprobado[],
     };
+  },
+
+  async generarFacturaElectronicaPedido(carritoId: string): Promise<{ ok: boolean; msg?: string; creada?: boolean }> {
+    return apiFetch(`/api/carrito/admin/pedidos-aprobados/${carritoId}/factura-electronica`, {
+      method: 'POST',
+      body: {},
+    });
   },
 
   async listarProcesosEnCurso(params: { minutos?: number; limit?: number } = {}): Promise<ProcesosCarritoResponse> {
@@ -675,6 +686,14 @@ export interface PedidoAprobado {
   ventaReferencia: string | null;
   referenciaPago: string | null;
   pagoEstado: string;
+  facturaElectronica?: {
+    id: string;
+    numero: string;
+    cufe: string;
+    estadoTransmision: string;
+    ultimoError?: string | null;
+    medioPagoEtiqueta?: string;
+  } | null;
   fechaPedido: string | null;
   total: number;
   moneda: string;

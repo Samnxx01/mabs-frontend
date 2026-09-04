@@ -25,7 +25,7 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { getJerarquiaUsuarios, TenantGlobalInfo, TenantGlobalNode } from '@/app/services/tenantUsuariosService';
 import ParametrizacionGenyProcent from './ParametrizacionGenyProcent/ParametrizacionGenyProcent';
 import ParametrizacionRedirects from './ParametrizacionRedirects';
-import { CalendarClock, Circle, Edit, HelpCircle, History, Loader2, Mail, Network, Palette, RefreshCw, Route, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
+import { CalendarClock, Circle, Edit, HelpCircle, History, Loader2, LogOut, Mail, Network, Palette, RefreshCw, Route, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
 import { socketListeners, socketCleanup } from '@/app/socket/socketEvents';
 import { aplicarPaletaEnApp } from '@/app/utils/ColorUtils';
 import type { ColoresPaleta } from '@/app/utils/ColorUtils';
@@ -247,6 +247,8 @@ export default function Dashboard(): React.ReactElement {
     const [caducidadUsuarios, setCaducidadUsuarios] = useState<string[]>([]);
     const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
     const [deleteCandidate, setDeleteCandidate] = useState<DashboardUser | null>(null);
+    const [sessionCloseCandidate, setSessionCloseCandidate] = useState<DashboardUser | null>(null);
+    const [closingSessionUserId, setClosingSessionUserId] = useState<string | null>(null);
     const [userEditForm, setUserEditForm] = useState({
         correo: '', password: '', rol: '', passwordCambioProgramado: false, passwordCambioDias: '30',
     });
@@ -564,6 +566,30 @@ export default function Dashboard(): React.ReactElement {
         }
     };
 
+    const handleCloseUserSession = async (): Promise<void> => {
+        const usuario = sessionCloseCandidate;
+        if (!usuario) return;
+        const id = adminEntityId(usuario);
+        if (!id) { toast.error('Sin ID de usuario'); return; }
+        if (sameAdminEntityId(user, id)) {
+            toast.error('No puedes cerrar tu propia sesión desde esta acción.');
+            return;
+        }
+        setClosingSessionUserId(id);
+        try {
+            const res = await apiFetch(
+                `/api/registro/admin/usuarios/${adminEntityIdForPath(id)}/cerrar-sesion`,
+                { method: 'POST', body: { motivo: 'Cierre manual desde Gestión de Usuarios' } },
+            );
+            toast.success(String(res?.msg || 'Las sesiones del usuario fueron cerradas.'));
+            setSessionCloseCandidate(null);
+        } catch (error: any) {
+            toast.error(String(error?.message || 'No se pudo cerrar la sesión del usuario.'));
+        } finally {
+            setClosingSessionUserId(null);
+        }
+    };
+
     // ── Modo referir ──────────────────────────────────────────────────────────
     const saveModoReferir = async (modo: 'TODOS' | 'SELECCION' | 'INHABILITADO'): Promise<void> => {
         if (!activeTenantGlobalId) return;
@@ -767,6 +793,23 @@ export default function Dashboard(): React.ReactElement {
                                                     </Button>
                                                     <Button variant="ghost" size="icon" onClick={() => void openEmailHistory(u)} title="Historial de cambios de correo">
                                                         <History className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="gap-1.5 border border-amber-500/40 text-amber-700 hover:bg-amber-500/10 hover:text-amber-800 disabled:border-muted-foreground/20"
+                                                        onClick={() => setSessionCloseCandidate(u)}
+                                                        disabled={!online || closingSessionUserId === uid || sameAdminEntityId(user, uid)}
+                                                        title={sameAdminEntityId(user, uid)
+                                                            ? 'No puedes cerrar tu propia sesión'
+                                                            : online ? 'Cerrar todas las sesiones del usuario' : 'El usuario no está en línea'}
+                                                    >
+                                                        {closingSessionUserId === uid
+                                                            ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                            : <LogOut className="h-4 w-4" />}
+                                                        <span className="hidden xl:inline">
+                                                            {closingSessionUserId === uid ? 'Cerrando' : 'Cerrar sesión'}
+                                                        </span>
                                                     </Button>
                                                     <Button
                                                         variant="ghost"
@@ -975,6 +1018,41 @@ export default function Dashboard(): React.ReactElement {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => { setEmailChangeConfirmOpen(false); void handleSaveUser(true); }}>Confirmar cambio</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog
+                open={!!sessionCloseCandidate}
+                onOpenChange={(open) => {
+                    if (!open && !closingSessionUserId) setSessionCloseCandidate(null);
+                }}
+            >
+                <AlertDialogContent className="max-w-md border-amber-500/50">
+                    <AlertDialogHeader>
+                        <AlertDialogMedia className="bg-amber-500/15 text-amber-700">
+                            <LogOut className="h-5 w-5" />
+                        </AlertDialogMedia>
+                        <AlertDialogTitle>¿Cerrar las sesiones del usuario?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Se invalidarán todas las sesiones activas de <strong>{sessionCloseCandidate ? getUsuarioNombre(sessionCloseCandidate) : ''}</strong>. La acción quedará registrada en auditoría.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={!!closingSessionUserId}>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                            disabled={!!closingSessionUserId}
+                            onClick={(event) => {
+                                event.preventDefault();
+                                void handleCloseUserSession();
+                            }}
+                            className="gap-2"
+                        >
+                            {closingSessionUserId
+                                ? <Loader2 className="h-4 w-4 animate-spin" />
+                                : <LogOut className="h-4 w-4" />}
+                            {closingSessionUserId ? 'Cerrando...' : 'Sí, cerrar sesiones'}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
 

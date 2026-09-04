@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { appendPublicAttributionToInternalPath, capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams';
@@ -12,6 +14,8 @@ import type { CartItem } from '@/types/common';
 import type { CartProductGroup } from '@/app/presentation/components/carrito/cartColorQtyCache';
 import MiniCartQuantityRow from '@/app/presentation/components/carrito/MiniCartQuantityRow';
 import type { MiniCartConfig } from '@/app/config/miniCartConfig';
+import terceroService from '@/app/services/terceroService';
+import DatosFacturacionInvitadoModal, { type DatosFacturacionInvitado } from './DatosFacturacionInvitadoModal';
 
 type Props = {
   groups: CartProductGroup[];
@@ -33,10 +37,47 @@ export default function MiniCartContent({
   onImageError,
 }: Props): React.ReactElement {
   const navigate = useNavigate();
+  const [billingOpen, setBillingOpen] = useState(false);
+  const [datosSugeridos, setDatosSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
   const visibleGroups = groups.slice(0, config.maxVisibleProducts);
   const hiddenCount = Math.max(0, groups.length - visibleGroups.length);
 
+  const continuarCheckout = (datosFacturacion?: DatosFacturacionInvitado): void => {
+    navigate(getCheckoutPaymentPath(), { state: buildCheckoutNavigationState({ datosFacturacion }) });
+  };
+
+  const finalizarCompra = async (): Promise<void> => {
+    capturePublicAttributionFromSearch(window.location.search);
+    await hydrateGeneradorEnlaceVentasAttribution(window.location.search);
+    if (!localStorage.getItem('token')) {
+      continuarCheckout();
+      return;
+    }
+    try {
+      const contexto = await terceroService.obtenerMiContextoFacturacion();
+      if (contexto.existeTercero && contexto.datosFacturacion) {
+        continuarCheckout(contexto.datosFacturacion);
+        return;
+      }
+      setDatosSugeridos(contexto.datosSugeridos || null);
+      setBillingOpen(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
+    }
+  };
+
   return (
+    <>
+    <DatosFacturacionInvitadoModal
+      open={billingOpen}
+      onOpenChange={setBillingOpen}
+      persistDraft={false}
+      initialData={datosSugeridos}
+      onContinue={(datos) => {
+        setBillingOpen(false);
+        continuarCheckout(datos);
+      }}
+    />
     <div className={`flex flex-col ${dense ? 'gap-3' : 'gap-4'}`}>
       <div className={`space-y-3 overflow-y-auto ${dense ? 'max-h-[min(70vh,520px)] pr-1' : ''}`}>
         {visibleGroups.map((group) => {
@@ -107,17 +148,12 @@ export default function MiniCartContent({
         <Button
           type="button"
           className="flex-1"
-          onClick={() => {
-            void (async () => {
-              capturePublicAttributionFromSearch(window.location.search);
-              await hydrateGeneradorEnlaceVentasAttribution(window.location.search);
-              navigate(getCheckoutPaymentPath(), { state: buildCheckoutNavigationState() });
-            })();
-          }}
+          onClick={() => { void finalizarCompra(); }}
         >
           Finalizar Compra
         </Button>
       </div>
     </div>
+    </>
   );
 }

@@ -70,11 +70,45 @@ function InventarioSkuStockSelect({
 
   const hayRecorte = totalCoincidencias > MAX_OPCIONES;
 
+  const handleQueryChange = (nextQuery: string): void => {
+    setQuery(nextQuery);
+    const q = nextQuery.trim().toUpperCase();
+    if (!q) return;
+    const coincidencias = skuOptions.filter((producto) => {
+      const sku = String(producto.sku || '').trim().toUpperCase();
+      const nombre = String(producto.nombre || '').trim().toUpperCase();
+      return sku.includes(q) || nombre.includes(q);
+    });
+    if (coincidencias.length === 1 && coincidencias[0]?.sku) {
+      onChange(coincidencias[0].sku);
+    }
+  };
+
+  const commitQuery = (): void => {
+    const q = query.trim().toUpperCase();
+    if (!q) return;
+    const coincidencias = skuOptions.filter((producto) => {
+      const sku = String(producto.sku || '').trim().toUpperCase();
+      const nombre = String(producto.nombre || '').trim().toUpperCase();
+      return sku.includes(q) || nombre.includes(q);
+    });
+    const exacta = coincidencias.find((producto) => (
+      String(producto.sku || '').trim().toUpperCase() === q
+      || String(producto.nombre || '').trim().toUpperCase() === q
+    ));
+    const seleccion = exacta || coincidencias[0];
+    if (seleccion?.sku) onChange(seleccion.sku);
+  };
+
   return (
     <div className="space-y-2">
       <Input
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => handleQueryChange(event.target.value)}
+        onBlur={commitQuery}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') commitQuery();
+        }}
         placeholder="Buscar SKU o nombre..."
       />
       <Select

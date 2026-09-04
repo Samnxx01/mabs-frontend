@@ -206,6 +206,12 @@ export async function enriquecerConfirmacionDesdeBackend(
     if (i < maxIntentos - 1) await sleep(1500);
   }
 
+  if (!consultaTieneDetalle(consulta)) {
+    throw new Error(
+      'El pago fue aprobado, pero el servidor aun no termina la factura y la salida de inventario. Reintenta la consulta sin volver a pagar.',
+    );
+  }
+
   let items = fallback.items;
   let subtotal = fallback.subtotal;
   let total = fallback.total;

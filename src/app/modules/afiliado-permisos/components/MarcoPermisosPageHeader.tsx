@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, Save, Users } from 'lucide-react';
+import { Loader2, RefreshCw, Save, Users, Wifi, WifiOff } from 'lucide-react';
 import { MARCO_AFILIADO_CODIGO } from '../constants/catalog-filters';
 import { MarcoPermisosAyudaModal } from './MarcoPermisosAyudaModal';
 import { MarcoRolSelector } from './MarcoRolSelector';
@@ -18,6 +18,7 @@ type Props = {
   onRolChange: (rolId: string) => void;
   vistasCount: number;
   accionesCount: number;
+  realtimeConnected: boolean;
   onRecargar: () => void;
   onSincronizar: () => void;
   onGuardar: () => void;
@@ -35,6 +36,7 @@ export function MarcoPermisosPageHeader({
   onRolChange,
   vistasCount,
   accionesCount,
+  realtimeConnected,
   onRecargar,
   onSincronizar,
   onGuardar,
@@ -59,6 +61,17 @@ export function MarcoPermisosPageHeader({
         />
       </div>
       <div className="flex flex-wrap gap-2">
+        <div
+          className={`inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium ${
+            realtimeConnected
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+              : 'border-amber-300 bg-amber-50 text-amber-700'
+          }`}
+          title={realtimeConnected ? 'Socket conectado y escuchando cambios' : 'El socket intentara reconectarse automaticamente'}
+        >
+          {realtimeConnected ? <Wifi className="mr-2 h-4 w-4" /> : <WifiOff className="mr-2 h-4 w-4" />}
+          Tiempo real · {realtimeConnected ? 'Conectado' : 'Reconectando'}
+        </div>
         <MarcoPermisosAyudaModal
           marcoActivo={marcoActivo}
           vistasCount={vistasCount}

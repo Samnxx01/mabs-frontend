@@ -21,6 +21,8 @@ import { beginCheckoutLoginFlow } from '@/app/services/checkoutLoginFlowService'
 import { formatCOP } from '@/lib/utils';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import carritoService from '@/app/services/carritoService';
+import terceroService from '@/app/services/terceroService';
+import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';
 
 import CartItemVariantQuantities from '@/app/presentation/components/carrito/CartItemVariantQuantities';
@@ -62,6 +64,7 @@ export default function Carrito(): React.ReactElement {
   const [codigoInput, setCodigoInput] = useState('');
   const [applyingCode, setApplyingCode] = useState(false);
   const [billingGuestOpen, setBillingGuestOpen] = useState(false);
+  const [datosSugeridos, setDatosSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
   const [removingProductId, setRemovingProductId] = useState<string | null>(null);
   const [pendingVariant, setPendingVariant] = useState<{ itemId: string; pantone: string } | null>(null);
 
@@ -192,7 +195,19 @@ export default function Carrito(): React.ReactElement {
       if (result.isDismissed && result.dismiss === 'cancel') setBillingGuestOpen(true);
       return;
     }
-    navigate('/checkout');
+    try {
+      const contexto = await terceroService.obtenerMiContextoFacturacion();
+      if (contexto.existeTercero && contexto.datosFacturacion) {
+        navigate(getCheckoutPaymentPath(), {
+          state: buildCheckoutNavigationState({ datosFacturacion: contexto.datosFacturacion }),
+        });
+        return;
+      }
+      setDatosSugeridos(contexto.datosSugeridos || null);
+      setBillingGuestOpen(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
+    }
   };
 
   // ── Item component ────────────────────────────────────────────────────────
@@ -278,6 +293,7 @@ export default function Carrito(): React.ReactElement {
         open={billingGuestOpen}
         onOpenChange={setBillingGuestOpen}
         persistDraft={false}
+        initialData={datosSugeridos}
         onContinue={async (datosFacturacion) => {
           setBillingGuestOpen(false);
           navigate(getCheckoutPaymentPath(), {

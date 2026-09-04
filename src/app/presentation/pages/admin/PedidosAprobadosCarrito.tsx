@@ -23,6 +23,7 @@ import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectio
 import { reconectarSocket } from '@/app/socket/socketService';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
+import { reenviarTransmisionDian } from '@/app/services/dianService';
 
 interface PedidosHelpButtonProps {
   actionId: string;
@@ -76,12 +77,15 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [pedidos, setPedidos] = useState<PedidoAprobado[]>([]);
   const [total, setTotal] = useState(0);
   const [totalVentasAprobadas, setTotalVentasAprobadas] = useState(0);
+  const [totalVentasSinImpuestos, setTotalVentasSinImpuestos] = useState(0);
+  const [totalImpuestosVentas, setTotalImpuestosVentas] = useState(0);
   const [monedaVentas, setMonedaVentas] = useState('COP');
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [qAplicada, setQAplicada] = useState('');
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
   const [reaplicandoId, setReaplicandoId] = useState<string | null>(null);
+  const [facturaElectronicaLoadingId, setFacturaElectronicaLoadingId] = useState<string | null>(null);
   const [facturaLoadingId, setFacturaLoadingId] = useState<string | null>(null);
   const [facturaPreview, setFacturaPreview] = useState<{ url: string; nombre: string } | null>(null);
   const [auditoriaOpen, setAuditoriaOpen] = useState(false);
@@ -219,6 +223,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
       setPedidos(resp.data);
       setTotal(resp.total);
       setTotalVentasAprobadas(resp.totalVentasAprobadas);
+      setTotalVentasSinImpuestos(resp.totalVentasSinImpuestos);
+      setTotalImpuestosVentas(resp.totalImpuestosVentas);
       setMonedaVentas(resp.moneda);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
@@ -278,6 +284,24 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     }
   };
 
+  const procesarFacturaElectronica = async (pedido: PedidoAprobado): Promise<void> => {
+    setFacturaElectronicaLoadingId(pedido.id);
+    try {
+      if (!pedido.facturaElectronica?.id) {
+        const result = await carritoService.generarFacturaElectronicaPedido(pedido.id);
+        toast.success(result.msg || 'Factura electronica construida. Ya puede transmitirla a la DIAN.');
+      } else {
+        await reenviarTransmisionDian(pedido.facturaElectronica.id);
+        toast.success('Transmision a la DIAN solicitada. Consulte nuevamente para ver el resultado.');
+      }
+      await cargar(qAplicada, { silencioso: true });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo procesar la factura electronica.');
+    } finally {
+      setFacturaElectronicaLoadingId(null);
+    }
+  };
+
   const onBuscar = (): void => {
     setQAplicada(busqueda.trim());
     void cargar(busqueda.trim());
@@ -324,16 +348,26 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         </div>
       </div>
 
-      <section className="mb-6 grid gap-3 sm:grid-cols-2">
+      <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <CircleDollarSign className="h-4 w-4 text-primary" />
-            Total de ventas aprobadas
+            Ventas con impuestos
           </div>
           <div className="mt-2 text-2xl font-bold" aria-live="polite">
             {monedaVentas.toUpperCase() === 'COP' ? formatCOP(totalVentasAprobadas) : `${totalVentasAprobadas.toLocaleString('es-CO')} ${monedaVentas}`}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Suma normalizada de todas las facturas confirmadas del filtro actual.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Total facturado, incluidos IVA y demás impuestos: {formatCOP(totalImpuestosVentas)} en impuestos.</p>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CircleDollarSign className="h-4 w-4 text-primary" />
+            Ventas sin impuestos
+          </div>
+          <div className="mt-2 text-2xl font-bold" aria-live="polite">
+            {monedaVentas.toUpperCase() === 'COP' ? formatCOP(totalVentasSinImpuestos) : `${totalVentasSinImpuestos.toLocaleString('es-CO')} ${monedaVentas}`}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Ingreso comercial neto antes de IVA y reglas contables del filtro actual.</p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -710,6 +744,26 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                                   <> · Kardex: {pedido.kardexSalidasRegistradas} salida(s) registrada(s)</>
                                 ) : null}
                               </p>
+                              <div className="flex flex-wrap items-center justify-end gap-2">
+                              {pedido.facturaElectronica ? (
+                                <Badge variant="outline" className="text-xs">
+                                  DIAN: {pedido.facturaElectronica.estadoTransmision} · {pedido.facturaElectronica.medioPagoEtiqueta || 'NO_IDENTIFICADO'}
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-xs">Documento electronico pendiente</Badge>
+                              )}
+                              {!['PENDING', 'SENT', 'ACCEPTED'].includes(String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase()) ? (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={facturaElectronicaLoadingId === pedido.id}
+                                  onClick={() => void procesarFacturaElectronica(pedido)}
+                                >
+                                  {facturaElectronicaLoadingId === pedido.id ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ReceiptText className="h-4 w-4 mr-1" />}
+                                  {pedido.facturaElectronica ? 'Transmitir DIAN' : 'Construir factura electronica'}
+                                </Button>
+                              ) : null}
                               {pedido.puedeReaplicarKardex ? (
                                 <Button
                                   type="button"
@@ -730,6 +784,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                                   Kardex ya aplicado
                                 </Badge>
                               )}
+                              </div>
                             </div>
                           </div>
                         </TableCell>

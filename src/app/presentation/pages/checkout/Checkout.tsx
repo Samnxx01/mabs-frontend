@@ -189,16 +189,12 @@ export default function Checkout(): React.ReactElement {
             fallbackConfirmacion,
             12,
           );
-        } catch {
-          snapshot = buildConfirmacionSnapshot(
-            resultado,
-            cartItems,
-            totalFinal,
-            subtotalFinal,
-            datosFacturacion,
-            emailComprador,
-            carritoIdConfirmacion,
-          );
+        } catch (error) {
+          const message = error instanceof Error
+            ? error.message
+            : 'El pago fue aprobado, pero el pedido sigue procesandose.';
+          toast.error(message);
+          throw error;
         }
       }
 
