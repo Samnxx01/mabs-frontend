@@ -1,8 +1,12 @@
-import { DATOS_FACTURACION_INVITADO_KEY } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import {
+  DATOS_FACTURACION_INVITADO_KEY,
+  type DatosFacturacionInvitado,
+} from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import { clearCheckoutConfirmacion } from '@/app/types/checkoutConfirmacion';
 import { isGuestSessionIdMisusedAsCarritoId } from '@/app/utils/cartSessionAttribution';
 
 const CHECKOUT_CARRITO_PAGO_KEY = 'mabs_checkout_carrito_pago_id';
+const CHECKOUT_FACTURACION_HANDOFF_KEY = 'mabs_checkout_facturacion_handoff';
 const CHECKOUT_DECLINED_ACTIVE_KEY = 'mabs_checkout_declined_active';
 const WOMPI_RETORNO_TX_KEY = 'mabs_checkout_wompi_tx';
 const WOMPI_RETORNO_REF_KEY = 'mabs_checkout_wompi_ref';
@@ -11,6 +15,38 @@ export type WompiRetornoContext = {
   transactionId: string;
   reference: string;
 };
+
+/**
+ * Entrega de una sola navegación entre carrito y checkout. La ruta dinámica
+ * puede reconstruirse y perder `location.state`, por lo que el dato recién
+ * confirmado se conserva hasta que Checkout lo consume.
+ */
+export function persistCheckoutFacturacionHandoff(datos: DatosFacturacionInvitado): void {
+  try {
+    sessionStorage.setItem(CHECKOUT_FACTURACION_HANDOFF_KEY, JSON.stringify(datos));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readCheckoutFacturacionHandoff(): DatosFacturacionInvitado | null {
+  try {
+    const raw = sessionStorage.getItem(CHECKOUT_FACTURACION_HANDOFF_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as DatosFacturacionInvitado;
+  } catch {
+    sessionStorage.removeItem(CHECKOUT_FACTURACION_HANDOFF_KEY);
+    return null;
+  }
+}
+
+export function clearCheckoutFacturacionHandoff(): void {
+  try {
+    sessionStorage.removeItem(CHECKOUT_FACTURACION_HANDOFF_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 /** Referencia Wompi (no JWT de atribución en query `ref`, que puede superar 500 chars). */
 export function esReferenciaWompiPlausible(reference: string): boolean {
@@ -157,6 +193,7 @@ export function clearCartLocalCaches(): void {
  */
 export function clearCachesTrasCompraAprobada(): void {
   clearDatosFacturacionInvitado();
+  clearCheckoutFacturacionHandoff();
   clearCarritoIdPagoPersistido();
   clearWompiRetornoContext();
   clearCheckoutDeclinadoActivo();
@@ -177,6 +214,7 @@ export function clearCheckoutCachesParaReintentoPago(): void {
   clearCarritoIdPagoPersistido();
   clearWompiRetornoContext();
   clearDatosFacturacionInvitado();
+  clearCheckoutFacturacionHandoff();
   clearCheckoutConfirmacion();
 }
 

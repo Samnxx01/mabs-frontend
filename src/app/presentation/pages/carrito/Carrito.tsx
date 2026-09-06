@@ -20,10 +20,14 @@ import {
 import { beginCheckoutLoginFlow } from '@/app/services/checkoutLoginFlowService';
 import { formatCOP } from '@/lib/utils';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import carritoService from '@/app/services/carritoService';
+import carritoService, { getCarritoPublicId } from '@/app/services/carritoService';
 import terceroService from '@/app/services/terceroService';
 import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';
+import {
+  persistCarritoIdPago,
+  persistCheckoutFacturacionHandoff,
+} from '@/app/utils/checkoutSessionCache';
 
 import CartItemVariantQuantities from '@/app/presentation/components/carrito/CartItemVariantQuantities';
 import { groupCartItemsByProduct } from '@/app/presentation/components/carrito/cartColorQtyCache';
@@ -51,6 +55,7 @@ export default function Carrito(): React.ReactElement {
     totalImpuestos,
     detalleImpuestos,
     backendCartId,
+    ensureBackendCart,
     totalBackend,
     alertas,
     loading,
@@ -198,8 +203,14 @@ export default function Carrito(): React.ReactElement {
     try {
       const contexto = await terceroService.obtenerMiContextoFacturacion();
       if (contexto.existeTercero && contexto.datosFacturacion) {
+        const datosRegistrados = {
+          ...contexto.datosFacturacion,
+          esTerceroAlterno: false as const,
+        };
+        persistCheckoutFacturacionHandoff(datosRegistrados);
+        if (backendCartId) persistCarritoIdPago(backendCartId);
         navigate(getCheckoutPaymentPath(), {
-          state: buildCheckoutNavigationState({ datosFacturacion: contexto.datosFacturacion }),
+          state: buildCheckoutNavigationState({ datosFacturacion: datosRegistrados }),
         });
         return;
       }
@@ -295,10 +306,27 @@ export default function Carrito(): React.ReactElement {
         persistDraft={false}
         initialData={datosSugeridos}
         onContinue={async (datosFacturacion) => {
-          setBillingGuestOpen(false);
-          navigate(getCheckoutPaymentPath(), {
-            state: buildCheckoutNavigationState({ datosFacturacion }),
-          });
+          try {
+            const carritoId = backendCartId || await ensureBackendCart();
+            if (!carritoId) throw new Error('No se encontró el carrito para guardar la facturación.');
+            const datosRegistrados = { ...datosFacturacion, esTerceroAlterno: false };
+            const carritoActualizado = await carritoService.guardarDatosFacturacion(
+              carritoId,
+              datosRegistrados,
+            );
+            const datosPersistidos = carritoActualizado.datosFacturacion || datosRegistrados;
+            const carritoIdPersistido = getCarritoPublicId(carritoActualizado) || carritoId;
+            persistCarritoIdPago(carritoIdPersistido);
+            persistCheckoutFacturacionHandoff(datosPersistidos);
+            setBillingGuestOpen(false);
+            navigate(getCheckoutPaymentPath(), {
+              state: buildCheckoutNavigationState({
+                datosFacturacion: datosPersistidos,
+              }),
+            });
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.');
+          }
         }}
       />
 

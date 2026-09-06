@@ -15,10 +15,12 @@ export function getCheckoutPaymentPath(): string {
 }
 
 export function buildCheckoutNavigationState(
-  options: { datosFacturacion?: DatosFacturacionInvitado } = {},
+  options: { datosFacturacion?: DatosFacturacionInvitado; openPayment?: boolean } = {},
 ): CheckoutNavigationState {
   return {
-    openPayment: true,
+    // Desde el carrito siempre se muestra primero la revisión y su total. Solo
+    // un flujo que lo solicite explícitamente puede abrir directamente el pago.
+    openPayment: options.openPayment === true,
     ...(options.datosFacturacion ? { datosFacturacion: options.datosFacturacion } : {}),
   };
 }

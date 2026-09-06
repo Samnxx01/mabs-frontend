@@ -22,7 +22,7 @@ export function beginCheckoutLoginFlow(
     flowId: typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `checkout-${Date.now()}`,
     origin,
     returnUrl: safeUrl,
-    returnState: { openPayment: true },
+    returnState: { openPayment: false },
     createdAt: Date.now(),
   };
   window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(flow));

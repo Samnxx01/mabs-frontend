@@ -16,6 +16,32 @@ interface UploadImageResponse extends ApiResponse {
     imageId?: ImageId;
 }
 
+export interface ProfileShippingAddress {
+    id: string | null;
+    perfilClienteId: string | null;
+    terceroId: string | null;
+    direccion: string;
+    nomenclatura: string;
+    barrio: string;
+    comuna: string;
+    codigoPostal: string;
+    paisId: string;
+    pais: string;
+    departamentoId: string;
+    departamento: string;
+    ciudadId: string;
+    ciudad: string;
+    configurada: boolean;
+    updatedAt: string | null;
+}
+
+export interface ProfileShippingAddressResponse extends ApiResponse {
+    ok: boolean;
+    direccion: ProfileShippingAddress;
+    requiereDireccion: boolean;
+    alerta: string | null;
+}
+
 export const registerClient = async (
     clientData: ClientData & { correo?: string; fecha_nacimiento?: string }
 ): Promise<ApiResponse> => {
@@ -44,6 +70,24 @@ export const uploadProfileImage = async (
     });
 
     return data;
+};
+
+export const getProfileShippingAddress = async (): Promise<ProfileShippingAddressResponse> => {
+    return apiFetch('/api/perfil/seguridad/direccion/PerfilUsuario', {
+        method: 'GET',
+        logoutOn401: false,
+    });
+};
+
+export const saveProfileShippingAddress = async (
+    payload: Pick<ProfileShippingAddress, 'direccion'> &
+        Partial<Pick<ProfileShippingAddress, 'barrio' | 'comuna' | 'codigoPostal'>>
+): Promise<ProfileShippingAddressResponse> => {
+    return apiFetch('/api/perfil/seguridad/actualizar/direccion/PerfilUsuario', {
+        method: 'PUT',
+        body: payload,
+        logoutOn401: false,
+    });
 };
 
 export const getAllProfileImages = async () => {
@@ -89,7 +133,9 @@ export const getUserProfileImageId = async (userId: UserId): Promise<ImageId> =>
 export const fetchProfileImageBlob = async (): Promise<Blob> => {
     const response = await apiFetch("/api/imgPerfil/ver", {
         method: "GET",
-        responseType: "raw"
+        responseType: "raw",
+        // La ausencia o falta de permiso de una imagen no invalida la sesión.
+        logoutOn401: false,
     });
 
     if (!(response instanceof Response)) {

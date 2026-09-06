@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
 import * as authService from '../services/authService';
 import { conectarSocket, desconectadoUsu, getSocket } from '../socket';
 import { clearSessionCaches } from '../services/routeService';
@@ -23,8 +23,21 @@ interface AuthContextType {
     token: string | null;
     isAuthenticated: boolean;
     login: (credentials: LoginCredentials) => Promise<LoginResponse>;
-    logout: () => void;
+    logout: () => Promise<void>;
+    refreshUserProfile: () => Promise<void>;
+    syncClientProfile: (profile: SessionClientProfile | null | undefined) => void;
     loading: boolean;
+}
+
+interface SessionClientProfile {
+    _id?: unknown;
+    iud?: unknown;
+    nombre_cliente?: unknown;
+    nombre?: unknown;
+    apellido?: unknown;
+    documentoIntentidad?: unknown;
+    cc?: unknown;
+    telefono?: unknown;
 }
 
 interface AuthProviderProps {
@@ -44,11 +57,62 @@ const notifyAuthChanged = (type: 'LOGIN' | 'LOGOUT'): void => {
     }
 };
 
+const textValue = (value: unknown): string => String(value ?? '').trim();
+
+const mergeClientProfileIntoUser = (currentUser: User, profile: SessionClientProfile): User => {
+    const nombre = textValue(profile.nombre_cliente || profile.nombre);
+    const apellido = textValue(profile.apellido);
+    const nombreCompleto = [nombre, apellido].filter(Boolean).join(' ');
+    const perfilId = textValue(profile.iud || profile._id);
+    const documento = textValue(profile.documentoIntentidad || profile.cc);
+    const telefono = textValue(profile.telefono);
+
+    return {
+        ...currentUser,
+        nombre: nombre || currentUser.nombre,
+        apellido: apellido || currentUser.apellido,
+        telefono: telefono || currentUser.telefono,
+        perfil: {
+            ...(currentUser.perfil || {}),
+            id: perfilId || currentUser.perfil?.id || null,
+            tipo: currentUser.perfil?.tipo || 'CLIENTE',
+            nombre: nombre || currentUser.perfil?.nombre || null,
+            nombre_cliente: nombre || currentUser.perfil?.nombre_cliente || null,
+            apellido: apellido || currentUser.perfil?.apellido || null,
+            nombreCompleto: nombreCompleto || currentUser.perfil?.nombreCompleto || null,
+            cc: documento || currentUser.perfil?.cc || null,
+            telefono: telefono || currentUser.perfil?.telefono || null,
+        },
+    };
+};
+
 // 2. Crear el Proveedor (Provider)
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
     const [loading, setLoading] = useState<boolean>(true);
+
+    const syncClientProfile = useCallback((profile: SessionClientProfile | null | undefined): void => {
+        if (!profile) return;
+        setUser((currentUser) => {
+            if (!currentUser) return currentUser;
+            const nextUser = mergeClientProfileIntoUser(currentUser, profile);
+            localStorage.setItem('user', JSON.stringify(nextUser));
+            return nextUser;
+        });
+    }, []);
+
+    const refreshUserProfile = useCallback(async (): Promise<void> => {
+        if (!String(localStorage.getItem('token') || '').trim()) return;
+        try {
+            const response = await authService.getCurrentClientProfile();
+            if (response?.ok && response.perfil) {
+                syncClientProfile(response.perfil as SessionClientProfile);
+            }
+        } catch {
+            // El perfil complementa la sesión; una falla de consulta no invalida el JWT.
+        }
+    }, [syncClientProfile]);
 
     // Cargar usuario desde localStorage al iniciar (solo si hay token vigente)
     useEffect(() => {
@@ -77,6 +141,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (!getSocket()) conectarSocket();
         setLoading(false);
     }, []);
+
+    useEffect(() => {
+        if (loading || !token || !user) return;
+        void refreshUserProfile();
+    }, [loading, token, user?._id, user?.id, user?.iud, refreshUserProfile]);
 
     // Sincroniza login/logout con pestañas y vistas públicas abiertas, sin recargar.
     useEffect(() => {
@@ -158,8 +227,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
     };
 
-    const logout = (): void => {
+    const logout = async (): Promise<void> => {
         try {
+            if (localStorage.getItem('token')) {
+                await authService.logout();
+            }
+        } catch (error) {
+            // El cierre local siempre debe completarse aunque el backend no responda.
+            console.warn('No se pudo registrar el cierre de sesión en el backend:', error);
+        } finally {
             clearHybridSpaPath();
             localStorage.removeItem("token");
             localStorage.removeItem("user");
@@ -169,9 +245,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             if (typeof window !== 'undefined') {
                 notifyAuthChanged('LOGOUT');
             }
-        } catch (error) {
-            console.error("Error durante logout:", error);
-            throw error;
         }
     };
 
@@ -182,7 +255,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         isAuthenticated: !!token,
         loading,
         login, // <-- La nueva función
-        logout
+        logout,
+        refreshUserProfile,
+        syncClientProfile,
         // Ya no existen loginAdmin ni loginClient
     };
 

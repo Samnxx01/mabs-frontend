@@ -33,6 +33,7 @@ export function mapPerfilClienteFromApi(
 
   return {
     _id: perfilId || undefined,
+    terceroId: extraerId(perfilRaw.terceroId) || undefined,
     nombre_cliente: nombre,
     apellido,
     genero: extraerId(perfilRaw.genero),

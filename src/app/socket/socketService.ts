@@ -10,7 +10,17 @@ const resolverSocketUrl = (): string => {
     const explicitSocketUrl = String(import.meta.env.VITE_SOCKET_URL || '').trim();
     if (explicitSocketUrl) return explicitSocketUrl.replace(/\/$/, '');
 
-    const apiBaseUrl = String(import.meta.env.VITE_API_BASE_URL || '').trim();
+    // En desarrollo la API usa el backend local directamente. Conectarse al
+    // origen de Vite (5173) obliga a depender del proxy para el upgrade WS y
+    // puede dejar Socket.IO funcionando solamente por polling.
+    if (import.meta.env.DEV) {
+        const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+        return `${protocol}//${window.location.hostname}:8080`;
+    }
+
+    const apiBaseUrl = String(
+        import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || ''
+    ).trim();
     if (!apiBaseUrl) return window.location.origin;
     return apiBaseUrl.replace(/\/api\/?$/, '').replace(/\/$/, '');
 };

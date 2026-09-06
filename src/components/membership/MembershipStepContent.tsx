@@ -25,6 +25,8 @@ interface PersonalInfo {
 
 interface PaymentInfo {
   paymentMethod: 'nequi' | 'card' | 'pse' | '';
+  metodoPagoCodigo?: string;
+  metodoPagoEtiqueta?: string;
   cardType?: 'credit' | 'debit';
   nequiPhone?: string;
   cardNumber?: string;
@@ -56,6 +58,7 @@ interface MembershipStepContentProps {
   MONEDA?: string;
   BENEFICIOS_PAGO?: BeneficioMembresiaPago[];
   token: string;
+  contextoPago?: 'MEMBRESIA' | 'PRODUCTO';
 }
 
 export default function MembershipStepContent({
@@ -69,12 +72,21 @@ export default function MembershipStepContent({
   MONEDA = 'COP',
   BENEFICIOS_PAGO = [],
   token,
+  contextoPago = 'MEMBRESIA',
 }: MembershipStepContentProps): React.ReactElement | null {
   const [metodosPago, setMetodosPago] = useState<MetodoPagoPadre[]>([]);
   const [cargandoMetodosPago, setCargandoMetodosPago] = useState(true);
 
   useEffect(() => {
     if (step !== 2) return;
+
+    // El checkout de productos no depende de un tenant de membresía. Sus tres
+    // medios Wompi se presentan con la configuración segura predeterminada.
+    if (contextoPago === 'PRODUCTO') {
+      setMetodosPago([]);
+      setCargandoMetodosPago(false);
+      return;
+    }
 
     let mounted = true;
     setCargandoMetodosPago(true);
@@ -93,7 +105,7 @@ export default function MembershipStepContent({
     return () => {
       mounted = false;
     };
-  }, [step, token]);
+  }, [contextoPago, step, token]);
 
   const paymentMethods = useMemo(() => {
     const presentationByCode = {
@@ -144,6 +156,8 @@ export default function MembershipStepContent({
         // la descripción y nunca reemplaza el label por una razón social extensa.
         name: presentation.label,
         description: method?.descripcion || presentation.defaultDescription,
+        metodoPagoCodigo: method?.codigo || presentation.id.toUpperCase(),
+        metodoPagoEtiqueta: method?.nombreMetodoPago || presentation.label,
         configured: Boolean(method),
       };
     });
@@ -298,7 +312,11 @@ export default function MembershipStepContent({
             {paymentMethods.map((method) => (
               <button
                 key={method.id}
-                onClick={() => handleFormChange('paymentInfo', 'paymentMethod', method.id)}
+                onClick={() => {
+                  handleFormChange('paymentInfo', 'paymentMethod', method.id);
+                  handleFormChange('paymentInfo', 'metodoPagoCodigo', method.metodoPagoCodigo);
+                  handleFormChange('paymentInfo', 'metodoPagoEtiqueta', method.metodoPagoEtiqueta);
+                }}
                 className={`
                   relative p-4 rounded-xl border-2 transition-all duration-200
                   hover:scale-105 hover:shadow-md

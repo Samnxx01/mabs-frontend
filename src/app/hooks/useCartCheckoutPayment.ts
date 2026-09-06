@@ -25,6 +25,8 @@ import {
 
 export interface CartPaymentInfo {
   paymentMethod: 'nequi' | 'card' | 'pse' | '';
+  metodoPagoCodigo?: string;
+  metodoPagoEtiqueta?: string;
   cardType?: 'credit' | 'debit';
   nequiPhone?: string;
   cardNumber?: string;
@@ -517,6 +519,8 @@ export function useCartCheckoutPayment(
 
       let payload: Parameters<typeof carritoService.ejecutarPagoWompi>[1] = {
         paymentMethod: paymentInfo.paymentMethod as 'nequi' | 'card' | 'pse',
+        metodoPagoCodigo: paymentInfo.metodoPagoCodigo,
+        metodoPagoEtiqueta: paymentInfo.metodoPagoEtiqueta,
         customer_email: email,
       };
 

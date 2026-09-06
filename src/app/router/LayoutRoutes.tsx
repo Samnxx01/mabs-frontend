@@ -314,8 +314,9 @@ function RootRedirect({ user }: { user: any }): ReactElement {
 
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
-function AdminEntryRedirect(): ReactElement {
+function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
     const [targetPath, setTargetPath] = useState<string | null>(null);
+    const location = useLocation();
 
     useEffect(() => {
         let active = true;
@@ -324,6 +325,11 @@ function AdminEntryRedirect(): ReactElement {
             try {
                 const nextPath = await getPrivateHomeRoute();
                 if (!active) return;
+                console.warn('[Router admin] Redirección al home privado', {
+                    source,
+                    rutaSolicitada: location.pathname,
+                    destino: nextPath?.trim() || readCachedPrivateHomeRoute() || getGovernedPublicHomePath(),
+                });
                 setTargetPath(nextPath?.trim() || readCachedPrivateHomeRoute() || getGovernedPublicHomePath());
             } catch (_error) {
                 if (!active) return;
@@ -333,7 +339,7 @@ function AdminEntryRedirect(): ReactElement {
 
         resolveTarget();
         return () => { active = false; };
-    }, []);
+    }, [location.pathname, source]);
 
     if (!targetPath) {
         return <div>Cargando redireccion...</div>;
@@ -377,23 +383,27 @@ export default function LayoutRoutes(): ReactElement {
                 setAuthorizedRoutes(routes as AuthorizedRoutes);
 
                 // Extraer rutas únicas de los menu tags que tengan componente definido
-                const authorizedAdminPaths = new Set(
-                    flattenRouteConfigs((routes as AuthorizedRoutes).adminRoutes ?? [])
-                        .map((route) => route.path.replace(/\/+$/, '') || '/'),
-                );
                 const tagRoutes: RouteConfig[] = (tagsRes?.data ?? [])
-                    .filter(tag => tag.ruta?.component && (tag.routePath || tag.ruta?.path))
-                    .map(tag => ({
-                        path: `/admin/${(tag.routePath || tag.ruta?.path || '')
+                    .filter(tag => tag.routePath || tag.ruta?.path)
+                    .map(tag => {
+                        const path = `/admin/${(tag.routePath || tag.ruta?.path || '')
                             .replace(/^\/admin\//, '')
-                            .replace(/^\//, '')}`,
-                        component: tag.ruta!.component!,
-                    }))
-                    .filter((route) => authorizedAdminPaths.has(route.path.replace(/\/+$/, '') || '/'));
+                            .replace(/^\//, '')}`;
+                        return {
+                            path,
+                            component: normalizeAdminRouteComponent(tag.ruta?.component || '', path),
+                        };
+                    })
+                    .filter((route) => Boolean(route.component));
 
                 setMenuTagRoutes(tagRoutes);
 
                 if (silent) {
+                    const authorizedAdminPaths = new Set(
+                        flattenRouteConfigs((routes as AuthorizedRoutes).adminRoutes ?? [])
+                            .map((route) => route.path.replace(/\/+$/, '') || '/'),
+                    );
+                    tagRoutes.forEach((route) => authorizedAdminPaths.add(route.path.replace(/\/+$/, '') || '/'));
                     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
                     const currentAdminAuthorized = currentPath === '/admin'
                         || authorizedAdminPaths.has(currentPath);
@@ -592,8 +602,11 @@ export default function LayoutRoutes(): ReactElement {
                 <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<AdminEntryRedirect />} />
                     {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
-                    {renderRoutes(menuTagRoutes)}
-                    <Route path="*" element={<AdminEntryRedirect />} />
+                    {renderRoutes(menuTagRoutes.map((route) => ({
+                        ...route,
+                        path: route.path.replace(/^\/admin\/?/, ''),
+                    })))}
+                    <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
                 </Route>
             )}
 

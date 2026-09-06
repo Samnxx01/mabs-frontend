@@ -226,6 +226,10 @@ const loadDashboardTextConfig = (): DashboardTextConfig => {
 export default function Dashboard(): React.ReactElement {
     const { user } = useAuth();
     const onlineUserKeys = useUserPresence(true);
+    const onlineUsersSignature = useMemo(
+        () => [...onlineUserKeys].sort().join('|'),
+        [onlineUserKeys],
+    );
 
     // ── Usuarios ──────────────────────────────────────────────────────────────
     const [usuarios, setUsuarios] = useState<DashboardUser[]>([]);
@@ -354,7 +358,9 @@ export default function Dashboard(): React.ReactElement {
     }, []);
 
     // ── Efectos: usuarios ─────────────────────────────────────────────────────
-    useEffect(() => { void loadUsuarios(); }, []);
+    // Cuando presencia informa una conexion/desconexion, vuelve a consultar la
+    // fecha persistida por el backend para no dejar una hora anterior en tabla.
+    useEffect(() => { void loadUsuarios(); }, [onlineUsersSignature]);
 
     // ── Efectos: tenants ──────────────────────────────────────────────────────
     useEffect(() => {

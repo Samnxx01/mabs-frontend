@@ -236,6 +236,15 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
         return location.pathname.startsWith(path);
     };
 
+    const logMenuUsuarioNavigation = (item: MenuUsuarioItem, finalPath: string): void => {
+        console.groupCollapsed(`[Menu usuario] Navegando a: ${item.label}`);
+        console.log('Item recibido:', item);
+        console.log('Ruta backend:', item.path);
+        console.log('Ruta final:', finalPath);
+        console.log('Ruta actual:', location.pathname);
+        console.groupEnd();
+    };
+
     const getUserInitials = (): string => resolveUserInitial(user);
 
     const getUserName = (): string => resolveUserDisplayName(user);
@@ -417,16 +426,20 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
                     </div>
                 </div>
                 <DropdownMenuSeparator />
-                {menuUsuarioItems.map((item) => (
+                {menuUsuarioItems.map((item) => {
+                    const finalPath = appendPublicAttributionToInternalPath(item.path);
+                    return (
                     <DropdownMenuItem key={item.key ?? item.path} asChild className="cursor-pointer rounded-md p-0 focus:bg-transparent">
                         <Link
-                            to={appendPublicAttributionToInternalPath(item.path)}
+                            to={finalPath}
+                            onClick={() => logMenuUsuarioNavigation(item, finalPath)}
                             className="flex h-10 min-w-0 items-center rounded-md px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             {resolveIcon(item.icon)} {item.label}
                         </Link>
                     </DropdownMenuItem>
-                ))}
+                    );
+                })}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="h-10 cursor-pointer rounded-md bg-secondary/20 px-2.5 text-destructive focus:bg-destructive/10 focus:text-destructive">
                     <LogOut className="mr-2 h-4 w-4" /> Cerrar Sesión

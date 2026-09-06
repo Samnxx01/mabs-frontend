@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
+import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
 import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ChevronDown, ChevronRight, CircleDollarSign, CircleHelp, ClipboardList, Download, Eye, Loader2, MapPin, Package, Plus, Radio, ReceiptText, RefreshCw, Search, User, UserRoundCog, Warehouse } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleDollarSign, CircleHelp, ClipboardList, Download, Eye, Loader2, Mail, MapPin, Package, Plus, Radio, ReceiptText, RefreshCw, Search, Settings2, Truck, User, UserRoundCog, Warehouse } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import VentaManualModal from './components/VentaManualModal';
@@ -73,6 +73,19 @@ const formatFecha = (value: string | null | undefined): string =>
 const formatPorcentaje = (value: number | null | undefined): string =>
   value == null ? '—' : `${value.toFixed(2)} %`;
 
+type EstadoPedidoForm = Omit<PedidoEstadoCatalogo, 'createdAt' | 'updatedAt'>;
+const ESTADO_FORM_VACIO: EstadoPedidoForm = {
+  id: null,
+  codigo: '',
+  nombre: '',
+  descripcion: '',
+  orden: 10,
+  color: '#64748B',
+  esInicial: false,
+  esFinal: false,
+  activo: true,
+};
+
 export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [pedidos, setPedidos] = useState<PedidoAprobado[]>([]);
   const [total, setTotal] = useState(0);
@@ -86,6 +99,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
   const [reaplicandoId, setReaplicandoId] = useState<string | null>(null);
   const [facturaElectronicaLoadingId, setFacturaElectronicaLoadingId] = useState<string | null>(null);
+  const [correoFacturaLoadingId, setCorreoFacturaLoadingId] = useState<string | null>(null);
   const [facturaLoadingId, setFacturaLoadingId] = useState<string | null>(null);
   const [facturaPreview, setFacturaPreview] = useState<{ url: string; nombre: string } | null>(null);
   const [auditoriaOpen, setAuditoriaOpen] = useState(false);
@@ -103,6 +117,12 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [procesos, setProcesos] = useState<ProcesoCarrito[]>([]);
   const [procesosResumen, setProcesosResumen] = useState({ publicos: 0, autenticados: 0, enPago: 0, abandonados: 0 });
   const [procesosLoading, setProcesosLoading] = useState(true);
+  const [estadosPedido, setEstadosPedido] = useState<PedidoEstadoCatalogo[]>([]);
+  const [estadosOpen, setEstadosOpen] = useState(false);
+  const [estadosLoading, setEstadosLoading] = useState(false);
+  const [estadoSaving, setEstadoSaving] = useState(false);
+  const [actualizandoEstadoId, setActualizandoEstadoId] = useState<string | null>(null);
+  const [estadoForm, setEstadoForm] = useState<EstadoPedidoForm>({ ...ESTADO_FORM_VACIO });
   const realtimeConnected = useRealtimeConnectionStatus();
 
   const cargarProcesos = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
@@ -175,6 +195,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         datosFacturacion: pedido.facturacion,
         items: pedido.items.map((item) => ({
           name: item.nombre,
+          sku: item.skuOrigen || item.sku,
           quantity: item.cantidad,
           price: item.precioVentaCobrado,
         })),
@@ -213,6 +234,50 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     }
   };
 
+  const cargarEstadosPedido = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!silencioso) setEstadosLoading(true);
+    try {
+      const resp = await carritoService.listarEstadosPedido(true);
+      setEstadosPedido(resp.data.sort((a, b) => a.orden - b.orden));
+    } catch (error) {
+      if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los estados del pedido.');
+    } finally {
+      if (!silencioso) setEstadosLoading(false);
+    }
+  }, []);
+
+  const guardarEstadoCatalogo = async (): Promise<void> => {
+    if (!estadoForm.nombre.trim() || !estadoForm.codigo.trim()) {
+      toast.error('Código y nombre son obligatorios.');
+      return;
+    }
+    setEstadoSaving(true);
+    try {
+      await carritoService.guardarEstadoPedido(estadoForm);
+      toast.success('Estado de pedido guardado.');
+      setEstadoForm({ ...ESTADO_FORM_VACIO });
+      await cargarEstadosPedido({ silencioso: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el estado.');
+    } finally {
+      setEstadoSaving(false);
+    }
+  };
+
+  const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
+    if (!codigo || codigo === pedido.seguimiento?.estadoActual?.codigo) return;
+    setActualizandoEstadoId(pedido.id);
+    try {
+      await carritoService.actualizarEstadoPedido(pedido.id, { codigo });
+      toast.success('Seguimiento del pedido actualizado.');
+      await cargar(qAplicada, { silencioso: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el pedido.');
+    } finally {
+      setActualizandoEstadoId(null);
+    }
+  };
+
   const cargar = useCallback(async (
     q = qAplicada,
     { silencioso = false }: { silencioso?: boolean } = {},
@@ -239,13 +304,15 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   useEffect(() => {
     void cargar();
     void cargarProcesos();
-  }, [cargar, cargarProcesos]);
+    void cargarEstadosPedido();
+  }, [cargar, cargarProcesos, cargarEstadosPedido]);
 
   usePedidosAprobadosRealtime(async (evento) => {
     const scopes = new Set(evento?.scopes || []);
     const tasks: Promise<void>[] = [];
     if (scopes.has('procesos-carrito')) tasks.push(cargarProcesos({ silencioso: true }));
     if (scopes.has('pedidos')) tasks.push(cargar(qAplicada, { silencioso: true }));
+    if (scopes.has('estados-pedido')) tasks.push(cargarEstadosPedido({ silencioso: true }));
     if (auditoriaOpen && scopes.has('auditorias-pago')) tasks.push(cargarAuditorias({ silencioso: true }));
     if (ventasOpen && scopes.has('ventas-referenciadas')) tasks.push(cargarVentasReferencias(ventasFiltros));
     await Promise.all(tasks);
@@ -299,6 +366,18 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
       toast.error(err instanceof Error ? err.message : 'No se pudo procesar la factura electronica.');
     } finally {
       setFacturaElectronicaLoadingId(null);
+    }
+  };
+
+  const reenviarCorreoFactura = async (pedido: PedidoAprobado): Promise<void> => {
+    setCorreoFacturaLoadingId(pedido.id);
+    try {
+      const result = await carritoService.reenviarCorreoFacturaPedido(pedido.id);
+      toast.success(result.msg || 'Correo de factura reenviado correctamente.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo reenviar el correo de la factura.');
+    } finally {
+      setCorreoFacturaLoadingId(null);
     }
   };
 
@@ -479,6 +558,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.MANAGE_THIRD_PARTIES} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => setTercerosOpen(true)}>
           <UserRoundCog className="mr-2 h-4 w-4" /> Terceros
         </GovernedButton>
+        <Button className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setEstadosOpen(true); void cargarEstadosPedido(); }}>
+          <Settings2 className="mr-2 h-4 w-4" /> Estados del pedido
+        </Button>
         <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.SEARCH} className="w-full sm:w-auto" onClick={onBuscar} disabled={loading}>
           Buscar
         </GovernedButton>
@@ -496,7 +578,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
               <TableHead>Referencia</TableHead>
               <TableHead>Fecha</TableHead>
               <TableHead>Factura a</TableHead>
-              <TableHead>Ciudad</TableHead>
+              <TableHead>Dirección de entrega</TableHead>
               <TableHead className="text-right">Cant. total</TableHead>
               <TableHead className="text-right">Margen</TableHead>
               <TableHead className="text-right">Total</TableHead>
@@ -549,6 +631,17 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                             {pedido.invoiceEstado}
                           </Badge>
                         )}
+                        {pedido.seguimiento?.estadoActual && (
+                          <div className="mt-1">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0"
+                              style={{ borderColor: pedido.seguimiento.estadoActual.color, color: pedido.seguimiento.estadoActual.color }}
+                            >
+                              {pedido.seguimiento.estadoActual.nombre}
+                            </Badge>
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="font-mono text-xs">
                         <div>{pedido.ventaReferencia || '—'}</div>
@@ -581,11 +674,13 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-start gap-2">
-                          <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-                          <div>
-                            <p className="text-sm">{pedido.facturacion.ciudad || '—'}</p>
+                           <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                          <div className="min-w-[180px] max-w-[260px]">
+                            <p className="text-sm font-medium break-words">
+                              {pedido.facturacion.direccion || 'Sin nomenclatura registrada'}
+                            </p>
                             <p className="text-xs text-muted-foreground">
-                              {pedido.facturacion.departamento}
+                              {[pedido.facturacion.ciudad, pedido.facturacion.departamento].filter(Boolean).join(', ') || '—'}
                             </p>
                           </div>
                         </div>
@@ -669,6 +764,26 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                                   </span>
                                 </span>
                               </div>
+                            </div>
+                            <div className="flex flex-col gap-3 rounded-md border border-border bg-background/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <p className="flex items-center gap-2 text-sm font-semibold">
+                                  <Truck className="h-4 w-4 text-primary" /> Seguimiento visible para el cliente
+                                </p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  Cada cambio queda registrado con fecha y usuario y se sincroniza en tiempo real.
+                                </p>
+                              </div>
+                              <select
+                                className="h-10 min-w-56 rounded-md border border-input bg-card px-3 text-sm text-card-foreground"
+                                value={pedido.seguimiento?.estadoActual?.codigo || 'APROBADO'}
+                                disabled={actualizandoEstadoId === pedido.id}
+                                onChange={(event) => void actualizarEstadoPedido(pedido, event.target.value)}
+                              >
+                                {estadosPedido.filter((estado) => estado.activo).map((estado) => (
+                                  <option key={estado.codigo} value={estado.codigo}>{estado.orden}. {estado.nombre}</option>
+                                ))}
+                              </select>
                             </div>
                             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                               Productos, precios y kardex
@@ -764,6 +879,25 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                                   {pedido.facturaElectronica ? 'Transmitir DIAN' : 'Construir factura electronica'}
                                 </Button>
                               ) : null}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={correoFacturaLoadingId === pedido.id}
+                                onClick={() => void reenviarCorreoFactura(pedido)}
+                                title={String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase() === 'ACCEPTED'
+                                  ? 'Reenvía la factura interna y la factura electrónica validada.'
+                                  : 'Reenvía la factura interna; la electrónica se adjuntará cuando esté validada.'}
+                              >
+                                {correoFacturaLoadingId === pedido.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                ) : (
+                                  <Mail className="h-4 w-4 mr-1" />
+                                )}
+                                {String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase() === 'ACCEPTED'
+                                  ? 'Reenviar interna + electrónica'
+                                  : 'Reenviar factura interna'}
+                              </Button>
                               {pedido.puedeReaplicarKardex ? (
                                 <Button
                                   type="button"
@@ -803,6 +937,97 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         onCreated={() => cargar()}
       />
       <TercerosCrudModal open={tercerosOpen} onOpenChange={setTercerosOpen} />
+      <Dialog open={estadosOpen} onOpenChange={setEstadosOpen}>
+        <DialogContent className="flex max-h-[90vh] w-[calc(100vw-1rem)] max-w-4xl flex-col overflow-hidden bg-card p-4 text-card-foreground sm:p-6">
+          <DialogHeader className="shrink-0 pr-8 text-left">
+            <DialogTitle className="flex items-center gap-2">
+              <Settings2 className="h-5 w-5 text-primary" /> Parametrizar estados del pedido
+            </DialogTitle>
+          </DialogHeader>
+          <p className="shrink-0 text-sm text-muted-foreground">
+            Define las etapas que verá el cliente desde la aprobación de la factura hasta el despacho.
+          </p>
+          <div className="grid min-h-0 flex-1 gap-4 overflow-auto lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
+            <div className="space-y-2">
+              {estadosLoading ? (
+                <div className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div>
+              ) : estadosPedido.map((estado) => (
+                <button
+                  key={estado.codigo}
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 rounded-md border border-border p-3 text-left hover:bg-muted/40"
+                  onClick={() => setEstadoForm({
+                    id: estado.id,
+                    codigo: estado.codigo,
+                    nombre: estado.nombre,
+                    descripcion: estado.descripcion,
+                    orden: estado.orden,
+                    color: estado.color,
+                    esInicial: estado.esInicial,
+                    esFinal: estado.esFinal,
+                    activo: estado.activo,
+                  })}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: estado.color }} />
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{estado.orden}. {estado.nombre}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{estado.codigo}</span>
+                    </span>
+                  </span>
+                  <Badge variant={estado.activo ? 'default' : 'outline'}>{estado.activo ? 'Activo' : 'Inactivo'}</Badge>
+                </button>
+              ))}
+              <Button type="button" variant="outline" className="w-full" onClick={() => setEstadoForm({ ...ESTADO_FORM_VACIO, orden: (estadosPedido.at(-1)?.orden || 0) + 10 })}>
+                <Plus className="mr-2 h-4 w-4" /> Nuevo estado
+              </Button>
+            </div>
+            <div className="h-fit space-y-3 rounded-md border border-border bg-muted/20 p-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium" htmlFor="pedido-estado-codigo">Código</label>
+                  <Input id="pedido-estado-codigo" value={estadoForm.codigo} disabled={Boolean(estadoForm.id)} onChange={(e) => setEstadoForm((prev) => ({ ...prev, codigo: e.target.value.toUpperCase().replace(/\s+/g, '_') }))} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium" htmlFor="pedido-estado-orden">Orden</label>
+                  <Input id="pedido-estado-orden" type="number" min={0} value={estadoForm.orden} onChange={(e) => setEstadoForm((prev) => ({ ...prev, orden: Number(e.target.value) }))} />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium" htmlFor="pedido-estado-nombre">Nombre visible</label>
+                <Input id="pedido-estado-nombre" value={estadoForm.nombre} onChange={(e) => setEstadoForm((prev) => ({ ...prev, nombre: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium" htmlFor="pedido-estado-descripcion">Descripción</label>
+                <Input id="pedido-estado-descripcion" value={estadoForm.descripcion} onChange={(e) => setEstadoForm((prev) => ({ ...prev, descripcion: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium" htmlFor="pedido-estado-color">Color</label>
+                <div className="flex gap-2">
+                  <Input id="pedido-estado-color" type="color" className="w-14 p-1" value={estadoForm.color} onChange={(e) => setEstadoForm((prev) => ({ ...prev, color: e.target.value }))} />
+                  <Input value={estadoForm.color} onChange={(e) => setEstadoForm((prev) => ({ ...prev, color: e.target.value }))} />
+                </div>
+              </div>
+              <div className="grid gap-2 text-sm">
+                {[
+                  ['activo', 'Estado activo'],
+                  ['esInicial', 'Estado inicial'],
+                  ['esFinal', 'Finaliza el seguimiento'],
+                ].map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2">
+                    <input type="checkbox" checked={Boolean(estadoForm[key as 'activo' | 'esInicial' | 'esFinal'])} onChange={(e) => setEstadoForm((prev) => ({ ...prev, [key]: e.target.checked }))} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <Button type="button" className="w-full" disabled={estadoSaving} onClick={() => void guardarEstadoCatalogo()}>
+                {estadoSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Settings2 className="mr-2 h-4 w-4" />}
+                Guardar estado
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={ventasOpen} onOpenChange={setVentasOpen}>
         <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col overflow-hidden bg-card p-3 text-card-foreground sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:p-5 lg:w-[min(1180px,calc(100vw-3rem))]">
           <DialogHeader className="shrink-0 pr-8 text-left">

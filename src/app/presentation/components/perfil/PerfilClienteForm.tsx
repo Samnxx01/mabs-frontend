@@ -8,6 +8,7 @@ import { UserIcon, Edit, Save, X } from 'lucide-react';
 import { ClientProfile } from '@/types/common';
 import { apiFetch } from '@/app/services/api';
 import { toast } from 'react-toastify';
+import { mapPerfilClienteFromApi } from '@/app/utils/mapPerfilClienteFromApi';
 
 interface TipoDocumento {
     tipos: string;
@@ -304,8 +305,9 @@ export default function PerfilClienteForm({
             });
 
             if (data.ok) {
+                const perfilPersistido = mapPerfilClienteFromApi(data.perfil);
                 // Construir el perfil actualizado para el callback
-                const updatedProfile: ClientProfile = {
+                const updatedProfile: ClientProfile = perfilPersistido || {
                     nombre_cliente: profileData.nombre_cliente,
                     apellido: profileData.apellido,
                     genero: profileData.genero,
@@ -369,6 +371,11 @@ export default function PerfilClienteForm({
                 <CardTitle className="text-lg md:text-xl font-semibold flex items-center gap-2 text-foreground">
                     <UserIcon className="h-5 w-5 text-primary" /> Información del Perfil
                     {!profile && <span className="text-sm font-normal text-muted-foreground ml-2">(Nuevo)</span>}
+                    {profile?.terceroId && (
+                        <span className="text-xs font-normal text-muted-foreground ml-2">
+                            Tercero relacionado
+                        </span>
+                    )}
                 </CardTitle>
                 {!isEditing ? (
                     <Button variant="outline" size="sm" onClick={handleEdit}>

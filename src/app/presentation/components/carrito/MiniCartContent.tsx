@@ -16,6 +16,7 @@ import MiniCartQuantityRow from '@/app/presentation/components/carrito/MiniCartQ
 import type { MiniCartConfig } from '@/app/config/miniCartConfig';
 import terceroService from '@/app/services/terceroService';
 import DatosFacturacionInvitadoModal, { type DatosFacturacionInvitado } from './DatosFacturacionInvitadoModal';
+import { persistCheckoutFacturacionHandoff } from '@/app/utils/checkoutSessionCache';
 
 type Props = {
   groups: CartProductGroup[];
@@ -43,6 +44,7 @@ export default function MiniCartContent({
   const hiddenCount = Math.max(0, groups.length - visibleGroups.length);
 
   const continuarCheckout = (datosFacturacion?: DatosFacturacionInvitado): void => {
+    if (datosFacturacion) persistCheckoutFacturacionHandoff(datosFacturacion);
     navigate(getCheckoutPaymentPath(), { state: buildCheckoutNavigationState({ datosFacturacion }) });
   };
 
@@ -87,12 +89,19 @@ export default function MiniCartContent({
               key={group.productId}
               className="flex gap-3 border-b border-border/30 pb-3 last:border-b-0 last:pb-0"
             >
-              <img
-                src={group.image}
-                alt={group.name}
-                className={`${dense ? 'h-14 w-14' : 'h-12 w-12'} shrink-0 rounded-md object-cover`}
-                onError={onImageError}
-              />
+              {group.image ? (
+                <img
+                  src={group.image}
+                  alt={group.name}
+                  className={`${dense ? 'h-14 w-14' : 'h-12 w-12'} shrink-0 rounded-md object-cover`}
+                  onError={onImageError}
+                />
+              ) : (
+                <div
+                  aria-label={`Sin imagen para ${group.name}`}
+                  className={`${dense ? 'h-14 w-14' : 'h-12 w-12'} shrink-0 rounded-md bg-muted`}
+                />
+              )}
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <p className="truncate text-sm font-semibold leading-tight">{group.name}</p>

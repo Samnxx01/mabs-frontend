@@ -11,6 +11,7 @@ import {
   Loader2,
   CreditCard,
   ArrowLeft,
+  UserRound,
 } from 'lucide-react';
 import { useCart } from '../../../providers/CartProvider';
 import { useAuth } from '../../../providers/AuthProvider';
@@ -28,6 +29,7 @@ import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito
 import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import {
   clearCachesTrasCompraAprobada,
+  clearCheckoutFacturacionHandoff,
   clearCheckoutSessionCompleta,
   clearCarritoIdPagoPersistido,
   clearDatosFacturacionInvitado,
@@ -36,12 +38,14 @@ import {
   limpiarSesionCarritoObsoleto,
   persistWompiRetornoContext,
   persistCarritoIdPago,
+  readCheckoutFacturacionHandoff,
   readCarritoIdPagoPersistido,
   readWompiRetornoContext,
 } from '@/app/utils/checkoutSessionCache';
 import { syncCartSessionWithAttribution } from '@/app/utils/cartSessionAttribution';
 import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';
 import { capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams';
+import terceroService from '@/app/services/terceroService';
 import CheckoutConfirmacionDetalle from '@/app/presentation/components/checkout/CheckoutConfirmacionDetalle';
 import {
   clearCheckoutConfirmacion,
@@ -115,6 +119,7 @@ type CheckoutLocationState = CheckoutNavigationState;
 export default function Checkout(): React.ReactElement {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationState = location.state as CheckoutLocationState | null;
   const { user } = useAuth();
   const {
     cartItems,
@@ -127,6 +132,8 @@ export default function Checkout(): React.ReactElement {
     ensureBackendCart,
     backendCartId,
   } = useCart();
+  const datosFacturacionInicial =
+    navigationState?.datosFacturacion || readCheckoutFacturacionHandoff();
 
   const [activeStep, setActiveStep] = useState(() => {
     const confirmacion = readCheckoutConfirmacion();
@@ -134,8 +141,13 @@ export default function Checkout(): React.ReactElement {
   });
   const [preparing, setPreparing] = useState(false);
   const [billingGuestOpen, setBillingGuestOpen] = useState(false);
+  const [datosTerceroSugeridos, setDatosTerceroSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
+  const [facturarATerceroAlterno, setFacturarATerceroAlterno] = useState(
+    () => Boolean(datosFacturacionInicial?.esTerceroAlterno),
+  );
+  const [modalSoloSeleccion, setModalSoloSeleccion] = useState(false);
   const [datosFacturacionSesion, setDatosFacturacionSesion] = useState<DatosFacturacionInvitado | null>(
-    null,
+    () => datosFacturacionInicial || null,
   );
   const [pagoPreparado, setPagoPreparado] = useState(false);
   const [cancelandoPedido, setCancelandoPedido] = useState(false);
@@ -461,8 +473,10 @@ export default function Checkout(): React.ReactElement {
       const reabierto = await carritoService.reabrirTrasPagoFallido(id);
       id = getCarritoPublicId(reabierto) || id;
     }
-      const carritoActualizado = await carritoService.guardarDatosFacturacion(id, datos);
-      const idPago = getCarritoPublicId(carritoActualizado) || id;
+    const carritoActualizado = await carritoService.guardarDatosFacturacion(id, datos);
+    const datosPersistidos = carritoActualizado.datosFacturacion || datos;
+    const idPago = getCarritoPublicId(carritoActualizado) || id;
+    setDatosFacturacionSesion(datosPersistidos);
     setCarritoIdPago(idPago);
     persistCarritoIdPago(idPago);
     setCarritoPagoHidratado(true);
@@ -476,7 +490,10 @@ export default function Checkout(): React.ReactElement {
     setPreparing(true);
     try {
       const ok = await prepararPago(datos);
-      if (ok) setActiveStep(1);
+      if (ok) {
+        clearCheckoutFacturacionHandoff();
+        setActiveStep(1);
+      }
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'No se pudo preparar el pago');
     } finally {
@@ -485,6 +502,68 @@ export default function Checkout(): React.ReactElement {
   };
 
   const solicitarTerceroParaPago = async (): Promise<void> => {
+    /**
+     * El tercero alterno es una decisión explícita del comprador. Si no eligió
+     * esa opción, continuar siempre resuelve el tercero registrado y nunca abre
+     * el formulario de facturación.
+     */
+    if (facturarATerceroAlterno) {
+      if (datosFacturacionSesion?.esTerceroAlterno) {
+        await continuarConDatosFacturacion(datosFacturacionSesion);
+        return;
+      }
+      setModalSoloSeleccion(true);
+      setDatosTerceroSugeridos(null);
+      setBillingGuestOpen(true);
+      return;
+    }
+
+    if (datosFacturacionSesion && !datosFacturacionSesion.esTerceroAlterno) {
+      await continuarConDatosFacturacion(datosFacturacionSesion);
+      return;
+    }
+
+    if (user) {
+      setPreparing(true);
+      try {
+        const carritoId = backendCartId || readCarritoIdPagoPersistido();
+        if (carritoId) {
+          const carrito = await carritoService.obtenerPorIdSeguro(carritoId);
+          const datosCarrito = carrito?.datosFacturacion as DatosFacturacionInvitado | null | undefined;
+          if (datosCarrito && !datosCarrito.esTerceroAlterno) {
+            await continuarConDatosFacturacion({
+              ...datosCarrito,
+              esTerceroAlterno: false,
+            });
+            return;
+          }
+        }
+
+        const contexto = await terceroService.obtenerMiContextoFacturacion();
+        if (contexto.datosFacturacion) {
+          await continuarConDatosFacturacion({
+            ...contexto.datosFacturacion,
+            esTerceroAlterno: false,
+          });
+          return;
+        }
+        setDatosTerceroSugeridos(contexto.datosSugeridos || null);
+        await Swal({
+          title: contexto.existeTercero ? 'Tercero registrado incompleto' : 'Tercero no encontrado',
+          text: contexto.existeTercero
+            ? 'Completa los datos del tercero vinculado desde tu perfil antes de pagar.'
+            : 'No encontramos un tercero vinculado a tu cuenta. Completa tu perfil antes de pagar.',
+          icon: 'warning',
+          confirmButtonText: 'Entendido',
+        });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
+      } finally {
+        setPreparing(false);
+      }
+      return;
+    }
+
     if (!user) {
       const esGenerador = await hydrateGeneradorEnlaceVentasAttribution(location.search);
       if (esGenerador) {
@@ -510,6 +589,15 @@ export default function Checkout(): React.ReactElement {
       }
       if (!(result.isDismissed && result.dismiss === 'cancel')) return;
     }
+    setFacturarATerceroAlterno(false);
+    setModalSoloSeleccion(false);
+    setBillingGuestOpen(true);
+  };
+
+  const seleccionarTerceroAlterno = (): void => {
+    setFacturarATerceroAlterno(true);
+    setModalSoloSeleccion(true);
+    setDatosTerceroSugeridos(null);
     setBillingGuestOpen(true);
   };
 
@@ -521,6 +609,7 @@ export default function Checkout(): React.ReactElement {
 
     if (state.datosFacturacion) {
       setDatosFacturacionSesion(state.datosFacturacion);
+      setFacturarATerceroAlterno(Boolean(state.datosFacturacion.esTerceroAlterno));
     }
     if (state.openPayment && state.datosFacturacion) {
       void continuarConDatosFacturacion(state.datosFacturacion);
@@ -530,6 +619,67 @@ export default function Checkout(): React.ReactElement {
     navigate(location.pathname, { replace: true, state: {} });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /**
+   * La ruta dinamica puede descartar `location.state`. En ese caso recuperamos
+   * primero el tercero ya guardado en el carrito y, como respaldo, el tercero
+   * relacionado con la cuenta autenticada. El usuario no tiene que elegirlo.
+   */
+  useEffect(() => {
+    if (
+      activeStep !== 0
+      || datosFacturacionSesion
+      || pedidoConfirmado
+      || facturarATerceroAlterno
+    ) return undefined;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const carritoId = backendCartId || readCarritoIdPagoPersistido();
+        if (carritoId) {
+          const carrito = await carritoService.obtenerPorIdSeguro(carritoId);
+          if (cancelled) return;
+          if (carrito?.datosFacturacion) {
+            const datosCarrito = carrito.datosFacturacion as DatosFacturacionInvitado;
+            if (!datosCarrito.esTerceroAlterno) {
+              setDatosFacturacionSesion({ ...datosCarrito, esTerceroAlterno: false });
+              setFacturarATerceroAlterno(false);
+              return;
+            }
+          }
+        }
+
+        if (!user) return;
+        const contexto = await terceroService.obtenerMiContextoFacturacion();
+        if (cancelled) return;
+        if (contexto.datosFacturacion) {
+          setDatosFacturacionSesion({
+            ...contexto.datosFacturacion,
+            esTerceroAlterno: false,
+          });
+          setFacturarATerceroAlterno(false);
+          return;
+        }
+        setDatosTerceroSugeridos(contexto.datosSugeridos || null);
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(error instanceof Error ? error.message : 'No se pudo cargar el tercero de facturacion.');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeStep,
+    backendCartId,
+    datosFacturacionSesion,
+    facturarATerceroAlterno,
+    pedidoConfirmado,
+    user,
+  ]);
 
   useEffect(() => {
     if (activeStep === 2 && !pedidoConfirmado) {
@@ -683,11 +833,38 @@ export default function Checkout(): React.ReactElement {
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <DatosFacturacionInvitadoModal
         open={billingGuestOpen}
-        onOpenChange={setBillingGuestOpen}
+        onOpenChange={(open) => {
+          setBillingGuestOpen(open);
+          if (!open && modalSoloSeleccion && !datosFacturacionSesion?.esTerceroAlterno) {
+            setFacturarATerceroAlterno(false);
+            setModalSoloSeleccion(false);
+          }
+        }}
         persistDraft={false}
+        initialData={facturarATerceroAlterno ? null : datosTerceroSugeridos}
         onContinue={async (datos) => {
-          setBillingGuestOpen(false);
-          await continuarConDatosFacturacion(datos);
+          const datosSeleccionados: DatosFacturacionInvitado = {
+            ...datos,
+            esTerceroAlterno: facturarATerceroAlterno,
+          };
+          if (!modalSoloSeleccion) {
+            setBillingGuestOpen(false);
+            await continuarConDatosFacturacion(datosSeleccionados);
+            return;
+          }
+
+          setPreparing(true);
+          try {
+            const carritoId = await resolverCarritoIdParaCheckout();
+            if (!carritoId) throw new Error('No se encontró el carrito.');
+            const carrito = await carritoService.guardarDatosFacturacion(carritoId, datosSeleccionados);
+            setDatosFacturacionSesion(carrito.datosFacturacion || datosSeleccionados);
+            setBillingGuestOpen(false);
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.');
+          } finally {
+            setPreparing(false);
+          }
         }}
       />
 
@@ -767,6 +944,35 @@ export default function Checkout(): React.ReactElement {
                 </div>
               </div>
 
+              <div className="mb-6 rounded-md border border-border bg-muted/30 p-4 text-sm">
+                <div className="flex items-center gap-2 font-semibold">
+                  <UserRound className="h-4 w-4" />
+                  Tercero para facturación
+                </div>
+                {datosFacturacion ? (
+                  <div className="mt-2 text-muted-foreground">
+                    <p className="font-medium text-foreground">{nombreTercero}</p>
+                    <p>{datosFacturacion.tipoDocumento} {datosFacturacion.numeroDocumento} · {datosFacturacion.email}</p>
+                    <p>{datosFacturacion.direccion}, {datosFacturacion.ciudad}</p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-muted-foreground">
+                    Se usará automáticamente el tercero registrado en tu perfil.
+                  </p>
+                )}
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={datosFacturacion?.esTerceroAlterno ? 'default' : 'outline'}
+                    disabled={preparing}
+                    onClick={seleccionarTerceroAlterno}
+                  >
+                    Facturar a uno diferente
+                  </Button>
+                </div>
+              </div>
+
               <div className="flex gap-3">
                 <Button
                   variant="outline"
@@ -816,12 +1022,20 @@ export default function Checkout(): React.ReactElement {
               <p className="text-xs uppercase tracking-wide text-primary font-semibold mb-1">
                 Paso 2 de 3
               </p>
+              <div className="mb-5 flex items-center justify-between rounded-md border border-border bg-muted/30 p-4">
+                <span className="text-sm font-medium text-foreground">Total a pagar</span>
+                <div className="text-right">
+                  <p className="text-xl font-bold text-primary">${totalFinal.toLocaleString('es-CO')}</p>
+                  <p className="text-xs text-muted-foreground">COP</p>
+                </div>
+              </div>
               <MembershipStepContent
                 step={2}
                 formData={formDataForMembershipUi}
                 handleFormChange={handleFormChange}
                 MEMBERSHIP_PRICE={totalFinal}
                 token=""
+                contextoPago="PRODUCTO"
               />
 
               {pagoRechazado && !paying && (

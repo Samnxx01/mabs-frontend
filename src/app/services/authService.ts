@@ -14,6 +14,12 @@ interface LoginResponse extends ApiResponse {
     requiereActualizacion?: boolean;
 }
 
+export interface CurrentClientProfileResponse extends ApiResponse {
+    ok: boolean;
+    perfil: Record<string, unknown> | null;
+    msg?: string;
+}
+
 export const login = async (loginData: LoginData): Promise<LoginResponse> => {
     const resp = await apiFetch('/api/login/cliente', {
         method: 'POST',
@@ -32,6 +38,20 @@ export const login = async (loginData: LoginData): Promise<LoginResponse> => {
     }
 
     return resp;
+};
+
+export const logout = async (): Promise<void> => {
+    await apiFetch('/api/registro/logout', {
+        method: 'POST',
+        logoutOn401: false,
+    });
+};
+
+export const getCurrentClientProfile = async (): Promise<CurrentClientProfileResponse> => {
+    return apiFetch('/api/perfil/seguridad/visualizando/usuario', {
+        method: 'GET',
+        logoutOn401: false,
+    });
 };
 
 interface RegisterClienteData {

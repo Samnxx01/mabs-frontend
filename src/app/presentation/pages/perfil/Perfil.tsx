@@ -4,7 +4,13 @@ import { toast } from 'react-toastify';
 
 // Importar servicios y providers con la ruta relativa ajustada
 import { useAuth } from '../../../providers/AuthProvider';
-import { uploadProfileImage, getProfileImageBlobUrl } from '../../../services/clientService';
+import {
+    uploadProfileImage,
+    getProfileImageBlobUrl,
+    getProfileShippingAddress,
+    saveProfileShippingAddress,
+    type ProfileShippingAddress,
+} from '../../../services/clientService';
 import { apiFetch } from '../../../services/api';
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import type { User, ClientProfile } from '../../../../types/common';
@@ -12,6 +18,7 @@ import PerfilClienteForm from '../../components/perfil/PerfilClienteForm';
 import { mapPerfilClienteFromApi } from '@/app/utils/mapPerfilClienteFromApi';
 import CuentaBancariaForm from '../../components/perfil/CuentaBancariaForm';
 import BancosCatalogoAdmin from '../../components/perfil/BancosCatalogoAdmin';
+import HistorialPedidosCliente from '../../components/perfil/HistorialPedidosCliente';
 
 // Shadcn UI components
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,18 +73,18 @@ const CONFIRM_LOGOUT_MESSAGE = '¿Estás seguro de que quieres cerrar tu sesión
 // Datos de usuario de ejemplo
 const DEFAULT_USER_DATA: User = {
     _id: '',
-    nombre: 'Sofia Alvarez',
+    nombre: '',
     apellido: '',
-    correo: 'sofia.alvarez@example.com',
+    correo: '',
     rol: 'CLIENTE',
     estado: 'activo',
     role: 'CLIENTE',
-    telefono: '+57 310 123 4567',
-    direccion: 'Calle 123 #45-67, Bogotá, Colombia',
+    telefono: '',
+    direccion: '',
 };
 
 export default function Perfil(): React.ReactElement {
-    const { user, logout, isAuthenticated, loading } = useAuth();
+    const { user, logout, isAuthenticated, loading, syncClientProfile } = useAuth();
     const navigate = useNavigate();
 
 
@@ -88,6 +95,10 @@ export default function Perfil(): React.ReactElement {
     const [activeNavItem, setActiveNavItem] = useState<string>('personal');
     const [clientProfile, setClientProfile] = useState<ClientProfile | null | undefined>(undefined);
     const [profileLoading, setProfileLoading] = useState(true);
+    const [shippingAddress, setShippingAddress] = useState<ProfileShippingAddress | null>(null);
+    const [addressLoading, setAddressLoading] = useState(false);
+    const [addressSaving, setAddressSaving] = useState(false);
+    const addressAlertShownRef = useRef(false);
 
     // Refs para inputs no controlados (solo dirección)
     const direccionRef = useRef<HTMLInputElement>(null);
@@ -197,11 +208,15 @@ export default function Perfil(): React.ReactElement {
             const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
             const data = await apiFetch(`${API_BASE_URL}/perfil/seguridad/visualizando/usuario`, {
                 method: 'GET',
+                // Un perfil aún no creado/no autorizado se maneja en esta pantalla;
+                // no debe convertir una consulta de recurso en cierre de sesión global.
+                logoutOn401: false,
             });
 
             if (data?.ok && data.perfil) {
                 const mapped = mapPerfilClienteFromApi(data.perfil);
                 setClientProfile(mapped);
+                syncClientProfile(mapped);
             } else {
                 setClientProfile(null);
             }
@@ -219,17 +234,78 @@ export default function Perfil(): React.ReactElement {
         }
     }, [isAuthenticated, loading]);
 
+    useEffect(() => {
+        if (!isAuthenticated || loading || !clientProfile?._id) return;
+
+        let active = true;
+        const loadAddress = async () => {
+            setAddressLoading(true);
+            try {
+                const response = await getProfileShippingAddress();
+                if (!active) return;
+                setShippingAddress(response.direccion);
+                setLocalUser((prev) => ({
+                    ...prev,
+                    direccion: response.direccion?.nomenclatura || '',
+                }));
+                if (response.requiereDireccion && !addressAlertShownRef.current) {
+                    addressAlertShownRef.current = true;
+                    toast.warning(response.alerta || 'Debes parametrizar una dirección de envío.');
+                }
+            } catch (error) {
+                if (!active) return;
+                console.error('[Perfil] Error cargando la dirección relacionada al tercero:', error);
+                setShippingAddress(null);
+            } finally {
+                if (active) setAddressLoading(false);
+            }
+        };
+
+        void loadAddress();
+        return () => {
+            active = false;
+        };
+    }, [
+        isAuthenticated,
+        loading,
+        clientProfile?._id,
+        clientProfile?.paisId,
+        clientProfile?.departamentoId,
+        clientProfile?.ciudadId,
+    ]);
+
     // --- HANDLERS DE EDICIÓN DE DATOS ---
 
     const handleEditAddress = () => {
+        if (!clientProfile?._id) {
+            toast.warning('Primero debes crear la información personal del perfil.');
+            return;
+        }
         setIsEditingAddress(true);
     };
 
-    const handleSaveAddress = () => {
-        const direccion = direccionRef.current?.value || '';
-        setLocalUser(prev => ({ ...prev, direccion }));
-        setIsEditingAddress(false);
-        toast.success("Dirección de envío actualizada.");
+    const handleSaveAddress = async () => {
+        const direccion = direccionRef.current?.value?.trim() || '';
+        if (!direccion) {
+            toast.warning('Ingresa la nomenclatura completa de la dirección.');
+            direccionRef.current?.focus();
+            return;
+        }
+
+        setAddressSaving(true);
+        try {
+            const response = await saveProfileShippingAddress({ direccion });
+            setShippingAddress(response.direccion);
+            setLocalUser(prev => ({ ...prev, direccion: response.direccion.nomenclatura }));
+            addressAlertShownRef.current = true;
+            setIsEditingAddress(false);
+            toast.success(response.msg || 'Dirección de envío actualizada y relacionada con terceros.');
+        } catch (error) {
+            console.error('[Perfil] Error guardando la dirección relacionada al tercero:', error);
+            toast.error((error as Error).message || 'No fue posible guardar la dirección de envío.');
+        } finally {
+            setAddressSaving(false);
+        }
     };
 
     const handleCancelAddress = () => {
@@ -316,7 +392,7 @@ export default function Perfil(): React.ReactElement {
                 type={type}
                 defaultValue={defaultValue}
                 readOnly={readOnly}
-                key={`${id}-${readOnly}`}
+                key={`${id}-${readOnly}-${defaultValue}`}
                 className={readOnly
                     ? "border-none shadow-none text-base pl-0 h-auto bg-transparent focus-visible:ring-0 text-foreground"
                     : "text-base bg-background border-border text-foreground"
@@ -485,6 +561,7 @@ export default function Perfil(): React.ReactElement {
                                 profileLoading={profileLoading}
                                 onProfileUpdate={async (updatedProfile) => {
                                     setClientProfile(updatedProfile);
+                                    syncClientProfile(updatedProfile);
                                     // Recargar el perfil desde el servidor para obtener datos actualizados
                                     await loadClientProfile();
                                 }}
@@ -500,29 +577,45 @@ export default function Perfil(): React.ReactElement {
                                         <MapPin className="h-5 w-5 text-primary" /> Dirección de Envío
                                     </CardTitle>
                                     {!isEditingAddress ? (
-                                        <Button variant="outline" size="sm" onClick={handleEditAddress}>
-                                            <Edit className="h-4 w-4 mr-2" /> Editar
+                                        <Button variant="outline" size="sm" onClick={handleEditAddress} disabled={addressLoading}>
+                                            <Edit className="h-4 w-4 mr-2" /> {shippingAddress?.configurada ? 'Editar' : 'Agregar dirección'}
                                         </Button>
                                     ) : (
                                         <div className="flex gap-2">
-                                            <Button variant="outline" size="sm" onClick={handleCancelAddress}>
+                                            <Button variant="outline" size="sm" onClick={handleCancelAddress} disabled={addressSaving}>
                                                 <X className="h-4 w-4 mr-2" /> Cancelar
                                             </Button>
-                                            <Button size="sm" onClick={handleSaveAddress}>
-                                                <Save className="h-4 w-4 mr-2" /> Guardar
+                                            <Button size="sm" onClick={() => void handleSaveAddress()} disabled={addressSaving}>
+                                                {addressSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />} Guardar
                                             </Button>
                                         </div>
                                     )}
                                 </CardHeader>
                                 <CardContent className="space-y-4 pt-4">
+                                    {!addressLoading && !shippingAddress?.configurada && (
+                                        <div className="flex items-start gap-2 rounded-md border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900">
+                                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                                            <span>No tienes una dirección de envío parametrizada. Debes registrarla antes de continuar una compra.</span>
+                                        </div>
+                                    )}
+                                    {addressLoading && (
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <Loader2 className="h-4 w-4 animate-spin" /> Consultando dirección y tercero...
+                                        </div>
+                                    )}
                                     <FieldDisplay
                                         id="direccion"
                                         name="direccion"
                                         label="Dirección Completa"
-                                        defaultValue={localUser.direccion || ''}
+                                        defaultValue={shippingAddress?.nomenclatura || localUser.direccion || ''}
                                         readOnly={!isEditingAddress}
                                         inputRef={direccionRef}
                                     />
+                                    {shippingAddress?.configurada && (shippingAddress.ciudad || shippingAddress.departamento) && (
+                                        <p className="text-sm text-muted-foreground">
+                                            {[shippingAddress.ciudad, shippingAddress.departamento, shippingAddress.pais].filter(Boolean).join(', ')}
+                                        </p>
+                                    )}
                                 </CardContent>
                             </Card>
                         )}
@@ -546,7 +639,10 @@ export default function Perfil(): React.ReactElement {
                         {activeNavItem === 'bankCatalog' && isTenantSuperAdmin && (
                             <BancosCatalogoAdmin token={localStorage.getItem('token') || undefined} />
                         )}
-                        {activeNavItem !== 'personal' && activeNavItem !== 'address' && activeNavItem !== 'photo' && activeNavItem !== 'banking' && activeNavItem !== 'bankCatalog' && (
+                        {activeNavItem === 'history' && (
+                            <HistorialPedidosCliente />
+                        )}
+                        {activeNavItem !== 'personal' && activeNavItem !== 'address' && activeNavItem !== 'photo' && activeNavItem !== 'banking' && activeNavItem !== 'bankCatalog' && activeNavItem !== 'history' && (
                             <Card className="shadow-sm border-border bg-card p-6 text-center">
                                 <p className="text-base md:text-lg font-semibold text-muted-foreground">
                                     {localUser.nombre} - Contenido de {activeNavItem.charAt(0).toUpperCase() + activeNavItem.slice(1)}.

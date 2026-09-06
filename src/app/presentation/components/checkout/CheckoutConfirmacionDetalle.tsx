@@ -82,7 +82,7 @@ export default function CheckoutConfirmacionDetalle({
   return (
     <div className="w-full max-w-2xl text-left">
       <div className="text-center mb-8">
-        <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-4 shadow-xl">
+        <div className="w-20 h-20 rounded-full border border-success/40 bg-success/20 text-success-foreground ring-8 ring-success/10 flex items-center justify-center mx-auto mb-4 shadow-lg">
           <Check className="w-10 h-10" />
         </div>
         <h2 className="text-2xl font-bold">¡Pedido confirmado!</h2>

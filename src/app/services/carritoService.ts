@@ -100,6 +100,8 @@ export interface BackendCart {
   estadoVentaReferencia?: 'PENDIENTE' | 'CONFIRMADO' | 'CANCELADO' | null;
   moneda: string;
   monedaId?: string | null;
+  terceroId?: string | null;
+  datosFacturacion?: DatosFacturacionInvitado | null;
 }
 
 export interface CartAlerta {
@@ -292,6 +294,8 @@ const carritoService = {
     carritoId: string,
     payload: {
       paymentMethod: 'nequi' | 'card' | 'pse';
+      metodoPagoCodigo?: string;
+      metodoPagoEtiqueta?: string;
       payment_method?: Record<string, unknown>;
       customer_data?: Record<string, unknown>;
       customer_email?: string;
@@ -467,6 +471,7 @@ const carritoService = {
       items: Array<{ nombre: string; sku?: string | null; cantidad: number; subtotalNeto?: number }>;
       fechaPedido?: string;
       datosFacturacion?: Record<string, unknown> | null;
+      seguimiento: PedidoSeguimiento;
     }>;
   }> {
     const qs = new URLSearchParams();
@@ -530,8 +535,39 @@ const carritoService = {
     };
   },
 
+  async listarEstadosPedido(incluirInactivos = true): Promise<{ scopeKey: string; data: PedidoEstadoCatalogo[] }> {
+    const resp = await apiFetch(`/api/carrito/admin/estados-pedido?incluirInactivos=${incluirInactivos}`, { method: 'GET' });
+    return { scopeKey: String(resp.scopeKey || 'GLOBAL'), data: (resp.data || []) as PedidoEstadoCatalogo[] };
+  },
+
+  async guardarEstadoPedido(payload: Partial<PedidoEstadoCatalogo>): Promise<PedidoEstadoCatalogo> {
+    const resp = await apiFetch('/api/carrito/admin/estados-pedido', { method: 'POST', body: payload });
+    return resp.data as PedidoEstadoCatalogo;
+  },
+
+  async actualizarEstadoPedido(carritoId: string, payload: { estadoId?: string | null; codigo?: string; observacion?: string }): Promise<PedidoSeguimiento> {
+    const resp = await apiFetch(`/api/carrito/admin/pedidos-aprobados/${carritoId}/estado`, { method: 'PATCH', body: payload });
+    return resp.data as PedidoSeguimiento;
+  },
+
   async generarFacturaElectronicaPedido(carritoId: string): Promise<{ ok: boolean; msg?: string; creada?: boolean }> {
     return apiFetch(`/api/carrito/admin/pedidos-aprobados/${carritoId}/factura-electronica`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  async reenviarCorreoFacturaPedido(carritoId: string): Promise<{
+    ok: boolean;
+    msg?: string;
+    data?: {
+      enviado?: boolean;
+      destinatario?: string;
+      facturaInternaAdjunta?: boolean;
+      facturaElectronicaAdjunta?: boolean;
+    };
+  }> {
+    return apiFetch(`/api/carrito/admin/pedidos-aprobados/${carritoId}/reenviar-correo-factura`, {
       method: 'POST',
       body: {},
     });
@@ -712,7 +748,50 @@ export interface PedidoAprobado {
   };
   kardexSalidasRegistradas?: number;
   puedeReaplicarKardex?: boolean;
+  seguimiento: PedidoSeguimiento;
   items: PedidoAprobadoLinea[];
+}
+
+export interface PedidoEstadoCatalogo {
+  id: string | null;
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  orden: number;
+  color: string;
+  esInicial: boolean;
+  esFinal: boolean;
+  activo: boolean;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface PedidoSeguimientoHistorial {
+  codigo: string;
+  nombre: string;
+  color: string;
+  orden: number;
+  fecha: string | null;
+  observacion?: string;
+}
+
+export interface PedidoSeguimiento {
+  id: string | null;
+  invoiceId: string | null;
+  carritoId: string | null;
+  terceroId: string | null;
+  estadoActual: {
+    estadoId?: string | null;
+    codigo: string;
+    nombre: string;
+    color: string;
+    orden: number;
+    esFinal?: boolean;
+  };
+  historial: PedidoSeguimientoHistorial[];
+  rutaEstados: PedidoEstadoCatalogo[];
+  activo: boolean;
+  updatedAt?: string | null;
 }
 
 export default carritoService;

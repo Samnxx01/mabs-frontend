@@ -27,6 +27,8 @@ export type TipoPersonaFacturacion = 'NATURAL' | 'JURIDICA';
 
 export interface DatosFacturacionBase {
   terceroId?: string;
+  /** true: aplica solo a esta factura y no reemplaza el tercero registrado del usuario. */
+  esTerceroAlterno?: boolean;
   tipoPersona: TipoPersonaFacturacion;
   tipoDocumento: string;
   numeroDocumento: string;
@@ -381,7 +383,7 @@ export default function DatosFacturacionInvitadoModal({
               {bloqueadoPorPerfilCliente ? (
                 <p className="text-xs font-medium text-primary">
                   Este documento tiene perfil de cliente. Nombre, correo y teléfono se toman del perfil;
-                  aquí solo puedes actualizar dirección y ciudad para el pedido.
+                  aquí puedes actualizar la dirección y la ciudad del pedido.
                 </p>
               ) : null}
             </div>
@@ -431,8 +433,13 @@ export default function DatosFacturacionInvitadoModal({
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="factura-direccion">Direccion</Label>
+              <Label htmlFor="factura-direccion">Dirección / nomenclatura</Label>
               <Input id="factura-direccion" required value={draft.direccion} onChange={(e) => setField('direccion', e.target.value)} />
+              {bloqueadoPorPerfilCliente ? (
+                <p className="text-xs text-muted-foreground">
+                  Al continuar, esta dirección se sincronizará con tu Perfil Cliente y el tercero de facturación.
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="factura-departamento">Departamento</Label>

@@ -206,6 +206,17 @@ export const apiFetch = async (
         statusRespuesta = status;
 
         // Verificar si es 401 Unauthorized en endpoints autenticados
+        if (status === 401) {
+            console.error('[API 401] Petición rechazada', {
+                endpoint,
+                urlFinal: buildAbsoluteUrl(endpoint),
+                metodo: requestOptions.method ?? 'GET',
+                rutaSpa: typeof window !== 'undefined' ? window.location.pathname : '',
+                tokenPresente: Boolean(token),
+                logoutOn401,
+                respuesta: axiosResponse.data,
+            });
+        }
         if (status === 401 && useAuth && logoutOn401) {
             void import('@/app/services/splashLogoService').then((m) => m.invalidateSplashLogoCache());
             localStorage.removeItem('user');

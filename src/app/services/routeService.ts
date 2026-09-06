@@ -1678,15 +1678,20 @@ export const getMenuUsuarioRoutes = async (): Promise<MenuUsuarioItem[]> => {
 
         const items = result.data
             .filter((t: any) => t?.estado !== false)
-            .map((t: any) => ({
-                key: String(t.codigo || t.iud || ''),
-                label: String(t.label || t.nombreTag || ''),
-                path: String(t.routePath || t.ruta?.path || '/'),
-                icon: t.iconKey ?? null,
-                order: Number(t.order ?? 0),
-            }));
+            .map((t: any) => {
+                const rawPath = String(t.routePath || t.ruta?.path || '/');
+                return {
+                    key: String(t.codigo || t.iud || ''),
+                    label: String(t.label || t.nombreTag || ''),
+                    path: rawPath,
+                    sourcePath: rawPath,
+                    icon: t.iconKey ?? null,
+                    order: Number(t.order ?? 0),
+                };
+            });
         return items;
-    } catch {
+    } catch (error) {
+        console.error('[Menu usuario] No fue posible cargar USER_DROPDOWN:', error);
         return [];
     }
 };

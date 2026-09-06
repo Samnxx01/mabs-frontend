@@ -176,6 +176,7 @@ export interface ProfileImage {
 // Tipos para perfil de cliente
 export interface ClientProfile {
   _id?: string;
+  terceroId?: string;
   nombre_cliente: string;
   apellido: string;
   genero: string;

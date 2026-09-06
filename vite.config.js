@@ -53,6 +53,8 @@ export default defineConfig({
                 //target: "https://server-mabs-1.onrender.com",
                 target: "http://localhost:8080",
                 ws: true,
+                changeOrigin: true,
+                secure: false,
             },
         },
     },
