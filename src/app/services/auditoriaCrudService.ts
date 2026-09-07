@@ -19,8 +19,32 @@ export interface AuditoriaCrudPagina {
   limite: number;
   totalPaginas: number;
 }
+export interface AuditoriaCatalogoBoton { accionId: string; id?: string; titulo: string; method: string; path?: string; asociado: boolean }
+export interface AuditoriaCatalogoFormulario {
+  configId: string; slug: string; nombre: string; formularioComponent: string; endpointId: string; asociado: boolean;
+  botones: AuditoriaCatalogoBoton[];
+}
+export interface AuditoriaCatalogoVista {
+  rutaId: string; nombre: string; path: string; asociadoGobernanza: boolean;
+  formularios: AuditoriaCatalogoFormulario[]; botonesRuta: AuditoriaCatalogoBoton[];
+}
+export interface AuditoriaCatalogo {
+  vistas: AuditoriaCatalogoVista[];
+  configsSinRuta: Array<{ configId: string; slug: string; nombre: string; rutaId: string }>;
+  entidadesAuditoria: Array<{ _id: string; total: number; ultimaAccion: string; ultimaFecha: string; ultimoRegistroId: string }>;
+}
 
 const auditoriaCrudService = {
+  async catalogoFormularios(): Promise<AuditoriaCatalogo> {
+    const respuesta = await apiFetch('/api/inventario/auditorias/crud/catalogo-formularios', { method: 'GET' });
+    return respuesta.data as AuditoriaCatalogo;
+  },
+  async listarPorFormulario(filtros: { pagina?: number; limite?: number; accion?: string } = {}): Promise<AuditoriaCrudPagina> {
+    const params = new URLSearchParams();
+    Object.entries(filtros).forEach(([clave, valor]) => { if (valor !== undefined && valor !== '') params.set(clave, String(valor)); });
+    const respuesta = await apiFetch(`/api/inventario/auditorias/crud?${params.toString()}`, { method: 'GET' });
+    return respuesta.data as AuditoriaCrudPagina;
+  },
   async listar(entidad: string, entidadId: string, filtros: { pagina?: number; limite?: number; accion?: string; desde?: string; hasta?: string } = {}): Promise<AuditoriaCrudPagina> {
     const params = new URLSearchParams();
     Object.entries(filtros).forEach(([clave, valor]) => { if (valor !== undefined && valor !== '') params.set(clave, String(valor)); });

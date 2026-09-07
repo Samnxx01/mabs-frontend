@@ -594,14 +594,22 @@ let _saPuedeBypassHerenciaCache: { at: number; value: boolean | null } | null = 
 const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
     try {
         const token = localStorage.getItem('token');
-        if (!token) return null;
-        if (resolveAdminActorTipoFromToken() !== 'SUPERADMIN') return null;
+        if (!token) {
+            console.info('[MABS][AUTH][HERENCIA_VISTAS][BYPASS]', { permitido: null, motivo: 'SIN_TOKEN' });
+            return null;
+        }
+        const actorTipo = resolveAdminActorTipoFromToken();
+        if (actorTipo !== 'SUPERADMIN') {
+            console.info('[MABS][AUTH][HERENCIA_VISTAS][BYPASS]', { actorTipo, permitido: null, motivo: 'ACTOR_NO_SUPERADMIN' });
+            return null;
+        }
 
         const now = Date.now();
         if (
             _saPuedeBypassHerenciaCache &&
             now - _saPuedeBypassHerenciaCache.at < SA_JERARQUIA_CORP_CACHE_TTL_MS
         ) {
+            console.info('[MABS][AUTH][HERENCIA_VISTAS][BYPASS]', { actorTipo, permitido: _saPuedeBypassHerenciaCache.value, motivo: 'CACHE' });
             return _saPuedeBypassHerenciaCache.value;
         }
 
@@ -614,9 +622,17 @@ const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
 
         const raw = res?.data?.actor?.saPuedeBypassHerencia;
         const value: boolean | null = typeof raw === 'boolean' ? raw : null;
+        console.info('[MABS][AUTH][HERENCIA_VISTAS][BYPASS]', {
+            actorTipo,
+            permitido: value,
+            motivo: typeof raw === 'boolean' ? 'RESPUESTA_BACKEND' : 'CAMPO_SA_PUEDE_BYPASS_AUSENTE',
+        });
         _saPuedeBypassHerenciaCache = { at: now, value };
         return value;
-    } catch {
+    } catch (error) {
+        console.warn('[MABS][AUTH][HERENCIA_VISTAS][BYPASS_ERROR]', {
+            motivo: error instanceof Error ? error.message : String(error),
+        });
         return null;
     }
 };
@@ -731,6 +747,7 @@ const mustEnforceHerenciaForSidebarActor = async (
 ): Promise<boolean> => {
     if (actorTipo === 'SUPERADMIN') {
         const puedeBypass = await fetchSaPuedeBypassHerencia();
+        if (puedeBypass === true) return false;
         return tieneAsignacion || puedeBypass === false;
     }
     if (actorTipo === 'GLOBAL' || actorTipo === 'CORPORATIVO' || actorTipo === 'CLIENTE') return true;
@@ -758,13 +775,25 @@ export const shouldShowAdminHerenciaSinPermisoAlert = async (pathname: string): 
 
         const actorTipo = resolveAdminActorTipoFromToken();
         const enforce = await mustEnforceHerenciaForSidebarActor(actorTipo, herencia.tieneAsignacion);
-        if (!enforce) return false;
+        if (!enforce) {
+            console.info('[MABS][AUTH][HERENCIA_VISTAS][DECISION]', {
+                pathname: currentNorm, actorTipo, rechazado: false, motivo: 'HERENCIA_NO_EXIGIDA',
+                tieneAsignacion: herencia.tieneAsignacion,
+            });
+            return false;
+        }
 
-        if (!securityResult?.success || !Array.isArray(securityResult.data)) return false;
+        if (!securityResult?.success || !Array.isArray(securityResult.data)) {
+            console.warn('[MABS][AUTH][HERENCIA_VISTAS][DECISION]', { pathname: currentNorm, actorTipo, rechazado: false, motivo: 'CATALOGO_RUTAS_NO_DISPONIBLE' });
+            return false;
+        }
 
         const adminSource = securityResult.data.filter((r) => r.estadoRuta && isAdminLayout(r.layout));
         const matching = adminSource.filter((r) => securityRouteRowMatchesNormalizedPath(r, currentNorm));
-        if (matching.length === 0) return false;
+        if (matching.length === 0) {
+            console.info('[MABS][AUTH][HERENCIA_VISTAS][DECISION]', { pathname: currentNorm, actorTipo, rechazado: false, motivo: 'RUTA_NO_ENCONTRADA_EN_CATALOGO' });
+            return false;
+        }
 
         const hasHerenciaResuelta =
             herencia.idsPermitidos.size > 0 || herencia.pathsPermitidos.size > 0;
@@ -772,7 +801,10 @@ export const shouldShowAdminHerenciaSinPermisoAlert = async (pathname: string): 
          * Si la API no devolvió vistas heredadas, no bloquear la pantalla: `getAuthorizedRoutes`
          * ya aplica el mismo rescate de catálogo admin (evita 404 + overlay rojo por desalineación de ids).
          */
-        if (!hasHerenciaResuelta && !herencia.tieneAsignacion) return false;
+        if (!hasHerenciaResuelta && !herencia.tieneAsignacion) {
+            console.info('[MABS][AUTH][HERENCIA_VISTAS][DECISION]', { pathname: currentNorm, actorTipo, rechazado: false, motivo: 'SIN_HERENCIA_ASIGNADA' });
+            return false;
+        }
 
         const securityLookup = buildAllowedRouteLookup(securityResult.data);
 
@@ -785,8 +817,23 @@ export const shouldShowAdminHerenciaSinPermisoAlert = async (pathname: string): 
                 }),
         );
 
-        return !anyAllowed;
-    } catch {
+        const rechazado = !anyAllowed;
+        console.info('[MABS][AUTH][HERENCIA_VISTAS][DECISION]', {
+            pathname: currentNorm,
+            actorTipo,
+            rechazado,
+            motivo: rechazado ? 'RUTA_FUERA_DE_HERENCIA' : 'RUTA_AUTORIZADA',
+            tieneAsignacion: herencia.tieneAsignacion,
+            totalIdsPermitidos: herencia.idsPermitidos.size,
+            totalPathsPermitidos: herencia.pathsPermitidos.size,
+            rutasCoincidentes: matching.map((ruta) => ({ id: String(ruta.iud || ruta._id || ''), path: normalizeRoutePath(ruta.path), name: ruta.name })),
+        });
+        return rechazado;
+    } catch (error) {
+        console.error('[MABS][AUTH][HERENCIA_VISTAS][ERROR_DECISION]', {
+            pathname: normalizeRoutePath(pathname),
+            motivo: error instanceof Error ? error.message : String(error),
+        });
         return false;
     }
 };

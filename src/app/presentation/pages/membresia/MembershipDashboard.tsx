@@ -601,30 +601,30 @@ export default function MembershipDashboard(): React.ReactElement {
                     </Card>
                 </div>
 
-                {tieneTenant && <Card className="shadow-sm border-0 bg-card overflow-hidden">
-                    <CardHeader className="border-b border-border/40 bg-muted/10 pb-4">
-                        <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                            <AlertTriangle className="w-5 h-5 text-amber-600" />
+                {tieneTenant && <Card className="overflow-hidden border border-border bg-card text-card-foreground shadow-sm">
+                    <CardHeader className="border-b border-border bg-secondary/30 pb-4">
+                        <CardTitle className="flex items-center gap-2 text-lg font-normal">
+                            <AlertTriangle className="h-5 w-5 text-warning" />
                             Vigencia de membresías de referidos
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">Vencidas y próximas a vencer durante los siguientes 7 días.</p>
                         <div className="flex flex-wrap gap-3 pt-2">
-                            <Badge variant="destructive">Vencidos: {alertasVigencia.vencidos.length}</Badge>
-                            <Badge variant="outline">Por vencer: {alertasVigencia.porVencer.length}</Badge>
+                            <Badge variant="outline" className="border-destructive/50 bg-destructive/10 font-normal text-destructive">Vencidos: {alertasVigencia.vencidos.length}</Badge>
+                            <Badge variant="outline" className="border-warning/50 bg-warning/10 font-normal text-warning-foreground">Por vencer: {alertasVigencia.porVencer.length}</Badge>
                         </div>
                     </CardHeader>
                     <CardContent className="pt-5">
                         {loadingReferidos ? (
                             <div className="flex justify-center py-6"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
                         ) : alertasVigencia.vencidos.length === 0 && alertasVigencia.porVencer.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-7 text-center text-sm text-muted-foreground">
+                            <div className="rounded-xl border border-dashed border-border bg-muted/30 px-4 py-7 text-center text-sm text-muted-foreground">
                                 No hay membresías vencidas ni próximas a vencer.
                             </div>
                         ) : (
                             <div className="grid gap-4 lg:grid-cols-2">
                                 {([
                                     { titulo: 'Vencidos', items: alertasVigencia.vencidos, clase: 'border-destructive/30 bg-destructive/5' },
-                                    { titulo: 'Por vencer', items: alertasVigencia.porVencer, clase: 'border-amber-500/30 bg-amber-500/5' },
+                                    { titulo: 'Por vencer', items: alertasVigencia.porVencer, clase: 'border-warning/40 bg-warning/10' },
                                 ] as const).map(grupo => (
                                     <div key={grupo.titulo} className={`rounded-xl border p-4 ${grupo.clase}`}>
                                         <p className="mb-3 text-sm font-semibold">{grupo.titulo} ({grupo.items.length})</p>
@@ -663,8 +663,8 @@ export default function MembershipDashboard(): React.ReactElement {
                 </Card>}
 
                 {/* Vouchers de comisiones: un bloque; al desplegar cada referido → jerarquía + vouchers de ese referido */}
-                <Card className="shadow-sm border-0 bg-card overflow-hidden">
-                    <CardHeader className="border-b border-border/40 bg-muted/10 pb-4">
+                <Card className="overflow-hidden border border-border bg-card text-card-foreground shadow-sm">
+                    <CardHeader className="border-b border-border bg-secondary/30 pb-4">
                         <CardTitle className="text-lg font-semibold flex flex-wrap items-center gap-2">
                             <FileText className="w-5 h-5 text-primary shrink-0" />
                             Vouchers de comisiones

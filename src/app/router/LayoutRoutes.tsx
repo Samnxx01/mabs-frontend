@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation, useNavigate, Navigate, Outlet } from 'react-router-dom';
-import { Component, useState, useEffect, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import {
     getAuthorizedRoutes,
@@ -26,7 +26,6 @@ import ActivacionCuenta from '../presentation/pages/activar-cuenta/ActivaciónCu
 import Perfil from '@/app/presentation/pages/perfil/Perfil';
 import RecuperarContrasenaEntry from '@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaEntry';
 import RecuperarContrasenaToken from '@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken';
-import NotFound from '@/app/presentation/pages/not-found/NotFound';
 import Home from '@/app/presentation/pages/home/Home';
 import Productos from '@/app/presentation/pages/productos/Productos';
 import Carrito from '@/app/presentation/pages/carrito/Carrito';
@@ -34,6 +33,7 @@ import Checkout from '@/app/presentation/pages/checkout/Checkout';
 import DetalleProducto from '@/app/presentation/pages/producto/DetalleProducto';
 import DynamicRouteFallback from '@/app/presentation/pages/admin/DynamicRouteFallback';
 import EstadoSistema from '@/app/presentation/pages/admin/EstadoSistema';
+import AuditoriaCrudPage from '@/app/presentation/pages/admin/AuditoriaCrudPage';
 import { reportarErrorFrontend } from '@/app/observability/newRelicBrowser';
 
 // —— Dynamic component map via Vite glob —————————————————————
@@ -315,37 +315,17 @@ function RootRedirect({ user }: { user: any }): ReactElement {
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
 function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
-    const [targetPath, setTargetPath] = useState<string | null>(null);
     const location = useLocation();
 
     useEffect(() => {
-        let active = true;
-
-        const resolveTarget = async (): Promise<void> => {
-            try {
-                const nextPath = await getPrivateHomeRoute();
-                if (!active) return;
-                console.warn('[Router admin] Redirección al home privado', {
-                    source,
-                    rutaSolicitada: location.pathname,
-                    destino: nextPath?.trim() || readCachedPrivateHomeRoute() || getGovernedPublicHomePath(),
-                });
-                setTargetPath(nextPath?.trim() || readCachedPrivateHomeRoute() || getGovernedPublicHomePath());
-            } catch (_error) {
-                if (!active) return;
-                setTargetPath(readCachedPrivateHomeRoute() || getGovernedPublicHomePath());
-            }
-        };
-
-        resolveTarget();
-        return () => { active = false; };
+        console.warn('[Router admin] Fallback al home público', {
+            source,
+            rutaSolicitada: location.pathname,
+            destino: '/public/render/home',
+        });
     }, [location.pathname, source]);
 
-    if (!targetPath) {
-        return <div>Cargando redireccion...</div>;
-    }
-
-    return <Navigate to={targetPath} replace />;
+    return <Navigate to="/public/render/home" replace />;
 }
 
 // —— Layout routes ————————————————————————————————————————————————————————————————
@@ -363,6 +343,7 @@ export default function LayoutRoutes(): ReactElement {
     const { showLoading, hideLoading } = useLoading();
     const location = useLocation();
     const navigate = useNavigate();
+    const rutaAusenteConsecutivaRef = useRef<{ path: string; intentos: number; primeraDeteccion: number }>({ path: '', intentos: 0, primeraDeteccion: 0 });
 
     useEffect(() => {
         showLoading();
@@ -380,7 +361,6 @@ export default function LayoutRoutes(): ReactElement {
                     getAuthorizedRoutes(),
                     user ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' }) : Promise.resolve({ data: [] }),
                 ]);
-                setAuthorizedRoutes(routes as AuthorizedRoutes);
 
                 // Extraer rutas únicas de los menu tags que tengan componente definido
                 const tagRoutes: RouteConfig[] = (tagsRes?.data ?? [])
@@ -396,8 +376,6 @@ export default function LayoutRoutes(): ReactElement {
                     })
                     .filter((route) => Boolean(route.component));
 
-                setMenuTagRoutes(tagRoutes);
-
                 if (silent) {
                     const authorizedAdminPaths = new Set(
                         flattenRouteConfigs((routes as AuthorizedRoutes).adminRoutes ?? [])
@@ -409,10 +387,30 @@ export default function LayoutRoutes(): ReactElement {
                         || authorizedAdminPaths.has(currentPath);
 
                     if (currentPath.startsWith('/admin/') && !currentAdminAuthorized) {
-                        const homePath = await getPrivateHomeRoute();
-                        navigate(homePath?.trim() || getGovernedPublicHomePath(), { replace: true });
+                        const anterior = rutaAusenteConsecutivaRef.current;
+                        const intentos = anterior.path === currentPath ? anterior.intentos + 1 : 1;
+                        const primeraDeteccion = anterior.path === currentPath ? anterior.primeraDeteccion : Date.now();
+                        const transcurridoMs = Date.now() - primeraDeteccion;
+                        const rechazoConfirmado = intentos >= 3 && transcurridoMs >= 3_000;
+                        rutaAusenteConsecutivaRef.current = { path: currentPath, intentos, primeraDeteccion };
+                        console.warn('[MABS][ROUTER][RUTA_AUSENTE_RECARGA]', {
+                            currentPath,
+                            intentos,
+                            transcurridoMs,
+                            accion: rechazoConfirmado ? 'REDIRIGIR_HOME_PRIVADO' : 'CONSERVAR_VISTA_Y_REINTENTAR',
+                        });
+                        if (!rechazoConfirmado) {
+                            window.setTimeout(() => { void loadRoutes(true); }, 1_500);
+                            return;
+                        }
+                        rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
+                        navigate('/public/render/home', { replace: true });
+                        return;
                     }
                 }
+                rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
+                setAuthorizedRoutes(routes as AuthorizedRoutes);
+                setMenuTagRoutes(tagRoutes);
             } catch (error: any) {
                 console.error('Error cargando rutas:', error);
                 if (silent) return;
@@ -459,38 +457,12 @@ export default function LayoutRoutes(): ReactElement {
             );
         }
 
-        const is403 = routeLoadError.status === 403;
-        const is401 = routeLoadError.status === 401;
-        return (
-            <div className="fixed inset-0 flex flex-col items-center justify-center bg-background gap-4 px-6 text-center">
-                <div className={`rounded-full p-4 ${is403 || is401 ? 'bg-destructive/10' : 'bg-muted'}`}>
-                    <svg className={`h-10 w-10 ${is403 || is401 ? 'text-destructive' : 'text-muted-foreground'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                    </svg>
-                </div>
-                <div className="space-y-1">
-                    <p className="text-base font-semibold text-foreground">
-                        {is403 ? 'Sin permisos de acceso' : is401 ? 'Sesión no válida' : 'Error al cargar la sesión'}
-                    </p>
-                    <p className="text-sm text-muted-foreground max-w-sm">
-                        {is403
-                            ? 'Tu cuenta no tiene permisos para acceder a este módulo. Contacta al administrador.'
-                            : is401
-                            ? 'Tu sesión expiró o no es válida. Vuelve a iniciar sesión.'
-                            : routeLoadError.message}
-                    </p>
-                    {routeLoadError.status && (
-                        <p className="text-xs text-muted-foreground/60 mt-1">Código: {routeLoadError.status}</p>
-                    )}
-                </div>
-                <button
-                    onClick={() => window.location.reload()}
-                    className="mt-2 text-sm text-primary underline underline-offset-4 hover:opacity-80 transition-opacity"
-                >
-                    Reintentar
-                </button>
-            </div>
-        );
+        console.warn('[MABS][ROUTER][FALLBACK_HTTP]', {
+            status: routeLoadError.status ?? 'desconocido',
+            message: routeLoadError.message,
+            destino: '/public/render/home',
+        });
+        return <Navigate to="/public/render/home" replace />;
     }
 
     if (!authorizedRoutes) {
@@ -601,6 +573,12 @@ export default function LayoutRoutes(): ReactElement {
             {isAuthenticated && ((authorizedRoutes?.adminRoutes?.length ?? 0) > 0 || menuTagRoutes.length > 0) && (
                 <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<AdminEntryRedirect />} />
+                    {/*
+                      Ruta estable del visor de auditorías. También puede existir en el
+                      catálogo dinámico, pero no debe caer en el wildcard mientras ese
+                      catálogo se refresca o el árbol de sidebar omite nodos no visibles.
+                    */}
+                    <Route path="dinamic/rutas/auditoria-vistas" element={<AuditoriaCrudPage />} />
                     {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
                     {renderRoutes(menuTagRoutes.map((route) => ({
                         ...route,
@@ -610,7 +588,7 @@ export default function LayoutRoutes(): ReactElement {
                 </Route>
             )}
 
-            <Route path="*" element={user ? <NotFound /> : <Navigate to={getGovernedPublicHomePath()} replace />} />
+            <Route path="*" element={<Navigate to="/public/render/home" replace />} />
         </Routes>
     );
 }

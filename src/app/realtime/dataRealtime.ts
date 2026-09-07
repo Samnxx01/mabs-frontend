@@ -7,6 +7,8 @@ export const GOBERNANZA_SOCKET_EVENT = 'gobernanza:invalidada';
 export const GOBERNANZA_BROWSER_EVENT = 'mabs:gobernanza-invalidada';
 export const PEDIDOS_APROBADOS_SOCKET_EVENT = 'pedidos-aprobados:invalidado';
 export const PEDIDOS_APROBADOS_BROWSER_EVENT = 'mabs:pedidos-aprobados-invalidado';
+export const AUDITORIA_CRUD_SOCKET_EVENT = 'auditoria-crud:invalidada';
+export const AUDITORIA_CRUD_BROWSER_EVENT = 'mabs:auditoria-crud-invalidada';
 const DEPLOYMENT_SOCKET_EVENT = 'deployment-version';
 const DEPLOYMENT_STORAGE_KEY = 'mabs:deployment-version';
 export const DEPLOYMENT_UPDATE_BROWSER_EVENT = 'mabs:deployment-update-available';
@@ -42,6 +44,9 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(PEDIDOS_APROBADOS_SOCKET_EVENT, (evento: PedidosAprobadosInvalidadoEvent) => {
     window.dispatchEvent(new CustomEvent<PedidosAprobadosInvalidadoEvent>(PEDIDOS_APROBADOS_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(AUDITORIA_CRUD_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(AUDITORIA_CRUD_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(DEPLOYMENT_SOCKET_EVENT, (despliegue: DeploymentVersionEvent) => {
     const incomingVersion = String(despliegue?.version || '').trim();

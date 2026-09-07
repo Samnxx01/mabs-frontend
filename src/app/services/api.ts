@@ -1,5 +1,4 @@
 import axios, { type AxiosResponse, type Method } from 'axios';
-import { getGovernedLogoutPath } from '@/app/services/governedNavigation';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 
 /** Umbral para reportar a New Relic una petición lenta (evento PeticionLentaFrontend). */
@@ -225,7 +224,7 @@ export const apiFetch = async (
             // Limpiar caches de sesión para que el próximo login no restaure rutas stale.
             // No importamos routeService (dep circular), borramos el key directamente.
             localStorage.removeItem('mabs_private_home_route');
-            window.location.href = getGovernedLogoutPath();
+            window.location.href = '/public/render/home';
             throw new Error('Sesion expirada. Por favor inicia sesion nuevamente.');
         }
 
