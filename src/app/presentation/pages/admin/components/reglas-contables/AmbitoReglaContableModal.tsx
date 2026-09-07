@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import AmbitoReglaContableFormSubmodal from './AmbitoReglaContableFormSubmodal';
 import { reglasContablesUi } from './reglasContablesUi';
 import AuditoriaResumenCell from './AuditoriaResumenCell';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 
 export type AmbitoReglaContableModalProps = {
   open: boolean;
@@ -146,6 +147,7 @@ export default function AmbitoReglaContableModal({
                     <TableCell><AuditoriaResumenCell auditoria={ambito.auditoriaResumen} /></TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        <AuditoriaCrudButton entidad="AMBITO_REGLA_CONTABLE" entidadId={ambito.iud || ambito._id} titulo={`Auditoría de ${ambito.nombre}`} />
                         <Button
                           type="button"
                           variant="ghost"

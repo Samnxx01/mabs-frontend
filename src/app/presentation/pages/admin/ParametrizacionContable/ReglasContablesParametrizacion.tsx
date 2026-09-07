@@ -44,6 +44,7 @@ import { labelBaseCalculo } from '../components/reglas-contables/reglasContables
 
 import { reglasContablesUi } from '../components/reglas-contables/reglasContablesUi';
 import AuditoriaResumenCell from '../components/reglas-contables/AuditoriaResumenCell';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 
 
 
@@ -742,8 +743,8 @@ export default function ReglasContablesParametrizacion({
               <TableCell><AuditoriaResumenCell auditoria={regla.auditoriaResumen} /></TableCell>
 
               <TableCell className="text-right">
-
                 <div className="flex justify-end gap-1">
+                  <AuditoriaCrudButton entidad="REGLA_CONTABLE" entidadId={regla.iud || regla._id} titulo={`Auditoría de ${regla.nombre}`} />
 
                   <Button
 

@@ -1,0 +1,33 @@
+import { apiFetch } from '@/app/services/api';
+
+export type AccionAuditoria = 'CREAR' | 'MODIFICAR' | 'DESACTIVAR' | 'REACTIVAR' | 'ELIMINAR';
+export interface AuditoriaCrudRegistro {
+  _id: string;
+  entidad: string;
+  entidadId: string;
+  accion: AccionAuditoria;
+  usuarioCorreo?: string;
+  usuarioId?: { nombre?: string; nombreUsuario?: string; nombre_cliente?: string; correo?: string; email?: string };
+  anterior?: Record<string, unknown> | null;
+  nuevo?: Record<string, unknown> | null;
+  createdAt: string;
+}
+export interface AuditoriaCrudPagina {
+  registros: AuditoriaCrudRegistro[];
+  total: number;
+  pagina: number;
+  limite: number;
+  totalPaginas: number;
+}
+
+const auditoriaCrudService = {
+  async listar(entidad: string, entidadId: string, filtros: { pagina?: number; limite?: number; accion?: string; desde?: string; hasta?: string } = {}): Promise<AuditoriaCrudPagina> {
+    const params = new URLSearchParams();
+    Object.entries(filtros).forEach(([clave, valor]) => { if (valor !== undefined && valor !== '') params.set(clave, String(valor)); });
+    const query = params.toString();
+    const respuesta = await apiFetch(`/api/inventario/auditorias/crud/${encodeURIComponent(entidad)}/${encodeURIComponent(entidadId)}${query ? `?${query}` : ''}`, { method: 'GET' });
+    return respuesta.data as AuditoriaCrudPagina;
+  },
+};
+
+export default auditoriaCrudService;

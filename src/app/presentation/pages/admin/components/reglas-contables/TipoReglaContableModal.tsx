@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import TipoReglaContableFormSubmodal from './TipoReglaContableFormSubmodal';
 import { reglasContablesUi } from './reglasContablesUi';
 import AuditoriaResumenCell from './AuditoriaResumenCell';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 
 export type TipoReglaContableModalProps = {
   open: boolean;
@@ -135,6 +136,7 @@ export default function TipoReglaContableModal({
                     <TableCell><AuditoriaResumenCell auditoria={t.auditoriaResumen} /></TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        <AuditoriaCrudButton entidad="TIPO_REGLA_CONTABLE" entidadId={t.iud || t._id} titulo={`Auditoría de ${t.nombre}`} />
                         <Button
                           type="button"
                           variant="ghost"
