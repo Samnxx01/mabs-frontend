@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import TipoReglaContableFormSubmodal from './TipoReglaContableFormSubmodal';
 import { reglasContablesUi } from './reglasContablesUi';
+import AuditoriaResumenCell from './AuditoriaResumenCell';
 
 export type TipoReglaContableModalProps = {
   open: boolean;
@@ -117,6 +118,7 @@ export default function TipoReglaContableModal({
                   <TableHead className={reglasContablesUi.tableHead}>Nombre</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Orden</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Estado</TableHead>
+                  <TableHead className={reglasContablesUi.tableHead}>Auditoría</TableHead>
                   <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -130,6 +132,7 @@ export default function TipoReglaContableModal({
                     <TableCell>{t.nombre}</TableCell>
                     <TableCell>{t.orden}</TableCell>
                     <TableCell>{t.estado ? 'Activo' : 'Inactivo'}</TableCell>
+                    <TableCell><AuditoriaResumenCell auditoria={t.auditoriaResumen} /></TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button
@@ -176,7 +179,7 @@ export default function TipoReglaContableModal({
                   </TableRow>
                 ))}
                 {!loading && !tipos.length ? (
-                  <TableRow><TableCell colSpan={5} className="py-6 text-center text-muted-foreground">Sin tipos.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="py-6 text-center text-muted-foreground">Sin tipos.</TableCell></TableRow>
                 ) : null}
               </TableBody>
             </Table>

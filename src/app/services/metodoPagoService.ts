@@ -21,6 +21,7 @@ export interface MetodoPagoCatalogo {
   modoBancos?: ModoBancosMetodoPago;
   bancosAsociados?: string[];
   metodoPagoId?: string | { iud?: string; _id?: string; codigo?: string; nombreMetodoPago?: string };
+  auditoriaResumen?: { ultimaAccion?: string; usuarioCorreo?: string; fecha?: string; usuarioId?: { correo?: string; email?: string; nombreUsuario?: string; nombre_cliente?: string } };
 }
 export interface MetodoPagoPadre {
   iud?: string;
@@ -31,6 +32,7 @@ export interface MetodoPagoPadre {
   pasarelaPago?: string;
   descripcion?: string;
   estado: boolean;
+  auditoriaResumen?: { ultimaAccion?: string; usuarioCorreo?: string; fecha?: string; usuarioId?: { nombreUsuario?: string; nombre_cliente?: string; correo?: string; email?: string } };
 }
 
 type ApiResponsePayload<T> = { ok?: boolean; data?: T; msg?: string; total?: number };
@@ -117,12 +119,17 @@ const metodoPagoService = {
 
   async actualizarPadre(
     id: string,
-    payload: { nombreMetodoPago?: string; descripcion?: string; estado?: boolean }
+    payload: { nombreMetodoPago?: string; descripcion?: string; catalogoMetodoCodigo?: string; pasarelaPago?: string; estado?: boolean }
   ): Promise<MetodoPagoApiResult<MetodoPagoPadre>> {
     const resp = await apiFetch(`/api/inventario/config/metodos-pago/padres/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: payload,
     }) as ApiResponsePayload<MetodoPagoPadre>;
+    return { data: resp.data as MetodoPagoPadre, msg: resp.msg };
+  },
+
+  async eliminarPadre(id: string): Promise<MetodoPagoApiResult<MetodoPagoPadre>> {
+    const resp = await apiFetch(`/api/inventario/config/metodos-pago/padres/${encodeURIComponent(id)}`, { method: 'DELETE' }) as ApiResponsePayload<MetodoPagoPadre>;
     return { data: resp.data as MetodoPagoPadre, msg: resp.msg };
   },
 

@@ -8,6 +8,7 @@ import {
 export const MEMBRESIA_PRECIO_LIST_URL = '/api/membresia/seguridad/crear/parametrizacion/membresia';
 export const MEMBRESIA_PRECIO_CREATE_URL = '/api/membresia/seguridad/crear/parametrizacion/membresia/moneda';
 export const MEMBRESIA_OPCIONES_PAGO_URL = '/api/membresia/seguridad/parametrizacion/membresia/opciones-pago';
+export const MEMBRESIA_VIGENCIAS_URL = '/api/membresia/seguridad/parametrizacion/membresia/vigencias';
 export const MONEDAS_LIST_URL = '/api/monedas/seguridad/listar/monedas';
 
 export function membresiaPrecioUpdatePath(id: unknown): string {
@@ -59,6 +60,17 @@ export type MembresiaPrecioApiRow = EntityRef & {
   esPrecioDefault?: boolean;
   creacionDate?: string;
   monedasId?: (EntityRef & { monedas?: string; estadoMoneda?: boolean }) | string | null;
+  vigenciaAtribucionId?: (EntityRef & VigenciaAtribucionRow) | string | null;
+};
+
+export type VigenciaAtribucionRow = EntityRef & {
+  id?: string;
+  codigo: string;
+  nombre: string;
+  tipo: 'CON_LIMITE' | 'SIN_LIMITE';
+  valor: number | null;
+  unidad: 'MINUTOS' | 'HORAS' | 'DIAS' | null;
+  estado: boolean;
 };
 
 export type MembresiaPrecioRow = {
@@ -75,6 +87,8 @@ export type MembresiaPrecioRow = {
   creacionDate: string;
   monedaId: string | null;
   monedaLabel: string;
+  vigenciaAtribucionId: string;
+  vigenciaAtribucionLabel: string;
 };
 
 export function normalizeMonedaFromApi(raw: MonedaApiRow): MonedaRow | null {
@@ -99,6 +113,7 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
   const monedaId = monedaRef
     ? resolveEntityPublicId(monedaRef)
     : normalizePublicIdForApi(raw.monedasId);
+  const vigenciaRef = typeof raw.vigenciaAtribucionId === 'object' && raw.vigenciaAtribucionId ? raw.vigenciaAtribucionId : null;
 
   return {
     id,
@@ -116,6 +131,8 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
     creacionDate: String(raw.creacionDate ?? ''),
     monedaId: monedaId || null,
     monedaLabel: monedaRef?.monedas ? String(monedaRef.monedas).trim() : '',
+    vigenciaAtribucionId: vigenciaRef ? (resolveEntityPublicId(vigenciaRef) || '') : (normalizePublicIdForApi(raw.vigenciaAtribucionId) || ''),
+    vigenciaAtribucionLabel: vigenciaRef ? String(vigenciaRef.nombre || vigenciaRef.codigo || '').trim() : '',
   };
 }
 

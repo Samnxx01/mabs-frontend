@@ -17,6 +17,7 @@ type Props = {
   registro?: TarifaReglaContable | null;
   onGuardada?: () => void;
   tiposRefreshKey?: number;
+  ambitosRefreshKey?: number;
 };
 
 type Draft = {
@@ -35,12 +36,12 @@ const inicial: Draft = {
 const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function TarifaReglaContableFormSubmodal({
-  open, onOpenChange, saving = false, registro = null, onGuardada, tiposRefreshKey = 0,
+  open, onOpenChange, saving = false, registro = null, onGuardada, tiposRefreshKey = 0, ambitosRefreshKey = 0,
 }: Props): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
   const [draft, setDraft] = useState<Draft>(inicial);
   const [submitting, setSubmitting] = useState(false);
-  const { ambitos } = useAmbitosReglaContable({ refreshKey: tiposRefreshKey });
+  const { ambitos } = useAmbitosReglaContable({ refreshKey: ambitosRefreshKey });
 
   useEffect(() => {
     if (!open) return;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ export default function CatalogoMediosPagoDianModal({
   const [draft, setDraft] = useState(inicial);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editandoCodigo, setEditandoCodigo] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -49,22 +50,21 @@ export default function CatalogoMediosPagoDianModal({
     void cargar();
   }, [open, cargar]);
 
-  const crear = async () => {
+  const guardar = async () => {
     if (!draft.codigo.trim() || !draft.nombre.trim()) {
       toast.error('Código y nombre son obligatorios.');
       return;
     }
     try {
       setSaving(true);
-      await reglasContablesService.crearCatalogoCodigo({
-        dominio: DOMINIO,
-        codigo: draft.codigo.trim(),
-        nombre: draft.nombre.trim(),
-        descripcion: draft.descripcion.trim(),
-        metadata: { lista: '15A' },
-      });
-      toast.success('Medio de pago DIAN registrado.');
+      if (editandoCodigo) {
+        await reglasContablesService.actualizarCatalogoCodigo(DOMINIO, editandoCodigo, { nombre: draft.nombre.trim(), descripcion: draft.descripcion.trim() });
+      } else {
+        await reglasContablesService.crearCatalogoCodigo({ dominio: DOMINIO, codigo: draft.codigo.trim(), nombre: draft.nombre.trim(), descripcion: draft.descripcion.trim(), metadata: { lista: '15A' } });
+      }
+      toast.success(editandoCodigo ? 'Medio de pago DIAN actualizado.' : 'Medio de pago DIAN registrado.');
       setDraft(inicial);
+      setEditandoCodigo(null);
       await cargar();
       onActualizado?.();
     } catch (error) {
@@ -72,6 +72,12 @@ export default function CatalogoMediosPagoDianModal({
     } finally {
       setSaving(false);
     }
+  };
+
+  const eliminar = async (item: CatalogoCodigo) => {
+    if (!window.confirm(`¿Desactivar el código DIAN "${item.codigo}"?`)) return;
+    try { await reglasContablesService.eliminarCatalogoCodigo(DOMINIO, item.codigo); await cargar(); onActualizado?.(); }
+    catch (error) { toast.error(mensajeError(error)); }
   };
 
   const cambiarEstado = async (item: CatalogoCodigo) => {
@@ -88,7 +94,7 @@ export default function CatalogoMediosPagoDianModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-h-[92vh] w-[min(96vw,56rem)] max-w-none overflow-y-auto text-foreground">
         <DialogHeader>
           <DialogTitle>Catálogo DIAN — medios de pago</DialogTitle>
           <DialogDescription>
@@ -97,14 +103,16 @@ export default function CatalogoMediosPagoDianModal({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="max-h-56 overflow-y-auto overflow-x-auto rounded-md border">
-            <Table>
+          <div className="max-h-72 overflow-auto rounded-md border bg-background text-foreground">
+            <Table className="min-w-[760px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Código</TableHead>
                   <TableHead>Nombre</TableHead>
                   <TableHead>Descripción</TableHead>
                   <TableHead>Activo</TableHead>
+                  <TableHead>Auditoría</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -120,11 +128,18 @@ export default function CatalogoMediosPagoDianModal({
                         disabled={saving}
                       />
                     </TableCell>
+                    <TableCell className="max-w-48 text-xs text-foreground">
+                      {item.auditoriaResumen ? <>{item.auditoriaResumen.ultimaAccion}<br />{item.auditoriaResumen.usuarioCorreo || item.auditoriaResumen.usuarioId?.correo || item.auditoriaResumen.usuarioId?.email || 'Usuario autenticado'}<br />{item.auditoriaResumen.fecha ? new Date(item.auditoriaResumen.fecha).toLocaleString('es-CO') : ''}</> : 'Registro anterior a auditoría'}
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      <Button variant="ghost" size="icon" onClick={() => { setEditandoCodigo(item.codigo); setDraft({ codigo: item.codigo, nombre: item.nombre, descripcion: item.descripcion || '' }); }}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" disabled={item.estado === false} onClick={() => void eliminar(item)}><Trash2 className="h-4 w-4" /></Button>
+                    </TableCell>
                   </TableRow>
                 ))}
                 {!loading && items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                    <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
                       No hay medios de pago DIAN parametrizados.
                     </TableCell>
                   </TableRow>
@@ -140,6 +155,7 @@ export default function CatalogoMediosPagoDianModal({
                 value={draft.codigo}
                 onChange={event => setDraft(previous => ({ ...previous, codigo: event.target.value }))}
                 placeholder="Ej: 10"
+                disabled={Boolean(editandoCodigo)}
               />
             </div>
             <div className="space-y-2">
@@ -162,7 +178,8 @@ export default function CatalogoMediosPagoDianModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
-          <Button onClick={() => void crear()} disabled={saving || loading}>
+          {editandoCodigo && <Button variant="ghost" onClick={() => { setEditandoCodigo(null); setDraft(inicial); }}>Cancelar edición</Button>}
+          <Button onClick={() => void guardar()} disabled={saving || loading}>
             <Plus className="mr-2 h-4 w-4" /> Registrar código
           </Button>
         </DialogFooter>

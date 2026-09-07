@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import TarifaReglaContableFormSubmodal from './TarifaReglaContableFormSubmodal';
 import { reglasContablesUi } from './reglasContablesUi';
+import AuditoriaResumenCell from './AuditoriaResumenCell';
 
 export type TarifaReglaContableModalProps = {
   open: boolean;
@@ -16,12 +17,13 @@ export type TarifaReglaContableModalProps = {
   saving?: boolean;
   onTarifasActualizadas?: () => void;
   tiposRefreshKey?: number;
+  ambitosRefreshKey?: number;
 };
 
 const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function TarifaReglaContableModal({
-  open, onOpenChange, saving = false, onTarifasActualizadas, tiposRefreshKey = 0,
+  open, onOpenChange, saving = false, onTarifasActualizadas, tiposRefreshKey = 0, ambitosRefreshKey = 0,
 }: TarifaReglaContableModalProps): React.ReactElement {
   const [tarifas, setTarifas] = useState<TarifaReglaContable[]>([]);
   const [loading, setLoading] = useState(false);
@@ -132,6 +134,7 @@ export default function TarifaReglaContableModal({
                   <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Valor %</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Tipo</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Estado</TableHead>
+                  <TableHead className={reglasContablesUi.tableHead}>Auditoría</TableHead>
                   <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -146,6 +149,7 @@ export default function TarifaReglaContableModal({
                     <TableCell className="text-right">{Number(t.valor).toFixed(2)}</TableCell>
                     <TableCell>{t.tipoReglaCodigo ? labelTipo(t.tipoReglaCodigo) : '—'}</TableCell>
                     <TableCell>{t.estado ? 'Activa' : 'Inactiva'}</TableCell>
+                    <TableCell><AuditoriaResumenCell auditoria={t.auditoriaResumen} /></TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button
@@ -193,7 +197,7 @@ export default function TarifaReglaContableModal({
                 ))}
                 {!loading && !tarifas.length ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
                       No hay tarifas parametrizadas.
                     </TableCell>
                   </TableRow>
@@ -215,6 +219,7 @@ export default function TarifaReglaContableModal({
         saving={saving}
         registro={registroEditar}
         tiposRefreshKey={tiposRefreshKey}
+        ambitosRefreshKey={ambitosRefreshKey}
         onGuardada={() => { void cargar(); onTarifasActualizadas?.(); }}
       />
     </>

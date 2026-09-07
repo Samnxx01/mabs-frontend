@@ -553,6 +553,7 @@ export default function ReglaContableFormSubmodal({
         onOpenChange={setTarifaModalLocalOpen}
         saving={saving}
         tiposRefreshKey={tiposRefreshKey + tiposKeyLocal}
+        ambitosRefreshKey={ambitosRefreshKey + ambitosKeyLocal}
         onTarifasActualizadas={() => setTarifasKeyLocal((k) => k + 1)}
       />
     ) : null}

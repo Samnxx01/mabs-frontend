@@ -2,6 +2,12 @@ import { apiFetch } from '@/app/services/api';
 
 /** Código del tipo parametrizado (catálogo `/config/reglas-contables/tipos`). */
 export type TipoReglaContable = string;
+export interface AuditoriaResumenCrud {
+  ultimaAccion?: string;
+  usuarioCorreo?: string;
+  fecha?: string;
+  usuarioId?: { correo?: string; email?: string; nombre?: string; nombreUsuario?: string; nombre_cliente?: string };
+}
 
 export interface TipoReglaContableCatalogo {
   iud?: string;
@@ -14,6 +20,7 @@ export interface TipoReglaContableCatalogo {
   codigoDian?: string;
   orden: number;
   estado: boolean;
+  auditoriaResumen?: AuditoriaResumenCrud;
   esSistema?: boolean;
 }
 
@@ -31,6 +38,7 @@ export interface TarifaReglaContable {
   orden: number;
   estado: boolean;
   esSistema?: boolean;
+  auditoriaResumen?: AuditoriaResumenCrud;
 }
 
 export type BaseCalculoRegla = 'COSTO' | 'SUBTOTAL_COMERCIAL' | 'IMPUESTO' | 'PRECIO_FINAL' | 'VALOR_IVA';
@@ -50,6 +58,7 @@ export interface AmbitoReglaContable {
   orden: number;
   estado: boolean;
   esSistema?: boolean;
+  auditoriaResumen?: AuditoriaResumenCrud;
 }
 
 /** Entrada del catálogo genérico de códigos por dominio (piloto: DIAN_TRIBUTOS, scope global). */
@@ -108,6 +117,7 @@ export interface ReglaContable {
   codigoDian?: string;
   estado: boolean;
   esSistema?: boolean;
+  auditoriaResumen?: AuditoriaResumenCrud;
 }
 
 export interface ProductoEnCategoria {

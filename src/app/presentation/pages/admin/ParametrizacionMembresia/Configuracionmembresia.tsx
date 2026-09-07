@@ -29,6 +29,7 @@ import {
     MEMBRESIA_PRECIO_CREATE_URL,
     MEMBRESIA_PRECIO_LIST_URL,
     MEMBRESIA_OPCIONES_PAGO_URL,
+    MEMBRESIA_VIGENCIAS_URL,
     MONEDAS_LIST_URL,
     membresiaPrecioUpdatePath,
     normalizeMembresiaPrecioFromApi,
@@ -38,6 +39,7 @@ import {
     type MembresiaPrecioRow,
     type MonedaApiRow,
     type MonedaRow,
+    type VigenciaAtribucionRow,
 } from './parametrizacionMembresiaApi';
 
 interface CrearForm {
@@ -50,6 +52,7 @@ interface CrearForm {
     tipoProducto: string;
     monedasId: string;
     metodosPagoCodigos: string[];
+    vigenciaAtribucionId: string;
 }
 
 interface ReferidorAprobacionOption {
@@ -75,6 +78,7 @@ interface EditarForm {
     tipoProducto: string;
     monedasId: string;
     metodosPagoCodigos: string[];
+    vigenciaAtribucionId: string;
 }
 
 const INITIAL_CREAR: CrearForm = {
@@ -87,6 +91,7 @@ const INITIAL_CREAR: CrearForm = {
     tipoProducto: '',
     monedasId: '',
     metodosPagoCodigos: [],
+    vigenciaAtribucionId: '',
 };
 
 const INITIAL_EDITAR: EditarForm = {
@@ -97,6 +102,7 @@ const INITIAL_EDITAR: EditarForm = {
     tipoProducto: '',
     monedasId: '',
     metodosPagoCodigos: [],
+    vigenciaAtribucionId: '',
 };
 
 interface MetodoPagoOption {
@@ -183,6 +189,9 @@ export default function ConfiguracionMembresia() {
     const [duracionUnidad, setDuracionUnidad] = useState<'HORAS' | 'DIAS'>('DIAS');
     const [guardandoTipoPago, setGuardandoTipoPago] = useState(false);
     const [eliminandoTipoPagoCodigo, setEliminandoTipoPagoCodigo] = useState<string | null>(null);
+    const [vigencias, setVigencias] = useState<VigenciaAtribucionRow[]>([]);
+    const [modalVigencia, setModalVigencia] = useState(false);
+    const [vigenciaDraft, setVigenciaDraft] = useState({ nombre: '', tipo: 'CON_LIMITE' as 'CON_LIMITE' | 'SIN_LIMITE', valor: '24', unidad: 'HORAS' as 'MINUTOS' | 'HORAS' | 'DIAS' });
 
     // Tabla de membresías
     const [membresias, setMembresias] = useState<MembresiaPrecioRow[]>([]);
@@ -254,6 +263,26 @@ export default function ConfiguracionMembresia() {
             setTiposProducto([]);
         }
     }, []);
+
+    const cargarVigencias = useCallback(async () => {
+        try {
+            const res = await apiFetch(`${MEMBRESIA_VIGENCIAS_URL}?soloActivas=true`, { method: 'GET' });
+            setVigencias(Array.isArray(res?.data) ? res.data.map((v: any) => ({ ...v, id: v.iud || v._id })) : []);
+        } catch { setVigencias([]); }
+    }, []);
+
+    const guardarVigencia = async () => {
+        if (!vigenciaDraft.nombre.trim()) return mostrarError('Escribe el nombre de la vigencia.');
+        await apiFetch(MEMBRESIA_VIGENCIAS_URL, { method: 'POST', body: {
+            nombre: vigenciaDraft.nombre,
+            tipo: vigenciaDraft.tipo,
+            valor: vigenciaDraft.tipo === 'CON_LIMITE' ? Number(vigenciaDraft.valor) : null,
+            unidad: vigenciaDraft.tipo === 'CON_LIMITE' ? vigenciaDraft.unidad : null,
+        }});
+        toast.success('Vigencia creada correctamente.');
+        setModalVigencia(false);
+        await cargarVigencias();
+    };
 
     const cargarOpcionesAprobacion = useCallback(async () => {
         setLoadingAprobacion(true);
@@ -342,7 +371,8 @@ export default function ConfiguracionMembresia() {
         cargarMembresias();
         cargarOpcionesPago();
         cargarTiposProducto();
-    }, [cargarMonedas, cargarMembresias, cargarOpcionesPago, cargarTiposProducto]);
+        cargarVigencias();
+    }, [cargarMonedas, cargarMembresias, cargarOpcionesPago, cargarTiposProducto, cargarVigencias]);
 
     useEffect(() => {
         cargarOpcionesAprobacion();
@@ -358,6 +388,7 @@ export default function ConfiguracionMembresia() {
             tipoProducto: m.tipoProducto ?? '',
             monedasId: m.monedaId ?? '',
             metodosPagoCodigos: m.metodosPagoCodigos,
+            vigenciaAtribucionId: m.vigenciaAtribucionId,
         });
         setModalAbierto(true);
     };
@@ -420,6 +451,7 @@ export default function ConfiguracionMembresia() {
                 tipoPagos: formCrear.tipoPagos || null,
                 tipoProducto: formCrear.tipoProducto || null,
                 metodosPagoCodigos: formCrear.metodosPagoCodigos,
+                vigenciaAtribucionId: formCrear.vigenciaAtribucionId || null,
             };
             if (formCrear.monedasId && formCrear.monedasId !== '__none__') {
                 body.monedasId = resolveMonedaIdForApiBody(formCrear.monedasId);
@@ -461,6 +493,7 @@ export default function ConfiguracionMembresia() {
                 tipoPagos: formEditar.tipoPagos || null,
                 tipoProducto: formEditar.tipoProducto || null,
                 metodosPagoCodigos: formEditar.metodosPagoCodigos,
+                vigenciaAtribucionId: formEditar.vigenciaAtribucionId || null,
             };
             if (formEditar.monedasId && formEditar.monedasId !== '__none__') {
                 body.monedasId = resolveMonedaIdForApiBody(formEditar.monedasId);
@@ -634,7 +667,7 @@ export default function ConfiguracionMembresia() {
                             />
                         </FieldWrapper>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
                             <FieldWrapper label="Tipo de pago">
                                 <Button
                                     id="btn-parametrizar-tipo-pago-membresia"
@@ -652,6 +685,18 @@ export default function ConfiguracionMembresia() {
                                     options={tiposPago}
                                     loading={loadingOpcionesPago}
                                 />
+                            </FieldWrapper>
+                            <FieldWrapper label="Vigencia del enlace">
+                                <Button type="button" variant="outline" size="sm" className="mb-2 h-8 w-full justify-start px-3 text-xs" onClick={() => setModalVigencia(true)}>
+                                    <Plus className="mr-1 h-3.5 w-3.5" /> Parametrizar vigencias
+                                </Button>
+                                <Select value={formCrear.vigenciaAtribucionId || '__none__'} onValueChange={v => updateCrear('vigenciaAtribucionId', v === '__none__' ? '' : v)}>
+                                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="48 horas (legado)" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__none__">48 horas (legado)</SelectItem>
+                                        {vigencias.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.nombre} · {v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </FieldWrapper>
                             <FieldWrapper label="Tipo de producto">
                                 <SelectTipoProducto
@@ -905,7 +950,7 @@ export default function ConfiguracionMembresia() {
                             />
                         </FieldWrapper>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
                             <FieldWrapper label="Tipo de pago">
                                 <SelectTipoPago
                                     value={formEditar.tipoPagos}
@@ -913,6 +958,15 @@ export default function ConfiguracionMembresia() {
                                     options={tiposPago}
                                     loading={loadingOpcionesPago}
                                 />
+                            </FieldWrapper>
+                            <FieldWrapper label="Vigencia del enlace">
+                                <Select value={formEditar.vigenciaAtribucionId || '__none__'} onValueChange={v => updateEditar('vigenciaAtribucionId', v === '__none__' ? '' : v)}>
+                                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="48 horas (legado)" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__none__">48 horas (legado)</SelectItem>
+                                        {vigencias.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.nombre} · {v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </FieldWrapper>
                             <FieldWrapper label="Tipo de producto">
                                 <SelectTipoProducto
@@ -971,6 +1025,35 @@ export default function ConfiguracionMembresia() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <Dialog open={modalVigencia} onOpenChange={setModalVigencia}>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader><DialogTitle>Catálogo de vigencias de enlaces</DialogTitle></DialogHeader>
+                    <p className="text-xs text-muted-foreground">La vigencia comienza cuando se abre el enlace. Sin límite conserva la atribución hasta completar la venta.</p>
+                    <FieldWrapper label="Nombre" required>
+                        <Input value={vigenciaDraft.nombre} onChange={e => setVigenciaDraft(p => ({ ...p, nombre: e.target.value }))} placeholder="24 horas" />
+                    </FieldWrapper>
+                    <div className="grid grid-cols-3 gap-3">
+                        <FieldWrapper label="Tipo">
+                            <Select value={vigenciaDraft.tipo} onValueChange={(tipo: 'CON_LIMITE' | 'SIN_LIMITE') => setVigenciaDraft(p => ({ ...p, tipo }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="CON_LIMITE">Con límite</SelectItem><SelectItem value="SIN_LIMITE">Sin límite</SelectItem></SelectContent>
+                            </Select>
+                        </FieldWrapper>
+                        {vigenciaDraft.tipo === 'CON_LIMITE' && <>
+                            <FieldWrapper label="Tiempo"><Input type="number" min={1} value={vigenciaDraft.valor} onChange={e => setVigenciaDraft(p => ({ ...p, valor: e.target.value }))} /></FieldWrapper>
+                            <FieldWrapper label="Unidad">
+                                <Select value={vigenciaDraft.unidad} onValueChange={(unidad: 'MINUTOS' | 'HORAS' | 'DIAS') => setVigenciaDraft(p => ({ ...p, unidad }))}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MINUTOS">Minutos</SelectItem><SelectItem value="HORAS">Horas</SelectItem><SelectItem value="DIAS">Días</SelectItem></SelectContent>
+                                </Select>
+                            </FieldWrapper>
+                        </>}
+                    </div>
+                    <div className="space-y-2 rounded-md border p-3 text-xs">
+                        {vigencias.length === 0 ? 'No hay vigencias parametrizadas.' : vigencias.map(v => <div key={v.id} className="flex justify-between"><span>{v.nombre}</span><Badge variant="secondary">{v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</Badge></div>)}
+                    </div>
+                    <DialogFooter><Button variant="outline" onClick={() => setModalVigencia(false)}>Cerrar</Button><Button onClick={() => void guardarVigencia()}>Guardar vigencia</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <Dialog open={modalTipoPago} onOpenChange={setModalTipoPago}>
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>

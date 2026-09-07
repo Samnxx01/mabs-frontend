@@ -15,6 +15,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AmbitoReglaContableFormSubmodal from './AmbitoReglaContableFormSubmodal';
 import { reglasContablesUi } from './reglasContablesUi';
+import AuditoriaResumenCell from './AuditoriaResumenCell';
 
 export type AmbitoReglaContableModalProps = {
   open: boolean;
@@ -122,6 +123,7 @@ export default function AmbitoReglaContableModal({
                   <TableHead className={reglasContablesUi.tableHead}>Nombre</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Orden</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Estado</TableHead>
+                  <TableHead className={reglasContablesUi.tableHead}>Auditoría</TableHead>
                   <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -141,6 +143,7 @@ export default function AmbitoReglaContableModal({
                     <TableCell>{ambito.nombre}</TableCell>
                     <TableCell>{ambito.orden}</TableCell>
                     <TableCell>{ambito.estado ? 'Activo' : 'Inactivo'}</TableCell>
+                    <TableCell><AuditoriaResumenCell auditoria={ambito.auditoriaResumen} /></TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button
@@ -174,7 +177,7 @@ export default function AmbitoReglaContableModal({
                 ))}
                 {!loading && ambitos.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                    <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
                       No hay ámbitos parametrizados.
                     </TableCell>
                   </TableRow>

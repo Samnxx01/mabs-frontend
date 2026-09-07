@@ -43,6 +43,7 @@ import ReglaContableFormSubmodal from '../components/reglas-contables/ReglaConta
 import { labelBaseCalculo } from '../components/reglas-contables/reglasContablesConstants';
 
 import { reglasContablesUi } from '../components/reglas-contables/reglasContablesUi';
+import AuditoriaResumenCell from '../components/reglas-contables/AuditoriaResumenCell';
 
 
 
@@ -683,6 +684,7 @@ export default function ReglasContablesParametrizacion({
             <TableHead className={reglasContablesUi.tableHead}>Aplicacion</TableHead>
 
             <TableHead className={reglasContablesUi.tableHead}>Estado</TableHead>
+            <TableHead className={reglasContablesUi.tableHead}>Auditoría</TableHead>
 
             <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Acciones</TableHead>
 
@@ -737,6 +739,7 @@ export default function ReglasContablesParametrizacion({
               <TableCell>{regla.aplicaEnCarrito ? 'Masiva en productos' : 'Individual'}</TableCell>
 
               <TableCell>{regla.estado ? 'Activa' : 'Inactiva'}</TableCell>
+              <TableCell><AuditoriaResumenCell auditoria={regla.auditoriaResumen} /></TableCell>
 
               <TableCell className="text-right">
 
@@ -804,7 +807,7 @@ export default function ReglasContablesParametrizacion({
 
             <TableRow>
 
-              <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
+              <TableCell colSpan={11} className="py-8 text-center text-muted-foreground">
 
                 {reglas.length === 0
                   ? 'No hay reglas parametrizadas. Use «Agregar regla» o recargue para sembrar las predeterminadas.'
@@ -849,7 +852,6 @@ export default function ReglasContablesParametrizacion({
         onGuardada={handleGuardada}
 
         tiposRefreshKey={tiposRefreshKey}
-
         ambitosRefreshKey={ambitosRefreshKey}
 
         tarifasRefreshKey={tarifasRefreshKey}
@@ -909,6 +911,8 @@ export default function ReglasContablesParametrizacion({
         saving={saving}
 
         tiposRefreshKey={tiposRefreshKey}
+
+        ambitosRefreshKey={ambitosRefreshKey}
 
         onTarifasActualizadas={() => {
 

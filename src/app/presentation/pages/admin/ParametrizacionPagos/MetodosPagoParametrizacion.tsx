@@ -34,6 +34,7 @@ export default function MetodosPagoParametrizacion({
   const [padreSeleccionado, setPadreSeleccionado] = useState<MetodoPagoPadre | null>(null);
   const [modalPadreOpen, setModalPadreOpen] = useState(false);
   const [guardandoPadre, setGuardandoPadre] = useState(false);
+  const [padreEditandoId, setPadreEditandoId] = useState<string | null>(null);
   const [padreDraft, setPadreDraft] = useState({
     codigo: '',
     nombreMetodoPago: '',
@@ -84,15 +85,18 @@ export default function MetodosPagoParametrizacion({
     }
     try {
       setGuardandoPadre(true);
-      const { msg } = await metodoPagoService.crearPadre({
+      const payload = {
         codigo: padreDraft.codigo.trim() || undefined,
         nombreMetodoPago: padreDraft.nombreMetodoPago.trim(),
         descripcion: padreDraft.descripcion.trim(),
         catalogoMetodoCodigo: padreDraft.catalogoMetodoCodigo,
         pasarelaPago: padreDraft.pasarelaPago.trim(),
         estado: true,
-      });
-      toast.success(msg || 'Método de pago creado.');
+      };
+      const { msg } = padreEditandoId
+        ? await metodoPagoService.actualizarPadre(padreEditandoId, payload)
+        : await metodoPagoService.crearPadre(payload);
+      toast.success(msg || (padreEditandoId ? 'Método de pago actualizado.' : 'Método de pago creado.'));
       setModalPadreOpen(false);
       setPadreDraft({
         codigo: '',
@@ -101,12 +105,23 @@ export default function MetodosPagoParametrizacion({
         catalogoMetodoCodigo: '',
         pasarelaPago: '',
       });
+      setPadreEditandoId(null);
       await cargar();
     } catch (error) {
       toast.error(errorMessage(error, 'No se pudo crear el método de pago.'));
     } finally {
       setGuardandoPadre(false);
     }
+  };
+
+  const desactivarPadre = async (padre: MetodoPagoPadre): Promise<void> => {
+    const id = padre.iud || padre._id;
+    if (!id || !window.confirm(`¿Desactivar el método "${padre.nombreMetodoPago}"?`)) return;
+    try {
+      const { msg } = await metodoPagoService.eliminarPadre(id);
+      toast.success(msg || 'Método desactivado.');
+      await cargar();
+    } catch (error) { toast.error(errorMessage(error, 'No se pudo desactivar el método.')); }
   };
 
   useEffect(() => {
@@ -195,6 +210,7 @@ export default function MetodosPagoParametrizacion({
           size="sm"
           className={reglasContablesUi.btnPrimary}
           onClick={() => {
+            setPadreEditandoId(null);
             setModalPadreOpen(true);
           }}
           disabled={saving || metodos.length === 0}
@@ -231,6 +247,8 @@ export default function MetodosPagoParametrizacion({
             <TableHead className={reglasContablesUi.tableHead}>Catálogo asociado</TableHead>
             <TableHead className={reglasContablesUi.tableHead}>Pasarela</TableHead>
             <TableHead className={reglasContablesUi.tableHead}>Estado</TableHead>
+            <TableHead className={reglasContablesUi.tableHead}>Auditoría</TableHead>
+            <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -245,11 +263,22 @@ export default function MetodosPagoParametrizacion({
               </TableCell>
               <TableCell>{metodo.pasarelaPago || '—'}</TableCell>
               <TableCell>{metodo.estado ? 'Activo' : 'Inactivo'}</TableCell>
+              <TableCell className="text-xs">
+                {metodo.auditoriaResumen ? <>{metodo.auditoriaResumen.ultimaAccion}<br />{metodo.auditoriaResumen.usuarioCorreo || metodo.auditoriaResumen.usuarioId?.correo || metodo.auditoriaResumen.usuarioId?.email || 'Usuario autenticado'}<br />{metodo.auditoriaResumen.fecha ? new Date(metodo.auditoriaResumen.fecha).toLocaleString('es-CO') : ''}</> : 'Sin auditoría histórica'}
+              </TableCell>
+              <TableCell className="text-right">
+                <Button variant="ghost" size="icon" title="Editar" onClick={() => {
+                  setPadreEditandoId(metodo.iud || metodo._id || null);
+                  setPadreDraft({ codigo: metodo.codigo, nombreMetodoPago: metodo.nombreMetodoPago, descripcion: metodo.descripcion || '', catalogoMetodoCodigo: metodo.catalogoMetodoCodigo || '', pasarelaPago: metodo.pasarelaPago || '' });
+                  setModalPadreOpen(true);
+                }}><Pencil className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" title="Desactivar" disabled={!metodo.estado} onClick={() => void desactivarPadre(metodo)}><Trash2 className="h-4 w-4" /></Button>
+              </TableCell>
             </TableRow>
           ))}
           {!loading && padres.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+              <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                 No hay métodos de pago registrados. Use «Agregar método» para crear el primero.
               </TableCell>
             </TableRow>
@@ -274,10 +303,10 @@ export default function MetodosPagoParametrizacion({
   );
 
   const modalPadre = (
-    <Dialog open={modalPadreOpen} onOpenChange={setModalPadreOpen}>
+    <Dialog open={modalPadreOpen} onOpenChange={(open) => { setModalPadreOpen(open); if (!open) setPadreEditandoId(null); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Agregar método de pago</DialogTitle>
+          <DialogTitle>{padreEditandoId ? 'Editar método de pago' : 'Agregar método de pago'}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -405,19 +434,20 @@ export default function MetodosPagoParametrizacion({
         </DialogContent>
       </Dialog>
       <Dialog open={listadoCatalogosOpen} onOpenChange={setListadoCatalogosOpen}>
-        <DialogContent className="max-h-[85vh] sm:max-w-2xl overflow-y-auto">
+        <DialogContent className="max-h-[92vh] w-[min(96vw,64rem)] max-w-none overflow-y-auto text-foreground">
           <DialogHeader>
             <DialogTitle>Catálogo de métodos de pago</DialogTitle>
           </DialogHeader>
-          <div className={reglasContablesUi.tableWrap}>
-            <Table>
+          <div className={`${reglasContablesUi.tableWrap} overflow-x-auto bg-background text-foreground`}>
+            <Table className="min-w-[820px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className={reglasContablesUi.tableHead}>Código</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Nombre</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Medio DIAN</TableHead>
                   <TableHead className={reglasContablesUi.tableHead}>Estado</TableHead>
-                  <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Ver</TableHead>
+                  <TableHead className={reglasContablesUi.tableHead}>Auditoría</TableHead>
+                  <TableHead className={`${reglasContablesUi.tableHead} text-right`}>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -429,6 +459,7 @@ export default function MetodosPagoParametrizacion({
                       <Badge variant="secondary">{metodo.medioPagoDian}</Badge>
                     </TableCell>
                     <TableCell>{metodo.estado ? 'Activo' : 'Inactivo'}</TableCell>
+                    <TableCell className="text-xs text-foreground">{metodo.auditoriaResumen ? <>{metodo.auditoriaResumen.ultimaAccion}<br />{metodo.auditoriaResumen.usuarioCorreo || metodo.auditoriaResumen.usuarioId?.correo || metodo.auditoriaResumen.usuarioId?.email || 'Usuario autenticado'}<br />{metodo.auditoriaResumen.fecha ? new Date(metodo.auditoriaResumen.fecha).toLocaleString('es-CO') : ''}</> : 'Registro anterior a auditoría'}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         type="button"
@@ -440,6 +471,8 @@ export default function MetodosPagoParametrizacion({
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
+                      <Button type="button" variant="ghost" size="icon" title="Editar" onClick={() => { setRegistroEditar(metodo); setSubmodalOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" title="Desactivar" disabled={metodo.estado === false} onClick={() => void eliminarMetodo(metodo)}><Trash2 className="h-4 w-4" /></Button>
                     </TableCell>
                   </TableRow>
                 ))}
