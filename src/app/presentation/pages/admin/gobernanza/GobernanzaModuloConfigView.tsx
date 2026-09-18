@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { useGobernanzaModulosCatalogo, type GobernanzaModuloGridItem } from './useGobernanzaModulosCatalogo';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import {
   GOBERNANZA_INVENTARIO_CARD,
   GOBERNANZA_INVENTARIO_CARD_FOOTER,
@@ -561,6 +562,13 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
                             Eliminar
                           </Button>
                         </>
+                      ) : null}
+                      {item.moduloId ? (
+                        <AuditoriaCrudButton
+                          entidad="GOBERNANZA_MODULO_CONFIG"
+                          entidadId={item.moduloId}
+                          titulo={`Auditoría de ${item.title}`}
+                        />
                       ) : null}
                     </div>
                   </div>

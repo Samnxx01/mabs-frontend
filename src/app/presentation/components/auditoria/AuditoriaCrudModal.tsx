@@ -9,6 +9,9 @@ import AuditoriaCambiosTable from './AuditoriaCambiosTable';
 
 const VACIA: AuditoriaCrudPagina = { registros: [], total: 0, pagina: 1, limite: 10, totalPaginas: 1 };
 
+const nombreActor = (registro?: AuditoriaCrudPagina['registros'][number] | null): string =>
+  registro?.usuarioCorreo || registro?.usuarioId?.correo || registro?.usuarioId?.email || registro?.usuarioId?.nombre || registro?.usuarioId?.nombreUsuario || 'Usuario autenticado';
+
 export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entidadId, titulo }: {
   open: boolean; onOpenChange: (open: boolean) => void; entidad: string; entidadId?: string; titulo?: string;
 }): React.ReactElement {
@@ -35,6 +38,18 @@ export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entida
           <Select value={accion} onValueChange={setAccion}><SelectTrigger className="w-full border-primary/30 sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="TODAS">Todas las acciones</SelectItem>{['CREAR','MODIFICAR','DESACTIVAR','REACTIVAR','ELIMINAR'].map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent></Select>
           <Button type="button" variant="outline" onClick={() => void cargar()} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Actualizar</Button>
         </div>
+        {data.total > 0 ? (
+          <section className="grid gap-3 rounded-lg border border-border bg-muted/20 p-3 text-foreground sm:grid-cols-2">
+            <div className="min-w-0 rounded-md border border-border bg-background p-3">
+              <p className="text-xs font-normal uppercase tracking-wide text-muted-foreground">Creación</p>
+              {data.resumen?.creacion ? <><p className="mt-1 break-words text-sm font-normal">{nombreActor(data.resumen.creacion)}</p><time className="text-xs text-muted-foreground">{new Date(data.resumen.creacion.createdAt).toLocaleString('es-CO')}</time></> : <p className="mt-1 text-sm text-muted-foreground">Sin evento de creación registrado.</p>}
+            </div>
+            <div className="min-w-0 rounded-md border border-border bg-background p-3">
+              <p className="text-xs font-normal uppercase tracking-wide text-muted-foreground">Última acción</p>
+              {data.resumen?.ultima ? <><p className="mt-1 break-words text-sm font-normal">{data.resumen.ultima.accion} · {nombreActor(data.resumen.ultima)}</p><time className="text-xs text-muted-foreground">{new Date(data.resumen.ultima.createdAt).toLocaleString('es-CO')}</time></> : <p className="mt-1 text-sm text-muted-foreground">Sin modificaciones registradas.</p>}
+            </div>
+          </section>
+        ) : null}
         <div className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
           {!loading && !data.registros.length ? <div className="rounded-md border border-dashed border-primary/30 p-8 text-center text-foreground/70">Este registro todavía no tiene eventos de auditoría.</div> : null}
           {data.registros.map((registro) => {

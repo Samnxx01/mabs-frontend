@@ -18,6 +18,7 @@ export interface AuditoriaCrudPagina {
   pagina: number;
   limite: number;
   totalPaginas: number;
+  resumen?: { creacion: AuditoriaCrudRegistro | null; ultima: AuditoriaCrudRegistro | null };
 }
 export interface AuditoriaCatalogoBoton { accionId: string; id?: string; titulo: string; method: string; path?: string; asociado: boolean }
 export interface AuditoriaCatalogoFormulario {

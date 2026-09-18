@@ -37,6 +37,7 @@ import { useMetodosValuacionOpciones } from '../inventario/useMetodosValuacionOp
 import InventarioFormulariosTenantModal, {
   type InventarioAutorizacionFocusTarjeta,
 } from './InventarioFormulariosTenantModal';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 
 type ConfigInventarioProps = {
   config: InventarioConfig | null;
@@ -579,6 +580,11 @@ export default function ConfigInventario({
                         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                         Eliminar
                       </Button>
+                      <AuditoriaCrudButton
+                        entidad="INVENTARIO_CONFIG_TARJETA"
+                        entidadId={item.tarjetaId || undefined}
+                        titulo={`Auditoría de ${item.title}`}
+                      />
                     </>
                   ) : null}
                 </div>
