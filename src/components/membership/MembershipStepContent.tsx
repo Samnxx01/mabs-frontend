@@ -16,6 +16,7 @@ import {
   Zap,
   Gift,
   TrendingUp,
+  QrCode,
   Loader2
 } from 'lucide-react';
 
@@ -24,7 +25,7 @@ interface PersonalInfo {
 }
 
 interface PaymentInfo {
-  paymentMethod: 'nequi' | 'card' | 'pse' | '';
+  paymentMethod: 'nequi' | 'card' | 'pse' | 'qr' | '';
   metodoPagoCodigo?: string;
   metodoPagoEtiqueta?: string;
   cardType?: 'credit' | 'debit';
@@ -130,10 +131,18 @@ export default function MembershipStepContent({
         icon: Building2,
         color: 'from-secondary/15 to-primary/10',
       },
+      qr: {
+        id: 'qr' as const,
+        label: 'QR',
+        defaultDescription: 'Escanea y paga desde una app compatible',
+        icon: QrCode,
+        color: 'from-primary/15 to-secondary/10',
+      },
     };
 
     const detectarTipo = (method: MetodoPagoPadre): keyof typeof presentationByCode | null => {
       const code = method.codigo.trim().toUpperCase();
+      if (code.includes('QR')) return 'qr';
       if (code.includes('PSE')) return 'pse';
       if (code.includes('NEQUI')) return 'nequi';
       if (code.includes('TARJET') || code.includes('CARD') || code.includes('CREDIT') || code.includes('DEBIT')) return 'card';
@@ -146,7 +155,7 @@ export default function MembershipStepContent({
       if (tipo && !porTipo.has(tipo)) porTipo.set(tipo, method);
     });
 
-    const ordenVisualizacion: Array<keyof typeof presentationByCode> = ['nequi', 'card', 'pse'];
+    const ordenVisualizacion: Array<keyof typeof presentationByCode> = ['nequi', 'card', 'pse', 'qr'];
     return ordenVisualizacion.map((tipo) => {
       const method = porTipo.get(tipo);
       const presentation = presentationByCode[tipo];
@@ -470,6 +479,24 @@ export default function MembershipStepContent({
                 </div>
               )}
 
+              {/* QR */}
+              {formData.paymentInfo.paymentMethod === 'qr' && (
+                <div className="space-y-4 text-center">
+                  <div className="flex items-center justify-center gap-2">
+                    <QrCode className="w-6 h-6 text-primary" />
+                    <h4 className="font-semibold">Pago con QR</h4>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Pulsa “Pagar pedido” para generar un QR único con el valor exacto de la compra.
+                  </p>
+                  <div className="flex items-start gap-2 p-3 text-left bg-primary/5 border border-primary/20 rounded-lg">
+                    <Shield className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-muted-foreground">
+                      Escanéalo desde una aplicación compatible. La confirmación se verificará automáticamente con Wompi.
+                    </p>
+                  </div>
+                </div>
+              )}
               {/* PSE */}
               {formData.paymentInfo.paymentMethod === 'pse' && (
                 <div className="space-y-4">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,6 +44,7 @@ export default function RecuperarContrasenaToken() {
     const [verConf, setVerConf] = useState(false);
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
     const [correoRegistrado, setCorreoRegistrado] = useState('');
+    const submitEnCursoRef = useRef(false);
 
     const form = useForm<FormData>({
         resolver: zodResolver(schema),
@@ -163,6 +164,8 @@ export default function RecuperarContrasenaToken() {
     }
 
     const onSubmit = async ({ password }: FormData) => {
+        if (submitEnCursoRef.current) return;
+        submitEnCursoRef.current = true;
         setLoading(true);
         setErrorApi(null);
         try {
@@ -170,7 +173,7 @@ export default function RecuperarContrasenaToken() {
             // apiFetch no gestiona headers custom nativamente, así que se hace la petición manualmente aquí
             const res = await axiosClient.post(
                 '/api/recuperacion/seguridad/cambio/password/todos',
-                { password },
+                { correo: correoRegistrado, password },
                 {
                     headers: { 'fantasma': tokenUrl },
                     validateStatus: () => true,
@@ -184,6 +187,7 @@ export default function RecuperarContrasenaToken() {
         } catch (err: any) {
             setErrorApi(err.message || 'No pudimos cambiar tu contraseña. El enlace puede haber expirado.');
         } finally {
+            submitEnCursoRef.current = false;
             setLoading(false);
         }
     };

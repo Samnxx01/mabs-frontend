@@ -272,8 +272,16 @@ export const getEntityId = (value: any): string => gobernanzaEntityId(value);
  * Evita `[object Object]`: solo usa `etiquetas` si es un string real, si no cae al fallback.
  */
 export const safeAccionEtiqueta = (etiquetas: unknown, fallback: string): string => {
-  const raw = typeof etiquetas === 'string' ? etiquetas.trim() : '';
-  return raw && raw !== '[object Object]' ? raw : fallback;
+  const raw = typeof etiquetas === 'string'
+    ? etiquetas.trim()
+    : etiquetas && typeof etiquetas === 'object'
+      ? String((etiquetas as Record<string, unknown>).label
+        || (etiquetas as Record<string, unknown>).nombre
+        || (etiquetas as Record<string, unknown>).etiqueta
+        || '').trim()
+      : '';
+  const fallbackSeguro = fallback && fallback !== '[object Object]' ? fallback : 'Acción';
+  return raw && raw !== '[object Object]' ? raw : fallbackSeguro;
 };
 
 /** ID de vista/acción desde ref API (ObjectId, iud UUID u objeto poblado). Evita `[object Object]`. */

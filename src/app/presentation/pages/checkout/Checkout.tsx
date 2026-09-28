@@ -256,6 +256,7 @@ export default function Checkout(): React.ReactElement {
     pagoEnviadoAWompi,
     pagoRechazado,
     mensajePagoRechazado,
+    qrPago,
     formDataForMembershipUi,
     handleFormChange,
     handlePayment,
@@ -1038,6 +1039,32 @@ export default function Checkout(): React.ReactElement {
                 contextoPago="PRODUCTO"
               />
 
+              {formDataForMembershipUi.paymentInfo.paymentMethod === 'qr'
+                && pagoEnviadoAWompi
+                && !pagoRechazado && (
+                <div className="mt-5 rounded-xl border border-primary/25 bg-background p-5 text-center">
+                  <p className="font-semibold text-foreground">Escanea el QR para pagar</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Abre una aplicación compatible, escanea el código y confirma el pago.
+                  </p>
+                  {qrPago?.image ? (
+                    <img
+                      src={qrPago.image.startsWith('data:')
+                        ? qrPago.image
+                        : `data:image/svg+xml;base64,${qrPago.image}`}
+                      alt="Código QR de pago Wompi"
+                      className="mx-auto mt-4 h-64 w-64 max-w-full rounded-lg bg-white p-3"
+                    />
+                  ) : (
+                    <div className="mx-auto mt-4 flex h-64 w-64 max-w-full items-center justify-center rounded-lg bg-muted">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  )}
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    No cierres esta página; confirmaremos el pago automáticamente.
+                  </p>
+                </div>
+              )}
               {pagoRechazado && !paying && (
                 <div
                   role="alert"
@@ -1097,7 +1124,8 @@ export default function Checkout(): React.ReactElement {
                 && monitoreandoPago
                 && pagoEnviadoAWompi
                 && (formDataForMembershipUi.paymentInfo.paymentMethod === 'nequi'
-                  || formDataForMembershipUi.paymentInfo.paymentMethod === 'card') && (
+                  || formDataForMembershipUi.paymentInfo.paymentMethod === 'card'
+                  || formDataForMembershipUi.paymentInfo.paymentMethod === 'qr') && (
                 <div className="flex flex-col sm:flex-row gap-2 mt-4">
                   <Button
                     type="button"

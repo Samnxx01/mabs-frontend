@@ -13,6 +13,7 @@ import { resolveCurrentRouteMenuTags } from '@/app/services/routesService';
 import { useLoading } from '@/app/providers/LoadingProvider';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 import { persistHybridSpaPath } from '@/app/services/api';
+import { toast } from 'react-toastify';
 
 import PublicLayout from '@/app/presentation/layouts/PublicLayout';
 import AuthLayout from '@/app/presentation/layouts/AuthLayout';
@@ -237,6 +238,7 @@ interface AuthorizedRoutes {
     authRoutes?: RouteConfig[];
     hybridStorefrontRoutes?: RouteConfig[];
     hybridAdminShellRoutes?: RouteConfig[];
+    warnings?: Array<{ code: string; message: string }>;
 }
 
 // ── Hybrid layout ──────────────────────────────────────────────────────────────
@@ -314,17 +316,7 @@ function RootRedirect({ user }: { user: any }): ReactElement {
 
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
-function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
-    const location = useLocation();
-
-    useEffect(() => {
-        console.warn('[Router admin] Fallback al home público', {
-            source,
-            rutaSolicitada: location.pathname,
-            destino: '/public/render/home',
-        });
-    }, [location.pathname, source]);
-
+function AdminEntryRedirect({ source: _source = 'entrada' }: { source?: string }): ReactElement {
     return <Navigate to="/public/render/home" replace />;
 }
 
@@ -344,6 +336,7 @@ export default function LayoutRoutes(): ReactElement {
     const location = useLocation();
     const navigate = useNavigate();
     const rutaAusenteConsecutivaRef = useRef<{ path: string; intentos: number; primeraDeteccion: number }>({ path: '', intentos: 0, primeraDeteccion: 0 });
+    const shownRouteWarningCodesRef = useRef<Set<string>>(new Set());
 
     useEffect(() => {
         showLoading();
@@ -361,6 +354,12 @@ export default function LayoutRoutes(): ReactElement {
                     getAuthorizedRoutes(),
                     user ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' }) : Promise.resolve({ data: [] }),
                 ]);
+
+                (routes.warnings ?? []).forEach(({ code, message }) => {
+                    if (shownRouteWarningCodesRef.current.has(code)) return;
+                    shownRouteWarningCodesRef.current.add(code);
+                    toast.warning(message, { toastId: 'route-warning-' + code });
+                });
 
                 // Extraer rutas únicas de los menu tags que tengan componente definido
                 const tagRoutes: RouteConfig[] = (tagsRes?.data ?? [])
@@ -393,12 +392,6 @@ export default function LayoutRoutes(): ReactElement {
                         const transcurridoMs = Date.now() - primeraDeteccion;
                         const rechazoConfirmado = intentos >= 3 && transcurridoMs >= 3_000;
                         rutaAusenteConsecutivaRef.current = { path: currentPath, intentos, primeraDeteccion };
-                        console.warn('[MABS][ROUTER][RUTA_AUSENTE_RECARGA]', {
-                            currentPath,
-                            intentos,
-                            transcurridoMs,
-                            accion: rechazoConfirmado ? 'REDIRIGIR_HOME_PRIVADO' : 'CONSERVAR_VISTA_Y_REINTENTAR',
-                        });
                         if (!rechazoConfirmado) {
                             window.setTimeout(() => { void loadRoutes(true); }, 1_500);
                             return;
@@ -456,12 +449,6 @@ export default function LayoutRoutes(): ReactElement {
                 </Routes>
             );
         }
-
-        console.warn('[MABS][ROUTER][FALLBACK_HTTP]', {
-            status: routeLoadError.status ?? 'desconocido',
-            message: routeLoadError.message,
-            destino: '/public/render/home',
-        });
         return <Navigate to="/public/render/home" replace />;
     }
 

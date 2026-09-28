@@ -295,6 +295,7 @@ export interface AccesoUnirmePipelineA {
     /** Ruta interna lista para `navigate`: base gobernada + token de Pipeline A. */
     path: string | null;
     origen: AccesoUnirmeOrigen | null;
+    mensaje?: string;
 }
 
 /**
@@ -369,7 +370,14 @@ export async function resolverAccesoUnirmePipelineA(
             }),
             origen: 'PADRE_DEFECTO',
         };
-    } catch {
-        return { ok: false, path: null, origen: null };
+    } catch (error) {
+        return {
+            ok: false,
+            path: null,
+            origen: null,
+            mensaje: error instanceof Error
+                ? error.message.replace(/^\\[\\d+\\]\\s*/, '')
+                : 'No fue posible generar el enlace de inscripción.',
+        };
     }
 }

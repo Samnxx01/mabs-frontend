@@ -23,6 +23,8 @@ export type UseParametrosGobernanzaModuloMenuOptions = {
   operacionesHub?: boolean;
   /** Filtra menú por gobernanzaModuloTipos.section (p. ej. gobernanza). */
   tipoSection?: string | null;
+  /** Endpoints permitidos por el contexto (evita mezclar formularios SA/DIOS con TG). */
+  allowedEndpointIds?: string[];
 };
 
 /**
@@ -37,6 +39,7 @@ export function useParametrosGobernanzaModuloMenu({
   preferredActionId = null,
   operacionesHub = false,
   tipoSection = null,
+  allowedEndpointIds,
 }: UseParametrosGobernanzaModuloMenuOptions) {
   const slug = moduloSlug ? normalizeGobernanzaModuloSlug(String(moduloSlug)) : '';
 
@@ -68,6 +71,7 @@ export function useParametrosGobernanzaModuloMenu({
     tipoSection,
     enabled: enabled && Boolean(slug || menuPathNorm || parametrizacionBase?.section),
     preferredActionId,
+    allowedEndpointIds,
   });
 
   const config = useMemo(() => {

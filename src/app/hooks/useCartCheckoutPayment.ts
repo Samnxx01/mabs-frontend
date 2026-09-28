@@ -24,7 +24,7 @@ import {
 } from '@/app/utils/checkoutSessionCache';
 
 export interface CartPaymentInfo {
-  paymentMethod: 'nequi' | 'card' | 'pse' | '';
+  paymentMethod: 'nequi' | 'card' | 'pse' | 'qr' | '';
   metodoPagoCodigo?: string;
   metodoPagoEtiqueta?: string;
   cardType?: 'credit' | 'debit';
@@ -42,6 +42,23 @@ export interface CartPaymentInfo {
   pseFinancialInstitution?: string;
 }
 
+interface QrPagoWompi {
+  id: string | null;
+  image: string;
+  externalIdentifier: string | null;
+}
+
+function extraerQrPago(data: any): QrPagoWompi | null {
+  const qr = data?.qr;
+  const extra = data?.transaccion?.payment_method?.extra || data?.payment_method?.extra || {};
+  const image = String(qr?.image || extra?.qr_image || '').trim();
+  if (!image) return null;
+  return {
+    id: String(qr?.id || extra?.qr_id || '').trim() || null,
+    image,
+    externalIdentifier: String(qr?.externalIdentifier || extra?.external_identifier || '').trim() || null,
+  };
+}
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Solo hay pago Nequi/tarjeta en curso si Wompi ya registró una transacción (no basta la referencia del checkout). */
@@ -204,6 +221,7 @@ export function useCartCheckoutPayment(
   const [pagoRechazado, setPagoRechazado] = useState(false);
   const [mensajePagoRechazado, setMensajePagoRechazado] = useState('');
   const [pollCount, setPollCount] = useState(0);
+  const [qrPago, setQrPago] = useState<QrPagoWompi | null>(null);
 
   const onPagoResultadoRef = useRef(onPagoResultado);
   onPagoResultadoRef.current = onPagoResultado;
@@ -241,6 +259,7 @@ export function useCartCheckoutPayment(
     setMonitoreandoPago(false);
     setPagoEnviadoAWompi(false);
     setPollCount(0);
+    setQrPago(null);
     setLoading(false);
   }, []);
 
@@ -264,6 +283,9 @@ export function useCartCheckoutPayment(
         usarResolucionPorTransaccion ? '0' : (id || '0'),
         { transactionId, reference },
       );
+
+      const qrActualizado = extraerQrPago(consulta);
+      if (qrActualizado) setQrPago(qrActualizado);
 
       const resultado = mapConsultaAResultado(
         consulta,
@@ -338,7 +360,7 @@ export function useCartCheckoutPayment(
   }, [carritoId, consultarYNotificar, marcarPagoRechazado]);
 
   const metodoSoportaPollingEnPagina =
-    paymentInfo.paymentMethod === 'nequi' || paymentInfo.paymentMethod === 'card';
+    paymentInfo.paymentMethod === 'nequi' || paymentInfo.paymentMethod === 'card' || paymentInfo.paymentMethod === 'qr';
 
   // Polling prolongado (Nequi / tarjeta API). PSE se valida solo al volver de Wompi.
   useEffect(() => {
@@ -412,7 +434,7 @@ export function useCartCheckoutPayment(
       setPollCount(0);
       return undefined;
     }
-    if (metodoActual && metodoActual !== 'nequi' && metodoActual !== 'card') {
+    if (metodoActual && metodoActual !== 'nequi' && metodoActual !== 'card' && metodoActual !== 'qr') {
       return undefined;
     }
 
@@ -518,7 +540,7 @@ export function useCartCheckoutPayment(
       await carritoService.checkout(carritoId, datosFacturacion);
 
       let payload: Parameters<typeof carritoService.ejecutarPagoWompi>[1] = {
-        paymentMethod: paymentInfo.paymentMethod as 'nequi' | 'card' | 'pse',
+        paymentMethod: paymentInfo.paymentMethod as 'nequi' | 'card' | 'pse' | 'qr',
         metodoPagoCodigo: paymentInfo.metodoPagoCodigo,
         metodoPagoEtiqueta: paymentInfo.metodoPagoEtiqueta,
         customer_email: email,
@@ -530,6 +552,14 @@ export function useCartCheckoutPayment(
           payment_method: {
             type: 'NEQUI',
             phone_number: String(paymentInfo.nequiPhone || '').replace(/\D/g, ''),
+          },
+        };
+      } else if (paymentInfo.paymentMethod === 'qr') {
+        payload = {
+          ...payload,
+          payment_method: {
+            type: 'BANCOLOMBIA_QR',
+            payment_description: `Pedido ${carritoId}`.slice(0, 64),
           },
         };
       } else if (paymentInfo.paymentMethod === 'pse') {
@@ -622,8 +652,20 @@ export function useCartCheckoutPayment(
         pagoContextoRef.current = { reference: referenciaPago, transactionId };
         persistWompiRetornoContext(pagoContextoRef.current);
       }
-      if (paymentInfo.paymentMethod === 'nequi' || paymentInfo.paymentMethod === 'card') {
+      if (
+        paymentInfo.paymentMethod === 'nequi'
+        || paymentInfo.paymentMethod === 'card'
+        || paymentInfo.paymentMethod === 'qr'
+      ) {
         setPagoEnviadoAWompi(true);
+      }
+      if (paymentInfo.paymentMethod === 'qr') {
+        const qrInicial = extraerQrPago(data);
+        if (qrInicial) setQrPago(qrInicial);
+        setMonitoreandoPago(true);
+        setPollCount(0);
+        toast.info(qrInicial ? 'Escanea el QR para pagar.' : 'Generando el código QR…');
+        return;
       }
 
       const resolved = await resolverEstadoFinalPago(carritoId, data);
@@ -658,6 +700,7 @@ export function useCartCheckoutPayment(
         if (
           paymentInfo.paymentMethod === 'nequi'
           || paymentInfo.paymentMethod === 'card'
+          || paymentInfo.paymentMethod === 'qr'
         ) {
           setMonitoreandoPago(true);
           setPollCount(0);
@@ -707,6 +750,7 @@ export function useCartCheckoutPayment(
     pagoEnviadoAWompi,
     pagoRechazado,
     mensajePagoRechazado,
+    qrPago,
     formDataForMembershipUi,
     handleFormChange,
     handlePayment,

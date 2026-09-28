@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
 import { apiFetch } from '@/app/services/api';
 import productosService, { type BackendTipoProducto } from '@/app/services/productosService';
+import { useReglasContables } from '@/app/hooks/useReglasContables';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,6 +54,7 @@ interface CrearForm {
     monedasId: string;
     metodosPagoCodigos: string[];
     vigenciaAtribucionId: string;
+    reglaContableCodigo: string;
 }
 
 interface ReferidorAprobacionOption {
@@ -79,6 +81,7 @@ interface EditarForm {
     monedasId: string;
     metodosPagoCodigos: string[];
     vigenciaAtribucionId: string;
+    reglaContableCodigo: string;
 }
 
 const INITIAL_CREAR: CrearForm = {
@@ -92,6 +95,7 @@ const INITIAL_CREAR: CrearForm = {
     monedasId: '',
     metodosPagoCodigos: [],
     vigenciaAtribucionId: '',
+    reglaContableCodigo: '',
 };
 
 const INITIAL_EDITAR: EditarForm = {
@@ -103,6 +107,7 @@ const INITIAL_EDITAR: EditarForm = {
     monedasId: '',
     metodosPagoCodigos: [],
     vigenciaAtribucionId: '',
+    reglaContableCodigo: '',
 };
 
 interface MetodoPagoOption {
@@ -202,6 +207,7 @@ export default function ConfiguracionMembresia() {
     const [editandoId, setEditandoId] = useState<string | null>(null);
     const [formEditar, setFormEditar] = useState<EditarForm>(INITIAL_EDITAR);
     const [loadingEditar, setLoadingEditar] = useState(false);
+    const { reglas: reglasContables, loading: loadingReglasContables } = useReglasContables();
 
     const mostrarError = (texto: string) => {
         setErrorMsg(texto);
@@ -389,6 +395,7 @@ export default function ConfiguracionMembresia() {
             monedasId: m.monedaId ?? '',
             metodosPagoCodigos: m.metodosPagoCodigos,
             vigenciaAtribucionId: m.vigenciaAtribucionId,
+            reglaContableCodigo: m.reglaContableCodigo,
         });
         setModalAbierto(true);
     };
@@ -452,6 +459,7 @@ export default function ConfiguracionMembresia() {
                 tipoProducto: formCrear.tipoProducto || null,
                 metodosPagoCodigos: formCrear.metodosPagoCodigos,
                 vigenciaAtribucionId: formCrear.vigenciaAtribucionId || null,
+                reglaContableCodigo: formCrear.reglaContableCodigo || null,
             };
             if (formCrear.monedasId && formCrear.monedasId !== '__none__') {
                 body.monedasId = resolveMonedaIdForApiBody(formCrear.monedasId);
@@ -494,6 +502,7 @@ export default function ConfiguracionMembresia() {
                 tipoProducto: formEditar.tipoProducto || null,
                 metodosPagoCodigos: formEditar.metodosPagoCodigos,
                 vigenciaAtribucionId: formEditar.vigenciaAtribucionId || null,
+                reglaContableCodigo: formEditar.reglaContableCodigo || null,
             };
             if (formEditar.monedasId && formEditar.monedasId !== '__none__') {
                 body.monedasId = resolveMonedaIdForApiBody(formEditar.monedasId);
@@ -667,7 +676,7 @@ export default function ConfiguracionMembresia() {
                             />
                         </FieldWrapper>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
                             <FieldWrapper label="Tipo de pago">
                                 <Button
                                     id="btn-parametrizar-tipo-pago-membresia"
@@ -725,6 +734,25 @@ export default function ConfiguracionMembresia() {
                                     <SelectContent>
                                         {monedas.map(m => (
                                             <SelectItem key={m.id} value={m.id}>{m.monedas}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </FieldWrapper>
+                            <FieldWrapper label="Regla contable">
+                                <Select
+                                    value={formCrear.reglaContableCodigo || '__none__'}
+                                    onValueChange={v => updateCrear('reglaContableCodigo', v === '__none__' ? '' : v)}
+                                    disabled={loadingReglasContables}
+                                >
+                                    <SelectTrigger className="h-9 text-sm">
+                                        <SelectValue placeholder={loadingReglasContables ? 'Cargando...' : 'Seleccionar regla'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__none__">Sin regla contable</SelectItem>
+                                        {reglasContables.map(regla => (
+                                            <SelectItem key={regla.codigo} value={regla.codigo}>
+                                                {regla.nombre} · {regla.codigo}
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -950,7 +978,7 @@ export default function ConfiguracionMembresia() {
                             />
                         </FieldWrapper>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
                             <FieldWrapper label="Tipo de pago">
                                 <SelectTipoPago
                                     value={formEditar.tipoPagos}
@@ -995,6 +1023,25 @@ export default function ConfiguracionMembresia() {
                                     <SelectContent>
                                         {monedas.map(m => (
                                             <SelectItem key={m.id} value={m.id}>{m.monedas}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </FieldWrapper>
+                            <FieldWrapper label="Regla contable">
+                                <Select
+                                    value={formEditar.reglaContableCodigo || '__none__'}
+                                    onValueChange={v => updateEditar('reglaContableCodigo', v === '__none__' ? '' : v)}
+                                    disabled={loadingReglasContables}
+                                >
+                                    <SelectTrigger className="h-9 text-sm">
+                                        <SelectValue placeholder={loadingReglasContables ? 'Cargando...' : 'Seleccionar regla'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__none__">Sin regla contable</SelectItem>
+                                        {reglasContables.map(regla => (
+                                            <SelectItem key={regla.codigo} value={regla.codigo}>
+                                                {regla.nombre} · {regla.codigo}
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>

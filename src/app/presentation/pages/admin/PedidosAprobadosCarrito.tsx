@@ -92,6 +92,12 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [totalVentasAprobadas, setTotalVentasAprobadas] = useState(0);
   const [totalVentasSinImpuestos, setTotalVentasSinImpuestos] = useState(0);
   const [totalImpuestosVentas, setTotalImpuestosVentas] = useState(0);
+  const [comisionWompi, setComisionWompi] = useState({
+    comisionBase: 0,
+    ivaComision: 0,
+    descuentoTotal: 0,
+    netoEstimado: 0,
+  });
   const [monedaVentas, setMonedaVentas] = useState('COP');
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
@@ -290,12 +296,14 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
       setTotalVentasAprobadas(resp.totalVentasAprobadas);
       setTotalVentasSinImpuestos(resp.totalVentasSinImpuestos);
       setTotalImpuestosVentas(resp.totalImpuestosVentas);
+      setComisionWompi(resp.comisionWompiEstimada);
       setMonedaVentas(resp.moneda);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
       setPedidos([]);
       setTotal(0);
       setTotalVentasAprobadas(0);
+      setComisionWompi({ comisionBase: 0, ivaComision: 0, descuentoTotal: 0, netoEstimado: 0 });
     } finally {
       if (!silencioso) setLoading(false);
     }
@@ -427,7 +435,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         </div>
       </div>
 
-      <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <CircleDollarSign className="h-4 w-4 text-primary" />
@@ -449,6 +457,18 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           <p className="mt-1 text-xs text-muted-foreground">Ingreso comercial neto antes de IVA y reglas contables del filtro actual.</p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CircleDollarSign className="h-4 w-4 text-primary" />
+            Comisión Wompi estimada
+          </div>
+          <div className="mt-2 text-2xl font-bold" aria-live="polite">
+            {formatCOP(comisionWompi.descuentoTotal)}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Comisión: {formatCOP(comisionWompi.comisionBase)} · IVA sobre comisión: {formatCOP(comisionWompi.ivaComision)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Neto estimado después de Wompi: {formatCOP(comisionWompi.netoEstimado)}</p>
+        </div>        <div className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Package className="h-4 w-4 text-primary" /> Pedidos aprobados
           </div>

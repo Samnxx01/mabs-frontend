@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import ArbolReferidosVouchers from './ArbolReferidosVouchers';
 // Lucide icons
 import {
     Loader2, DollarSign, Users, TrendingUp, Calendar, CheckCircle,
@@ -136,7 +137,7 @@ const ReferralChain = ({ chain }: { chain: ReferralChainNode[] }) => {
 
     return (
         <div className="relative">
-            {/* Línea vertical continua de fondo */}
+            {/* LÃ­nea vertical continua de fondo */}
             <div className="absolute left-[17px] top-5 bottom-5 w-px bg-border/50 z-0" />
 
             <div className="space-y-1.5 relative z-10">
@@ -463,7 +464,7 @@ function GestionReferidos(): React.ReactElement {
                     return node;
                 });
 
-                // Para nodos intermedios aún sin correo, buscar en cache
+                // Para nodos intermedios aÃºn sin correo, buscar en cache
                 const unresolvedIds = preEnrichedChain
                     .filter((node) => isOpaqueDocumentId(node.correo) || node.correo === 'Correo no disponible')
                     .map((node) => node.usuarioId);
@@ -544,7 +545,7 @@ function GestionReferidos(): React.ReactElement {
                             <Network className="h-5 w-5 text-primary" />
                         </div>
                         <h1 className="text-2xl md:text-3xl font-bold text-foreground">
-                            Gestión de Referidos
+                            GestiÃ³n de Referidos
                         </h1>
                     </div>
                     <p className="text-muted-foreground text-sm md:text-base">
@@ -627,156 +628,8 @@ function GestionReferidos(): React.ReactElement {
                     </Card>
                 </div>
 
-                {/* Lista de Usuarios */}
-                <div className="space-y-3">
-                    {data?.usuarios.map((usuario, usuarioIndex) => {
-                        const totales = resolverTotalesUsuario(usuario);
-                        const usuarioKey = String(usuario.usuarioId || usuario.correo || `usuario-${usuarioIndex}`);
-                        return (
-                        <Card key={`${usuarioKey}-${usuarioIndex}`} className="border-0 shadow-sm hover:shadow-md transition-all">
-                            <CardContent className="p-4 md:p-6">
-                                <div className="flex items-start justify-between mb-4">
-                                    <div className="flex items-center gap-3 flex-1">
-                                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                            <Mail className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="font-semibold text-foreground truncate">
-                                                {formatUserDisplayLabel({
-                                                    nombre: usuario.nombre,
-                                                    correo: usuario.correo,
-                                                })}
-                                            </p>
-                                            {usuario.nombre ? (
-                                                <p className="text-xs text-muted-foreground truncate">{usuario.correo}</p>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                    <Badge variant="outline" className="ml-2 flex-shrink-0">
-                                        {usuario.vouchers.length} vouchers
-                                    </Badge>
-                                </div>
-
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                                    <div className="p-3 rounded-lg bg-muted/30">
-                                        <p className="text-xs text-muted-foreground mb-1">Saldo Inicial</p>
-                                        <p className="text-sm font-semibold">{formatCurrency(totales.saldoInicial)}</p>
-                                    </div>
-                                    <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
-                                        <p className="text-xs text-muted-foreground mb-1">Saldo Actual</p>
-                                        <p className="text-sm font-bold text-primary">{formatCurrency(totales.saldoActual)}</p>
-                                    </div>
-                                    <div className="p-3 rounded-lg bg-success/10 dark:bg-success/30 border border-success/20 dark:border-success">
-                                        <p className="text-xs text-muted-foreground mb-1">Pagado</p>
-                                        <p className="text-sm font-semibold text-success-foreground">{formatCurrency(totales.totalPagado)}</p>
-                                    </div>
-                                    <div className="p-3 rounded-lg bg-warning/10 dark:bg-warning/30 border border-warning/20 dark:border-warning">
-                                        <p className="text-xs text-muted-foreground mb-1">Pendiente</p>
-                                        <p className="text-sm font-semibold text-warning-foreground">{formatCurrency(totales.totalPendiente)}</p>
-                                    </div>
-                                </div>
-
-                                {usuario.vouchers.length > 0 && (
-                                    <Accordion type="single" collapsible className="w-full">
-                                        <AccordionItem value="vouchers" className="border-0">
-                                            <AccordionTrigger className="py-3 hover:no-underline hover:bg-muted/30 px-3 rounded-lg transition-colors">
-                                                <div className="flex items-center gap-2 text-sm font-medium">
-                                                    <DollarSign className="h-4 w-4 text-primary" />
-                                                    Vouchers de comisiones
-                                                    <Badge variant="secondary" className="ml-2">
-                                                        {usuario.vouchers.length}
-                                                    </Badge>
-                                                </div>
-                                            </AccordionTrigger>
-                                            <AccordionContent className="pt-3">
-                                                <div className="space-y-2">
-                                                    {usuario.vouchers.map((voucher, voucherIndex) => (
-                                                        <div
-                                                            key={`${usuarioKey}-${String(voucher._id || voucher.referidoId || 'voucher')}-${voucherIndex}`}
-                                                            onClick={() => handleVoucherClick(voucher, usuario.usuarioId, usuario.correo)}
-                                                            className="group p-4 rounded-lg border border-border hover:border-primary/50 hover:bg-muted/30 transition-all cursor-pointer"
-                                                        >
-                                                            <div className="flex items-center justify-between gap-4">
-                                                                <div className="flex-1 min-w-0 space-y-2">
-                                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                                        <Badge
-                                                                            variant="secondary"
-                                                                            className={
-                                                                                voucher.status === 'pagado'
-                                                                                    ? 'bg-success/10 text-success-foreground border-success/30 dark:bg-success dark:text-success-foreground'
-                                                                                    : 'bg-warning/10 text-warning-foreground border-warning/30 dark:bg-warning dark:text-warning-foreground'
-                                                                            }
-                                                                        >
-                                                                            {voucher.status === 'pagado' ? (
-                                                                                <CheckCircle className="h-3 w-3 mr-1" />
-                                                                            ) : (
-                                                                                <Clock className="h-3 w-3 mr-1" />
-                                                                            )}
-                                                                            {voucher.status}
-                                                                        </Badge>
-                                                                        <Badge variant="outline" className="text-xs">
-                                                                            Nivel {voucher.ciclo}
-                                                                        </Badge>
-                                                                        <Badge variant="outline" className="text-xs">
-                                                                            {voucher.motivo}
-                                                                        </Badge>
-                                                                    </div>
-                                                                    <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-                                                                        <div className="flex items-center gap-1">
-                                                                            <Calendar className="h-3 w-3" />
-                                                                            {formatDate(voucher.fecha)}
-                                                                        </div>
-                                                                        {voucher.referidoCorreo && !isOpaqueDocumentId(voucher.referidoCorreo) && (
-                                                                            <div className="flex items-center gap-1">
-                                                                                <Mail className="h-3 w-3" />
-                                                                                <span className="truncate max-w-[160px]">
-                                                                                    {formatUserDisplayLabel({
-                                                                                        nombre: voucher.referidoNombre,
-                                                                                        correo: voucher.referidoCorreo,
-                                                                                    })}
-                                                                                </span>
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                                <div className="flex items-center gap-2">
-                                                                    <p className="text-lg md:text-xl font-bold text-primary whitespace-nowrap">
-                                                                        {formatCurrency(voucher.montoGanado)}
-                                                                    </p>
-                                                                    <Eye className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </AccordionContent>
-                                        </AccordionItem>
-                                    </Accordion>
-                                )}
-                            </CardContent>
-                        </Card>
-                        );
-                    })}
-                </div>
-
-                {/* Estado Vacío */}
-                {data?.usuarios.length === 0 && (
-                    <Card className="border-dashed border-2">
-                        <CardContent className="p-12 text-center">
-                            <div className="max-w-sm mx-auto space-y-4">
-                                <div className="h-16 w-16 rounded-full bg-muted mx-auto flex items-center justify-center">
-                                    <Users className="h-8 w-8 text-muted-foreground" />
-                                </div>
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-1">No hay usuarios con referidos</h3>
-                                    <p className="text-sm text-muted-foreground">
-                                        Los usuarios con comisiones aparecerán aquí
-                                    </p>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
+                {/* Referidos directos y subarbol del usuario autenticado */}
+                <ArbolReferidosVouchers />
             </div>
 
             {/* Modal - Detalle Voucher con Red de Referidos */}
@@ -784,8 +637,8 @@ function GestionReferidos(): React.ReactElement {
                 <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
                     <DialogTitle className="sr-only">
                         {selectedVoucher
-                            ? `Comisión generada: ${formatCurrency(selectedVoucher.montoGanado)}`
-                            : 'Detalle de comisión por referido'}
+                            ? `ComisiÃ³n generada: ${formatCurrency(selectedVoucher.montoGanado)}`
+                            : 'Detalle de comisiÃ³n por referido'}
                     </DialogTitle>
                     <DialogDescription className="sr-only">
                         Recibo con monto, estado, beneficiario, referido y cadena de la red de referidos.
@@ -804,7 +657,7 @@ function GestionReferidos(): React.ReactElement {
                                 </div>
                                 <div className="relative z-10 text-center space-y-2">
                                     <p className="text-primary-foreground/80 text-xs font-medium uppercase tracking-widest">
-                                        Comisión Generada
+                                        ComisiÃ³n Generada
                                     </p>
                                     <h2 className="text-4xl font-bold tracking-tight">
                                         {formatCurrency(selectedVoucher.montoGanado)}
@@ -838,12 +691,12 @@ function GestionReferidos(): React.ReactElement {
                                         <DetailBox
                                             icon={<Network className="w-4 h-4" />}
                                             label="Nivel"
-                                            value={`Generación ${selectedVoucher.ciclo}`}
+                                            value={`GeneraciÃ³n ${selectedVoucher.ciclo}`}
                                         />
                                         <div className="col-span-2">
                                             <DetailBox
                                                 icon={<Hash className="w-4 h-4" />}
-                                                label="ID Transacción"
+                                                label="ID TransacciÃ³n"
                                                 value={formatOpaqueIdShort(selectedVoucher._id)}
                                                 mono
                                             />
@@ -914,7 +767,7 @@ function GestionReferidos(): React.ReactElement {
                                         </p>
                                     </div>
 
-                                    {/* ── Red completa de referidos ── */}
+                                    {/* â”€â”€ Red completa de referidos â”€â”€ */}
                                     {referralChain.length > 0 && (
                                         <>
                                             <Separator />
@@ -928,7 +781,7 @@ function GestionReferidos(): React.ReactElement {
                                                             Red de referidos
                                                         </p>
                                                         <p className="text-[11px] text-muted-foreground mt-0.5">
-                                                            Cadena completa de esta comisión
+                                                            Cadena completa de esta comisiÃ³n
                                                         </p>
                                                     </div>
                                                     <span className="text-[11px] font-medium text-muted-foreground bg-muted/50 border border-border/50 px-2 py-0.5 rounded-full">

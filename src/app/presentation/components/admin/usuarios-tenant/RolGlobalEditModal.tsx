@@ -29,13 +29,27 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Loader2, Globe, UserCog, UserX } from 'lucide-react';
 import { apiFetch } from '@/app/services/api';
-import type { TenantGlobalInfo } from '@/app/services/tenantUsuariosService';
+import {
+    describeTenantSuperAdminOption,
+    getTenantsSuperAdmin,
+    type TenantGlobalInfo,
+    type TenantSuperAdminOption,
+} from '@/app/services/tenantUsuariosService';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 interface RolGlobalEditModalProps {
     open: boolean;
     onClose: () => void;
-    usuario: { iud?: string; _id?: string; correo: string; rol?: string } | null;
+    usuario: {
+        iud?: string;
+        _id?: string;
+        correo: string;
+        rol?: string;
+        nivel?: 'SA' | 'TG' | 'TC';
+        tenantSuperAdminId?: string | null;
+        tenantGlobalId?: string | null;
+        perfil?: { tenantSuperAdminId?: string | null; tenantGlobalId?: string | null } | null;
+    } | null;
     tenantsGlobales?: TenantGlobalInfo[];
     tenantGlobalActual?: { iud?: string; _id?: string; razon_social?: string | null; titulo?: string | null } | null;
     scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
@@ -54,7 +68,9 @@ interface RolOpcion {
 interface FormState {
     rol: string;
     password: string;
-    tenantGlobal: string;
+    tenantDestinoTipo: 'SA' | 'TG';
+    tenantDestinoId: string;
+    parametrizarTenant: boolean;
 }
 
 export const RolGlobalEditModal = ({
@@ -71,17 +87,34 @@ export const RolGlobalEditModal = ({
     updateError,
 }: RolGlobalEditModalProps): React.ReactElement => {
     const [roles, setRoles] = useState<RolOpcion[]>([]);
+    const [tenantsSuperAdmin, setTenantsSuperAdmin] = useState<TenantSuperAdminOption[]>([]);
     const [loadingRoles, setLoadingRoles] = useState(false);
-    const [form, setForm] = useState<FormState>({ rol: '', password: '', tenantGlobal: '' });
+    const [loadingTenants, setLoadingTenants] = useState(false);
+    const [form, setForm] = useState<FormState>({
+        rol: '',
+        password: '',
+        tenantDestinoTipo: 'TG',
+        tenantDestinoId: '',
+        parametrizarTenant: false,
+    });
 
     // Cargar roles y pre-rellenar form al abrir
     useEffect(() => {
         if (!open || !usuario) return;
 
+        const tenantSuperAdminActual = normalizePublicIdForApi(
+            usuario.tenantSuperAdminId ?? usuario.perfil?.tenantSuperAdminId,
+        );
+        const tenantGlobalActualId = normalizePublicIdForApi(
+            usuario.tenantGlobalId ?? usuario.perfil?.tenantGlobalId ?? resolveEntityPublicId(tenantGlobalActual),
+        );
+        const tipoActual: 'SA' | 'TG' = usuario.nivel === 'SA' || tenantSuperAdminActual ? 'SA' : 'TG';
         setForm({
             rol: usuario.rol ?? '',
             password: '',
-            tenantGlobal: resolveEntityPublicId(tenantGlobalActual),
+            tenantDestinoTipo: tipoActual,
+            tenantDestinoId: tipoActual === 'SA' ? tenantSuperAdminActual : tenantGlobalActualId,
+            parametrizarTenant: false,
         });
 
         setLoadingRoles(true);
@@ -92,7 +125,15 @@ export const RolGlobalEditModal = ({
             })
             .catch(() => setRoles([]))
             .finally(() => setLoadingRoles(false));
-    }, [open, usuario]);
+
+        if (scope === 'SUPER_ADMIN') {
+            setLoadingTenants(true);
+            getTenantsSuperAdmin(true)
+                .then((res) => setTenantsSuperAdmin(res.tenants))
+                .catch(() => setTenantsSuperAdmin([]))
+                .finally(() => setLoadingTenants(false));
+        }
+    }, [open, usuario, scope, tenantGlobalActual]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -102,12 +143,16 @@ export const RolGlobalEditModal = ({
         const body: Record<string, string> = {};
         if (form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
         if (form.password.trim()) body.password = form.password.trim();
-        if (
-            scope === 'SUPER_ADMIN' &&
-            form.tenantGlobal &&
-            form.tenantGlobal !== resolveEntityPublicId(tenantGlobalActual)
-        ) {
-            body.tenantGlobal = normalizePublicIdForApi(form.tenantGlobal);
+        // Siempre enviar el tenant seleccionado. Aunque visualmente sea el actual,
+        // el backend debe poder reparar/materializar relaciones históricas faltantes.
+        if (scope === 'SUPER_ADMIN' && form.parametrizarTenant && form.tenantDestinoId) {
+            body.parametrizarTenant = 'true';
+            body.tenantDestinoTipo = form.tenantDestinoTipo;
+            if (form.tenantDestinoTipo === 'SA') {
+                body.tenantSuperAdminId = normalizePublicIdForApi(form.tenantDestinoId);
+            } else {
+                body.tenantGlobalId = normalizePublicIdForApi(form.tenantDestinoId);
+            }
         }
 
         if (!Object.keys(body).length) return;
@@ -188,27 +233,82 @@ export const RolGlobalEditModal = ({
                         </div>
 
                         {/* Reasignar Tenant Global — solo SUPER_ADMIN */}
-                        {scope === 'SUPER_ADMIN' && tenantsGlobales.length > 0 && (
-                            <div className="space-y-2">
-                                <Label>Reasignar Tenant Global</Label>
-                                <Select
-                                    value={form.tenantGlobal}
-                                    onValueChange={v => setForm(f => ({ ...f, tenantGlobal: v }))}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Tenant actual" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {tenantsGlobales.map(tg => {
-                                            const tgId = resolveEntityPublicId(tg);
-                                            return (
-                                            <SelectItem key={tgId} value={tgId}>
-                                                {tg.razon_social ?? tg.titulo ?? tgId}
-                                            </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                        {scope === 'SUPER_ADMIN' && (
+                            <div className="space-y-4 rounded-md border border-border p-3">
+                                <label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/30 p-3">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-1 h-4 w-4"
+                                        checked={form.parametrizarTenant}
+                                        onChange={(event) => setForm((current) => ({
+                                            ...current,
+                                            parametrizarTenant: event.target.checked,
+                                        }))}
+                                    />
+                                    <span>
+                                        <span className="block text-sm font-medium text-foreground">Parametrizar o reasignar tenant</span>
+                                        <span className="block text-xs text-muted-foreground">
+                                            Activa esta opción solamente si deseas cambiar la relación SA/TG del usuario.
+                                            Desactivada, solo se actualizarán el rol y la contraseña.
+                                        </span>
+                                    </span>
+                                </label>
+                                {form.parametrizarTenant && (<>
+                                <div className="space-y-2">
+                                    <Label>Tipo de tenant destino</Label>
+                                    <Select
+                                        value={form.tenantDestinoTipo}
+                                        onValueChange={(value: 'SA' | 'TG') => setForm((current) => ({
+                                            ...current,
+                                            tenantDestinoTipo: value,
+                                            tenantDestinoId: '',
+                                        }))}
+                                    >
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="SA">Tenant SA</SelectItem>
+                                            <SelectItem value="TG">Tenant TG</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>
+                                        {form.tenantDestinoTipo === 'SA'
+                                            ? 'Reasignar Tenant SA'
+                                            : 'Reasignar Tenant Global'}
+                                    </Label>
+                                    <Select
+                                        value={form.tenantDestinoId}
+                                        onValueChange={v => setForm(f => ({ ...f, tenantDestinoId: v }))}
+                                        disabled={loadingTenants}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder={loadingTenants ? 'Cargando tenants...' : 'Selecciona un tenant'} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {form.tenantDestinoTipo === 'SA'
+                                                ? tenantsSuperAdmin.map((sa) => {
+                                                    const saId = resolveEntityPublicId(sa);
+                                                    return (
+                                                        <SelectItem key={saId} value={saId}>
+                                                            {describeTenantSuperAdminOption(sa).primary}
+                                                        </SelectItem>
+                                                    );
+                                                })
+                                                : tenantsGlobales.map(tg => {
+                                                    const tgId = resolveEntityPublicId(tg);
+                                                    return (
+                                                        <SelectItem key={tgId} value={tgId}>
+                                                            {tg.codigoJerarquia
+                                                                ? `${tg.codigoJerarquia} · ${tg.razon_social ?? tg.titulo ?? tgId}`
+                                                                : (tg.razon_social ?? tg.titulo ?? tgId)}
+                                                        </SelectItem>
+                                                    );
+                                                })}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                </>)}
                             </div>
                         )}
 
@@ -268,7 +368,7 @@ export const RolGlobalEditModal = ({
                             <Button type="button" variant="outline" onClick={onClose} disabled={isUpdating || isDeactivating}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" disabled={isUpdating || isDeactivating || loadingRoles}>
+                            <Button type="submit" disabled={isUpdating || isDeactivating || loadingRoles || (form.parametrizarTenant && !form.tenantDestinoId)}>
                                 {isUpdating
                                     ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Guardando...</>
                                     : 'Guardar cambios'}

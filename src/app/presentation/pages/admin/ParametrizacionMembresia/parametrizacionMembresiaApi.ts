@@ -61,6 +61,8 @@ export type MembresiaPrecioApiRow = EntityRef & {
   creacionDate?: string;
   monedasId?: (EntityRef & { monedas?: string; estadoMoneda?: boolean }) | string | null;
   vigenciaAtribucionId?: (EntityRef & VigenciaAtribucionRow) | string | null;
+  reglaContableId?: (EntityRef & { codigo?: string; nombre?: string; estado?: boolean }) | string | null;
+  reglaContableCodigo?: string | null;
 };
 
 export type VigenciaAtribucionRow = EntityRef & {
@@ -89,6 +91,8 @@ export type MembresiaPrecioRow = {
   monedaLabel: string;
   vigenciaAtribucionId: string;
   vigenciaAtribucionLabel: string;
+  reglaContableCodigo: string;
+  reglaContableLabel: string;
 };
 
 export function normalizeMonedaFromApi(raw: MonedaApiRow): MonedaRow | null {
@@ -114,6 +118,7 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
     ? resolveEntityPublicId(monedaRef)
     : normalizePublicIdForApi(raw.monedasId);
   const vigenciaRef = typeof raw.vigenciaAtribucionId === 'object' && raw.vigenciaAtribucionId ? raw.vigenciaAtribucionId : null;
+  const reglaRef = typeof raw.reglaContableId === 'object' && raw.reglaContableId ? raw.reglaContableId : null;
 
   return {
     id,
@@ -133,6 +138,8 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
     monedaLabel: monedaRef?.monedas ? String(monedaRef.monedas).trim() : '',
     vigenciaAtribucionId: vigenciaRef ? (resolveEntityPublicId(vigenciaRef) || '') : (normalizePublicIdForApi(raw.vigenciaAtribucionId) || ''),
     vigenciaAtribucionLabel: vigenciaRef ? String(vigenciaRef.nombre || vigenciaRef.codigo || '').trim() : '',
+    reglaContableCodigo: String(raw.reglaContableCodigo || reglaRef?.codigo || '').trim(),
+    reglaContableLabel: reglaRef ? String(reglaRef.nombre || reglaRef.codigo || '').trim() : '',
   };
 }
 

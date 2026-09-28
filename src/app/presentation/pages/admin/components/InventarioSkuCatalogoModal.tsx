@@ -73,7 +73,7 @@ export type InventarioSkuCatalogoModalProps = {
   onEliminarSkusMasivo?: (productos: BackendProducto[]) => Promise<void>;
   onGenerarCodigoBarras: (producto: BackendProducto) => Promise<void>;
   onRefresh?: () => Promise<void>;
-  onExportarExcel?: (tipo?: string) => Promise<void>;
+  onExportarExcel?: (opciones: { tipo?: string; productos: BackendProducto[] }) => Promise<void>;
   onImportarExcel?: (file: File) => Promise<{ total: number; insertados: number; errores: { fila: number; error: string }[] }>;
   onGenerarCodigosMasivo?: (asignaciones: Array<{ producto: BackendProducto; codigoBarras: string }>) => Promise<void>;
   onEliminarCodigoBarras?: (productos: BackendProducto[]) => Promise<void>;
@@ -177,7 +177,13 @@ export default function InventarioSkuCatalogoModal({
     if (!onExportarExcel || exportando) return;
     setExportando(true);
     const tipo = tipoFiltro !== TIPO_TODOS ? tipoFiltro : undefined;
-    try { await onExportarExcel(tipo); } finally { setExportando(false); refocarInputFiltro(); }
+    const productosMarcados = productos.filter((producto) => seleccionados.has(getProductoId(producto)));
+    try {
+      await onExportarExcel({ tipo, productos: productosMarcados });
+    } finally {
+      setExportando(false);
+      refocarInputFiltro();
+    }
   };
 
   const handleImportarArchivo = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -406,7 +412,13 @@ export default function InventarioSkuCatalogoModal({
                   </span>
                 )}
               </div>
-              <Select value={tipoFiltro} onValueChange={setTipoFiltro}>
+              <Select
+                value={tipoFiltro}
+                onValueChange={(value) => {
+                  setTipoFiltro(value);
+                  setSeleccionados(new Set());
+                }}
+              >
                 <SelectTrigger className="h-9 w-full md:w-44">
                   <SelectValue placeholder="Tipo de producto" />
                 </SelectTrigger>
@@ -449,14 +461,18 @@ export default function InventarioSkuCatalogoModal({
                       size="sm"
                       disabled={exportando}
                       onClick={() => void handleExportar()}
-                      title={tipoFiltro !== TIPO_TODOS ? `Exportar solo tipo ${tipoFiltro} a Excel` : 'Exportar catalogo a Excel'}
+                      title={seleccionados.size > 0
+                        ? `Exportar ${seleccionados.size} producto(s) seleccionado(s)`
+                        : tipoFiltro !== TIPO_TODOS
+                          ? `Descargar plantilla para el tipo ${tipoFiltro}` 
+                          : 'Descargar plantilla de importacion'}
                     >
                       <Download className="mr-2 h-4 w-4" />
-                      {exportando
-                        ? 'Exportando…'
-                        : tipoFiltro !== TIPO_TODOS
-                          ? `Exportar (${tipoFiltro})`
-                          : 'Exportar'}
+{exportando
+                        ? 'Exportando...'
+                        : seleccionados.size > 0
+                          ? `Exportar (${seleccionados.size})`
+                          : 'Descargar plantilla'}
                     </GovernedButton>
                   )}
                   {onImportarExcel && (
@@ -825,8 +841,46 @@ export default function InventarioSkuCatalogoModal({
                     ? 'Solo se puede eliminar si el SKU no tiene transacciones de inventario. Esta accion no se puede deshacer.'
                     : `Solo se eliminaran los SKU que no tengan transacciones de inventario. Esta accion no se puede deshacer.`}
                 </p>
-                {confirmEliminar && confirmEliminar.length > 0 && (
-                  <div className="divide-y divide-destructive/10 rounded-md border border-destructive/20 bg-destructive/5">
+                {confirmEliminar && confirmEliminar.length === 1 && (() => {
+                  const producto = confirmEliminar[0];
+                  return (
+                    <div className="space-y-3 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-foreground">
+                      <div>
+                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Producto a eliminar</p>
+                        <p className="mt-1 text-base font-semibold">{producto.nombre || 'Sin nombre'}</p>
+                        {(producto.descripcion || producto.descripcionCorta) && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {producto.descripcion || producto.descripcionCorta}
+                          </p>
+                        )}
+                      </div>
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                        <div>
+                          <dt className="text-muted-foreground">SKU</dt>
+                          <dd className="break-all font-mono font-semibold">{producto.sku || 'Sin SKU'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Codigo de barras</dt>
+                          <dd className="break-all font-mono font-semibold">{producto.codigoBarras || 'Sin codigo'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Tipo</dt>
+                          <dd className="font-semibold">{producto.tipo || '-'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Unidad</dt>
+                          <dd className="font-semibold">{producto.unidadMedida || 'UNIDAD'}</dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-muted-foreground">Precio</dt>
+                          <dd className="text-sm font-semibold">{MONEY.format(Number(producto.precio || 0))}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  );
+                })()}
+                {confirmEliminar && confirmEliminar.length > 1 && (
+                  <div className="max-h-52 divide-y divide-destructive/10 overflow-y-auto rounded-md border border-destructive/20 bg-destructive/5">
                     {(confirmEliminar.length > 4
                       ? confirmEliminar.slice(0, 3)
                       : confirmEliminar
@@ -838,7 +892,7 @@ export default function InventarioSkuCatalogoModal({
                     ))}
                     {confirmEliminar.length > 4 && (
                       <div className="px-3 py-2 text-xs text-muted-foreground">
-                        …y {confirmEliminar.length - 3} SKU{confirmEliminar.length - 3 !== 1 ? 's' : ''} mas
+                        ...y {confirmEliminar.length - 3} SKU{confirmEliminar.length - 3 !== 1 ? 's' : ''} mas
                       </div>
                     )}
                   </div>

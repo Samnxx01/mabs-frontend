@@ -141,7 +141,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     primary: true,
     fields: [
       { name: 'tenantGlobal', label: 'Tenant global', type: 'id', required: true },
-      { name: 'contextoDefi', label: 'Contexto', type: 'context', required: true },
       { name: 'permisos', label: 'Permisos por vista/accion', type: 'permisos', required: true },
       {
         name: 'politicasRuntimeIds',

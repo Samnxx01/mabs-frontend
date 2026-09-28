@@ -11,7 +11,7 @@ interface PersonalInfo {
 }
 
 interface PaymentInfo {
-  paymentMethod: 'nequi' | 'card' | 'pse' | '';
+  paymentMethod: 'nequi' | 'card' | 'pse' | 'qr' | '';
   nequiPhone?: string;
   cardType?: 'credit' | 'debit';
   cardNumber?: string;
@@ -67,6 +67,7 @@ interface UseMembershipPaymentFormReturn {
   handlePayment: () => Promise<void>;
   handleNext: () => void;
   handleBack: () => void;
+  qrPago: { id: string | null; image: string; externalIdentifier: string | null } | null;
 }
 
 // Mapea status de Wompi → EstadoTx del modal
@@ -90,6 +91,7 @@ export function useMembershipPaymentForm({
   const [activeStep, setActiveStep] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [formData, setFormData] = useState<MembershipPaymentFormData>(initialFormData);
+  const [qrPago, setQrPago] = useState<{ id: string | null; image: string; externalIdentifier: string | null } | null>(null);
 
   const handleFormChange: HandleFormChange = (step, field, value) => {
     setFormData(prev => ({
@@ -119,6 +121,7 @@ export function useMembershipPaymentForm({
           if (!cardType) return false;
           return cardType === 'credit' ? ok && !!installments && installments > 0 : ok;
         }
+        if (paymentMethod === 'qr') return true;
         if (paymentMethod === 'pse') {
           return !!pseUserType && !!pseLegalIdType &&
             !!pseLegalId?.trim() && !!pseFinancialInstitution?.trim();
@@ -150,6 +153,7 @@ export function useMembershipPaymentForm({
           if (cardType === 'credit' && (!installments || installments <= 0)) return 'Selecciona el número de cuotas';
           return 'Por favor completa todos los datos de la tarjeta';
         }
+        if (paymentMethod === 'qr') return true;
         if (paymentMethod === 'pse') {
           if (!phoneNumber) return 'Por favor ingresa tu número de teléfono';
           if (!/^3\d{9}$/.test(phoneNumber)) return 'Ingresa un número colombiano válido (empieza con 3, 10 dígitos)';
@@ -194,6 +198,13 @@ export function useMembershipPaymentForm({
         };
 
         // PSE
+      } else if (formData.paymentInfo.paymentMethod === 'qr') {
+        paymentData.payment_flow = 'API';
+        paymentData.payment_method_type = 'BANCOLOMBIA_QR';
+        paymentData.payment_method = {
+          type: 'BANCOLOMBIA_QR',
+          payment_description: `Membresía ${planId}`.slice(0, 64),
+        };
       } else if (formData.paymentInfo.paymentMethod === 'pse') {
         paymentData.payment_flow = 'CHECKOUT';
         paymentData.payment_method_type = 'PSE';
@@ -302,6 +313,15 @@ export function useMembershipPaymentForm({
         }
       }
 
+      const qrRespuesta = data?.qr ?? data?.data?.qr ?? null;
+      const qrImage = String(qrRespuesta?.image || '').trim();
+      if (formData.paymentInfo.paymentMethod === 'qr' && qrImage) {
+        setQrPago({
+          id: String(qrRespuesta?.id || '').trim() || null,
+          image: qrImage,
+          externalIdentifier: String(qrRespuesta?.externalIdentifier || '').trim() || null,
+        });
+      }
       // Nequi / Tarjeta: leer estado final y abrir modal
       const wompiStatus: string =
         data?.transaccion?.status ??
@@ -338,6 +358,15 @@ export function useMembershipPaymentForm({
           monto: montoRaw > 0 ? montoRaw / 100 : undefined, // centavos → COP
           moneda,
           email: formData.personalInfo.email,
+          transactionId: data?.transactionId ?? data?.data?.transactionId,
+          metodoPago: formData.paymentInfo.paymentMethod,
+          qr: qrImage
+            ? {
+              id: String(qrRespuesta?.id || '').trim() || null,
+              image: qrImage,
+              externalIdentifier: String(qrRespuesta?.externalIdentifier || '').trim() || null,
+            }
+            : undefined,
         });
       } else {
         // Fallback por si el hook se usa sin el modal
@@ -377,5 +406,6 @@ export function useMembershipPaymentForm({
     formData, handleFormChange,
     validateStep, handlePayment,
     handleNext, handleBack,
+    qrPago,
   };
 }

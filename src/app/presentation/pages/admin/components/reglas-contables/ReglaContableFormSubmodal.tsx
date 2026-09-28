@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { CircleHelp, Pencil, Plus } from 'lucide-react';
 import { toast } from 'react-toastify';
 import reglasContablesService, {
   type AplicaEnRegla,
@@ -134,6 +134,7 @@ export default function ReglaContableFormSubmodal({
   const esEdicion = Boolean(registro?.codigo);
   const [draft, setDraft] = useState<DraftRegla>(draftInicial);
   const [submitting, setSubmitting] = useState(false);
+  const [ayudaBasesVisible, setAyudaBasesVisible] = useState(false);
   const [tipoModalLocalOpen, setTipoModalLocalOpen] = useState(false);
   const [ambitoModalLocalOpen, setAmbitoModalLocalOpen] = useState(false);
   const [tarifaModalLocalOpen, setTarifaModalLocalOpen] = useState(false);
@@ -149,6 +150,7 @@ export default function ReglaContableFormSubmodal({
     if (!open) return;
     setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
     setTenantsSel([]);
+    setAyudaBasesVisible(false);
     if (!registro) {
       // Tenants de la rama del JWT (tenantjerarquiacounters). Sin selección aplica al tenant actual.
       reglasContablesService.listarTenantsAutorizables()
@@ -378,7 +380,20 @@ export default function ReglaContableFormSubmodal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Base de cálculo</Label>
+<div className="flex items-center justify-between gap-2">
+                <Label>Base de cálculo</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5"
+                  onClick={() => setAyudaBasesVisible((visible) => !visible)}
+                  aria-expanded={ayudaBasesVisible}
+                >
+                  <CircleHelp className="h-4 w-4" />
+                  ¿Qué hace cada base?
+                </Button>
+              </div>
               <Select
                 value={draft.baseCalculo}
                 onValueChange={(value) =>
@@ -397,8 +412,43 @@ export default function ReglaContableFormSubmodal({
                   ))}
                 </SelectContent>
               </Select>
+              <p className={reglasContablesUi.description}>
+                Precio final indica que el IVA ya está incluido: se extrae para informar la base gravable y no se suma nuevamente al subtotal.
+              </p>
             </div>
           </div>
+
+          {ayudaBasesVisible && (
+            <div className="space-y-3 rounded-md border border-border bg-muted/40 p-4 text-sm">
+              <div>
+                <p className="font-semibold">Costo</p>
+                <p className="text-xs text-muted-foreground">
+                  Calcula la tarifa sobre el costo del producto. Se usa principalmente en compras y reglas de margen.
+                  Ejemplo: costo $100.000 × 19% = $19.000.
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold">Subtotal comercial</p>
+                <p className="text-xs text-muted-foreground">
+                  Calcula sobre el valor comercial después de descuentos y suma el resultado al total.
+                  Ejemplo: subtotal $100.000 + IVA 19% = total $119.000.
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold">Monto de impuesto</p>
+                <p className="text-xs text-muted-foreground">
+                  Calcula sobre los impuestos acumulados previamente. Sirve para reglas encadenadas; el orden de las reglas afecta el resultado.
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold">Precio final</p>
+                <p className="text-xs text-muted-foreground">
+                  Indica que el impuesto ya está incluido. El sistema lo extrae para obtener la base gravable y no aumenta el total.
+                  Ejemplo: precio $119.000 → base $100.000 + IVA incluido $19.000.
+                </p>
+              </div>
+            </div>
+          )}
 
           <p className="text-xs text-muted-foreground">
             El código DIAN, su lista y si suma o resta al total se heredan del <span className="font-medium">tipo de regla</span> seleccionado (parametrízalo en «Parametrizar tipos»).

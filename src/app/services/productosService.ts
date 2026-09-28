@@ -357,7 +357,7 @@ const productosService = {
   },
 
   async listarTiposProducto(): Promise<BackendTipoProducto[]> {
-    const resp = await apiFetchPublic('/api/productos/tipos');
+    const resp = await apiFetchPublic('/api/productos/tipos?_=' + Date.now());
     return (resp?.data ?? []) as BackendTipoProducto[];
   },
 
@@ -528,12 +528,13 @@ const productosService = {
     await apiFetch(`/api/productos/admin/eliminar/${id}`, { method: 'DELETE' });
   },
 
-  async exportarProductosExcel(filtros: { tipo?: string } = {}): Promise<void> {
-    const params = new URLSearchParams();
-    if (filtros.tipo) params.set('tipo', filtros.tipo);
-    const query = params.toString();
-    const response = await apiFetch(`/api/productos/admin/exportar/excel${query ? `?${query}` : ''}`, {
-      method: 'GET',
+  async exportarProductosExcel(filtros: { tipo?: string; productoIds?: string[] } = {}): Promise<void> {
+    const response = await apiFetch('/api/productos/admin/exportar/excel', {
+      method: 'POST',
+      body: {
+        tipo: filtros.tipo,
+        productoIds: filtros.productoIds ?? [],
+      },
       responseType: 'raw',
     }) as Response;
     if (!response.ok) {
@@ -548,7 +549,9 @@ const productosService = {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = filtros.tipo ? `productos-${filtros.tipo}.xlsx` : 'productos.xlsx';
+    link.download = (filtros.productoIds?.length ?? 0) > 0
+      ? 'productos-seleccionados.xlsx'
+      : 'plantilla-productos.xlsx';
     link.click();
     URL.revokeObjectURL(url);
   },

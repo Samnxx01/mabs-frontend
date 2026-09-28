@@ -707,6 +707,7 @@ export async function runEndpointLogic(
       }
 
       if (endpoint.id === 'tenant-crear-global-reglas') {
+        body.contextoDefi = null;
         const tgRaw = String(body.tenantGlobal ?? '').trim();
         if (isTenantSuperAdminScopeOption(tgRaw)) {
           throw new Error(

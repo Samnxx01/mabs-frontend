@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
     obtenerPublicidadesActivas,
     obtenerTiposPublicidad,
@@ -13,6 +13,12 @@ import AboutUsView, {
 } from './AboutUsView';
 import AboutUsWidget from './AboutUsWidget';
 import AboutUsModal from './AboutUsModal';
+import { toast } from 'react-toastify';
+import { resolvePublicAttributionContext } from '@/app/services/publicAttributionParams';
+import {
+    isMembresiaReferidosPath,
+    resolverAccesoUnirmePipelineA,
+} from '@/app/services/referralAttributionService';
 
 /** Visualización por defecto cuando el tipo aún no está parametrizado. */
 const VISUAL_POR_DEFECTO: TipoPublicidadVisual = {
@@ -33,6 +39,7 @@ interface BloqueContenido {
 export default function AboutUs(): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
     /** Todos los contenidos de la ruta: cada registro se dibuja por separado. */
     const [bloques, setBloques] = useState<BloqueContenido[]>([]);
 
@@ -100,21 +107,72 @@ export default function AboutUs(): React.ReactElement | null {
     // Sin registros activos no se muestra nada: no hay contenido de respaldo.
     if (!bloques.length) return null;
 
-    const irAlDestino = (link: string): void => {
-        if (!link) return;
+    const esCtaInscripcionMembresia = (contenido: AboutUsContenido): boolean => {
+        const textoBoton = contenido.botonTexto
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase();
 
-        if (/^https?:\/\//i.test(link)) {
-            window.location.assign(link);
-            return;
-        }
-
-        navigate(link);
+        return isMembresiaReferidosPath(contenido.botonLink)
+            || textoBoton === 'visitanos';
     };
 
+    const irAlDestino = async (contenido: AboutUsContenido): Promise<void> => {
+        if (!esCtaInscripcionMembresia(contenido)) {
+            const link = contenido.botonLink;
+            if (!link) {
+                toast.warning('Este botón todavía no tiene un destino configurado.');
+                return;
+            }
+            if (/^https?:\/\//i.test(link)) {
+                window.location.assign(link);
+                return;
+            }
+            navigate(link);
+            return;
+        }
+        const alertaId = toast.loading('Generando tu enlace de inscripción…');
+
+        try {
+            const query = searchParams.toString();
+            const ctx = resolvePublicAttributionContext(query ? '?' + query : location.search);
+            const acceso = await resolverAccesoUnirmePipelineA(ctx);
+
+            if (!acceso.ok || !acceso.path) {
+                toast.update(alertaId, {
+                    render: acceso.mensaje || 'No fue posible generar tu enlace de inscripción. Intenta nuevamente.',
+                    type: 'error',
+                    isLoading: false,
+                    autoClose: 7000,
+                });
+                return;
+            }
+
+            toast.update(alertaId, {
+                render: acceso.origen === 'PADRE_DEFECTO'
+                    ? 'Enlace generado con el patrocinador principal. Te llevamos a la inscripción.'
+                    : 'Enlace de invitación validado. Te llevamos a la inscripción.',
+                type: 'success',
+                isLoading: false,
+                autoClose: 3500,
+            });
+            navigate(acceso.path);
+        } catch (error) {
+            toast.update(alertaId, {
+                render: error instanceof Error
+                    ? error.message
+                    : 'Ocurrió un error al generar el enlace de inscripción.',
+                type: 'error',
+                isLoading: false,
+                autoClose: 7000,
+            });
+        }
+    };
     return (
         <>
             {bloques.map(({ id, contenido, visual }) => {
-                const onBotonClick = () => irAlDestino(contenido.botonLink);
+                const onBotonClick = () => { void irAlDestino(contenido); };
 
                 if (visual.render === 'MODAL') {
                     return <AboutUsModal key={id} contenido={contenido} onBotonClick={onBotonClick} />;
@@ -132,7 +190,13 @@ export default function AboutUs(): React.ReactElement | null {
                     );
                 }
 
-                return <AboutUsView key={id} contenido={contenido} onBotonClick={onBotonClick} />;
+                return (
+                    <AboutUsView
+                        key={id}
+                        contenido={contenido}
+                        onBotonClick={onBotonClick}
+                    />
+                );
             })}
         </>
     );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useMembership } from '../../../providers/MembershipProvider';
@@ -28,7 +28,7 @@ import {
 import { Label } from '@/components/ui/label';
 import {
     Loader2, ArrowRight, ArrowLeft, CreditCard, Sparkles,
-    CheckCircle2, Clock, XCircle, Receipt, ArrowRightCircle, RefreshCw,
+    CheckCircle2, Clock, XCircle, Receipt, ArrowRightCircle, RefreshCw, X,
 } from 'lucide-react';
 
 type EstadoTx = 'aprobada' | 'pendiente' | 'rechazada';
@@ -47,6 +47,11 @@ export interface ResultadoPago {
     metodoPago?: string;
     /** Carrito de la secuencia de pago (no el carrito activo del navegador). */
     carritoId?: string;
+    qr?: {
+        id?: string | null;
+        image: string;
+        externalIdentifier?: string | null;
+    };
 }
 
 const normalizeMembershipPriceFromApiLegacy = normalizeMembershipPriceFromApi;
@@ -56,6 +61,7 @@ interface ModalResultadoProps {
     onIrAMabs: () => void;
     onRefresh?: () => Promise<void>;
     isRefreshing?: boolean;
+    onClose: () => void;
 }
 
 const MODAL_CONFIG: Record<EstadoTx, {
@@ -92,7 +98,7 @@ const MODAL_CONFIG: Record<EstadoTx, {
     },
 };
 
-function ModalResultado({ resultado, onIrAMabs, onRefresh, isRefreshing = false }: ModalResultadoProps) {
+function ModalResultado({ resultado, onIrAMabs, onRefresh, isRefreshing = false, onClose }: ModalResultadoProps) {
     const cfg = MODAL_CONFIG[resultado.estado];
 
     const formatCurrency = (amount: number, moneda = 'COP') =>
@@ -103,9 +109,18 @@ function ModalResultado({ resultado, onIrAMabs, onRefresh, isRefreshing = false 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-button/60 backdrop-blur-sm p-4">
             <div
-                className="bg-background rounded-2xl shadow-2xl border border-border/40 w-full max-w-md animate-in fade-in-0 zoom-in-95 duration-300"
+                className="relative bg-background rounded-2xl shadow-2xl border border-border/40 w-full max-w-md animate-in fade-in-0 zoom-in-95 duration-300"
                 onClick={(e) => e.stopPropagation()}
             >
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Cerrar resultado del pago"
+                    className="absolute right-4 top-4 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                    <X className="h-5 w-5" />
+                </button>
+
                 {/* Ícono + título */}
                 <div className="flex flex-col items-center pt-10 pb-6 px-8 text-center">
                     <div className={`w-20 h-20 rounded-full ${cfg.iconBg} flex items-center justify-center mb-5 ${cfg.iconColor}`}>
@@ -114,6 +129,22 @@ function ModalResultado({ resultado, onIrAMabs, onRefresh, isRefreshing = false 
                     <h2 className={`text-2xl font-bold mb-2 ${cfg.titleColor}`}>{cfg.titulo}</h2>
                     <p className="text-sm text-muted-foreground leading-relaxed">{cfg.descripcion}</p>
                 </div>
+
+                {resultado.estado === 'pendiente' && resultado.qr?.image && (
+                    <div className="mx-8 mb-6 rounded-xl border border-border/50 bg-white p-4 text-center">
+                        <p className="mb-3 text-sm font-semibold text-foreground">Escanea este QR para pagar</p>
+                        <img
+                            src={resultado.qr.image.startsWith('data:')
+                                ? resultado.qr.image
+                                : `data:image/svg+xml;base64,${resultado.qr.image}`}
+                            alt="Código QR de pago Wompi"
+                            className="mx-auto h-56 w-56 max-w-full object-contain"
+                        />
+                        <p className="mt-3 text-xs text-muted-foreground">
+                            La confirmación se actualizará automáticamente.
+                        </p>
+                    </div>
+                )}
 
                 {/* Voucher con detalles */}
                 {(resultado.referencia || resultado.monto || resultado.email) && (
@@ -275,6 +306,8 @@ export default function MembershipPayment(): React.ReactElement {
     const [planes, setPlanes] = useState<MembresiaPlanUi[]>([]);
     const [planSeleccionado, setPlanSeleccionado] = useState<MembresiaPlanUi | null>(null);
     const [loadingPrice, setLoadingPrice] = useState<boolean>(true);
+    const [tokenValidationError, setTokenValidationError] = useState<string | null>(null);
+    const tokenAlertShownRef = useRef<string>('');
 
     // Modal de resultado post-pago
     const [resultado, setResultado] = useState<ResultadoPago | null>(null);
@@ -342,8 +375,19 @@ export default function MembershipPayment(): React.ReactElement {
 
                     const nuevoEstado = wompiStatusToEstado(data.status || data.estado || 'PENDING');
                     const montoNormalizado = normalizeMembershipPriceFromApiLegacy(data.monto) ?? 0;
+                if (data.qr?.image) {
+                    setResultado(prev => prev ? {
+                        ...prev,
+                        transactionId: data.transactionId || prev.transactionId,
+                        qr: {
+                            id: data.qr.id || null,
+                            image: data.qr.image,
+                            externalIdentifier: data.qr.externalIdentifier || null,
+                        },
+                    } : null);
+                }
 
-                    if (nuevoEstado !== 'pendiente') {
+                if (nuevoEstado !== 'pendiente') {
                         // Estado cambió, actualizar el modal
                         console.log('Estado cambió de pendiente a:', nuevoEstado);
                         setResultado(prev => prev ? {
@@ -398,13 +442,30 @@ export default function MembershipPayment(): React.ReactElement {
 
     // Precios activos: requiere token de referido (checkout) o sesión (admin)
     useEffect(() => {
-        if (!token?.trim() || isResolvingShortLink) return;
+        if (isResolvingShortLink) return;
+
+        const normalizedToken = token?.trim() || '';
+        if (!normalizedToken || !isReferidoTokenComplete(normalizedToken)) {
+            const message = !normalizedToken
+                ? 'El enlace de inscripción no contiene un token de invitación.'
+                : 'El token del enlace de inscripción está incompleto o no tiene un formato válido.';
+            setLoadingPrice(false);
+            setPlanes([]);
+            setPlanSeleccionado(null);
+            setTokenValidationError(message);
+            if (tokenAlertShownRef.current !== message) {
+                tokenAlertShownRef.current = message;
+                toast.error(message, { toastId: 'membresia-token-invalido', autoClose: 7000 });
+            }
+            return;
+        }
 
         let cancelled = false;
 
         async function loadPlanes() {
             try {
                 setLoadingPrice(true);
+                setTokenValidationError(null);
                 const guestSessionHeader = resolveGuestSessionId();
                 const headers: Record<string, string> = {
                     referidos: token,
@@ -434,9 +495,17 @@ export default function MembershipPayment(): React.ReactElement {
                 setPlanSeleccionado(lista[0] ?? null);
             } catch (err) {
                 if (!cancelled) {
-                    console.error('Error al cargar planes de membresía:', err);
+                    const backendMessage = err instanceof Error
+                        ? err.message.replace(/^\[\d+\]\s*/, '')
+                        : 'No fue posible validar el enlace de inscripción.';
+                    const message = backendMessage || 'El enlace de inscripción no es válido o ya venció.';
                     setPlanes([]);
                     setPlanSeleccionado(null);
+                    setTokenValidationError(message);
+                    if (tokenAlertShownRef.current !== message) {
+                        tokenAlertShownRef.current = message;
+                        toast.error(message, { toastId: 'membresia-token-backend', autoClose: 7000 });
+                    }
                 }
             } finally {
                 if (!cancelled) setLoadingPrice(false);
@@ -469,6 +538,18 @@ export default function MembershipPayment(): React.ReactElement {
                 const data = response.data;
                 const nuevoEstado = wompiStatusToEstado(data.status || data.estado || 'PENDING');
                 const montoNormalizado = normalizeMembershipPriceFromApiLegacy(data.monto) ?? 0;
+                if (data.qr?.image) {
+                    setResultado(prev => prev ? {
+                        ...prev,
+                        transactionId: data.transactionId || prev.transactionId,
+                        qr: {
+                            id: data.qr.id || null,
+                            image: data.qr.image,
+                            externalIdentifier: data.qr.externalIdentifier || null,
+                        },
+                    } : null);
+                }
+
                 if (nuevoEstado !== 'pendiente') {
                     setResultado(prev => prev ? {
                         ...prev,
@@ -507,7 +588,7 @@ export default function MembershipPayment(): React.ReactElement {
 
     const {
         activeStep, loading, formData,
-        handleFormChange, handleNext, handleBack, handlePayment,
+        handleFormChange, handleNext, handleBack, handlePayment, qrPago,
     } = useMembershipPaymentForm({
         initialFormData: {
             personalInfo: { email: emailReintento },
@@ -563,11 +644,21 @@ export default function MembershipPayment(): React.ReactElement {
             );
         }
 
+        if (tokenValidationError) {
+            return (
+                <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-center">
+                    <p className="text-sm font-semibold text-destructive">No pudimos validar tu enlace de inscripción</p>
+                    <p className="mt-1 text-sm text-destructive/90">{tokenValidationError}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">Solicita un enlace nuevo al usuario que te invitó.</p>
+                </div>
+            );
+        }
+
         if (planes.length === 0) {
             return (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                    No hay planes de membresía disponibles en este momento.
-                </p>
+                <div role="alert" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-center">
+                    <p className="text-sm font-medium text-foreground">No hay planes de membresía disponibles en este momento.</p>
+                </div>
             );
         }
 
@@ -639,10 +730,14 @@ export default function MembershipPayment(): React.ReactElement {
 
     return (
         <>
-            {/* Modal post-pago (sin X, sin cierre exterior) */}
+            {/* Modal post-pago */}
             {resultado && (
                 <ModalResultado
                     resultado={resultado}
+                    onClose={() => {
+                        setPollingActive(false);
+                        setResultado(null);
+                    }}
                     onIrAMabs={() => navigate('/membresia/dashboard')}
                     onRefresh={handleRefresh}
                     isRefreshing={isRefreshing}
@@ -741,6 +836,18 @@ export default function MembershipPayment(): React.ReactElement {
                                 )}
                             </div>
 
+                            {activeStep === 2 && formData.paymentInfo.paymentMethod === 'qr' && qrPago?.image && (
+                                    <div className="rounded-xl border border-primary/25 bg-background p-5 text-center">
+                                        <p className="font-semibold">Escanea el QR para pagar</p>
+                                        <img
+                                            src={qrPago.image.startsWith('data:') ? qrPago.image : `data:image/svg+xml;base64,${qrPago.image}`}
+                                            alt="Código QR de pago Wompi"
+                                            className="mx-auto mt-4 h-64 w-64 max-w-full rounded-lg bg-white p-3"
+                                        />
+                                        <p className="mt-3 text-xs text-muted-foreground">La confirmación se actualizará automáticamente.</p>
+                                    </div>
+                                )}
+
                             {/* Navegación */}
                             <div className="flex items-center justify-between gap-4 pt-6 border-t border-border/40">
                                 {activeStep !== 0 ? (
@@ -763,8 +870,7 @@ export default function MembershipPayment(): React.ReactElement {
                                         || (activeStep >= 1 && !token?.trim())
                                     }
                                     size="lg"
-                                    className={`gap-2 min-w-[160px] font-semibold ${isLastStep ? 'bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-lg' : ''
-                                        }`}
+                                    className="gap-2 min-w-[160px] font-semibold"
                                 >
                                     {loading ? (
                                         <><Loader2 className="w-4 h-4 animate-spin" /> Procesando...</>

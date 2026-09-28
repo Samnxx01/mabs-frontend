@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Save } from 'lucide-react';
+import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import type { BackendTipoProducto } from '@/app/services/productosService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,18 +24,29 @@ type InventarioTipoProductoModalProps = {
   saving: boolean;
   tipos: BackendTipoProducto[];
   draft: TipoProductoDraft;
+  editingId: string | null;
   onOpenChange: (open: boolean) => void;
   onDraftChange: (draft: TipoProductoDraft) => void;
+  onEdit: (tipo: BackendTipoProducto) => void;
+  onDelete: (tipo: BackendTipoProducto) => void;
+  onCancelEdit: () => void;
   onSubmit: () => void;
 };
+
+const tipoId = (tipo: BackendTipoProducto): string =>
+  String(tipo.iud || tipo._id || tipo.id || '');
 
 export default function InventarioTipoProductoModal({
   open,
   saving,
   tipos,
   draft,
+  editingId,
   onOpenChange,
   onDraftChange,
+  onEdit,
+  onDelete,
+  onCancelEdit,
   onSubmit,
 }: InventarioTipoProductoModalProps): React.ReactElement {
   const update = (field: keyof TipoProductoDraft, value: string): void => {
@@ -48,23 +59,65 @@ export default function InventarioTipoProductoModal({
         <DialogHeader>
           <DialogTitle>Tipos de producto</DialogTitle>
           <DialogDescription>
-            Administra los tipos disponibles para clasificar los productos del inventario.
+            Crea, modifica o desactiva los tipos disponibles para clasificar productos.
           </DialogDescription>
         </DialogHeader>
 
-        {tipos.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {tipos.map((tipo) => (
-              <Badge key={tipo._id ?? tipo.iud ?? tipo.nombre} variant="outline">
-                {tipo.nombre}
-                {tipo.codigo ? ` (${tipo.codigo})` : ''}
-              </Badge>
-            ))}
-          </div>
-        )}
+        <div className="space-y-2">
+          {tipos.length === 0 ? (
+            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+              No hay tipos parametrizados.
+            </p>
+          ) : tipos.map((tipo) => {
+            const id = tipoId(tipo);
+            const seleccionado = id === editingId;
+            return (
+              <div
+                key={id || tipo.nombre}
+                className={`flex items-center gap-2 rounded-lg border p-2 ${seleccionado ? 'border-primary bg-primary/5' : 'border-border'}`}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{tipo.nombre}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    {tipo.codigo && <Badge variant="outline">{tipo.codigo}</Badge>}
+                    {tipo.base && <Badge variant="secondary">Base</Badge>}
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  title="Modificar tipo"
+                  disabled={saving || !id}
+                  onClick={() => onEdit(tipo)}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  title="Desactivar tipo"
+                  disabled={saving || !id}
+                  onClick={() => onDelete(tipo)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
 
-        <div className="grid gap-4 pt-2">
-          <p className="text-sm font-medium">Crear nuevo tipo</p>
+        <div className="grid gap-4 border-t pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">{editingId ? 'Modificar tipo' : 'Crear nuevo tipo'}</p>
+            {editingId && (
+              <Button type="button" variant="ghost" size="sm" onClick={onCancelEdit} disabled={saving}>
+                <X className="mr-1 h-3.5 w-3.5" /> Cancelar edición
+              </Button>
+            )}
+          </div>
           <div className="space-y-2">
             <Label>Nombre *</Label>
             <Input
@@ -74,11 +127,11 @@ export default function InventarioTipoProductoModal({
             />
           </div>
           <div className="space-y-2">
-            <Label>Codigo</Label>
+            <Label>Código</Label>
             <Input
               value={draft.codigo}
               onChange={(e) => update('codigo', e.target.value.toUpperCase())}
-              placeholder="Se genera desde el nombre si lo dejas vacio"
+              placeholder="Se genera desde el nombre si lo dejas vacío"
             />
           </div>
         </div>
@@ -88,8 +141,8 @@ export default function InventarioTipoProductoModal({
             Cerrar
           </Button>
           <Button type="button" onClick={onSubmit} disabled={saving || !draft.nombre.trim()}>
-            <Plus className="mr-2 h-4 w-4" />
-            Crear tipo
+            {editingId ? <Save className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+            {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear tipo'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -18,9 +18,11 @@ export function GobernanzaReglasFormByEndpoint({
   endpoint,
   ...props
 }: GobernanzaReglasFormByEndpointProps): React.ReactElement {
+  // El endpoint operativo es autoritativo. El componente parametrizado queda como
+  // fallback para configuraciones antiguas que todavía no guardan endpointId.
   const Form =
-    resolverReglasFormComponent(formularioComponent)
-    ?? resolverReglasFormPorEndpoint(endpoint?.id)
+    resolverReglasFormPorEndpoint(endpoint?.id)
+    ?? resolverReglasFormComponent(formularioComponent)
     ?? ReglasListarTenantForm;
 
   return (

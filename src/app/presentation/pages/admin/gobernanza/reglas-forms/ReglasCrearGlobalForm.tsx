@@ -13,8 +13,8 @@ export function ReglasCrearGlobalForm(props: GobernanzaReglasFormProps): React.R
   return (
     <ReglasFormShell
       {...props}
-      eyebrow="Crear reglas globales"
-      hint="Alta de reglas de jerarquía por tenant global (POST globales/reglas/jerarquia/roles)."
+      eyebrow="Crear regla de Tenant Global"
+      hint="Selecciona el Tenant Global destino. La regla queda asociada a ese TG y a su rolGlobal; las vistas, acciones y políticas se validan dentro de la misma rama SA → TG."
     />
   );
 }

@@ -263,8 +263,8 @@ export default function InventarioSkuModal({
                 <SelectTrigger><SelectValue placeholder="Selecciona tipo" /></SelectTrigger>
                 <SelectContent>
                   {tiposProducto.map((tipo) => (
-                    <SelectItem key={tipo._id ?? tipo.iud ?? tipo.nombre} value={tipo.nombre ?? ''}>
-                      {tipo.nombre}
+                    <SelectItem key={tipo._id ?? tipo.iud ?? tipo.codigo ?? tipo.nombre} value={tipo.codigo ?? ''}>
+                      {tipo.nombre} ({tipo.codigo})
                     </SelectItem>
                   ))}
                 </SelectContent>

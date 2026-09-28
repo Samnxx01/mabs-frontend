@@ -283,7 +283,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   ))}
                 </select>
                 {tenantCorpError ? (
-                  <p className="mt-1 text-xs text-destructive">
+                  <p className="mt-1 text-xs text-destructive-foreground">
                     Error cargando herencias: {tenantCorpError}
                   </p>
                 ) : null}
@@ -442,8 +442,8 @@ export const GobernanzaFormFieldsInner: React.FC<{
       {endpoint.id === 'corp-crear-catalogo' ? (
         <div className="rounded-md border border-success/20 bg-success/10 p-3 space-y-3 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-success font-medium">
-              CLIENTE y EMPLEADO se crean automÃ¡ticamente al guardar si aÃºn no existen.
+            <p className="text-success-foreground font-medium">
+              CLIENTE y EMPLEADO se crean automáticamente al guardar si aún no existen.
             </p>
             <Button
               type="button"
@@ -807,7 +807,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 const selectedHereda = getFieldValue(endpoint.id, field.name).trim();
                 const { vistasCatalogo: vcSuite } = selectedHereda ? getPermisosCatalog(endpoint.id) : { vistasCatalogo: [] };
                 const vistaIdsEnHerencia = new Set((vcSuite as { id: string }[]).map((v) => v.id));
-                // Suites que contengan al menos un nodo (cualquier tipo) cuyo _id estÃ© en las vistas de la herencia
+                // Suites que contengan al menos un nodo (cualquier tipo) cuyo _id esté en las vistas de la herencia
                 const suitesConJerarquia = rutasJerarquia.filter((s) => {
                   if (!Array.isArray(s.children) || s.children.length === 0) return false;
                   if (!selectedHereda) return false;
@@ -835,7 +835,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                           ? 'Selecciona primero una herencia'
                           : suitesConJerarquia.length
                           ? 'Selecciona suite para filtrar vistas'
-                          : 'Sin suites con jerarquÃ­a disponibles'}
+                          : 'Sin suites con jerarquía disponibles'}
                       </option>
                       {suitesConJerarquia.map((suite) => (
                         <option key={getEntityId(suite)} value={getEntityId(suite)}>{suite.name}</option>
@@ -843,10 +843,10 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     </select>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {!esSuperAdmin
-                        ? 'Sin acceso de ejecuciÃ³n.'
+                        ? 'Sin acceso de ejecución.'
                         : !selectedHereda
                         ? 'Elige primero la herencia global para habilitar el filtro por suite.'
-                        : 'Filtra las vistas por suite y mÃ³dulo segÃºn la herencia seleccionada.'}
+                        : 'Filtra las vistas por suite y módulo según la herencia seleccionada.'}
                     </p>
                   </>
                 );
@@ -902,7 +902,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     </p>
                   ) : null}
                   {!loadingData && tenantOptions.length === 0 ? (
-                    <p className="text-xs text-warning">
+                    <p className="text-xs text-warning-foreground">
                       No hay opciones de tenant cargadas. Pulsa Recargar datos API.
                     </p>
                   ) : null}
@@ -965,7 +965,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   </p>
                 ) : null}
                 {!loadingData && tenantOptions.length === 0 ? (
-                  <p className="text-xs text-warning">
+                  <p className="text-xs text-warning-foreground">
                     No hay opciones de tenant cargadas. Pulsa Recargar datos API.
                   </p>
                 ) : null}
@@ -1041,13 +1041,13 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   if (esTgReal) {
                     return (
                       <div className="mt-2 space-y-1 rounded-md border border-info/10 bg-info/70 px-2 py-1.5">
-                        <p className="text-[11px] font-semibold text-info">
+                        <p className="text-[11px] font-semibold text-info-foreground">
                           Usuarios en la rama de este tenant global
                           {soloConsulta ? (
                             <span className="ml-1 font-normal text-muted-foreground">(solo consulta)</span>
                           ) : null}
                         </p>
-                        <p className="text-[11px] text-info/90">
+                        <p className="text-[11px] text-info-foreground/90">
                           {cargandoLoc && listaLoc.length === 0
                             ? 'Sincronizando lista con el organigrama…'
                             : `${listaLoc.length} usuario${listaLoc.length === 1 ? '' : 's'} de tenant global en esta rama (sin rama SuperAdmin del árbol ni roles DIOS/SuperAdmin). Nombre/apellidos si hay perfil en jerarquía; si no, correo.`}
@@ -1102,7 +1102,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     const plantillaVal = getFieldValue(endpoint.id, 'reglaPlantillaId').trim();
                     return (
                       <div className="mt-2 space-y-1 rounded-md border border-info/10 bg-info/70 px-2 py-2">
-                        <Label className="text-xs font-semibold text-info">
+                        <Label className="text-xs font-semibold text-info-foreground">
                           Reglas ya creadas para este tenant global
                         </Label>
                         <select
@@ -1139,7 +1139,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   })()
                 : null}
               {!loadingData && tenantOptions.length === 0 ? (
-                <p className="mt-1 text-xs text-warning">
+                <p className="mt-1 text-xs text-warning-foreground">
                   No hay tenants globales cargados. Pulsa "Recargar datos API".
                 </p>
               ) : null}
@@ -1262,7 +1262,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 Opcional. Si seleccionas tenant corporativo, se usa bajo el tenant global elegido.
               </p>
               {tenantCorpError ? (
-                <p className="mt-1 text-xs text-destructive">
+                <p className="mt-1 text-xs text-destructive-foreground">
                   Error cargando corporativos: {tenantCorpError}
                 </p>
               ) : null}
@@ -1312,7 +1312,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 </p>
               ) : null}
               {soloContextoViewTenant && opcionesCtx.length === 0 ? (
-                <p className="mt-1 text-xs text-warning">
+                <p className="mt-1 text-xs text-warning-foreground">
                   No hay contextos «view» activos. Comprueba parametrización de contextos o recarga datos API.
                 </p>
               ) : null}
@@ -1351,7 +1351,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   : 'El listado se resuelve desde tu scope actual.'}
               </p>
               {!loadingData && !tenantUpdateTargets.length ? (
-                <p className="mt-1 text-xs text-warning">
+                <p className="mt-1 text-xs text-warning-foreground">
                   No hay Tenant SA disponibles para esta acción con tu alcance actual.
                 </p>
               ) : null}
@@ -1460,7 +1460,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             if (!autoCorpLabel) return null;
             return (
               <div key={field.name}>
-                <p className="mt-1 rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success">
+                <p className="mt-1 rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success-foreground">
                   Se usará: <span className="font-medium">{autoCorpLabel}</span>
                 </p>
               </div>
@@ -1648,7 +1648,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 </select>
               )}
               {field.name === 'nvlGeneracionTenant' ? (
-                <p className="mt-1 text-xs text-destructive">
+                <p className="mt-1 text-xs text-destructive-foreground">
                   Modelo 3:3 — una config activa por catálogo NVL (0/1/2) en{' '}
                   <span className="font-semibold">generacionglobalnvlrolesconfigs</span>.
                   {!selectsLoading ? (
@@ -1661,7 +1661,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               ) : null}
               {isAccionUsuarioMulti ? <p className="mt-1 text-xs text-muted-foreground">Selecciona una o varias acciones.</p> : null}
               {!selectsLoading && optionsRender.length === 0 ? (
-                <p className="mt-1 text-xs text-warning">
+                <p className="mt-1 text-xs text-warning-foreground">
                   {field.name === 'nvlGeneracionTenant'
                     ? (tenantGlobalSelects.nvlGeneracionTenant || []).length === 0
                       ? 'No hay filas activas en generacionglobalnvlrolesconfigs. Ve a Parametrización → NVL jerarquía global, crea NVL 0/1/2, pulsa Parametrizar en cada uno y luego Recargar datos API aquí.'
@@ -1680,7 +1680,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 </p>
               ) : null}
               {field.name === 'coporativo' && nvlMetaEsCero && actorEsTenantSuperAdminScope && optionsRender.length > 0 ? (
-                <p className="mt-1 text-xs text-success">
+                <p className="mt-1 text-xs text-success-foreground">
                   NVL 0: corporativo opcional. Si eliges uno, debe ser coherente con tu rama; el alta sigue validando codigo de jerarquia en backend según scope.
                 </p>
               ) : null}
@@ -1690,13 +1690,13 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 </p>
               ) : null}
               {field.name === 'tenantGlobalRef' && actorEsTenantGlobalPuro ? (
-                <p className="mt-1 text-xs text-info">
+                <p className="mt-1 text-xs text-info-foreground">
                   Flujo puro <span className="font-semibold">tenantGlobal</span>: la referencia queda amarrada a tu propio tenantGlobal y solo afecta tu rama descendente.
                 </p>
               ) : null}
               {field.name === 'tenantGlobalRef' && actorEsTenantSuperAdminScope ? (
-                <p className="mt-1 text-xs text-info">
-                  Flujo <span className="font-semibold">tenantSuperAdmin -&gt; tenantGlobal</span>: puedes parametrizar sobre tenantGlobales visibles dentro de tu jerarquÃ­a.
+                <p className="mt-1 text-xs text-info-foreground">
+                  Flujo <span className="font-semibold">tenantSuperAdmin -&gt; tenantGlobal</span>: puedes parametrizar sobre tenantGlobales visibles dentro de tu jerarquía.
                 </p>
               ) : null}
             </div>
@@ -1892,7 +1892,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     ))}
                   </select>
                   {tenantFiltro && !reglasFiltradas.length ? (
-                    <p className="mt-1 text-xs text-warning">
+                    <p className="mt-1 text-xs text-warning-foreground">
                       No hay reglas con contexto view para este tenant en tu alcance JWT. Sincroniza jerarquía o crea la regla primero.
                     </p>
                   ) : null}
@@ -1948,7 +1948,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     ))}
                   </select>
                   {!loadingData && !opcionesTenantGlobal.length ? (
-                    <p className="mt-1 text-xs text-warning">
+                    <p className="mt-1 text-xs text-warning-foreground">
                       Sin tenants en tu alcance JWT. Pulsa «Recargar datos API».
                     </p>
                   ) : null}
@@ -1978,7 +1978,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     ))}
                   </select>
                   {tenantFiltro && !reglasFiltradas.length ? (
-                    <p className="mt-1 text-xs text-warning">
+                    <p className="mt-1 text-xs text-warning-foreground">
                       No hay reglas con contexto view para este tenant en tu alcance JWT. Sincroniza jerarquía o crea la regla primero.
                     </p>
                   ) : null}
@@ -2009,7 +2009,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           </div>
         );
       }) : null}
-      {/* â”€â”€ Selectores segÃºn scope: SA ve TenantGlobal, TG ve Herencia + Corporativo â”€â”€ */}
+      {/* â”€â”€ Selectores según scope: SA ve TenantGlobal, TG ve Herencia + Corporativo â”€â”€ */}
       {endpoint.id === 'perm-usuario-tenant-global' ? (() => {
         const esSA = actorEsTenantSuperAdmin();
         const esTG = actorEsTenantGlobalScope();
@@ -2140,7 +2140,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   {tgId && (
                     <button
                       type="button"
-                      className="text-xs text-info hover:underline disabled:opacity-50"
+                      className="text-xs text-info-foreground hover:underline disabled:opacity-50"
                       disabled={loadingCorp}
                       onClick={() => fetchTenantCorporativosByGlobal(endpoint.id, tgId)}
                     >
@@ -2164,7 +2164,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   </option>
                   {corporativosDelTG.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
-                {corpError && <p className="mt-1 text-xs text-destructive">{corpError}</p>}
+                {corpError && <p className="mt-1 text-xs text-destructive-foreground">{corpError}</p>}
               </div>
             </div>
           );
@@ -2192,13 +2192,13 @@ export const GobernanzaFormFieldsInner: React.FC<{
         return (
           <div className="rounded-xl border border-info/10 bg-info/60 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-info">
+              <p className="text-xs font-semibold text-info-foreground">
                 Usuarios destino ({seleccionados.length}/{disponibles.length})
               </p>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className="rounded border border-info/30 bg-card px-2 py-1 text-xs text-info hover:bg-info/10"
+                  className="rounded border border-info/30 bg-card px-2 py-1 text-xs text-info-foreground hover:bg-info/10"
                   onClick={() => setUsuariosDestinoSel((prev) => ({ ...prev, [endpointId]: disponibles.map((u) => u.id) }))}
                   disabled={cargando}
                 >Seleccionar todos</button>
@@ -2219,7 +2219,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               </div>
             </div>
             {cargando ? (
-              <p className="text-xs text-info">Cargando usuarios...</p>
+              <p className="text-xs text-info-foreground">Cargando usuarios...</p>
             ) : disponibles.length === 0 ? (
               <p className="text-xs text-muted-foreground">No hay usuarios disponibles.</p>
             ) : (
@@ -2245,7 +2245,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                         />
                         <span className="flex-1 text-foreground">{u.label}</span>
                         {tieneHerencia && (
-                          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+                          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning-foreground">
                             {herenciasUsu.length} herencia{herenciasUsu.length > 1 ? 's' : ''}
                           </span>
                         )}
@@ -2269,12 +2269,12 @@ export const GobernanzaFormFieldsInner: React.FC<{
                         if (!tgsUsu.length) return null;
                         return (
                           <div className="ml-5 rounded-md border border-success/20 bg-success/10 px-2 py-1.5 space-y-1">
-                            <p className="text-[10px] font-semibold text-success uppercase tracking-wide">
+                            <p className="text-[10px] font-semibold text-success-foreground uppercase tracking-wide">
                               Parametrizado en {tgsUsu.length} tenantGlobal{tgsUsu.length > 1 ? 'es' : ''}
                             </p>
                             {tgsUsu.map((tg) => (
-                              <div key={tg.id} className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-success">
-                                <span className="font-mono text-success">{tg.id.slice(-8)}</span>
+                              <div key={tg.id} className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-success-foreground">
+                                <span className="font-mono text-success-foreground">{tg.id.slice(-8)}</span>
                                 <span className="flex-1 truncate">{tg.label !== tg.id ? tg.label : ''}</span>
                                 <span>V:<strong>{tg.vistas}</strong></span>
                                 <span>A:<strong>{tg.acciones}</strong></span>
@@ -2285,7 +2285,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       })()}
                       {tieneHerencia && seleccionados.includes(u.id) && (
                         <div className="ml-5 rounded-md border border-warning/20 bg-warning/10 px-2 py-1.5 space-y-1">
-                          <p className="text-[10px] font-semibold text-warning uppercase tracking-wide">Herencias existentes</p>
+                          <p className="text-[10px] font-semibold text-warning-foreground uppercase tracking-wide">Herencias existentes</p>
                           {herenciasUsu.map((h: any) => {
                             const hId = String(h?.iud || h?._id || '');
                             const vistas = Array.isArray(h?.vistas) ? h.vistas.length : 0;
@@ -2293,12 +2293,12 @@ export const GobernanzaFormFieldsInner: React.FC<{
                             const tgRef = String(h?.tenantGlobal?.label || h?.tenantGlobal?.correo || h?.tenantGlobal || '');
                             const tcRef = String(h?.tenantCorporativo?.label || h?.tenantCorporativo?.correo || h?.tenantCorporativo || '');
                             return (
-                              <div key={hId} className="text-[10px] text-warning flex flex-wrap gap-x-3 gap-y-0.5">
+                              <div key={hId} className="text-[10px] text-warning-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                                 <span>Vistas: <strong>{vistas}</strong></span>
                                 <span>Acciones: <strong>{acciones}</strong></span>
                                 {tgRef && <span>TG: <strong>{tgRef}</strong></span>}
                                 {tcRef && <span>TC: <strong>{tcRef}</strong></span>}
-                                <span className="text-warning font-mono">{hId.slice(-6)}</span>
+                                <span className="text-warning-foreground font-mono">{hId.slice(-6)}</span>
                               </div>
                             );
                           })}
@@ -2310,7 +2310,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               </div>
             )}
             {seleccionados.length > 1 && (
-              <p className="text-xs text-info font-medium">
+              <p className="text-xs text-info-foreground font-medium">
                 Se crearan {seleccionados.length} documentos de herencia (uno por usuario).
               </p>
             )}
@@ -2462,18 +2462,18 @@ export const GobernanzaFormFieldsInner: React.FC<{
         return (
           <div className="space-y-2">
             {soloLecturaDios ? (
-              <div className="rounded-md border border-warning/20 bg-warning/10 px-3 py-2 text-xs text-warning">
+              <div className="rounded-md border border-warning/20 bg-warning/10 px-3 py-2 text-xs text-warning-foreground">
                 <span className="font-semibold">Modo referencia (jerarquía con corporativo): </span>
                 vistas y acciones acotadas a la regla DIOS parametrizada para tu tenantSuperAdmin. Ejecutar está deshabilitado; el servidor también bloquea crear/sincronizar totales en este perfil.
               </div>
             ) : scopeJwtSaAlcanceJerarquiaValidado ? (
-              <div className="rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success">
+              <div className="rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success-foreground">
                 Alcance JWT validado en{' '}
                 <code className="rounded bg-card/80 px-1">tenantJerarquiaCounter</code>. Puedes crear la regla DIOS y
                 usar &quot;Sincronizar regla DIOS&quot; para alinear todas las vistas activas (el servidor valida configs NVL y rama).
               </div>
             ) : esJwtSoloTenantSuperAdmin ? (
-              <div className="rounded-md border border-warning/20 bg-warning/10 px-3 py-2 text-xs text-warning">
+              <div className="rounded-md border border-warning/20 bg-warning/10 px-3 py-2 text-xs text-warning-foreground">
                 {saJerarquiaTieneCorporativoEnCountersEfectivo === undefined
                   ? 'Validando scope JWT… Recarga datos API si los botones no se habilitan.'
                   : 'Jerarquía con corporativo en counters: botones deshabilitados (solo referencia de la regla parametrizada).'}

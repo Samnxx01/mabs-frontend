@@ -16,6 +16,14 @@ import {
 import ParametrosGobernanza from './ParametrosGobernanza';
 import { GOBERNANZA_TIPO_SECTION_REGLAS_TG } from './gobernanza/gobernanzaActionIds';
 
+const REGLAS_TENANT_GLOBAL_ENDPOINT_IDS = [
+  'tenant-crear-global-reglas',
+  'tenant-listar-reglas',
+  'tenant-actualizar-global-reglas',
+  'tenant-desactivar-global-reglas',
+  'tenant-eliminar-global-reglas',
+];
+
 type ActorContext = {
   scope?: string | null;
   tenantSuperAdminId?: string | null;
@@ -257,6 +265,7 @@ export function ReglasTenantGlobalOperaciones() {
           menuPath={pathname}
           operacionesHub
           tipoSection={GOBERNANZA_TIPO_SECTION_REGLAS_TG}
+          allowedEndpointIds={REGLAS_TENANT_GLOBAL_ENDPOINT_IDS}
         />
       </CardContent>
     </Card>

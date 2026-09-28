@@ -1,4 +1,4 @@
-﻿// @ts-nocheck
+// @ts-nocheck
 import {
   getEntityId,
   collectAllNodes,
@@ -800,7 +800,12 @@ export function computePermisosCatalog(
       }
       if (!superAdminRef) return { vistasCatalogo: vistasFallback, accionesCatalogo: acciones };
 
-      const reglasTenant = getReglasFiltradasPorTenant(endpointId);
+      const tenantPadreId = String(tenantSel?.tenantGlobalAdmin || '').trim();
+      const reglasTenant = tenantPadreId
+        ? Object.keys(ruleCatalog)
+            .filter((ruleId) => resolveTenantGlobalIdFromRule(ruleCatalog[ruleId]) === tenantPadreId)
+            .map((ruleId) => ({ id: ruleId, label: ruleId }))
+        : [];
       if (reglasTenant.length) {
         const accionByIdMerged = new Map(acciones.map((a) => [a.id, a]));
         const vistaMer = new Map<string, Vista>();
@@ -829,7 +834,7 @@ export function computePermisosCatalog(
 
       const reglaDios = findReglaPlataformaPorSuperAdmin(ruleCatalog, superAdminRef) as any;
 
-      if (!reglaDios) return { vistasCatalogo: vistasFallback, accionesCatalogo: acciones };
+      if (!reglaDios) return { vistasCatalogo: [], accionesCatalogo: [] };
 
       const recursoIds = Array.isArray(reglaDios?.recurso)
         ? reglaDios.recurso.map((v: any) => String(v?._id || v || '').trim()).filter(Boolean)
@@ -838,7 +843,7 @@ export function computePermisosCatalog(
         ? reglaDios.accionesUsu.map((a: any) => String(a?._id || a || '').trim()).filter(Boolean)
         : [];
 
-      if (!recursoIds.length) return { vistasCatalogo: vistasFallback, accionesCatalogo: acciones };
+      if (!recursoIds.length) return { vistasCatalogo: [], accionesCatalogo: [] };
 
       const accionById = new Map(acciones.map((a) => [a.id, a]));
 
@@ -848,8 +853,8 @@ export function computePermisosCatalog(
         : acciones;
 
       return {
-        vistasCatalogo: vistasDesdeRegla.length ? vistasDesdeRegla : vistasFallback,
-        accionesCatalogo: accionesDesdeRegla.length ? accionesDesdeRegla : acciones,
+        vistasCatalogo: vistasDesdeRegla,
+        accionesCatalogo: accionesDesdeRegla,
       };
     }
 

@@ -839,6 +839,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     tipoSection: effectiveTipoSection || null,
     enabled: Boolean(inlineModuloSlug) || useModuloInlineFlow,
     syncDefaultAction: !effectiveOperacionesHub && !resolvedMenuPath,
+    allowedEndpointIds,
   });
 
   const resolveAccionMenuDesdeEndpointTab = useCallback(
@@ -5053,6 +5054,8 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       'tenant-actualizar-dios-reglas',
     ]);
     if (!reglasEndpoints.has(epSource)) return;
+    // En creación TG el catálogo se resuelve exclusivamente desde la regla del padre.
+    if (epSource === 'tenant-crear-global-reglas') return;
 
     let ruleActualizar: any = null;
     if (epSource === 'tenant-actualizar-global-reglas') {
@@ -5081,6 +5084,70 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     ruleCatalog,
   ]);
 
+  useEffect(() => {
+    const ep = resolveActiveReglasEndpointId();
+    if (ep !== 'tenant-crear-global-reglas') return;
+
+    const tenantGlobalId = String((formData[ep] || {}).tenantGlobal ?? '').trim();
+    if (!tenantGlobalId || isTenantSuperAdminScopeOption(tenantGlobalId)) {
+      setPoliticasRuntimeCatalog([]);
+      setReglasPoliticasRuntimeSel((prev) => ({ ...prev, [ep]: [] }));
+      return;
+    }
+
+    const tenantDestino = tenantGlobales.find((tenant) => String(tenant.id) === tenantGlobalId);
+    const tenantPadreId = String(tenantDestino?.tenantGlobalAdmin || '').trim();
+    const tenantSuperAdminId = String(
+      tenantDestino?.tenantSuperAdmin || tenantGlobalActor?.tenantSuperAdminId || '',
+    ).trim();
+    const reglasPadre = tenantPadreId
+      ? Object.values(ruleCatalog).filter(
+          (rule) => resolveTenantGlobalIdFromRule(rule) === tenantPadreId,
+        )
+      : [findReglaPlataformaPorSuperAdmin(ruleCatalog, tenantSuperAdminId)].filter(Boolean);
+    const politicasPermitidas = new Set(
+      reglasPadre.flatMap((rule) => parsePoliticasRuntimeIdsFromRule(rule)),
+    );
+
+    if (!politicasPermitidas.size) {
+      setPoliticasRuntimeCatalog([]);
+      setReglasPoliticasRuntimeSel((prev) => ({ ...prev, [ep]: [] }));
+      return;
+    }
+
+    let cancelled = false;
+    void fetchPoliticasRuntimeCatalogo({})
+      .then((rows) => {
+        if (cancelled) return;
+        const filtradas = rows.filter((row) => politicasPermitidas.has(politicaRuntimeId(row)));
+        const idsDisponibles = new Set(filtradas.map((row) => politicaRuntimeId(row)).filter(Boolean));
+        setPoliticasRuntimeCatalog(filtradas);
+        setReglasPoliticasRuntimeSel((prev) => ({
+          ...prev,
+          [ep]: (prev[ep] || []).filter((id) => idsDisponibles.has(id)),
+        }));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPoliticasRuntimeCatalog([]);
+          setReglasPoliticasRuntimeSel((prev) => ({ ...prev, [ep]: [] }));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    endpointModal?.id,
+    useModuloInlineFlow,
+    inlineModuloMenu.activeEndpoint?.id,
+    preferredActionId,
+    initialEndpointId,
+    formData['tenant-crear-global-reglas']?.tenantGlobal,
+    tenantGlobales,
+    tenantGlobalActor?.tenantSuperAdminId,
+    ruleCatalog,
+  ]);
   useEffect(() => {
     const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
     if (!ep) return;

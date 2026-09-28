@@ -81,6 +81,8 @@ export type UseGobernanzaModuloMenuOptions = {
   enabled?: boolean;
   /** Acción del catálogo al abrir subruta (p. ej. perm-admin-tenant-global). */
   preferredActionId?: string | null;
+  /** Restringe el menú dinámico a endpoints operativos autorizados por la pantalla contenedora. */
+  allowedEndpointIds?: string[];
 };
 
 export function useGobernanzaModuloMenu({
@@ -93,6 +95,7 @@ export function useGobernanzaModuloMenu({
   tipoSection = null,
   enabled = true,
   preferredActionId = null,
+  allowedEndpointIds,
 }: UseGobernanzaModuloMenuOptions) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -102,6 +105,7 @@ export function useGobernanzaModuloMenu({
   const menuPathNorm = normalizarGobernanzaMenuPath(menuPath);
   const preferredActionNorm = String(preferredActionId || '').trim();
   const tipoSectionNorm = canonicalGobernanzaTipoSection(tipoSection);
+  const allowedEndpointKey = (allowedEndpointIds ?? []).map((id) => String(id).trim()).filter(Boolean).sort().join('|');
 
   const [menuLoading, setMenuLoading] = useState(Boolean(enabled && sectionQuery));
   const [menuError, setMenuError] = useState<string | null>(null);
@@ -162,6 +166,15 @@ export function useGobernanzaModuloMenu({
       acciones = enriquecerAccionesDesdeConfigs(acciones, configs, menuPathNorm || undefined);
       acciones = normalizarGobernanzaMenuAcciones(acciones);
       acciones = acciones.filter((a) => a.disponible !== false);
+      if (allowedEndpointKey) {
+        const permitidos = new Set(allowedEndpointKey.split('|'));
+        acciones = acciones.filter((a) => permitidos.has(resolverGobernanzaEndpointId({
+          endpointId: a.endpointId,
+          id: a.id,
+          formularioComponent: a.formularioComponent,
+          menuPath: a.menuPath,
+        })));
+      }
 
       if (!acciones.length && !configs.length) {
         const raw = await fetchGobernanzaModuloConfigs(sectionQuery, {
@@ -181,6 +194,15 @@ export function useGobernanzaModuloMenu({
           );
           acciones = normalizarGobernanzaMenuAcciones(acciones);
           acciones = acciones.filter((a) => a.disponible !== false);
+          if (allowedEndpointKey) {
+            const permitidos = new Set(allowedEndpointKey.split('|'));
+            acciones = acciones.filter((a) => permitidos.has(resolverGobernanzaEndpointId({
+              endpointId: a.endpointId,
+              id: a.id,
+              formularioComponent: a.formularioComponent,
+              menuPath: a.menuPath,
+            })));
+          }
         }
       }
 
@@ -230,7 +252,7 @@ export function useGobernanzaModuloMenu({
     } finally {
       setMenuLoading(false);
     }
-  }, [enabled, sectionQuery, menuPathNorm, operacionesHub, tipoSectionNorm]);
+  }, [enabled, sectionQuery, menuPathNorm, operacionesHub, tipoSectionNorm, allowedEndpointKey]);
 
   useEffect(() => {
     void refreshMenu();

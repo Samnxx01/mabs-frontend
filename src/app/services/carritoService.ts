@@ -293,7 +293,7 @@ const carritoService = {
   async ejecutarPagoWompi(
     carritoId: string,
     payload: {
-      paymentMethod: 'nequi' | 'card' | 'pse';
+      paymentMethod: 'nequi' | 'card' | 'pse' | 'qr';
       metodoPagoCodigo?: string;
       metodoPagoEtiqueta?: string;
       payment_method?: Record<string, unknown>;
@@ -311,6 +311,7 @@ const carritoService = {
     transactionId?: string;
     transaccion?: { status?: string };
     amount_in_cents?: number;
+    qr?: { id?: string | null; image?: string | null; externalIdentifier?: string | null } | null;
   }> {
     return cartFetch(`/api/carrito/${carritoId}/pago/wompi`, {
       method: 'POST',
@@ -417,6 +418,7 @@ const carritoService = {
     currency?: string;
     subtotal?: number | null;
     total?: number | null;
+    qr?: { id?: string | null; image?: string | null; externalIdentifier?: string | null } | null;
     datosFacturacion?: DatosFacturacionInvitado | null;
     items?: Array<{
       _id: string;
@@ -513,6 +515,7 @@ const carritoService = {
     totalVentasAprobadas: number;
     totalVentasSinImpuestos: number;
     totalImpuestosVentas: number;
+    comisionWompiEstimada: ComisionWompiResumen;
     moneda: string;
     data: PedidoAprobado[];
   }> {
@@ -530,6 +533,12 @@ const carritoService = {
       totalVentasAprobadas: Number(resp.totalVentasAprobadas || 0),
       totalVentasSinImpuestos: Number(resp.totalVentasSinImpuestos || 0),
       totalImpuestosVentas: Number(resp.totalImpuestosVentas || 0),
+      comisionWompiEstimada: {
+        comisionBase: Number(resp.comisionWompiEstimada?.comisionBase || 0),
+        ivaComision: Number(resp.comisionWompiEstimada?.ivaComision || 0),
+        descuentoTotal: Number(resp.comisionWompiEstimada?.descuentoTotal || 0),
+        netoEstimado: Number(resp.comisionWompiEstimada?.netoEstimado || 0),
+      },
       moneda: String(resp.moneda || 'COP'),
       data: (resp.data || []) as PedidoAprobado[],
     };
@@ -711,6 +720,18 @@ export interface PedidoResumenMargen {
   margenPorcentaje: number | null;
 }
 
+export interface ComisionWompiResumen {
+  comisionBase: number;
+  ivaComision: number;
+  descuentoTotal: number;
+  netoEstimado: number;
+}
+
+export interface ComisionWompiDetalle extends ComisionWompiResumen {
+  aplica: boolean;
+  tipoTarifa: 'NO_WOMPI' | 'QR_1_PORCIENTO' | 'ESTANDAR_2_65_MAS_700';
+}
+
 export interface PedidoAprobado {
   id: string;
   carritoId: string | null;
@@ -722,6 +743,7 @@ export interface PedidoAprobado {
   ventaReferencia: string | null;
   referenciaPago: string | null;
   pagoEstado: string;
+  comisionWompiEstimada: ComisionWompiDetalle;
   facturaElectronica?: {
     id: string;
     numero: string;

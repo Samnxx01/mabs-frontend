@@ -734,20 +734,20 @@ export default function Dashboard(): React.ReactElement {
                     <p className="text-sm text-muted-foreground">Busca y edita cualquier usuario del sistema.</p>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                         <Input
                             placeholder="Buscar por nombre, correo o rol..."
                             value={usuarioSearch}
                             onChange={(e) => setUsuarioSearch(e.target.value)}
                             className="flex-1"
                         />
-                        <Button variant="outline" size="icon" onClick={() => void loadUsuarios()} disabled={usuariosLoading}>
+                        <Button variant="outline" size="icon" className="w-full shrink-0 sm:w-10" onClick={() => void loadUsuarios()} disabled={usuariosLoading}>
                             {usuariosLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                         </Button>
                     </div>
-                    <div className="overflow-auto">
-                        <Table>
-                            <TableHeader>
+                    <div className="max-h-[min(65dvh,44rem)] w-full overflow-auto overscroll-contain rounded-md border border-border/60 [scrollbar-gutter:stable]">
+                        <Table className="min-w-[880px]">
+                            <TableHeader className="sticky top-0 z-10 bg-card [&_tr]:bg-card">
                                 <TableRow>
                                     <TableHead>Nombre</TableHead>
                                     <TableHead>Correo</TableHead>
@@ -793,7 +793,7 @@ export default function Dashboard(): React.ReactElement {
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <div className="inline-flex items-center justify-end gap-1">
+                                                <div className="inline-flex min-w-max items-center justify-end gap-1">
                                                     <Button variant="ghost" size="icon" onClick={() => openEditUser(u)} title="Editar usuario">
                                                         <Edit className="h-4 w-4" />
                                                     </Button>
@@ -1078,14 +1078,14 @@ export default function Dashboard(): React.ReactElement {
                     if (!open && !deletingUserId) setDeleteCandidate(null);
                 }}
             >
-                <AlertDialogContent className="sm:max-w-md overflow-hidden border-destructive/30 p-0 gap-0">
-                    <div className="p-5 pb-4">
+                <AlertDialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-md flex-col gap-0 overflow-hidden border-destructive/30 p-0 sm:max-h-[calc(100dvh-2rem)]">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-3 [scrollbar-gutter:stable] sm:p-5 sm:pb-4">
                         <AlertDialogHeader className="sm:grid-cols-[auto_1fr] sm:items-start sm:text-left">
                             <AlertDialogMedia className="bg-destructive/10 text-destructive ring-1 ring-destructive/20">
                                 <ShieldAlert className="h-6 w-6" />
                             </AlertDialogMedia>
                             <div className="space-y-1.5">
-                                <AlertDialogTitle className="text-lg font-semibold">
+                                <AlertDialogTitle className="pr-6 text-base font-semibold leading-snug sm:pr-0 sm:text-lg">
                                     Eliminar usuario definitivamente
                                 </AlertDialogTitle>
                                 <AlertDialogDescription>
@@ -1114,8 +1114,8 @@ export default function Dashboard(): React.ReactElement {
                         </div>
                     </div>
 
-                    <AlertDialogFooter className="m-0 rounded-none px-5 py-4">
-                        <AlertDialogCancel disabled={!!deletingUserId}>Cancelar</AlertDialogCancel>
+                    <AlertDialogFooter className="m-0 shrink-0 flex-col-reverse gap-2 rounded-none border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:flex-row sm:px-5 sm:py-4">
+                        <AlertDialogCancel className="m-0 w-full sm:w-auto" disabled={!!deletingUserId}>Cancelar</AlertDialogCancel>
                         <AlertDialogAction
                             variant="destructive"
                             disabled={!!deletingUserId}
@@ -1123,7 +1123,7 @@ export default function Dashboard(): React.ReactElement {
                                 event.preventDefault();
                                 void handleDeleteUser();
                             }}
-                            className="gap-2"
+                            className="w-full gap-2 whitespace-normal sm:w-auto"
                         >
                             {deletingUserId
                                 ? <Loader2 className="h-4 w-4 animate-spin" />
