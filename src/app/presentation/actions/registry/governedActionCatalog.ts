@@ -60,6 +60,10 @@ export const TENANT_USERS_ACTION_IDS = {
   OPEN_GOVERNANCE: 'tenant.users.governance.open',
 } as const satisfies Record<string, ActionId>;
 
+export const USER_MANAGEMENT_ACTION_IDS = {
+  MANAGE_SESSION_CLOSURE_POLICY: 'users.sessions.closure-policy.manage',
+} as const satisfies Record<string, ActionId>;
+
 export const GOVERNANCE_PERMISSIONS_ACTION_IDS = {
   VALIDATE_NEW_ROUTES: 'governance.permissions.routes.validate',
   SYNC_NOW: 'governance.permissions.routes.sync',
@@ -285,6 +289,7 @@ export const GOVERNED_ACTION_CATALOG = [
   governedAction(TENANT_USERS_ACTION_IDS.EDIT_TENANT_GLOBAL, 'Editar Tenant Global', 'tenant-users', 'Usuarios Tenant', '/admin/usuarios-tenant', 'tenants', 'Tenant Global', 'UPDATE', 'Abre la edición del Tenant Global seleccionado.'),
   governedAction(TENANT_USERS_ACTION_IDS.MANAGE_DOMAINS, 'Administrar dominios', 'tenant-users', 'Usuarios Tenant', '/admin/usuarios-tenant', 'domains', 'Dominios', 'UPDATE', 'Administra los dominios disponibles en la rama Tenant.'),
   governedAction(TENANT_USERS_ACTION_IDS.OPEN_GOVERNANCE, 'Abrir Gobernanza Tenant', 'tenant-users', 'Usuarios Tenant', '/admin/usuarios-tenant', 'governance', 'Gobernanza', 'VIEW', 'Abre el Centro de gobernanza Tenant.'),
+  governedAction(USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY, 'Parametrizar cierre de sesiones', 'user-management', 'Gestion de Usuarios', '/admin/dashboard', 'sessions', 'Sesiones', 'UPDATE', 'Define por rol y tenant quienes pueden cerrar las sesiones de otros usuarios.'),
   governedAction(GOVERNANCE_PERMISSIONS_ACTION_IDS.VALIDATE_NEW_ROUTES, 'Validar rutas nuevas', 'governance-permissions', 'Gobernanza / Permisos', '/admin/gobernanza', 'synchronization', 'Sincronización', 'VIEW', 'Valida rutas nuevas o faltantes antes de sincronizar permisos.'),
   governedAction(GOVERNANCE_PERMISSIONS_ACTION_IDS.SYNC_NOW, 'Sincronizar permisos ahora', 'governance-permissions', 'Gobernanza / Permisos', '/admin/gobernanza', 'synchronization', 'Sincronización', 'EXECUTE', 'Sincroniza las rutas y permisos del alcance seleccionado.'),
   governedAction(GOVERNANCE_PERMISSIONS_ACTION_IDS.SYNC_RULES_INHERITANCE, 'Actualizar catálogo de reglas y herencia', 'governance-permissions', 'Gobernanza / Permisos', '/admin/gobernanza', 'inheritance', 'Reglas y herencia', 'UPDATE', 'Actualiza reglas, herencia, vistas y acciones desde el servidor.'),

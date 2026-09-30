@@ -38,6 +38,8 @@ import {
 import type { ColoresApp } from '@/app/services/coloresAppService';
 import { adminEntityId, adminEntityIdForPath, matchesAdminEntityRef, sameAdminEntityId } from '@/app/utils/adminEntityId';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
+import { GovernedButton, USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
+import ParametrizacionCierreSesionDialog from './components/ParametrizacionCierreSesionDialog';
 
 type PaletaColores = ColoresApp;
 
@@ -195,6 +197,13 @@ type CapacidadCerrarSesiones = {
     politicaCodigo: string | null;
 };
 
+type CapacidadParametrizarCierreSesiones = {
+    permitido: boolean;
+    alcance: 'GLOBAL' | 'TENANT_ACTUAL' | null;
+    tenantSuperAdminId: string | null;
+    buttonId: string;
+};
+
 const DASHBOARD_TEXT_CONFIG_KEY = 'dashboard-admin-text-config';
 
 const DEFAULT_DASHBOARD_TEXT_CONFIG: DashboardTextConfig = {
@@ -260,11 +269,18 @@ export default function Dashboard(): React.ReactElement {
     const [deleteCandidate, setDeleteCandidate] = useState<DashboardUser | null>(null);
     const [sessionCloseCandidate, setSessionCloseCandidate] = useState<DashboardUser | null>(null);
     const [closingSessionUserId, setClosingSessionUserId] = useState<string | null>(null);
+    const [parametrizacionCierreOpen, setParametrizacionCierreOpen] = useState(false);
     const [capacidadCerrarSesiones, setCapacidadCerrarSesiones] = useState<CapacidadCerrarSesiones>({
         permitido: false,
         alcance: null,
         tenantSuperAdminId: null,
         politicaCodigo: null,
+    });
+    const [capacidadParametrizarCierreSesiones, setCapacidadParametrizarCierreSesiones] = useState<CapacidadParametrizarCierreSesiones>({
+        permitido: false,
+        alcance: null,
+        tenantSuperAdminId: null,
+        buttonId: USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY,
     });
     const [userEditForm, setUserEditForm] = useState({
         correo: '', password: '', rol: '', passwordCambioProgramado: false, passwordCambioDias: '30',
@@ -408,6 +424,7 @@ export default function Dashboard(): React.ReactElement {
             const res = await apiFetch('/api/registro/listarRegistro', { method: 'GET' });
             const list = (res as any)?.data ?? (res as any)?.usuarios ?? (Array.isArray(res) ? res : []);
             const capacidad = (res as any)?.capacidades?.cerrarSesionesUsuarios;
+            const capacidadParametrizar = (res as any)?.capacidades?.parametrizarCierreSesionesUsuarios;
             setCapacidadCerrarSesiones({
                 permitido: capacidad?.permitido === true,
                 alcance: capacidad?.alcance === 'GLOBAL' || capacidad?.alcance === 'RAMA'
@@ -415,6 +432,14 @@ export default function Dashboard(): React.ReactElement {
                     : null,
                 tenantSuperAdminId: String(capacidad?.tenantSuperAdminId || '').trim() || null,
                 politicaCodigo: String(capacidad?.politicaCodigo || '').trim() || null,
+            });
+            setCapacidadParametrizarCierreSesiones({
+                permitido: capacidadParametrizar?.permitido === true,
+                alcance: capacidadParametrizar?.alcance === 'GLOBAL' || capacidadParametrizar?.alcance === 'TENANT_ACTUAL'
+                    ? capacidadParametrizar.alcance
+                    : null,
+                tenantSuperAdminId: String(capacidadParametrizar?.tenantSuperAdminId || '').trim() || null,
+                buttonId: String(capacidadParametrizar?.buttonId || USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY),
             });
             const normalizados = (Array.isArray(list) ? list : []).map((u: DashboardUser) => {
                 const id = adminEntityId(u);
@@ -427,6 +452,12 @@ export default function Dashboard(): React.ReactElement {
                 alcance: null,
                 tenantSuperAdminId: null,
                 politicaCodigo: null,
+            });
+            setCapacidadParametrizarCierreSesiones({
+                permitido: false,
+                alcance: null,
+                tenantSuperAdminId: null,
+                buttonId: USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY,
             });
             toast.error('Error cargando usuarios');
         }
@@ -756,10 +787,26 @@ export default function Dashboard(): React.ReactElement {
                                 En línea · {usuariosOnlineCount}
                             </Badge>
                         </div>
-                        <Button type="button" size="sm" variant="outline" className="gap-2" onClick={() => void abrirCaducidadPassword()}>
-                            <CalendarClock className="h-4 w-4" />
-                            Parametrizar caducidad
-                        </Button>
+                        <div className='flex flex-wrap items-center gap-2'>
+                            <GovernedButton
+                                actionId={USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY}
+                                allowedActionIds={capacidadParametrizarCierreSesiones.permitido
+                                    ? [USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY]
+                                    : []}
+                                type='button'
+                                size='sm'
+                                variant='outline'
+                                className='gap-2'
+                                onClick={() => setParametrizacionCierreOpen(true)}
+                            >
+                                <ShieldAlert className='h-4 w-4' />
+                                Parametrizar cierre
+                            </GovernedButton>
+                            <Button type='button' size='sm' variant='outline' className='gap-2' onClick={() => void abrirCaducidadPassword()}>
+                                <CalendarClock className='h-4 w-4' />
+                                Parametrizar caducidad
+                            </Button>
+                        </div>
                     </div>
                     <p className="text-sm text-muted-foreground">Busca y edita cualquier usuario del sistema.</p>
                 </CardHeader>
@@ -1487,6 +1534,10 @@ export default function Dashboard(): React.ReactElement {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ParametrizacionCierreSesionDialog
+                open={parametrizacionCierreOpen}
+                onOpenChange={setParametrizacionCierreOpen}
+            />
         </div>
     );
 }
