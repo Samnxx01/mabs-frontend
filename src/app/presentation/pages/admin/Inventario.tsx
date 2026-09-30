@@ -409,17 +409,26 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
   };
 
   const resumen = useMemo(() => {
-    const valorTotal = stockActual.reduce((acc, item) => {
-      const valor = Number(item.valorTotal ?? Number(item.cantidadDisponible || 0) * Number(item.costoPromedioUnitario || 0));
-      return acc + valor;
-    }, 0);
+    const valoresInventario = stockActual.reduce((acc, item) => {
+      const valorKardex = Number(
+        item.valorTotal
+        ?? Number(item.cantidadDisponible || 0) * Number(item.costoPromedioUnitario || 0),
+      );
+      const valorConIva = Number(item.valorConIva ?? valorKardex);
+      const valorSinIva = Number(item.valorSinIva ?? valorConIva);
+      return {
+        conIva: acc.conIva + valorConIva,
+        sinIva: acc.sinIva + valorSinIva,
+      };
+    }, { conIva: 0, sinIva: 0 });
     const unidades = stockActual.reduce((acc, item) => acc + Number(item.cantidadDisponible || 0), 0);
     const pendientes = ajustes.filter((ajuste) => ajuste.estado === 'SOLICITADO').length;
 
     return {
       skus: new Set(stockActual.map((item) => item.sku)).size,
       unidades,
-      valorTotal,
+      valorConIva: valoresInventario.conIva,
+      valorSinIva: valoresInventario.sinIva,
       pendientes,
     };
   }, [ajustes, stockActual]);
@@ -2458,7 +2467,7 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>SKUs con saldo</CardDescription>
@@ -2473,8 +2482,14 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Valor inventario</CardDescription>
-            <CardTitle className="text-2xl">{MONEY.format(resumen.valorTotal)}</CardTitle>
+            <CardDescription>Valor inventario sin IVA</CardDescription>
+            <CardTitle className="text-2xl">{MONEY.format(resumen.valorSinIva)}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Valor inventario con IVA</CardDescription>
+            <CardTitle className="text-2xl">{MONEY.format(resumen.valorConIva)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>

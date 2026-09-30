@@ -25,7 +25,7 @@ interface Factura {
   total: number;
   moneda: string;
   metodoPago?: string | null;
-  detalleImpuestos?: Array<{ nombre?: string; tarifa?: number; valor?: number; incluidoEnPrecio?: boolean }>;
+  detalleImpuestos?: Array<{ codigo?: string; nombre?: string; tarifa?: number; base?: number; valor?: number; baseCalculo?: string; incluidoEnPrecio?: boolean }>;
   vouchers?: Voucher[];
 }
 
@@ -65,6 +65,19 @@ function FacturaDetalle({ factura }: { factura: Factura }) {
         <div><p className="text-muted-foreground">IVA incluido</p><p className="font-medium">{dinero(factura.impuestos, factura.moneda)}</p></div>
         <div><p className="text-muted-foreground">Total cobrado</p><p className="font-semibold">{dinero(factura.total, factura.moneda)}</p></div>
       </div>
+      {!!factura.detalleImpuestos?.length && (
+        <div className="rounded-md border border-border/50 bg-muted/20 p-2 text-xs">
+          <p className="mb-1 font-semibold">Regla contable aplicada</p>
+          {factura.detalleImpuestos.map((regla, indice) => (
+            <div key={[regla.codigo || regla.nombre || 'regla', indice].join('-')} className="grid gap-1 sm:grid-cols-4">
+              <span>{regla.nombre || regla.codigo || 'Impuesto'}</span>
+              <span>{Number(regla.tarifa || 0)}%</span>
+              <span>Base: {dinero(Number(regla.base || 0), factura.moneda)}</span>
+              <span>{regla.incluidoEnPrecio ? 'Incluido en el precio' : 'Adicionado al precio'}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {!!factura.vouchers?.length && (
         <div className="border-t border-border/50 pt-2">
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Vouchers vinculados</p>
@@ -140,14 +153,18 @@ export default function VouchersRedMembresia() {
     }
   }, []);
 
-  useEffect(() => { void cargar(); }, [cargar]);
+  useEffect(() => {
+    void cargar();
+    const intervalId = window.setInterval(() => void cargar(), 10_000);
+    return () => window.clearInterval(intervalId);
+  }, [cargar]);
 
   return (
     <Card className="border border-border/60 shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm"><ReceiptText className="h-4 w-4" /> Vouchers de mi red</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">Facturas de membresía de tus referidos y de todo su subárbol.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Facturas de membresía, vouchers y reglas contables de tus referidos y de todo su subárbol, actualizadas automáticamente.</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={loading}>
           <RefreshCcw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Actualizar

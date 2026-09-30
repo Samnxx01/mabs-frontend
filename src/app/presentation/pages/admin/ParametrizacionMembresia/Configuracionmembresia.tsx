@@ -449,6 +449,10 @@ export default function ConfiguracionMembresia() {
             mostrarError('Selecciona una moneda para crear la membresía.');
             return;
         }
+        if (!formCrear.vigenciaAtribucionId) {
+            mostrarError('Selecciona una vigencia de enlace parametrizada.');
+            return;
+        }
         setLoadingAccion('parametrizar');
         try {
             const body: Record<string, unknown> = {
@@ -490,6 +494,10 @@ export default function ConfiguracionMembresia() {
         }
         if (!formEditar.monedasId) {
             mostrarError('Selecciona una moneda para guardar la membresía.');
+            return;
+        }
+        if (!formEditar.vigenciaAtribucionId) {
+            mostrarError('Selecciona una vigencia de enlace parametrizada.');
             return;
         }
         setLoadingEditar(true);
@@ -699,10 +707,9 @@ export default function ConfiguracionMembresia() {
                                 <Button type="button" variant="outline" size="sm" className="mb-2 h-8 w-full justify-start px-3 text-xs" onClick={() => setModalVigencia(true)}>
                                     <Plus className="mr-1 h-3.5 w-3.5" /> Parametrizar vigencias
                                 </Button>
-                                <Select value={formCrear.vigenciaAtribucionId || '__none__'} onValueChange={v => updateCrear('vigenciaAtribucionId', v === '__none__' ? '' : v)}>
-                                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="48 horas (legado)" /></SelectTrigger>
+                                <Select value={formCrear.vigenciaAtribucionId || undefined} onValueChange={v => updateCrear('vigenciaAtribucionId', v)}>
+                                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Seleccionar vigencia" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="__none__">48 horas (legado)</SelectItem>
                                         {vigencias.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.nombre} · {v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
@@ -988,10 +995,9 @@ export default function ConfiguracionMembresia() {
                                 />
                             </FieldWrapper>
                             <FieldWrapper label="Vigencia del enlace">
-                                <Select value={formEditar.vigenciaAtribucionId || '__none__'} onValueChange={v => updateEditar('vigenciaAtribucionId', v === '__none__' ? '' : v)}>
-                                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="48 horas (legado)" /></SelectTrigger>
+                                <Select value={formEditar.vigenciaAtribucionId || undefined} onValueChange={v => updateEditar('vigenciaAtribucionId', v)}>
+                                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Seleccionar vigencia" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="__none__">48 horas (legado)</SelectItem>
                                         {vigencias.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.nombre} · {v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</SelectItem>)}
                                     </SelectContent>
                                 </Select>

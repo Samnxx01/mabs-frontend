@@ -503,7 +503,7 @@ export default function InventarioSkuCatalogoModal({
             </div>
 
             {resultadoImport && (
-              <div className={`rounded-md border px-4 py-3 text-sm ${resultadoImport.errores.length > 0 ? 'border-warning/30 bg-warning/10 text-warning' : 'border-success/30 bg-success/10 text-success'}`} role="status">
+              <div className={`rounded-md border px-4 py-3 text-sm text-foreground ${resultadoImport.errores.length > 0 ? 'border-warning/30 bg-warning/10' : 'border-success/30 bg-success/10'}`} role="status">
                 <p className="font-semibold">
                   {resultadoImport.errores.length > 0
                     ? `Importación parcial: ${resultadoImport.insertados} de ${resultadoImport.total} registros importados`

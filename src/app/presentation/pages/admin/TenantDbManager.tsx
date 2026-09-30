@@ -22,6 +22,7 @@ import {
   Pencil,
   Timer,
   Search,
+  Bell,
 } from 'lucide-react';
 
 import {
@@ -30,6 +31,7 @@ import {
   type TenantDbConfigEditable,
   type SyncColeccion,
   type SyncPreview,
+  type SyncNovedadesResultado,
   type TenantDisponible,
   type ContenedorParametrizacion,
 } from '../../../services/tenantDbService';
@@ -256,6 +258,8 @@ export default function TenantDbManager() {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   // Filtro por nombre de colección en la tabla de sync (una entrada por config, key = cfg.iud)
   const [syncFiltroPorConfig, setSyncFiltroPorConfig] = useState<Record<string, string>>({});
+  const [novedadesPorConfig, setNovedadesPorConfig] = useState<Record<string, SyncNovedadesResultado>>({});
+  const [novedadesLoadingId, setNovedadesLoadingId] = useState<string | null>(null);
 
   // ── Dialog sync ──
   const [dlgSync, setDlgSync] = useState(false);
@@ -849,7 +853,9 @@ export default function TenantDbManager() {
     : [];
 
   const syncSourceCandidates = tenantSeleccionado
-    ? configs.filter((cfg) => resolverConfigId(cfg) !== resolverConfigId(tenantSeleccionado) && cfg.estado)
+    ? configs.filter(
+        (cfg) => cfg.estado && resolverConfigId(cfg) !== resolverConfigId(tenantSeleccionado),
+      )
     : [];
 
   // Colecciones que YA están guardadas en el sync de este tenant (para diferenciar "lo existente" de "lo nuevo").
@@ -966,13 +972,13 @@ export default function TenantDbManager() {
 
   const abrirDlgSync = (config: TenantDbConfig) => {
     const currentId = resolverConfigId(config);
-    const sourceCandidates = configs.filter((cfg) => resolverConfigId(cfg) !== currentId && cfg.estado);
-    const sourceCandidateIds = new Set(sourceCandidates.map((cfg) => resolverConfigId(cfg)));
     const sourcePreferido =
       resolveConfigRefId(config.parentTenantDbConfig)
       || resolveConfigRefId(config.rootTenantDbConfig)
       || '';
-    const sourceInicial = sourceCandidateIds.has(sourcePreferido) ? sourcePreferido : '';
+    const sourceInicial = configs.some(
+      (cfg) => resolverConfigId(cfg) === sourcePreferido && cfg.estado && sourcePreferido !== currentId
+    ) ? sourcePreferido : '';
     setTenantSeleccionado(config);
     setSyncCollections([]);
     setSyncCollectionBusqueda('');
@@ -1267,6 +1273,35 @@ export default function TenantDbManager() {
     return col.sourceConfigId?.iud || col.sourceConfigId?._id || '';
   };
 
+  const handleRevisarNovedades = async (config: TenantDbConfig) => {
+    const configId = resolverConfigId(config);
+    const primeraSyncActiva = (config.coleccionesSync || []).find((item) => item.estado);
+    const sourceConfigId = primeraSyncActiva
+      ? resolveSourceConfigIdFromCol(primeraSyncActiva)
+      : resolveConfigRefId(config.parentTenantDbConfig) || resolveConfigRefId(config.rootTenantDbConfig);
+
+    if (!sourceConfigId) {
+      toast.warning('La conexión destino no tiene un origen configurado para revisar novedades');
+      return;
+    }
+
+    setNovedadesLoadingId(configId);
+    try {
+      const response = await tenantDbService.revisarNovedades(configId, sourceConfigId);
+      setNovedadesPorConfig((prev) => ({ ...prev, [configId]: response.data }));
+      if (response.data.totalPendientes > 0) {
+        toast.info(response.msg);
+      } else {
+        toast.success('Todas las colecciones están actualizadas');
+      }
+      setExpandedRows((prev) => new Set(prev).add(config.iud));
+    } catch (error: any) {
+      toast.error(error?.message ?? 'No se pudieron revisar las novedades');
+    } finally {
+      setNovedadesLoadingId(null);
+    }
+  };
+
   const handleGuardarSyncConfig = async () => {
     if (!tenantSeleccionado || !syncForm.sourceConfigId) {
       toast.warning('Selecciona la conexion padre');
@@ -1336,6 +1371,13 @@ export default function TenantDbManager() {
           modo: syncForm.modo,
           filtro: null,
         });
+        await tenantDbService.ejecutarSync(targetConfigId, {
+          sourceConfigId: syncForm.sourceConfigId,
+          coleccion,
+          modo: syncForm.modo,
+          filtro: null,
+          selectedIds: null,
+        });
         hechas += 1;
       } catch {
         fallidas += 1;
@@ -1348,7 +1390,7 @@ export default function TenantDbManager() {
     toast.update(toastId, {
       render: fallidas > 0
         ? `Listo con errores: ${hechas}/${total} colecciones configuradas, ${fallidas} fallaron`
-        : `Se configuraron ${hechas} colecciones${omitidasPorExistentes > 0 ? ` (${omitidasPorExistentes} ya estaban sincronizadas)` : ''}`,
+        : `Se configuraron y sincronizaron ${hechas} colecciones${omitidasPorExistentes > 0 ? ` (${omitidasPorExistentes} ya estaban sincronizadas)` : ''}`,
       type: fallidas > 0 ? 'warning' : 'success',
       isLoading: false,
       autoClose: 6000,
@@ -1701,6 +1743,8 @@ export default function TenantDbManager() {
               const expanded = expandedRows.has(cfg.iud);
               const colsActivas = cfg.coleccionesSync?.filter(c => c.estado) ?? [];
               const isCheckingConnectivity = connectivityLoadingId === id;
+              const novedades = novedadesPorConfig[id];
+              const revisandoNovedades = novedadesLoadingId === id;
               const syncFiltroTexto = syncFiltroPorConfig[cfg.iud] ?? '';
               const colsFiltradas = syncFiltroTexto.trim()
                 ? colsActivas.filter(c => c.coleccion.toLowerCase().includes(syncFiltroTexto.trim().toLowerCase()))
@@ -1738,6 +1782,22 @@ export default function TenantDbManager() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={colsActivas.length === 0 || revisandoNovedades}
+                          onClick={e => {
+                            e.stopPropagation();
+                            void handleRevisarNovedades(cfg);
+                          }}
+                          title="Consulta de solo lectura: no sincroniza ni guarda datos"
+                        >
+                          {revisandoNovedades
+                            ? <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                            : <Bell className="w-3 h-3 mr-1" />}
+                          Buscar novedades
+                        </Button>
+                        <Button
                           variant="outline"
                           size="sm"
                           onClick={e => { e.stopPropagation(); abrirDlgSync(cfg); }}
@@ -1753,6 +1813,62 @@ export default function TenantDbManager() {
                   {expanded && (
                     <CardContent className="pt-0">
                       <Separator className="mb-4" />
+                      {novedades && (
+                        <div className="mb-4 space-y-3 rounded-md border bg-muted/40 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <p className="text-sm font-semibold">Resultado de la consulta de novedades</p>
+                              <p className="text-xs text-muted-foreground">
+                                Solo lectura · {novedades.totalColecciones} colecciones revisadas · {(novedades.duracionMs / 1000).toFixed(1)} s
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <Badge variant={novedades.coleccionesConNovedades > 0 ? 'default' : 'outline'}>
+                                {novedades.coleccionesConNovedades} con novedades
+                              </Badge>
+                              <Badge variant="outline">{novedades.totalNuevos} nuevos</Badge>
+                              <Badge variant="outline">{novedades.totalActualizados} actualizados</Badge>
+                            </div>
+                          </div>
+
+                          {novedades.resultados.filter(item => item.totalPendientes > 0 || item.error).length === 0 ? (
+                            <p className="rounded-md bg-background p-3 text-sm text-muted-foreground">
+                              No se encontraron documentos nuevos ni actualizados.
+                            </p>
+                          ) : (
+                            <div className="max-h-64 overflow-auto rounded-md border bg-background">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow>
+                                    <TableHead>Colección</TableHead>
+                                    <TableHead>Nuevos</TableHead>
+                                    <TableHead>Actualizados</TableHead>
+                                    <TableHead>Pendientes</TableHead>
+                                    <TableHead>Estado</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {novedades.resultados
+                                    .filter(item => item.totalPendientes > 0 || item.error)
+                                    .map(item => (
+                                      <TableRow key={`novedad-${item.coleccion}`}>
+                                        <TableCell className="font-mono text-xs">{item.coleccion}</TableCell>
+                                        <TableCell>{item.nuevos}</TableCell>
+                                        <TableCell>{item.actualizados}</TableCell>
+                                        <TableCell className="font-semibold">{item.totalPendientes}</TableCell>
+                                        <TableCell>
+                                          {item.error
+                                            ? <span className="text-xs text-destructive">{item.error}</span>
+                                            : <Badge variant="secondary">Novedades</Badge>}
+                                        </TableCell>
+                                      </TableRow>
+                                    ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {colsActivas.length === 0 ? (
                           <p className="text-sm text-muted-foreground py-4 text-center">
                             No hay sincronizaciones guardadas para esta conexión. Usa el botón de arriba para traer las colecciones reales del padre.

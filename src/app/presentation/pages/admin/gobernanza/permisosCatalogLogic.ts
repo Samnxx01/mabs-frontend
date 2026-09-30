@@ -34,6 +34,7 @@ export interface PermisosCatalogDeps {
   getFieldValue: (endpointId: string, field: string) => string;
   actorEsTenantGlobalScope: () => boolean;
   actorEsTenantSuperAdmin: () => boolean;
+  permiteReglaDiosEnActualizarReglasGlobales: (saId?: string) => boolean;
   getHeredaOptionsPermitidasPorTenantGlobal: (...args: any[]) => HeredaGlobalOption[];
   getHerenciaGlobalOpcionesParaTG: () => HeredaGlobalOption[];
   resolveReglaTechoPermUsuario: (endpointId: string) => Record<string, unknown> | null;
@@ -57,6 +58,7 @@ export function computePermisosCatalog(
     deltaByEndpoint, loadingDeltaByEndpoint, herenciaAsociadaDataByEndpoint, herenciasUsuario, tenantGlobales,
     tenantGlobalActor, result,
     getFieldValue, actorEsTenantGlobalScope, actorEsTenantSuperAdmin,
+    permiteReglaDiosEnActualizarReglasGlobales,
     getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG,
     resolveReglaTechoPermUsuario,
     PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS,
@@ -814,14 +816,19 @@ export function computePermisosCatalog(
           const regla = ruleCatalog[opt.id];
           if (!regla) continue;
           const recursoIds = (Array.isArray(regla?.recurso) ? regla.recurso : [])
-            .map((v: any) => String(v?._id || v || '').trim())
+            .map((v: any) => normalizePermisoRefId(v))
             .filter(Boolean);
           resolveVistaCatalogByIds(recursoIds).forEach((v) => vistaMer.set(v.id, v));
           (Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [])
-            .map((a: any) => String(a?._id || a || '').trim())
-            .filter(Boolean)
-            .forEach((id: string) => {
-              accMer.set(id, accionByIdMerged.get(id) || { id, label: id, method: '' });
+            .map((a: any) => ({ ref: a, id: normalizePermisoRefId(a) }))
+            .filter((item: any) => item.id)
+            .forEach(({ ref, id }: any) => {
+              const accionCatalogo = accionByIdMerged.get(id);
+              accMer.set(id, accionCatalogo || {
+                id,
+                label: safeAccionEtiqueta(ref?.etiquetas, String(ref?.method || id)),
+                method: String(ref?.method || ''),
+              });
             });
         }
         if (vistaMer.size) {
@@ -830,6 +837,58 @@ export function computePermisosCatalog(
             accionesCatalogo: accMer.size ? Array.from(accMer.values()) : acciones,
           };
         }
+      }
+
+      // Si el tenant todavía no tiene una regla propia, su techo sigue siendo la
+      // herencia activa del padre de la rama. Esta fuente no debe descartarse:
+      // tenantSuperTenant/herencia puede contener las vistas parametrizadas aun
+      // cuando no exista una regla `view` materializada para el tenantGlobal.
+      const normalizarId = (value: any): string => String(value?._id || value || '').trim();
+      const jwtSuperAdminId = normalizarId(tenantGlobalActor?.tenantSuperAdminId);
+      const excepcionModoLibreJwtValidada = Boolean(
+        !saJerarquiaConCorporativo &&
+        scopeJwtSaAlcanceJerarquiaValidado &&
+        jwtSuperAdminId &&
+        superAdminRef === jwtSuperAdminId
+      );
+      const herenciasPadre = excepcionModoLibreJwtValidada
+        ? herenciasUsuario.filter((herencia: any) => {
+            if (!herencia || herencia.estado === false) return false;
+            const herenciaSa = normalizarId(herencia.tenantSuperTenant || herencia.tenantSuperAdmin);
+            return herenciaSa === jwtSuperAdminId;
+          })
+        : [];
+      if (herenciasPadre.length) {
+        const vistaMer = new Map<string, Vista>();
+        const accMer = new Map<string, Accion>();
+        const accionById = new Map(acciones.map((accion) => [accion.id, accion]));
+        herenciasPadre.forEach((herencia: any) => {
+          const vistaIds = (Array.isArray(herencia.vistas) ? herencia.vistas : [])
+            .map((vista: any) => normalizePermisoRefId(vista))
+            .filter(Boolean);
+          resolveVistaCatalogByIds(vistaIds).forEach((vista) => vistaMer.set(vista.id, vista));
+          (Array.isArray(herencia.acciones) ? herencia.acciones : [])
+            .map((accion: any) => ({ ref: accion, id: normalizePermisoRefId(accion) }))
+            .filter((item: any) => item.id)
+            .forEach(({ ref, id }: any) => {
+              const accionCatalogo = accionById.get(id);
+              accMer.set(id, accionCatalogo || {
+                id,
+                label: safeAccionEtiqueta(ref?.etiquetas, String(ref?.method || id)),
+                method: String(ref?.method || ''),
+              });
+            });
+        });
+        if (vistaMer.size) {
+          return {
+            vistasCatalogo: Array.from(vistaMer.values()),
+            accionesCatalogo: accMer.size ? Array.from(accMer.values()) : acciones,
+          };
+        }
+      }
+
+      if (tenantPadreId || !permiteReglaDiosEnActualizarReglasGlobales(superAdminRef)) {
+        return { vistasCatalogo: [], accionesCatalogo: [] };
       }
 
       const reglaDios = findReglaPlataformaPorSuperAdmin(ruleCatalog, superAdminRef) as any;

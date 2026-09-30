@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { cn } from '@/lib/utils';
@@ -403,6 +403,8 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     tenantGlobalId?: string | null;
     tenantSuperAdminId?: string | null;
     tenantCorporativoId?: string | null;
+    /** Política efectiva del JWT para parametrizar herencia de reglas. */
+    jwtTienePoliticaHerenciaRutas?: boolean;
     /** Alineado con listarSelects: counters con corporativo para este SA */
     saJerarquiaTieneCorporativoEnCounters?: boolean;
     /** Un solo corporativo en tenantJerarquiaCounter para el SA → autollenar combo */
@@ -1111,6 +1113,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
           tenantGlobalId: data?.actor?.tenantGlobalId ? String(data.actor.tenantGlobalId) : null,
           tenantSuperAdminId: data?.actor?.tenantSuperAdminId ? String(data.actor.tenantSuperAdminId) : null,
           tenantCorporativoId: data?.actor?.tenantCorporativoId ? String(data.actor.tenantCorporativoId) : null,
+          jwtTienePoliticaHerenciaRutas: data?.actor?.jwtTienePoliticaHerenciaRutas === true,
           saJerarquiaTieneCorporativoEnCounters:
             typeof data?.actor?.saJerarquiaTieneCorporativoEnCounters === 'boolean'
               ? data.actor.saJerarquiaTieneCorporativoEnCounters
@@ -1190,6 +1193,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
               tenantCorporativoId: actorDesdeContexto?.tenantCorporativoId
                 ? String(actorDesdeContexto.tenantCorporativoId)
                 : prev.tenantCorporativoId ?? null,
+              jwtTienePoliticaHerenciaRutas: prev.jwtTienePoliticaHerenciaRutas,
               saJerarquiaTieneCorporativoEnCounters: prev.saJerarquiaTieneCorporativoEnCounters,
               corporativoJerarquiaAutoId: prev.corporativoJerarquiaAutoId ?? null,
               corporativoIdsJerarquia: prev.corporativoIdsJerarquia,
@@ -2025,7 +2029,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     return normalizarRolReglasGlobales(meta?.rolNombre);
   };
 
-  /** securityPlatform exige actor DIOS y su emisión SA raíz (codigoPadre vacío). */
+  /** securityPlatform exige actor DIOS, emisión SA raíz y política HERENCIA_RUTAS en el JWT. */
   const permiteReglaDiosEnActualizarReglasGlobales = (_saId?: string): boolean => {
     const rolJwt = String(tenantGlobalActor?.rol || '').trim().toUpperCase();
     const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
@@ -2036,7 +2040,13 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       idsPermisoRefsCoinciden(String(row?.id || ''), jwtSa),
     );
     const codigoPadre = actorCounter?.codigoPadre ?? actorMeta?.codigoPadre ?? undefined;
-    return rolJwt === 'DIOS' && Boolean(jwtSa) && codigoPadre !== undefined && !String(codigoPadre || '').trim();
+    return (
+      rolJwt === 'DIOS' &&
+      Boolean(jwtSa) &&
+      tenantGlobalActor?.jwtTienePoliticaHerenciaRutas === true &&
+      codigoPadre !== undefined &&
+      !String(codigoPadre || '').trim()
+    );
   };
 
   useEffect(() => {
@@ -2056,6 +2066,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       counterEncontrado: Boolean(actorCounter || actorMeta),
       codigoJerarquia: actorCounter?.codigoJerarquia ?? actorMeta?.codigoJerarquia ?? null,
       codigoPadre: codigoPadre ?? null,
+      jwtTienePoliticaHerenciaRutas: tenantGlobalActor?.jwtTienePoliticaHerenciaRutas === true,
       autorizadoSecurityPlatform: permiteReglaDiosEnActualizarReglasGlobales(),
     });
   }, [tenantGlobalActor, jerarquiaSaCounters, tenantSuperAdminsJerarquiaCounters]);
@@ -4753,6 +4764,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       deltaByEndpoint, loadingDeltaByEndpoint, herenciaAsociadaDataByEndpoint, herenciasUsuario, tenantGlobales,
       tenantGlobalActor, result,
       getFieldValue, actorEsTenantGlobalScope, actorEsTenantSuperAdmin,
+      permiteReglaDiosEnActualizarReglasGlobales,
       getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG,
       resolveReglaTechoPermUsuario,
       PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS,
@@ -4762,6 +4774,8 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       resolveSaParaReglasGlobalesEndpoint,
       resolveTenantGlobalIdFromRule,
       resolveTenantGlobalParaReglasEndpoint,
+      saJerarquiaConCorporativo,
+      scopeJwtSaAlcanceJerarquiaValidado,
     },
     endpointId, ruleIdOverride, deltaOverride,
   );
@@ -5082,6 +5096,91 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     initialEndpointId,
     formData['tenant-actualizar-global-reglas']?.['x-regla-id'],
     ruleCatalog,
+  ]);
+
+  useEffect(() => {
+    const ep = resolveActiveReglasEndpointId();
+    if (ep !== 'tenant-crear-global-reglas') return;
+
+    const tenantGlobalId = String((formData[ep] || {}).tenantGlobal ?? '').trim();
+    if (!tenantGlobalId || isTenantSuperAdminScopeOption(tenantGlobalId)) {
+      setCrearReglasJerarquiaSyncing(false);
+      return;
+    }
+
+    const tenantDestino = tenantGlobales.find((tenant) => String(tenant.id) === tenantGlobalId);
+    if (!tenantDestino) {
+      setCrearReglasJerarquiaSyncing(false);
+      return;
+    }
+
+    const tenantPadreId = String(tenantDestino?.tenantGlobalAdmin || '').trim();
+    const tenantSuperAdminId = String(
+      tenantDestino?.tenantSuperAdmin || tenantGlobalActor?.tenantSuperAdminId || '',
+    ).trim();
+    const puedeUsarReglaDiosRaiz =
+      !tenantPadreId && permiteReglaDiosEnActualizarReglasGlobales(tenantSuperAdminId);
+    const reglasParams: { tenantSuperTenant?: string; tenantGlobal?: string } | null = tenantPadreId
+      ? { tenantGlobal: toMongoIdQueryParam(tenantPadreId) }
+      : puedeUsarReglaDiosRaiz && tenantSuperAdminId
+        ? { tenantSuperTenant: toMongoIdQueryParam(tenantSuperAdminId) }
+        : null;
+
+    if (!reglasParams) {
+      setCrearReglasJerarquiaSyncing(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCrearReglasJerarquiaSyncing(true);
+    void (async () => {
+      try {
+        invalidarReglasCache();
+        const response: any = await fetchReglasTenantCached(reglasParams);
+        const rows = pickArray(response, ['data', 'reglas', 'items']);
+        if (cancelled) return;
+
+        const rulesMap: Record<string, any> = {};
+        rows.forEach((rule: any) => {
+          const publicId = resolveReglaPublicId(rule);
+          const rawId = resolveReglaLegacyId(rule);
+          if (publicId) rulesMap[publicId] = rule;
+          if (rawId && rawId !== publicId) rulesMap[rawId] = rule;
+        });
+        setRuleCatalog((prev) => ({ ...prev, ...rulesMap }));
+
+        if (!rows.length) {
+          toast.warning(
+            tenantPadreId
+              ? 'El tenant padre asociado no tiene reglas activas para parametrizar permisos.'
+              : 'El DIOS raíz no tiene una regla de plataforma activa para parametrizar permisos.',
+          );
+        }
+      } catch (error: any) {
+        if (!cancelled) {
+          toast.error(String(error?.message || 'No se pudo sincronizar la regla del tenant padre.'));
+        }
+      } finally {
+        if (!cancelled) setCrearReglasJerarquiaSyncing(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    endpointModal?.id,
+    useModuloInlineFlow,
+    inlineModuloMenu.activeEndpoint?.id,
+    preferredActionId,
+    initialEndpointId,
+    formData['tenant-crear-global-reglas']?.tenantGlobal,
+    tenantGlobales,
+    tenantGlobalActor?.tenantSuperAdminId,
+    tenantGlobalActor?.rol,
+    tenantGlobalActor?.jwtTienePoliticaHerenciaRutas,
+    jerarquiaSaCounters.length,
+    tenantSuperAdminsJerarquiaCounters.length,
   ]);
 
   useEffect(() => {

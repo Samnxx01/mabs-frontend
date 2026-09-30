@@ -378,7 +378,10 @@ export default function LayoutRoutes(): ReactElement {
                 if (silent) {
                     const authorizedAdminPaths = new Set(
                         flattenRouteConfigs((routes as AuthorizedRoutes).adminRoutes ?? [])
-                            .map((route) => route.path.replace(/\/+$/, '') || '/'),
+                            .map((route) => {
+                                const relativePath = String(route.path || '').replace(/^\/admin\/?/i, '').replace(/^\/+|\/+$/g, '');
+                                return relativePath ? `/admin/${relativePath}` : '/admin';
+                            }),
                     );
                     tagRoutes.forEach((route) => authorizedAdminPaths.add(route.path.replace(/\/+$/, '') || '/'));
                     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';

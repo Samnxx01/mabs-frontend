@@ -188,6 +188,13 @@ type TipoCaducidadPassword = {
 
 type HistorialCorreo = { _id?: string; correoAnterior: string; correoNuevo: string; modificadoPorCorreo?: string; rolEjecutor?: string; fechaCambio: string };
 
+type CapacidadCerrarSesiones = {
+    permitido: boolean;
+    alcance: 'GLOBAL' | 'RAMA' | null;
+    tenantSuperAdminId: string | null;
+    politicaCodigo: string | null;
+};
+
 const DASHBOARD_TEXT_CONFIG_KEY = 'dashboard-admin-text-config';
 
 const DEFAULT_DASHBOARD_TEXT_CONFIG: DashboardTextConfig = {
@@ -253,6 +260,12 @@ export default function Dashboard(): React.ReactElement {
     const [deleteCandidate, setDeleteCandidate] = useState<DashboardUser | null>(null);
     const [sessionCloseCandidate, setSessionCloseCandidate] = useState<DashboardUser | null>(null);
     const [closingSessionUserId, setClosingSessionUserId] = useState<string | null>(null);
+    const [capacidadCerrarSesiones, setCapacidadCerrarSesiones] = useState<CapacidadCerrarSesiones>({
+        permitido: false,
+        alcance: null,
+        tenantSuperAdminId: null,
+        politicaCodigo: null,
+    });
     const [userEditForm, setUserEditForm] = useState({
         correo: '', password: '', rol: '', passwordCambioProgramado: false, passwordCambioDias: '30',
     });
@@ -394,12 +407,29 @@ export default function Dashboard(): React.ReactElement {
         try {
             const res = await apiFetch('/api/registro/listarRegistro', { method: 'GET' });
             const list = (res as any)?.data ?? (res as any)?.usuarios ?? (Array.isArray(res) ? res : []);
+            const capacidad = (res as any)?.capacidades?.cerrarSesionesUsuarios;
+            setCapacidadCerrarSesiones({
+                permitido: capacidad?.permitido === true,
+                alcance: capacidad?.alcance === 'GLOBAL' || capacidad?.alcance === 'RAMA'
+                    ? capacidad.alcance
+                    : null,
+                tenantSuperAdminId: String(capacidad?.tenantSuperAdminId || '').trim() || null,
+                politicaCodigo: String(capacidad?.politicaCodigo || '').trim() || null,
+            });
             const normalizados = (Array.isArray(list) ? list : []).map((u: DashboardUser) => {
                 const id = adminEntityId(u);
                 return id ? { ...u, iud: id } : u;
             });
             setUsuarios(normalizados);
-        } catch { toast.error('Error cargando usuarios'); }
+        } catch {
+            setCapacidadCerrarSesiones({
+                permitido: false,
+                alcance: null,
+                tenantSuperAdminId: null,
+                politicaCodigo: null,
+            });
+            toast.error('Error cargando usuarios');
+        }
         finally { setUsuariosLoading(false); }
     };
 
@@ -800,6 +830,7 @@ export default function Dashboard(): React.ReactElement {
                                                     <Button variant="ghost" size="icon" onClick={() => void openEmailHistory(u)} title="Historial de cambios de correo">
                                                         <History className="h-4 w-4" />
                                                     </Button>
+                                                    {capacidadCerrarSesiones.permitido ? (
                                                     <Button
                                                         variant="ghost"
                                                         size="sm"
@@ -817,6 +848,7 @@ export default function Dashboard(): React.ReactElement {
                                                             {closingSessionUserId === uid ? 'Cerrando' : 'Cerrar sesión'}
                                                         </span>
                                                     </Button>
+                                                    ) : null}
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"

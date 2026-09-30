@@ -520,8 +520,11 @@ export async function runEndpointLogic(
       if (endpoint.id === 'tenant-crear-global-reglas' || endpoint.id === 'tenant-actualizar-global-reglas') {
         const { vistasCatalogo, accionesCatalogo } = getPermisosCatalog(endpoint.id);
         const selected = getCatalogSelection(endpoint.id);
-        const vistasBase = selected.vistas.length ? selected.vistas : vistasCatalogo.map((v) => v.id);
-        const accionesBase = selected.acciones.length ? selected.acciones : accionesCatalogo.map((a) => a.id);
+        const vistasBase = selected.vistas;
+        const accionesBase = selected.acciones;
+        if (!vistasBase.length || !accionesBase.length) {
+          throw new Error('Marca por check al menos una vista y una acción permitidas por el tenant padre');
+        }
         if (endpoint.id === 'tenant-actualizar-global-reglas') {
           const saSel = resolveSaParaReglasGlobalesEndpoint(endpoint.id);
           const hayTecho = !!(saSel && !actualizarReglasGlobalesSoloLectura() && findReglaTechoJerarquiaSa(saSel));

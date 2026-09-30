@@ -545,7 +545,7 @@ function GestionReferidos(): React.ReactElement {
                             <Network className="h-5 w-5 text-primary" />
                         </div>
                         <h1 className="text-2xl md:text-3xl font-bold text-foreground">
-                            GestiÃ³n de Referidos
+                            Gestión de Referidos
                         </h1>
                     </div>
                     <p className="text-muted-foreground text-sm md:text-base">

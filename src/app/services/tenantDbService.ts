@@ -90,6 +90,30 @@ export interface SyncPreview {
   muestraPendientes: Record<string, unknown>[];
 }
 
+export interface SyncNovedadColeccion {
+  coleccion: string;
+  totalOrigen: number;
+  totalDestino: number;
+  nuevos: number;
+  actualizados: number;
+  totalPendientes: number;
+  error: string | null;
+}
+
+export interface SyncNovedadesResultado {
+  tenantDbConfig: string;
+  sourceConfig: string;
+  estado: 'completada' | 'con_errores';
+  totalColecciones: number;
+  coleccionesConNovedades: number;
+  totalNuevos: number;
+  totalActualizados: number;
+  totalPendientes: number;
+  duracionMs: number;
+  resultados: SyncNovedadColeccion[];
+  error: string | null;
+}
+
 export interface PoolConexion {
   readyState: 0 | 1 | 2 | 3;
   nombre: string;
@@ -251,6 +275,15 @@ export const tenantDbService = {
     payload: EjecutarSyncPayload
   ): Promise<{ ok: boolean; data: SyncPreview }> =>
     apiFetch(`/api/tenant-db/sync/id/${configId}/preview`, { method: 'POST', body: payload }),
+
+  revisarNovedades: (
+    configId: string,
+    sourceConfigId: string
+  ): Promise<{ ok: boolean; msg: string; data: SyncNovedadesResultado }> =>
+    apiFetch(
+      `/api/tenant-db/sync/id/${configId}/novedades/revisar?sourceConfigId=${encodeURIComponent(sourceConfigId)}`,
+      { method: 'GET' }
+    ),
 
   /** Elimina una colección del sync y detiene su watcher */
   removerSync: (

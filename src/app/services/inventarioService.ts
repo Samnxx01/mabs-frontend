@@ -886,6 +886,12 @@ export interface StockActualItem {
   ubicacion?: UbicacionInventario;
   cantidadDisponible: number;
   costoPromedioUnitario: number;
+  /** Valor vigente del lote a costo de compra, incluyendo IVA. */
+  valorConIva?: number;
+  /** Valor vigente del lote a costo de compra, descontando el IVA histórico. */
+  valorSinIva?: number;
+  /** IVA incluido en la valorización vigente. */
+  valorIva?: number;
   valorTotal?: number;
   /** Valor del primer registro kardex (referencia histórica). */
   valorInicial?: number;

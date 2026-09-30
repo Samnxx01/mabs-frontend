@@ -862,6 +862,12 @@ export const normalizeAdminRouteComponent = (component: string, path = ''): stri
     const comp = stripRouteComponentExtension(component);
     const pathNorm = String(path || '').toLowerCase();
 
+    // Vista adicional de facturacion de membresias. No reemplaza el arbol de
+    // vouchers existente: solo corrige parametrizaciones antiguas de esta ruta.
+    if (/(?:^|\/)parametros-referidos\/facturacion(?:\/|$)/i.test(pathNorm)) {
+        return 'VouchersRedMembresia';
+    }
+
     // Página autónoma del Tenant Global autenticado. Debe conservar su componente
     // de ruta y no caer en GobernanzaTenantRoutePage, cuyo flujo por defecto es SA.
     if (comp === 'TenantGlobalActualizarPropioForm') {
@@ -1164,15 +1170,40 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
             const filtrarPorHerencia = aplicarHerencia;
             let adminFiltrado = filtrarPorHerencia
                 ? adminSource.filter((r) => {
-                    const routeId = String(r._id || r.iud || "");
-                    if (herencia.idsPermitidos.has(routeId)) return true;
+                    const routeIds = [r._id, r.iud]
+                      .map((value) => String(value || '').trim())
+                      .filter(Boolean);
+                    if (routeIds.some((routeId) => herencia.idsPermitidos.has(routeId))) return true;
                     const rel = toRelativeRoutePath(String(r.path || '').replace(/^\/admin\/?/i, ''));
                     const pathCandidates = [
                       normalizeRoutePath(r.path),
                       normalizeRoutePath(`/${rel}`),
                       normalizeRoutePath(`/admin/${rel}`),
                     ];
-                    return pathCandidates.some((p) => herencia.pathsPermitidos.has(p));
+                    if (pathCandidates.some((p) => herencia.pathsPermitidos.has(p))) return true;
+
+                    // Compatibilidad acotada para el formulario nuevo de facturación:
+                    // hereda acceso solo del módulo padre ya autorizado por el JWT.
+                    // No habilita otros hijos ni otras ramas del árbol administrativo.
+                    const routePathNorm = normalizeRoutePath(r.path).toLowerCase();
+                    const facturaMembresiaPath = '/admin/multi-nivel/parametros-referidos/facturacion';
+                    if (routePathNorm !== facturaMembresiaPath) return false;
+
+                    const parentPaths = [
+                      '/admin/multi-nivel/parametros-referidos',
+                      '/multi-nivel/parametros-referidos',
+                    ].map((path) => normalizeRoutePath(path));
+                    const parentPathAutorizado = parentPaths.some((path) => herencia.pathsPermitidos.has(path));
+                    if (parentPathAutorizado) return true;
+
+                    const parentRow = adminSource.find((candidate) => {
+                      const candidatePath = normalizeRoutePath(candidate.path).toLowerCase();
+                      return candidatePath === '/admin/multi-nivel/parametros-referidos';
+                    });
+                    const parentIds = [parentRow?._id, parentRow?.iud]
+                      .map((value) => String(value || '').trim())
+                      .filter(Boolean);
+                    return parentIds.some((parentId) => herencia.idsPermitidos.has(parentId));
                 })
                 : actorTipo === 'SUPERADMIN'
                   ? adminSource
@@ -1193,7 +1224,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
                 adminFiltrado = [];
             }
 
-            if (tree.length === 0 || filtrarPorHerencia) {
+            if (tree.length === 0) {
                 adminRoutes = adminFiltrado.map((r) => ({
                     path: toRelativeRoutePath(String(r.path || '').replace(/^\/admin\/?/i, '')),
                     component: normalizeComponent(r.component, r.path),

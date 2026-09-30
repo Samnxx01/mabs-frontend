@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, KeyRound, Eye, EyeOff, CheckCircle2, ArrowLeft, ShieldAlert } from 'lucide-react';
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
-import { axiosClient } from '@/app/services/api';
+import { apiFetchPublic } from '@/app/services/api';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 
 const schema = z.object({
@@ -63,15 +63,11 @@ export default function RecuperarContrasenaToken() {
             setValidandoToken(true);
             setErrorApi(null);
             try {
-                const res = await axiosClient.get('/api/recuperacion/seguridad/password/validar', {
+                const data = await apiFetchPublic('/api/recuperacion/seguridad/password/validar', {
+                    method: 'GET',
                     headers: { fantasma: tokenUrl },
-                    validateStatus: () => true,
-                });
-                const data = res.data ?? {};
+                }) ?? {};
                 const payload = data?.data ?? data?.usuario ?? data?.user ?? data;
-                if (res.status < 200 || res.status >= 300) {
-                    throw new Error(data?.msg || 'El enlace expiró o no es válido.');
-                }
                 if (!cancelado) {
                     const correoRegistrado = String(
                         payload?.correo || payload?.email || data?.correo || data?.email || '',
@@ -169,20 +165,12 @@ export default function RecuperarContrasenaToken() {
         setLoading(true);
         setErrorApi(null);
         try {
-            // El backend espera el token en el header "fantasma"
-            // apiFetch no gestiona headers custom nativamente, así que se hace la petición manualmente aquí
-            const res = await axiosClient.post(
-                '/api/recuperacion/seguridad/cambio/password/todos',
-                { correo: correoRegistrado, password },
-                {
-                    headers: { 'fantasma': tokenUrl },
-                    validateStatus: () => true,
-                },
-            );
-            const data = res.data ?? {};
-            if (res.status < 200 || res.status >= 300) {
-                throw new Error(data.msg || 'Error al cambiar la contraseña.');
-            }
+            // El backend espera el token de recuperación en el header "fantasma".
+            await apiFetchPublic('/api/recuperacion/seguridad/cambio/password/todos', {
+                method: 'POST',
+                headers: { fantasma: tokenUrl },
+                body: { correo: correoRegistrado, password },
+            });
             setExito(true);
         } catch (err: any) {
             setErrorApi(err.message || 'No pudimos cambiar tu contraseña. El enlace puede haber expirado.');
