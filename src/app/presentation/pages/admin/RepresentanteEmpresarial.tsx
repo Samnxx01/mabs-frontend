@@ -43,7 +43,10 @@ export default function RepresentanteEmpresarial() {
   const representanteSeleccionado = representantes.find(
     (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
   );
-  const puedeGestionarSeleccionado = representanteSeleccionado?.esPropio !== false;
+  const puedeModificarSeleccionado = representanteSeleccionado?.puedeModificar
+    ?? representanteSeleccionado?.esPropio !== false;
+  const puedeEliminarSeleccionado = representanteSeleccionado?.puedeEliminar
+    ?? representanteSeleccionado?.esPropio !== false;
 
   const cargarRepresentanteEnFormulario = (rep: any) => {
     if (!rep) {
@@ -157,8 +160,8 @@ export default function RepresentanteEmpresarial() {
 
   const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!representanteSeleccionadoId || !puedeGestionarSeleccionado) {
-      toast.error('Solo puedes actualizar tu propio representante');
+    if (!representanteSeleccionadoId || !puedeModificarSeleccionado) {
+      toast.error('No tienes permiso para actualizar este representante');
       return;
     }
 
@@ -180,7 +183,7 @@ export default function RepresentanteEmpresarial() {
   };
 
   const handleDelete = async () => {
-    if (!representanteSeleccionadoId || !puedeGestionarSeleccionado) {
+    if (!representanteSeleccionadoId || !puedeEliminarSeleccionado) {
       toast.error('Solo puedes eliminar tu propio representante');
       return;
     }
@@ -238,7 +241,11 @@ export default function RepresentanteEmpresarial() {
                         return (
                           <SelectItem key={id} value={id}>
                             {rep.nombre_representante_legal || rep.documentoidentidad || id}
-                            {rep.esPropio === false ? ' · Solo lectura' : ''}
+                            {rep.esPropio === false
+                              ? rep.puedeModificar
+                                ? ' · Gestionable por jerarquía'
+                                : ' · Solo lectura'
+                              : ''}
                           </SelectItem>
                         );
                       })}
@@ -256,18 +263,25 @@ export default function RepresentanteEmpresarial() {
                   <Input value={getPrefLabel()} disabled className="bg-card text-muted-foreground" placeholder="Prefijo" />
                 </div>
 
-                {puedeGestionarSeleccionado ? (
+                {puedeModificarSeleccionado || puedeEliminarSeleccionado ? (
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
-                    <Button type="button" onClick={() => setIsUpdateModalOpen(true)} className="w-44">
-                      Actualizar Representante
-                    </Button>
-                    <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                      {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                      Eliminar
-                    </Button>
+                    {puedeModificarSeleccionado && (
+                      <Button type="button" onClick={() => setIsUpdateModalOpen(true)} className="w-44">
+                        Actualizar Representante
+                      </Button>
+                    )}
+                    {puedeEliminarSeleccionado && (
+                      <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
+                        {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Eliminar
+                      </Button>
+                    )}
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">Registro visible por jerarquía. La modificación está reservada a su propietario.</p>
+                  <p className="text-xs text-muted-foreground">Registro visible por jerarquía y disponible en modo de solo lectura.</p>
+                )}
+                {!representanteSeleccionado?.esPropio && puedeModificarSeleccionado && (
+                  <p className="text-xs text-muted-foreground">Puedes modificar este registro por pertenecer a tu jerarquía. La eliminación está reservada a su propietario.</p>
                 )}
               </div>
             ) : (
@@ -332,7 +346,7 @@ export default function RepresentanteEmpresarial() {
               <DialogTitle>Actualizar Representante</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdateSubmit} className="mt-2 space-y-3">
-              {representantes.filter((rep: any) => rep.esPropio !== false).length > 1 ? (
+              {representantes.filter((rep: any) => rep.puedeModificar ?? rep.esPropio !== false).length > 1 ? (
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-foreground">Representante a actualizar</label>
                   <Select
@@ -344,7 +358,7 @@ export default function RepresentanteEmpresarial() {
                       <SelectValue placeholder="Selecciona un representante" />
                     </SelectTrigger>
                     <SelectContent>
-                      {representantes.filter((rep: any) => rep.esPropio !== false).map((rep: any) => {
+                      {representantes.filter((rep: any) => rep.puedeModificar ?? rep.esPropio !== false).map((rep: any) => {
                         const id = resolveApiEntityId(rep);
                         return (
                           <SelectItem key={id} value={id}>

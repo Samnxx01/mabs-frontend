@@ -78,22 +78,8 @@ export default function SobreNosotros() {
                             <span className="block text-primary mt-2">{empresa.titulo}</span>
                         </h1>
                         <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-                            {empresa.descripcion}
+
                         </p>
-                        <div className="flex flex-wrap justify-center gap-4 md:gap-6 pt-6">
-                            <div className="flex items-center gap-2 text-sm md:text-base text-foreground font-medium">
-                                <Shield className="h-5 w-5 text-primary" />
-                                <span>Pagos 100% Seguros</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm md:text-base text-foreground font-medium">
-                                <Users className="h-5 w-5 text-primary" />
-                                <span>Red de Referidos Ilimitada</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm md:text-base text-foreground font-medium">
-                                <Zap className="h-5 w-5 text-primary" />
-                                <span>Dashboard en Tiempo Real</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </section>

@@ -126,20 +126,18 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
 
     const linksToRender = quickLinks.length > 0 ? quickLinks : fallbackQuickLinks;
 
-    const razonSocial = perfil?.razon_social || 'Belleza & Glam';
+    const razonSocial = perfil?.razon_social;
     const descripcion =
-        perfil?.descripcion ||
-        'Tu destino para accesorios de belleza y maquillaje de alta calidad. Descubre tu estilo y resalta tu belleza natural.';
+        perfil?.descripcion;
     const correo =
         perfil?.direccion_empresa_relacion?.correo_empresa ||
-        perfil?.regisUsuario?.correo ||
-        'contacto@bellezayglam.com';
+        perfil?.regisUsuario?.correo 
     const telefono =
         perfil?.direccion_empresa_relacion?.telefono_empresa ||
         perfil?.movil_corporativo?.toString() ||
         '234 567 890';
-    const prefijo = perfil?.direccion_empresa_relacion?.prefijo?.prefijoTelefonicoPais || '+57';
-    const horario = perfil?.direccion_empresa_relacion?.horario_atencion || 'Lunes a Viernes: 9:00 AM - 6:00 PM';
+    const prefijo = perfil?.direccion_empresa_relacion?.prefijo?.prefijoTelefonicoPais;
+    const horario = perfil?.direccion_empresa_relacion?.horario_atencion;
 
     if (isMinimal) {
         return (

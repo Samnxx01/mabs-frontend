@@ -17,6 +17,9 @@ interface SectorEmpresa {
   fechaCreacion?: string;
   createdAt?: string;
   esPropio?: boolean;
+  perteneceJerarquia?: boolean;
+  puedeModificar?: boolean;
+  puedeEliminar?: boolean;
 }
 
 interface RepresentanteLegal {
@@ -63,7 +66,11 @@ const SectorIndustriaEmpresa = () => {
       if (data?.sector) {
         setSectorExistente(data.sector);
       } else if (data?.sectores && Array.isArray(data.sectores)) {
-        setSectorExistente(data.sectores.find((sector: SectorEmpresa) => sector.esPropio) || null);
+        setSectorExistente(
+          data.sectores.find((sector: SectorEmpresa) => sector.perteneceJerarquia)
+            || data.sectores.find((sector: SectorEmpresa) => sector.esPropio)
+            || null
+        );
       } else {
         setSectorExistente(null);
       }
@@ -117,6 +124,9 @@ const SectorIndustriaEmpresa = () => {
       };
 
       if (editando && sectorExistente) {
+        if (!(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false)) {
+          throw new Error('No tienes permiso para modificar este sector');
+        }
         const sectorId = resolveApiEntityId(sectorExistente);
         if (!sectorId) throw new Error('No se encontró el ID del sector');
         await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {
@@ -151,6 +161,10 @@ const SectorIndustriaEmpresa = () => {
 
   const iniciarEdicion = () => {
     if (!sectorExistente) return;
+    if (!(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false)) {
+      toast.error('No tienes permiso para modificar este sector');
+      return;
+    }
     setForm({
       sector_empresarial: sectorExistente.sector_empresarial,
       numero_empleados: String(sectorExistente.numero_empleados),
@@ -165,6 +179,10 @@ const SectorIndustriaEmpresa = () => {
 
   const handleEliminar = async () => {
     if (!sectorExistente) return;
+    if (!(sectorExistente.puedeEliminar ?? sectorExistente.esPropio !== false)) {
+      toast.error('Solo el propietario puede eliminar este sector');
+      return;
+    }
     if (!window.confirm(`¿Eliminar el sector "${sectorExistente.sector_empresarial}"? Esta acción lo desactiva de forma lógica.`)) return;
 
     setDeleteLoading(true);
@@ -238,29 +256,38 @@ const SectorIndustriaEmpresa = () => {
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={iniciarEdicion}
-                  disabled={deleteLoading}
-                >
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Modificar
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={handleEliminar}
-                  disabled={deleteLoading}
-                >
-                  {deleteLoading ? (
-                    <Loader2 className="animate-spin mr-2 h-4 w-4" />
-                  ) : (
-                    <Trash2 className="mr-2 h-4 w-4" />
-                  )}
-                  Eliminar
-                </Button>
+                {(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={iniciarEdicion}
+                    disabled={deleteLoading}
+                  >
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Modificar
+                  </Button>
+                )}
+                {(sectorExistente.puedeEliminar ?? sectorExistente.esPropio !== false) && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={handleEliminar}
+                    disabled={deleteLoading}
+                  >
+                    {deleteLoading ? (
+                      <Loader2 className="animate-spin mr-2 h-4 w-4" />
+                    ) : (
+                      <Trash2 className="mr-2 h-4 w-4" />
+                    )}
+                    Eliminar
+                  </Button>
+                )}
               </div>
+              {!sectorExistente.esPropio && sectorExistente.puedeModificar && (
+                <p className="text-right text-xs text-muted-foreground">
+                  Puedes modificar este sector por pertenecer a tu jerarquía. La eliminación corresponde al propietario.
+                </p>
+              )}
             </div>
           ) : (
             /* FORMULARIO DE REGISTRO */
@@ -383,7 +410,9 @@ const SectorIndustriaEmpresa = () => {
                       </div>
                     )}
                     {sector.esPropio === false && (
-                      <div className="text-xs text-muted-foreground">Visible por jerarquía · Solo lectura</div>
+                      <div className="text-xs text-muted-foreground">
+                        Visible por jerarquía · {sector.puedeModificar ? 'Gestionable' : 'Solo lectura'}
+                      </div>
                     )}
                   </CardContent>
                 </Card>
