@@ -16,6 +16,7 @@ interface SectorEmpresa {
   usuCreacion?: string;
   fechaCreacion?: string;
   createdAt?: string;
+  esPropio?: boolean;
 }
 
 interface RepresentanteLegal {
@@ -59,11 +60,10 @@ const SectorIndustriaEmpresa = () => {
         method: 'GET'
       });
 
-      if (data?.sectores && Array.isArray(data.sectores) && data.sectores.length > 0) {
-        const sector = data.sectores[0];
-        setSectorExistente(sector);
-      } else if (data?.sector) {
+      if (data?.sector) {
         setSectorExistente(data.sector);
+      } else if (data?.sectores && Array.isArray(data.sectores)) {
+        setSectorExistente(data.sectores.find((sector: SectorEmpresa) => sector.esPropio) || null);
       } else {
         setSectorExistente(null);
       }
@@ -381,6 +381,9 @@ const SectorIndustriaEmpresa = () => {
                           day: 'numeric'
                         })}
                       </div>
+                    )}
+                    {sector.esPropio === false && (
+                      <div className="text-xs text-muted-foreground">Visible por jerarquía · Solo lectura</div>
                     )}
                   </CardContent>
                 </Card>

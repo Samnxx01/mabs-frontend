@@ -39,6 +39,12 @@ export default function RepresentanteEmpresarial() {
   const [prefijos, setPrefijos] = useState<any[]>([]);
   const [loadingParams, setLoadingParams] = useState(true);
 
+  const representantes = Array.isArray(data?.representantes) ? data.representantes : [];
+  const representanteSeleccionado = representantes.find(
+    (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
+  );
+  const puedeGestionarSeleccionado = representanteSeleccionado?.esPropio !== false;
+
   const cargarRepresentanteEnFormulario = (rep: any) => {
     if (!rep) {
       setUpdateForm({ ...emptyRepresentativeForm });
@@ -54,6 +60,12 @@ export default function RepresentanteEmpresarial() {
       nacionalidads: rep.nacionalidads?.iud || rep.nacionalidads?._id || rep.nacionalidads || '',
       prefijo: rep.prefijo?.iud || rep.prefijo?._id || rep.prefijo || '',
     });
+  };
+
+  const seleccionarRepresentante = (id: string) => {
+    const representante = representantes.find((rep: any) => resolveApiEntityId(rep) === id);
+    setRepresentanteSeleccionadoId(id);
+    cargarRepresentanteEnFormulario(representante);
   };
 
   const refreshRepresentantes = async () => {
@@ -145,8 +157,8 @@ export default function RepresentanteEmpresarial() {
 
   const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!representanteSeleccionadoId) {
-      toast.error('No se encontro ID del representante');
+    if (!representanteSeleccionadoId || !puedeGestionarSeleccionado) {
+      toast.error('Solo puedes actualizar tu propio representante');
       return;
     }
 
@@ -168,7 +180,11 @@ export default function RepresentanteEmpresarial() {
   };
 
   const handleDelete = async () => {
-    if (!representanteSeleccionadoId || !window.confirm('¿Eliminar el representante actual? Esta acción realiza una baja lógica.')) return;
+    if (!representanteSeleccionadoId || !puedeGestionarSeleccionado) {
+      toast.error('Solo puedes eliminar tu propio representante');
+      return;
+    }
+    if (!window.confirm('¿Eliminar el representante actual? Esta acción realiza una baja lógica.')) return;
     setDeleting(true);
     try {
       await apiFetch(`/api/configuracion/parametrizacion/representante/${representanteSeleccionadoId}`, {
@@ -207,7 +223,28 @@ export default function RepresentanteEmpresarial() {
           <>
             {data?.representantes?.length > 0 ? (
               <div className="mb-8 space-y-3 rounded-lg border bg-muted/40 p-4">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Datos Actuales del Representante</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground">Datos del Representante</h3>
+                  {data?.accesoGlobal && <span className="text-xs text-muted-foreground">Vista global por jerarquía</span>}
+                </div>
+                {representantes.length > 1 && (
+                  <Select value={representanteSeleccionadoId} onValueChange={seleccionarRepresentante}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona un representante" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {representantes.map((rep: any) => {
+                        const id = resolveApiEntityId(rep);
+                        return (
+                          <SelectItem key={id} value={id}>
+                            {rep.nombre_representante_legal || rep.documentoidentidad || id}
+                            {rep.esPropio === false ? ' · Solo lectura' : ''}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                )}
                 <div className="grid grid-cols-1 gap-2">
                   <Input value={updateForm.nombre_representante_legal} disabled className="bg-card text-muted-foreground" placeholder="Nombre" />
                   <Input value={updateForm.cargo_representante_legal} disabled className="bg-card text-muted-foreground" placeholder="Cargo" />
@@ -219,15 +256,19 @@ export default function RepresentanteEmpresarial() {
                   <Input value={getPrefLabel()} disabled className="bg-card text-muted-foreground" placeholder="Prefijo" />
                 </div>
 
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
-                  <Button type="button" onClick={() => setIsUpdateModalOpen(true)} className="w-44">
-                    Actualizar Representante
-                  </Button>
-                  <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                    {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                    Eliminar
-                  </Button>
-                </div>
+                {puedeGestionarSeleccionado ? (
+                  <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+                    <Button type="button" onClick={() => setIsUpdateModalOpen(true)} className="w-44">
+                      Actualizar Representante
+                    </Button>
+                    <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
+                      {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                      Eliminar
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Registro visible por jerarquía. La modificación está reservada a su propietario.</p>
+                )}
               </div>
             ) : (
               <p className="mb-4 text-center text-muted-foreground">No hay un representante registrado actualmente.</p>
@@ -291,26 +332,20 @@ export default function RepresentanteEmpresarial() {
               <DialogTitle>Actualizar Representante</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdateSubmit} className="mt-2 space-y-3">
-              {data?.representantes?.length > 1 ? (
+              {representantes.filter((rep: any) => rep.esPropio !== false).length > 1 ? (
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-foreground">Representante a actualizar</label>
                   <Select
                     value={representanteSeleccionadoId}
-                    onValueChange={(id) => {
-                      const representante = data.representantes.find(
-                        (rep: any) => String(rep.iud || rep._id) === id,
-                      );
-                      setRepresentanteSeleccionadoId(id);
-                      cargarRepresentanteEnFormulario(representante);
-                    }}
+                    onValueChange={seleccionarRepresentante}
                     disabled={updating}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona un representante" />
                     </SelectTrigger>
                     <SelectContent>
-                      {data.representantes.map((rep: any) => {
-                        const id = String(rep.iud || rep._id || '');
+                      {representantes.filter((rep: any) => rep.esPropio !== false).map((rep: any) => {
+                        const id = resolveApiEntityId(rep);
                         return (
                           <SelectItem key={id} value={id}>
                             {rep.nombre_representante_legal || rep.documentoidentidad || id}

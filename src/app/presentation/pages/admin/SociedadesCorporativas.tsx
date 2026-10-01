@@ -21,6 +21,7 @@ interface SociedadUsuario {
   nombre_sociedad: string;
   tipo_sociedad: TipoSociedadCatalogo | string;
   estado?: boolean;
+  esPropio?: boolean;
 }
 
 const emptyForm = { nombre_sociedad: '', tipo_sociedad: '' };
@@ -154,15 +155,19 @@ export default function SociedadesCorporativas() {
                         <div className="text-xs font-semibold uppercase text-muted-foreground">Tipo de Sociedad</div>
                         <div className="font-medium text-primary">{tipoLabel(sociedad)}</div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => iniciarEdicion(sociedad)}>
-                          <Pencil className="mr-2 h-4 w-4" /> Editar
-                        </Button>
-                        <Button type="button" variant="destructive" size="sm" onClick={() => void handleDelete(sociedad)} disabled={deletingId === id}>
-                          {deletingId === id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                          Eliminar
-                        </Button>
-                      </div>
+                      {sociedad.esPropio !== false ? (
+                        <div className="flex gap-2">
+                          <Button type="button" variant="outline" size="sm" onClick={() => iniciarEdicion(sociedad)}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                          </Button>
+                          <Button type="button" variant="destructive" size="sm" onClick={() => void handleDelete(sociedad)} disabled={deletingId === id}>
+                            {deletingId === id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                            Eliminar
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Solo lectura</span>
+                      )}
                     </div>
                   </div>
                 );
