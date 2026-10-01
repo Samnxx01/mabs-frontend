@@ -21,6 +21,7 @@ interface PerfilData {
         };
         departamento_estado?: {
             nombre_Dapartamento?: string;
+            nombre_Departamento?: string;
         };
         prefijo?: {
             prefijoTelefonicoPais?: string;
@@ -35,14 +36,22 @@ interface ContactInfo {
     mapUrl: string;
 }
 
-const DEFAULT_MAP_URL = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d125406.10851897372!2d-74.871131!3d10.983984!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8ef42d44d41f5ccb%3A0x697e43676171440d!2sBarranquilla%2C%20Atl%C3%A1ntico!5e0!3m2!1ses!2sco!4v1700000000000!5m2!1ses!2sco';
+const DEFAULT_ADDRESS = 'Colombia';
+
+const buildGoogleMapsEmbedUrl = (address: string): string => {
+    const query = encodeURIComponent(address.trim() || DEFAULT_ADDRESS);
+    return `https://www.google.com/maps?q=${query}&output=embed`;
+};
 
 const buildAddressLabel = (perfil: PerfilData): string => {
     const ciudad = perfil.direccion_empresa_relacion?.ciudad?.nombre_ciudad?.trim();
-    const departamento = perfil.direccion_empresa_relacion?.departamento_estado?.nombre_Dapartamento?.trim();
+    const departamentoEstado = perfil.direccion_empresa_relacion?.departamento_estado;
+    const departamento = (
+        departamentoEstado?.nombre_Dapartamento || departamentoEstado?.nombre_Departamento
+    )?.trim();
     const direccion = perfil.direccion_empresa?.trim();
 
-    return [direccion, ciudad, departamento].filter(Boolean).join(', ') || 'Colombia';
+    return [direccion, ciudad, departamento, 'Colombia'].filter(Boolean).join(', ') || DEFAULT_ADDRESS;
 };
 
 const buildPhoneLabel = (perfil: PerfilData): string => {
@@ -66,8 +75,8 @@ export default function Contacto(): React.ReactElement {
     const [info, setInfo] = useState<ContactInfo>({
         phone: '+57 300 123 4567',
         email: 'contacto@mabs.com',
-        address: 'Colombia',
-        mapUrl: DEFAULT_MAP_URL,
+        address: DEFAULT_ADDRESS,
+        mapUrl: buildGoogleMapsEmbedUrl(DEFAULT_ADDRESS),
     });
 
     const [loading, setLoading] = useState<boolean>(true);
@@ -84,12 +93,13 @@ export default function Contacto(): React.ReactElement {
 
                 if (res?.ok && res.perfil) {
                     const perfil = res.perfil as PerfilData;
+                    const address = buildAddressLabel(perfil);
 
                     setInfo({
                         phone: buildPhoneLabel(perfil),
                         email: buildEmailLabel(perfil),
-                        address: buildAddressLabel(perfil),
-                        mapUrl: perfil.url_mapa || DEFAULT_MAP_URL,
+                        address,
+                        mapUrl: buildGoogleMapsEmbedUrl(address),
                     });
                 }
             } catch (error) {
