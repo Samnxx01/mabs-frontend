@@ -167,7 +167,7 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
                     <div className="col-span-1 sm:col-span-2 lg:col-span-1">
                         <h6 className="text-lg md:text-xl font-bold mb-3 md:mb-4 text-foreground">{razonSocial}</h6>
-                        <p className="text-sm md:text-base text-muted-foreground mb-4 leading-relaxed">{descripcion}</p>
+    
                         <div className="flex gap-3 mt-4">
                             <a
                                 href="#"
