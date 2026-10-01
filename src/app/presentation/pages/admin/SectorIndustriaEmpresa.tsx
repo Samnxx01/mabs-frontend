@@ -5,14 +5,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Building2, Users, CheckCircle2, XCircle, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 
 interface SectorEmpresa {
-  _id: string;
+  _id?: string;
+  iud?: string;
   sector_empresarial: string;
   numero_empleados: number;
   estado: boolean;
   usuCreacion?: string;
   fechaCreacion?: string;
+  createdAt?: string;
 }
 
 interface RepresentanteLegal {
@@ -114,7 +117,9 @@ const SectorIndustriaEmpresa = () => {
       };
 
       if (editando && sectorExistente) {
-        await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorExistente._id}`, {
+        const sectorId = resolveApiEntityId(sectorExistente);
+        if (!sectorId) throw new Error('No se encontró el ID del sector');
+        await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {
           method: 'PUT',
           body: payload,
         });
@@ -164,7 +169,9 @@ const SectorIndustriaEmpresa = () => {
 
     setDeleteLoading(true);
     try {
-      await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorExistente._id}`, {
+      const sectorId = resolveApiEntityId(sectorExistente);
+      if (!sectorId) throw new Error('No se encontró el ID del sector');
+      await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {
         method: 'DELETE',
       });
       toast.success('Sector empresarial eliminado correctamente');
@@ -285,7 +292,7 @@ const SectorIndustriaEmpresa = () => {
                     onChange={handleFormChange}
                     placeholder="Ej: 120"
                     type="number"
-                    min="1"
+                    min="0"
                     required
                   />
                 </div>
@@ -349,7 +356,7 @@ const SectorIndustriaEmpresa = () => {
           ) : (
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
               {perfiles.map((sector: any) => (
-                <Card key={sector._id} className="hover:shadow-lg transition-shadow">
+                <Card key={resolveApiEntityId(sector)} className="hover:shadow-lg transition-shadow">
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -366,9 +373,9 @@ const SectorIndustriaEmpresa = () => {
                       )}
                     </div>
 
-                    {sector.createdAt && (
+                    {(sector.fechaCreacion || sector.createdAt) && (
                       <div className="text-xs text-muted-foreground pt-2 border-t">
-                        Registrado: {new Date(sector.createdAt).toLocaleDateString('es-CO', {
+                        Registrado: {new Date(sector.fechaCreacion || sector.createdAt).toLocaleDateString('es-CO', {
                           year: 'numeric',
                           month: 'long',
                           day: 'numeric'

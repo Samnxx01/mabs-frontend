@@ -50,6 +50,7 @@ export interface BackendCartItem {
   tipo: string;
   precioUnitario: number;
   precioActual: number;
+  precioFinalUnitario?: number;
   cantidad: number;
   colorPantone?: string | null;
   colorNombre?: string | null;

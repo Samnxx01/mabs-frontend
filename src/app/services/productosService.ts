@@ -48,6 +48,31 @@ export interface TipoProductoPayload {
   descripcion?: string;
 }
 
+export interface BackendPrecioDetalle {
+  precioBase: number;
+  descuentoMonto: number;
+  porcentajeDescuento: number;
+  precioConDescuento: number;
+  totalImpuestos: number;
+  totalImpuestosAdicionados: number;
+  precioFinal: number;
+  precioOriginalFinal: number;
+  detalleImpuestos: Array<{
+    reglaContableId?: string | null;
+    codigo: string;
+    nombre?: string;
+    tipo?: string;
+    tarifa: number;
+    montoFijo: number;
+    baseCalculo: string;
+    impuestoIncluido: boolean;
+    chargeIndicator: boolean;
+    base: number;
+    valor: number;
+    codigoDian?: string;
+  }>;
+}
+
 export interface BackendProducto {
   _id?: string;
   iud?: string;
@@ -62,6 +87,9 @@ export interface BackendProducto {
   descripcion?: string;
   descripcionCorta?: string;
   precio: number;
+  precioFinal?: number;
+  precioOriginalFinal?: number;
+  precioDetalle?: BackendPrecioDetalle;
   moneda: string;
   tipo: string;
   categoria?: BackendCategoria | string | null;
@@ -86,6 +114,9 @@ export interface BackendProducto {
     descripcion?: string;
     descripcionCorta?: string;
     precio?: number;
+    precioFinal?: number;
+    precioOriginalFinal?: number;
+    precioDetalle?: BackendPrecioDetalle;
     moneda?: string;
     monedaId?: string | null;
     tipo?: string;
@@ -230,6 +261,12 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
   const imagenesRelacion = Array.isArray(relacion?.imagenes) ? relacion.imagenes : [];
   const imagenesProducto = Array.isArray(p.imagenes) ? p.imagenes : [];
   const precioOriginal = Number(relacion?.precio ?? p.precio ?? 0);
+  const precioDetalle = p.precioDetalle ?? relacion?.precioDetalle;
+  const precioFinalBackend = p.precioFinal ?? relacion?.precioFinal;
+  const precioOriginalFinalBackend = p.precioOriginalFinal ?? relacion?.precioOriginalFinal;
+  const tienePrecioFinalBackend = precioFinalBackend !== undefined
+    && precioFinalBackend !== null
+    && Number.isFinite(Number(precioFinalBackend));
   const reglaDescuento = (relacion?.reglasVentas || []).find((regla) => {
     const comportamiento = String(regla.comportamiento || '').toUpperCase();
     const codigo = String(regla.codigo || '').toUpperCase();
@@ -241,19 +278,30 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
   });
   const valorDescuento = Math.max(0, Number(reglaDescuento?.valor || 0));
   const esPorcentaje = String(reglaDescuento?.comportamiento || '').toUpperCase() === 'DESCUENTO_PORCENTAJE';
-  const descuentoMonto = reglaDescuento
+  const descuentoMontoLegacy = reglaDescuento
     ? Math.min(precioOriginal, esPorcentaje ? precioOriginal * valorDescuento / 100 : valorDescuento)
     : 0;
-  const porcentajeDescuento = precioOriginal > 0 && descuentoMonto > 0
-    ? Math.round((descuentoMonto / precioOriginal) * 10000) / 100
-    : 0;
+  const descuentoMonto = tienePrecioFinalBackend
+    ? Math.max(0, Number(precioDetalle?.descuentoMonto || 0))
+    : descuentoMontoLegacy;
+  const porcentajeDescuento = tienePrecioFinalBackend
+    ? Math.max(0, Number(precioDetalle?.porcentajeDescuento || 0))
+    : precioOriginal > 0 && descuentoMonto > 0
+      ? Math.round((descuentoMonto / precioOriginal) * 10000) / 100
+      : 0;
+  const precioMostrar = tienePrecioFinalBackend
+    ? Math.max(0, Number(precioFinalBackend))
+    : Math.max(0, precioOriginal - descuentoMonto);
+  const precioOriginalMostrar = tienePrecioFinalBackend
+    ? Math.max(0, Number(precioOriginalFinalBackend ?? precioDetalle?.precioOriginalFinal ?? precioOriginal))
+    : precioOriginal;
 
   return {
     id: String(p.iud || p._id || p.id || ''),
     name: relacion?.nombre || p.nombre,
     description: relacion?.descripcionCorta || relacion?.descripcion || p.descripcionCorta || p.descripcion || '',
-    price: Math.max(0, precioOriginal - descuentoMonto),
-    originalPrice: descuentoMonto > 0 ? precioOriginal : undefined,
+    price: precioMostrar,
+    originalPrice: descuentoMonto > 0 ? precioOriginalMostrar : undefined,
     discount: porcentajeDescuento > 0 ? porcentajeDescuento : undefined,
     image: imagenesRelacion[0] ? mediaSrc(imagenesRelacion[0]) : imagenesProducto[0] ? mediaSrc(imagenesProducto[0]) : PLACEHOLDER,
     category: nombreSubcategoria,

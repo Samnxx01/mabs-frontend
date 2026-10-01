@@ -224,7 +224,10 @@ export default function Carrito(): React.ReactElement {
   // ── Item component ────────────────────────────────────────────────────────
 
   const CartProductGroupRow = ({ lines, name, image, removing, onRemove }: CartProductGroupProps): React.ReactElement => {
-    const groupTotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+    const groupTotal = lines.reduce(
+      (sum, line) => sum + Number(line.totalConImpuestos ?? line.price * line.quantity),
+      0,
+    );
     const stockAlert = lines.some((line) => !line.available);
     const alerta = alertas.find((a) => lines.some((line) => a.sku === (line as { sku?: string }).sku));
     return (

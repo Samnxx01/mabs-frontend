@@ -123,12 +123,21 @@ function mapBackendItem(item: BackendCartItem): CartItem {
   const cacheForProduct = cacheColors[item.productoId] ?? [];
   const coloresItem = colorBackend ? [colorBackend] : cacheForProduct;
   const colorItem = colorBackend ?? (cacheForProduct.length === 1 ? cacheForProduct[0] : undefined);
+  const cantidad = Math.max(1, Number(item.cantidad || 1));
+  const precioFinalGuardado = Number(item.precioFinalUnitario || 0);
+  const precioFinalPersistido = Number(
+    precioFinalGuardado > 0
+      ? precioFinalGuardado
+      : item.totalConImpuestos != null
+        ? Number(item.totalConImpuestos) / cantidad
+        : item.precioUnitario,
+  );
   return {
     id: item.productoId,
     name: item.nombre,
     description: '',
-    price: item.precioUnitario,
-    originalPrice: item.descuentoItem?.tipo !== 'NINGUNO' ? item.precioUnitario : undefined,
+    price: Number.isFinite(precioFinalPersistido) ? precioFinalPersistido : item.precioUnitario,
+    originalPrice: undefined,
     discountType: item.descuentoItem?.tipo || 'NINGUNO',
     discountValue: Number(item.descuentoItem?.valor || 0),
     grossSubtotal: Number(item.subtotalBruto || 0),
@@ -491,11 +500,18 @@ export default function CartProvider({ children }: CartProviderProps) {
   // ── Resumen local ────────────────────────────────────────────────────────
 
   const cartSummary = useMemo((): CartSummary => {
-    const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const subtotal = cartItems.reduce(
+      (acc, item) => acc + Number(item.netSubtotal ?? item.price * item.quantity),
+      0,
+    );
     const totalItems = cartItems.reduce((acc, item) => acc + item.quantity, 0);
     const tax = totalImpuestos;
     const shipping = subtotal > 100000 ? 0 : 15000;
-    const total = totalBackend > 0 ? totalBackend : subtotal + tax + shipping;
+    const totalLineas = cartItems.reduce(
+      (acc, item) => acc + Number(item.totalConImpuestos ?? item.price * item.quantity),
+      0,
+    );
+    const total = totalBackend > 0 ? totalBackend : totalLineas + shipping;
     return { totalItems, subtotal, tax, shipping, total };
   }, [cartItems, totalBackend, totalImpuestos]);
 

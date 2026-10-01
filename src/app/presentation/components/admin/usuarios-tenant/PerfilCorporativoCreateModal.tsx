@@ -96,12 +96,12 @@ export function PerfilCorporativoCreateModal({
         setLoadingCatalogos(true);
         const [repsRes, socRes, dirRes] = await Promise.all([
           apiFetch('/api/config/listar/represente/empresarial', { method: 'GET' }),
-          apiFetch('/api/config/parametrizacion/sociedades/coporativa', { method: 'GET' }),
+          apiFetch('/api/configuracion/listar/usuario/sociedades', { method: 'GET' }),
           apiFetch('/api/config/parametrizacion/direccion/coporativa', { method: 'GET' }),
         ]);
 
         setRepresentantes(repsRes?.representantes || []);
-        setTiposSociedad(socRes?.sociedades || []);
+        setTiposSociedad(Array.isArray(socRes?.sociedades) ? socRes.sociedades : []);
         setDirecciones(dirRes?.direcciones || []);
       } catch (error) {
         console.error('Error cargando catalogos corporativos:', error);
@@ -203,9 +203,12 @@ export function PerfilCorporativoCreateModal({
                   <SelectContent>
                     {tiposSociedadUnicos.map((item) => {
                       const id = resolveEntityPublicId(item);
+                      const tipoCatalogo = typeof item.tipo_sociedad === 'object'
+                        ? item.tipo_sociedad
+                        : item;
                       return (
                       <SelectItem key={id} value={id}>
-                        {item.tipo_sociedad} - {item.nombre_sociedad}
+                        {tipoCatalogo.tipo_sociedad || tipoCatalogo.nombre_sociedad || 'Sociedad'} - {item.nombre_sociedad}
                       </SelectItem>
                       );
                     })}

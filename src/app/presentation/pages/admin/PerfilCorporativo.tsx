@@ -154,9 +154,12 @@ const FormularioEmpresa = ({
                         {tiposSociedad.map((tipo) => {
                             const tipoId = catalogId(tipo);
                             if (!tipoId) return null;
+                            const tipoCatalogo = typeof tipo.tipo_sociedad === 'object'
+                                ? tipo.tipo_sociedad
+                                : tipo;
                             return (
                                 <SelectItem key={tipoId} value={tipoId}>
-                                    {tipo.tipo_sociedad} - {tipo.nombre_sociedad}
+                                    {tipoCatalogo.tipo_sociedad || tipoCatalogo.nombre_sociedad || 'Sociedad'} - {tipo.nombre_sociedad}
                                 </SelectItem>
                             );
                         })}
@@ -399,12 +402,12 @@ export default function PerfilCorporativo() {
         try {
             const [repsRes, socRes, dirRes] = await Promise.all([
                 apiFetch('/api/config/listar/represente/empresarial', { method: 'GET' }),
-                apiFetch('/api/config/parametrizacion/sociedades/coporativa', { method: 'GET' }),
+                apiFetch('/api/configuracion/listar/usuario/sociedades', { method: 'GET' }),
                 apiFetch('/api/config/parametrizacion/direccion/coporativa', { method: 'GET' }),
             ]);
 
             setRepresentantes(repsRes?.representantes || []);
-            setTiposSociedad(socRes?.sociedades || []);
+            setTiposSociedad(Array.isArray(socRes?.sociedades) ? socRes.sociedades : []);
             setDirecciones(dirRes?.direcciones || []);
         } catch (err) {
             console.error('Error cargando catalogos:', err);

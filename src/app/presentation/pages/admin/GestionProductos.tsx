@@ -120,6 +120,19 @@ const tiposPersistidosUnicos = (tipos: BackendTipoProducto[]): BackendTipoProduc
     });
 };
 
+const resolverCodigoTipoProducto = (
+  valor: string,
+  tipos: BackendTipoProducto[],
+): string => {
+  const valorNorm = String(valor || '').trim().toUpperCase();
+  if (!valorNorm) return '';
+  const tipo = tipos.find((item) => (
+    String(item.codigo || '').trim().toUpperCase() === valorNorm
+    || String(item.nombre || '').trim().toUpperCase() === valorNorm
+  ));
+  return String(tipo?.codigo || tipo?.nombre || valorNorm).trim().toUpperCase();
+};
+
 const errorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
 
@@ -718,7 +731,7 @@ export default function GestionProductos(): React.ReactElement {
       categoria: producto.categoria,
       subcategoriaId: producto.subcategoriaId,
       subcategoria: producto.subcategoria,
-      tipo: producto.tipo,
+      tipo: resolverCodigoTipoProducto(producto.tipo, tiposProducto),
       moneda: producto.moneda,
       monedaId: producto.monedaId,
       precio: producto.precio,
@@ -973,6 +986,7 @@ export default function GestionProductos(): React.ReactElement {
   const openEdit = (producto: ProductRow): void => {
     setForm({
       ...producto,
+      tipo: resolverCodigoTipoProducto(producto.tipo, tiposProducto),
       imagen: isBlobUrl(producto.imagen) ? PLACEHOLDER : producto.imagen,
     });
     clearMediaSelection();
@@ -1285,7 +1299,10 @@ export default function GestionProductos(): React.ReactElement {
       ])
         .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
       setTiposProducto(nextTipos);
-      setForm((prev) => ({ ...prev, tipo: saved.nombre }));
+      setForm((prev) => ({
+        ...prev,
+        tipo: resolverCodigoTipoProducto(saved.codigo || saved.nombre || '', nextTipos),
+      }));
       toast.success(tipoEditandoId ? 'Tipo actualizado correctamente' : 'Tipo creado correctamente');
       setTypeForm({ nombre: '', codigo: '', descripcion: '' });
       setTipoEditandoId(null);
@@ -1638,7 +1655,10 @@ export default function GestionProductos(): React.ReactElement {
                           <select id="tipo" value={form.tipo} onChange={(e) => setForm((prev) => ({ ...prev, tipo: e.target.value }))} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
                             <option value="">Selecciona tipo</option>
                             {tiposProducto.map((tipo) => (
-                              <option key={backendId(tipo) || tipo.codigo || tipo.nombre} value={tipo.nombre}>
+                              <option
+                                key={backendId(tipo) || tipo.codigo || tipo.nombre}
+                                value={tipo.codigo || tipo.nombre}
+                              >
                                 {tipo.nombre}
                               </option>
                             ))}

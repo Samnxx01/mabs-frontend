@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'react-toastify';
-import DesactivarRepresentante from './DesactivarRepresentante';
+import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 
 const emptyRepresentativeForm = {
   nombre_representante_legal: '',
@@ -30,6 +30,7 @@ export default function RepresentanteEmpresarial() {
 
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [updateForm, setUpdateForm] = useState({ ...emptyRepresentativeForm });
   const [representanteSeleccionadoId, setRepresentanteSeleccionadoId] = useState('');
 
@@ -68,7 +69,7 @@ export default function RepresentanteEmpresarial() {
         (rep: any) => String(rep.iud || rep._id) === representanteSeleccionadoId,
       );
       const rep = seleccionadoActual || res.representantes[0];
-      setRepresentanteSeleccionadoId(String(rep.iud || rep._id || ''));
+      setRepresentanteSeleccionadoId(resolveApiEntityId(rep));
       cargarRepresentanteEnFormulario(rep);
       return;
     }
@@ -132,7 +133,7 @@ export default function RepresentanteEmpresarial() {
       setForm({ ...emptyRepresentativeForm });
       await refreshRepresentantes();
     } catch (err: any) {
-      toast.error('Error al registrar representante');
+      toast.error(err.message || 'Error al registrar representante');
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +152,7 @@ export default function RepresentanteEmpresarial() {
 
     setUpdating(true);
     try {
-      await apiFetch(`/api/config/parametrizacion/actualizar/represe/coporativa/${representanteSeleccionadoId}`, {
+      await apiFetch(`/api/configuracion/parametrizacion/representante/${representanteSeleccionadoId}`, {
         method: 'PUT',
         body: updateForm,
         useAuth: true,
@@ -163,6 +164,25 @@ export default function RepresentanteEmpresarial() {
       toast.error('Error al actualizar los datos');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!representanteSeleccionadoId || !window.confirm('¿Eliminar el representante actual? Esta acción realiza una baja lógica.')) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/api/configuracion/parametrizacion/representante/${representanteSeleccionadoId}`, {
+        method: 'DELETE',
+        useAuth: true,
+      });
+      toast.success('Representante eliminado correctamente');
+      setIsUpdateModalOpen(false);
+      setForm({ ...emptyRepresentativeForm });
+      await refreshRepresentantes();
+    } catch (err: any) {
+      toast.error(err.message || 'Error al eliminar el representante');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -203,14 +223,10 @@ export default function RepresentanteEmpresarial() {
                   <Button type="button" onClick={() => setIsUpdateModalOpen(true)} className="w-44">
                     Actualizar Representante
                   </Button>
-                  <DesactivarRepresentante
-                    idRepresentante={representanteSeleccionadoId}
-                    representantes={data.representantes}
-                    showScopeDescription={false}
-                    onSuccess={() => {
-                      void refreshRepresentantes();
-                    }}
-                  />
+                  <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
+                    {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                    Eliminar
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -219,11 +235,11 @@ export default function RepresentanteEmpresarial() {
 
             {data?.representantes?.length > 0 && <div className="my-6 border-t" />}
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-2">
+            {(data?.puedeCrear ?? !data?.representantes?.length) && <form onSubmit={handleSubmit} className="mt-4 space-y-2">
               <h3 className="mb-2 text-sm font-semibold text-foreground">Registrar Nuevo Representante</h3>
               <Input name="nombre_representante_legal" value={form.nombre_representante_legal} onChange={handleChange} placeholder="Nombre completo" required />
               <Input name="cargo_representante_legal" value={form.cargo_representante_legal} onChange={handleChange} placeholder="Cargo" required />
-              <Select value={form.tipoDocument} onValueChange={(val) => setForm({ ...form, tipoDocument: val })} disabled={loadingParams}>
+              <Select value={form.tipoDocument} onValueChange={(val) => setForm({ ...form, tipoDocument: val })} disabled={loadingParams} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Tipo de documento" />
                 </SelectTrigger>
@@ -238,7 +254,7 @@ export default function RepresentanteEmpresarial() {
               <Input name="documentoidentidad" value={form.documentoidentidad} onChange={handleChange} placeholder="Numero de documento" required />
               <Input name="correo_representante" value={form.correo_representante} onChange={handleChange} placeholder="Correo" required type="email" />
               <Input name="telefono_representante" value={form.telefono_representante} onChange={handleChange} placeholder="Telefono" required />
-              <Select value={form.nacionalidads} onValueChange={(val) => setForm({ ...form, nacionalidads: val })} disabled={loadingParams}>
+              <Select value={form.nacionalidads} onValueChange={(val) => setForm({ ...form, nacionalidads: val })} disabled={loadingParams} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Nacionalidad" />
                 </SelectTrigger>
@@ -250,7 +266,7 @@ export default function RepresentanteEmpresarial() {
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={form.prefijo} onValueChange={(val) => setForm({ ...form, prefijo: val })} disabled={loadingParams}>
+              <Select value={form.prefijo} onValueChange={(val) => setForm({ ...form, prefijo: val })} disabled={loadingParams} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Prefijo" />
                 </SelectTrigger>
@@ -265,7 +281,7 @@ export default function RepresentanteEmpresarial() {
               <Button type="submit" className="w-44" disabled={submitting || loadingParams}>
                 {submitting ? 'Guardando...' : 'Registrar Representante'}
               </Button>
-            </form>
+            </form>}
           </>
         )}
 
