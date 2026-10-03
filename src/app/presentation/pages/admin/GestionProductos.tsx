@@ -451,7 +451,13 @@ export default function GestionProductos(): React.ReactElement {
       ]);
       setProductos(productosResp.map(mapProduct));
       setProductosCatalogo(productosCatalogoResp.map(mapProduct));
-      setCategorias(categoriasResp);
+      // Los tamaños guardados con el formato antiguo (alto/ancho) ya no aplican: categorías y
+      // subcategorías son círculos con diámetro. Se descartan para no marcarlos como personalizados.
+      setCategorias(categoriasResp.map((categoria) => (
+        categoria.imagenCard?.diametroMovil != null && categoria.imagenCard?.diametroEscritorio != null
+          ? categoria
+          : { ...categoria, imagenCard: null }
+      )));
       setTiposProducto(tiposPersistidosUnicos(tiposResp));
       setUnidadesMedida(unidadesResp);
       setReglasContables(reglasResp);
