@@ -47,6 +47,14 @@ export interface Product {
   rating?: number;
   reviewCount?: number;
   discount?: number;
+  /** Override del tamaño de imagen de la tarjeta; ausente/null = tamaño global del catálogo. */
+  imagenCard?: {
+    altoMovil: number;
+    altoEscritorio: number;
+    anchoMovil: number;
+    anchoEscritorio: number;
+    ajuste: 'completa' | 'cover' | 'contain';
+  } | null;
 }
 
 export interface ProductCardProps {

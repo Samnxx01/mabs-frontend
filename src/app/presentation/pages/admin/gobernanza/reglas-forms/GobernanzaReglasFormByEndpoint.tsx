@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 
 import {
   resolverReglasFormComponent,
@@ -20,8 +21,14 @@ export function GobernanzaReglasFormByEndpoint({
 }: GobernanzaReglasFormByEndpointProps): React.ReactElement {
   // El endpoint operativo es autoritativo. El componente parametrizado queda como
   // fallback para configuraciones antiguas que todavía no guardan endpointId.
+  // «Reglas SA» comparte endpoint con «Reglas TG»: el componente explícito del módulo SA manda sobre el endpoint.
+  const { pathname } = useLocation();
+  const esFormularioSa =
+    String(formularioComponent || '').trim() === 'ReglasActualizarSaAlcancePanel'
+    || (endpoint?.id === 'tenant-actualizar-global-reglas' && /\/reglas-sa(\/|$)/i.test(pathname));
   const Form =
-    resolverReglasFormPorEndpoint(endpoint?.id)
+    (esFormularioSa ? resolverReglasFormComponent('ReglasActualizarSaAlcancePanel') : null)
+    ?? resolverReglasFormPorEndpoint(endpoint?.id)
     ?? resolverReglasFormComponent(formularioComponent)
     ?? ReglasListarTenantForm;
 

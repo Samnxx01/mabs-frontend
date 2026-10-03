@@ -583,7 +583,7 @@ const resolveAdminActorTipoFromToken = (): AdminActorTipo => {
 
 const SA_JERARQUIA_CORP_CACHE_TTL_MS = 60_000;
 
-/** Cache corto compartido con el mismo payload de `/creacion/usu/tenant/global/selects`. */
+/** Cache corto del indicador de `/creacion/usu/tenant/global/bypass-herencia`. */
 let _saPuedeBypassHerenciaCache: { at: number; value: boolean | null } | null = null;
 
 /**
@@ -612,13 +612,14 @@ const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
         }
 
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-        const res = (await apiFetch(`${API_BASE_URL}/config/global/creacion/usu/tenant/global/selects`, {
+        // Endpoint liviano: antes se pedían todos los selects de creación solo para leer este booleano.
+        const res = (await apiFetch(`${API_BASE_URL}/config/global/creacion/usu/tenant/global/bypass-herencia`, {
             method: 'GET',
             useAuth: true,
             logoutOn401: true,
-        })) as { data?: { actor?: { saPuedeBypassHerencia?: boolean } } } | null;
+        })) as { data?: { saPuedeBypassHerencia?: boolean | null } } | null;
 
-        const raw = res?.data?.actor?.saPuedeBypassHerencia;
+        const raw = res?.data?.saPuedeBypassHerencia;
         const value: boolean | null = typeof raw === 'boolean' ? raw : null;
         _saPuedeBypassHerenciaCache = { at: now, value };
         return value;
@@ -643,6 +644,9 @@ const debeAplicarFiltroHerenciaSuperAdmin = async (
 ): Promise<boolean> => {
     if (actorTipo === 'SUPERADMIN') {
         const puedeBypass = await fetchSaPuedeBypassHerencia();
+        // El bypass parametrizado/raiz es autoritativo: tener herencias asignadas no lo anula
+        // (mismo criterio que mustEnforceHerenciaForSidebarActor y que el backend).
+        if (puedeBypass === true) return false;
         return tieneHerenciasEnApi || puedeBypass === false;
     }
     if (actorTipo === 'CLIENTE') return tieneHerenciasEnApi;
@@ -1633,7 +1637,8 @@ const _fetchSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> 
                     fetchSaPuedeBypassHerencia(),
                     getHerenciaAdminPermitida(),
                 ]);
-                if (puedeBypassSa === false || herenciaSa.tieneAsignacion) {
+                // Con bypass de herencia (true) el arbol no se acota por vistas heredadas.
+                if (puedeBypassSa === false || (puedeBypassSa !== true && herenciaSa.tieneAsignacion)) {
                     filteredTree = filterTreeByHerenciaConRescate(
                         filteredTree,
                         herenciaSa,

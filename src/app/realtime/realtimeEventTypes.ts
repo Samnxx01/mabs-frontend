@@ -24,3 +24,12 @@ export interface PedidosAprobadosInvalidadoEvent {
   resource: string;
   changedBy: string | null;
 }
+
+export interface CorporativoInvalidadoEvent {
+  eventId: string;
+  occurredAt: string;
+  scopes: Array<'representantes' | 'sociedades' | 'sectores' | 'perfil' | string>;
+  method: string;
+  resource: string;
+  changedBy: string | null;
+}

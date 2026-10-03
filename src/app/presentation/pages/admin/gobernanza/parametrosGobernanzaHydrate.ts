@@ -229,11 +229,17 @@ export type FetchReglasParams = {
   soloActivos?: boolean;
 };
 
+/** Descarta ids vacios o mal formados (p. ej. un objeto convertido a texto) antes de armar la consulta. */
+const idQueryValido = (valor?: string): valor is string => {
+  const id = String(valor ?? '').trim();
+  return Boolean(id) && !id.includes('[object');
+};
+
 export async function fetchReglasTenantCached(params: FetchReglasParams = {}): Promise<unknown> {
   const q = new URLSearchParams();
-  if (params.tenantSuperTenant) q.set('tenantSuperTenant', params.tenantSuperTenant);
-  if (params.tenantGlobal) q.set('tenantGlobal', params.tenantGlobal);
-  if (params.tenantCorporativo) q.set('tenantCorporativo', params.tenantCorporativo);
+  if (idQueryValido(params.tenantSuperTenant)) q.set('tenantSuperTenant', params.tenantSuperTenant);
+  if (idQueryValido(params.tenantGlobal)) q.set('tenantGlobal', params.tenantGlobal);
+  if (idQueryValido(params.tenantCorporativo)) q.set('tenantCorporativo', params.tenantCorporativo);
   if (params.soloActivos) q.set('soloActivos', 'true');
   const key = q.toString() || 'base';
   const now = Date.now();

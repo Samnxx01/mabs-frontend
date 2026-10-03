@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import type { GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
+import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
 
 export const INVENTARIO_SOCKET_EVENT = 'inventario:invalidado';
 export const INVENTARIO_BROWSER_EVENT = 'mabs:inventario-invalidado';
@@ -7,6 +7,10 @@ export const GOBERNANZA_SOCKET_EVENT = 'gobernanza:invalidada';
 export const GOBERNANZA_BROWSER_EVENT = 'mabs:gobernanza-invalidada';
 export const PEDIDOS_APROBADOS_SOCKET_EVENT = 'pedidos-aprobados:invalidado';
 export const PEDIDOS_APROBADOS_BROWSER_EVENT = 'mabs:pedidos-aprobados-invalidado';
+export const HERENCIA_GLOBAL_SOCKET_EVENT = 'herencia-global:invalidada';
+export const HERENCIA_GLOBAL_BROWSER_EVENT = 'mabs:herencia-global-invalidada';
+export const CORPORATIVO_SOCKET_EVENT = 'corporativo:invalidado';
+export const CORPORATIVO_BROWSER_EVENT = 'mabs:corporativo-invalidado';
 export const AUDITORIA_CRUD_SOCKET_EVENT = 'auditoria-crud:invalidada';
 export const AUDITORIA_CRUD_BROWSER_EVENT = 'mabs:auditoria-crud-invalidada';
 const DEPLOYMENT_SOCKET_EVENT = 'deployment-version';
@@ -44,6 +48,12 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(PEDIDOS_APROBADOS_SOCKET_EVENT, (evento: PedidosAprobadosInvalidadoEvent) => {
     window.dispatchEvent(new CustomEvent<PedidosAprobadosInvalidadoEvent>(PEDIDOS_APROBADOS_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(HERENCIA_GLOBAL_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(HERENCIA_GLOBAL_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(CORPORATIVO_SOCKET_EVENT, (evento: CorporativoInvalidadoEvent) => {
+    window.dispatchEvent(new CustomEvent<CorporativoInvalidadoEvent>(CORPORATIVO_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(AUDITORIA_CRUD_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(AUDITORIA_CRUD_BROWSER_EVENT, { detail: evento }));

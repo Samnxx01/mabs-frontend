@@ -1,164 +1,251 @@
-﻿// @ts-nocheck
-import React from 'react';
-import { toast } from 'react-toastify';
+// @ts-nocheck
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, RefreshCw, X, ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
-import type { EndpointSpec } from './parametrosGobernanzaTypes';
-import {
-  getEntityId,
-  getEntityLabel,
-  buildVistaLocationMap,
-  buildGroupedVistas,
-  buildSuiteSummaryLabel,
-  isTenantSuperAdminScopeOption,
-  collectAllNodes,
-  collectFormularioLikeNodes,
-  pickArray,
-  type Vista,
-  type Accion,
-  type PermisoItem,
-  type GenericSelectOption,
-  type HeredaGlobalOption,
-  type CatalogSelection,
-  type NodoRuta,
-} from './parametrosGobernanzaPureHelpers';
-import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
-import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
-import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+import { pickArray } from './parametrosGobernanzaPureHelpers';
+
+const TAMANOS_PAGINA = [10, 25, 50];
+const TODOS = '__todos__';
+
+const idDe = (ref: any): string => String(ref?._id || ref?.iud || ref?.id || ref || '').trim();
+const finDe = (id: string): string => (id.length > 8 ? id.slice(-8) : id);
+
+/**
+ * La herencia pertenece al TENANT: se lista una fila por cada usuario del tenant (usuariosTenant).
+ * Si el servidor no los trae, se usa el usuario con el que quedó registrada la herencia.
+ */
+function normalizarFila(row: any, etiquetaTenant: (row: any) => { clave: string; etiqueta: string }) {
+  const tenant = etiquetaTenant(row);
+  const vistas = (Array.isArray(row?.vistas) ? row.vistas : []).map((v: any) => ({
+    id: idDe(v),
+    nombre: String(v?.name || v?.path || idDe(v) || '-'),
+    ruta: String(v?.path || ''),
+  }));
+  const acciones = (Array.isArray(row?.acciones) ? row.acciones : [])
+    .map((a: any) => String(a?.etiquetas || a?.method || idDe(a) || '').trim())
+    .filter(Boolean);
+
+  const destinatarios = Array.isArray(row?.usuariosTenant) && row.usuariosTenant.length
+    ? row.usuariosTenant.map((u: any) => ({
+        usuarioId: idDe(u),
+        correo: String(u?.correo || '').trim(),
+        nombre: String(u?.nombre || '').trim(),
+        rol: String(u?.rol || '').trim(),
+      }))
+    : [{
+        usuarioId: idDe(row?.usuarioId),
+        correo: String(row?.usuarioId?.correo || row?.usuarioId?.email || '').trim(),
+        nombre: String(row?.usuarioId?.nombre || row?.usuarioId?.name || '').trim(),
+        rol: String(row?.rolId?.rol || row?.rolId?.nombre || '').trim(),
+      }];
+
+  return destinatarios.map((d) => ({
+    id: `${idDe(row)}:${d.usuarioId || d.correo}`,
+    tenantClave: tenant.clave,
+    tenantEtiqueta: tenant.etiqueta,
+    usuarioId: d.usuarioId,
+    usuarioTxt: d.correo || d.nombre || d.usuarioId || 'Sin usuario',
+    usuarioNombre: d.correo && d.nombre ? d.nombre : '',
+    rol: d.rol || '-',
+    vistas,
+    acciones,
+  }));
+}
 
 export const GobernanzaHerenciasUsuarioTable: React.FC = () => {
-  const ctx = useParametrosGobernanzaCtx();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { acciones, catalogItems, catalogItemsLoaded, catalogSeedRunning, contextos, diosRecursosByFormId, diosRecursosJerarquiaFlat, diosRecursosJerarquiaLoading, diosRecursosJerarquiaTree, diosReglaAccionesSeleccion, diosReglaRecursosSeleccion, herenciaAsociadaDataByEndpoint, herenciaAsociadaOptionsByEndpoint, herenciasExistentesPorTG, herenciasPorUsuario, herenciasUsuario, jerarquiaSaCounters, loadingData, loadingHerenciasPorUsuario, loadingUsuarios, politicasRuntimeCatalog, ruleCatalog, rutasJerarquia, saFilterByEndpoint, suiteSelByEndpoint, syncInfoByEndpoint, syncRunningByEndpoint, tenantActualizarPrefillLoading, tenantCorpErrorByEndpoint, tenantCorpLoadingByEndpoint, tenantFilterByEndpoint, tenantGlobalActor, tenantGlobalSelects, tenantGlobales, tenantSuperAdminsJerarquiaCounters, usuariosDestinoSel, usuariosDisponibles, vistas, crearReglasJerarquiaSyncing, expandedModulos, bulkAllMode, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA, DIOS_REGLAS_ENDPOINT_IDS, TENANT_SUPERADMIN_SCOPE_PREFIX, saJerarquiaConCorporativo, esJwtSoloTenantSuperAdmin, dominioPorSaMap, running, setDeltaByEndpoint, setDiosReglaAccionesSeleccion, setDiosReglaRecursosSeleccion, setHerenciaAsociadaDataByEndpoint, setHerenciaAsociadaOptionsByEndpoint, setReglasPoliticasRuntimeSel, setSaFilterByEndpoint, setSuiteSelByEndpoint, setSyncInfoByEndpoint, setTenantFilterByEndpoint, setUsuariosDestinoSel, setVistasDesactivarSeleccion, setCrearReglasJerarquiaSyncing, setExpandedModulos, setBulkAllFor, setCatalogSelectionFor, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor, setFieldValue, setPermisos, getCatalogSelection, getCatalogoVistaIdsRelacionadas, getExtraVistaIdsReglaPlantillaCrear, getSelectedRuleCatalogKey, getBulkAllMode, getPermisos, getAccionesPorVistaDesdeRegla, resolveActiveReglasEndpointId, resolveTenantGlobalParaReglasEndpoint, resolverVistaDesdeRutasSeguridad, seleccionarTodasVistasDesactivar, getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel, getFieldValue, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG, getHerenciasUsuariosSeleccionadosParaPermUsuario, getPermisosCatalog, getReglasPoliticasRuntimeSel, getReglasFiltradasPorTenant, getTenantCorporativoOptions, getTenantGlobalOptions, getTenantGlobalOptionsForPermUsuario, getTenantGlobalesOpcionesPorSaActualizar, getCorporativoByHerencia, getCorporativosDelTG, resolveSaJerarquiaMetasVisibles, runHerenciaSyncCheck, fetchHerenciasAsociadasByTenantGlobal, fetchHerenciasConReglasParaTenant, fetchTenantCorporativosByGlobal, renderHerenciaAsociadaDetalle, renderHerenciaSelectionBuilder, renderPermisosBuilder, buildDiosReglaSaMetasMap, cargarUsuariosParaEndpoint, cargarHerenciasPorUsuario, actualizarReglasGlobalesSoloLectura, consultaReglasGlobalesRamaCorporativo, diosReglaAlcanceFormularioEditable, endpointDisponibleParaScope, findReglaJerarquiaPorSa, handleCatalogSeedDefaults, limpiarActualizarReglasAlCambiarSa, modoSoloLecturaReglasDios, permiteReglaDiosEnActualizarReglasGlobales, politicaRuntimeId, politicaRuntimeLabel, refreshReglasCatalogoPorSaActualizar, reglaSinTenantGlobalMaterializado, resolveDominioTenatPorSa, resolveSaIdCanonicoParaReglas, seleccionarReglaJerarquiaPorSaActualizar, seleccionarReglaParametrizadaPorTenantActualizar, sincronizarContextoTenantGlobalPermUsuario, toggleReglaPoliticaRuntime, applyHerenciaAsociadaSelection, applyPermAdminTenantGlobalSelection, applyRuleToForm, applySuiteCatalogSelection, aplicarUsuariosDesdeJerarquiaRef, actorEsTenantCorporativoScope, actorEsTenantGlobalScope, actorEsTenantSuperAdmin, result, resultData, reglasSearch, reglasTenantFilter, setReglasSearch, setReglasTenantFilter } = ctx;
+  const ctx: any = useParametrosGobernanzaCtx();
+  const { resultData, getFieldValue, tenantGlobales, tenantSuperAdminsJerarquiaCounters, jerarquiaSaCounters } = ctx;
 
-    const raw = resultData['perm-listar-herencias'] as any;
+  const raw = resultData?.['perm-listar-herencias'] as any;
+  const herenciaListarId = String(getFieldValue('perm-listar-herencias', 'herenciaAsociada') || '').trim();
+
+  const etiquetaTenant = useMemo(() => {
+    const tgPorId = new Map<string, string>();
+    (tenantGlobales || []).forEach((t: any) => {
+      const id = idDe(t?.id);
+      if (id) tgPorId.set(id, String(t?.label || '').split('|')[0].trim());
+    });
+    const saPorId = new Map<string, string>();
+    [...(tenantSuperAdminsJerarquiaCounters || []), ...(jerarquiaSaCounters || [])].forEach((s: any) => {
+      const id = idDe(s?.id || s?.tenantSuperAdminId);
+      if (!id) return;
+      const label = String(s?.label || s?.codigoJerarquia || '').trim();
+      if (label && !saPorId.has(id)) saPorId.set(id, label);
+    });
+    return (row: any) => {
+      const tg = idDe(row?.tenantGlobal);
+      if (tg) {
+        const nombre = tgPorId.get(tg) || String(row?.tenantGlobal?.codigoJerarquia || '') || `TG …${finDe(tg)}`;
+        return { clave: `tg:${tg}`, etiqueta: `TG · ${nombre}` };
+      }
+      const sa = idDe(row?.tenantSuperTenant);
+      if (sa) {
+        const larga = saPorId.get(sa) || `SA …${finDe(sa)}`;
+        // Quita el ruido técnico de la etiqueta del catálogo (seq, rama padre, sufijo de id).
+        const corta = larga.split('·').map((x) => x.trim())
+          .filter((x) => x && !/^seq/i.test(x) && !/^rama/i.test(x) && !/^…?[0-9a-f]{6,}$/i.test(x)).join(' · ');
+        return { clave: `sa:${sa}`, etiqueta: corta || larga };
+      }
+      return { clave: 'sin-tenant', etiqueta: 'Sin tenant' };
+    };
+  }, [tenantGlobales, tenantSuperAdminsJerarquiaCounters, jerarquiaSaCounters]);
+
+  const filas = useMemo(() => {
     let rows = pickArray(raw, ['herencias', 'data', 'items']);
-    const herenciaListarId = getFieldValue('perm-listar-herencias', 'herenciaAsociada').trim();
     if (herenciaListarId) {
-      rows = rows.filter((row: any) => String(row?._id || row?.iud || '').trim() === herenciaListarId);
+      rows = rows.filter((row: any) => idDe(row) === herenciaListarId);
     }
-    const gruposRaw = Array.isArray(raw?.grupos) ? raw.grupos : [];
+    return rows.flatMap((row: any) => normalizarFila(row, etiquetaTenant));
+  }, [raw, herenciaListarId, etiquetaTenant]);
 
-    const grupos = gruposRaw.length && !herenciaListarId
-      ? gruposRaw
-      : Object.values(
-          rows.reduce((acc: Record<string, any>, row: any) => {
-            const userId = String(row?.usuarioId?._id || row?.usuarioId || 'SIN_USUARIO').trim();
-            const userLabel = String(
-              row?.usuarioId?.nombre ||
-              row?.usuarioId?.name ||
-              row?.usuarioId?.correo ||
-              row?.usuarioId?.email ||
-              userId
-            );
-            if (!acc[userId]) {
-              acc[userId] = {
-                usuarioId: userId === 'SIN_USUARIO' ? null : userId,
-                usuario: userLabel,
-                totalHerencias: 0,
-                tenantGlobales: [] as string[],
-                tenantCorporativos: [] as string[],
-                vistasPromedio: 0,
-                accionesPromedio: 0,
-                _vistasTotal: 0,
-                _accionesTotal: 0,
-                items: [] as any[],
-              };
-            }
-            const tg = String(row?.tenantGlobal?._id || row?.tenantGlobal || '').trim();
-            const tc = String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '').trim();
-            if (tg && !acc[userId].tenantGlobales.includes(tg)) acc[userId].tenantGlobales.push(tg);
-            if (tc && !acc[userId].tenantCorporativos.includes(tc)) acc[userId].tenantCorporativos.push(tc);
-            acc[userId].totalHerencias += 1;
-            acc[userId]._vistasTotal += Array.isArray(row?.vistas) ? row.vistas.length : 0;
-            acc[userId]._accionesTotal += Array.isArray(row?.acciones) ? row.acciones.length : 0;
-            acc[userId].items.push(row);
-            return acc;
-          }, {})
-        ).map((g: any) => ({
-          ...g,
-          vistasPromedio: Number(((g._vistasTotal || 0) / (g.totalHerencias || 1)).toFixed(2)),
-          accionesPromedio: Number(((g._accionesTotal || 0) / (g.totalHerencias || 1)).toFixed(2)),
-        }));
+  const [tenantSel, setTenantSel] = useState(TODOS);
+  const [usuarioSel, setUsuarioSel] = useState(TODOS);
+  const [busqueda, setBusqueda] = useState('');
+  const [tamano, setTamano] = useState(TAMANOS_PAGINA[0]);
+  const [pagina, setPagina] = useState(1);
+  const [abiertas, setAbiertas] = useState<Set<string>>(new Set());
 
-    return (
-      <div className="space-y-4">
-        <div className="overflow-auto rounded-lg border border-border bg-card shadow-sm">
-          <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-sm font-medium text-foreground">
-            Vistas heredadas
+  const tenants = useMemo(() => {
+    const m = new Map<string, string>();
+    filas.forEach((f) => m.set(f.tenantClave, f.tenantEtiqueta));
+    return [...m].map(([clave, etiqueta]) => ({ clave, etiqueta })).sort((a, b) => a.etiqueta.localeCompare(b.etiqueta));
+  }, [filas]);
+
+  // Los usuarios ofrecidos dependen del tenant elegido.
+  const usuarios = useMemo(() => {
+    const m = new Map<string, string>();
+    filas
+      .filter((f) => tenantSel === TODOS || f.tenantClave === tenantSel)
+      .forEach((f) => m.set(f.usuarioId || f.usuarioTxt, f.usuarioTxt));
+    return [...m].map(([clave, etiqueta]) => ({ clave, etiqueta })).sort((a, b) => a.etiqueta.localeCompare(b.etiqueta));
+  }, [filas, tenantSel]);
+
+  const filtradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return filas.filter((f) => {
+      if (tenantSel !== TODOS && f.tenantClave !== tenantSel) return false;
+      if (usuarioSel !== TODOS && (f.usuarioId || f.usuarioTxt) !== usuarioSel) return false;
+      if (!q) return true;
+      const texto = `${f.usuarioTxt} ${f.usuarioNombre} ${f.rol} ${f.tenantEtiqueta} ${f.acciones.join(' ')} ${f.vistas.map((v) => `${v.nombre} ${v.ruta}`).join(' ')}`;
+      return texto.toLowerCase().includes(q);
+    });
+  }, [filas, tenantSel, usuarioSel, busqueda]);
+
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / tamano));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const desde = (paginaActual - 1) * tamano;
+  const visibles = filtradas.slice(desde, desde + tamano);
+
+  // Cualquier cambio de filtro, tamaño o resultado vuelve a la primera página.
+  useEffect(() => { setPagina(1); }, [tenantSel, usuarioSel, busqueda, tamano, filas.length]);
+  useEffect(() => { setUsuarioSel(TODOS); }, [tenantSel]);
+  useEffect(() => {
+    if (tenantSel !== TODOS && !tenants.some((t) => t.clave === tenantSel)) setTenantSel(TODOS);
+  }, [tenants, tenantSel]);
+
+  const alternar = (id: string) =>
+    setAbiertas((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+
+  const claseSelect = 'h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground';
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-lg border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-end gap-3 border-b border-border bg-muted/40 px-4 py-3">
+          <div className="min-w-[200px] flex-1">
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Tenant</label>
+            <select className={`${claseSelect} w-full`} value={tenantSel} onChange={(e) => setTenantSel(e.target.value)}>
+              <option value={TODOS}>Todos los tenants ({tenants.length})</option>
+              {tenants.map((t) => <option key={t.clave} value={t.clave}>{t.etiqueta}</option>)}
+            </select>
           </div>
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <div className="min-w-[200px] flex-1">
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Usuario asociado</label>
+            <select className={`${claseSelect} w-full`} value={usuarioSel} onChange={(e) => setUsuarioSel(e.target.value)}>
+              <option value={TODOS}>Todos los usuarios ({usuarios.length})</option>
+              {usuarios.map((u) => <option key={u.clave} value={u.clave}>{u.etiqueta}</option>)}
+            </select>
+          </div>
+          <div className="min-w-[200px] flex-[2]">
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Buscar</label>
+            <input
+              className={`${claseSelect} w-full`}
+              placeholder="Usuario, vista, ruta, acción o rol"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => { setTenantSel(TODOS); setUsuarioSel(TODOS); setBusqueda(''); }}
+          >
+            Limpiar filtros
+          </Button>
+        </div>
+
+        <div className="overflow-auto">
+          <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Usuario</th>
-                <th className="px-3 py-2">Vista (nombre)</th>
+                <th className="w-10 px-3 py-2" />
+                <th className="px-3 py-2">Tenant</th>
+                <th className="px-3 py-2">Usuario asociado</th>
+                <th className="px-3 py-2">Rol</th>
+                <th className="px-3 py-2 text-right">Vistas</th>
                 <th className="px-3 py-2">Acciones</th>
-                <th className="px-3 py-2 w-28">Detalle</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length ? (
-                rows.flatMap((row: any, idx: number) => {
-                  const vistasRow = Array.isArray(row?.vistas) && row.vistas.length ? row.vistas : [null];
-                  const usuarioTxt = String(
-                    row?.usuarioId?.nombre ||
-                      row?.usuarioId?.name ||
-                      row?.usuarioId?.correo ||
-                      row?.usuarioId?.email ||
-                      row?.usuarioId?._id ||
-                      row?.usuarioId ||
-                      '-'
-                  ).trim();
-                  const accionesRow = Array.isArray(row?.acciones) ? row.acciones : [];
-                  const accionesTxt = accionesRow.length
-                    ? accionesRow
-                        .map((a: any) => String(a?.etiquetas || a?.method || a?._id || '').trim())
-                        .filter(Boolean)
-                        .join(', ')
-                    : '-';
-                  const tg = String(row?.tenantGlobal?._id || row?.tenantGlobal || '-');
-                  const tc = String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '-');
-                  return vistasRow.map((v: any, vIdx: number) => {
-                    const vistaTxt = v ? String(v?.name || v?.path || v?._id || '-') : '-';
-                    return (
-                      <tr key={`${String(row?._id || idx)}-${vIdx}`} className="border-t border-border/80">
-                        <td className="px-3 py-2">{usuarioTxt}</td>
-                        <td className="px-3 py-2">{vistaTxt}</td>
-                        <td className="px-3 py-2">{accionesTxt}</td>
-                        <td className="px-3 py-2">
-                          {vIdx === 0 ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                setHerenciaDetalle({
-                                  usuarioId: row?.usuarioId?._id || row?.usuarioId || null,
-                                  usuario: usuarioTxt,
-                                  totalHerencias: 1,
-                                  tenantGlobales: tg !== '-' ? [tg] : [],
-                                  tenantCorporativos: tc !== '-' ? [tc] : [],
-                                  items: [row],
-                                })
-                              }
-                            >
-                              Ver detalle
-                            </Button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  });
-                })
-              ) : (
+              {visibles.length ? visibles.flatMap((f) => {
+                const abierta = abiertas.has(f.id);
+                return [
+                  <tr key={f.id} className="border-t border-border/80 align-top">
+                    <td className="px-3 py-2">
+                      <button
+                        type="button"
+                        aria-label={abierta ? 'Ocultar vistas' : 'Ver vistas'}
+                        className="rounded p-1 text-muted-foreground hover:bg-muted"
+                        onClick={() => alternar(f.id)}
+                      >
+                        {abierta ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2">{f.tenantEtiqueta}</td>
+                    <td className="px-3 py-2">
+                      {f.usuarioTxt}
+                      {f.usuarioNombre ? <span className="block text-xs text-muted-foreground">{f.usuarioNombre}</span> : null}
+                    </td>
+                    <td className="px-3 py-2">{f.rol}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{f.vistas.length}</td>
+                    <td className="px-3 py-2">{f.acciones.length ? f.acciones.join(', ') : '-'}</td>
+                  </tr>,
+                  abierta ? (
+                    <tr key={`${f.id}-vistas`} className="border-t border-border/60 bg-muted/20">
+                      <td />
+                      <td className="px-3 py-2" colSpan={5}>
+                        <ul className="max-h-64 space-y-1 overflow-y-auto pr-1 text-xs">
+                          {f.vistas.length ? f.vistas.map((v) => (
+                            <li key={v.id || v.ruta} className="flex flex-wrap gap-x-2">
+                              <span className="font-medium text-foreground">{v.nombre}</span>
+                              <span className="text-muted-foreground">{v.ruta}</span>
+                            </li>
+                          )) : <li className="text-muted-foreground">Sin vistas parametrizadas.</li>}
+                        </ul>
+                      </td>
+                    </tr>
+                  ) : null,
+                ];
+              }) : (
                 <tr className="border-t border-border/80">
-                  <td className="px-3 py-3 text-muted-foreground" colSpan={4}>
-                    Sin vistas/herencias para el filtro actual.
+                  <td className="px-3 py-4 text-muted-foreground" colSpan={6}>
+                    {filas.length ? 'Ninguna herencia coincide con los filtros.' : 'Sin herencias para el contexto actual.'}
                   </td>
                 </tr>
               )}
@@ -166,49 +253,27 @@ export const GobernanzaHerenciasUsuarioTable: React.FC = () => {
           </table>
         </div>
 
-        <div className="overflow-auto rounded-lg border border-border bg-card shadow-sm">
-          <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-sm font-medium text-foreground">
-            Resumen por usuario
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+          <span>
+            {filtradas.length
+              ? `Mostrando ${desde + 1}–${Math.min(desde + tamano, filtradas.length)} de ${filtradas.length}`
+              : 'Sin resultados'}
+          </span>
+          <div className="flex items-center gap-2">
+            <label htmlFor="herencias-tamano">Filas</label>
+            <select id="herencias-tamano" className={claseSelect} value={tamano} onChange={(e) => setTamano(Number(e.target.value))}>
+              {TAMANOS_PAGINA.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+            <Button type="button" size="sm" variant="outline" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)}>
+              Anterior
+            </Button>
+            <span className="tabular-nums">Página {paginaActual} de {totalPaginas}</span>
+            <Button type="button" size="sm" variant="outline" disabled={paginaActual >= totalPaginas} onClick={() => setPagina(paginaActual + 1)}>
+              Siguiente
+            </Button>
           </div>
-          <table className="w-full min-w-[980px] text-left text-sm">
-            <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2">Usuario</th>
-                <th className="px-3 py-2">Total herencias</th>
-                <th className="px-3 py-2">Tenant globales</th>
-                <th className="px-3 py-2">Tenant corporativos</th>
-                <th className="px-3 py-2">Vistas (promedio)</th>
-                <th className="px-3 py-2">Acciones (promedio)</th>
-                <th className="px-3 py-2">Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grupos.length ? (
-                grupos.map((g: any, idx: number) => (
-                  <tr key={String(g?.usuarioId || g?.usuario || idx)} className="border-t border-border/80">
-                    <td className="px-3 py-2">{String(g?.usuario || g?.usuarioId || '-')}</td>
-                    <td className="px-3 py-2">{Number(g?.totalHerencias || g?.total || 0)}</td>
-                    <td className="px-3 py-2">{Array.isArray(g?.tenantGlobales) ? g.tenantGlobales.length : 0}</td>
-                    <td className="px-3 py-2">{Array.isArray(g?.tenantCorporativos) ? g.tenantCorporativos.length : 0}</td>
-                    <td className="px-3 py-2">{Number(g?.vistasPromedio || 0).toFixed(2)}</td>
-                    <td className="px-3 py-2">{Number(g?.accionesPromedio || 0).toFixed(2)}</td>
-                    <td className="px-3 py-2">
-                      <Button type="button" size="sm" variant="outline" onClick={() => setHerenciaDetalle(g)}>
-                        Ver detalle
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr className="border-t border-border/80">
-                  <td className="px-3 py-3 text-muted-foreground" colSpan={7}>
-                    Sin herencias para el contexto JWT actual.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
         </div>
       </div>
-    );
+    </div>
+  );
 };

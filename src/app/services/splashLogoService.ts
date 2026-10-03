@@ -1,5 +1,6 @@
 import { apiFetch } from '@/app/services/api';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
+import type { LogoDimensiones } from '@/app/utils/logoDimensiones';
 
 export interface SplashLogoPayload {
   id?: string;
@@ -11,6 +12,7 @@ export interface SplashLogoPayload {
   imageUrl?: string;
   url?: string;
   logoUrl?: string;
+  dimensiones?: LogoDimensiones;
 }
 
 export interface SplashLogoResponse {

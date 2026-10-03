@@ -1,20 +1,16 @@
 import React from 'react';
 import { ReglasFormShell } from './ReglasFormShell';
 import type { GobernanzaReglasFormProps } from './types';
-import { ENDPOINT_ID_BY_REGLAS_COMPONENT } from './gobernanzaReglasFormRegistry';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ReglasTgPanel } from '../reglas-tg';
 
-const ENDPOINT_ID = ENDPOINT_ID_BY_REGLAS_COMPONENT.ReglasDesactivarGlobalForm;
-
+/** Reglas de Tenant Global: usa el módulo reglas-tg (independiente del motor SA / DIOS). */
 export function ReglasDesactivarGlobalForm(props: GobernanzaReglasFormProps): React.ReactElement {
-  if (!props.embeddedApiForm) return (
-    <ParametrosGobernanzaWithRouting mode="full" initialSection="reglas" lockedSection="reglas" allowedEndpointIds={[ENDPOINT_ID]} initialEndpointId={ENDPOINT_ID} singleFormInline />
-  );
   return (
     <ReglasFormShell
       {...props}
-      eyebrow="Desactivar regla global"
-      hint="Desactivación reversible de regla global (header x-regla-id)."
+      embeddedApiForm={<ReglasTgPanel modo="desactivar" />}
+      eyebrow="Desactivar regla de Tenant Global"
+      hint="Desactivación reversible de la regla del Tenant Global."
     />
   );
 }

@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
+import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from '@/app/services/politicasRuntimeService';
+import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
+import {
+  actualizarReglaTg,
+  crearReglaTg,
+  desactivarReglaTg,
+  eliminarReglaTg,
+  listarReglasTg,
+  listarTenantGlobalesTg,
+  obtenerCatalogoTg,
+  type CatalogoTg,
+  type ReglaTg,
+  type TenantGlobalOpcion,
+} from './reglasTgApi';
+
+export type ModoReglasTg = 'crear' | 'actualizar' | 'desactivar' | 'eliminar';
+
+const mensajeDe = (error: unknown, porDefecto: string): string =>
+  String((error as { message?: string } | null)?.message || porDefecto);
+
+/** Estado y acciones de las reglas de TENANT GLOBAL. Independiente del flujo SA / DIOS. */
+export function useReglasTg(modo: ModoReglasTg) {
+  const [tenants, setTenants] = useState<TenantGlobalOpcion[]>([]);
+  const [tenantId, setTenantId] = useState('');
+  const [reglas, setReglas] = useState<ReglaTg[]>([]);
+  const [reglaId, setReglaId] = useState('');
+  const [catalogo, setCatalogo] = useState<CatalogoTg | null>(null);
+  const [politicas, setPoliticas] = useState<PoliticaRuntime[]>([]);
+  const [vistaIds, setVistaIds] = useState<string[]>([]);
+  const [accionIds, setAccionIds] = useState<string[]>([]);
+  const [politicaIds, setPoliticaIds] = useState<string[]>([]);
+  const [cargando, setCargando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+
+  const necesitaCatalogo = modo === 'crear' || modo === 'actualizar';
+  const necesitaRegla = modo !== 'crear';
+  const regla = useMemo(() => reglas.find((r) => r.xReglaId === reglaId) ?? null, [reglas, reglaId]);
+
+  useEffect(() => {
+    let activo = true;
+    setCargando(true);
+    void Promise.all([
+      listarTenantGlobalesTg(),
+      necesitaCatalogo
+        ? fetchPoliticasRuntimeCatalogo({}).catch(() => [] as PoliticaRuntime[])
+        : Promise.resolve([] as PoliticaRuntime[]),
+    ])
+      .then(([tgs, pols]) => {
+        if (!activo) return;
+        setTenants(tgs);
+        setPoliticas(pols);
+        if (tgs.length === 1) setTenantId(tgs[0].id);
+      })
+      .catch((e) => toast.error(mensajeDe(e, 'No se pudieron cargar los tenants globales.')))
+      .finally(() => { if (activo) setCargando(false); });
+    return () => { activo = false; };
+  }, [necesitaCatalogo]);
+
+  const recargarReglas = useCallback(async (tg: string, conservar = '') => {
+    if (!tg || !necesitaRegla) { setReglas([]); return; }
+    const filas = await listarReglasTg(tg);
+    setReglas(filas);
+    setReglaId((prev) => {
+      const objetivo = conservar || prev;
+      if (filas.some((r) => r.xReglaId === objetivo)) return objetivo;
+      return filas.length === 1 ? filas[0].xReglaId : '';
+    });
+  }, [necesitaRegla]);
+
+  // Cambia el tenant global: techo (vistas/acciones permitidas) + reglas del tenant.
+  useEffect(() => {
+    setReglaId(''); setReglas([]); setCatalogo(null);
+    setVistaIds([]); setAccionIds([]); setPoliticaIds([]);
+    if (!tenantId) return undefined;
+    let activo = true;
+    setCargando(true);
+    void Promise.all([
+      necesitaCatalogo ? obtenerCatalogoTg(tenantId) : Promise.resolve(null),
+      recargarReglas(tenantId),
+    ])
+      .then(([cat]) => { if (activo) setCatalogo(cat); })
+      .catch((e) => toast.error(mensajeDe(e, 'No se pudo consultar el tenant global.')))
+      .finally(() => { if (activo) setCargando(false); });
+    return () => { activo = false; };
+  }, [tenantId, necesitaCatalogo, recargarReglas]);
+
+  // Al elegir la regla a actualizar se precargan sus vistas, acciones y políticas.
+  useEffect(() => {
+    if (modo !== 'actualizar') return;
+    setVistaIds(regla?.vistaIds ?? []);
+    setAccionIds(regla?.accionIds ?? []);
+    setPoliticaIds(regla?.politicaIds ?? []);
+  }, [modo, regla]);
+
+  // Tiempo real: otra sesión cambió reglas → releer la lista sin mover al usuario de pantalla.
+  useEffect(() => {
+    if (!tenantId || !necesitaRegla) return undefined;
+    const alCambiar = () => { void recargarReglas(tenantId).catch(() => undefined); };
+    window.addEventListener(GOBERNANZA_BROWSER_EVENT, alCambiar);
+    return () => window.removeEventListener(GOBERNANZA_BROWSER_EVENT, alCambiar);
+  }, [tenantId, necesitaRegla, recargarReglas]);
+
+  const alternar = (setter: (fn: (prev: string[]) => string[]) => void) => (id: string, marcado: boolean) =>
+    setter((prev) => (marcado ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((x) => x !== id)));
+  const marcarVista = alternar(setVistaIds);
+  const marcarAccion = alternar(setAccionIds);
+  const marcarPolitica = alternar(setPoliticaIds);
+
+  const guardar = async (): Promise<void> => {
+    if (!tenantId) { toast.error('Selecciona el tenant global.'); return; }
+    if (modo !== 'crear' && !reglaId) { toast.error('Selecciona la regla del tenant global.'); return; }
+    if (necesitaCatalogo && (!vistaIds.length || !accionIds.length)) {
+      toast.error('Marca al menos una vista y una acción permitidas por el tenant padre.');
+      return;
+    }
+    setGuardando(true);
+    try {
+      const cuerpo = { vistaIds, accionIds, politicaIds };
+      const msg =
+        modo === 'crear' ? await crearReglaTg(tenantId, cuerpo)
+        : modo === 'actualizar' ? await actualizarReglaTg(reglaId, tenantId, cuerpo)
+        : modo === 'desactivar' ? await desactivarReglaTg(reglaId)
+        : await eliminarReglaTg(reglaId);
+      toast.success(msg);
+      await recargarReglas(tenantId, modo === 'actualizar' ? reglaId : '');
+    } catch (e) {
+      toast.error(mensajeDe(e, 'No se pudo completar la operación.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return {
+    tenants, tenantId, setTenantId, reglas, reglaId, setReglaId, regla, catalogo, politicas,
+    vistaIds, accionIds, politicaIds, marcarVista, marcarAccion, marcarPolitica, setVistaIds,
+    cargando, guardando, guardar, necesitaCatalogo, necesitaRegla,
+  };
+}

@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +25,9 @@ interface SociedadUsuario {
   tipo_sociedad: TipoSociedadCatalogo | string;
   estado?: boolean;
   esPropio?: boolean;
+  perteneceJerarquia?: boolean;
+  puedeModificar?: boolean;
+  puedeEliminar?: boolean;
 }
 
 const emptyForm = { nombre_sociedad: '', tipo_sociedad: '' };
@@ -56,12 +62,18 @@ export default function SociedadesCorporativas() {
     void fetchData();
   }, []);
 
+  useCorporativoRealtime(() => fetchData(), ['sociedades']);
+
   const cancelarEdicion = () => {
     setEditingId('');
     setForm({ ...emptyForm });
   };
 
   const iniciarEdicion = (sociedad: SociedadUsuario) => {
+    if (!(sociedad.puedeModificar ?? sociedad.esPropio !== false)) {
+      toast.error('No tienes permiso para modificar esta sociedad');
+      return;
+    }
     const id = resolveApiEntityId(sociedad);
     setEditingId(id);
     setForm({
@@ -103,6 +115,10 @@ export default function SociedadesCorporativas() {
   };
 
   const handleDelete = async (sociedad: SociedadUsuario) => {
+    if (!(sociedad.puedeEliminar ?? sociedad.esPropio !== false)) {
+      toast.error('No tienes permiso para eliminar esta sociedad');
+      return;
+    }
     const id = resolveApiEntityId(sociedad);
     if (!id || !window.confirm(`¿Eliminar la sociedad "${sociedad.nombre_sociedad}"?`)) return;
     setDeletingId(id);
@@ -133,7 +149,7 @@ export default function SociedadesCorporativas() {
     <div className="mx-auto mt-8 max-w-2xl space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Sociedades Registradas</CardTitle>
+          <CardTitle className="flex items-center justify-between gap-2 text-lg">Sociedades Registradas <RealtimeBadge /></CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -155,18 +171,27 @@ export default function SociedadesCorporativas() {
                         <div className="text-xs font-semibold uppercase text-muted-foreground">Tipo de Sociedad</div>
                         <div className="font-medium text-primary">{tipoLabel(sociedad)}</div>
                       </div>
-                      {sociedad.esPropio !== false ? (
+                      <AuditoriaCrudButton compact={false} entidad="SOCIEDAD_USUARIO" entidadId={id} titulo={`Auditoría de ${sociedad.nombre_sociedad}`} />
+                      {(sociedad.puedeModificar ?? sociedad.esPropio !== false)
+                        || (sociedad.puedeEliminar ?? sociedad.esPropio !== false) ? (
                         <div className="flex gap-2">
-                          <Button type="button" variant="outline" size="sm" onClick={() => iniciarEdicion(sociedad)}>
-                            <Pencil className="mr-2 h-4 w-4" /> Editar
-                          </Button>
-                          <Button type="button" variant="destructive" size="sm" onClick={() => void handleDelete(sociedad)} disabled={deletingId === id}>
-                            {deletingId === id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                            Eliminar
-                          </Button>
+                          {(sociedad.puedeModificar ?? sociedad.esPropio !== false) && (
+                            <Button type="button" variant="outline" size="sm" onClick={() => iniciarEdicion(sociedad)}>
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </Button>
+                          )}
+                          {(sociedad.puedeEliminar ?? sociedad.esPropio !== false) && (
+                            <Button type="button" variant="destructive" size="sm" onClick={() => void handleDelete(sociedad)} disabled={deletingId === id}>
+                              {deletingId === id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                              Eliminar
+                            </Button>
+                          )}
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">Solo lectura</span>
+                      )}
+                      {!sociedad.esPropio && (sociedad.puedeModificar || sociedad.puedeEliminar) && (
+                        <span className="text-xs text-muted-foreground">Gestión autorizada por jerarquía</span>
                       )}
                     </div>
                   </div>

@@ -59,7 +59,7 @@ function filtrarUsuarios(
     (u) =>
       u.nombre.toLowerCase().includes(q) ||
       u.correo.toLowerCase().includes(q) ||
-      u.rol.toLowerCase().includes(q) ||
+      (u.rolGlobal?.nombre ?? u.rol ?? '').toLowerCase().includes(q) ||
       u.contexto.toLowerCase().includes(q) ||
       (u.corporativoAsociado?.label ?? '').toLowerCase().includes(q),
   );
@@ -118,7 +118,7 @@ function ListaUsuarios({
                   </Badge>
                 ) : null}
                 <Badge variant="secondary" className="text-[10px]">
-                  {u.rol}
+                  {u.rolGlobal?.nombre ?? u.rol}
                 </Badge>
                 <Badge variant="outline" className={`text-[10px] ${nivelMeta.badgeClass}`}>
                   {nivelMeta.short}

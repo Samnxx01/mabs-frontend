@@ -37,6 +37,7 @@ import {
 } from '@/app/services/coloresAppService';
 import type { ColoresApp } from '@/app/services/coloresAppService';
 import { adminEntityId, adminEntityIdForPath, matchesAdminEntityRef, sameAdminEntityId } from '@/app/utils/adminEntityId';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
 import { GovernedButton, USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import ParametrizacionCierreSesionDialog from './components/ParametrizacionCierreSesionDialog';
@@ -875,8 +876,9 @@ export default function Dashboard(): React.ReactElement {
                                                         <Edit className="h-4 w-4" />
                                                     </Button>
                                                     <Button variant="ghost" size="icon" onClick={() => void openEmailHistory(u)} title="Historial de cambios de correo">
-                                                        <History className="h-4 w-4" />
+                                                        <Mail className="h-4 w-4" />
                                                     </Button>
+                                                    <AuditoriaCrudButton entidad="USUARIO_TENANT" entidadId={adminEntityId(u) ? adminEntityIdForPath(adminEntityId(u)) : undefined} titulo={`Auditoría de ${getUsuarioNombre(u)}`} />
                                                     {capacidadCerrarSesiones.permitido ? (
                                                     <Button
                                                         variant="ghost"

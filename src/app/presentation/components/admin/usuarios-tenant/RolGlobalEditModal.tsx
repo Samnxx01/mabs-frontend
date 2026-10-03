@@ -27,7 +27,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Loader2, Globe, UserCog, UserX } from 'lucide-react';
+import { Loader2, Globe, UserCog, UserX, Eye, EyeOff } from 'lucide-react';
 import { apiFetch } from '@/app/services/api';
 import {
     describeTenantSuperAdminOption,
@@ -45,6 +45,7 @@ interface RolGlobalEditModalProps {
         _id?: string;
         correo: string;
         rol?: string;
+        rolGlobal?: { iud?: string; _id?: string; nombre?: string | null; codigo?: string | null } | null;
         nivel?: 'SA' | 'TG' | 'TC';
         tenantSuperAdminId?: string | null;
         tenantGlobalId?: string | null;
@@ -65,8 +66,21 @@ interface RolOpcion {
     estado: boolean;
 }
 
+/** Rol del catálogo rolesglobales (GET /api/seguridad/roles-globales). */
+interface RolGlobalCatalogo {
+    _id?: string;
+    iud?: string;
+    codigo?: string;
+    nombre?: string;
+    tipoAlcance?: string;
+    asignable?: boolean;
+    estado?: boolean;
+    tenantGlobal?: string | { _id?: string; iud?: string } | null;
+}
+
 interface FormState {
     rol: string;
+    rolGlobalId: string;
     password: string;
     tenantDestinoTipo: 'SA' | 'TG';
     tenantDestinoId: string;
@@ -87,11 +101,15 @@ export const RolGlobalEditModal = ({
     updateError,
 }: RolGlobalEditModalProps): React.ReactElement => {
     const [roles, setRoles] = useState<RolOpcion[]>([]);
+    const [rolesGlobales, setRolesGlobales] = useState<RolGlobalCatalogo[]>([]);
+    const [loadingRolesGlobales, setLoadingRolesGlobales] = useState(false);
     const [tenantsSuperAdmin, setTenantsSuperAdmin] = useState<TenantSuperAdminOption[]>([]);
     const [loadingRoles, setLoadingRoles] = useState(false);
     const [loadingTenants, setLoadingTenants] = useState(false);
+    const [mostrarPassword, setMostrarPassword] = useState(false);
     const [form, setForm] = useState<FormState>({
         rol: '',
+        rolGlobalId: '',
         password: '',
         tenantDestinoTipo: 'TG',
         tenantDestinoId: '',
@@ -102,6 +120,7 @@ export const RolGlobalEditModal = ({
     useEffect(() => {
         if (!open || !usuario) return;
 
+        setMostrarPassword(false);
         const tenantSuperAdminActual = normalizePublicIdForApi(
             usuario.tenantSuperAdminId ?? usuario.perfil?.tenantSuperAdminId,
         );
@@ -111,6 +130,7 @@ export const RolGlobalEditModal = ({
         const tipoActual: 'SA' | 'TG' = usuario.nivel === 'SA' || tenantSuperAdminActual ? 'SA' : 'TG';
         setForm({
             rol: usuario.rol ?? '',
+            rolGlobalId: normalizePublicIdForApi(usuario.rolGlobal),
             password: '',
             tenantDestinoTipo: tipoActual,
             tenantDestinoId: tipoActual === 'SA' ? tenantSuperAdminActual : tenantGlobalActualId,
@@ -135,13 +155,39 @@ export const RolGlobalEditModal = ({
         }
     }, [open, usuario, scope, tenantGlobalActual]);
 
+    // Con el check activo y destino TG, el rol se elige del catálogo rolesglobales.
+    const usarRolesGlobales = form.parametrizarTenant && form.tenantDestinoTipo === 'TG';
+
+    useEffect(() => {
+        if (!open || !usarRolesGlobales) return;
+        let activo = true;
+        setLoadingRolesGlobales(true);
+        apiFetch('/api/seguridad/roles-globales?tipoAlcance=TENANT_GLOBAL&incluirInactivos=false', { method: 'GET' })
+            .then((res: unknown) => {
+                if (!activo) return;
+                const lista = (res as { rolesGlobales?: unknown })?.rolesGlobales;
+                setRolesGlobales(Array.isArray(lista) ? (lista as RolGlobalCatalogo[]) : []);
+            })
+            .catch(() => { if (activo) setRolesGlobales([]); })
+            .finally(() => { if (activo) setLoadingRolesGlobales(false); });
+        return () => { activo = false; };
+    }, [open, usarRolesGlobales]);
+
+    // Solo roles TENANT_GLOBAL activos y asignables, vinculados al TG destino o aún sin vínculo.
+    const rolesGlobalesDestino = rolesGlobales.filter((rol) => {
+        if (rol.estado === false || rol.asignable === false) return false;
+        if (rol.tipoAlcance && rol.tipoAlcance !== 'TENANT_GLOBAL') return false;
+        const tgRol = normalizePublicIdForApi(rol.tenantGlobal);
+        return !tgRol || !form.tenantDestinoId || tgRol === normalizePublicIdForApi(form.tenantDestinoId);
+    });
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const id = resolveEntityPublicId(usuario);
         if (!id) return;
 
         const body: Record<string, string> = {};
-        if (form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
+        if (!usarRolesGlobales && form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
         if (form.password.trim()) body.password = form.password.trim();
         // Siempre enviar el tenant seleccionado. Aunque visualmente sea el actual,
         // el backend debe poder reparar/materializar relaciones históricas faltantes.
@@ -152,6 +198,7 @@ export const RolGlobalEditModal = ({
                 body.tenantSuperAdminId = normalizePublicIdForApi(form.tenantDestinoId);
             } else {
                 body.tenantGlobalId = normalizePublicIdForApi(form.tenantDestinoId);
+                if (form.rolGlobalId) body.rolGlobalId = normalizePublicIdForApi(form.rolGlobalId);
             }
         }
 
@@ -184,17 +231,52 @@ export const RolGlobalEditModal = ({
                         {/* Usuario */}
                         <div className="rounded-md bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
                             <span className="font-medium text-foreground">{usuario?.correo}</span>
-                            {usuario?.rol && (
+                            {(usuario?.rolGlobal?.nombre || usuario?.rol) && (
                                 <span className="ml-2 text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">
-                                    {usuario.rol}
+                                    {usuario?.rolGlobal?.nombre || usuario?.rol}
                                 </span>
                             )}
                         </div>
 
                         {/* Selector de Rol */}
                         <div className="space-y-2">
-                            <Label>Rol Global</Label>
-                            {loadingRoles ? (
+                            <Label>
+                                Rol Global
+                                {usarRolesGlobales && (
+                                    <span className="ml-1 text-xs text-muted-foreground">(catálogo de roles globales)</span>
+                                )}
+                            </Label>
+                            {usarRolesGlobales ? (
+                                loadingRolesGlobales ? (
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        Cargando roles globales...
+                                    </div>
+                                ) : (
+                                    <>
+                                        <Select value={form.rolGlobalId} onValueChange={v => setForm(f => ({ ...f, rolGlobalId: v }))}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={form.tenantDestinoId ? 'Selecciona un rol global' : 'Selecciona primero el tenant destino'} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {rolesGlobalesDestino.map((rol) => {
+                                                    const rolId = normalizePublicIdForApi(resolveEntityPublicId(rol));
+                                                    return (
+                                                        <SelectItem key={rolId} value={rolId}>
+                                                            {rol.nombre ?? rol.codigo}{rol.codigo && rol.nombre ? ` · ${rol.codigo}` : ''}
+                                                        </SelectItem>
+                                                    );
+                                                })}
+                                            </SelectContent>
+                                        </Select>
+                                        {rolesGlobalesDestino.length === 0 && (
+                                            <p className="text-xs text-muted-foreground">
+                                                No hay roles globales asignables para este tenant global.
+                                            </p>
+                                        )}
+                                    </>
+                                )
+                            ) : loadingRoles ? (
                                 <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
                                     <Loader2 className="h-4 w-4 animate-spin" />
                                     Cargando roles...
@@ -221,15 +303,28 @@ export const RolGlobalEditModal = ({
                                 Nueva contraseña
                                 <span className="ml-1 text-xs text-muted-foreground">(opcional, mín. 6)</span>
                             </Label>
-                            <Input
-                                id="rg-password"
-                                name="password"
-                                type="password"
-                                placeholder="Dejar vacío para no cambiar"
-                                value={form.password}
-                                onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-                                minLength={6}
-                            />
+                            <div className="relative">
+                                <Input
+                                    id="rg-password"
+                                    name="password"
+                                    type={mostrarPassword ? 'text' : 'password'}
+                                    placeholder="Dejar vacío para no cambiar"
+                                    value={form.password}
+                                    onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                                    minLength={6}
+                                    autoComplete="new-password"
+                                    className="pr-10"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setMostrarPassword(v => !v)}
+                                    className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                                    aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                    tabIndex={-1}
+                                >
+                                    {mostrarPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                            </div>
                         </div>
 
                         {/* Reasignar Tenant Global — solo SUPER_ADMIN */}

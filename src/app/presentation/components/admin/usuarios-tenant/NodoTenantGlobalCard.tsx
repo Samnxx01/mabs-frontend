@@ -17,7 +17,11 @@ const UsuarioRow = ({ usuario, onEdit }: { usuario: TenantUsuario; onEdit?: () =
             <span className="truncate text-muted-foreground">{usuario.correo}</span>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-            {usuario.rol && <Badge variant="outline" className="text-xs">{usuario.rol}</Badge>}
+            {(usuario.rolGlobal?.nombre || usuario.rol) && (
+                <Badge variant="outline" className="text-xs" title={usuario.rolGlobal?.codigo ? `Rol global: ${usuario.rolGlobal.codigo}` : undefined}>
+                    {usuario.rolGlobal?.nombre || usuario.rol}
+                </Badge>
+            )}
             {onEdit && (
                 <GovernedButton actionId={TENANT_USERS_ACTION_IDS.EDIT_USER} variant="ghost" size="icon" className={`h-7 w-7 ${BTN_GHOST_ACCENT}`} onClick={onEdit}>
                     <Edit className="h-3.5 w-3.5" />

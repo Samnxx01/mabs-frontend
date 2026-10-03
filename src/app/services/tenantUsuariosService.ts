@@ -10,6 +10,8 @@ export interface TenantUsuario {
     verificado: boolean;
     tiempoSesion: string | null;
     rol: string | null;
+    /** Rol global (catálogo rolesglobales) asignado al reasignar el usuario a un Tenant Global. */
+    rolGlobal?: { iud: string; codigo?: string | null; nombre?: string | null } | null;
     createdAt: string;
     canReferir?: boolean;
     perfil?: {

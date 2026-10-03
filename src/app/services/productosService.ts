@@ -1,5 +1,6 @@
 import { apiFetch, apiFetchPublic } from './api';
 import type { Product as ComponentProduct } from '../../types/components';
+import type { ImagenCardConfig } from '../utils/imagenCard';
 
 // ── Tipos del backend ──────────────────────────────────────────────────────
 
@@ -102,9 +103,12 @@ export interface BackendProducto {
   estadoCatalogo: string;
   estadoProducto: boolean;
   productoVentaRelacionId?: string | null;
+  /** Override del tamaño de imagen en la tarjeta (null = hereda el global). */
+  imagenCard?: ImagenCardConfig | null;
   productoVentaRelacion?: {
     _id?: string;
     iud?: string;
+    imagenCard?: ImagenCardConfig | null;
     productoVentaId: string;
     productoOrigenId: string | BackendProducto;
     productoOrigen?: BackendProducto | string | null;
@@ -305,6 +309,7 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
     discount: porcentajeDescuento > 0 ? porcentajeDescuento : undefined,
     image: imagenesRelacion[0] ? mediaSrc(imagenesRelacion[0]) : imagenesProducto[0] ? mediaSrc(imagenesProducto[0]) : PLACEHOLDER,
     category: nombreSubcategoria,
+    imagenCard: p.imagenCard ?? relacion?.imagenCard ?? null,
   };
 }
 
@@ -533,6 +538,31 @@ const productosService = {
   async actualizarLimitesCatalogo(payload: Partial<ProductoCatalogoLimites>): Promise<ProductoCatalogoLimites> {
     const resp = await apiFetch('/api/productos/admin/catalogo-config/limites', { method: 'PUT', body: payload });
     return resp?.data as ProductoCatalogoLimites;
+  },
+
+  async obtenerImagenCardPublico(): Promise<ImagenCardConfig> {
+    const resp = await apiFetch('/api/productos/catalogo-config/imagen-card', {
+      method: 'GET',
+      useAuth: false,
+      logoutOn401: false,
+    });
+    return resp?.data as ImagenCardConfig;
+  },
+
+  /**
+   * scope 'todos': tamaño global (quita los overrides por producto).
+   * scope 'producto': override en esa relación de venta; `imagenCard: null` lo elimina.
+   */
+  async actualizarImagenCard(payload: {
+    scope: 'todos' | 'producto';
+    relacionId?: string;
+    imagenCard: ImagenCardConfig | null;
+  }): Promise<ImagenCardConfig | null> {
+    const resp = await apiFetch('/api/productos/admin/catalogo-config/imagen-card', {
+      method: 'PUT',
+      body: payload,
+    });
+    return (resp?.data ?? null) as ImagenCardConfig | null;
   },
 
   async obtenerMiniCartConfigPublico(): Promise<{ sidePanelThreshold: number; maxVisibleProducts: number }> {

@@ -51,7 +51,7 @@ export default function AdminLayout() {
             <main
                 className="grow p-3 bg-background min-h-screen sm:w-[calc(100%-260px)]"
             >
-                <div className="h-16" /> {/* Spacer for fixed navbar */}
+                <div className="h-[var(--admin-bar-h-m,64px)] md:h-[var(--admin-bar-h-d,64px)]" /> {/* Spacer for fixed navbar */}
 
                 {sinPermisoPorHerencia === true && (
                     <Alert variant="destructive" className="mb-4 border-destructive/60">

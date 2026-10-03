@@ -133,7 +133,7 @@ function EmpresasTabPanel({ formularioComponent }: { formularioComponent: string
 }
 
 const headerStyle: React.CSSProperties = {
-  background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--secondary)))',
+  background: 'linear-gradient(135deg, hsl(var(--card)), hsl(var(--secondary)))',
 };
 
 export default function ParametrizacionCorporativa() {
@@ -265,24 +265,24 @@ export default function ParametrizacionCorporativa() {
     <section className="space-y-5">
       {(hubTitle || hubDescription) ? (
         <div
-          className="rounded-2xl border border-border px-5 py-6 text-primary-foreground shadow-sm"
+          className="rounded-2xl border border-l-4 border-border border-l-accent px-5 py-6 text-foreground shadow-sm"
           style={headerStyle}
         >
           {hubTitle ? (
             <>
-              <p className="text-xs uppercase tracking-[0.22em] text-primary-foreground/80">Parametrizacion</p>
+              <p className="text-xs uppercase tracking-[0.22em] text-foreground/70">Parametrizacion</p>
               <h1 className="mt-2 text-2xl font-semibold">{hubTitle}</h1>
             </>
           ) : null}
           {hubDescription ? (
-            <p className="mt-2 max-w-3xl text-sm text-primary-foreground/85">{hubDescription}</p>
+            <p className="mt-2 max-w-3xl text-sm text-foreground/80">{hubDescription}</p>
           ) : null}
         </div>
       ) : null}
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <div className="flex w-full flex-col items-center">
-          <TabsList className="mb-4 flex min-h-[88px] w-full max-w-[80vw] flex-wrap justify-center gap-2 md:min-h-[44px] md:max-w-[80%]">
+          <TabsList className="mb-4 bg-card flex min-h-[88px] w-full max-w-[80vw] flex-wrap justify-center gap-2 md:min-h-[44px] md:max-w-[80%]">
             {visibleTabs.map((tab) => (
               <TabsTrigger
                 key={tab.value}
@@ -294,7 +294,7 @@ export default function ParametrizacionCorporativa() {
             ))}
           </TabsList>
           {activeTabConfig?.path ? (
-            <div className="mb-4 w-full max-w-[80vw] rounded-md border border-border bg-muted/60 px-3 py-2 text-xs text-foreground md:max-w-[80%]">
+            <div className="mb-4 w-full max-w-[80vw] rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground md:max-w-[80%]">
               Ruta parametrizada: <span className="font-medium">{activeTabConfig.path}</span>
             </div>
           ) : null}

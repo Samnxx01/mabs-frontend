@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import {
     colectarTodasOpcionesPerfilCorporativo,
     fetchPerfilCorporativoDetallePorId,
@@ -257,7 +260,7 @@ const FormularioEmpresa = ({
                         {data.publicar === true ? 'Público' : 'Privado'}
                     </span>
                 </label>
-                <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-4 py-3">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-background px-4 py-3">
                     <div>
                         <p className="text-sm font-medium">Publicar perfil en vistas publicas</p>
                         <p className="text-xs text-muted-foreground">El sitio publico solo renderiza perfiles con `publicar = true`.</p>
@@ -594,6 +597,12 @@ export default function PerfilCorporativo() {
         void fetchCatalogos();
     }, []);
 
+    // Catalogos (representantes/sociedades/direcciones) en vivo; el perfil solo se recarga si no hay edicion abierta.
+    useCorporativoRealtime(async (evento) => {
+        await fetchCatalogos();
+        if (evento.scopes.includes('perfil') && !isUpdateModalOpen && user) await fetchPerfil();
+    }, ['representantes', 'sociedades', 'perfil']);
+
     useEffect(() => {
         if (!perfil) return;
         setUpdateForm(perfilToUpdateForm(perfil));
@@ -708,9 +717,10 @@ export default function PerfilCorporativo() {
         <div className="container mx-auto max-w-5xl space-y-6 p-4">
             <Card className="border-t-4 border-t-primary shadow-lg">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
+                    <CardTitle className="flex items-center justify-between gap-2">
                         <Building2 className="text-primary" />
                         {perfil ? 'Informacion de la Empresa' : 'Registro de Perfil Corporativo'}
+                        <RealtimeBadge />
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -739,27 +749,28 @@ export default function PerfilCorporativo() {
 
                             {perfil && !loadingPerfilDetalle && (
                                 <div className="space-y-6">
-                                    <div className="grid grid-cols-1 gap-4 rounded-xl border bg-muted p-5 md:grid-cols-4">
+                                    <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-background p-5 md:grid-cols-4">
                                         <div>
-                                            <p className="text-[10px] font-bold uppercase text-primary">Razon Social</p>
+                                            <p className="text-[10px] font-bold uppercase text-accent">Razon Social</p>
                                             <p className="text-lg font-bold">{perfil.razon_social}</p>
                                         </div>
                                         <div>
-                                            <p className="text-[10px] font-bold uppercase text-primary">NIT / Documento</p>
+                                            <p className="text-[10px] font-bold uppercase text-accent">NIT / Documento</p>
                                             <p className="font-medium">{perfil.nit_ruc_rtn}</p>
                                         </div>
                                         <div>
-                                            <p className="text-[10px] font-bold uppercase text-primary">Tipo de Sociedad</p>
+                                            <p className="text-[10px] font-bold uppercase text-accent">Tipo de Sociedad</p>
                                             <p className="font-medium">{getTipoSociedadDisplay(perfil.tipo_sociedad)}</p>
                                         </div>
                                         <div>
-                                            <p className="text-[10px] font-bold uppercase text-primary">Publicacion</p>
+                                            <p className="text-[10px] font-bold uppercase text-accent">Publicacion</p>
                                             <p className="font-medium">{perfil.publicar === true ? 'Publicado' : 'Privado'}</p>
                                         </div>
                                     </div>
                                     <Button onClick={() => setIsUpdateModalOpen(true)} className="h-12 w-full">
                                         <Edit className="mr-2 h-5 w-5" /> Editar Informacion Corporativa
                                     </Button>
+                                    <AuditoriaCrudButton compact={false} entidad="PERFIL_CORPORATIVO" entidadId={resolveApiEntityId(perfil)} titulo={`Auditoría de ${perfil.razon_social || 'perfil corporativo'}`} />
                                 </div>
                             )}
 

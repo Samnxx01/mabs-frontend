@@ -793,6 +793,21 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                                 <p className="mt-1 text-xs text-muted-foreground">
                                   Cada cambio queda registrado con fecha y usuario y se sincroniza en tiempo real.
                                 </p>
+                                {(() => {
+                                  const historial = pedido.seguimiento?.historial || [];
+                                  const noti = historial[historial.length - 1]?.notificacionCorreo;
+                                  if (!noti) return <p className="mt-1 text-xs text-muted-foreground">Correo del último estado: pendiente o sin registro.</p>;
+                                  const detalle = noti.estado === 'ENVIADO'
+                                    ? `enviado a ${noti.destinatario}`
+                                    : noti.estado === 'OMITIDO'
+                                      ? `omitido (${noti.error || 'sin destinatario válido'})`
+                                      : `falló (${noti.error || 'error desconocido'})`;
+                                  return (
+                                    <p className={`mt-1 text-xs ${noti.estado === 'ENVIADO' ? 'text-muted-foreground' : 'text-destructive'}`}>
+                                      Correo del último estado: {detalle}
+                                    </p>
+                                  );
+                                })()}
                               </div>
                               <select
                                 className="h-10 min-w-56 rounded-md border border-input bg-card px-3 text-sm text-card-foreground"

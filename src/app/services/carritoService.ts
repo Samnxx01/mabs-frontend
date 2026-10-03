@@ -796,6 +796,12 @@ export interface PedidoSeguimientoHistorial {
   orden: number;
   fecha: string | null;
   observacion?: string;
+  notificacionCorreo?: {
+    estado: 'ENVIADO' | 'FALLIDO' | 'OMITIDO';
+    destinatario: string;
+    error: string;
+    fecha: string | null;
+  } | null;
 }
 
 export interface PedidoSeguimiento {

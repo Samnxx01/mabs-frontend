@@ -36,6 +36,7 @@ import TipoReglaContableModal from '../components/reglas-contables/TipoReglaCont
 
 import TarifaReglaContableModal from '../components/reglas-contables/TarifaReglaContableModal';
 import CatalogoCodigosDianModal from '../components/reglas-contables/CatalogoCodigosDianModal';
+import { useInventarioRealtime } from '../inventario/useInventarioRealtime';
 import AlcanceReglasOcModal from '../components/reglas-contables/AlcanceReglasOcModal';
 
 import ReglaContableFormSubmodal from '../components/reglas-contables/ReglaContableFormSubmodal';
@@ -313,6 +314,11 @@ export default function ReglasContablesParametrizacion({
     void cargar();
 
   }, [cargar]);
+
+  // Cambios de reglas o del alcance de tenants hechos por otro usuario (p. ej. SA-0001 compartiendo con SA-0002).
+  useInventarioRealtime(async (evento) => {
+    if (evento.scopes.includes('configuracion') || evento.scopes.includes('catalogos')) await cargar();
+  });
 
 
 

@@ -4,6 +4,7 @@ import { GobernanzaFormularioPorRuta } from '../GobernanzaFormularioPorRuta';
 
 import { ReglasActualizarDiosForm } from './ReglasActualizarDiosForm';
 import { ReglasActualizarGlobalForm } from './ReglasActualizarGlobalForm';
+import { ReglasActualizarSaForm } from './ReglasActualizarSaForm';
 import { ReglasCrearDiosForm } from './ReglasCrearDiosForm';
 import { ReglasCrearGlobalForm } from './ReglasCrearGlobalForm';
 import { ReglasDesactivarGlobalForm } from './ReglasDesactivarGlobalForm';
@@ -20,7 +21,7 @@ export const GOBERNANZA_REGLAS_FORM_REGISTRY: Record<
   ReglasListarTenantForm,
   ReglasCrearGlobalForm,
   ReglasActualizarGlobalForm,
-  ReglasActualizarSaAlcancePanel: ReglasActualizarGlobalForm,
+  ReglasActualizarSaAlcancePanel: ReglasActualizarSaForm,
   ReglasDesactivarGlobalForm,
   ReglasEliminarGlobalForm,
   ReglasCrearDiosForm,

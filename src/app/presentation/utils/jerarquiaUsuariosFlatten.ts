@@ -260,6 +260,8 @@ export function buildJerarquiaUsuariosListaParaModal(
 export type NivelJerarquiaTenant = 'SA' | 'TG' | 'TC';
 
 export type UsuarioJerarquiaNivelRow = UsuarioListaJerarquiaRow & {
+  /** Rol global (catálogo rolesglobales) asignado al reasignar el usuario a un Tenant Global. */
+  rolGlobal?: TenantUsuario['rolGlobal'];
   nivel: NivelJerarquiaTenant;
   contexto: string;
   corporativoAsociado?: {
@@ -290,6 +292,7 @@ function rowConNivel(
     estado: u.estado ?? true,
     verificado: u.verificado,
     perfil: u.perfil ?? undefined,
+    rolGlobal: u.rolGlobal ?? null,
     nivel,
     contexto,
   };

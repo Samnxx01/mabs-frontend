@@ -161,7 +161,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     description: 'Actualiza regla global usando header x-regla-id.',
     fields: [
       { name: 'x-regla-id', label: 'x-regla-id', type: 'id', required: true, header: true },
-      { name: 'contextoDefi', label: 'Contexto', type: 'context', required: true },
       { name: 'permisos', label: 'Permisos por vista/accion', type: 'permisos', required: true },
       {
         name: 'politicasRuntimeIds',

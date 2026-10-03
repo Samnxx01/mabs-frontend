@@ -11,6 +11,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Crown, Home, Landmark, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, User as UserIcon } from 'lucide-react'
 import type { AdminNavbarProps } from '@/types/components'
+import { confirmarCerrarSesion } from '@/app/utils/confirmarCerrarSesion'
+import { ADMIN_BAR_MIN, getNavbarLogoStyle, normalizeLogoDimensiones } from '@/app/utils/logoDimensiones'
 
 const MENU_ICON_MAP: Record<string, React.ElementType> = {
     USER: UserIcon,
@@ -28,6 +30,7 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
     const { theme, setTheme } = useTheme()
     const [logoUrl, setLogoUrl] = useState<string | null>(null)
     const [logoLoading, setLogoLoading] = useState<boolean>(true)
+    const [logoDims, setLogoDims] = useState(() => normalizeLogoDimensiones())
     const [adminHomePath, setAdminHomePath] = useState<string>('/admin')
     const [dynamicMenuItems, setDynamicMenuItems] = useState<MenuUsuarioItem[]>([])
     const [menuOpen, setMenuOpen] = useState(false)
@@ -45,6 +48,8 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
                 })
 
                 if (!active) return
+
+                setLogoDims(normalizeLogoDimensiones(resContextual?.logo?.dimensiones))
 
                 if (resContextual?.ok && resContextual?.logo?.dataUrl) {
                     setLogoUrl(resContextual.logo.dataUrl)
@@ -70,6 +75,18 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
             active = false
         }
     }, [user?.iud, user?._id, user?.correo, user?.rol])
+
+    // El espaciador de AdminLayout lee estas variables para igualar el alto del header fijo.
+    useEffect(() => {
+        const style = getNavbarLogoStyle(logoDims.privado, ADMIN_BAR_MIN) as Record<string, string>
+        const root = document.documentElement
+        root.style.setProperty('--admin-bar-h-m', style['--bar-h-m'])
+        root.style.setProperty('--admin-bar-h-d', style['--bar-h-d'])
+        return () => {
+            root.style.removeProperty('--admin-bar-h-m')
+            root.style.removeProperty('--admin-bar-h-d')
+        }
+    }, [logoDims])
 
     useEffect(() => {
         let active = true
@@ -124,7 +141,8 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
         setTheme(theme === 'dark' ? 'light' : 'dark')
     }
 
-    const handleLogout = (): void => {
+    const handleLogout = async (): Promise<void> => {
+        if (!(await confirmarCerrarSesion())) return
         logout()
         navigate(getGovernedLogoutPath())
     }
@@ -269,8 +287,8 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
     )
 
     return (
-        <header className="fixed top-0 left-0 right-0 z-50 shadow-lg backdrop-blur-md bg-background/95 border-b border-border h-16">
-            <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <header style={getNavbarLogoStyle(logoDims.privado, ADMIN_BAR_MIN)} className="fixed top-0 left-0 right-0 z-50 shadow-lg backdrop-blur-md bg-background/95 border-b border-border h-[var(--bar-h-m)] md:h-[var(--bar-h-d)]">
+            <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" className="md:hidden" onClick={handleMenuToggle}>
                         <Menu className="h-6 w-6" />
@@ -282,12 +300,12 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
                         onClick={() => navigate(adminHomePath)}
                     >
                         {logoLoading ? (
-                            <div className="h-7 md:h-8 w-20 rounded bg-muted animate-pulse" />
+                            <div className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-20 rounded bg-muted animate-pulse" />
                         ) : logoUrl ? (
                             <img
                                 src={logoUrl}
                                 alt="Logo"
-                                className="h-7 md:h-8"
+                                className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-auto max-w-[45vw] md:max-w-[280px] object-contain"
                                 onError={() => setLogoUrl(null)}
                             />
                         ) : (

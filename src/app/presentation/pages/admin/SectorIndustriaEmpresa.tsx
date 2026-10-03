@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -109,6 +112,8 @@ const SectorIndustriaEmpresa = () => {
     fetchPerfiles();
   }, []);
 
+  useCorporativoRealtime(() => fetchSectorEmpresarial(), ['sectores']);
+
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -180,7 +185,7 @@ const SectorIndustriaEmpresa = () => {
   const handleEliminar = async () => {
     if (!sectorExistente) return;
     if (!(sectorExistente.puedeEliminar ?? sectorExistente.esPropio !== false)) {
-      toast.error('Solo el propietario puede eliminar este sector');
+      toast.error('No tienes permiso para eliminar este sector');
       return;
     }
     if (!window.confirm(`¿Eliminar el sector "${sectorExistente.sector_empresarial}"? Esta acción lo desactiva de forma lógica.`)) return;
@@ -211,9 +216,10 @@ const SectorIndustriaEmpresa = () => {
       {/* SECCIÓN DE REGISTRO/VISUALIZACIÓN DE SECTOR */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center justify-between gap-2">
             <Building2 className="h-5 w-5" />
             Sector e Industria de la Empresa
+            <RealtimeBadge />
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -256,6 +262,7 @@ const SectorIndustriaEmpresa = () => {
               </div>
 
               <div className="flex justify-end gap-2">
+                <AuditoriaCrudButton compact={false} entidad="SECTOR_EMPRESARIAL" entidadId={resolveApiEntityId(sectorExistente)} titulo="Auditoría del sector empresarial" />
                 {(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false) && (
                   <Button
                     type="button"
@@ -285,7 +292,7 @@ const SectorIndustriaEmpresa = () => {
               </div>
               {!sectorExistente.esPropio && sectorExistente.puedeModificar && (
                 <p className="text-right text-xs text-muted-foreground">
-                  Puedes modificar este sector por pertenecer a tu jerarquía. La eliminación corresponde al propietario.
+                  Sector de tu jerarquía: tus acciones dependen de los permisos del tenant.
                 </p>
               )}
             </div>

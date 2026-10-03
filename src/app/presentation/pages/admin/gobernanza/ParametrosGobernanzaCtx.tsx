@@ -156,7 +156,7 @@ export interface ParametrosGobernanzaCtxType {
   hydrateData: (options?: { force?: boolean; bundles?: Set<any> }) => Promise<void>;
   limpiarActualizarReglasAlCambiarSa: (endpointId: string) => void;
   modoSoloLecturaReglasDios: (endpoint: EndpointSpec) => boolean;
-  permiteReglaDiosEnActualizarReglasGlobales: () => boolean;
+  permiteReglaDiosEnActualizarReglasGlobales: (saId?: string) => boolean;
   politicaRuntimeId: (politica: any) => string;
   politicaRuntimeLabel: (politica: any) => string;
   refreshReglasCatalogoPorSaActualizar: (...args: any[]) => Promise<any>;

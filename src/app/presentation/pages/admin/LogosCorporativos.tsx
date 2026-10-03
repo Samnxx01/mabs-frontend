@@ -4,12 +4,30 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Image as ImageIcon, Upload, ChevronLeft, ChevronRight, Eye, X, CheckCircle2, Trash2 } from 'lucide-react';
+import { Loader2, Image as ImageIcon, Upload, ChevronLeft, ChevronRight, Eye, X, CheckCircle2, Trash2, Ruler } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { CORPORATE_LOGO_UPDATED_EVENT } from '@/app/presentation/components/common/CorporateFavicon';
+import { invalidateSplashLogoCache } from '@/app/services/splashLogoService';
+import {
+  LOGO_DIMENSION_MAX,
+  LOGO_DIMENSION_MIN,
+  normalizeLogoDimensiones,
+  type LogoBreakpointDims,
+  type LogoDimensiones,
+  type LogoNavbarTipo,
+} from '@/app/utils/logoDimensiones';
+
+const DIMENSION_FIELDS: { tipo: LogoNavbarTipo; label: string }[] = [
+  { tipo: 'publico', label: 'Navbar público' },
+  { tipo: 'privado', label: 'Navbar privado' },
+];
+const BREAKPOINT_FIELDS: { bp: keyof LogoBreakpointDims; label: string }[] = [
+  { bp: 'movil', label: 'Móvil (< 768px)' },
+  { bp: 'escritorio', label: 'Escritorio (≥ 768px)' },
+];
 
 const ITEMS_PER_PAGE = 10;
 
@@ -54,6 +72,9 @@ export default function LogosCorporativos() {
   const [viewLoading, setViewLoading] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [updatingPublicoId, setUpdatingPublicoId] = useState<string | null>(null);
+  const [dimsDraft, setDimsDraft] = useState<LogoDimensiones>(() => normalizeLogoDimensiones());
+  const [savingDims, setSavingDims] = useState(false);
+  const [dimsLogo, setDimsLogo] = useState<{ id: string; nombre: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
 
   const [tenantOptions, setTenantOptions] = useState<TenantOption[]>([]);
@@ -160,6 +181,7 @@ export default function LogosCorporativos() {
 
       if (res?.ok && res?.logo?.base64) {
         const dataUri = `data:${res.logo.mimetype};base64,${res.logo.base64}`;
+        setDimsDraft(normalizeLogoDimensiones(res.logo.dimensiones));
         setSelectedLogo({
           id: getLogoId(res.logo) || id,
           url: dataUri,
@@ -348,6 +370,55 @@ export default function LogosCorporativos() {
     }
   };
 
+  const openDimensionesDialog = (logo: any) => {
+    const id = getLogoId(logo);
+    if (!id) {
+      toast.error('No fue posible identificar el logo seleccionado. Recarga la página e intenta nuevamente.');
+      return;
+    }
+    setDimsDraft(normalizeLogoDimensiones(logo?.dimensiones));
+    setDimsLogo({ id, nombre: logo.nombre_documento || logo.nombre || 'Sin nombre' });
+  };
+
+  const handleDimChange = (tipo: LogoNavbarTipo, bp: keyof LogoBreakpointDims, value: string) => {
+    setDimsDraft((prev) => ({ ...prev, [tipo]: { ...prev[tipo], [bp]: value === '' ? 0 : Number(value) } }));
+  };
+
+  const dimsValid = DIMENSION_FIELDS.every(({ tipo }) =>
+    BREAKPOINT_FIELDS.every(({ bp }) => {
+      const v = dimsDraft[tipo][bp];
+      return Number.isFinite(v) && v >= LOGO_DIMENSION_MIN && v <= LOGO_DIMENSION_MAX;
+    })
+  );
+
+  const handleSaveDimensiones = async () => {
+    if (!dimsLogo?.id || !dimsValid) return;
+    setSavingDims(true);
+    try {
+      const res = await apiFetch(`/api/config/parametrizacion/dimensiones/logos/coporativa/${dimsLogo.id}`, {
+        method: 'PUT',
+        useAuth: true,
+        body: { dimensiones: dimsDraft }
+      });
+
+      if (!res?.ok) {
+        toast.error(res?.msg || 'No se pudieron guardar las dimensiones');
+        return;
+      }
+
+      toast.success('Dimensiones guardadas correctamente.');
+      invalidateSplashLogoCache();
+      notifyCorporateLogoUpdated();
+      setDimsLogo(null);
+      await fetchLogos();
+    } catch (error) {
+      console.error('Error al guardar dimensiones:', error);
+      toast.error(getReadableErrorMessage(error, 'No pudimos guardar las dimensiones del logo.'));
+    } finally {
+      setSavingDims(false);
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
@@ -468,6 +539,16 @@ export default function LogosCorporativos() {
               ) : (
                 <Eye className="h-4 w-4 text-primary" />
               )}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2 text-xs gap-1"
+              onClick={() => openDimensionesDialog(logo)}
+              disabled={!logoId}
+              title="Parametrizar tamaño del logo en el navbar"
+            >
+              <Ruler className="h-3.5 w-3.5" /> Tamaño
             </Button>
             {canDeactivateLogo(logo) && (
               <Button
@@ -660,8 +741,58 @@ export default function LogosCorporativos() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!dimsLogo} onOpenChange={(open) => { if (!open) setDimsLogo(null); }}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Ruler className="h-4 w-4 text-primary" /> Tamaño del logo en el navbar
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground truncate" title={dimsLogo?.nombre}>
+            {dimsLogo?.nombre}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Alto en px ({LOGO_DIMENSION_MIN}–{LOGO_DIMENSION_MAX}). El ancho se ajusta solo y el navbar se adapta a móvil y escritorio.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {DIMENSION_FIELDS.map(({ tipo, label }) => (
+              <div key={tipo} className="rounded-md border p-3 space-y-2">
+                <p className="text-xs font-semibold">{label}</p>
+                {BREAKPOINT_FIELDS.map(({ bp, label: bpLabel }) => {
+                  const value = dimsDraft[tipo][bp];
+                  const invalid = value < LOGO_DIMENSION_MIN || value > LOGO_DIMENSION_MAX;
+                  return (
+                    <label key={bp} className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      {bpLabel}
+                      <input
+                        type="number"
+                        min={LOGO_DIMENSION_MIN}
+                        max={LOGO_DIMENSION_MAX}
+                        value={value || ''}
+                        onChange={(e) => handleDimChange(tipo, bp, e.target.value)}
+                        aria-invalid={invalid}
+                        className={`h-8 w-20 rounded-md border bg-background px-2 text-sm text-foreground ${invalid ? 'border-destructive' : 'border-input'}`}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDimsLogo(null)} disabled={savingDims}>
+              Cancelar
+            </Button>
+            <Button size="sm" onClick={handleSaveDimensiones} disabled={savingDims || !dimsValid}>
+              {savingDims && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Guardar dimensiones
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!selectedLogo} onOpenChange={() => setSelectedLogo(null)}>
-        <DialogContent className="max-w-4xl w-full p-0 overflow-hidden bg-button/90 border-none">
+        <DialogContent className="max-w-4xl w-full max-h-[95vh] p-0 overflow-y-auto bg-button/90 border-none">
           <div className="absolute top-2 right-2 z-50">
             <Button
               variant="secondary"
@@ -672,7 +803,7 @@ export default function LogosCorporativos() {
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <div className="w-full h-[80vh] flex items-center justify-center p-4">
+          <div className="w-full h-[40vh] flex items-center justify-center p-4">
             {selectedLogo ? (
               <img src={selectedLogo.url} alt={selectedLogo.nombre} className="max-w-full max-h-full object-contain" />
             ) : (

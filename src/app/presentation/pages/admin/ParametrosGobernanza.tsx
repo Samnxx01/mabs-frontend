@@ -4315,7 +4315,8 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
 
   /** GET listar/reglas acotado al SA o TG elegido en el formulario (no solo JWT). */
   const loadRuleCatalogParaAlcance = async (endpointId: string): Promise<Record<string, any>> => {
-    const tgSel = String(getFieldValue(endpointId, 'tenantGlobal') || '').trim();
+    // El valor del campo puede venir como objeto (opcion completa): se resuelve a su id, nunca a "[object Object]".
+    const tgSel = gobernanzaEntityId(getFieldValue(endpointId, 'tenantGlobal'));
     const reglasParams: { tenantSuperTenant?: string; tenantGlobal?: string } = {};
     if (isTenantSuperAdminScopeOption(tgSel)) {
       const saPicked = tgSel.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length).trim();
@@ -5347,7 +5348,6 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
         // ramas ya presentes en el catálogo vuelvan ambigua la selección.
         seleccionarReglaJerarquiaPorSaActualizar(ep, saSel, rulesMap);
       }
-
       const tenantActual = String(tenantFilterByEndpoint[ep] || '').trim();
       if (tenantActual) {
         ensureReglaSeleccionadaParaVista(ep);

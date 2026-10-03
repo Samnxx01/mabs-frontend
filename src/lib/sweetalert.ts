@@ -36,8 +36,10 @@ export const swalFire = (options: SweetAlertOptions) => {
   const mergedOptions = {
     ...options,
     ...themeStyles,
-    confirmButtonColor: options.confirmButtonColor || 'hsl(var(--primary))',
-    cancelButtonColor: options.cancelButtonColor || 'hsl(var(--destructive))',
+    // El color real lo imponen .light/.dark-swal-confirm|cancel (COLOR_SUNSET / COLOR_TEXT);
+    // estos valores solo son el respaldo de SweetAlert.
+    confirmButtonColor: options.confirmButtonColor || 'hsl(var(--button))',
+    cancelButtonColor: options.cancelButtonColor || 'hsl(var(--button))',
   } as SweetAlertOptions;
   
   return Swal.fire(mergedOptions);

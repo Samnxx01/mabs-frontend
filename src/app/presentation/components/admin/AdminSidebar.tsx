@@ -19,6 +19,7 @@ import { getAdminSidebarFallbackTree, getAdminSidebarTreeWithContext, invalidate
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
 import type { AdminSidebarProps } from '@/types/components';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
+import { confirmarCerrarSesion } from '@/app/utils/confirmarCerrarSesion';
 
 const DRAWER_WIDTH = '256px';
 
@@ -410,7 +411,8 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
         );
     };
 
-    const handleLogout = (): void => {
+    const handleLogout = async (): Promise<void> => {
+        if (!(await confirmarCerrarSesion())) return;
         logout();
         navigate('/');
     };

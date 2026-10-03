@@ -22,6 +22,8 @@ import { groupCartItemsByProduct } from "@/app/presentation/components/carrito/c
 import type { CartItem as CartItemType } from "@/types/common";
 
 import { fetchSplashLogo, invalidateSplashLogoCache, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
+import { getNavbarLogoStyle, normalizeLogoDimensiones } from '@/app/utils/logoDimensiones';
+import { confirmarCerrarSesion } from '@/app/utils/confirmarCerrarSesion';
 import {
     clearSessionCaches,
     getNavbarNavigationRoutes,
@@ -57,6 +59,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
     const [logoError, setLogoError] = useState<boolean>(false);
     const [logoLoading, setLogoLoading] = useState<boolean>(true);
+    const [logoDims, setLogoDims] = useState(() => normalizeLogoDimensiones());
     const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
     const [menuUsuarioItems, setMenuUsuarioItems] = useState<MenuUsuarioItem[]>([]);
     const menuItemsWithoutCart = menuItems.filter((item) => {
@@ -71,6 +74,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
             const useAuthLogo = Boolean(localStorage.getItem('token'));
             const logoRes = await fetchSplashLogo(useAuthLogo, { forceRefresh });
             const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
+            setLogoDims(normalizeLogoDimensiones(logoRes?.logo?.dimensiones));
             if (nextLogoUrl) {
                 setLogoUrl(nextLogoUrl);
                 setLogoError(false);
@@ -203,28 +207,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     };
 
     const handleLogout = async (): Promise<void> => {
-        // El disparador vive dentro de un DropdownMenu de Radix. Esperar a que ese
-        // menú cierre evita que SweetAlert aplique aria-hidden mientras el foco
-        // todavía permanece en un descendiente del contenedor principal.
-        if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
-        await new Promise<void>((resolve) => {
-            window.requestAnimationFrame(() => resolve());
-        });
-
-        const result = await Swal({
-            title: 'Cerrar sesión',
-            text: '¿Estás seguro de que quieres cerrar sesión?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
-            confirmButtonText: 'Sí, cerrar sesión',
-            cancelButtonText: 'Cancelar',
-            returnFocus: false,
-        });
-        if (result.isConfirmed) {
+        if (await confirmarCerrarSesion()) {
             logout();
             navigate(getGovernedLogoutPath());
             toast.success('Sesión cerrada correctamente');
@@ -535,9 +518,9 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
 
     return (
         <>
-            <div className="h-[57px] md:h-16" />
-            <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${transparent && !isScrolled ? "bg-transparent" : isScrolled ? "shadow-lg backdrop-blur-md bg-background/95" : "bg-background/80 backdrop-blur-md"}`}>
-                <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[57px] md:h-16 flex items-center justify-between">
+            <div className="h-[var(--bar-h-m)] md:h-[var(--bar-h-d)]" style={getNavbarLogoStyle(logoDims.publico)} />
+            <nav style={getNavbarLogoStyle(logoDims.publico)} className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${transparent && !isScrolled ? "bg-transparent" : isScrolled ? "shadow-lg backdrop-blur-md bg-background/95" : "bg-background/80 backdrop-blur-md"}`}>
+                <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[var(--bar-h-m)] md:h-[var(--bar-h-d)] flex items-center justify-between">
                     <div className="flex items-center h-full">
                         <div className="dark:bg-card dark:rounded-lg dark:p-1.5 dark:shadow-sm">
                             {/* LOGO RENDERIZADO AQUÍ */}
@@ -549,7 +532,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
                                 <img
                                     src={logoUrl}
                                     alt="Logo"
-                                    className="h-7 md:h-8 max-w-[120px] object-contain cursor-pointer flex-shrink-0 hover:opacity-80 transition-opacity"
+                                    className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-auto max-w-[45vw] md:max-w-[280px] object-contain cursor-pointer flex-shrink-0 hover:opacity-80 transition-opacity"
                                     onClick={() => navigate(appendPublicAttributionToInternalPath(getGovernedPublicHomePath()))}
                                     onError={handleLogoError}
                                 />

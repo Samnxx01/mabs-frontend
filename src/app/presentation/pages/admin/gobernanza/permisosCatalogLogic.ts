@@ -45,6 +45,8 @@ export interface PermisosCatalogDeps {
   resolveSaParaReglasGlobalesEndpoint: (endpointId: string) => string;
   resolveTenantGlobalIdFromRule: (rule: any) => string;
   resolveTenantGlobalParaReglasEndpoint: (endpointId: string) => string;
+  saJerarquiaConCorporativo: boolean;
+  scopeJwtSaAlcanceJerarquiaValidado: boolean;
 }
 
 export function computePermisosCatalog(
@@ -68,6 +70,8 @@ export function computePermisosCatalog(
     resolveSaParaReglasGlobalesEndpoint,
     resolveTenantGlobalIdFromRule,
     resolveTenantGlobalParaReglasEndpoint,
+    saJerarquiaConCorporativo,
+    scopeJwtSaAlcanceJerarquiaValidado,
   } = deps;
   // rawOID → canonical Vista (iud-keyed) built once per computePermisosCatalog call
   const _vistaById = new Map<string, Vista>(vistas.map((v) => [v.id, v]));

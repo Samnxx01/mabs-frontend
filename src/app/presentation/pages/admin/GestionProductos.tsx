@@ -48,7 +48,12 @@ import { GobernanzaModuloSearchableSelect } from '@/app/presentation/pages/admin
 import { useInventarioRealtime } from './inventario/useInventarioRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
 import { reconectarSocket } from '@/app/socket/socketService';
-import { CircleHelp, DollarSign, Eye, FolderTree, Hash, Pencil, Plus, Radio, RefreshCw, Search, Settings2, Star, Trash2, X } from 'lucide-react';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import ProductoImagenCardModal, {
+  type ProductoImagenCardTarget,
+} from '@/app/presentation/pages/admin/components/ProductoImagenCardModal';
+import type { ImagenCardConfig } from '@/app/utils/imagenCard';
+import { CircleHelp, DollarSign, Eye, FolderTree, Hash, Pencil, Plus, Radio, RefreshCw, Ruler, Search, Settings2, Star, Trash2, X } from 'lucide-react';
 
 type DialogType = 'add' | 'edit' | 'view' | 'delete';
 
@@ -71,6 +76,8 @@ interface ProductRow {
   reglasContables: Array<{ codigo: string; aplica?: boolean; reglaContableId?: string | null }>;
   reglasVentas: Array<{ codigo: string; aplica?: boolean; reglaVentaId?: string | null; valor?: number }>;
   productoVentaRelacionId: string;
+  /** Override del tamaño de imagen en la tarjeta (null/undefined = tamaño global). */
+  imagenCard?: ImagenCardConfig | null;
   productoOrigenId: string;
   manejaVentas: boolean;
   descripcion: string;
@@ -212,6 +219,7 @@ const mapProduct = (producto: BackendProducto): ProductRow => {
         valor: Number.isFinite(Number(regla.valor)) ? Number(regla.valor) : undefined,
       })),
     productoVentaRelacionId: getProductoVentaRelacionId(producto),
+    imagenCard: producto.imagenCard ?? producto.productoVentaRelacion?.imagenCard ?? null,
     productoOrigenId: productoRelacionId(producto.productoVentaRelacion),
     manejaVentas: producto.productoVentaRelacion?.manejaVentas !== false,
     descripcion: String(producto.descripcion || origen?.descripcion || ''),
@@ -319,6 +327,7 @@ export default function GestionProductos(): React.ReactElement {
   const [monedasCop, setMonedasCop] = useState<MonedaCopOption[]>([]);
   const [openReglasVentasModal, setOpenReglasVentasModal] = useState(false);
   const [openCatalogoConfigModal, setOpenCatalogoConfigModal] = useState(false);
+  const [imagenCardTarget, setImagenCardTarget] = useState<ProductoImagenCardTarget | null>(null);
   const [openVentaWompiSecuenciaModal, setOpenVentaWompiSecuenciaModal] = useState(false);
   const [openAlcanceReglasModal, setOpenAlcanceReglasModal] = useState(false);
   const [openReglasContablesModal, setOpenReglasContablesModal] = useState(false);
@@ -1542,9 +1551,24 @@ export default function GestionProductos(): React.ReactElement {
                   <Button variant="ghost" size="icon" className={`h-8 w-8 ${BTN_GHOST_ACCENT}`} onClick={() => openEdit(producto)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={`h-8 w-8 ${BTN_GHOST_ACCENT}`}
+                    title={producto.imagenCard ? 'Tamaño de imagen (personalizado)' : 'Tamaño de imagen en la tarjeta'}
+                    disabled={!producto.productoVentaRelacionId}
+                    onClick={() => setImagenCardTarget({
+                      relacionId: producto.productoVentaRelacionId,
+                      nombre: producto.nombre,
+                      imagenCard: producto.imagenCard ?? null,
+                    })}
+                  >
+                    <Ruler className={`h-4 w-4 ${producto.imagenCard ? 'text-primary' : ''}`} />
+                  </Button>
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-secondary hover:bg-secondary/10" onClick={() => { void openView(producto); }}>
                     <Eye className="h-4 w-4" />
                   </Button>
+                  <AuditoriaCrudButton entidad="PRODUCTO" entidadId={backendId(producto)} titulo={`Auditoría de ${producto.nombre}`} />
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => openDelete(producto)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -1554,6 +1578,20 @@ export default function GestionProductos(): React.ReactElement {
           </TableBody>
         </Table>
       </div>
+
+      <ProductoImagenCardModal
+        target={imagenCardTarget}
+        onClose={() => setImagenCardTarget(null)}
+        onSaved={(scope, relacionId, config) => {
+          const aplicar = (items: ProductRow[]): ProductRow[] => items.map((item) => (
+            scope === 'todos'
+              ? { ...item, imagenCard: null }
+              : item.productoVentaRelacionId === relacionId ? { ...item, imagenCard: config } : item
+          ));
+          setProductos(aplicar);
+          setProductosCatalogo(aplicar);
+        }}
+      />
 
       <Dialog open={openDialog} onOpenChange={(open) => (open ? setOpenDialog(true) : closeDialog())}>
         <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] lg:w-[min(1200px,calc(100vw-3rem))]">

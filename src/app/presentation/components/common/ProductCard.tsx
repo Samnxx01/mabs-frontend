@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ProductCardProps } from '@/types/components';
 import { formatCOP } from '@/lib/utils';
+import { useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
+import { getImagenCardStyle, resolveImagenCard } from '@/app/utils/imagenCard';
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps): React.ReactElement {
     // Eliminamos useTheme, isHovered, isSwatchHovered, y el manejo manual de onMouseEnter/onMouseLeave 
@@ -13,6 +15,9 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
     // Mantenemos el estado de hover para el swatch si es necesario, pero simplificamos la lógica visual.
     const [isSwatchHovered, setIsSwatchHovered] = useState<boolean>(false);
     const navigate = useNavigate();
+    // Tamaño de imagen: override del producto o, si no tiene, el global del catálogo.
+    const imagenCardGlobal = useImagenCardGlobal();
+    const imagenCard = resolveImagenCard(product.imagenCard, imagenCardGlobal);
 
     const handleProductClick = (): void => {
         navigate(`/producto/${product.id}`);
@@ -43,41 +48,65 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
             onMouseEnter={() => setIsSwatchHovered(true)} // Mantenemos este para el swatch tipográfico
             onMouseLeave={() => setIsSwatchHovered(false)}
             onClick={handleProductClick}
-            className="
-                relative cursor-pointer 
-                w-full min-h-[400px] sm:min-h-[440px] lg:min-h-[480px]
-                flex flex-col 
-                overflow-visible 
-                border-none shadow-none 
+            className={`
+                relative cursor-pointer
+                w-full
+                ${imagenCard.ajuste === 'completa' ? '' : 'min-h-[400px] sm:min-h-[440px] lg:min-h-[480px]'}
+                flex flex-col
+                overflow-visible
+                border-none shadow-none
                 bg-card p-0 group
-            "
+            `}
         >
 
             {/* --- SECCIÓN IMAGEN --- */}
             <div
-                className="
-                    relative 
-                    overflow-hidden 
-                    h-[280px] w-full sm:h-[320px] lg:h-[360px]
-                    flex items-center justify-center 
+                style={getImagenCardStyle(imagenCard)}
+                className={`
+                    relative
+                    overflow-hidden
+                    w-full
+                    flex items-center justify-center
                     bg-muted/30
-                "
+                    ${imagenCard.ajuste === 'completa' ? 'min-h-[120px]' : 'h-[var(--img-h-m)] md:h-[var(--img-h-d)]'}
+                `}
             >
-                {/* Contenedor de la imagen */}
-                <img
-                    src={product.image}
-                    alt={product.name}
-                    className="
-                        w-auto h-auto 
-                        max-w-[80%] 
-                        max-h-[80%] 
-                        object-contain 
-                        transition-transform duration-500 ease-in-out 
-                        group-hover:scale-[1.05] 
-                        block
-                    "
-                    onError={handleImageError}
-                />
+                {/* Caja de la imagen: ancho en % de la tarjeta (centrada) y alto parametrizados */}
+                {imagenCard.ajuste === 'completa' ? (
+                    // Completa: usa todo el ancho de la tarjeta y toma la proporción de la foto
+                    // (sin recorte, bandas ni espacio vacío); el alto parametrizado es solo el máximo.
+                    // El ancho parametrizado no aplica aquí: un ancho menor dejaría barras laterales.
+                    <div className="relative w-full">
+                        <img
+                            src={product.image}
+                            alt={product.name}
+                            className="
+                                block w-full h-auto
+                                max-h-[var(--img-h-m)] md:max-h-[var(--img-h-d)]
+                                object-contain object-center
+                                transition-transform duration-500 ease-in-out
+                                group-hover:scale-[1.05]
+                            "
+                            onError={handleImageError}
+                        />
+                    </div>
+                ) : (
+                    <div className="relative h-full w-[var(--img-w-m)] md:w-[var(--img-w-d)] overflow-hidden">
+                        <img
+                            src={product.image}
+                            alt={product.name}
+                            className={`
+                                absolute inset-0
+                                w-full h-full
+                                ${imagenCard.ajuste === 'contain' ? 'object-contain p-2' : 'object-cover'} object-center
+                                transition-transform duration-500 ease-in-out
+                                group-hover:scale-[1.05]
+                                block
+                            `}
+                            onError={handleImageError}
+                        />
+                    </div>
+                )}
 
                 {/* Chip de Descuento */}
                 {product.discount && (

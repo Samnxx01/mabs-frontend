@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Loader2, Trash2 } from 'lucide-react';
@@ -81,7 +84,7 @@ export default function RepresentanteEmpresarial() {
 
     if (res?.representantes?.length > 0) {
       const seleccionadoActual = res.representantes.find(
-        (rep: any) => String(rep.iud || rep._id) === representanteSeleccionadoId,
+        (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
       );
       const rep = seleccionadoActual || res.representantes[0];
       setRepresentanteSeleccionadoId(resolveApiEntityId(rep));
@@ -92,6 +95,19 @@ export default function RepresentanteEmpresarial() {
     setUpdateForm({ ...emptyRepresentativeForm });
     setRepresentanteSeleccionadoId('');
   };
+
+  useCorporativoRealtime(async () => {
+    const res = await apiFetch('/api/config/listar/represente/empresarial', {
+      method: 'GET',
+      useAuth: true,
+    });
+    setData(res);
+    const sigueExistiendo = (res?.representantes || []).some(
+      (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
+    );
+    // Solo se recarga el formulario si el seleccionado ya no existe; asi no se pisa una edicion en curso.
+    if (!sigueExistiendo) await refreshRepresentantes();
+  }, ['representantes']);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -212,7 +228,7 @@ export default function RepresentanteEmpresarial() {
   return (
     <Card className="mx-auto mt-8 max-w-2xl text-foreground">
       <CardHeader>
-        <CardTitle>Representante Empresarial</CardTitle>
+        <CardTitle className="flex items-center justify-between gap-2">Representante Empresarial <RealtimeBadge /></CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -225,7 +241,7 @@ export default function RepresentanteEmpresarial() {
         ) : (
           <>
             {data?.representantes?.length > 0 ? (
-              <div className="mb-8 space-y-3 rounded-lg border bg-muted/40 p-4">
+              <div className="mb-8 space-y-3 rounded-lg border bg-background p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-muted-foreground">Datos del Representante</h3>
                   {data?.accesoGlobal && <span className="text-xs text-muted-foreground">Vista global por jerarquía</span>}
@@ -263,6 +279,9 @@ export default function RepresentanteEmpresarial() {
                   <Input value={getPrefLabel()} disabled className="bg-card text-muted-foreground" placeholder="Prefijo" />
                 </div>
 
+                <div className="mt-3">
+                  <AuditoriaCrudButton compact={false} entidad="REPRESENTANTE_LEGAL" entidadId={representanteSeleccionadoId} titulo={`Auditoría de ${updateForm.nombre_representante_legal || 'representante legal'}`} />
+                </div>
                 {puedeModificarSeleccionado || puedeEliminarSeleccionado ? (
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
                     {puedeModificarSeleccionado && (
@@ -281,7 +300,7 @@ export default function RepresentanteEmpresarial() {
                   <p className="text-xs text-muted-foreground">Registro visible por jerarquía y disponible en modo de solo lectura.</p>
                 )}
                 {!representanteSeleccionado?.esPropio && puedeModificarSeleccionado && (
-                  <p className="text-xs text-muted-foreground">Puedes modificar este registro por pertenecer a tu jerarquía. La eliminación está reservada a su propietario.</p>
+                  <p className="text-xs text-muted-foreground">Registro de tu jerarquía: tus acciones dependen de los permisos del tenant.</p>
                 )}
               </div>
             ) : (

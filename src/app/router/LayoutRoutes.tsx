@@ -14,6 +14,7 @@ import { useLoading } from '@/app/providers/LoadingProvider';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 import { persistHybridSpaPath } from '@/app/services/api';
 import { toast } from 'react-toastify';
+import { consumirAvisoRedireccion } from '@/app/services/avisoRedireccion';
 
 import PublicLayout from '@/app/presentation/layouts/PublicLayout';
 import AuthLayout from '@/app/presentation/layouts/AuthLayout';
@@ -316,7 +317,14 @@ function RootRedirect({ user }: { user: any }): ReactElement {
 
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
-function AdminEntryRedirect({ source: _source = 'entrada' }: { source?: string }): ReactElement {
+function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
+    useEffect(() => {
+        // La entrada normal a /admin no es un error; solo se avisa cuando la pantalla no existe o no esta autorizada.
+        if (source === 'entrada') return;
+        toast.warning('La pantalla solicitada no está disponible para tu usuario. Te redirigimos al inicio.', {
+            toastId: 'redireccion-' + source,
+        });
+    }, [source]);
     return <Navigate to="/public/render/home" replace />;
 }
 
@@ -338,6 +346,12 @@ export default function LayoutRoutes(): ReactElement {
     const rutaAusenteConsecutivaRef = useRef<{ path: string; intentos: number; primeraDeteccion: number }>({ path: '', intentos: 0, primeraDeteccion: 0 });
     const shownRouteWarningCodesRef = useRef<Set<string>>(new Set());
 
+    // Aviso pendiente de una redireccion que recargo la pagina (p. ej. sesion expirada o revocada).
+    useEffect(() => {
+        const aviso = consumirAvisoRedireccion();
+        if (aviso) toast.warning(aviso, { toastId: 'aviso-redireccion-sesion' });
+    }, []);
+
     useEffect(() => {
         showLoading();
         const timer = setTimeout(() => hideLoading(), 500);
@@ -348,7 +362,7 @@ export default function LayoutRoutes(): ReactElement {
         setRouteLoadError(null);
         setAuthorizedRoutes(null);
 
-        const loadRoutes = async (silent = false): Promise<void> => {
+        const loadRoutes = async (silent = false, permitirRedireccion = true): Promise<void> => {
             try {
                 const [routes, tagsRes] = await Promise.all([
                     getAuthorizedRoutes(),
@@ -389,6 +403,8 @@ export default function LayoutRoutes(): ReactElement {
                         || authorizedAdminPaths.has(currentPath);
 
                     if (currentPath.startsWith('/admin/') && !currentAdminAuthorized) {
+                        // Un aviso que solo toca reglas (p. ej. guardar una regla TG) no debe sacar al usuario de su pantalla.
+                        if (!permitirRedireccion) return;
                         const anterior = rutaAusenteConsecutivaRef.current;
                         const intentos = anterior.path === currentPath ? anterior.intentos + 1 : 1;
                         const primeraDeteccion = anterior.path === currentPath ? anterior.primeraDeteccion : Date.now();
@@ -400,6 +416,9 @@ export default function LayoutRoutes(): ReactElement {
                             return;
                         }
                         rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
+                        toast.warning('Ya no tienes acceso a esta pantalla o su configuración cambió. Te redirigimos al inicio.', {
+                            toastId: 'redireccion-ruta-no-autorizada',
+                        });
                         navigate('/public/render/home', { replace: true });
                         return;
                     }
@@ -420,12 +439,14 @@ export default function LayoutRoutes(): ReactElement {
         };
 
         let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-        const handleRoutesUpdated = (): void => {
+        const handleRoutesUpdated = (evento?: Event): void => {
+            const scopes = (evento as CustomEvent<{ scopes?: string[] }> | undefined)?.detail?.scopes;
+            const soloReglas = Array.isArray(scopes) && scopes.length > 0 && scopes.every((sc) => sc === 'reglas');
             clearSessionCaches();
             if (refreshTimer) clearTimeout(refreshTimer);
             refreshTimer = setTimeout(() => {
                 refreshTimer = null;
-                void loadRoutes(true);
+                void loadRoutes(true, !soloReglas);
             }, 100);
         };
 
@@ -439,6 +460,13 @@ export default function LayoutRoutes(): ReactElement {
             window.removeEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
         };
     }, [navigate, user]);
+
+    useEffect(() => {
+        if (!routeLoadError || location.pathname.includes('estado-sistema')) return;
+        toast.error('No se pudieron cargar tus pantallas autorizadas. Te redirigimos al inicio.', {
+            toastId: 'redireccion-error-rutas',
+        });
+    }, [routeLoadError, location.pathname]);
 
     if (routeLoadError) {
         // Estado-sistema siempre debe ser accesible aunque el backend esté caído

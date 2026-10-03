@@ -1,5 +1,6 @@
 import axios, { type AxiosResponse, type Method } from 'axios';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
+import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
 
 /** Umbral para reportar a New Relic una petición lenta (evento PeticionLentaFrontend). */
 const UMBRAL_PETICION_LENTA_MS = 60_000;
@@ -224,6 +225,12 @@ export const apiFetch = async (
             // Limpiar caches de sesión para que el próximo login no restaure rutas stale.
             // No importamos routeService (dep circular), borramos el key directamente.
             localStorage.removeItem('mabs_private_home_route');
+            const sesionRevocada = typeof axiosResponse.data === 'string' && axiosResponse.data.includes('SESSION_REVOKED');
+            guardarAvisoRedireccion(
+                sesionRevocada
+                    ? 'Un administrador cerró tu sesión. Inicia sesión nuevamente.'
+                    : 'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente.',
+            );
             window.location.href = '/public/render/home';
             throw new Error('Sesion expirada. Por favor inicia sesion nuevamente.');
         }
