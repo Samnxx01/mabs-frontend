@@ -1664,8 +1664,9 @@ export default function GestionProductos(): React.ReactElement {
 
       <ProductoImagenCardModal
         target={imagenCardTarget}
-        totalProductos={productosCatalogo.length || productos.length}
-        productosPersonalizados={productos.filter((item) => item.imagenCard).length}
+        // Solo productos de venta (productoVentaRelacion): `productosCatalogo` trae también los SKU de inventario.
+        totalProductos={productos.filter((item) => item.productoVentaRelacionId).length}
+        productosPersonalizados={productos.filter((item) => item.productoVentaRelacionId && item.imagenCard).length}
         onClose={() => setImagenCardTarget(null)}
         onSaved={(scope, relacionId, config) => {
           const aplicar = (items: ProductRow[]): ProductRow[] => items.map((item) => (
