@@ -1,20 +1,36 @@
 import { swalFire as Swal } from '@/lib/sweetalert';
 
 /**
+ * Espera a que Radix termine de cerrar el menú/panel modal que disparó la acción: mientras está
+ * abierto o cerrándose deja `pointer-events: none` en <body> y el foco dentro de su contenido.
+ * Tope de seguridad para no bloquear la alerta si algo lo mantiene.
+ */
+const esperarQueRadixLibere = async (maxMs = 600): Promise<void> => {
+  const inicio = performance.now();
+  await new Promise<void>((resolve) => {
+    const revisar = (): void => {
+      const bloqueado = document.body.style.pointerEvents === 'none';
+      if (!bloqueado || performance.now() - inicio > maxMs) {
+        resolve();
+        return;
+      }
+      window.requestAnimationFrame(revisar);
+    };
+    window.requestAnimationFrame(revisar);
+  });
+};
+
+/**
  * Pide confirmación antes de cerrar sesión. Compartido por el navbar público,
  * el header admin y el sidebar admin para que la alerta sea la misma en todos lados.
  * Devuelve true si el usuario confirma.
  */
 export const confirmarCerrarSesion = async (): Promise<boolean> => {
-  // El disparador suele vivir dentro de un DropdownMenu de Radix. Esperar a que ese
-  // menú cierre evita que SweetAlert aplique aria-hidden mientras el foco
-  // todavía permanece en un descendiente del contenedor principal.
+  // El disparador suele vivir dentro de un DropdownMenu o un panel lateral de Radix.
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
-  await new Promise<void>((resolve) => {
-    window.requestAnimationFrame(() => resolve());
-  });
+  await esperarQueRadixLibere();
 
   const result = await Swal({
     title: 'Cerrar sesión',

@@ -4,7 +4,6 @@ import { Loader2, Ruler } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import productosService from '@/app/services/productosService';
-import { swalFire } from '@/lib/sweetalert';
 import { refreshImagenCategoriasGlobal, useImagenCategoriasGlobal } from '@/app/hooks/useImagenCategoriasGlobal';
 import {
   LIMITES_CATEGORIA,
@@ -118,11 +117,13 @@ export default function CategoriaImagenModal({
   const [draft, setDraft] = useState<ImagenConfig>(global.categoria);
   const [scope, setScope] = useState<ImagenCategoriaScope>('item');
   const [saving, setSaving] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     // El alcance SIEMPRE vuelve a "Solo este ítem" al abrir o al cerrar, para que una
     // selección previa de "Todas" nunca quede pegada en la siguiente edición.
     setScope('item');
+    setConfirmando(false);
     if (!target) return;
     setDraft(
       target.entidad === 'categoria'
@@ -143,23 +144,19 @@ export default function CategoriaImagenModal({
     setDraft((prev) => ({ ...prev, [campo]: value === '' ? NaN : Number(value) }) as ImagenConfig);
   };
 
-  const save = async (payloadScope: ImagenCategoriaScope, imagen: ImagenConfig | null): Promise<void> => {
+  const save = async (
+    payloadScope: ImagenCategoriaScope,
+    imagen: ImagenConfig | null,
+    confirmado = false,
+  ): Promise<void> => {
     if (!target) return;
 
     // "Todas" reemplaza el tamaño global y borra los tamaños personalizados de cada ítem:
-    // se pide confirmación explícita para que no se aplique por accidente.
-    if (payloadScope === 'todos') {
-      const result = await swalFire({
-        title: `Aplicar a todas las ${textos.plural}`,
-        text: `Se usará este tamaño en ${totalItems ?? 'todas'} ${textos.plural} y se reemplazarán los tamaños personalizados` +
-          `${itemsPersonalizados ? ` (${itemsPersonalizados} con tamaño propio)` : ''}. ¿Continuar?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Sí, aplicar a todas',
-        cancelButtonText: 'Cancelar',
-        returnFocus: false,
-      });
-      if (!result.isConfirmed) return;
+    // se pide confirmación explícita, EN el propio diálogo. Una alerta externa (SweetAlert) queda
+    // inerte porque el diálogo modal de Radix bloquea los clics fuera de su contenido.
+    if (payloadScope === 'todos' && !confirmado) {
+      setConfirmando(true);
+      return;
     }
 
     setSaving(true);
@@ -289,7 +286,7 @@ export default function CategoriaImagenModal({
                   name="imagen-categoria-scope"
                   className="mt-1"
                   checked={scope === opt.value}
-                  onChange={() => setScope(opt.value)}
+                  onChange={() => { setScope(opt.value); setConfirmando(false); }}
                 />
                 <span>
                   {opt.label}
@@ -300,20 +297,37 @@ export default function CategoriaImagenModal({
           </fieldset>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          {tieneOverride ? (
-            <Button variant="ghost" size="sm" disabled={saving} onClick={() => { void save('item', null); }}>
-              Usar tamaño global
-            </Button>
-          ) : <span />}
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancelar</Button>
-            <Button size="sm" disabled={saving || !valid} onClick={() => { void save(scope, draft); }}>
-              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Guardar
-            </Button>
+        {confirmando ? (
+          <div role="alertdialog" aria-live="polite" className="space-y-3 rounded-md border border-warning bg-warning/20 p-3">
+            <p className="text-sm font-semibold">Aplicar a todas las {textos.plural}</p>
+            <p className="text-sm">
+              Se usará este tamaño en {totalItems ?? 'todas las'} {textos.plural} y se reemplazarán los tamaños personalizados
+              {itemsPersonalizados ? ` (${itemsPersonalizados} con tamaño propio)` : ''}. ¿Continuar?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setConfirmando(false)} disabled={saving}>Cancelar</Button>
+              <Button size="sm" disabled={saving} onClick={() => { void save('todos', draft, true); }}>
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Sí, aplicar a todas
+              </Button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            {tieneOverride ? (
+              <Button variant="ghost" size="sm" disabled={saving} onClick={() => { void save('item', null); }}>
+                Usar tamaño global
+              </Button>
+            ) : <span />}
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancelar</Button>
+              <Button size="sm" disabled={saving || !valid} onClick={() => { void save(scope, draft); }}>
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Guardar
+              </Button>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

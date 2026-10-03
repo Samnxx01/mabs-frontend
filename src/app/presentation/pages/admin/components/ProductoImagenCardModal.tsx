@@ -4,7 +4,6 @@ import { Loader2, Ruler } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import productosService from '@/app/services/productosService';
-import { swalFire } from '@/lib/sweetalert';
 import { refreshImagenCardGlobal, useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
 import {
   IMAGEN_CARD_LIMITES,
@@ -82,11 +81,13 @@ export default function ProductoImagenCardModal({
   const [draft, setDraft] = useState<ImagenCardConfig>(global);
   const [scope, setScope] = useState<ImagenCardScope>('producto');
   const [saving, setSaving] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     // El alcance SIEMPRE vuelve a "Solo este producto" al abrir o al cerrar, para que una
     // selección previa de "Todos" nunca quede pegada en la siguiente edición.
     setScope('producto');
+    setConfirmando(false);
     if (!target) return;
     setDraft(resolveImagenCard(target.imagenCard, global));
     // Solo al abrir/cambiar de producto; `global` puede llegar después sin pisar lo que se esté editando.
@@ -101,23 +102,19 @@ export default function ProductoImagenCardModal({
     setDraft((prev) => ({ ...prev, [campo]: value === '' ? NaN : Number(value) }));
   };
 
-  const save = async (payloadScope: ImagenCardScope, config: ImagenCardConfig | null): Promise<void> => {
+  const save = async (
+    payloadScope: ImagenCardScope,
+    config: ImagenCardConfig | null,
+    confirmado = false,
+  ): Promise<void> => {
     if (!target) return;
 
     // "Todos" reemplaza el tamaño global y borra los tamaños personalizados de cada producto:
-    // se pide confirmación explícita para que no se aplique por accidente.
-    if (payloadScope === 'todos') {
-      const result = await swalFire({
-        title: 'Aplicar a todos los productos',
-        text: `Se usará este tamaño en ${totalProductos ?? 'todos'} productos y se reemplazarán los tamaños personalizados` +
-          `${productosPersonalizados ? ` (${productosPersonalizados} con tamaño propio)` : ''}. ¿Continuar?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Sí, aplicar a todos',
-        cancelButtonText: 'Cancelar',
-        returnFocus: false,
-      });
-      if (!result.isConfirmed) return;
+    // se pide confirmación explícita, EN el propio diálogo. Una alerta externa (SweetAlert) queda
+    // inerte porque el diálogo modal de Radix bloquea los clics fuera de su contenido.
+    if (payloadScope === 'todos' && !confirmado) {
+      setConfirmando(true);
+      return;
     }
 
     setSaving(true);
@@ -238,7 +235,7 @@ export default function ProductoImagenCardModal({
                   name="imagen-card-scope"
                   className="mt-1"
                   checked={scope === opt.value}
-                  onChange={() => setScope(opt.value)}
+                  onChange={() => { setScope(opt.value); setConfirmando(false); }}
                 />
                 <span>
                   {opt.label}
@@ -249,20 +246,37 @@ export default function ProductoImagenCardModal({
           </fieldset>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          {tieneOverride ? (
-            <Button variant="ghost" size="sm" disabled={saving} onClick={() => { void save('producto', null); }}>
-              Usar tamaño global
-            </Button>
-          ) : <span />}
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancelar</Button>
-            <Button size="sm" disabled={saving || !valid} onClick={() => { void save(scope, draft); }}>
-              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Guardar
-            </Button>
+        {confirmando ? (
+          <div role="alertdialog" aria-live="polite" className="space-y-3 rounded-md border border-warning bg-warning/20 p-3">
+            <p className="text-sm font-semibold">Aplicar a todos los productos</p>
+            <p className="text-sm">
+              Se usará este tamaño en {totalProductos ?? 'todos los'} productos y se reemplazarán los tamaños personalizados
+              {productosPersonalizados ? ` (${productosPersonalizados} con tamaño propio)` : ''}. ¿Continuar?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setConfirmando(false)} disabled={saving}>Cancelar</Button>
+              <Button size="sm" disabled={saving} onClick={() => { void save('todos', draft, true); }}>
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Sí, aplicar a todos
+              </Button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            {tieneOverride ? (
+              <Button variant="ghost" size="sm" disabled={saving} onClick={() => { void save('producto', null); }}>
+                Usar tamaño global
+              </Button>
+            ) : <span />}
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancelar</Button>
+              <Button size="sm" disabled={saving || !valid} onClick={() => { void save(scope, draft); }}>
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Guardar
+              </Button>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
