@@ -232,6 +232,7 @@ export default function Home(): React.ReactElement {
                           name: cat.nombre,
                           image: cat.media?.url || '',
                           media: cat.media || null,
+                          imagenCard: cat.imagenCard || null,
                         }}
                       />
                     );
@@ -249,6 +250,7 @@ export default function Home(): React.ReactElement {
                             name: cat.nombre,
                             image: cat.media?.url || '',
                             media: cat.media || null,
+                            imagenCard: cat.imagenCard || null,
                           }}
                         />
                       );

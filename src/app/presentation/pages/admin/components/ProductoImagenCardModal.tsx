@@ -4,6 +4,7 @@ import { Loader2, Ruler } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import productosService from '@/app/services/productosService';
+import { swalFire } from '@/lib/sweetalert';
 import { refreshImagenCardGlobal, useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
 import {
   IMAGEN_CARD_LIMITES,
@@ -28,10 +29,13 @@ interface Props {
   onClose: () => void;
   /** `config` null = el producto volvió a heredar el tamaño global. */
   onSaved: (scope: ImagenCardScope, relacionId: string, config: ImagenCardConfig | null) => void;
+  /** Para el aviso de "Todos": cuántos productos hay y cuántos tienen tamaño propio. */
+  totalProductos?: number;
+  productosPersonalizados?: number;
 }
 
 const AJUSTES: { value: ImagenCardAjuste; label: string; hint: string }[] = [
-  { value: 'completa', label: 'Completa (recomendado)', hint: 'Se adapta a la proporción de la foto: sin recortes ni bandas. El alto es el máximo' },
+  { value: 'completa', label: 'Completa', hint: 'Se adapta a la proporción de la foto: sin recortes ni bandas. El alto es el máximo' },
   { value: 'cover', label: 'Llenar (recorta bordes)', hint: 'La imagen ocupa toda su caja de tamaño fijo' },
   { value: 'contain', label: 'Ajustar (caja fija)', hint: 'Se ve completa dentro de una caja fija; puede dejar bandas' },
 ];
@@ -67,19 +71,27 @@ function Preview({ alto, ancho, ajuste, anchoCard }: { alto: number; ancho: numb
   );
 }
 
-export default function ProductoImagenCardModal({ target, onClose, onSaved }: Props): React.ReactElement {
+export default function ProductoImagenCardModal({
+  target,
+  onClose,
+  onSaved,
+  totalProductos,
+  productosPersonalizados,
+}: Props): React.ReactElement {
   const global = useImagenCardGlobal();
   const [draft, setDraft] = useState<ImagenCardConfig>(global);
   const [scope, setScope] = useState<ImagenCardScope>('producto');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    // El alcance SIEMPRE vuelve a "Solo este producto" al abrir o al cerrar, para que una
+    // selección previa de "Todos" nunca quede pegada en la siguiente edición.
+    setScope('producto');
     if (!target) return;
     setDraft(resolveImagenCard(target.imagenCard, global));
-    setScope('producto');
     // Solo al abrir/cambiar de producto; `global` puede llegar después sin pisar lo que se esté editando.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.relacionId]);
+  }, [target]);
 
   const errors = useMemo(() => validateImagenCard(draft), [draft]);
   const valid = Object.keys(errors).length === 0;
@@ -91,6 +103,23 @@ export default function ProductoImagenCardModal({ target, onClose, onSaved }: Pr
 
   const save = async (payloadScope: ImagenCardScope, config: ImagenCardConfig | null): Promise<void> => {
     if (!target) return;
+
+    // "Todos" reemplaza el tamaño global y borra los tamaños personalizados de cada producto:
+    // se pide confirmación explícita para que no se aplique por accidente.
+    if (payloadScope === 'todos') {
+      const result = await swalFire({
+        title: 'Aplicar a todos los productos',
+        text: `Se usará este tamaño en ${totalProductos ?? 'todos'} productos y se reemplazarán los tamaños personalizados` +
+          `${productosPersonalizados ? ` (${productosPersonalizados} con tamaño propio)` : ''}. ¿Continuar?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, aplicar a todos',
+        cancelButtonText: 'Cancelar',
+        returnFocus: false,
+      });
+      if (!result.isConfirmed) return;
+    }
+
     setSaving(true);
     try {
       await productosService.actualizarImagenCard({

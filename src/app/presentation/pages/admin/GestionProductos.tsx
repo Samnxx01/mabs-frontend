@@ -52,8 +52,11 @@ import AuditoriaCrudButton from '@/app/presentation/components/auditoria/Auditor
 import ProductoImagenCardModal, {
   type ProductoImagenCardTarget,
 } from '@/app/presentation/pages/admin/components/ProductoImagenCardModal';
+import CategoriaImagenModal, {
+  type CategoriaImagenTarget,
+} from '@/app/presentation/pages/admin/components/CategoriaImagenModal';
 import type { ImagenCardConfig } from '@/app/utils/imagenCard';
-import { CircleHelp, DollarSign, Eye, FolderTree, Hash, Pencil, Plus, Radio, RefreshCw, Ruler, Search, Settings2, Star, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleHelp, DollarSign, Eye, FolderTree, Hash, Pencil, Plus, Radio, RefreshCw, Ruler, Search, Settings2, Star, Trash2, X } from 'lucide-react';
 
 type DialogType = 'add' | 'edit' | 'view' | 'delete';
 
@@ -90,6 +93,8 @@ interface ProductRow {
 }
 
 const PLACEHOLDER = 'https://placehold.co/80x80/f3f4f6/a3a3a3?text=IMG';
+const PRODUCTOS_POR_PAGINA_OPCIONES = [10, 25, 50] as const;
+const PRODUCTOS_POR_PAGINA_DEFAULT = PRODUCTOS_POR_PAGINA_OPCIONES[0];
 const MAX_PRODUCT_IMAGES = 4;
 
 type PendingProductMedia = {
@@ -308,6 +313,8 @@ const stockKardexPorSku = (stockActual: StockActualItem[]): Record<string, numbe
 export default function GestionProductos(): React.ReactElement {
   const realtimeConnected = useRealtimeConnectionStatus();
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTOS_POR_PAGINA_DEFAULT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialogType, setDialogType] = useState<DialogType>('view');
@@ -328,6 +335,7 @@ export default function GestionProductos(): React.ReactElement {
   const [openReglasVentasModal, setOpenReglasVentasModal] = useState(false);
   const [openCatalogoConfigModal, setOpenCatalogoConfigModal] = useState(false);
   const [imagenCardTarget, setImagenCardTarget] = useState<ProductoImagenCardTarget | null>(null);
+  const [categoriaImagenTarget, setCategoriaImagenTarget] = useState<CategoriaImagenTarget | null>(null);
   const [openVentaWompiSecuenciaModal, setOpenVentaWompiSecuenciaModal] = useState(false);
   const [openAlcanceReglasModal, setOpenAlcanceReglasModal] = useState(false);
   const [openReglasContablesModal, setOpenReglasContablesModal] = useState(false);
@@ -545,6 +553,15 @@ export default function GestionProductos(): React.ReactElement {
     );
   }), [productos, query]);
 
+  const totalPaginas = Math.max(1, Math.ceil(filtered.length / pageSize));
+  // Si el filtro o un borrado reduce la lista, la página actual no puede quedar fuera de rango.
+  const paginaActual = Math.min(page, totalPaginas);
+  const inicioPagina = (paginaActual - 1) * pageSize;
+  const productosPagina = useMemo(
+    () => filtered.slice(inicioPagina, inicioPagina + pageSize),
+    [filtered, inicioPagina, pageSize],
+  );
+
   const obtenerStockKardexSku = (sku: string): number => stockKardex[String(sku || '').trim().toUpperCase()] || 0;
   const reglaAplicaCategoria = (
     regla: ReglaContable | ReglaVenta,
@@ -661,6 +678,15 @@ export default function GestionProductos(): React.ReactElement {
     setCategoryForm({ nombre: '', descripcion: '', padre: null });
     setSubcategoriasDraft([]);
     setOpenCategoryDialog(true);
+  };
+
+  const abrirImagenCategoria = (item: BackendCategoria): void => {
+    setCategoriaImagenTarget({
+      entidad: Number(item.nivel) === 2 ? 'subcategoria' : 'categoria',
+      itemId: backendId(item),
+      nombre: item.nombre,
+      imagenCard: item.imagenCard ?? null,
+    });
   };
 
   const abrirCrearSubcategoria = (categoriaPadre: BackendCategoria): void => {
@@ -1484,7 +1510,7 @@ export default function GestionProductos(): React.ReactElement {
           <Input
             placeholder="Buscar producto por nombre, categoría o SKU..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             className="h-10 rounded-lg pl-10 shadow-sm"
           />
         </div>
@@ -1515,7 +1541,7 @@ export default function GestionProductos(): React.ReactElement {
               <TableRow>
                 <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">No hay productos para mostrar.</TableCell>
               </TableRow>
-            ) : filtered.map((producto) => (
+            ) : productosPagina.map((producto) => (
               <TableRow key={producto.id} className="hover:bg-accent/50">
                 <TableCell>
                   <div className="flex items-center gap-3">
@@ -1579,8 +1605,67 @@ export default function GestionProductos(): React.ReactElement {
         </Table>
       </div>
 
+      {!loading && filtered.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span className="text-muted-foreground">
+            Mostrando {inicioPagina + 1}–{Math.min(inicioPagina + pageSize, filtered.length)} de {filtered.length} productos
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              Por página
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+              >
+                {PRODUCTOS_POR_PAGINA_OPCIONES.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </label>
+            <span className="text-xs text-muted-foreground">Página {paginaActual} de {totalPaginas}</span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(Math.max(1, paginaActual - 1))}
+                disabled={paginaActual === 1}
+                aria-label="Página anterior"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(Math.min(totalPaginas, paginaActual + 1))}
+                disabled={paginaActual === totalPaginas}
+                aria-label="Página siguiente"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <CategoriaImagenModal
+        target={categoriaImagenTarget}
+        totalItems={categorias.filter((c) => (Number(c.nivel) === 2) === (categoriaImagenTarget?.entidad === 'subcategoria')).length}
+        itemsPersonalizados={categorias.filter((c) => (Number(c.nivel) === 2) === (categoriaImagenTarget?.entidad === 'subcategoria') && c.imagenCard).length}
+        onClose={() => setCategoriaImagenTarget(null)}
+        onSaved={(entidad, scope, itemId, config) => {
+          const esEntidad = (c: BackendCategoria): boolean => (Number(c.nivel) === 2) === (entidad === 'subcategoria');
+          setCategorias((prev) => prev.map((c) => {
+            if (scope === 'todos') return esEntidad(c) ? { ...c, imagenCard: null } : c;
+            return backendId(c) === itemId ? { ...c, imagenCard: config as BackendCategoria['imagenCard'] } : c;
+          }));
+        }}
+      />
+
       <ProductoImagenCardModal
         target={imagenCardTarget}
+        totalProductos={productosCatalogo.length || productos.length}
+        productosPersonalizados={productos.filter((item) => item.imagenCard).length}
         onClose={() => setImagenCardTarget(null)}
         onSaved={(scope, relacionId, config) => {
           const aplicar = (items: ProductRow[]): ProductRow[] => items.map((item) => (
@@ -2320,7 +2405,18 @@ export default function GestionProductos(): React.ReactElement {
                               return padre === backendId(categoria);
                             })
                             .map((item) => (
-                              <Badge key={backendId(item)} variant="outline">{item.nombre}</Badge>
+                              <Badge key={backendId(item)} variant="outline" className="gap-1 pr-1">
+                                {item.nombre}
+                                <button
+                                  type="button"
+                                  title="Tamaño de la imagen de la subcategoría"
+                                  aria-label={`Tamaño de la imagen de ${item.nombre}`}
+                                  onClick={() => abrirImagenCategoria(item)}
+                                  className="rounded-full p-0.5 hover:bg-muted"
+                                >
+                                  <Ruler className={`h-3 w-3 ${item.imagenCard ? 'text-primary' : ''}`} />
+                                </button>
+                              </Badge>
                             ))}
                         </div>
                       </TableCell>
@@ -2343,6 +2439,16 @@ export default function GestionProductos(): React.ReactElement {
                           >
                             <Plus className="mr-1 h-4 w-4" />
                             Subcategoría
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={categoria.imagenCard ? 'Tamaño de imagen (personalizado)' : 'Tamaño de la imagen de la categoría'}
+                            onClick={() => abrirImagenCategoria(categoria)}
+                          >
+                            <Ruler className={`h-4 w-4 ${categoria.imagenCard ? 'text-primary' : ''}`} />
                           </Button>
                           <Button
                             type="button"

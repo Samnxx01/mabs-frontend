@@ -74,7 +74,11 @@ export interface CategoryCardProps {
     name: string;
     image: string;
     media?: CategoryCardMedia | null;
+    /** Override del tamaño de imagen del ítem; ausente/null = tamaño global. */
+    imagenCard?: Record<string, unknown> | null;
   };
+  /** 'subcategoria' se dibuja como círculo con el nombre debajo; 'categoria' (por defecto) como tarjeta. */
+  variant?: 'categoria' | 'subcategoria';
 }
 
 export interface SearchBarProps {

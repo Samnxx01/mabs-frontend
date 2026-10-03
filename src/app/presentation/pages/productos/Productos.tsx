@@ -262,17 +262,19 @@ export default function Productos(): React.ReactElement {
       {categoriaActivaId && subcategoriasActivas.length > 0 && (
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-4 text-foreground">Subcategorías</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
             {subcategoriasActivas.map((subcategoria, index) => {
               const id = getCategoriaId(subcategoria, index);
               return (
                 <CategoryCard
                   key={id}
+                  variant="subcategoria"
                   category={{
                     id,
                     name: subcategoria.nombre,
                     image: subcategoria.media?.url || '',
                     media: subcategoria.media || null,
+                    imagenCard: subcategoria.imagenCard || null,
                   }}
                 />
               );

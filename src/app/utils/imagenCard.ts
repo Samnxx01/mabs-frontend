@@ -33,7 +33,9 @@ export const IMAGEN_CARD_DEFAULT: ImagenCardConfig = {
   altoEscritorio: 360,
   anchoMovil: 100,
   anchoEscritorio: 100,
-  ajuste: 'completa',
+  // Sin configuración, los productos conservan el aspecto previo (caja fija que llena y recorta).
+  // "Completa" solo aplica donde se elija explícitamente.
+  ajuste: 'cover',
 };
 
 const CAMPOS = Object.keys(IMAGEN_CARD_LIMITES) as ImagenCardCampo[];

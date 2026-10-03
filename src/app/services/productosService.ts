@@ -1,6 +1,13 @@
 import { apiFetch, apiFetchPublic } from './api';
 import type { Product as ComponentProduct } from '../../types/components';
 import type { ImagenCardConfig } from '../utils/imagenCard';
+import type {
+  ImagenCategoriaConfig,
+  ImagenCategoriasGlobal,
+  ImagenConfig,
+  ImagenEntidad,
+  ImagenSubcategoriaConfig,
+} from '../utils/imagenCategoria';
 
 // ── Tipos del backend ──────────────────────────────────────────────────────
 
@@ -24,6 +31,8 @@ export interface BackendCategoria {
   padre?: string | BackendCategoria | null;
   estado: boolean;
   media?: CategoriaMedia | null;
+  /** Override del tamaño de imagen: categoría (alto/ancho/ajuste) o subcategoría (diámetro). null/ausente = global. */
+  imagenCard?: Partial<ImagenCategoriaConfig> & Partial<ImagenSubcategoriaConfig> | null;
 }
 
 export interface BackendTipoProducto {
@@ -538,6 +547,32 @@ const productosService = {
   async actualizarLimitesCatalogo(payload: Partial<ProductoCatalogoLimites>): Promise<ProductoCatalogoLimites> {
     const resp = await apiFetch('/api/productos/admin/catalogo-config/limites', { method: 'PUT', body: payload });
     return resp?.data as ProductoCatalogoLimites;
+  },
+
+  async obtenerImagenCategoriasPublico(): Promise<ImagenCategoriasGlobal> {
+    const resp = await apiFetch('/api/productos/catalogo-config/imagen-categorias', {
+      method: 'GET',
+      useAuth: false,
+      logoutOn401: false,
+    });
+    return resp?.data as ImagenCategoriasGlobal;
+  },
+
+  /**
+   * scope 'todos': tamaño global de la entidad (quita los overrides de cada ítem).
+   * scope 'item': override en esa categoría/subcategoría; `imagen: null` lo elimina.
+   */
+  async actualizarImagenCategoria(payload: {
+    entidad: ImagenEntidad;
+    scope: 'todos' | 'item';
+    itemId?: string;
+    imagen: ImagenConfig | null;
+  }): Promise<ImagenConfig | null> {
+    const resp = await apiFetch('/api/productos/admin/catalogo-config/imagen-categorias', {
+      method: 'PUT',
+      body: payload,
+    });
+    return (resp?.data ?? null) as ImagenConfig | null;
   },
 
   async obtenerImagenCardPublico(): Promise<ImagenCardConfig> {
