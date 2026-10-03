@@ -2363,7 +2363,7 @@ export default function GestionProductos(): React.ReactElement {
       </Dialog>
 
       <Dialog open={openCategoriesListDialog} onOpenChange={setOpenCategoriesListDialog}>
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none overflow-y-auto overscroll-contain p-3 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:p-6 lg:w-[min(768px,calc(100vw-3rem))]">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none overflow-y-auto overscroll-contain p-3 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:p-6 lg:w-[min(1000px,calc(100vw-3rem))]">
           <DialogHeader>
             <DialogTitle>Categorias creadas</DialogTitle>
             <DialogDescription>
@@ -2414,6 +2414,15 @@ export default function GestionProductos(): React.ReactElement {
                             .map((item) => (
                               <Badge key={backendId(item)} variant="outline" className="gap-1 pr-1">
                                 {item.nombre}
+                                <button
+                                  type="button"
+                                  title="Editar subcategoría"
+                                  aria-label={`Editar ${item.nombre}`}
+                                  onClick={() => abrirEditarCategoria(item)}
+                                  className="rounded-full p-0.5 hover:bg-muted"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </button>
                                 <button
                                   type="button"
                                   title="Tamaño de la imagen de la subcategoría"

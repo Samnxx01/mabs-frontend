@@ -7,7 +7,6 @@ import type { Product as CommonProduct } from '../../../../types/common';
 import productosService, {
   type BackendCategoria,
   getCategoriaId,
-  getCategoriaPadreId,
 } from '../../../services/productosService';
 import { esErrorProductoRequiereColor } from '@/app/utils/productColorUtils';
 
@@ -221,47 +220,22 @@ export default function Home(): React.ReactElement {
             </h2>
 
             {categoriasPadre.length > 0 ? (
-              // Cada categoría padre es un círculo y, debajo, sus subcategorías (también círculos,
-              // con su propio tamaño). Padres y subcategorías se parametrizan por separado.
-              <div className="flex flex-wrap items-start justify-center gap-x-12 gap-y-12">
+              // Solo categorías padre (círculos). Las subcategorías se ven en /productos al elegir una categoría.
+              <div className="flex flex-wrap items-start justify-center gap-x-12 gap-y-10">
                 {categoriasPadre.map((cat, index) => {
                   const categoryId = getCategoriaId(cat, index);
-                  const subcategorias = categorias.filter(
-                    (sub) => Number(sub.nivel) === 2 && getCategoriaPadreId(sub) === categoryId,
-                  );
                   return (
-                    <div key={categoryId} className="flex max-w-full flex-col items-center gap-6">
-                      <CategoryCard
-                        variant="categoria"
-                        category={{
-                          id: categoryId,
-                          name: cat.nombre,
-                          image: cat.media?.url || '',
-                          media: cat.media || null,
-                          imagenCard: cat.imagenCard || null,
-                        }}
-                      />
-                      {subcategorias.length > 0 && (
-                        <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-5">
-                          {subcategorias.map((sub, subIndex) => {
-                            const subId = getCategoriaId(sub, subIndex);
-                            return (
-                              <CategoryCard
-                                key={subId}
-                                variant="subcategoria"
-                                category={{
-                                  id: subId,
-                                  name: sub.nombre,
-                                  image: sub.media?.url || '',
-                                  media: sub.media || null,
-                                  imagenCard: sub.imagenCard || null,
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
+                    <CategoryCard
+                      key={categoryId}
+                      variant="categoria"
+                      category={{
+                        id: categoryId,
+                        name: cat.nombre,
+                        image: cat.media?.url || '',
+                        media: cat.media || null,
+                        imagenCard: cat.imagenCard || null,
+                      }}
+                    />
                   );
                 })}
               </div>
