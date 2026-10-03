@@ -15,6 +15,8 @@ import {
   type ImagenEntidad,
 } from '@/app/utils/imagenCategoria';
 
+/** 'completo' = todas las categorías padre Y todas las subcategorías (solo en el modal). */
+type ModalScope = 'item' | 'todos' | 'completo';
 export type ImagenCategoriaScope = 'item' | 'todos';
 
 export interface CategoriaImagenTarget {
@@ -82,7 +84,7 @@ export default function CategoriaImagenModal({
   const textos = TEXTOS[entidad];
 
   const [draft, setDraft] = useState<ImagenCircularConfig>(global.categoria);
-  const [scope, setScope] = useState<ImagenCategoriaScope>('item');
+  const [scope, setScope] = useState<ModalScope>('item');
   const [saving, setSaving] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
@@ -106,41 +108,54 @@ export default function CategoriaImagenModal({
   };
 
   const save = async (
-    payloadScope: ImagenCategoriaScope,
+    payloadScope: ModalScope,
     imagen: ImagenConfig | null,
     confirmado = false,
   ): Promise<void> => {
     if (!target) return;
 
-    // "Todas" reemplaza el tamaño global y borra los tamaños personalizados de cada ítem:
+    // "Todas" y "Completo" reemplazan el tamaño global y borran los tamaños personalizados de cada ítem:
     // se pide confirmación explícita, EN el propio diálogo. Una alerta externa (SweetAlert) queda
     // inerte porque el diálogo modal de Radix bloquea los clics fuera de su contenido.
-    if (payloadScope === 'todos' && !confirmado) {
+    if (payloadScope !== 'item' && !confirmado) {
       setConfirmando(true);
       return;
     }
 
     setSaving(true);
+    // "Completo": el mismo diámetro a categorías y subcategorías, ajustado a los límites de cada una.
+    const entidades: ImagenEntidad[] = payloadScope === 'completo' ? ['categoria', 'subcategoria'] : [target.entidad];
+    const aplicadas: ImagenEntidad[] = [];
     try {
-      await productosService.actualizarImagenCategoria({
-        entidad: target.entidad,
-        scope: payloadScope,
-        itemId: payloadScope === 'item' ? target.itemId : undefined,
-        imagen,
-      });
-      if (payloadScope === 'todos') await refreshImagenCategoriasGlobal();
+      for (const ent of entidades) {
+        const imagenEnt = imagen && ent !== target.entidad ? normalizeImagen(ent, imagen) : imagen;
+        await productosService.actualizarImagenCategoria({
+          entidad: ent,
+          scope: payloadScope === 'item' ? 'item' : 'todos',
+          itemId: payloadScope === 'item' ? target.itemId : undefined,
+          imagen: imagenEnt,
+        });
+        aplicadas.push(ent);
+      }
+      if (payloadScope !== 'item') await refreshImagenCategoriasGlobal();
       toast.success(
-        payloadScope === 'todos'
-          ? `Tamaño aplicado a todas las ${textos.plural}.`
-          : imagen
-            ? 'Tamaño guardado.'
-            : 'Vuelve a usar el tamaño global.'
+        payloadScope === 'completo'
+          ? 'Tamaño aplicado a todas las categorías y subcategorías.'
+          : payloadScope === 'todos'
+            ? `Tamaño aplicado a todas las ${textos.plural}.`
+            : imagen
+              ? 'Tamaño guardado.'
+              : 'Vuelve a usar el tamaño global.'
       );
-      onSaved(target.entidad, payloadScope, target.itemId, imagen ? normalizeImagen(target.entidad, imagen) : null);
       onClose();
     } catch (error) {
+      if (aplicadas.length) await refreshImagenCategoriasGlobal();
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tamaño de la imagen.');
     } finally {
+      // Se notifica lo aplicado aunque la segunda entidad falle, para que la lista local no quede desfasada.
+      aplicadas.forEach((ent) => {
+        onSaved(ent, payloadScope === 'item' ? 'item' : 'todos', target.itemId, imagen ? normalizeImagen(ent, imagen) : null);
+      });
       setSaving(false);
     }
   };
@@ -198,6 +213,11 @@ export default function CategoriaImagenModal({
             {([
               { value: 'item', label: textos.item, hint: textos.itemHint },
               { value: 'todos', label: textos.todos, hint: textos.todosHint },
+              {
+                value: 'completo',
+                label: 'Completo (categorías y subcategorías)',
+                hint: 'Aplica este diámetro a todas las categorías padre y a todas las subcategorías, ajustado al límite de cada una, y reemplaza los personalizados',
+              },
             ] as const).map((opt) => (
               <label key={opt.value} className="flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm">
                 <input
@@ -218,16 +238,19 @@ export default function CategoriaImagenModal({
 
         {confirmando ? (
           <div role="alertdialog" aria-live="polite" className="space-y-3 rounded-md border border-warning bg-warning/20 p-3">
-            <p className="text-sm font-semibold">Aplicar a todas las {textos.plural}</p>
+            <p className="text-sm font-semibold">
+              {scope === 'completo' ? 'Aplicar a categorías y subcategorías' : `Aplicar a todas las ${textos.plural}`}
+            </p>
             <p className="text-sm">
-              Se usará este tamaño en {totalItems ?? 'todas las'} {textos.plural} y se reemplazarán los tamaños personalizados
-              {itemsPersonalizados ? ` (${itemsPersonalizados} con tamaño propio)` : ''}. ¿Continuar?
+              {scope === 'completo'
+                ? 'Se usará este tamaño en todas las categorías padre y todas las subcategorías (ajustado al límite de cada una) y se reemplazarán los tamaños personalizados de ambas. ¿Continuar?'
+                : `Se usará este tamaño en ${totalItems ?? 'todas las'} ${textos.plural} y se reemplazarán los tamaños personalizados${itemsPersonalizados ? ` (${itemsPersonalizados} con tamaño propio)` : ''}. ¿Continuar?`}
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setConfirmando(false)} disabled={saving}>Cancelar</Button>
-              <Button size="sm" disabled={saving} onClick={() => { void save('todos', draft, true); }}>
+              <Button size="sm" disabled={saving} onClick={() => { void save(scope, draft, true); }}>
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sí, aplicar a todas
+                {scope === 'completo' ? 'Sí, aplicar a todo' : 'Sí, aplicar a todas'}
               </Button>
             </div>
           </div>

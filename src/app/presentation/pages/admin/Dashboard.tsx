@@ -23,7 +23,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { apiFetch } from '@/app/services/api';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getJerarquiaUsuarios, TenantGlobalInfo, TenantGlobalNode } from '@/app/services/tenantUsuariosService';
-import ParametrizacionGenyProcent from './ParametrizacionGenyProcent/ParametrizacionGenyProcent';
+import ParametrizacionGenyProcent, { type AlcanceMultinivel } from './ParametrizacionGenyProcent/ParametrizacionGenyProcent';
 import ParametrizacionRedirects from './ParametrizacionRedirects';
 import { CalendarClock, Circle, Edit, HelpCircle, History, Loader2, LogOut, Mail, Network, Palette, RefreshCw, Route, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
 import { socketListeners, socketCleanup } from '@/app/socket/socketEvents';
@@ -212,7 +212,19 @@ const DEFAULT_DASHBOARD_TEXT_CONFIG: DashboardTextConfig = {
     descripcion: 'Centraliza la gestion de usuarios y la parametrizacion multinivel del tenant activo.',
 };
 
-const normalizeTenantGlobalInfo = (tg: TenantGlobalInfo): TenantGlobalInfo => ({
+const ALCANCE_MULTINIVEL_LABEL: Record<AlcanceMultinivel, string> = {
+    VER: 'Solo visualizar',
+    EDITAR: 'Visualizar y editar',
+    TOTAL: 'Total (editar, crear y eliminar)',
+};
+
+const ALCANCE_MULTINIVEL_HINT: Record<AlcanceMultinivel, string> = {
+    VER: 'Ve los niveles y porcentajes, sin modificar nada.',
+    EDITAR: 'Puede cambiar el nombre y el porcentaje de cada nivel, pero no crear ni eliminar niveles.',
+    TOTAL: 'Puede editar, crear y eliminar niveles de generacion.',
+};
+
+const normalizeTenantGlobalInfo =(tg: TenantGlobalInfo): TenantGlobalInfo => ({
     ...tg,
     iud: adminEntityId(tg),
 });
@@ -292,6 +304,14 @@ export default function Dashboard(): React.ReactElement {
     const [loadingTenants, setLoadingTenants] = useState(false);
     const [selectedTenantGlobalId, setSelectedTenantGlobalId] = useState<string | null>(null);
     const [modoReferir, setModoReferir] = useState<'TODOS' | 'SELECCION' | 'INHABILITADO'>('TODOS');
+    // Alcance del TenantGlobal sobre la parametrización multinivel; lo define su SuperAdmin.
+    const [alcanceMultinivel, setAlcanceMultinivel] = useState<AlcanceMultinivel>('VER');
+    const [alcanceDialogOpen, setAlcanceDialogOpen] = useState(false);
+    const [alcanceDraft, setAlcanceDraft] = useState<AlcanceMultinivel>('VER');
+    const [savingAlcance, setSavingAlcance] = useState(false);
+    // Agrupación por TenantSuperAdmin (solo útil a roles globales, que ven varios SA).
+    const [tgSuperAdminMap, setTgSuperAdminMap] = useState<Record<string, { id: string; label: string }>>({});
+    const [selectedSuperAdminId, setSelectedSuperAdminId] = useState<string | null>(null);
     const [loadingParametrizacion, setLoadingParametrizacion] = useState(false);
     const [savingModoReferir, setSavingModoReferir] = useState(false);
 
@@ -325,6 +345,18 @@ export default function Dashboard(): React.ReactElement {
     const activeTenantLabel = resolvedActorTenantGlobalId
         ? (activeTenant?.razon_social ?? activeTenant?.titulo ?? 'Mi TenantGlobal')
         : (activeTenant?.razon_social ?? activeTenant?.titulo ?? null);
+
+    const superAdminsDisponibles = useMemo(() => {
+        const unicos = new Map<string, { id: string; label: string }>();
+        Object.values(tgSuperAdminMap).forEach((sa) => unicos.set(sa.id, sa));
+        return [...unicos.values()];
+    }, [tgSuperAdminMap]);
+    // Con varios SA (roles globales) el selector de TenantGlobal solo lista los del SA elegido.
+    const tenantsGlobalesVisibles = useMemo(() => {
+        if (superAdminsDisponibles.length <= 1) return tenantsGlobales;
+        if (!selectedSuperAdminId) return [];
+        return tenantsGlobales.filter((tg) => tgSuperAdminMap[adminEntityId(tg)]?.id === selectedSuperAdminId);
+    }, [tenantsGlobales, tgSuperAdminMap, superAdminsDisponibles.length, selectedSuperAdminId]);
 
     const getUsuarioNombre = (u: DashboardUser): string => {
         const perfil = u?.perfil;
@@ -404,17 +436,31 @@ export default function Dashboard(): React.ReactElement {
                     .filter((tg): tg is TenantGlobalInfo => tg !== null)
                     .map(normalizeTenantGlobalInfo);
                 setTenantsGlobales(lista);
+                const mapa: Record<string, { id: string; label: string }> = {};
+                nodos.forEach((nodo) => {
+                    const sa = nodo.tenantSuperAdmin;
+                    if (!nodo.tenantGlobal || !sa?.iud) return;
+                    mapa[adminEntityId(nodo.tenantGlobal)] = {
+                        id: sa.iud,
+                        label: sa.corporativoPerfil?.razon_social ?? sa.corporativoPerfil?.titulo ?? `SuperAdmin ${sa.codigoJerarquia ?? sa.iud}`,
+                    };
+                });
+                setTgSuperAdminMap(mapa);
             })
             .catch(() => undefined)
             .finally(() => setLoadingTenants(false));
     }, [mostrarSeccionMultinivel]);
 
     useEffect(() => {
-        if (!activeTenantGlobalId) { setModoReferir('TODOS'); return; }
+        if (!activeTenantGlobalId) { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); return; }
         setLoadingParametrizacion(true);
         apiFetch(`/api/governance/parametrizacion/global/${adminEntityIdForPath(activeTenantGlobalId)}`, { method: 'GET' })
-            .then((res) => setModoReferir(res?.parametrizacion?.modoReferir ?? 'TODOS'))
-            .catch(() => setModoReferir('TODOS'))
+            .then((res) => {
+                setModoReferir(res?.parametrizacion?.modoReferir ?? 'TODOS');
+                setAlcanceMultinivel(res?.parametrizacion?.alcanceMultinivel ?? 'VER');
+            })
+            // Ante un fallo se asume el alcance más restrictivo.
+            .catch(() => { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); })
             .finally(() => setLoadingParametrizacion(false));
     }, [activeTenantGlobalId]);
 
@@ -671,6 +717,21 @@ export default function Dashboard(): React.ReactElement {
             toast.success('Configuracion de referidos actualizada.');
         } catch (error: any) { toast.error(error?.message || 'No se pudo guardar el modo de referidos.'); }
         finally { setSavingModoReferir(false); }
+    };
+
+    const saveAlcanceMultinivel = async (): Promise<void> => {
+        if (!activeTenantGlobalId) return;
+        setSavingAlcance(true);
+        try {
+            const res = await apiFetch(`/api/governance/parametrizacion/global/${adminEntityIdForPath(activeTenantGlobalId)}`, {
+                method: 'PUT',
+                body: { alcanceMultinivel: alcanceDraft },
+            });
+            setAlcanceMultinivel(res?.parametrizacion?.alcanceMultinivel ?? alcanceDraft);
+            setAlcanceDialogOpen(false);
+            toast.success('Alcance del TenantGlobal actualizado.');
+        } catch (error: any) { toast.error(error?.message || 'No se pudo guardar el alcance.'); }
+        finally { setSavingAlcance(false); }
     };
 
     // ── Paleta: abrir modal y cargar datos ────────────────────────────────────
@@ -946,7 +1007,23 @@ export default function Dashboard(): React.ReactElement {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {esSuperAdmin && (
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-3">
+                                {superAdminsDisponibles.length > 1 && (
+                                    <div className="w-full max-w-sm">
+                                        <Select
+                                            value={selectedSuperAdminId ?? ''}
+                                            onValueChange={(id) => { setSelectedSuperAdminId(id); setSelectedTenantGlobalId(null); }}
+                                            disabled={loadingTenants}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="Selecciona un TenantSuperAdmin" /></SelectTrigger>
+                                            <SelectContent>
+                                                {superAdminsDisponibles.map((sa) => (
+                                                    <SelectItem key={sa.id} value={sa.id}>{sa.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
                                 <div className="w-full max-w-sm">
                                     <Select value={selectedTenantGlobalId ?? ''} onValueChange={setSelectedTenantGlobalId} disabled={loadingTenants}>
                                         <SelectTrigger>
@@ -956,7 +1033,7 @@ export default function Dashboard(): React.ReactElement {
                                             }
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {tenantsGlobales.map((tg) => {
+                                            {tenantsGlobalesVisibles.map((tg) => {
                                                 const tenantId = adminEntityId(tg);
                                                 return (
                                                     <SelectItem key={tenantId} value={tenantId}>
@@ -1001,7 +1078,33 @@ export default function Dashboard(): React.ReactElement {
                                         </p>
                                     </CardContent>
                                 </Card>
-                                <ParametrizacionGenyProcent scope={esSuperAdmin ? 'SUPER_ADMIN' : 'TENANT_GLOBAL'} />
+                                <Card>
+                                    <CardContent className="pt-5 pb-4 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="space-y-0.5">
+                                            <p className="text-sm font-medium">Alcance del TenantGlobal</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {esSuperAdmin
+                                                    ? 'Define si este TenantGlobal puede solo visualizar o también editar la parametrizacion multinivel.'
+                                                    : 'Permiso que tu SuperAdmin te dio sobre la parametrizacion multinivel.'}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Badge variant={alcanceMultinivel === 'VER' ? 'outline' : 'secondary'}>
+                                                {ALCANCE_MULTINIVEL_LABEL[alcanceMultinivel]}
+                                            </Badge>
+                                            {esSuperAdmin && (
+                                                <Button size="sm" variant="outline" disabled={loadingParametrizacion}
+                                                    onClick={() => { setAlcanceDraft(alcanceMultinivel); setAlcanceDialogOpen(true); }}>
+                                                    Parametrizar alcance
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                                <ParametrizacionGenyProcent
+                                    scope={esSuperAdmin ? 'SUPER_ADMIN' : 'TENANT_GLOBAL'}
+                                    alcance={alcanceMultinivel}
+                                />
                             </div>
                         ) : esSuperAdmin && (
                             <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground text-center">
@@ -1011,6 +1114,34 @@ export default function Dashboard(): React.ReactElement {
                     </CardContent>
                 </Card>
             )}
+
+            <Dialog open={alcanceDialogOpen} onOpenChange={(open) => { if (!savingAlcance) setAlcanceDialogOpen(open); }}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Alcance de {activeTenantLabel ?? 'este TenantGlobal'}</DialogTitle>
+                        <DialogDescription>Qué puede hacer este TenantGlobal sobre las generaciones y porcentajes de comision.</DialogDescription>
+                    </DialogHeader>
+                    <fieldset className="space-y-2">
+                        {(['VER', 'EDITAR', 'TOTAL'] as const).map((valor) => (
+                            <label key={valor} className="flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm">
+                                <input type="radio" name="alcance-multinivel" className="mt-1"
+                                    checked={alcanceDraft === valor} onChange={() => setAlcanceDraft(valor)} />
+                                <span>
+                                    {ALCANCE_MULTINIVEL_LABEL[valor]}
+                                    <span className="block text-[11px] text-muted-foreground">{ALCANCE_MULTINIVEL_HINT[valor]}</span>
+                                </span>
+                            </label>
+                        ))}
+                    </fieldset>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setAlcanceDialogOpen(false)} disabled={savingAlcance}>Cancelar</Button>
+                        <Button onClick={() => void saveAlcanceMultinivel()} disabled={savingAlcance || alcanceDraft === alcanceMultinivel}>
+                            {savingAlcance && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Guardar
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {/* ── Redirects ─────────────────────────────────────────────────── */}
             {esSuperAdmin && (

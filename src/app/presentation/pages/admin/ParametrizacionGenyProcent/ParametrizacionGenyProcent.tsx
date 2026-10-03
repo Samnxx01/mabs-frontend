@@ -71,13 +71,19 @@ const fmtPct = (p: number) => {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
+export type AlcanceMultinivel = 'VER' | 'EDITAR' | 'TOTAL';
+
 interface Props {
-    /** 'SUPER_ADMIN' → crear + editar + eliminar. 'TENANT_GLOBAL' → solo editar. */
+    /** 'SUPER_ADMIN' → crear + editar + eliminar. 'TENANT_GLOBAL' → depende de `alcance`. */
     scope?: 'SUPER_ADMIN' | 'TENANT_GLOBAL';
+    /** Alcance que el SuperAdmin le dio al TenantGlobal (solo aplica con scope 'TENANT_GLOBAL'). Por defecto VER. */
+    alcance?: AlcanceMultinivel;
 }
 
-export default function ParametrizacionGenyProcent({ scope = 'SUPER_ADMIN' }: Props) {
-    const esSoloLectura = scope === 'TENANT_GLOBAL';
+export default function ParametrizacionGenyProcent({ scope = 'SUPER_ADMIN', alcance = 'VER' }: Props) {
+    const alcanceEfectivo: AlcanceMultinivel = scope === 'SUPER_ADMIN' ? 'TOTAL' : alcance;
+    const puedeEditar = alcanceEfectivo !== 'VER';
+    const puedeCrearEliminar = alcanceEfectivo === 'TOTAL';
     const [niveles, setNiveles] = useState<NivelGeneracion[]>([]);
     const [loading, setLoading] = useState(false);
     const [creando, setCreando] = useState(false);
@@ -258,9 +264,11 @@ export default function ParametrizacionGenyProcent({ scope = 'SUPER_ADMIN' }: Pr
                                 </span>
                             </p>
                         </div>
-                        {esSoloLectura ? (
+                        {!puedeCrearEliminar ? (
                             <Badge variant="secondary" className="text-xs">
-                                Solo lectura · contacta al SuperAdmin para crear o eliminar niveles
+                                {puedeEditar
+                                    ? 'Puedes editar · contacta al SuperAdmin para crear o eliminar niveles'
+                                    : 'Solo lectura · contacta al SuperAdmin para editar'}
                             </Badge>
                         ) : (
                             <Button
@@ -362,15 +370,20 @@ export default function ParametrizacionGenyProcent({ scope = 'SUPER_ADMIN' }: Pr
                                                 {/* Acciones */}
                                                 <td className="px-4 py-3">
                                                     <div className="flex items-center justify-center gap-1">
-                                                        <button
-                                                            onClick={() => abrirEditar(n)}
-                                                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-                                                            title="Editar"
-                                                        >
-                                                            <Pencil className="w-3 h-3" />
-                                                            Editar
-                                                        </button>
-                                                        {!esSoloLectura && (
+                                                        {!puedeEditar && (
+                                                            <span className="text-[11px] text-muted-foreground">—</span>
+                                                        )}
+                                                        {puedeEditar && (
+                                                            <button
+                                                                onClick={() => abrirEditar(n)}
+                                                                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                                                                title="Editar"
+                                                            >
+                                                                <Pencil className="w-3 h-3" />
+                                                                Editar
+                                                            </button>
+                                                        )}
+                                                        {puedeCrearEliminar && (
                                                             <button
                                                                 onClick={() => handleEliminar(n.iud, n.NombreLevel)}
                                                                 disabled={isEliminando}
