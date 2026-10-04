@@ -175,7 +175,16 @@ export default function Checkout(): React.ReactElement {
     0,
   );
   const descuentoProductos = Math.max(0, subtotalBruto - subtotalNetoProductos);
-  const baseGravable = Math.max(0, subtotalNetoProductos - totalDescuentoCodigo);
+  // La base de cada ítem ya viene sin el IVA incluido (precio final) y con el descuento por código
+  // repartido; sumarlas hace que Base + impuestos cuadre con el total. Sin esos datos, se usa el neto.
+  const itemsConBase = cartItems.filter((item) => item.baseImponible !== undefined && item.baseImponible !== null);
+  const baseGravable = itemsConBase.length === cartItems.length && cartItems.length > 0
+    ? Math.max(0, cartItems.reduce((total, item) => total + Number(item.baseImponible || 0), 0))
+    : Math.max(0, subtotalNetoProductos - totalDescuentoCodigo);
+  // IVA incluido en el precio: la base es menor que el neto, así que el "subtotal" visible debe ser la base sin IVA.
+  const ivaIncluido = baseGravable < subtotalNetoProductos - totalDescuentoCodigo;
+  const hayDescuentos = descuentoProductos > 0 || totalDescuentoCodigo > 0;
+  const subtotalSinIvaDirecto = ivaIncluido && !hayDescuentos;
   const nombreTercero = datosFacturacion
     ? ('razonSocial' in datosFacturacion
       ? datosFacturacion.razonSocial
@@ -929,10 +938,13 @@ export default function Checkout(): React.ReactElement {
               <Separator className="mb-4" />
 
               <div className="space-y-2 text-sm mb-6">
-                <div className="flex justify-between"><span>Subtotal bruto</span><span>${subtotalBruto.toLocaleString('es-CO')}</span></div>
+                <div className="flex justify-between">
+                  <span>{subtotalSinIvaDirecto ? 'Subtotal (sin IVA)' : ivaIncluido ? 'Subtotal bruto (IVA incluido)' : 'Subtotal bruto'}</span>
+                  <span>${(subtotalSinIvaDirecto ? baseGravable : subtotalBruto).toLocaleString('es-CO')}</span>
+                </div>
                 {descuentoProductos > 0 && <div className="flex justify-between"><span>Descuentos de productos</span><span>- ${descuentoProductos.toLocaleString('es-CO')}</span></div>}
                 {totalDescuentoCodigo > 0 && <div className="flex justify-between"><span>Descuento por código</span><span>- ${totalDescuentoCodigo.toLocaleString('es-CO')}</span></div>}
-                <div className="flex justify-between"><span>Base gravable</span><span>${baseGravable.toLocaleString('es-CO')}</span></div>
+                {!subtotalSinIvaDirecto && <div className="flex justify-between"><span>Base gravable</span><span>${baseGravable.toLocaleString('es-CO')}</span></div>}
                 {detalleImpuestos.length > 0 ? detalleImpuestos.map((impuesto) => (
                   <div key={impuesto.codigo} className="flex justify-between">
                     <span>{impuesto.nombre || impuesto.codigo} ({Number(impuesto.tarifa || 0).toLocaleString('es-CO')}%)</span>
