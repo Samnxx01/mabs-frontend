@@ -38,32 +38,23 @@ export default function Home(): React.ReactElement {
   const { addToCart } = useCart();
 
   const [categorias, setCategorias] = useState<BackendCategoria[]>([]);
-  // Ids de categorías con productos destacados; null mientras carga (no se muestra ninguna categoría).
-  const [idsConDestacados, setIdsConDestacados] = useState<Set<string> | null>(null);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string>('todas');
   const categoriaSeleccionadaRef = useRef(categoriaSeleccionada);
   categoriaSeleccionadaRef.current = categoriaSeleccionada;
   const [productos, setProductos] = useState<ComponentProduct[]>([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
   const [page, setPage] = useState(0);
-  // Solo categorías padre que tengan al menos un producto destacado.
-  const categoriasPadre = categorias.filter((categoria, index) =>
-    Number(categoria.nivel) === 1 && Boolean(idsConDestacados?.has(getCategoriaId(categoria, index))));
+  // Categorías padre activas, sin depender de que tengan productos destacados.
+  const categoriasPadre = categorias.filter((categoria) => Number(categoria.nivel) === 1);
 
   const maxPage = Math.max(0, Math.ceil(productos.length / PRODUCTS_PER_PAGE) - 1);
   const visibleProductos = productos.slice(page * PRODUCTS_PER_PAGE, (page + 1) * PRODUCTS_PER_PAGE);
 
-  // Carga de categorías (y de cuáles tienen productos destacados)
+  // Carga de categorías activas
   const cargarCategorias = useCallback(() => {
     productosService.listarCategorias()
-      .then(async (data) => {
-        const activas = data.filter(c => c.estado !== false);
-        setCategorias(activas);
-        try {
-          setIdsConDestacados(await productosService.listarIdsCategoriasConDestacados(activas));
-        } catch {
-          setIdsConDestacados(new Set());
-        }
+      .then((data) => {
+        setCategorias(data.filter(c => c.estado !== false));
       })
       .catch(() => {/* falla silenciosa */});
   }, []);
@@ -110,15 +101,14 @@ export default function Home(): React.ReactElement {
     cargarProductos(id);
   };
 
+  // Si la categoría elegida deja de existir (el admin la desactivó), se vuelve a "Todas".
   useEffect(() => {
-    if (idsConDestacados === null || categoriaSeleccionada === 'todas') return;
+    if (categoriaSeleccionada === 'todas' || categorias.length === 0) return;
     const sigueVisible = categorias.some((cat, index) =>
-      Number(cat.nivel) === 1
-      && getCategoriaId(cat, index) === categoriaSeleccionada
-      && idsConDestacados.has(categoriaSeleccionada));
+      Number(cat.nivel) === 1 && getCategoriaId(cat, index) === categoriaSeleccionada);
     if (!sigueVisible) handleSelectCategoria('todas');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idsConDestacados, categorias]);
+  }, [categorias]);
 
   const handleAddToCart = async (product: ComponentProduct): Promise<void> => {
     const cartProduct: CommonProduct = {
