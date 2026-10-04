@@ -36,11 +36,9 @@ interface ContactInfo {
     mapUrl: string;
 }
 
-const DEFAULT_ADDRESS = 'Colombia';
-
 const buildGoogleMapsEmbedUrl = (address: string): string => {
-    const query = encodeURIComponent(address.trim() || DEFAULT_ADDRESS);
-    return `https://www.google.com/maps?q=${query}&output=embed`;
+    const query = address.trim();
+    return query ? `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed` : '';
 };
 
 const buildAddressLabel = (perfil: PerfilData): string => {
@@ -51,33 +49,29 @@ const buildAddressLabel = (perfil: PerfilData): string => {
     )?.trim();
     const direccion = perfil.direccion_empresa?.trim();
 
-    return [direccion, ciudad, departamento, 'Colombia'].filter(Boolean).join(', ') || DEFAULT_ADDRESS;
+    return [direccion, ciudad, departamento].filter(Boolean).join(', ');
 };
 
 const buildPhoneLabel = (perfil: PerfilData): string => {
-    const prefijo = perfil.direccion_empresa_relacion?.prefijo?.prefijoTelefonicoPais?.trim() || '+57';
+    const prefijo = perfil.direccion_empresa_relacion?.prefijo?.prefijoTelefonicoPais?.trim() || '';
     const telefono =
         perfil.direccion_empresa_relacion?.telefono_empresa?.trim() ||
         (perfil.movil_corporativo ? String(perfil.movil_corporativo) : '');
 
-    return telefono ? `${prefijo} ${telefono}` : '+57 300 123 4567';
+    return telefono ? `${prefijo} ${telefono}`.trim() : '';
 };
 
 const buildEmailLabel = (perfil: PerfilData): string => {
     return (
         perfil.direccion_empresa_relacion?.correo_empresa?.trim() ||
         perfil.regisUsuario?.correo?.trim() ||
-        'contacto@mabs.com'
+        ''
     );
 };
 
 export default function Contacto(): React.ReactElement {
-    const [info, setInfo] = useState<ContactInfo>({
-        phone: '+57 300 123 4567',
-        email: 'contacto@mabs.com',
-        address: DEFAULT_ADDRESS,
-        mapUrl: buildGoogleMapsEmbedUrl(DEFAULT_ADDRESS),
-    });
+    // Sin valores de respaldo: solo se muestra lo que viene del perfil corporativo.
+    const [info, setInfo] = useState<ContactInfo>({ phone: '', email: '', address: '', mapUrl: '' });
 
     const [loading, setLoading] = useState<boolean>(true);
 
@@ -103,7 +97,7 @@ export default function Contacto(): React.ReactElement {
                     });
                 }
             } catch (error) {
-                console.error('Error en contacto (usando fallback):', error);
+                console.error('No se pudo cargar la información de contacto:', error);
             } finally {
                 setLoading(false);
             }
@@ -116,7 +110,7 @@ export default function Contacto(): React.ReactElement {
         { icon: <Phone className="h-6 w-6 text-primary" />, title: 'Llamanos', value: info.phone },
         { icon: <Mail className="h-6 w-6 text-primary" />, title: 'Escribenos', value: info.email },
         { icon: <MapPin className="h-6 w-6 text-primary" />, title: 'Visitanos', value: info.address }
-    ];
+    ].filter((method) => loading || method.value);
 
     return (
         <div className="container mx-auto py-8 lg:py-16">
@@ -151,13 +145,15 @@ export default function Contacto(): React.ReactElement {
                     </div>
                 </div>
 
-                <div className="h-96 md:h-full min-h-[300px] rounded-lg overflow-hidden shadow-sm border bg-muted">
-                    <iframe
-                        src={info.mapUrl}
-                        width="100%" height="100%" style={{ border: 0 }}
-                        allowFullScreen loading="lazy" title="Ubicacion"
-                    />
-                </div>
+                {info.mapUrl && (
+                    <div className="h-96 md:h-full min-h-[300px] rounded-lg overflow-hidden shadow-sm border bg-muted">
+                        <iframe
+                            src={info.mapUrl}
+                            width="100%" height="100%" style={{ border: 0 }}
+                            allowFullScreen loading="lazy" title="Ubicacion"
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );

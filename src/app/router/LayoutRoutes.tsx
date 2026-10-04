@@ -9,6 +9,12 @@ import {
     clearSessionCaches,
 } from '@/app/services/routeService';
 import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
+import { registrarRedireccion, reportarRedireccionPrevia } from '@/app/router/redireccionDiagnostico';
+import {
+    iniciarGraciaRedireccion,
+    redireccionRutasSuprimida,
+    REVERIFICACION_TRAS_GRACIA_MS,
+} from '@/app/router/redireccionRutasGuard';
 import { resolveCurrentRouteMenuTags } from '@/app/services/routesService';
 import { useLoading } from '@/app/providers/LoadingProvider';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
@@ -240,6 +246,7 @@ interface AuthorizedRoutes {
     hybridStorefrontRoutes?: RouteConfig[];
     hybridAdminShellRoutes?: RouteConfig[];
     warnings?: Array<{ code: string; message: string }>;
+    loadFailed?: boolean;
 }
 
 // ── Hybrid layout ──────────────────────────────────────────────────────────────
@@ -249,7 +256,14 @@ const flattenRouteConfigs = (routes: RouteConfig[] = []): Array<{ path: string; 
     const walk = (items: RouteConfig[] = [], parentPath = ''): void => {
         items.forEach((route) => {
             const rawPath = String(route.path || '').trim();
-            const fullPath = parentPath
+            // Igual que renderRoutes: el catálogo suele entregar los hijos con la ruta completa (ya incluye al
+            // padre). Concatenar de nuevo duplicaba el prefijo (/admin/parametros/parametros/...) y la ruta real
+            // nunca figuraba como autorizada.
+            const relativo = (valor: string): string => valor.replace(/^\/admin\/?/i, '').replace(/^\/+|\/+$/g, '');
+            const padreRel = relativo(parentPath);
+            const hijoRel = relativo(rawPath);
+            const yaIncluyePadre = Boolean(padreRel) && (hijoRel === padreRel || hijoRel.startsWith(`${padreRel}/`));
+            const fullPath = parentPath && !yaIncluyePadre
                 ? `${parentPath.replace(/\/$/, '')}/${rawPath.replace(/^\//, '')}`
                 : rawPath;
             if (fullPath) {
@@ -315,6 +329,34 @@ function RootRedirect({ user }: { user: any }): ReactElement {
     return <Navigate to={targetPath} replace />;
 }
 
+// —— Comparación de rutas ————————————————————————————————————————————————————————————
+
+/** Normaliza una ruta para comparar: sin barras finales, decodificada y en minúsculas (React Router no distingue mayúsculas). */
+const normalizarRutaComparable = (ruta: string): string => {
+    let valor = String(ruta || '').trim();
+    try { valor = decodeURIComponent(valor); } catch { /* se compara tal cual */ }
+    return (valor.replace(/\/+$/, '') || '/').toLowerCase();
+};
+
+/** true si `actual` coincide con alguna ruta autorizada; los segmentos `:param` aceptan cualquier valor. */
+const rutaCoincideConAutorizadas = (actual: string, autorizadas: Iterable<string>): boolean => {
+    const segmentosActual = normalizarRutaComparable(actual).split('/');
+    for (const candidata of autorizadas) {
+        const segmentos = normalizarRutaComparable(candidata).split('/');
+        if (segmentos.length !== segmentosActual.length) continue;
+        if (segmentos.every((seg, i) => seg.startsWith(':') || seg === segmentosActual[i])) return true;
+    }
+    return false;
+};
+
+/** <Navigate> que deja registrado por qué redirige. */
+function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: string; detalle?: Record<string, unknown> }): ReactElement {
+    useEffect(() => {
+        registrarRedireccion(origen, detalle, to);
+    }, [to, origen, detalle]);
+    return <Navigate to={to} replace />;
+}
+
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
 function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
@@ -325,7 +367,7 @@ function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactE
             toastId: 'redireccion-' + source,
         });
     }, [source]);
-    return <Navigate to="/public/render/home" replace />;
+    return <RedireccionRegistrada to="/public/render/home" origen={'AdminEntryRedirect:' + source} />;
 }
 
 // —— Layout routes ————————————————————————————————————————————————————————————————
@@ -334,6 +376,9 @@ interface RouteLoadError {
     status?: number;
     message: string;
 }
+
+const MAX_REINTENTOS_CARGA_FALLIDA = 6;
+const REINTENTO_CARGA_FALLIDA_MS = 5_000;
 
 export default function LayoutRoutes(): ReactElement {
     const [authorizedRoutes, setAuthorizedRoutes] = useState<AuthorizedRoutes | null>(null);
@@ -344,7 +389,15 @@ export default function LayoutRoutes(): ReactElement {
     const location = useLocation();
     const navigate = useNavigate();
     const rutaAusenteConsecutivaRef = useRef<{ path: string; intentos: number; primeraDeteccion: number }>({ path: '', intentos: 0, primeraDeteccion: 0 });
+    const fallosSilenciososRef = useRef(0);
+    const rutasCargadasParaRef = useRef<string | null>(null);
+    // Rutas del menú de usuario de la última carga buena (pantallas autorizadas solo por etiqueta de menú).
+    const menuTagRoutesPrevRef = useRef<RouteConfig[]>([]);
+    // Identidad estable del usuario: un nuevo objeto `user` (refresco de perfil/token) no debe reiniciar las rutas.
+    const usuarioKey = String((user as any)?._id ?? (user as any)?.iud ?? (user as any)?.id ?? (user as any)?.correo ?? (user ? 'sesion' : ''));
     const shownRouteWarningCodesRef = useRef<Set<string>>(new Set());
+
+    useEffect(() => { reportarRedireccionPrevia(); }, []);
 
     // Aviso pendiente de una redireccion que recargo la pagina (p. ej. sesion expirada o revocada).
     useEffect(() => {
@@ -359,14 +412,19 @@ export default function LayoutRoutes(): ReactElement {
     }, [location.pathname, showLoading, hideLoading]);
 
     useEffect(() => {
-        setRouteLoadError(null);
-        setAuthorizedRoutes(null);
+        // Mismo usuario con rutas ya cargadas: el refresco es silencioso. Reiniciar el árbol de rutas
+        // (LoadingScreen) desmontaría la pantalla del usuario y perdería su trabajo en curso.
+        const yaCargado = rutasCargadasParaRef.current !== null && rutasCargadasParaRef.current === usuarioKey;
+        if (!yaCargado) {
+            setRouteLoadError(null);
+            setAuthorizedRoutes(null);
+        }
 
         const loadRoutes = async (silent = false, permitirRedireccion = true): Promise<void> => {
             try {
                 const [routes, tagsRes] = await Promise.all([
                     getAuthorizedRoutes(),
-                    user ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' }) : Promise.resolve({ data: [] }),
+                    usuarioKey ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' }) : Promise.resolve({ data: [] }),
                 ]);
 
                 (routes.warnings ?? []).forEach(({ code, message }) => {
@@ -389,6 +447,24 @@ export default function LayoutRoutes(): ReactElement {
                     })
                     .filter((route) => Boolean(route.component));
 
+                // Pantallas como Dashboard Admin se autorizan solo por la etiqueta del menú de usuario. Si en una
+                // recarga silenciosa esa lista llega vacía habiendo tenido rutas, es una respuesta incompleta:
+                // se conserva la lista anterior en vez de tratar esas pantallas como revocadas.
+                if (silent && tagRoutes.length === 0 && menuTagRoutesPrevRef.current.length > 0) {
+                    tagRoutes.push(...menuTagRoutesPrevRef.current);
+                }
+
+                if (silent && (routes as AuthorizedRoutes).loadFailed) {
+                    // Una carga fallida (API caída o catálogo vacío transitorio) no significa "sin acceso":
+                    // se conserva la pantalla y las rutas actuales, y se reintenta más tarde.
+                    if (fallosSilenciososRef.current < MAX_REINTENTOS_CARGA_FALLIDA) {
+                        fallosSilenciososRef.current += 1;
+                        window.setTimeout(() => { void loadRoutes(true); }, REINTENTO_CARGA_FALLIDA_MS);
+                    }
+                    return;
+                }
+                fallosSilenciososRef.current = 0;
+
                 if (silent) {
                     const authorizedAdminPaths = new Set(
                         flattenRouteConfigs((routes as AuthorizedRoutes).adminRoutes ?? [])
@@ -398,13 +474,35 @@ export default function LayoutRoutes(): ReactElement {
                             }),
                     );
                     tagRoutes.forEach((route) => authorizedAdminPaths.add(route.path.replace(/\/+$/, '') || '/'));
+                    // Las rutas híbridas de panel también se sirven bajo /admin y son rutas autorizadas.
+                    flattenRouteConfigs((routes as AuthorizedRoutes).hybridAdminShellRoutes ?? [])
+                        .forEach((route) => authorizedAdminPaths.add(route.path));
                     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-                    const currentAdminAuthorized = currentPath === '/admin'
-                        || authorizedAdminPaths.has(currentPath);
+                    const currentAdminAuthorized = normalizarRutaComparable(currentPath) === '/admin'
+                        || rutaCoincideConAutorizadas(currentPath, authorizedAdminPaths);
 
-                    if (currentPath.startsWith('/admin/') && !currentAdminAuthorized) {
+                    // Una lista sin ninguna ruta admin no prueba que el usuario perdió el acceso: es una carga
+                    // incompleta. Se conserva la pantalla y se reintenta, igual que ante un fallo de carga.
+                    if (authorizedAdminPaths.size === 0 && normalizarRutaComparable(currentPath).startsWith('/admin/')) {
+                        if (fallosSilenciososRef.current < MAX_REINTENTOS_CARGA_FALLIDA) {
+                            fallosSilenciososRef.current += 1;
+                            window.setTimeout(() => { void loadRoutes(true); }, REINTENTO_CARGA_FALLIDA_MS);
+                        }
+                        return;
+                    }
+
+                    if (normalizarRutaComparable(currentPath).startsWith('/admin/') && !currentAdminAuthorized) {
                         // Un aviso que solo toca reglas (p. ej. guardar una regla TG) no debe sacar al usuario de su pantalla.
                         if (!permitirRedireccion) return;
+                        // Una operación de sincronización en curso (o recién terminada) puede dejar la ruta
+                        // fuera de la lista un instante: no se expulsa al usuario ni se pierde su formulario.
+                        if (redireccionRutasSuprimida()) {
+                            rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
+                            // La pantalla se conserva mientras el servidor recalcula; al terminar la gracia se
+                            // verifica de nuevo, y solo si la ruta sigue sin identificarse se redirige.
+                            window.setTimeout(() => { void loadRoutes(true); }, REVERIFICACION_TRAS_GRACIA_MS);
+                            return;
+                        }
                         const anterior = rutaAusenteConsecutivaRef.current;
                         const intentos = anterior.path === currentPath ? anterior.intentos + 1 : 1;
                         const primeraDeteccion = anterior.path === currentPath ? anterior.primeraDeteccion : Date.now();
@@ -419,12 +517,20 @@ export default function LayoutRoutes(): ReactElement {
                         toast.warning('Ya no tienes acceso a esta pantalla o su configuración cambió. Te redirigimos al inicio.', {
                             toastId: 'redireccion-ruta-no-autorizada',
                         });
+                        registrarRedireccion('ruta-no-autorizada-confirmada', {
+                            rutaActual: currentPath,
+                            intentos,
+                            rutasAdminAutorizadas: Array.from(authorizedAdminPaths).slice(0, 80),
+                            totalAutorizadas: authorizedAdminPaths.size,
+                        }, '/public/render/home');
                         navigate('/public/render/home', { replace: true });
                         return;
                     }
                 }
                 rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
+                rutasCargadasParaRef.current = usuarioKey;
                 setAuthorizedRoutes(routes as AuthorizedRoutes);
+                menuTagRoutesPrevRef.current = tagRoutes;
                 setMenuTagRoutes(tagRoutes);
             } catch (error: any) {
                 console.error('Error cargando rutas:', error);
@@ -442,6 +548,9 @@ export default function LayoutRoutes(): ReactElement {
         const handleRoutesUpdated = (evento?: Event): void => {
             const scopes = (evento as CustomEvent<{ scopes?: string[] }> | undefined)?.detail?.scopes;
             const soloReglas = Array.isArray(scopes) && scopes.length > 0 && scopes.every((sc) => sc === 'reglas');
+            // Cualquier cambio de rutas/gobernanza (desde cualquier módulo) deja al usuario en su pantalla
+            // mientras se recalculan las rutas autorizadas, en lugar de expulsarlo al inicio.
+            iniciarGraciaRedireccion();
             clearSessionCaches();
             if (refreshTimer) clearTimeout(refreshTimer);
             refreshTimer = setTimeout(() => {
@@ -450,7 +559,7 @@ export default function LayoutRoutes(): ReactElement {
             }, 100);
         };
 
-        void loadRoutes();
+        void loadRoutes(yaCargado);
         window.addEventListener('admin-routes-updated', handleRoutesUpdated);
         window.addEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
 
@@ -459,7 +568,7 @@ export default function LayoutRoutes(): ReactElement {
             window.removeEventListener('admin-routes-updated', handleRoutesUpdated);
             window.removeEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
         };
-    }, [navigate, user]);
+    }, [navigate, usuarioKey]);
 
     useEffect(() => {
         if (!routeLoadError || location.pathname.includes('estado-sistema')) return;
@@ -480,7 +589,7 @@ export default function LayoutRoutes(): ReactElement {
                 </Routes>
             );
         }
-        return <Navigate to="/public/render/home" replace />;
+        return <RedireccionRegistrada to="/public/render/home" origen="error-carga-rutas" detalle={{ status: routeLoadError.status, mensaje: routeLoadError.message }} />;
     }
 
     if (!authorizedRoutes) {
@@ -606,7 +715,7 @@ export default function LayoutRoutes(): ReactElement {
                 </Route>
             )}
 
-            <Route path="*" element={<Navigate to="/public/render/home" replace />} />
+            <Route path="*" element={<RedireccionRegistrada to="/public/render/home" origen="ruta-no-registrada-global" detalle={{ autenticado: isAuthenticated, rutasAdmin: authorizedRoutes?.adminRoutes?.length ?? 0, rutasMenuTag: menuTagRoutes.length }} />} />
         </Routes>
     );
 }

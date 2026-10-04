@@ -1,6 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { Link } from 'react-router-dom';
-import { Facebook, Instagram, Twitter, Mail, Phone, Clock, Loader2 } from 'lucide-react';
+import { Facebook, Instagram, Twitter, Youtube, Linkedin, MessageCircle, Mail, Phone, Clock, Loader2 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import {
+    completarRedes,
+    obtenerRedesSocialesPublico,
+    REDES_SOCIALES,
+    type RedSocial,
+    type RedesSociales,
+} from '@/app/services/redesSocialesService';
+
+const ICONOS_REDES: Record<RedSocial, { icono: LucideIcon; etiqueta: string }> = {
+    facebook: { icono: Facebook, etiqueta: 'Facebook' },
+    instagram: { icono: Instagram, etiqueta: 'Instagram' },
+    twitter: { icono: Twitter, etiqueta: 'X (Twitter)' },
+    youtube: { icono: Youtube, etiqueta: 'YouTube' },
+    linkedin: { icono: Linkedin, etiqueta: 'LinkedIn' },
+    whatsapp: { icono: MessageCircle, etiqueta: 'WhatsApp' },
+};
 import { apiFetch } from '@/app/services/api';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getNavbarNavigationRoutes } from '@/app/services/routeService';
@@ -31,6 +49,7 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
 
     const [loading, setLoading] = useState(true);
     const [perfil, setPerfil] = useState<PerfilData | null>(null);
+    const [redes, setRedes] = useState<RedesSociales>(() => completarRedes());
     const [quickLinks, setQuickLinks] = useState<Array<{ path: string; label: string }>>([]);
 
     // Carga perfil publico al montar: no envia JWT
@@ -116,15 +135,21 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
         };
     }, [user, token]);
 
-    const fallbackQuickLinks = [
-        { path: '/productos', label: 'Productos' },
-        { path: '/sobre-nosotros', label: 'Sobre Nosotros' },
-        { path: '/contacto', label: 'Contacto' },
-        { path: '/modelo-negocio', label: 'Modelo de Negocio' },
-        { path: '/posts', label: 'Blog' },
-    ];
+    const cargarRedes = useCallback(() => {
+        obtenerRedesSocialesPublico()
+            .then((res) => setRedes(completarRedes(res?.redes)))
+            .catch(() => { /* se conservan las redes que ya se muestran */ });
+    }, []);
 
-    const linksToRender = quickLinks.length > 0 ? quickLinks : fallbackQuickLinks;
+    useEffect(() => { cargarRedes(); }, [cargarRedes]);
+
+    // El admin guardó cambios: el footer se actualiza en silencio, sin recargar.
+    useContenidoPublicoEnVivo('redes-sociales', cargarRedes);
+
+    const redesVisibles = REDES_SOCIALES.filter((red) => redes[red]);
+
+    // Los enlaces salen del catálogo de rutas del backend; sin catálogo no se inventan enlaces.
+    const linksToRender = quickLinks;
 
     const razonSocial = perfil?.razon_social;
     const descripcion =
@@ -135,7 +160,7 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
     const telefono =
         perfil?.direccion_empresa_relacion?.telefono_empresa ||
         perfil?.movil_corporativo?.toString() ||
-        '234 567 890';
+        '';
     const prefijo = perfil?.direccion_empresa_relacion?.prefijo?.prefijoTelefonicoPais;
     const horario = perfil?.direccion_empresa_relacion?.horario_atencion;
 
@@ -168,29 +193,25 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                     <div className="col-span-1 sm:col-span-2 lg:col-span-1">
                         <h6 className="text-lg md:text-xl font-bold mb-3 md:mb-4 text-foreground">{razonSocial}</h6>
     
-                        <div className="flex gap-3 mt-4">
-                            <a
-                                href="#"
-                                className="text-foreground hover:text-primary transition-colors p-2 hover:bg-primary/10 rounded-full"
-                                aria-label="Facebook"
-                            >
-                                <Facebook className="h-5 w-5" />
-                            </a>
-                            <a
-                                href="#"
-                                className="text-foreground hover:text-primary transition-colors p-2 hover:bg-primary/10 rounded-full"
-                                aria-label="Instagram"
-                            >
-                                <Instagram className="h-5 w-5" />
-                            </a>
-                            <a
-                                href="#"
-                                className="text-foreground hover:text-primary transition-colors p-2 hover:bg-primary/10 rounded-full"
-                                aria-label="Twitter"
-                            >
-                                <Twitter className="h-5 w-5" />
-                            </a>
-                        </div>
+                        {redesVisibles.length > 0 && (
+                            <div className="flex gap-3 mt-4">
+                                {redesVisibles.map((red) => {
+                                    const { icono: Icono, etiqueta } = ICONOS_REDES[red];
+                                    return (
+                                        <a
+                                            key={red}
+                                            href={redes[red]}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-foreground hover:text-primary transition-colors p-2 hover:bg-primary/10 rounded-full"
+                                            aria-label={etiqueta}
+                                        >
+                                            <Icono className="h-5 w-5" />
+                                        </a>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
 
                     <div className="col-span-1">
@@ -216,15 +237,17 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                                     {correo}
                                 </a>
                             </div>
-                            <div className="flex items-start gap-2">
-                                <Phone className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
-                                <a
-                                    href={`tel:${prefijo}${telefono}`}
-                                    className="text-sm md:text-base text-muted-foreground hover:text-primary transition-colors"
-                                >
-                                    {prefijo} {telefono}
-                                </a>
-                            </div>
+                            {telefono && (
+                                <div className="flex items-start gap-2">
+                                    <Phone className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
+                                    <a
+                                        href={`tel:${prefijo ?? ''}${telefono}`}
+                                        className="text-sm md:text-base text-muted-foreground hover:text-primary transition-colors"
+                                    >
+                                        {prefijo} {telefono}
+                                    </a>
+                                </div>
+                            )}
                             <div className="flex items-start gap-2">
                                 <Clock className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
                                 <p className="text-sm md:text-base text-muted-foreground">{horario}</p>

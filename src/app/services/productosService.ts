@@ -271,6 +271,11 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
   const nombreSubcategoria = typeof subcategoriaRelacion === 'object' && subcategoriaRelacion !== null
     ? subcategoriaRelacion.nombre
     : '';
+  // Si la relación de venta no tiene descripción, se usa la del producto de origen (cuando viene poblado).
+  const origen = relacion?.productoOrigen;
+  const descripcionOrigen = typeof origen === 'object' && origen !== null
+    ? String(origen.descripcionCorta || origen.descripcion || '').trim()
+    : '';
   const imagenesRelacion = Array.isArray(relacion?.imagenes) ? relacion.imagenes : [];
   const imagenesProducto = Array.isArray(p.imagenes) ? p.imagenes : [];
   const precioOriginal = Number(relacion?.precio ?? p.precio ?? 0);
@@ -312,7 +317,8 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
   return {
     id: String(p.iud || p._id || p.id || ''),
     name: relacion?.nombre || p.nombre,
-    description: relacion?.descripcionCorta || relacion?.descripcion || p.descripcionCorta || p.descripcion || '',
+    description: relacion?.descripcionCorta || relacion?.descripcion || p.descripcionCorta || p.descripcion
+      || descripcionOrigen || '',
     price: precioMostrar,
     originalPrice: descuentoMonto > 0 ? precioOriginalMostrar : undefined,
     discount: porcentajeDescuento > 0 ? porcentajeDescuento : undefined,
@@ -696,6 +702,37 @@ const productosService = {
 
   async eliminarCodigoBarrasAdmin(id: string): Promise<void> {
     await apiFetch(`/api/productos/admin/${id}/codigo-barras`, { method: 'DELETE' });
+  },
+
+  /**
+   * Ids de las categorías (y de sus ancestros) que tienen al menos un producto destacado activo.
+   * El Home solo muestra las categorías que estén en este conjunto.
+   */
+  async listarIdsCategoriasConDestacados(categorias: BackendCategoria[]): Promise<Set<string>> {
+    const destacados = await productosService.listarCatalogoPublico({ destacado: true });
+    const porId = new Map(categorias.map((c) => [getCategoriaId(c), c]));
+    const refId = (ref: BackendCategoria | string | null | undefined): string => {
+      if (!ref) return '';
+      return typeof ref === 'string' ? ref : String(ref.iud || ref._id || ref.id || '');
+    };
+
+    const ids = new Set<string>();
+    destacados
+      .filter((producto) => producto.estadoProducto !== false)
+      .forEach((producto) => {
+        // En los productos de venta la categoría/subcategoría vive en la relación (igual que en mapProducto).
+        const relacion = producto.productoVentaRelacion;
+        [relacion?.categoria, relacion?.subcategoria, producto.categoria, producto.subcategoria].forEach((ref) => {
+          let id = refId(ref);
+          let cat = id ? (porId.get(id) ?? (typeof ref === 'object' ? ref ?? undefined : undefined)) : undefined;
+          while (id && !ids.has(id)) {
+            ids.add(id);
+            id = cat ? (getCategoriaPadreId(cat) ?? '') : '';
+            cat = id ? porId.get(id) : undefined;
+          }
+        });
+      });
+    return ids;
   },
 
   /** Lista productos mapeados directamente a ComponentProduct */

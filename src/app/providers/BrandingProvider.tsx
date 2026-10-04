@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { useLocation } from 'react-router-dom';
 import { BrandingConfig, obtenerBrandingPublico } from '@/app/services/brandingWidget';
 import { aplicarPaletaEnApp, restaurarPaletaLocal, type ColoresPaleta } from '@/app/utils/ColorUtils';
@@ -124,6 +125,9 @@ export default function BrandingProvider({ children }: BrandingProviderProps): R
   const location = useLocation();
   const token = useSessionToken();
   const appliedVarsRef = useRef<Set<string>>(new Set());
+
+  // Visitantes sin sesión: el canal público avisa del cambio y se vuelve a pedir la paleta en silencio.
+  useContenidoPublicoEnVivo('colores-app', () => { void cargarYAplicarPaletaActiva(); });
 
   // Socket puede conectarse tras el login — enganchamos el evento de paleta en toda la app.
   useEffect(() => {

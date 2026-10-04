@@ -25,6 +25,17 @@ export interface PedidosAprobadosInvalidadoEvent {
   changedBy: string | null;
 }
 
+export interface NivelesReferidoInvalidadoEvent {
+  eventId: string;
+  occurredAt: string;
+  /** 'niveles' = generaciones y porcentajes · 'alcance' = permisos ver/editar/total de un tenant. */
+  scopes: Array<'niveles' | 'alcance' | string>;
+  alcance: 'GLOBAL' | 'TENANT_SUPERADMIN' | 'TENANT_GLOBAL' | string;
+  method: string;
+  resource: string;
+  changedBy: string | null;
+}
+
 export interface CorporativoInvalidadoEvent {
   eventId: string;
   occurredAt: string;

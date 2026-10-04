@@ -9,11 +9,13 @@ import 'react-toastify/dist/ReactToastify.css';
 import { Toaster } from './components/ui/sonner';
 import CorporateFavicon from './app/presentation/components/common/CorporateFavicon';
 import DeploymentUpdateNotice from './app/presentation/components/common/DeploymentUpdateNotice';
+import ContenidoPublicoRealtimeBridge from './app/presentation/components/common/ContenidoPublicoRealtimeBridge';
 
 function App(): React.ReactElement {
   return (
     <AuthProvider>
       <CorporateFavicon />
+      <ContenidoPublicoRealtimeBridge />
       <DeploymentUpdateNotice />
       <CartProvider>
         <MembershipProvider>

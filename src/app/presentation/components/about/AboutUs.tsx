@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
     obtenerPublicidadesActivas,
@@ -39,6 +40,9 @@ interface BloqueContenido {
 export default function AboutUs(): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
+    // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
+    const [versionContenido, setVersionContenido] = useState(0);
+    useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
     const [searchParams] = useSearchParams();
     /** Todos los contenidos de la ruta: cada registro se dibuja por separado. */
     const [bloques, setBloques] = useState<BloqueContenido[]>([]);
@@ -102,7 +106,7 @@ export default function AboutUs(): React.ReactElement | null {
         return () => {
             activo = false;
         };
-    }, [location.pathname]);
+    }, [location.pathname, versionContenido]);
 
     // Sin registros activos no se muestra nada: no hay contenido de respaldo.
     if (!bloques.length) return null;

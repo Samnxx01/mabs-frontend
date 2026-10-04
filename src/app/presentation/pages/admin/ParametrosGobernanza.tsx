@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { conGuardiaRedireccion } from '@/app/router/redireccionRutasGuard';
 import { cn } from '@/lib/utils';
 import { apiFetch } from '@/app/services/api';
 import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from '@/app/services/politicasRuntimeService';
@@ -959,7 +960,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
 
   const lastOpenedRouteEndpointRef = useRef<string | undefined>(undefined);
 
-  const sincronizarReglasPermUsuarioTenantGlobal = async () => {
+  const sincronizarReglasPermUsuarioTenantGlobal = conGuardiaRedireccion(async () => {
     const endpointId = 'perm-usuario-tenant-global';
     const tgSel = String(getFieldValue(endpointId, 'tenantGlobalScope') || '').trim();
     if (!tgSel) {
@@ -1015,7 +1016,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     } finally {
       setReglasHerenciaSyncBusy(false);
     }
-  };
+  });
 
   useEffect(() => {
     const raw = initialEndpointId != null ? String(initialEndpointId).trim() : '';
@@ -2049,28 +2050,6 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     );
   };
 
-  useEffect(() => {
-    const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-    const actorCounter = jerarquiaSaCounters.find((row) =>
-      idsPermisoRefsCoinciden(String(row?.tenantSuperAdminId || ''), jwtSa),
-    );
-    const actorMeta = tenantSuperAdminsJerarquiaCounters.find((row) =>
-      idsPermisoRefsCoinciden(String(row?.id || ''), jwtSa),
-    );
-    const codigoPadre = actorCounter?.codigoPadre ?? actorMeta?.codigoPadre ?? undefined;
-    console.info('[MABS][AUTH][REGLAS_SECURITY_PLATFORM]', {
-      rolJwt: String(tenantGlobalActor?.rol || '').trim().toUpperCase() || null,
-      tenantSuperAdminJwt: jwtSa || null,
-      tenantGlobalJwt: tenantGlobalActor?.tenantGlobalId || null,
-      tenantCorporativoJwt: tenantGlobalActor?.tenantCorporativoId || null,
-      counterEncontrado: Boolean(actorCounter || actorMeta),
-      codigoJerarquia: actorCounter?.codigoJerarquia ?? actorMeta?.codigoJerarquia ?? null,
-      codigoPadre: codigoPadre ?? null,
-      jwtTienePoliticaHerenciaRutas: tenantGlobalActor?.jwtTienePoliticaHerenciaRutas === true,
-      autorizadoSecurityPlatform: permiteReglaDiosEnActualizarReglasGlobales(),
-    });
-  }, [tenantGlobalActor, jerarquiaSaCounters, tenantSuperAdminsJerarquiaCounters]);
-
   const actualizarReglasGlobalesSoloLectura = (): boolean => false;
 
   /** Consulta reglas globales por rama — alcance vía counters; ya no bloquea por corporativo. */
@@ -2383,12 +2362,6 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       const fallback = candidatosPorRol[0] as any;
       const rid = resolveReglaPublicId(fallback) || resolveReglaLegacyId(fallback);
       const base = fallback?.nombre || fallback?.name || fallback?.titulo || `Regla ${resolveReglaLegacyId(fallback).slice(0, 8)}`;
-      console.info('[MABS][REGLAS][FALLBACK_ROL_SA]', {
-        saSeleccionado: sa,
-        rolSa,
-        securityPlatform: fallback?.securityPlatform === true,
-        reglaId: resolveReglaLegacyId(fallback),
-      });
       return { id: rid, label: `[${rolSa.replace(/_/g, ' ') || 'TENANT'}] ${base}` };
     }
     if (
@@ -4369,21 +4342,6 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     };
     try {
       const rows = await fetchRows();
-      console.info('[MABS][REGLAS][CATALOGO_SA]', {
-        saSeleccionado: String(saId || '').trim(),
-        saCanonico: saCanon,
-        variantesConsulta: saQueries,
-        totalReglas: rows.length,
-        reglas: rows.map((rule: any) => ({
-          id: resolveReglaLegacyId(rule) || null,
-          securityPlatform: rule?.securityPlatform === true,
-          tenantSuperAdmins: (Array.isArray(rule?.generacionTenatGlobales)
-            ? rule.generacionTenatGlobales
-            : []
-          ).flatMap((ref: any) => [...collectGobernanzaRefIds(ref)]),
-          coincideSa: saCoincideReglaAlcance(rule, saCanon),
-        })),
-      });
       if (!rows.length) return empty;
       const rulesMap: Record<string, any> = {};
       const nuevasOpciones: ReglaOption[] = [];
@@ -4447,7 +4405,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
   };
 
   /** Lista reglas desde API, actualiza catálogo y vuelve a GET herencias para alinear vistas/acciones (sin marcar checks a mano). */
-  const sincronizarCatalogoReglasYHerencia = async (endpointId: string) => {
+  const sincronizarCatalogoReglasYHerencia = conGuardiaRedireccion(async (endpointId: string) => {
     let tgSel = String(getFieldValue(endpointId, 'tenantGlobal') || '').trim();
     if (!tgSel && actorEsTenantSuperAdmin()) {
       const firstScope = getTenantGlobalOptions(endpointId).find((option) =>
@@ -4674,7 +4632,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     } finally {
       setReglasHerenciaSyncBusy(false);
     }
-  };
+  });
 
   /** Tras «Recargar datos API»: volver a GET herencias para alinear checkboxes con el servidor. */
   useEffect(() => {
@@ -5913,7 +5871,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     herenciasExistentesPorTG,
   ]);
 
-  const runEndpoint = async (endpoint: EndpointSpec, opts?: RunEndpointOpts) =>
+  const runEndpointSinGuardia = async (endpoint: EndpointSpec, opts?: RunEndpointOpts) =>
     runEndpointLogic(endpoint, {
       diosReglaAccionesSeleccion, diosReglaRecursosSeleccion, dominioPorSaMap,
       reglas, ruleCatalog, running, suiteSelByEndpoint, tenantGlobalActor, tenantGlobalSelects,
@@ -5991,7 +5949,10 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     }
   };
 
-  const sincronizarJerarquiaReglasGlobalesCrear = async () => {
+  // Todos los botones de ejecución: evita que las recargas de rutas disparadas por la mutación expulsen al usuario.
+  const runEndpoint = conGuardiaRedireccion(runEndpointSinGuardia);
+
+  const sincronizarJerarquiaReglasGlobalesCrear = conGuardiaRedireccion(async () => {
     if (saJerarquiaPosicion.esHijo) {
       setCrearReglasJerarquiaSyncing(true);
       try {
@@ -6034,9 +5995,9 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     } finally {
       setCrearReglasJerarquiaSyncing(false);
     }
-  };
+  });
 
-  const aplicarDiffPoliticasPadre = async () => {
+  const aplicarDiffPoliticasPadre = conGuardiaRedireccion(async () => {
     if (!diffPadreData || (!diffPoliticasSel.size && !diffVistasSel.size)) return;
     setAplicandoDiffPadre(true);
     try {
@@ -6060,7 +6021,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     } finally {
       setAplicandoDiffPadre(false);
     }
-  };
+  });
 
   const inlineExecuteLabel = (endpoint: EndpointSpec): string => {
     if (endpoint.method === 'GET') return 'Consultar';

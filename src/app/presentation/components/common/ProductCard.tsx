@@ -203,16 +203,12 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                     bg-card
                 "
             >
-                {/* Categoría */}
-                <p
-                    className="
-                        text-xs font-normal 
-                        text-muted-foreground uppercase 
-                        tracking-wider mb-0.5
-                    "
-                >
-                    {product.category || 'MAQUILLAJE'}
-                </p>
+                {/* Categoría (solo si el producto la trae) */}
+                {product.category && (
+                    <p className="text-xs font-normal text-muted-foreground uppercase tracking-wider mb-0.5">
+                        {product.category}
+                    </p>
+                )}
 
                 {/* Nombre */}
                 <h3
@@ -226,6 +222,16 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                 >
                     {product.name}
                 </h3>
+
+                {/* Descripción del producto */}
+                {product.description && (
+                    <p
+                        title={product.description}
+                        className="mb-1 line-clamp-2 text-xs leading-snug text-muted-foreground"
+                    >
+                        {product.description}
+                    </p>
+                )}
 
                 {/* Precio Original (Si existe) */}
                 {product.originalPrice && (

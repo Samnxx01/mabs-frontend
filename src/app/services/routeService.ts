@@ -126,6 +126,8 @@ interface AuthorizedRoutes {
     /** Híbridas de panel: AdminLayout con sesión, PublicLayout sin sesión. */
     hybridAdminShellRoutes?: Array<{ path: string; component: string }>;
     warnings?: Array<{ code: string; message: string }>;
+    /** true cuando la carga falló (API caída, catálogo vacío transitorio): la lista vacía NO significa "sin acceso". */
+    loadFailed?: boolean;
 }
 
 const normalizeLayout = (layout: string): string =>
@@ -1112,7 +1114,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
 
         const catalogRows = await fetchMergedSecurityRouteCatalog(hasToken);
         if (!catalogRows.length) {
-            return { publicRoutes: [], adminRoutes: [], authRoutes: [], hybridStorefrontRoutes: [], hybridAdminShellRoutes: [] };
+            return { publicRoutes: [], adminRoutes: [], authRoutes: [], hybridStorefrontRoutes: [], hybridAdminShellRoutes: [], loadFailed: true };
         }
 
         const normalizeComponent = (name: string, path = '') =>
@@ -1259,7 +1261,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
 
     } catch (error) {
         console.error("Error al obtener rutas autorizadas:", error);
-        return { publicRoutes: [], adminRoutes: [], authRoutes: [], hybridStorefrontRoutes: [], hybridAdminShellRoutes: [] };
+        return { publicRoutes: [], adminRoutes: [], authRoutes: [], hybridStorefrontRoutes: [], hybridAdminShellRoutes: [], loadFailed: true };
     }
 };
 

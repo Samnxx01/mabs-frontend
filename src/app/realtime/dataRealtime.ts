@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
+import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, NivelesReferidoInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
 
 export const INVENTARIO_SOCKET_EVENT = 'inventario:invalidado';
 export const INVENTARIO_BROWSER_EVENT = 'mabs:inventario-invalidado';
@@ -11,6 +11,8 @@ export const HERENCIA_GLOBAL_SOCKET_EVENT = 'herencia-global:invalidada';
 export const HERENCIA_GLOBAL_BROWSER_EVENT = 'mabs:herencia-global-invalidada';
 export const CORPORATIVO_SOCKET_EVENT = 'corporativo:invalidado';
 export const CORPORATIVO_BROWSER_EVENT = 'mabs:corporativo-invalidado';
+export const NIVELES_REFERIDO_SOCKET_EVENT = 'niveles-referido:invalidado';
+export const NIVELES_REFERIDO_BROWSER_EVENT = 'mabs:niveles-referido-invalidado';
 export const AUDITORIA_CRUD_SOCKET_EVENT = 'auditoria-crud:invalidada';
 export const AUDITORIA_CRUD_BROWSER_EVENT = 'mabs:auditoria-crud-invalidada';
 const DEPLOYMENT_SOCKET_EVENT = 'deployment-version';
@@ -54,6 +56,9 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(CORPORATIVO_SOCKET_EVENT, (evento: CorporativoInvalidadoEvent) => {
     window.dispatchEvent(new CustomEvent<CorporativoInvalidadoEvent>(CORPORATIVO_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(NIVELES_REFERIDO_SOCKET_EVENT, (evento: NivelesReferidoInvalidadoEvent) => {
+    window.dispatchEvent(new CustomEvent<NivelesReferidoInvalidadoEvent>(NIVELES_REFERIDO_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(AUDITORIA_CRUD_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(AUDITORIA_CRUD_BROWSER_EVENT, { detail: evento }));

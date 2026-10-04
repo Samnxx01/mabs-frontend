@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Truck } from "lucide-react";
@@ -80,6 +81,9 @@ export default function HeroBanner({
     const [slides, setSlides] = useState<Slide[]>([]);
     const navigate = useNavigate();
     const location = useLocation();
+    // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
+    const [versionContenido, setVersionContenido] = useState(0);
+    useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
 
     // Las diapositivas son los contenidos activos con presentacion CARRUSEL
     // asociados a esta ruta: nada va quemado en el componente.
@@ -127,7 +131,7 @@ export default function HeroBanner({
         return () => {
             activo = false;
         };
-    }, [location.pathname]);
+    }, [location.pathname, versionContenido]);
 
     const nextSlide = (): void => {
         setActiveSlide((prev) => (slides.length ? (prev + 1) % slides.length : 0));

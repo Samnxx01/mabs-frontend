@@ -1,0 +1,190 @@
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import type { ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
+
+const MAX_PARRAFOS = 12;
+const MAX_PASOS = 20;
+
+/** Mueve un elemento de la lista una posición arriba (-1) o abajo (+1). */
+const mover = <T,>(lista: T[], index: number, delta: -1 | 1): T[] => {
+    const destino = index + delta;
+    if (destino < 0 || destino >= lista.length) return lista;
+    const copia = [...lista];
+    [copia[index], copia[destino]] = [copia[destino], copia[index]];
+    return copia;
+};
+
+const Seccion = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
+    <div className="space-y-3 rounded-lg border p-4">
+        <p className="text-sm font-semibold">{titulo}</p>
+        {children}
+    </div>
+);
+
+const Campo = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div className="space-y-1">
+        <Label className="text-xs text-muted-foreground">{label}</Label>
+        {children}
+    </div>
+);
+
+interface ModeloNegocioFormularioProps {
+    data: ModeloNegocioContenido;
+    onChange: (data: ModeloNegocioContenido) => void;
+}
+
+/** Formulario controlado del contenido de /modelo-negocio (sin lógica de red). */
+export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegocioFormularioProps) {
+    const actualizar = (fn: (d: ModeloNegocioContenido) => ModeloNegocioContenido) => onChange(fn(data));
+
+    const { hero, resumen, flujo, cta } = data;
+
+    return (
+        <div className="space-y-4">
+            <Seccion titulo="Encabezado (Hero)">
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Campo label="Etiqueta (badge)">
+                        <Input value={hero.badge} maxLength={80}
+                            onChange={(e) => actualizar((d) => ({ ...d, hero: { ...d.hero, badge: e.target.value } }))} />
+                    </Campo>
+                    <span className="hidden sm:block" />
+                    <Campo label="Título — línea 1">
+                        <Input value={hero.tituloLinea1} maxLength={150}
+                            onChange={(e) => actualizar((d) => ({ ...d, hero: { ...d.hero, tituloLinea1: e.target.value } }))} />
+                    </Campo>
+                    <Campo label="Título — línea 2 (resaltada)">
+                        <Input value={hero.tituloLinea2} maxLength={150}
+                            onChange={(e) => actualizar((d) => ({ ...d, hero: { ...d.hero, tituloLinea2: e.target.value } }))} />
+                    </Campo>
+                </div>
+                <Campo label="Subtítulo">
+                    <Textarea rows={2} value={hero.subtitulo}
+                        onChange={(e) => actualizar((d) => ({ ...d, hero: { ...d.hero, subtitulo: e.target.value } }))} />
+                </Campo>
+            </Seccion>
+
+            <Seccion titulo="Resumen ejecutivo">
+                <Campo label="Título">
+                    <Input value={resumen.titulo} maxLength={150}
+                        onChange={(e) => actualizar((d) => ({ ...d, resumen: { ...d.resumen, titulo: e.target.value } }))} />
+                </Campo>
+                <p className="text-xs text-muted-foreground">Usa **texto** para resaltar en negrita dentro de un párrafo.</p>
+                {resumen.parrafos.map((p, i) => (
+                    <div key={i} className="flex items-start gap-2">
+                        <Textarea rows={3} value={p.texto} className="flex-1"
+                            onChange={(e) => actualizar((d) => ({
+                                ...d,
+                                resumen: { ...d.resumen, parrafos: d.resumen.parrafos.map((x, j) => (j === i ? { texto: e.target.value } : x)) },
+                            }))} />
+                        <div className="flex flex-col gap-1">
+                            <Button type="button" size="icon" variant="outline" disabled={i === 0} aria-label="Subir párrafo"
+                                onClick={() => actualizar((d) => ({ ...d, resumen: { ...d.resumen, parrafos: mover(d.resumen.parrafos, i, -1) } }))}>
+                                <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <Button type="button" size="icon" variant="outline" disabled={i === resumen.parrafos.length - 1} aria-label="Bajar párrafo"
+                                onClick={() => actualizar((d) => ({ ...d, resumen: { ...d.resumen, parrafos: mover(d.resumen.parrafos, i, 1) } }))}>
+                                <ArrowDown className="h-4 w-4" />
+                            </Button>
+                            <Button type="button" size="icon" variant="destructive" aria-label="Eliminar párrafo"
+                                onClick={() => actualizar((d) => ({ ...d, resumen: { ...d.resumen, parrafos: d.resumen.parrafos.filter((_, j) => j !== i) } }))}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                ))}
+                <Button type="button" size="sm" variant="outline" disabled={resumen.parrafos.length >= MAX_PARRAFOS}
+                    onClick={() => actualizar((d) => ({ ...d, resumen: { ...d.resumen, parrafos: [...d.resumen.parrafos, { texto: '' }] } }))}>
+                    <Plus className="mr-1 h-4 w-4" /> Agregar párrafo
+                </Button>
+            </Seccion>
+
+            <Seccion titulo="Flujo económico (pasos)">
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Campo label="Título">
+                        <Input value={flujo.titulo} maxLength={150}
+                            onChange={(e) => actualizar((d) => ({ ...d, flujo: { ...d.flujo, titulo: e.target.value } }))} />
+                    </Campo>
+                    <Campo label="Subtítulo">
+                        <Input value={flujo.subtitulo}
+                            onChange={(e) => actualizar((d) => ({ ...d, flujo: { ...d.flujo, subtitulo: e.target.value } }))} />
+                    </Campo>
+                </div>
+                {flujo.pasos.map((paso, i) => (
+                    <div key={i} className="flex items-start gap-2 rounded-md bg-muted/30 p-3">
+                        <span className="mt-2 w-5 text-center text-sm font-bold text-primary">{i + 1}</span>
+                        <div className="flex-1 space-y-2">
+                            <Input placeholder="Título del paso" value={paso.titulo} maxLength={150}
+                                onChange={(e) => actualizar((d) => ({
+                                    ...d,
+                                    flujo: { ...d.flujo, pasos: d.flujo.pasos.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)) },
+                                }))} />
+                            <Textarea rows={2} placeholder="Descripción" value={paso.descripcion}
+                                onChange={(e) => actualizar((d) => ({
+                                    ...d,
+                                    flujo: { ...d.flujo, pasos: d.flujo.pasos.map((x, j) => (j === i ? { ...x, descripcion: e.target.value } : x)) },
+                                }))} />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <Button type="button" size="icon" variant="outline" disabled={i === 0} aria-label="Subir paso"
+                                onClick={() => actualizar((d) => ({ ...d, flujo: { ...d.flujo, pasos: mover(d.flujo.pasos, i, -1) } }))}>
+                                <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <Button type="button" size="icon" variant="outline" disabled={i === flujo.pasos.length - 1} aria-label="Bajar paso"
+                                onClick={() => actualizar((d) => ({ ...d, flujo: { ...d.flujo, pasos: mover(d.flujo.pasos, i, 1) } }))}>
+                                <ArrowDown className="h-4 w-4" />
+                            </Button>
+                            <Button type="button" size="icon" variant="destructive" aria-label="Eliminar paso"
+                                onClick={() => actualizar((d) => ({ ...d, flujo: { ...d.flujo, pasos: d.flujo.pasos.filter((_, j) => j !== i) } }))}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                ))}
+                <Button type="button" size="sm" variant="outline" disabled={flujo.pasos.length >= MAX_PASOS}
+                    onClick={() => actualizar((d) => ({
+                        ...d,
+                        flujo: { ...d.flujo, pasos: [...d.flujo.pasos, { titulo: `${d.flujo.pasos.length + 1}. `, descripcion: '' }] },
+                    }))}>
+                    <Plus className="mr-1 h-4 w-4" /> Agregar paso
+                </Button>
+            </Seccion>
+
+            <Seccion titulo="Llamado a la acción final">
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Campo label="Título">
+                        <Input value={cta.titulo} maxLength={150}
+                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, titulo: e.target.value } }))} />
+                    </Campo>
+                    <Campo label="Subtítulo">
+                        <Input value={cta.subtitulo}
+                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, subtitulo: e.target.value } }))} />
+                    </Campo>
+                    <Campo label="Botón principal — texto">
+                        <Input value={cta.botonPrimario.texto} maxLength={120}
+                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonPrimario: { ...d.cta.botonPrimario, texto: e.target.value } } }))} />
+                    </Campo>
+                    <Campo label="Botón principal — ruta (/registro o https://…)">
+                        <Input value={cta.botonPrimario.ruta}
+                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonPrimario: { ...d.cta.botonPrimario, ruta: e.target.value } } }))} />
+                    </Campo>
+                    <Campo label="Botón secundario — texto">
+                        <Input value={cta.botonSecundario.texto} maxLength={120}
+                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonSecundario: { ...d.cta.botonSecundario, texto: e.target.value } } }))} />
+                    </Campo>
+                    <Campo label="Botón secundario — ruta">
+                        <Input value={cta.botonSecundario.ruta}
+                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonSecundario: { ...d.cta.botonSecundario, ruta: e.target.value } } }))} />
+                    </Campo>
+                </div>
+                <Campo label="Nota al pie">
+                    <Input value={cta.nota}
+                        onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, nota: e.target.value } }))} />
+                </Campo>
+            </Seccion>
+
+        </div>
+    );
+}

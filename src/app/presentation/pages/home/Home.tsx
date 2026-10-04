@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useCart } from '../../../providers/CartProvider';
@@ -17,6 +17,7 @@ import AffiliateBanner from '../../components/affiliate/AffiliateBanner';
 import AboutUs from '../../components/about/AboutUs';
 
 import { Button } from '@/components/ui/button';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 // ── Skeleton de tarjeta ───────────────────────────────────────────────────
@@ -37,40 +38,68 @@ export default function Home(): React.ReactElement {
   const { addToCart } = useCart();
 
   const [categorias, setCategorias] = useState<BackendCategoria[]>([]);
+  // Ids de categorías con productos destacados; null mientras carga (no se muestra ninguna categoría).
+  const [idsConDestacados, setIdsConDestacados] = useState<Set<string> | null>(null);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string>('todas');
+  const categoriaSeleccionadaRef = useRef(categoriaSeleccionada);
+  categoriaSeleccionadaRef.current = categoriaSeleccionada;
   const [productos, setProductos] = useState<ComponentProduct[]>([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
   const [page, setPage] = useState(0);
-  const categoriasPadre = categorias.filter((categoria) => Number(categoria.nivel) === 1);
+  // Solo categorías padre que tengan al menos un producto destacado.
+  const categoriasPadre = categorias.filter((categoria, index) =>
+    Number(categoria.nivel) === 1 && Boolean(idsConDestacados?.has(getCategoriaId(categoria, index))));
 
   const maxPage = Math.max(0, Math.ceil(productos.length / PRODUCTS_PER_PAGE) - 1);
   const visibleProductos = productos.slice(page * PRODUCTS_PER_PAGE, (page + 1) * PRODUCTS_PER_PAGE);
 
-  // Carga inicial de categorías
-  useEffect(() => {
+  // Carga de categorías (y de cuáles tienen productos destacados)
+  const cargarCategorias = useCallback(() => {
     productosService.listarCategorias()
-      .then(data => setCategorias(data.filter(c => c.estado !== false)))
+      .then(async (data) => {
+        const activas = data.filter(c => c.estado !== false);
+        setCategorias(activas);
+        try {
+          setIdsConDestacados(await productosService.listarIdsCategoriasConDestacados(activas));
+        } catch {
+          setIdsConDestacados(new Set());
+        }
+      })
       .catch(() => {/* falla silenciosa */});
   }, []);
 
-  // Carga de productos por categoría
-  const cargarProductos = useCallback(async (categoriaId?: string) => {
-    setLoadingProductos(true);
-    setPage(0);
+  useEffect(() => { cargarCategorias(); }, [cargarCategorias]);
+
+  // Carga de productos por categoría. En modo silencioso (cambios en vivo del admin) no muestra el
+  // esqueleto, no vuelve a la primera página, no avisa de errores y conserva lo que ya se ve si falla.
+  const cargarProductos = useCallback(async (categoriaId?: string, silencioso = false) => {
+    if (!silencioso) {
+      setLoadingProductos(true);
+      setPage(0);
+    }
     try {
       const data = await productosService.listarParaHome(categoriaId);
       setProductos(data);
     } catch {
-      toast.error('Error cargando productos');
-      setProductos([]);
+      if (!silencioso) {
+        toast.error('Error cargando productos');
+        setProductos([]);
+      }
     } finally {
-      setLoadingProductos(false);
+      if (!silencioso) setLoadingProductos(false);
     }
   }, []);
 
   useEffect(() => {
     cargarProductos();
   }, [cargarProductos]);
+
+  // El admin cambió productos o categorías: se actualiza todo en silencio, sin recargar la página.
+  useContenidoPublicoEnVivo('catalogo', () => {
+    cargarCategorias();
+    const actual = categoriaSeleccionadaRef.current;
+    void cargarProductos(actual === 'todas' ? undefined : actual, true);
+  });
 
   const handleSelectCategoria = (id: string) => {
     setCategoriaSeleccionada(id);
@@ -80,6 +109,16 @@ export default function Home(): React.ReactElement {
     }
     cargarProductos(id);
   };
+
+  useEffect(() => {
+    if (idsConDestacados === null || categoriaSeleccionada === 'todas') return;
+    const sigueVisible = categorias.some((cat, index) =>
+      Number(cat.nivel) === 1
+      && getCategoriaId(cat, index) === categoriaSeleccionada
+      && idsConDestacados.has(categoriaSeleccionada));
+    if (!sigueVisible) handleSelectCategoria('todas');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idsConDestacados, categorias]);
 
   const handleAddToCart = async (product: ComponentProduct): Promise<void> => {
     const cartProduct: CommonProduct = {
@@ -115,6 +154,39 @@ export default function Home(): React.ReactElement {
       <section className="py-12 md:py-24 bg-background">
         <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
+          {/* ── SOLUCIONES / CATEGORÍAS ───────────────────────────────── */}
+          <div className="mb-16">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-6">
+              Soluciones a tus necesidades
+            </h2>
+
+            {categoriasPadre.length > 0 ? (
+              // Solo categorías padre (círculos). Las subcategorías se ven en /productos al elegir una categoría.
+              <div className="flex flex-wrap items-start justify-center gap-x-12 gap-y-10">
+                {categoriasPadre.map((cat, index) => {
+                  const categoryId = getCategoriaId(cat, index);
+                  return (
+                    <CategoryCard
+                      key={categoryId}
+                      variant="categoria"
+                      category={{
+                        id: categoryId,
+                        name: cat.nombre,
+                        image: cat.media?.url || '',
+                        media: cat.media || null,
+                        imagenCard: cat.imagenCard || null,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="py-10 text-center text-muted-foreground">
+                No hay categorías activas disponibles.
+              </p>
+            )}
+          </div>
+
           {/* ── PRODUCTOS DESTACADOS ──────────────────────────────────── */}
           <div className="mb-16">
 
@@ -144,7 +216,7 @@ export default function Home(): React.ReactElement {
             </div>
 
             {/* Tabs de categorías (cargadas desde backend) */}
-            {categorias.length > 0 && (
+            {categoriasPadre.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-6">
                 <button
                   onClick={() => handleSelectCategoria('todas')}
@@ -212,40 +284,6 @@ export default function Home(): React.ReactElement {
               </div>
             )}
           </div>
-
-          {/* ── SOLUCIONES / CATEGORÍAS ───────────────────────────────── */}
-          <div className="mb-16">
-            <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-6">
-              Soluciones a tus necesidades
-            </h2>
-
-            {categoriasPadre.length > 0 ? (
-              // Solo categorías padre (círculos). Las subcategorías se ven en /productos al elegir una categoría.
-              <div className="flex flex-wrap items-start justify-center gap-x-12 gap-y-10">
-                {categoriasPadre.map((cat, index) => {
-                  const categoryId = getCategoriaId(cat, index);
-                  return (
-                    <CategoryCard
-                      key={categoryId}
-                      variant="categoria"
-                      category={{
-                        id: categoryId,
-                        name: cat.nombre,
-                        image: cat.media?.url || '',
-                        media: cat.media || null,
-                        imagenCard: cat.imagenCard || null,
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="py-10 text-center text-muted-foreground">
-                No hay categorías activas disponibles.
-              </p>
-            )}
-          </div>
-
         </div>
       </section>
 

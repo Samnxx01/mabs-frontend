@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -42,6 +43,9 @@ export default function AffiliateBanner({
 }: AffiliateBannerProps = {}): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
+    // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
+    const [versionContenido, setVersionContenido] = useState(0);
+    useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
     const [searchParams] = useSearchParams();
     const [loading, setLoading] = useState(false);
     const [contenido, setContenido] = useState<BannerContenido | null>(null);
@@ -92,7 +96,7 @@ export default function AffiliateBanner({
         return () => {
             activo = false;
         };
-    }, [location.pathname]);
+    }, [location.pathname, versionContenido]);
 
     const handleCtaClick = async (): Promise<void> => {
         if (onCtaClick) {

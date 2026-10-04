@@ -6,7 +6,7 @@ export const SOCKET_INSTANCE_CREATED_EVENT = "mabs:socket-instance-created";
 // Global socket instance
 let socket: Socket | null = null;
 
-const resolverSocketUrl = (): string => {
+export const resolverSocketUrl = (): string => {
     const explicitSocketUrl = String(import.meta.env.VITE_SOCKET_URL || '').trim();
     if (explicitSocketUrl) return explicitSocketUrl.replace(/\/$/, '');
 

@@ -193,6 +193,7 @@ export default function Productos(): React.ReactElement {
     }
   };
 
+  const descripcionCategoria = String(categoriaActiva?.descripcion || '').trim();
   const tituloCategoria = categoriaActiva?.nombre
     ? String(categoriaActiva.nombre).toLowerCase()
     : null;
@@ -203,11 +204,16 @@ export default function Productos(): React.ReactElement {
         Nuestros Productos
       </h1>
       {tituloCategoria && (
-        <p className="text-muted-foreground mb-6 capitalize">
+        <p className="text-muted-foreground capitalize">
           Categoría: {tituloCategoria}
         </p>
       )}
-      {!tituloCategoria && <div className="mb-6" />}
+      {descripcionCategoria && (
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground leading-relaxed">
+          {descripcionCategoria}
+        </p>
+      )}
+      <div className="mb-6" />
 
       <div className="mb-8 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
         <div className="flex gap-2 flex-wrap max-w-full">
@@ -261,7 +267,6 @@ export default function Productos(): React.ReactElement {
 
       {categoriaActivaId && subcategoriasActivas.length > 0 && (
         <section className="mb-10">
-          <h2 className="text-xl font-semibold mb-4 text-foreground">Subcategorías</h2>
           <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
             {subcategoriasActivas.map((subcategoria, index) => {
               const id = getCategoriaId(subcategoria, index);

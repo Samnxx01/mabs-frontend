@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { invalidateSidebarCache } from '@/app/services/routeService';
+import { iniciarGraciaRedireccion } from '@/app/router/redireccionRutasGuard';
 import {
   getAllRoutes,
   createRoute,
@@ -1725,6 +1726,9 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
   };
 
   const notifyRoutesUpdated = (): void => {
+    // Crear/editar rutas hace que el servidor recalcule las rutas autorizadas: sin esta gracia el router
+    // expulsaba al usuario al inicio si su pantalla actual aún no figuraba en la lista.
+    iniciarGraciaRedireccion();
     invalidateSidebarCache();
     window.dispatchEvent(new CustomEvent('admin-routes-updated'));
   };
@@ -2273,6 +2277,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
         else delete (payload as any).acciones;
       }
 
+      iniciarGraciaRedireccion();
       if (editingRoute) {
         await updateRoute(resolveRouteId(editingRoute), payload);
         toast.success('Route updated');

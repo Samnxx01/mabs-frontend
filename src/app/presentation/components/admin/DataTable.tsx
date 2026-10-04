@@ -35,7 +35,21 @@ interface DataTableRow {
     [key: string]: any;
 }
 
+/** Paginación real (controlada por quien usa la tabla). Sin esta prop el footer conserva su aspecto anterior. */
+export interface DataTablePagination {
+    /** Página actual, desde 1. */
+    page: number;
+    pageSize: number;
+    /** Total de filas (no solo las de la página). */
+    total: number;
+    pageSizeOptions?: number[];
+    onPageChange: (page: number) => void;
+    onPageSizeChange?: (pageSize: number) => void;
+}
+
 interface ExtendedDataTableProps extends Omit<DataTableProps, 'columns'> {
+    pagination?: DataTablePagination;
+    emptyMessage?: React.ReactNode;
     rows?: DataTableRow[];
     columns: DataTableColumn[];
     minWidth?: string;
@@ -51,6 +65,8 @@ export const DataTable = ({
     loading = false, 
     onEdit, 
     onDelete,
+    pagination,
+    emptyMessage,
     ...props 
 }: ExtendedDataTableProps): React.ReactElement => {
     
@@ -126,7 +142,7 @@ export const DataTable = ({
                         {rows.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={tableColumns.length} className="h-24 text-center text-muted-foreground">
-                                    No se encontraron datos.
+                                    {emptyMessage ?? 'No se encontraron datos.'}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -154,7 +170,42 @@ export const DataTable = ({
                 </Table>
             </div>
 
-            {/* Footer de Paginación (Simulado para replicar el estilo de MUI) */}
+            {pagination ? (() => {
+                const totalPaginas = Math.max(1, Math.ceil(pagination.total / pagination.pageSize));
+                const desde = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1;
+                const hasta = Math.min(pagination.total, pagination.page * pagination.pageSize);
+                return (
+                    <div className={`flex flex-wrap justify-end items-center gap-2 min-h-[56px] border-t ${BORDER_COLOR} ${HEADER_BG_COLOR} px-4 py-2`}>
+                        <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                            <label htmlFor="datatable-page-size" className="hidden sm:block">Filas por página:</label>
+                            <select
+                                id="datatable-page-size"
+                                className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+                                value={pagination.pageSize}
+                                onChange={(e) => pagination.onPageSizeChange?.(Number(e.target.value))}
+                                disabled={!pagination.onPageSizeChange}
+                            >
+                                {(pagination.pageSizeOptions ?? [5, 10, 25, 50]).map((opcion) => (
+                                    <option key={opcion} value={opcion}>{opcion}</option>
+                                ))}
+                            </select>
+                            <p className="ml-2">{desde}-{hasta} de {pagination.total}</p>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                                aria-label="Página anterior" disabled={pagination.page <= 1}
+                                onClick={() => pagination.onPageChange(pagination.page - 1)}>
+                                <ChevronLeft className="h-4 w-4" />
+                            </Button>
+                            <span className="text-xs">Página {Math.min(pagination.page, totalPaginas)} de {totalPaginas}</span>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                                aria-label="Página siguiente" disabled={pagination.page >= totalPaginas}
+                                onClick={() => pagination.onPageChange(pagination.page + 1)}>
+                                <ChevronRight className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                );
+            })() : (
+            /* Footer de Paginación (Simulado para replicar el estilo de MUI) */
             <div className={`flex justify-end items-center h-14 min-h-[56px] border-t ${BORDER_COLOR} ${HEADER_BG_COLOR} px-4 py-2`}>
                 <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                     <p className="hidden sm:block">Filas por página: 10</p>
@@ -167,6 +218,7 @@ export const DataTable = ({
                     </Button>
                 </div>
             </div>
+            )}
         </div>
     );
 };

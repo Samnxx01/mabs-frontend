@@ -1,4 +1,5 @@
 import axios, { type AxiosResponse, type Method } from 'axios';
+import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
 
@@ -231,6 +232,11 @@ export const apiFetch = async (
                     ? 'Un administrador cerró tu sesión. Inicia sesión nuevamente.'
                     : 'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente.',
             );
+            registrarRedireccion('api-401-sesion-invalida', {
+                endpoint,
+                metodo: requestOptions.method ?? 'GET',
+                sesionRevocada,
+            }, '/public/render/home');
             window.location.href = '/public/render/home';
             throw new Error('Sesion expirada. Por favor inicia sesion nuevamente.');
         }

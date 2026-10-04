@@ -13,12 +13,13 @@ interface EmpresaData {
 }
 
 export default function SobreNosotros() {
+    // Sin valores de respaldo: solo se muestra lo que viene del perfil corporativo.
     const [empresa, setEmpresa] = useState<EmpresaData>({
-        razon_social: 'Nuestra Empresa',
-        titulo: 'un referido a la vez',
-        descripcion: 'Dedicada al desarrollo de software empresarial y gestion de redes.',
-        mision: 'Brindar soluciones tecnologicas innovadoras para el crecimiento de nuestros clientes.',
-        vision: 'Ser lideres globales en transformacion digital y sistemas de referidos.'
+        razon_social: '',
+        titulo: '',
+        descripcion: '',
+        mision: '',
+        vision: '',
     });
 
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -40,14 +41,14 @@ export default function SobreNosotros() {
                 if (perfilResult.status === 'fulfilled' && perfilResult.value?.ok && perfilResult.value?.perfil) {
                     const p = perfilResult.value.perfil;
                     setEmpresa({
-                        razon_social: p.razon_social || 'Nuestra Empresa',
-                        titulo: p.titulo || 'un referido a la vez',
-                        descripcion: p.descripcion || 'Dedicada al desarrollo de software empresarial.',
-                        mision: p.descripcion_mision_empresa || 'Brindar soluciones tecnologicas innovadoras.',
-                        vision: p.descripcion_vision_empresa || 'Ser lideres en transformacion digital.'
+                        razon_social: p.razon_social || '',
+                        titulo: p.titulo || '',
+                        descripcion: p.descripcion || '',
+                        mision: p.descripcion_mision_empresa || '',
+                        vision: p.descripcion_vision_empresa || '',
                     });
                 } else if (perfilResult.status === 'rejected') {
-                    console.warn('No se pudo cargar el perfil corporativo publico, se usaran valores por defecto.');
+                    console.warn('No se pudo cargar el perfil corporativo publico.');
                 }
 
                 if (logoResult.status === 'fulfilled') {
@@ -59,7 +60,7 @@ export default function SobreNosotros() {
                     }
                 }
             } catch (error) {
-                console.error('Error cargando datos de Sobre Nosotros (usando valores por defecto):', error);
+                console.error('Error cargando datos de Sobre Nosotros:', error);
             } finally {
                 setLoading(false);
             }
@@ -73,13 +74,14 @@ export default function SobreNosotros() {
             <section className="relative bg-gradient-to-br from-primary/10 via-background to-background py-20 md:py-32">
                 <div className="container mx-auto px-4 max-w-5xl">
                     <div className="text-center space-y-6">
-                        <h1 className="text-4xl md:text-6xl font-bold text-foreground tracking-tight">
-                            {empresa.razon_social},
-                            <span className="block text-primary mt-2">{empresa.titulo}</span>
-                        </h1>
-                        <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-
-                        </p>
+                        {empresa.razon_social && (
+                            <h1 className="text-4xl md:text-6xl font-bold text-foreground tracking-tight">
+                                {empresa.titulo ? `${empresa.razon_social},` : empresa.razon_social}
+                                {empresa.titulo && (
+                                    <span className="block text-primary mt-2">{empresa.titulo}</span>
+                                )}
+                            </h1>
+                        )}
                     </div>
                 </div>
             </section>
@@ -89,11 +91,13 @@ export default function SobreNosotros() {
                     <div className="grid md:grid-cols-2 gap-12 items-center">
                         <div className="space-y-6">
                             <h2 className="text-3xl md:text-4xl font-bold text-foreground">Quienes Somos</h2>
-                            <div className="space-y-4 text-muted-foreground leading-relaxed text-lg">
-                                <p>{empresa.descripcion}</p>
-                            </div>
+                            {empresa.descripcion && (
+                                <div className="space-y-4 text-muted-foreground leading-relaxed text-lg">
+                                    <p>{empresa.descripcion}</p>
+                                </div>
+                            )}
                             <div className="space-y-4 pt-4">
-                                <Card className="border-l-4 border-l-primary">
+                                {empresa.mision && <Card className="border-l-4 border-l-primary">
                                     <CardContent className="p-4">
                                         <div className="flex items-start gap-3">
                                             <Target className="h-6 w-6 text-primary mt-1" />
@@ -103,8 +107,8 @@ export default function SobreNosotros() {
                                             </div>
                                         </div>
                                     </CardContent>
-                                </Card>
-                                <Card className="border-l-4 border-l-primary">
+                                </Card>}
+                                {empresa.vision && <Card className="border-l-4 border-l-primary">
                                     <CardContent className="p-4">
                                         <div className="flex items-start gap-3">
                                             <Eye className="h-6 w-6 text-primary mt-1" />
@@ -114,7 +118,7 @@ export default function SobreNosotros() {
                                             </div>
                                         </div>
                                     </CardContent>
-                                </Card>
+                                </Card>}
                             </div>
                         </div>
 

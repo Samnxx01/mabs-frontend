@@ -14,7 +14,9 @@ import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
@@ -25,7 +27,9 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { getJerarquiaUsuarios, TenantGlobalInfo, TenantGlobalNode } from '@/app/services/tenantUsuariosService';
 import ParametrizacionGenyProcent, { type AlcanceMultinivel } from './ParametrizacionGenyProcent/ParametrizacionGenyProcent';
 import ParametrizacionRedirects from './ParametrizacionRedirects';
-import { CalendarClock, Circle, Edit, HelpCircle, History, Loader2, LogOut, Mail, Network, Palette, RefreshCw, Route, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
+import ParametrizacionModeloNegocio from './ParametrizacionModeloNegocio';
+import RedesSocialesDashboardCard from './components/RedesSocialesDashboardCard';
+import { Briefcase, CalendarClock, Circle, Edit, HelpCircle, History, Loader2, LogOut, Mail, Network, Palette, RefreshCw, Route, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
 import { socketListeners, socketCleanup } from '@/app/socket/socketEvents';
 import { aplicarPaletaEnApp } from '@/app/utils/ColorUtils';
 import type { ColoresPaleta } from '@/app/utils/ColorUtils';
@@ -38,6 +42,7 @@ import {
 import type { ColoresApp } from '@/app/services/coloresAppService';
 import { adminEntityId, adminEntityIdForPath, matchesAdminEntityRef, sameAdminEntityId } from '@/app/utils/adminEntityId';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { useNivelesReferidoRealtime } from '@/app/realtime/useNivelesReferidoRealtime';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
 import { GovernedButton, USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import ParametrizacionCierreSesionDialog from './components/ParametrizacionCierreSesionDialog';
@@ -306,11 +311,13 @@ export default function Dashboard(): React.ReactElement {
     const [modoReferir, setModoReferir] = useState<'TODOS' | 'SELECCION' | 'INHABILITADO'>('TODOS');
     // Alcance del TenantGlobal sobre la parametrización multinivel; lo define su SuperAdmin.
     const [alcanceMultinivel, setAlcanceMultinivel] = useState<AlcanceMultinivel>('VER');
+    const [recargaAlcance, setRecargaAlcance] = useState(0);
     const [alcanceDialogOpen, setAlcanceDialogOpen] = useState(false);
     const [alcanceDraft, setAlcanceDraft] = useState<AlcanceMultinivel>('VER');
     const [savingAlcance, setSavingAlcance] = useState(false);
     // Agrupación por TenantSuperAdmin (solo útil a roles globales, que ven varios SA).
     const [tgSuperAdminMap, setTgSuperAdminMap] = useState<Record<string, { id: string; label: string }>>({});
+    const [superAdminsLista, setSuperAdminsLista] = useState<{ id: string; label: string }[]>([]);
     const [selectedSuperAdminId, setSelectedSuperAdminId] = useState<string | null>(null);
     const [loadingParametrizacion, setLoadingParametrizacion] = useState(false);
     const [savingModoReferir, setSavingModoReferir] = useState(false);
@@ -346,17 +353,28 @@ export default function Dashboard(): React.ReactElement {
         ? (activeTenant?.razon_social ?? activeTenant?.titulo ?? 'Mi TenantGlobal')
         : (activeTenant?.razon_social ?? activeTenant?.titulo ?? null);
 
-    const superAdminsDisponibles = useMemo(() => {
-        const unicos = new Map<string, { id: string; label: string }>();
-        Object.values(tgSuperAdminMap).forEach((sa) => unicos.set(sa.id, sa));
-        return [...unicos.values()];
-    }, [tgSuperAdminMap]);
-    // Con varios SA (roles globales) el selector de TenantGlobal solo lista los del SA elegido.
-    const tenantsGlobalesVisibles = useMemo(() => {
-        if (superAdminsDisponibles.length <= 1) return tenantsGlobales;
-        if (!selectedSuperAdminId) return [];
-        return tenantsGlobales.filter((tg) => tgSuperAdminMap[adminEntityId(tg)]?.id === selectedSuperAdminId);
-    }, [tenantsGlobales, tgSuperAdminMap, superAdminsDisponibles.length, selectedSuperAdminId]);
+    // Selector unificado: valor "SA:<id>" (TenantSuperAdmin) o "TG:<id>" (TenantGlobal).
+    const superAdminSeleccionado = superAdminsLista.find((sa) => sa.id === selectedSuperAdminId) ?? null;
+    const tenantsGlobalesDelSa = useMemo(
+        () => (selectedSuperAdminId
+            ? tenantsGlobales.filter((tg) => tgSuperAdminMap[adminEntityId(tg)]?.id === selectedSuperAdminId)
+            : []),
+        [tenantsGlobales, tgSuperAdminMap, selectedSuperAdminId],
+    );
+    const selectorValor = selectedTenantGlobalId
+        ? `TG:${selectedTenantGlobalId}`
+        : selectedSuperAdminId ? `SA:${selectedSuperAdminId}` : '';
+    const handleSelectorMultinivel = (valor: string): void => {
+        const [tipo, ...resto] = valor.split(':');
+        const id = resto.join(':');
+        if (tipo === 'SA') {
+            setSelectedSuperAdminId(id);
+            setSelectedTenantGlobalId(null);
+            return;
+        }
+        setSelectedTenantGlobalId(id);
+        setSelectedSuperAdminId(tgSuperAdminMap[id]?.id ?? null);
+    };
 
     const getUsuarioNombre = (u: DashboardUser): string => {
         const perfil = u?.perfil;
@@ -430,22 +448,36 @@ export default function Dashboard(): React.ReactElement {
         setLoadingTenants(true);
         getJerarquiaUsuarios()
             .then((res) => {
-                const nodos: TenantGlobalNode[] = res?.tenantsGlobales ?? [];
+                // Incluye sub-TenantGlobals y los SuperAdmin con corporativo asociado aunque no tengan TG.
+                const nodos: TenantGlobalNode[] = [];
+                const recoger = (lista: TenantGlobalNode[]): void => lista.forEach((n) => {
+                    nodos.push(n);
+                    recoger(n.subTenantGlobales ?? []);
+                });
+                recoger(res?.tenantsGlobales ?? []);
+
                 const lista: TenantGlobalInfo[] = nodos
                     .map((tg) => tg.tenantGlobal)
                     .filter((tg): tg is TenantGlobalInfo => tg !== null)
                     .map(normalizeTenantGlobalInfo);
                 setTenantsGlobales(lista);
+
+                const etiquetaSa = (sa: { iud: string; codigoJerarquia?: string | null; corporativoPerfil?: { razon_social?: string | null; titulo?: string | null } | null }): string =>
+                    sa.corporativoPerfil?.razon_social ?? sa.corporativoPerfil?.titulo ?? `SuperAdmin ${sa.codigoJerarquia ?? sa.iud}`;
                 const mapa: Record<string, { id: string; label: string }> = {};
+                const sas = new Map<string, { id: string; label: string }>();
                 nodos.forEach((nodo) => {
                     const sa = nodo.tenantSuperAdmin;
-                    if (!nodo.tenantGlobal || !sa?.iud) return;
-                    mapa[adminEntityId(nodo.tenantGlobal)] = {
-                        id: sa.iud,
-                        label: sa.corporativoPerfil?.razon_social ?? sa.corporativoPerfil?.titulo ?? `SuperAdmin ${sa.codigoJerarquia ?? sa.iud}`,
-                    };
+                    if (!sa?.iud) return;
+                    const entrada = { id: sa.iud, label: etiquetaSa(sa) };
+                    sas.set(sa.iud, entrada);
+                    if (nodo.tenantGlobal) mapa[adminEntityId(nodo.tenantGlobal)] = entrada;
+                });
+                (res?.tenantSuperTenantsSinCorporativoEnCounter ?? []).forEach((sa) => {
+                    if (sa?.iud && !sas.has(sa.iud)) sas.set(sa.iud, { id: sa.iud, label: etiquetaSa(sa) });
                 });
                 setTgSuperAdminMap(mapa);
+                setSuperAdminsLista([...sas.values()]);
             })
             .catch(() => undefined)
             .finally(() => setLoadingTenants(false));
@@ -462,7 +494,10 @@ export default function Dashboard(): React.ReactElement {
             // Ante un fallo se asume el alcance más restrictivo.
             .catch(() => { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); })
             .finally(() => setLoadingParametrizacion(false));
-    }, [activeTenantGlobalId]);
+    }, [activeTenantGlobalId, recargaAlcance]);
+
+    // Tiempo real: si cambia el alcance de algún tenant, se relee el del tenant activo (botones al instante).
+    useNivelesReferidoRealtime(() => setRecargaAlcance((n) => n + 1), ['alcance']);
 
     // ── Usuarios: handlers ────────────────────────────────────────────────────
     const loadUsuarios = async (): Promise<void> => {
@@ -837,6 +872,9 @@ export default function Dashboard(): React.ReactElement {
                 </CardContent>
             </Card>
 
+            {/* ── Redes sociales del footer ─────────────────────────────────── */}
+            <RedesSocialesDashboardCard />
+
             {/* ── Usuarios ──────────────────────────────────────────────────── */}
             <Card className="shadow-lg border-border">
                 <CardHeader className="pb-4">
@@ -996,56 +1034,56 @@ export default function Dashboard(): React.ReactElement {
                         <div className="flex items-center gap-2">
                             <Network className="h-5 w-5 text-primary" />
                             <CardTitle>Parametrizacion multinivel</CardTitle>
+                            {superAdminSeleccionado && <Badge variant="outline">SA: {superAdminSeleccionado.label}</Badge>}
                             {activeTenantLabel
-                                ? <Badge variant="secondary">{activeTenantLabel}</Badge>
-                                : <Badge variant="outline">Sin tenant seleccionado</Badge>
+                                ? <Badge variant="secondary">TG: {activeTenantLabel}</Badge>
+                                : !superAdminSeleccionado && <Badge variant="outline">Sin tenant seleccionado</Badge>
                             }
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            Configura las generaciones y porcentajes de comision del sistema de referidos multinivel para el TenantGlobal activo.
+                            Configura las generaciones y porcentajes de comision del sistema de referidos multinivel para el TenantSuperAdmin o TenantGlobal activo.
                         </p>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {esSuperAdmin && (
                             <div className="flex flex-wrap items-center gap-3">
-                                {superAdminsDisponibles.length > 1 && (
-                                    <div className="w-full max-w-sm">
-                                        <Select
-                                            value={selectedSuperAdminId ?? ''}
-                                            onValueChange={(id) => { setSelectedSuperAdminId(id); setSelectedTenantGlobalId(null); }}
-                                            disabled={loadingTenants}
-                                        >
-                                            <SelectTrigger><SelectValue placeholder="Selecciona un TenantSuperAdmin" /></SelectTrigger>
-                                            <SelectContent>
-                                                {superAdminsDisponibles.map((sa) => (
-                                                    <SelectItem key={sa.id} value={sa.id}>{sa.label}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
                                 <div className="w-full max-w-sm">
-                                    <Select value={selectedTenantGlobalId ?? ''} onValueChange={setSelectedTenantGlobalId} disabled={loadingTenants}>
+                                    <Select value={selectorValor} onValueChange={handleSelectorMultinivel} disabled={loadingTenants}>
                                         <SelectTrigger>
                                             {loadingTenants
                                                 ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Cargando tenants...</span>
-                                                : <SelectValue placeholder="Selecciona un TenantGlobal" />
+                                                : <SelectValue placeholder="Selecciona un TenantSuperAdmin o TenantGlobal" />
                                             }
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {tenantsGlobalesVisibles.map((tg) => {
-                                                const tenantId = adminEntityId(tg);
-                                                return (
-                                                    <SelectItem key={tenantId} value={tenantId}>
-                                                        {tg.razon_social ?? tg.titulo ?? tenantId}
-                                                    </SelectItem>
-                                                );
-                                            })}
+                                            {superAdminsLista.length > 0 && (
+                                                <SelectGroup>
+                                                    <SelectLabel>TenantSuperAdmin</SelectLabel>
+                                                    {superAdminsLista.map((sa) => (
+                                                        <SelectItem key={`SA:${sa.id}`} value={`SA:${sa.id}`}>{sa.label}</SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            )}
+                                            {tenantsGlobales.length > 0 && (
+                                                <SelectGroup>
+                                                    <SelectLabel>TenantGlobal</SelectLabel>
+                                                    {tenantsGlobales.map((tg) => {
+                                                        const tenantId = adminEntityId(tg);
+                                                        const saLabel = tgSuperAdminMap[tenantId]?.label;
+                                                        return (
+                                                            <SelectItem key={`TG:${tenantId}`} value={`TG:${tenantId}`}>
+                                                                {tg.razon_social ?? tg.titulo ?? tenantId}{saLabel ? ` · ${saLabel}` : ''}
+                                                            </SelectItem>
+                                                        );
+                                                    })}
+                                                </SelectGroup>
+                                            )}
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                {selectedTenantGlobalId && (
-                                    <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => setSelectedTenantGlobalId(null)}>
+                                {(selectedTenantGlobalId || selectedSuperAdminId) && (
+                                    <Button variant="ghost" size="sm" className="text-xs text-muted-foreground"
+                                        onClick={() => { setSelectedTenantGlobalId(null); setSelectedSuperAdminId(null); }}>
                                         Limpiar
                                     </Button>
                                 )}
@@ -1092,6 +1130,11 @@ export default function Dashboard(): React.ReactElement {
                                             <Badge variant={alcanceMultinivel === 'VER' ? 'outline' : 'secondary'}>
                                                 {ALCANCE_MULTINIVEL_LABEL[alcanceMultinivel]}
                                             </Badge>
+                                            <AuditoriaCrudButton
+                                                entidad="ALCANCE_MULTINIVEL"
+                                                entidadId={activeTenantGlobalId ? adminEntityIdForPath(activeTenantGlobalId) : undefined}
+                                                titulo={`Auditoría del alcance de ${activeTenantLabel ?? 'este TenantGlobal'}`}
+                                            />
                                             {esSuperAdmin && (
                                                 <Button size="sm" variant="outline" disabled={loadingParametrizacion}
                                                     onClick={() => { setAlcanceDraft(alcanceMultinivel); setAlcanceDialogOpen(true); }}>
@@ -1104,11 +1147,44 @@ export default function Dashboard(): React.ReactElement {
                                 <ParametrizacionGenyProcent
                                     scope={esSuperAdmin ? 'SUPER_ADMIN' : 'TENANT_GLOBAL'}
                                     alcance={alcanceMultinivel}
+                                    tenantSuperAdminId={selectedSuperAdminId}
+                                    tenantGlobalId={activeTenantGlobalId}
+                                    onAlcanceGuardado={() => setRecargaAlcance((n) => n + 1)}
+                                    tenantLabel={activeTenantLabel}
                                 />
+                            </div>
+                        ) : esSuperAdmin && superAdminSeleccionado ? (
+                            <div className="space-y-4">
+                                <Card>
+                                    <CardContent className="pt-5 pb-4 space-y-3">
+                                        <div className="space-y-0.5">
+                                            <p className="text-sm font-medium">TenantGlobal de {superAdminSeleccionado.label}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                Elige un TenantGlobal para definir su alcance (visualizar, editar o total) y su modo de referidos.
+                                            </p>
+                                        </div>
+                                        {tenantsGlobalesDelSa.length === 0 ? (
+                                            <p className="text-xs text-muted-foreground">Este TenantSuperAdmin aun no tiene TenantGlobal asociados.</p>
+                                        ) : (
+                                            <div className="flex flex-wrap gap-2">
+                                                {tenantsGlobalesDelSa.map((tg) => {
+                                                    const tenantId = adminEntityId(tg);
+                                                    return (
+                                                        <Button key={tenantId} size="sm" variant="outline" className="text-xs"
+                                                            onClick={() => setSelectedTenantGlobalId(tenantId)}>
+                                                            {tg.razon_social ?? tg.titulo ?? tenantId}
+                                                        </Button>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                                <ParametrizacionGenyProcent scope="SUPER_ADMIN" tenantSuperAdminId={selectedSuperAdminId} tenantLabel={superAdminSeleccionado.label} />
                             </div>
                         ) : esSuperAdmin && (
                             <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground text-center">
-                                Selecciona un TenantGlobal para gestionar sus niveles de generacion y porcentajes.
+                                Selecciona un TenantSuperAdmin o TenantGlobal para gestionar sus niveles de generacion y porcentajes.
                             </div>
                         )}
                     </CardContent>
@@ -1160,6 +1236,30 @@ export default function Dashboard(): React.ReactElement {
                                 </AccordionTrigger>
                                 <AccordionContent className="pt-4">
                                     <ParametrizacionRedirects compact />
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* ── Contenido página Modelo de Negocio ────────────────────────── */}
+            {esSuperAdmin && (
+                <Card className="shadow-lg border-border">
+                    <CardContent className="pt-4">
+                        <Accordion type="single" collapsible className="w-full">
+                            <AccordionItem value="modelo-negocio-dashboard-admin" className="border-0">
+                                <AccordionTrigger className="rounded-lg px-1 py-2 text-left hover:no-underline">
+                                    <div className="flex items-center gap-2">
+                                        <Briefcase className="h-5 w-5 text-primary" />
+                                        <div>
+                                            <p className="text-sm font-semibold">Contenido de Modelo de Negocio</p>
+                                            <p className="text-xs text-muted-foreground">Edita los textos, pasos y botones de la página pública /modelo-negocio.</p>
+                                        </div>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="pt-4">
+                                    <ParametrizacionModeloNegocio />
                                 </AccordionContent>
                             </AccordionItem>
                         </Accordion>
