@@ -19,7 +19,7 @@ const PRICING_PLANS: PricingPlan[] = [
         tagline: 'Ideal para empezar y explorar la plataforma.',
         price: '$ 0',
         cta: 'Empezar Gratis',
-        accent: 'from-slate-50 to-white',
+        accent: 'from-muted/40 to-background',
         bullets: [
             'Acceso basico al panel de membresia',
             'Seguimiento limitado de progreso',
@@ -33,7 +33,7 @@ const PRICING_PLANS: PricingPlan[] = [
         tagline: 'Mas capacidad para crecer tus ventas mes a mes.',
         price: '$ 29.900',
         cta: 'Elegir Go',
-        accent: 'from-warning/10 to-white',
+        accent: 'from-warning/10 to-background',
         bullets: [
             'Todo lo del plan Gratis',
             'Mas accesos y mas cargas mensuales',
@@ -48,7 +48,7 @@ const PRICING_PLANS: PricingPlan[] = [
         price: '$ 89.900',
         cta: 'Elegir Plus',
         featured: true,
-        accent: 'from-destructive/10 to-white',
+        accent: 'from-destructive/10 to-background',
         bullets: [
             'Todo lo del plan Go',
             'Automatizaciones y reportes premium',
@@ -63,7 +63,7 @@ const PRICING_PLANS: PricingPlan[] = [
         prefix: 'Desde',
         price: '$ 169.900',
         cta: 'Elegir Pro',
-        accent: 'from-info/10 to-white',
+        accent: 'from-info/10 to-background',
         bullets: [
             'Todo lo del plan Plus',
             'Multiples usuarios y permisos avanzados',
@@ -81,17 +81,17 @@ function PricingCard({ plan }: { plan: PricingPlan }): React.ReactElement {
                 'relative flex h-full flex-col rounded-[28px] border bg-gradient-to-b p-6 shadow-sm transition-all duration-300',
                 plan.featured
                     ? 'border-destructive/30 shadow-destructive/80 ring-1 ring-destructive/20'
-                    : 'border-slate-200 hover:-translate-y-1 hover:shadow-lg',
+                    : 'border-border hover:-translate-y-1 hover:shadow-lg',
                 plan.accent,
             ].join(' ')}
         >
             {plan.featured ? (
-                <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-destructive px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-white">
+                <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-destructive px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-destructive-foreground">
                     <Sparkles className="h-3.5 w-3.5" />
                     Recomendado
                 </div>
             ) : (
-                <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-white">
+                <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-background">
                     <Gem className="h-3.5 w-3.5" />
                     Membresia
                 </div>
@@ -99,17 +99,17 @@ function PricingCard({ plan }: { plan: PricingPlan }): React.ReactElement {
 
             <div className="mb-8 space-y-3">
                 <div>
-                    <h2 className="text-4xl font-semibold tracking-tight text-slate-950">{plan.name}</h2>
-                    <p className="mt-2 max-w-xs text-base leading-7 text-slate-600">{plan.tagline}</p>
+                    <h2 className="text-4xl font-semibold tracking-tight text-foreground">{plan.name}</h2>
+                    <p className="mt-2 max-w-xs text-base leading-7 text-muted-foreground">{plan.tagline}</p>
                 </div>
 
                 <div className="pt-4">
                     {plan.prefix ? (
-                        <p className="mb-1 text-sm font-medium uppercase tracking-[0.18em] text-slate-500">{plan.prefix}</p>
+                        <p className="mb-1 text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">{plan.prefix}</p>
                     ) : null}
                     <div className="flex items-end gap-2">
-                        <span className="text-5xl font-semibold tracking-tight text-slate-950">{plan.price}</span>
-                        <span className="pb-1 text-sm font-medium text-slate-500">/mes</span>
+                        <span className="text-5xl font-semibold tracking-tight text-foreground">{plan.price}</span>
+                        <span className="pb-1 text-sm font-medium text-muted-foreground">/mes</span>
                     </div>
                 </div>
             </div>
@@ -117,18 +117,18 @@ function PricingCard({ plan }: { plan: PricingPlan }): React.ReactElement {
             <Button
                 className={[
                     'mb-8 h-12 rounded-full text-base font-semibold',
-                    plan.featured ? 'bg-destructive hover:bg-destructive' : 'bg-slate-950 hover:bg-slate-800',
+                    plan.featured ? 'bg-destructive hover:bg-destructive' : 'bg-foreground text-background hover:bg-foreground/90',
                 ].join(' ')}
             >
                 {plan.cta}
                 <ArrowUpRight className="ml-2 h-4 w-4" />
             </Button>
 
-            <div className="border-t border-slate-200/80 pt-6">
+            <div className="border-t border-border pt-6">
                 <ul className="space-y-4">
                     {plan.bullets.map((bullet) => (
-                        <li key={bullet} className="flex items-start gap-3 text-sm leading-6 text-slate-700">
-                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white">
+                        <li key={bullet} className="flex items-start gap-3 text-sm leading-6 text-foreground/80">
+                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
                                 <Check className="h-3.5 w-3.5" />
                             </span>
                             <span>{bullet}</span>
@@ -142,16 +142,16 @@ function PricingCard({ plan }: { plan: PricingPlan }): React.ReactElement {
 
 export default function MembershipPricingShowcase(): React.ReactElement {
     return (
-        <div className="min-h-screen bg-[linear-gradient(180deg,#fff_0%,#fff7f3_46%,#ffffff_100%)] text-slate-950">
+        <div className="min-h-screen bg-[linear-gradient(180deg,hsl(var(--background))_0%,hsl(var(--muted)/0.5)_46%,hsl(var(--background))_100%)] text-foreground">
             <section className="mx-auto max-w-7xl px-6 pb-20 pt-16 md:px-10 md:pb-24 md:pt-24">
                 <div className="mx-auto mb-16 max-w-3xl text-center md:mb-20">
-                    <div className="mb-5 inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.28em] text-slate-500 shadow-sm">
+                    <div className="mb-5 inline-flex items-center rounded-full border border-border bg-card px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.28em] text-muted-foreground shadow-sm">
                         Membresias
                     </div>
-                    <h1 className="text-5xl font-semibold tracking-tight text-slate-950 md:text-7xl">
+                    <h1 className="text-5xl font-semibold tracking-tight text-foreground md:text-7xl">
                         Planes listos para crecer contigo
                     </h1>
-                    <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600 md:text-xl">
+                    <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground md:text-xl">
                         Una vista estilo pricing, con datos quemados, para presentar los niveles de membresia de forma clara, elegante y facil de comparar.
                     </p>
                 </div>

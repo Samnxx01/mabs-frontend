@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { themeColor } from '@/app/utils/themeColors';
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { swalFire as Swal } from '@/lib/sweetalert';
 import { toast } from 'react-toastify';
@@ -170,8 +171,8 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
             text: `¿Estás seguro de que quieres eliminar ${name} del carrito?`,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
+            confirmButtonColor: themeColor('destructive'),
+            cancelButtonColor: themeColor('primary'),
             confirmButtonText: 'Sí, eliminar',
             cancelButtonText: 'Cancelar'
         });

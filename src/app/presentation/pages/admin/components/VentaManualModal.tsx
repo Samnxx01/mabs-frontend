@@ -146,7 +146,7 @@ export default function VentaManualModal({ open, onOpenChange, onCreated }: Prop
     let activo = true;
     const timer = window.setTimeout(() => {
       setBuscandoTercero(true);
-      void terceroService.buscarPorDocumento(numero)
+      void terceroService.buscarPorDocumentoInterno(numero)
         .then(({ data }) => {
           if (!activo) return;
           if (!data) {

@@ -7,6 +7,9 @@ export type BuscarTerceroResultado = {
   data: TerceroFacturacion | null;
   tienePerfilCliente: boolean;
   edicionIdentidadBloqueada: boolean;
+  /** true: el documento existe y sus datos solo se entregan tras validar el código enviado al correo. */
+  requiereVerificacion?: boolean;
+  correoEnmascarado?: string;
 };
 
 export type ContextoFacturacionUsuario = {
@@ -58,9 +61,46 @@ const terceroService = {
     return response?.data as ContextoFacturacionUsuario;
   },
 
+  /** Público: no trae datos personales; indica si hay que verificar por correo. */
   async buscarPorDocumento(numeroDocumento: string): Promise<BuscarTerceroResultado> {
     const params = new URLSearchParams({ numeroDocumento });
     const response = await apiFetchPublic(`/api/terceros/buscar?${params.toString()}`, { method: 'GET' });
+    return {
+      data: null,
+      tienePerfilCliente: Boolean(response?.tienePerfilCliente),
+      edicionIdentidadBloqueada: Boolean(response?.edicionIdentidadBloqueada),
+      requiereVerificacion: Boolean(response?.requiereVerificacion),
+      correoEnmascarado: String(response?.correoEnmascarado || ''),
+    };
+  },
+
+  /** Autenticado (administración / venta manual): datos completos sin código. */
+  async buscarPorDocumentoInterno(numeroDocumento: string): Promise<BuscarTerceroResultado> {
+    const params = new URLSearchParams({ numeroDocumento });
+    const response = await apiFetch(`/api/terceros/buscar-interno?${params.toString()}`, { method: 'GET' });
+    return {
+      data: response?.encontrado ? (response.data as TerceroFacturacion) : null,
+      tienePerfilCliente: Boolean(response?.tienePerfilCliente),
+      edicionIdentidadBloqueada: Boolean(response?.edicionIdentidadBloqueada),
+    };
+  },
+
+  async solicitarCodigoVerificacion(numeroDocumento: string): Promise<{ correoEnmascarado: string; venceEnSegundos: number }> {
+    const response = await apiFetchPublic('/api/terceros/verificacion/solicitar', {
+      method: 'POST',
+      body: { numeroDocumento },
+    });
+    return {
+      correoEnmascarado: String(response?.correoEnmascarado || ''),
+      venceEnSegundos: Number(response?.venceEnSegundos || 600),
+    };
+  },
+
+  async validarCodigoVerificacion(numeroDocumento: string, codigo: string): Promise<BuscarTerceroResultado> {
+    const response = await apiFetchPublic('/api/terceros/verificacion/validar', {
+      method: 'POST',
+      body: { numeroDocumento, codigo },
+    });
     return {
       data: response?.encontrado ? (response.data as TerceroFacturacion) : null,
       tienePerfilCliente: Boolean(response?.tienePerfilCliente),

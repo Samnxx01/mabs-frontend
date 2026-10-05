@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import {
     completarRedes,
     obtenerRedesSocialesPublico,
@@ -84,7 +85,15 @@ export default function RedesSocialesDashboardCard() {
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Redes sociales del footer</DialogTitle>
+                        <div className="flex items-center justify-between gap-2 pr-8">
+                            <DialogTitle>Redes sociales del footer</DialogTitle>
+                            <AuditoriaCrudButton
+                                entidad="REDES_SOCIALES"
+                                entidadId="REDES_FOOTER"
+                                titulo="Auditoría de redes sociales del footer"
+                                compact={false}
+                            />
+                        </div>
                         <DialogDescription>
                             Pega la URL completa de cada red. Déjala vacía para ocultar su ícono.
                         </DialogDescription>

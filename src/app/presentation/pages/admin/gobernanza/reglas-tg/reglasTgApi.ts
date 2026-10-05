@@ -37,8 +37,9 @@ const BASE = '/api/config/tenant';
 
 const idDe = (ref: unknown): string => {
   if (ref && typeof ref === 'object') {
-    const o = ref as { _id?: unknown; id?: unknown };
-    return String(o._id ?? o.id ?? '').trim();
+    // La API enmascara `_id` como `iud` (id público) en las respuestas.
+    const o = ref as { iud?: unknown; _id?: unknown; id?: unknown };
+    return String(o.iud ?? o._id ?? o.id ?? '').trim();
   }
   return String(ref ?? '').trim();
 };

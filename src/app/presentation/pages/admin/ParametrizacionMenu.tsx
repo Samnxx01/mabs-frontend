@@ -58,6 +58,7 @@ import {
 } from 'lucide-react';
 import { getRouteCatalog, RouteCatalogItem } from '@/app/services/routeService';
 import { apiFetch } from '@/app/services/api';
+import { GobernanzaModuloSearchableSelect } from './gobernanza/GobernanzaModuloSearchableSelect';
 import { useAuth } from '@/app/providers/AuthProvider';
 import {
   createRouteMenuTag,
@@ -235,6 +236,34 @@ export default function ParametrizacionMenu() {
       })
       .catch(() => {/* silencioso */});
   }, []);
+
+  // El alcance TenantGlobal sale de los roles globales (colección rolesglobales, tipo TENANT_GLOBAL):
+  // cada rol enlazado a un TG define el tenant al que se puede aplicar el tag.
+  useEffect(() => {
+    if (actorScope.tenantCorporativoId) return;
+    let activo = true;
+    apiFetch('/api/seguridad/roles-globales?tipoAlcance=TENANT_GLOBAL&incluirInactivos=false', { method: 'GET' })
+      .then((res: any) => {
+        if (!activo) return;
+        const roles: any[] = Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [];
+        const porTenant = new Map<string, TenantGlobalInfo>();
+        roles.forEach((rol) => {
+          if (rol?.estado === false || !rol?.tenantGlobal) return;
+          const tg = rol.tenantGlobal;
+          const id = String(tg?.iud ?? tg?._id ?? tg ?? '').trim();
+          if (!id || porTenant.has(id)) return;
+          const codigo = typeof tg === 'object' ? String(tg?.codigoJerarquia || '').trim() : '';
+          const nombre = String(rol?.nombre || '').trim();
+          porTenant.set(id, {
+            iud: id,
+            razon_social: [codigo, nombre].filter(Boolean).join(' · ') || id,
+          } as TenantGlobalInfo);
+        });
+        setTenantsGlobales(Array.from(porTenant.values()));
+      })
+      .catch(() => {/* sin acceso al catálogo de roles globales: se conserva la lista por jerarquía */});
+    return () => { activo = false; };
+  }, [actorScope.tenantCorporativoId]);
 
   useEffect(() => {
     if (actorScope.tenantCorporativoId) return;
@@ -822,21 +851,18 @@ export default function ParametrizacionMenu() {
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Ruta relacionada</Label>
-                  <Select
+                  <GobernanzaModuloSearchableSelect
                     value={tagForm.rutaId}
                     onValueChange={(value) => setTagForm((prev) => ({ ...prev, rutaId: value }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecciona una ruta" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {routeOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    options={routeOptions.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                      searchText: option.label,
+                    }))}
+                    placeholder="Selecciona una ruta"
+                    searchPlaceholder="Buscar por nombre o ruta…"
+                    emptyMessage="Ninguna ruta coincide"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="labelTag">Label visible</Label>

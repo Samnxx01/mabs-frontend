@@ -146,7 +146,7 @@ export default function TipoReglaVentaFormSubmodal({
               id="trv-comportamiento"
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               value={draft.comportamiento}
-              disabled={esEdicion}
+              disabled={Boolean(registro?.esSistema)}
               onChange={(e) => setDraft((p) => ({
                 ...p,
                 comportamiento: e.target.value as ComportamientoTipoReglaVenta,

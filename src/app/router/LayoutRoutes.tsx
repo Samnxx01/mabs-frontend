@@ -547,7 +547,7 @@ export default function LayoutRoutes(): ReactElement {
         let refreshTimer: ReturnType<typeof setTimeout> | null = null;
         const handleRoutesUpdated = (evento?: Event): void => {
             const scopes = (evento as CustomEvent<{ scopes?: string[] }> | undefined)?.detail?.scopes;
-            const soloReglas = Array.isArray(scopes) && scopes.length > 0 && scopes.every((sc) => sc === 'reglas');
+            const soloReglas = Array.isArray(scopes) && scopes.length > 0 && scopes.every((sc) => sc === 'reglas' || sc === 'menuTags');
             // Cualquier cambio de rutas/gobernanza (desde cualquier módulo) deja al usuario en su pantalla
             // mientras se recalculan las rutas autorizadas, en lugar de expulsarlo al inicio.
             iniciarGraciaRedireccion();

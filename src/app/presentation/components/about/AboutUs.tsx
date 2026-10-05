@@ -15,6 +15,7 @@ import AboutUsView, {
 import AboutUsWidget from './AboutUsWidget';
 import AboutUsModal from './AboutUsModal';
 import { toast } from 'react-toastify';
+import { getGovernedTiendaPath, isGovernedPathDisabled } from '@/app/services/governedNavigation';
 import { resolvePublicAttributionContext } from '@/app/services/publicAttributionParams';
 import {
     isMembresiaReferidosPath,
@@ -122,8 +123,31 @@ export default function AboutUs(): React.ReactElement | null {
             || textoBoton === 'visitanos';
     };
 
+    /** Botones que llevan a la tienda («Conoce más nuestra tienda»): su destino se parametriza en Redirects → Tienda. */
+    const esCtaTienda = (contenido: AboutUsContenido): boolean => {
+        const textoBoton = contenido.botonTexto
+            .normalize('NFD')
+            .replace(/[̀-ͯ]/g, '')
+            .trim()
+            .toLowerCase();
+        const rutaBoton = String(contenido.botonLink || '').split('?')[0].replace(/\/+$/, '').toLowerCase();
+        return textoBoton.includes('tienda')
+            || ['/public/render/productos', '/productos', '/tienda'].includes(rutaBoton);
+    };
+
     const irAlDestino = async (contenido: AboutUsContenido): Promise<void> => {
         if (!esCtaInscripcionMembresia(contenido)) {
+            if (esCtaTienda(contenido)) {
+                if (isGovernedPathDisabled('tienda')) {
+                    toast.warning('El destino de la tienda está desactivado en la parametrización.');
+                    return;
+                }
+                const destinoTienda = getGovernedTiendaPath();
+                if (destinoTienda) {
+                    navigate(destinoTienda);
+                    return;
+                }
+            }
             const link = contenido.botonLink;
             if (!link) {
                 toast.warning('Este botón todavía no tiene un destino configurado.');

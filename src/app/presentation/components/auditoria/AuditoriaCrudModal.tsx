@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { History, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import auditoriaCrudService, { type AuditoriaCrudPagina } from '@/app/services/auditoriaCrudService';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -12,8 +13,10 @@ const VACIA: AuditoriaCrudPagina = { registros: [], total: 0, pagina: 1, limite:
 const nombreActor = (registro?: AuditoriaCrudPagina['registros'][number] | null): string =>
   registro?.usuarioCorreo || registro?.usuarioId?.correo || registro?.usuarioId?.email || registro?.usuarioId?.nombre || registro?.usuarioId?.nombreUsuario || 'Usuario autenticado';
 
-export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entidadId, titulo }: {
+export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entidadId, titulo, recursoEnVivo }: {
   open: boolean; onOpenChange: (open: boolean) => void; entidad: string; entidadId?: string; titulo?: string;
+  /** Recurso del canal en vivo cuyo cambio recarga el historial abierto. */
+  recursoEnVivo?: string;
 }): React.ReactElement {
   const [data, setData] = useState(VACIA);
   const [accion, setAccion] = useState('TODAS');
@@ -30,6 +33,7 @@ export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entida
   }, [accion, entidad, entidadId, pagina]);
   useEffect(() => { if (open) void cargar(); }, [open, cargar]);
   useEffect(() => { setPagina(1); }, [accion, entidadId]);
+  useContenidoPublicoEnVivo(recursoEnVivo ?? '__sin_recurso__', () => { if (open) void cargar(); });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[92dvh] overflow-hidden border-primary/25 p-4 sm:p-6">

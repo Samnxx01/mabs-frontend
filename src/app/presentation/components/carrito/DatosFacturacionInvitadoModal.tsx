@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Building2, UserRound } from 'lucide-react';
 import { apiFetchPublic } from '@/app/services/api';
 import terceroService from '@/app/services/terceroService';
+import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -162,6 +163,54 @@ export default function DatosFacturacionInvitadoModal({
   const [buscandoTercero, setBuscandoTercero] = useState(false);
   const [terceroEncontrado, setTerceroEncontrado] = useState(false);
   const [bloqueadoPorPerfilCliente, setBloqueadoPorPerfilCliente] = useState(false);
+  const [requiereVerificacion, setRequiereVerificacion] = useState(false);
+  const [correoEnmascarado, setCorreoEnmascarado] = useState('');
+  const [codigoEnviado, setCodigoEnviado] = useState(false);
+  const [codigoVerificacion, setCodigoVerificacion] = useState('');
+  const [verificandoCodigo, setVerificandoCodigo] = useState(false);
+
+  const aplicarTercero = (tercero: NonNullable<Awaited<ReturnType<typeof terceroService.validarCodigoVerificacion>>['data']>, bloqueado: boolean): void => {
+    setBloqueadoPorPerfilCliente(bloqueado);
+    setTerceroEncontrado(true);
+    setRequiereVerificacion(false);
+    setDraft((current) => ({
+      ...current,
+      ...tercero,
+      terceroId: tercero.terceroId || tercero.iud || '',
+      numeroDocumento: current.numeroDocumento,
+      tipoPersona: bloqueado ? 'NATURAL' : current.tipoPersona,
+    }));
+  };
+
+  const solicitarCodigo = async (): Promise<void> => {
+    try {
+      setVerificandoCodigo(true);
+      const r = await terceroService.solicitarCodigoVerificacion(draft.numeroDocumento.trim());
+      setCorreoEnmascarado(r.correoEnmascarado || correoEnmascarado);
+      setCodigoEnviado(true);
+      setCodigoVerificacion('');
+      toast.success(`Código enviado a ${r.correoEnmascarado || 'tu correo registrado'}.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo enviar el código.');
+    } finally {
+      setVerificandoCodigo(false);
+    }
+  };
+
+  const validarCodigo = async (): Promise<void> => {
+    try {
+      setVerificandoCodigo(true);
+      const r = await terceroService.validarCodigoVerificacion(draft.numeroDocumento.trim(), codigoVerificacion.trim());
+      if (r.data) {
+        aplicarTercero(r.data, r.edicionIdentidadBloqueada);
+        toast.success('Identidad verificada. Datos autocompletados.');
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo validar el código.');
+    } finally {
+      setVerificandoCodigo(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -219,27 +268,24 @@ export default function DatosFacturacionInvitadoModal({
     if (!longitudValida || !formatoValido) {
       setTerceroEncontrado(false);
       setBloqueadoPorPerfilCliente(false);
+      setRequiereVerificacion(false);
+      setCodigoEnviado(false);
       return;
     }
 
+    setRequiereVerificacion(false);
+    setCodigoEnviado(false);
+    setCodigoVerificacion('');
     const timeoutId = window.setTimeout(() => {
       setBuscandoTercero(true);
       terceroService.buscarPorDocumento(numero)
-        .then(({ data: tercero, edicionIdentidadBloqueada }) => {
+        .then(({ requiereVerificacion: requiere, correoEnmascarado: correo, edicionIdentidadBloqueada }) => {
           setBloqueadoPorPerfilCliente(edicionIdentidadBloqueada);
-          if (!tercero) {
-            setTerceroEncontrado(false);
-            setDraft((current) => ({ ...current, terceroId: '' }));
-            return;
-          }
-          setTerceroEncontrado(true);
-          setDraft((current) => ({
-            ...current,
-            ...tercero,
-            terceroId: tercero.terceroId || tercero.iud || '',
-            numeroDocumento: numero,
-            tipoPersona: edicionIdentidadBloqueada ? 'NATURAL' : current.tipoPersona,
-          }));
+          setTerceroEncontrado(false);
+          setRequiereVerificacion(Boolean(requiere));
+          setCorreoEnmascarado(correo || '');
+          // Sin verificación no se autocompleta nada: el documento ya existe y sus datos son privados.
+          setDraft((current) => ({ ...current, terceroId: '' }));
         })
         .catch(() => {
           setTerceroEncontrado(false);
@@ -377,6 +423,37 @@ export default function DatosFacturacionInvitadoModal({
               />
               {validacionDocumento ? <p className="text-xs text-muted-foreground">{validacionDocumento.descripcion}</p> : null}
               {buscandoTercero ? <p className="text-xs text-muted-foreground">Consultando tercero...</p> : null}
+              {requiereVerificacion && !terceroEncontrado ? (
+                <div className="space-y-2 rounded-md border border-primary/40 p-3">
+                  <p className="text-xs">
+                    Este documento ya está registrado. Para completar tus datos, verifica tu identidad con un código
+                    enviado a {correoEnmascarado || 'tu correo registrado'}.
+                  </p>
+                  {codigoEnviado ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        aria-label="Código de verificación"
+                        inputMode="numeric"
+                        maxLength={6}
+                        className="h-8 w-32 [appearance:textfield]"
+                        placeholder="000000"
+                        value={codigoVerificacion}
+                        onChange={(e) => setCodigoVerificacion(e.target.value.replace(/\D/g, ''))}
+                      />
+                      <Button type="button" size="sm" disabled={verificandoCodigo || codigoVerificacion.length !== 6} onClick={() => void validarCodigo()}>
+                        Validar
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" disabled={verificandoCodigo} onClick={() => void solicitarCodigo()}>
+                        Reenviar
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button type="button" size="sm" disabled={verificandoCodigo} onClick={() => void solicitarCodigo()}>
+                      Enviar código
+                    </Button>
+                  )}
+                </div>
+              ) : null}
               {terceroEncontrado && !bloqueadoPorPerfilCliente ? (
                 <p className="text-xs text-success">Tercero encontrado. Datos autocompletados.</p>
               ) : null}

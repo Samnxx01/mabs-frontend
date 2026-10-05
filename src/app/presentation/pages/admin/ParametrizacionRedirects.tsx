@@ -1,3 +1,4 @@
+import { GobernanzaModuloSearchableSelect } from './gobernanza/GobernanzaModuloSearchableSelect';
 import { useEffect, useState } from 'react';
 import { adminEntityId } from '@/app/utils/adminEntityId';
 import { toast } from 'react-toastify';
@@ -6,13 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Save, RefreshCw, Route, Link2 } from 'lucide-react';
 import {
   BrandingConfig,
@@ -40,6 +34,7 @@ interface RedirectFormState {
   accountActivation: RedirectEntryState;
   reglasContablesCompleta: RedirectEntryState;
   afiliadosUnirme: RedirectEntryState;
+  tienda: RedirectEntryState;
   allowedPathsJson: string;
 }
 
@@ -66,6 +61,7 @@ const EMPTY_FORM: RedirectFormState = {
   accountActivation: { path: '', enabled: true },
   reglasContablesCompleta: { path: '', enabled: true },
   afiliadosUnirme: { path: '', enabled: true },
+  tienda: { path: '', enabled: true },
   allowedPathsJson: '[]',
 };
 
@@ -83,6 +79,7 @@ const REDIRECT_FIELDS: Array<{
   { key: 'accountActivation', label: 'Activación de cuenta', description: 'Destino del botón Continuar en el resultado de activación de cuenta.' },
   { key: 'reglasContablesCompleta', label: 'Reglas contables (completa)', description: 'Destino del boton «Parametrizacion completa» del modal de reglas contables en Inventario.' },
   { key: 'afiliadosUnirme', label: 'Programa de afiliados (Quiero Unirme)', description: 'Base del checkout de membresia por referido. El sistema agrega el token de Pipeline A al final del path.' },
+  { key: 'tienda', label: 'Tienda (botón «Conoce más nuestra tienda»)', description: 'Destino del botón de la ventana de bienvenida y de los banners de publicidad que llevan a la tienda.' },
 ];
 
 const parseAllowedPaths = (value: string): string[] => {
@@ -150,6 +147,7 @@ export default function ParametrizacionRedirects({
       accountActivation: { path: String(navigation?.accountActivation?.path || ''), enabled: navigation?.accountActivation?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.accountActivation) },
       reglasContablesCompleta: { path: String(navigation?.reglasContablesCompleta?.path || ''), enabled: navigation?.reglasContablesCompleta?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.reglasContablesCompleta) },
       afiliadosUnirme: { path: String(navigation?.afiliadosUnirme?.path || ''), enabled: navigation?.afiliadosUnirme?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.afiliadosUnirme) },
+      tienda: { path: String(navigation?.tienda?.path || ''), enabled: navigation?.tienda?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.tienda) },
       allowedPathsJson: JSON.stringify(allowedPaths, null, 2),
     });
   };
@@ -261,6 +259,7 @@ export default function ParametrizacionRedirects({
             accountActivation: formData.accountActivation,
             reglasContablesCompleta: formData.reglasContablesCompleta,
             afiliadosUnirme: formData.afiliadosUnirme,
+            tienda: formData.tienda,
             etiqueta: 'navegacion',
             allowedPaths,
           },
@@ -364,25 +363,18 @@ export default function ParametrizacionRedirects({
 
             <div className="space-y-2">
               <Label>Scope tenantSuperAdmin</Label>
-              <Select
+              <GobernanzaModuloSearchableSelect
                 value={selectedScopeValue}
                 onValueChange={(value) => {
                   setSelectedScopeValue(value);
                   const label = scopeOptions.find((o) => o.value === value)?.label || value;
                   toast.info(`Scope seleccionado: ${label}.`);
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecciona el scope a parametrizar" />
-                </SelectTrigger>
-                <SelectContent>
-                  {scopeOptions.map((option) => (
-                    <SelectItem key={`scope-${option.value}`} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={scopeOptions.map((option) => ({ value: option.value, label: option.label, searchText: option.label }))}
+                placeholder="Selecciona el scope a parametrizar"
+                searchPlaceholder="Buscar tenant…"
+                emptyMessage="Ningún tenant coincide"
+              />
               <p className="text-xs text-muted-foreground">
                 Puedes dejarlo global o apuntarlo a un tenantGlobal visible desde tu jerarquia. Al seleccionar uno, editas los redirects que aplican a ese tenant y su contexto corporativo.
               </p>
@@ -409,24 +401,17 @@ export default function ParametrizacionRedirects({
 
               <div className="space-y-2">
                 <Label>Path</Label>
-                <Select
-                  value={form[field.key].path || undefined}
+                <GobernanzaModuloSearchableSelect
+                  value={form[field.key].path || ''}
                   onValueChange={(value) => updateField(field.key, {
                     path: value,
                     rutaSeguridadId: resolveRutaSeguridadIdByPath(value),
                   })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un path de rutasSeguridad" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {getPathOptions(form[field.key].path).map((path) => (
-                      <SelectItem key={`${field.key}-${path}`} value={path}>
-                        {path}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  options={getPathOptions(form[field.key].path).map((path) => ({ value: path, label: path, searchText: path }))}
+                  placeholder="Selecciona un path de rutasSeguridad"
+                  searchPlaceholder="Buscar ruta…"
+                  emptyMessage="Ninguna ruta coincide"
+                />
               </div>
             </div>
           ))}

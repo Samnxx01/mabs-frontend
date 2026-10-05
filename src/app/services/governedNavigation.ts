@@ -12,7 +12,8 @@ export type GovernedNavigationAction =
   | 'publicHome'
   | 'accountActivation'
   | 'reglasContablesCompleta'
-  | 'afiliadosUnirme';
+  | 'afiliadosUnirme'
+  | 'tienda';
 
 export interface GovernedNavigationEntry {
   path?: string;
@@ -29,6 +30,7 @@ export interface GovernedNavigationConfig {
   accountActivation?: GovernedNavigationEntry;
   reglasContablesCompleta?: GovernedNavigationEntry;
   afiliadosUnirme?: GovernedNavigationEntry;
+  tienda?: GovernedNavigationEntry;
   allowedPaths?: string[];
 }
 
@@ -43,6 +45,8 @@ const DEFAULT_PATHS: Record<GovernedNavigationAction, string> = {
   reglasContablesCompleta: '',
   // Base del checkout de membresía por referido; el token va como segmento final.
   afiliadosUnirme: '/membresia/pago',
+  // Sin destino por defecto: lo define Gobernanza → Redirects del módulo.
+  tienda: '',
 };
 
 const resolveDefaultFallback = (action: GovernedNavigationAction): string => {
@@ -129,3 +133,8 @@ export const isGovernedPathConfigured = (action: GovernedNavigationAction): bool
   if (!isSafeInternalPath(candidate)) return false;
   return !isDisallowedRootForAction(action, normalizeRoutePath(candidate));
 };
+export const getGovernedTiendaPath = (): string => getGovernedPath('tienda');
+
+/** El redirect está parametrizado pero apagado («Activo» desactivado): la acción no debe ofrecerse. */
+export const isGovernedPathDisabled = (action: GovernedNavigationAction): boolean =>
+  getNavigationConfig(readCachedBranding())[action]?.enabled === false;

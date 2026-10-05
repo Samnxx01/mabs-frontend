@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useReglasTg, type ModoReglasTg } from './useReglasTg';
+import { useAccionesVista } from './useAccionesVista';
 
 /**
  * Formularios de reglas de TENANT GLOBAL (crear / actualizar / desactivar / eliminar).
@@ -35,6 +36,8 @@ const claseSelect =
 
 export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElement {
   const t = useReglasTg(modo);
+  const permisos = useAccionesVista(modo);
+  const soloLectura = permisos.soloLectura;
   const textos = TEXTOS[modo];
   const [busqueda, setBusqueda] = useState('');
 
@@ -45,12 +48,19 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
     return todas.filter((v) => `${v.name} ${v.path}`.toLowerCase().includes(q));
   }, [t.catalogo, busqueda]);
 
-  const listo = Boolean(t.tenantId) && (!t.necesitaRegla || Boolean(t.reglaId));
+  const listo = Boolean(t.tenantId) && (!t.necesitaRegla || Boolean(t.reglaId)) && !soloLectura && !permisos.cargando;
   const destructivo = modo === 'eliminar' || modo === 'desactivar';
 
   return (
     <section className="space-y-4" aria-label={textos.titulo}>
       <p className="text-xs text-muted-foreground">{textos.ayuda}</p>
+      {soloLectura ? (
+        <p role="status" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-foreground">
+          <span className="font-semibold">Solo lectura: </span>
+          tu usuario no tiene la acción {permisos.requerido} heredada en esta vista
+          {permisos.metodos?.size ? ` (solo: ${[...permisos.metodos].join(', ')})` : ''}. Puedes consultar la regla, pero no modificarla.
+        </p>
+      ) : null}
 
       <div>
         <Label>Tenant global *</Label>
@@ -110,10 +120,10 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                 />
-                <Button type="button" variant="outline" size="sm" onClick={() => t.setVistaIds(vistasVisibles.map((v) => v.id))}>
+                <Button type="button" variant="outline" size="sm" disabled={soloLectura} onClick={() => t.setVistaIds(vistasVisibles.map((v) => v.id))}>
                   Todas
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => t.setVistaIds([])}>
+                <Button type="button" variant="outline" size="sm" disabled={soloLectura} onClick={() => t.setVistaIds([])}>
                   Limpiar
                 </Button>
               </div>
@@ -125,6 +135,7 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
                         type="checkbox"
                         className="mt-1 accent-[var(--accent)]"
                         checked={t.vistaIds.includes(v.id)}
+                        disabled={soloLectura}
                         onChange={(e) => t.marcarVista(v.id, e.target.checked)}
                       />
                       <span>
@@ -152,6 +163,7 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
                         type="checkbox"
                         className="accent-[var(--accent)]"
                         checked={t.accionIds.includes(a.id)}
+                        disabled={soloLectura}
                         onChange={(e) => t.marcarAccion(a.id, e.target.checked)}
                       />
                       {a.etiqueta || a.method || a.id}
@@ -177,6 +189,7 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
                           type="checkbox"
                           className="accent-[var(--accent)]"
                           checked={t.politicaIds.includes(id)}
+                          disabled={soloLectura}
                           onChange={(e) => t.marcarPolitica(id, e.target.checked)}
                         />
                         <span>{p.codigo} · {p.dominio}</span>

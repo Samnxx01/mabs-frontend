@@ -656,7 +656,7 @@ export default function MembershipPayment(): React.ReactElement {
 
         if (planes.length === 0) {
             return (
-                <div role="alert" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-center">
+                <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-center">
                     <p className="text-sm font-medium text-foreground">No hay planes de membresía disponibles en este momento.</p>
                 </div>
             );

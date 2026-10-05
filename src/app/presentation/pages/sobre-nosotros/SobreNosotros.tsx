@@ -123,7 +123,7 @@ export default function SobreNosotros() {
                         </div>
 
                         <div className="relative flex justify-center">
-                            <div className="aspect-square w-full max-w-md rounded-2xl bg-white shadow-xl flex items-center justify-center p-8 overflow-hidden border border-border/50">
+                            <div className="aspect-square w-full max-w-md rounded-2xl bg-card shadow-xl flex items-center justify-center p-8 overflow-hidden border border-border/50">
                                 {loading ? (
                                     <Loader2 className="h-12 w-12 animate-spin text-primary" />
                                 ) : logoUrl ? (

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { themeColor } from '@/app/utils/themeColors';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
@@ -128,8 +129,8 @@ export default function Carrito(): React.ReactElement {
       text: `¿Deseas eliminar ${lines[0]?.name || 'este producto'} del carrito?`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
+      confirmButtonColor: themeColor('primary'),
+      cancelButtonColor: themeColor('destructive'),
       confirmButtonText: 'Sí, eliminar',
       cancelButtonText: 'Cancelar',
     });
@@ -188,8 +189,8 @@ export default function Carrito(): React.ReactElement {
         icon: 'info',
         showCloseButton: true,
         showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
+        confirmButtonColor: themeColor('primary'),
+        cancelButtonColor: themeColor('destructive'),
         confirmButtonText: 'Ir a Login',
         cancelButtonText: 'Seguir sin registrarse',
       });

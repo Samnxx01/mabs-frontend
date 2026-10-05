@@ -35,6 +35,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Pencil, Trash2 } from 'lucide-react';
 
 import TipoReglaVentaModal from './TipoReglaVentaModal';
+import CatalogosParametrizacionModal from './CatalogosParametrizacionModal';
 
 
 
@@ -73,6 +74,7 @@ export default function ReglasVentasModal({
   const [tiposRefreshKey, setTiposRefreshKey] = useState(0);
 
   const [tipoModalOpen, setTipoModalOpen] = useState(false);
+  const [catalogosModalOpen, setCatalogosModalOpen] = useState(false);
 
 
 
@@ -340,6 +342,10 @@ export default function ReglasVentasModal({
 
               </Button>
 
+              <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setCatalogosModalOpen(true)}>
+                Catálogos
+              </Button>
+
             </div>
 
           </DialogHeader>
@@ -603,6 +609,8 @@ export default function ReglasVentasModal({
       </Dialog>
 
 
+
+      <CatalogosParametrizacionModal open={catalogosModalOpen} onOpenChange={setCatalogosModalOpen} />
 
       <TipoReglaVentaModal
 

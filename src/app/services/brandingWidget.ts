@@ -54,6 +54,7 @@ export interface BrandingConfig {
       accountActivation?: { path?: string; enabled?: boolean; rutaSeguridadId?: string | null };
       reglasContablesCompleta?: { path?: string; enabled?: boolean; rutaSeguridadId?: string | null };
       afiliadosUnirme?: { path?: string; enabled?: boolean; rutaSeguridadId?: string | null };
+      tienda?: { path?: string; enabled?: boolean; rutaSeguridadId?: string | null };
       allowedPaths?: string[];
     };
     [key: string]: unknown;

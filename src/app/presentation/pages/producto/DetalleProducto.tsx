@@ -69,7 +69,7 @@ export default function DetalleProducto(): React.ReactElement {
         const colores = data.productoVentaRelacion?.coloresPermitidos || [];
         setSelectedColor(colores[0] ? {
           nombre: String(colores[0].nombre || 'Color 1'),
-          valor: String(colores[0].valor || '#000000'),
+          valor: String(colores[0].valor || 'transparent'),
         } : null);
       })
       .catch(() => {
@@ -89,7 +89,7 @@ export default function DetalleProducto(): React.ReactElement {
     producto?.productoVentaRelacion?.coloresPermitidos || []
   ).map((color, index) => ({
     nombre: String(color.nombre || `Color ${index + 1}`),
-    valor: String(color.valor || '#000000'),
+    valor: String(color.valor || 'transparent'),
   })), [producto]);
 
   const handleAddToCart = async (): Promise<void> => {
@@ -207,7 +207,7 @@ export default function DetalleProducto(): React.ReactElement {
                       style={{ backgroundColor: color.valor }}
                       title={color.nombre}
                     >
-                      {selectedColor?.valor === color.valor && <Check className="w-4 h-4 text-white drop-shadow-md" />}
+                      {selectedColor?.valor === color.valor && <Check className="w-4 h-4 text-background drop-shadow-md" />}
                     </button>
                   ))}
                 </div>
@@ -240,7 +240,7 @@ export default function DetalleProducto(): React.ReactElement {
                 onClick={() => { void handleAddToCart(); }}
                 size="lg"
                 className={`flex-1 py-2 text-base font-semibold transition-all duration-300 ${
-                  isAdded ? 'bg-success hover:bg-success text-white' : ''
+                  isAdded ? 'bg-success hover:bg-success text-success-foreground' : ''
                 }`}
                 disabled={isAdded || isAdding}
               >

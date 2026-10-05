@@ -11,7 +11,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
       className={cn("rounded-xl border bg-card text-card-foreground shadow", className)}
       style={{
         borderRadius: "var(--card-radius, 0.75rem)",
-        boxShadow: "var(--card-shadow, 0 1px 2px rgba(0,0,0,.06))",
+        boxShadow: "var(--card-shadow, 0 1px 2px hsl(var(--foreground) / .06))",
         borderColor: "hsl(var(--card-border, var(--border)))",
         ...(style || {}),
       }}

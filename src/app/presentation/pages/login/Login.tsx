@@ -243,7 +243,7 @@ export default function Login(): React.ReactElement {
             className="relative flex justify-center items-center min-h-screen bg-background bg-center bg-cover p-4 sm:p-6"
             style={{
                 backgroundImage: backgroundUrl
-                    ? `linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url("${backgroundUrl}")`
+                    ? `linear-gradient(hsl(var(--foreground) / .18), hsl(var(--foreground) / .18)), url("${backgroundUrl}")`
                     : undefined
             }}
         >

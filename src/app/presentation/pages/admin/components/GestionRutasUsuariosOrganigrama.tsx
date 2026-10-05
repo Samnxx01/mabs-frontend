@@ -1,3 +1,5 @@
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import React, { useMemo, useState } from 'react';
 import { Building2, ChevronDown, ChevronRight, Edit, Globe, Loader2, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -84,6 +86,13 @@ function NodoFila({
             <p className="mt-0.5 text-xs text-muted-foreground">{nodo.detalle}</p>
           ) : null}
         </div>
+        {esUsuario && nodo.usuario ? (
+          <AuditoriaCrudButton
+            entidad="USUARIO_TENANT"
+            entidadId={adminEntityId(nodo.usuario) ? adminEntityIdForPath(adminEntityId(nodo.usuario)) : undefined}
+            titulo={`Auditoría de ${nodo.titulo}`}
+          />
+        ) : null}
         {esUsuario && onEditUsuario && nodo.usuario ? (
           <Button
             variant="ghost"

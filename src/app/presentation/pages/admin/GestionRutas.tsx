@@ -45,6 +45,7 @@ import { swalFire } from '@/lib/sweetalert';
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
 
 import { Button } from '@/components/ui/button';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -3186,6 +3187,12 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                           />
                         </TableCell>
                         <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                          <AuditoriaCrudButton
+                            entidad="RUTA_SEGURIDAD"
+                            entidadId={resolveRouteId(route)}
+                            titulo={`Auditoría · ${route.name}`}
+                          />
                           <ParameterizedActionBar
                             catalog={routeRowActionCatalog}
                             allowedIds={resolveRouteRowAllowedIds(route, {
@@ -3196,6 +3203,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                             context={route}
                             className="gap-2"
                           />
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
@@ -3919,6 +3927,11 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
+                          <AuditoriaCrudButton
+                            entidad="ACCESO_SEGURIDAD_RUTA"
+                            entidadId={id}
+                            titulo={`Auditoría · ${String(item?.accessType || '')}`}
+                          />
                           <Button
                             variant="ghost"
                             size="icon"
@@ -4293,6 +4306,11 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right flex justify-end gap-1">
+                      <AuditoriaCrudButton
+                        entidad="TIPO_NODO_RUTA"
+                        entidadId={resolveNodeTypeId(item)}
+                        titulo={`Auditoría · ${item.codigo}`}
+                      />
                       <Button
                         variant="ghost"
                         size="icon"

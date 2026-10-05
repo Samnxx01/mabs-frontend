@@ -54,7 +54,7 @@ export default function LoadingScreen(): React.ReactElement {
             className="fixed inset-0 z-[1301] flex items-center justify-center overflow-hidden bg-background bg-center bg-cover px-5 text-center"
             style={{
                 backgroundImage: backgroundUrl
-                    ? `linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,255,255,.72)), url("${backgroundUrl}")`
+                    ? `linear-gradient(135deg, hsl(var(--background) / .92), hsl(var(--background) / .72)), url("${backgroundUrl}")`
                     : undefined
             }}
         >

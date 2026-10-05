@@ -313,6 +313,7 @@ const stockKardexPorSku = (stockActual: StockActualItem[]): Record<string, numbe
 export default function GestionProductos(): React.ReactElement {
   const realtimeConnected = useRealtimeConnectionStatus();
   const [query, setQuery] = useState('');
+  const [categoriaFiltro, setCategoriaFiltro] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PRODUCTOS_POR_PAGINA_DEFAULT);
   const [loading, setLoading] = useState(true);
@@ -551,13 +552,16 @@ export default function GestionProductos(): React.ReactElement {
 
   const filtered = useMemo(() => productos.filter((producto) => {
     const q = query.toLowerCase();
+    if (categoriaFiltro && producto.categoriaId !== categoriaFiltro && producto.subcategoriaId !== categoriaFiltro) {
+      return false;
+    }
     return (
       producto.nombre.toLowerCase().includes(q)
       || producto.categoria.toLowerCase().includes(q)
       || producto.tipo.toLowerCase().includes(q)
       || producto.sku.toLowerCase().includes(q)
     );
-  }), [productos, query]);
+  }), [productos, query, categoriaFiltro]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtered.length / pageSize));
   // Si el filtro o un borrado reduce la lista, la página actual no puede quedar fuera de rango.
@@ -1510,8 +1514,8 @@ export default function GestionProductos(): React.ReactElement {
         </div>
       </div>
 
-      <div className="mb-5 w-full sm:mb-6 sm:max-w-xl">
-        <div className="relative">
+      <div className="mb-5 flex w-full flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-xl">
           <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Buscar producto por nombre, categoría o SKU..."
@@ -1520,6 +1524,26 @@ export default function GestionProductos(): React.ReactElement {
             className="h-10 rounded-lg pl-10 shadow-sm"
           />
         </div>
+        <select
+          aria-label="Filtrar por categoría"
+          value={categoriaFiltro}
+          onChange={(e) => { setCategoriaFiltro(e.target.value); setPage(1); }}
+          className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm sm:w-64"
+        >
+          <option value="">Todas las categorías</option>
+          {categorias
+            .filter(esCategoriaPadre)
+            .slice()
+            .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')))
+            .map((categoria) => (
+              <option key={backendId(categoria)} value={backendId(categoria)}>{categoria.nombre}</option>
+            ))}
+        </select>
+        {categoriaFiltro ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setCategoriaFiltro(''); setPage(1); }}>
+            Limpiar
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
@@ -1890,7 +1914,7 @@ export default function GestionProductos(): React.ReactElement {
                     <Input
                       id="precio"
                       type="number"
-                      className="pl-10"
+                      className="pl-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" onWheel={(e) => e.currentTarget.blur()}
                       min={dialogType !== 'view' && precioMinimoCatalogo > 0 ? precioMinimoCatalogo : undefined}
                       value={current.precio}
                       disabled={dialogType === 'view'}
@@ -1970,6 +1994,8 @@ export default function GestionProductos(): React.ReactElement {
                     type="number"
                     min={0}
                     max={50}
+                    className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={current.cantidadColoresRender}
                     disabled={dialogType === 'view'}
                     onChange={(e) => onCantidadColoresChange(Number(e.target.value || 0))}
@@ -2069,6 +2095,14 @@ export default function GestionProductos(): React.ReactElement {
                           && precioComercial > 0
                           ? Math.min(100, Math.max(0, (valorMostrar / precioComercial) * 100))
                           : null;
+                        const montoDescuento = comportamiento === 'DESCUENTO_PORCENTAJE' && Number.isFinite(valorMostrar) && precioComercial > 0
+                          ? Math.round((precioComercial * Math.min(100, Math.max(0, valorMostrar))) / 100)
+                          : comportamiento === 'DESCUENTO_FIJO' && Number.isFinite(valorMostrar)
+                            ? Math.min(Math.max(0, valorMostrar), precioComercial)
+                            : null;
+                        const detalleDescuento = montoDescuento !== null && precioComercial > 0
+                          ? ` · Descuento: $${montoDescuento.toLocaleString('es-CO')} → precio final $${Math.max(0, precioComercial - montoDescuento).toLocaleString('es-CO')}`
+                          : '';
                         return (
                           <div key={codigo} className="rounded-md border px-3 py-2 text-sm">
                             <label className="flex cursor-pointer items-start gap-2">
@@ -2099,7 +2133,7 @@ export default function GestionProductos(): React.ReactElement {
                                       ? Math.max(0, Number(current.precio || 0))
                                       : undefined}
                                   step={comportamiento === 'LIMITE_CANTIDAD' ? 1 : comportamiento === 'DESCUENTO_PORCENTAJE' ? 0.01 : 1}
-                                  className="h-8 w-28"
+                                  className="h-8 w-28 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" onWheel={(e) => e.currentTarget.blur()}
                                   value={Number.isFinite(Number(asignada?.valor)) ? String(asignada?.valor) : ''}
                                   placeholder={placeholderValorPorComportamiento(comportamiento)}
                                   disabled={dialogType === 'view'}
@@ -2107,7 +2141,7 @@ export default function GestionProductos(): React.ReactElement {
                                 />
                                 <span className="text-xs text-muted-foreground">
                                   {Number.isFinite(valorMostrar)
-                                    ? `En carrito: ${resumenValorReglaVenta(reglaResumen, tiposReglaVenta)}${porcentajeEquivalente !== null ? ` (${porcentajeEquivalente.toLocaleString('es-CO', { maximumFractionDigits: 2 })}% del precio)` : ''}`
+                                    ? `En carrito: ${resumenValorReglaVenta(reglaResumen, tiposReglaVenta)}${porcentajeEquivalente !== null ? ` (${porcentajeEquivalente.toLocaleString('es-CO', { maximumFractionDigits: 2 })}% del precio)` : ''}${detalleDescuento}`
                                     : 'Indique el valor para aplicar esta regla en el carrito'}
                                 </span>
                               </div>

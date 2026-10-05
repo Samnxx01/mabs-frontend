@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { themeColor } from '@/app/utils/themeColors';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
@@ -330,8 +331,8 @@ export default function Checkout(): React.ReactElement {
         : 'Se anulará el carrito, el pedido pendiente y la referencia de pago. Esta acción no se puede deshacer.',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#6b7280',
+      confirmButtonColor: themeColor('destructive'),
+      cancelButtonColor: themeColor('muted-foreground'),
       confirmButtonText: 'Sí, cancelar pedido',
       cancelButtonText: 'Volver al pago',
     });
@@ -587,8 +588,8 @@ export default function Checkout(): React.ReactElement {
         icon: 'info',
         showCloseButton: true,
         showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
+        confirmButtonColor: themeColor('primary'),
+        cancelButtonColor: themeColor('destructive'),
         confirmButtonText: 'Ir a Login',
         cancelButtonText: 'Completar datos',
       });

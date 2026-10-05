@@ -98,8 +98,9 @@ function saLibreNodo(item: TenantSuperTenantSinCorporativoItem, ctx: BuildCtx): 
 }
 
 function isRolSuperAdminBranch(rol: string | null | undefined): boolean {
-  const r = String(rol ?? '').toUpperCase();
-  return r === 'SUPERADMIN' || r === 'SUPER_ADMIN';
+  // Acepta SUPERADMIN, SUPER_ADMIN y "SUPER ADMIN" (rol global derivado).
+  const r = String(rol ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return r === 'SUPERADMIN';
 }
 
 /**
@@ -187,23 +188,38 @@ function tgNodo(n: TenantGlobalNode, jerarquia: JerarquiaResponse, ctx: BuildCtx
     });
   }
 
-  const usuariosRamaSa = usuariosRamaSaParaTg(n, jerarquia, ctx);
-  if (usuariosRamaSa.length) {
-    children.push({
-      id: `tg-ramasa-${tgId}`,
-      tipo: 'GRUPO',
-      titulo: `RegisUsu · rama SuperAdmin (${usuariosRamaSa.length})`,
-      detalle: 'TG sin rol global aquí — incluye SUPERADMIN de la rama SA-0002 (p. ej. Rene Cantillo)',
-      children: usuariosRamaSa.map((u) => usuarioNodo(u, `tg-ramasa-u-${tgId}`, ctx)),
-    });
+  // Reparto por nivel: los de rol SuperAdmin cuelgan del nodo SA; el resto, del grupo Tenant Global.
+  const candidatos = [...usuariosRamaSaParaTg(n, jerarquia, ctx), ...usuariosTgGlobalParaTg(n)];
+  const vistos = new Set<string>();
+  const usuariosSa: TenantUsuario[] = [];
+  const usuariosTg: TenantUsuario[] = [];
+  for (const u of candidatos) {
+    const id = String(u.iud);
+    if (!id || vistos.has(id)) continue;
+    vistos.add(id);
+    (isRolSuperAdminBranch(u.rol) ? usuariosSa : usuariosTg).push(u);
   }
 
-  const usuariosTg = usuariosTgGlobalParaTg(n);
+  const nodoSa = children.find((h) => h.tipo === 'SA_LIBRE');
+  if (usuariosSa.length) {
+    const hijosSa = usuariosSa.map((u) => usuarioNodo(u, `tg-sa-u-${tgId}`, ctx));
+    if (nodoSa) {
+      nodoSa.children.push(...hijosSa);
+    } else {
+      children.push({
+        id: `tg-sa-grupo-${tgId}`,
+        tipo: 'GRUPO',
+        titulo: `Usuarios SuperAdmin (${usuariosSa.length})`,
+        children: hijosSa,
+      });
+    }
+  }
+
   if (usuariosTg.length) {
     children.push({
       id: `tg-global-${tgId}`,
       tipo: 'GRUPO',
-      titulo: `Usuarios con rol Tenant Global (${usuariosTg.length})`,
+      titulo: `Usuarios Tenant Global (${usuariosTg.length})`,
       children: usuariosTg.map((u) => usuarioNodo(u, `tg-global-u-${tgId}`, ctx)),
     });
   }

@@ -7,6 +7,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { getGovernedTiendaPath, isGovernedPathDisabled } from '@/app/services/governedNavigation';
 import {
     getPublicidadImageUrl,
     obtenerPublicidadModalActiva,
@@ -108,16 +109,21 @@ export default function WelcomeModal({
         }
     };
 
+    // El destino se centraliza en Gobernanza → Redirects del módulo («Tienda»). El enlace del registro de
+    // Publicidad queda solo como respaldo mientras no se haya parametrizado ese redirect.
+    // «Activo» apagado en Redirects → el botón no se muestra.
+    const destinoBoton = isGovernedPathDisabled('tienda') ? '' : (getGovernedTiendaPath() || modalContent?.buttonLink || '');
+
     const handleAcquire = (): void => {
         handleClose();
-        if (!modalContent?.buttonLink) return;
+        if (!destinoBoton) return;
 
-        if (/^https?:\/\//i.test(modalContent.buttonLink)) {
-            window.location.assign(modalContent.buttonLink);
+        if (/^https?:\/\//i.test(destinoBoton)) {
+            window.location.assign(destinoBoton);
             return;
         }
 
-        navigate(modalContent.buttonLink);
+        navigate(destinoBoton);
     };
 
     const handleOpenChange = (open: boolean): void => {
@@ -169,7 +175,7 @@ export default function WelcomeModal({
                             </p>
                         ) : null}
 
-                        {modalContent.buttonText && modalContent.buttonLink ? (
+                        {modalContent.buttonText && destinoBoton ? (
                             <Button
                                 onClick={handleAcquire}
                                 className="w-full rounded-lg py-6 text-lg font-semibold"
