@@ -6,10 +6,7 @@ import { clearHybridSpaPath } from '../services/api';
 import type { User } from '../../types/common';
 
 // Interfaces para los tipos de datos
-interface LoginCredentials {
-    correo: string;
-    password: string;
-}
+type LoginCredentials = authService.LoginCredentials;
 
 interface LoginResponse {
     msg: string;
@@ -108,6 +105,45 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             const response = await authService.getCurrentClientProfile();
             if (response?.ok && response.perfil) {
                 syncClientProfile(response.perfil as SessionClientProfile);
+            }
+            // Estado del check "usuario principal (padre)" de esta sesión (viene del servidor, no del login).
+            const sesion = (response as { sesion?: { usuarioPrincipalRol?: boolean; hayPrincipalEnMiRol?: boolean; herenciaTenantCancelada?: boolean } } | null)?.sesion;
+            if (sesion) {
+                // Si la herencia del tenant se canceló (o se restituyó) desde la última vez, el menú y las rutas ya
+                // cargados quedan desactualizados: se guarda el nuevo estado y se recarga una sola vez.
+                const guardada = (() => {
+                    try { return JSON.parse(localStorage.getItem('user') || 'null')?.herenciaTenantCancelada === true; } catch { return false; }
+                })();
+                const cancelada = sesion.herenciaTenantCancelada === true;
+                if (guardada !== cancelada) {
+                    try {
+                        const actualStorage = JSON.parse(localStorage.getItem('user') || 'null');
+                        if (actualStorage) {
+                            localStorage.setItem('user', JSON.stringify({ ...actualStorage, herenciaTenantCancelada: cancelada }));
+                        }
+                    } catch { /* sin storage no hay nada que sincronizar */ }
+                    // Candado: una sola recarga por cambio de estado, aunque el storage no se pueda escribir.
+                    let yaRecargado = true;
+                    try {
+                        yaRecargado = sessionStorage.getItem('mabs_recarga_herencia') === String(cancelada);
+                        if (!yaRecargado) sessionStorage.setItem('mabs_recarga_herencia', String(cancelada));
+                    } catch { /* sin sessionStorage no se recarga para evitar un ciclo */ }
+                    if (!yaRecargado) {
+                        window.location.reload();
+                        return;
+                    }
+                }
+                setUser((actual) => {
+                    if (!actual) return actual;
+                    const siguiente = {
+                        ...actual,
+                        usuarioPrincipalRol: sesion.usuarioPrincipalRol === true,
+                        hayPrincipalEnMiRol: sesion.hayPrincipalEnMiRol === true,
+                        herenciaTenantCancelada: cancelada,
+                    };
+                    localStorage.setItem('user', JSON.stringify(siguiente));
+                    return siguiente;
+                });
             }
         } catch {
             // El perfil complementa la sesión; una falla de consulta no invalida el JWT.
@@ -209,6 +245,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 localStorage.setItem('user', JSON.stringify(userToSave));
                 // El token se escribe al final: las otras pestañas nunca observan token sin usuario.
                 localStorage.setItem('token', response.token);
+                clearSessionCaches();
+                clearHybridSpaPath();
+                desconectadoUsu();
+                conectarSocket();
                 setToken(response.token);
                 setUser(userToSave);
                 // El token ya está persistido: registra inmediatamente esta sesión

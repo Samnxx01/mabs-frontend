@@ -186,6 +186,9 @@ export interface TenantDisponible {
 }
 
 export interface CronSyncHijosSettings {
+  limiteOperacionSegundos: number;
+  limiteCorridaMinutos: number;
+  limiteLatenciaNodeMs: number;
   habilitado: boolean;
   cronExpresion: string;
   incluirColeccionesAutoSync: boolean;
@@ -206,6 +209,9 @@ export type CronSyncHijosSettingsPayload = Partial<
     | 'cronExpresionSubidaJerarquia'
     | 'modoSubidaJerarquia'
     | 'soloColeccionesSyncGuardadas'
+    | 'limiteOperacionSegundos'
+    | 'limiteCorridaMinutos'
+    | 'limiteLatenciaNodeMs'
   >
 >;
 

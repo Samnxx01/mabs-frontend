@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 
 import {
 
@@ -64,6 +66,31 @@ export function DiosReglaAlcanceTenantsPanel({
   resolveDominioSa,
 
 }: Props): React.ReactElement {
+
+  // Los usuarios marcados como principales no se listan para asignarles la regla.
+  const [principalIds, setPrincipalIds] = useState<Set<string>>(new Set());
+  const { user: usuarioSesion } = useAuth();
+  const correoSesion = String((usuarioSesion as any)?.correo || '').trim().toLowerCase();
+  useEffect(() => {
+    let activo = true;
+    getJerarquiaUsuarios({ forceRefresh: true })
+      .then((res) => {
+        if (!activo) return;
+        const filas = (res?.usuariosPorNivel?.sa ?? []) as any[];
+        setPrincipalIds(new Set(
+          // Principales y el usuario de la propia sesión no se listan para asignarles la regla.
+          // Un principal solo se lista si es el de la propia sesión; los demás principales y la sesión no principal no.
+          filas.filter((u) => {
+            const esSesion = Boolean(correoSesion) && String(u?.correo ?? u?.email ?? '').trim().toLowerCase() === correoSesion;
+            return u?.usuarioPrincipalRol === true ? !esSesion : esSesion;
+          })
+            .map((u) => String(u.iud || u._id || u.id || '').trim())
+            .filter(Boolean),
+        ));
+      })
+      .catch(() => { if (activo) setPrincipalIds(new Set()); });
+    return () => { activo = false; };
+  }, []);
 
   const metaById = useMemo(() => {
 
@@ -293,7 +320,7 @@ export function DiosReglaAlcanceTenantsPanel({
 
         }
 
-        const userOptions = usuarios.map((u) => ({
+        const userOptions = usuarios.filter((u) => !principalIds.has(u.id)).map((u) => ({
 
           value: u.id,
 

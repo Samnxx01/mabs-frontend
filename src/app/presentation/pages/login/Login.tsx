@@ -1,3 +1,5 @@
+import { GoogleSignInButton } from './GoogleSignInButton';
+import type { LoginCredentials } from '@/app/services/authService';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -26,7 +28,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 
 // Lucide icons
 import { Loader2, AlertTriangle, Eye, EyeOff } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
@@ -48,6 +49,7 @@ interface LoginFormData {
 }
 
 interface LoginResponse {
+    msg?: string;
     token?: string;
     usuario?: {
         rol: string;
@@ -154,15 +156,15 @@ export default function Login(): React.ReactElement {
     };
 
     // --- 3. Lógica de envío SÓLO si el formulario es válido (onValidSubmit) ---
-    const onValidSubmit = async (data: LoginFormData): Promise<void> => {
+    const onValidSubmit = async (data: LoginCredentials): Promise<void> => {
         setIsSubmitting(true);
         setDialogOpen(false);
 
         try {
             // Map correo to email for the login service
-            const response = await login({ correo: data.correo.trim().toLowerCase(), password: data.password }) as LoginResponse;
+            const response = await login('id_token' in data ? data : { correo: data.correo.trim().toLowerCase(), password: data.password }) as LoginResponse;
             if (response?.token && response?.usuario) {
-                if (rememberCredentials) {
+                if (!('id_token' in data) && rememberCredentials) {
                     persistSavedLoginCredentials(data.correo, data.password);
                 } else {
                     clearSavedLoginCredentials();
@@ -401,6 +403,11 @@ export default function Login(): React.ReactElement {
                                     'Acceder a mi Cuenta'
                                 )}
                             </Button>
+
+                            <GoogleSignInButton
+                                disabled={isSubmitting}
+                                onCredential={(id_token) => { void onValidSubmit({ id_token }); }}
+                            />
 
                             {/* Enlace a Registro */}
                             <p className="text-sm text-center text-muted-foreground pt-2">

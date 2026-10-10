@@ -28,20 +28,13 @@ export const registrarRedireccion = (
     hacia,
     hora: new Date().toISOString(),
   };
-  console.warn('[MABS][REDIRECCION]', motivo);
+  // Sin salida en consola: el motivo solo se guarda en sessionStorage (ver la clave arriba) para consultarlo a demanda.
   try {
     sessionStorage.setItem(CLAVE, JSON.stringify(motivo));
   } catch {
-    /* sessionStorage no disponible: el log de consola es suficiente */
+    /* sessionStorage no disponible: no hay nada más que hacer */
   }
 };
 
-/** Muestra en consola la última redirección registrada antes de una recarga de página, si la hubo. */
-export const reportarRedireccionPrevia = (): void => {
-  try {
-    const guardada = sessionStorage.getItem(CLAVE);
-    if (guardada) console.info('[MABS][REDIRECCION] Última redirección registrada:', JSON.parse(guardada));
-  } catch {
-    /* sin datos previos */
-  }
-};
+/** Ya no imprime en consola; se conserva porque otros módulos lo invocan. */
+export const reportarRedireccionPrevia = (): void => {};

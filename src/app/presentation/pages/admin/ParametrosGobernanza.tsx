@@ -1,3 +1,4 @@
+import { getGobernanzaAuditoriaSpec } from './gobernanza/gobernanzaAuditoriaSpec';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -79,6 +80,7 @@ import { endpointSpecOperativoDesdeCatalogo, tieneFormularioComponentResuelto } 
 import { gobernanzaEntityId } from './gobernanza/gobernanzaEntityId';
 import {
   buildDominioPorSaMapFromSaMetas,
+  findReglaTenantNoPlataformaPorSuperAdmin,
   normalizarTenantsSaMismoDominio,
   resolveDominioTenatPorSa,
 } from './gobernanza/parametrosGobernanzaRuleCatalog';
@@ -119,6 +121,7 @@ import {
 import {
   filtrarIndiceSaSubarbol,
   filtrarSaJerarquiaMetaRamaDescendiente,
+  resolverCadenaAscSa,
   type SaJerarquiaCounterIndice,
 } from './gobernanza/saJerarquiaCounterFilter';
 import {
@@ -382,6 +385,9 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
   const [catalogSelection, setCatalogSelection] = useState<Record<string, CatalogSelection>>({});
   /** IDs de acciones elegidas para POST crear regla DIOS (`tenant-crear-dios-reglas`). */
   const [diosReglaAccionesSeleccion, setDiosReglaAccionesSeleccion] = useState<Record<string, string[]>>({});
+  /** Firma (endpoint|SA|origen) de la última regla DIOS precargada: evita pisar los checks que el usuario ajustó. */
+  const reglaDiosAplicadaRef = useRef('');
+  const reglaUsuarioAplicadaRef = useRef('');
   /** IDs de recursos (vistas/rutas) elegidos para POST crear regla DIOS. */
   const [diosReglaRecursosSeleccion, setDiosReglaRecursosSeleccion] = useState<Record<string, string[]>>({});
   /** Tenants SA marcados en crear/actualizar regla DIOS (multi-select). */
@@ -685,7 +691,8 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     endpoint.id === 'tenant-crear-dios-reglas' &&
     diosReglasDisponibleModal(endpoint) &&
     esJwtSoloTenantSuperAdmin &&
-    scopeJwtSaAlcanceJerarquiaValidado;
+    scopeJwtSaAlcanceJerarquiaValidado &&
+    String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS';
 
   // RunEndpointOpts moved to parametrosGobernanzaTypes.ts
 
@@ -1729,9 +1736,15 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     }
   }, [endpointModal?.id]);
 
-  const getFieldValue = (endpointId: string, key: string): string => formData[endpointId]?.[key] ?? '';
+  // Un valor de formulario es siempre texto: si llega un objeto (opción completa del select) se guarda su id,
+  // para que nunca viaje "[object Object]" en una query.
+  const getFieldValue = (endpointId: string, key: string): string => {
+    const raw: unknown = formData[endpointId]?.[key] ?? '';
+    return raw !== null && typeof raw === 'object' ? gobernanzaEntityId(raw) : String(raw);
+  };
   const setFieldValue = (endpointId: string, key: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [endpointId]: { ...(prev[endpointId] || {}), [key]: value } }));
+    const texto: unknown = value !== null && typeof value === 'object' ? gobernanzaEntityId(value) : value;
+    setFormData((prev) => ({ ...prev, [endpointId]: { ...(prev[endpointId] || {}), [key]: texto as string } }));
   };
   useEffect(() => {
     const actorEsSoloTenantGlobal =
@@ -1819,15 +1832,15 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       const currentNvl = getFieldValue(endpointId, 'nvlGeneracionTenant').trim();
       if (currentNvl) continue;
 
-      const libre = (tenantGlobalSelects.nvlGeneracionTenant || []).find((opt) => {
-        const { esLibre } = resolverNvlGeneracionMeta(opt);
-        return esLibre;
-      });
+      // NVL 0 (libre) solo se preselecciona para el rol DIOS.
+      const libre = String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS'
+        ? (tenantGlobalSelects.nvlGeneracionTenant || []).find((opt) => resolverNvlGeneracionMeta(opt).esLibre)
+        : undefined;
       if (libre?.id) {
         setFieldValue(endpointId, 'nvlGeneracionTenant', libre.id);
       }
     }
-  }, [tenantGlobalSelects.nvlGeneracionTenant]);
+  }, [tenantGlobalSelects.nvlGeneracionTenant, tenantGlobalActor?.rol]);
 
   useEffect(() => {
     const endpointId = 'tenant-actualizar-global';
@@ -2559,9 +2572,9 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     }
 
     const current = getCatalogSelection(endpointId);
-    const set = new Set(current[key]);
-    if (checked) set.add(id); else set.delete(id);
-    setCatalogSelectionFor(endpointId, { ...current, [key]: Array.from(set) });
+    // Quitar borra también el id guardado con otro formato (ObjectId vs iud): el check los da por iguales.
+    const restantes = current[key].filter((sid) => sid !== id && !idsPermisoRefsCoinciden(sid, id));
+    setCatalogSelectionFor(endpointId, { ...current, [key]: checked ? [...restantes, id] : restantes });
   };
   const getBulkAllMode = (endpointId: string): boolean => !!bulkAllMode[endpointId];
   const setBulkAllFor = (endpointId: string, enabled: boolean) => {
@@ -2597,10 +2610,11 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
   );
   const toggleReglaPoliticaRuntime = (endpointId: string, politicaId: string, checked: boolean) => {
     setReglasPoliticasRuntimeSel((prev) => {
-      const current = new Set(prev[endpointId] ?? []);
-      if (checked) current.add(politicaId);
-      else current.delete(politicaId);
-      return { ...prev, [endpointId]: Array.from(current) };
+      // Quitar borra también el id guardado con otro formato (el check los da por iguales al mostrarlos).
+      const actuales = (prev[endpointId] ?? []).filter(
+        (sid) => sid !== politicaId && !idsPermisoRefsCoinciden(sid, politicaId),
+      );
+      return { ...prev, [endpointId]: checked ? [...actuales, politicaId] : actuales };
     });
   };
   const getDiosReglaTenantsSel = (endpointId: string): string[] => diosReglaTenantsSel[endpointId] ?? [];
@@ -3431,8 +3445,12 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     aplicarHeredaYCatalogoPermUsuario(endpointId, tg, herenciasTg, usuariosIds);
   };
 
-  const cargarHerenciasExistentesTG = async (tgId: string): Promise<any[]> => {
-    if (!tgId) return [];
+  const cargarHerenciasExistentesTG = async (tgIdRaw: string): Promise<any[]> => {
+    // Defensa: si llega un objeto de tenant se usa su id (antes viajaba como "[object Object]").
+    const tgId = typeof tgIdRaw === 'object' && tgIdRaw !== null
+      ? String((tgIdRaw as any).iud ?? (tgIdRaw as any).id ?? (tgIdRaw as any)._id ?? '')
+      : String(tgIdRaw ?? '');
+    if (!tgId || tgId === '[object Object]') return [];
     try {
       const res: any = await apiFetch(
         `/api/config/permisos/listar/usu/tenant/libres?soloMios=false&tenantGlobal=${tgId}`,
@@ -3574,23 +3592,50 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       return metas;
     }
 
+    // Solo hacia abajo: el SA ve su propio tenant y sus descendientes, nunca a sus ascendientes (el padre).
     return filtrarSaMetasPorSubarbolJerarquia(metas, jerarquiaSaCounters, anclaSa, {
-      incluirAncestros: true,
+      incluirAncestros: false,
       incluirDescendientes: true,
     });
   };
+
+  /**
+   * Regla de plataforma que corresponde a un tenant SA: la propia; si ese SA (hijo) aún no tiene, la del SA
+   * padre más cercano de su rama. Así el formulario nunca queda vacío ni con valores de otro tenant.
+   */
+  const resolverReglaDiosParaSa = useCallback(
+    (saId: string): { regla: any | undefined; origen: 'propia' | 'padre' | 'ninguna' } => {
+      const saKey = String(saId || '').trim();
+      if (!saKey) return { regla: undefined, origen: 'ninguna' };
+      const propia = findReglaPlataformaPorSuperAdmin(ruleCatalog, saKey);
+      if (propia) return { regla: propia, origen: 'propia' };
+      // Cadena raíz → SA elegido (ordenada por secuencia): se recorre del padre más cercano hacia la raíz.
+      // El hijo toma la regla de un padre que sea tenant, nunca la del DIOS (la raíz sin codigoPadre ni ninguna
+      // regla de plataforma): lo ya establecido por el DIOS no se hereda.
+      const ascendentes = resolverCadenaAscSa(jerarquiaSaCounters, saKey)
+        .filter((fila) => String(fila.tenantSuperAdminId || '').trim() !== saKey)
+        .filter((fila) => Boolean(String(fila.codigoPadre || '').trim()))
+        .reverse();
+      for (const padre of ascendentes) {
+        const reglaPadre = findReglaTenantNoPlataformaPorSuperAdmin(ruleCatalog, String(padre.tenantSuperAdminId || '').trim());
+        if (reglaPadre) return { regla: reglaPadre, origen: 'padre' };
+      }
+      return { regla: undefined, origen: 'ninguna' };
+    },
+    [ruleCatalog, jerarquiaSaCounters],
+  );
 
   const aplicarReglaDiosParametrizadaAlFormulario = useCallback(
     (endpointId: string, saId: string) => {
       const saKey = String(saId || '').trim();
       if (!saKey) return;
-      const regla = findReglaPlataformaPorSuperAdmin(ruleCatalog, saKey);
+      const { regla } = resolverReglaDiosParaSa(saKey);
       if (!regla) return;
       const recIds = (Array.isArray(regla?.recurso) ? regla.recurso : [])
-        .map((v: any) => String(v?._id || v || '').trim())
+        .map((v: any) => gobernanzaEntityId(v))
         .filter(Boolean);
       const accIds = (Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [])
-        .map((a: any) => String(a?._id || a || '').trim())
+        .map((a: any) => gobernanzaEntityId(a))
         .filter(Boolean);
       if (recIds.length) {
         setDiosReglaRecursosSeleccion((prev) => ({ ...prev, [endpointId]: recIds }));
@@ -3621,7 +3666,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
         .then((rows) => setPoliticasRuntimeCatalog(rows))
         .catch(() => setPoliticasRuntimeCatalog([]));
     },
-    [dominioPorSaMap, ruleCatalog, tenantSuperAdminsJerarquiaCounters, tenantGlobalSelects.nvlGeneracionTenant],
+    [dominioPorSaMap, resolverReglaDiosParaSa, tenantSuperAdminsJerarquiaCounters, tenantGlobalSelects.nvlGeneracionTenant],
   );
 
   const aplicarSecurityPlatformDesdeSaDiosRegla = useCallback(
@@ -4039,9 +4084,10 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     endpointId: string,
     tenantGlobalId: string,
     ruleCatalogSnapshot?: Record<string, any> | null,
-    options?: { notify?: boolean }
+    options?: { notify?: boolean; usuarioId?: string }
   ): Promise<string> => {
     const notify = options?.notify === true;
+    const usuarioFiltro = String(options?.usuarioId || '').trim();
     try {
       const catalogForRules = ruleCatalogSnapshot ?? ruleCatalog;
       const tgSelection = String(tenantGlobalId || '').trim();
@@ -4081,6 +4127,14 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
             idsPermisoRefsCoinciden(row?.tenantSuperTenant, saPicked)
           );
         }
+      }
+      // Crear Herencia SA trabaja solo con la rama SuperAdmin: se excluyen las herencias de tenant global.
+      if (endpointId === 'perm-admin-tenant-global' && isTsaScope) {
+        rows = rows.filter((row: any) => !getEntityId(row?.tenantGlobal));
+      }
+      // Con un usuario elegido solo se listan las herencias a su nombre.
+      if (usuarioFiltro) {
+        rows = rows.filter((row: any) => idsPermisoRefsCoinciden(row?.usuarioId, usuarioFiltro));
       }
       const byId: Record<string, any> = {};
       const actorTgScope = String(tenantGlobalActor?.tenantGlobalId || '').trim();
@@ -4186,7 +4240,11 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
               return tgRule === tgSelection;
             });
           }
-          if (!reglas.length) {
+          if (usuarioFiltro) {
+            // Con un usuario elegido solo cuenta la regla parametrizada para él, no la del tenant principal.
+            reglas = reglas.filter((r: any) =>
+              (Array.isArray(r?.usuariosAlcanceIds) ? r.usuariosAlcanceIds : []).some((u: any) => idsPermisoRefsCoinciden(u, usuarioFiltro)));
+          } else if (!reglas.length) {
             const plataforma = findReglaPlataformaPorSuperAdmin(catalogForRules, effectiveSa);
             if (plataforma) reglas = [plataforma];
           }
@@ -4375,7 +4433,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
   const fetchHerenciasConReglasParaTenant = (
     endpointId: string,
     tenantGlobalId: string,
-    opts?: { notify?: boolean; successToastReglas?: boolean }
+    opts?: { notify?: boolean; successToastReglas?: boolean; usuarioId?: string }
   ) => {
     void (async () => {
       try {
@@ -4388,6 +4446,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
         }
         await fetchHerenciasAsociadasByTenantGlobal(endpointId, tenantGlobalId, rulesMap, {
           notify: opts?.notify ?? false,
+          usuarioId: opts?.usuarioId,
         });
       } catch (err: any) {
         if (opts?.notify !== false) {
@@ -4713,7 +4772,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     }
   };
   const renderHerenciaAsociadaDetalle = (endpointId: string): React.ReactElement | null => <GobernanzaHerenciaAsociadaDetalle endpointId={endpointId} />;
-  const getPermisosCatalog = (
+  const getPermisosCatalogBase = (
     endpointId: string,
     ruleIdOverride?: string,
     deltaOverride?: any,
@@ -4738,6 +4797,34 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     },
     endpointId, ruleIdOverride, deltaOverride,
   );
+
+  /**
+   * Catálogo de permisos con el recorte del hijo: en "Actualizar regla", un actor que no es DIOS raíz solo
+   * lista las vistas que ya tiene su propia regla seleccionada. Lo que su padre no le parametrizó no se
+   * muestra ni cuenta en el total (p. ej. 80 de 80 en vez de 80/108). El DIOS raíz sigue viendo todo el techo.
+   */
+  const getPermisosCatalog = (
+    endpointId: string,
+    ruleIdOverride?: string,
+    deltaOverride?: any,
+  ) => {
+    const catalogo = getPermisosCatalogBase(endpointId, ruleIdOverride, deltaOverride);
+    if (endpointId !== 'tenant-actualizar-global-reglas') return catalogo;
+    const actorEsDiosRaiz =
+      String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' || saJerarquiaPosicion.esRaizPrimera;
+    if (actorEsDiosRaiz) return catalogo;
+    const reglaId = String(ruleIdOverride || getFieldValue(endpointId, 'x-regla-id') || '').trim();
+    const regla = reglaId ? ruleCatalog[reglaId] : null;
+    if (!regla) return catalogo;
+    const propias = buildCatalogSelectionFromReglaGlobal(regla).vistas.map((id: any) => String(id));
+    if (!propias.length) return catalogo;
+    const esPropia = (id: string): boolean =>
+      propias.some((propia: string) => propia === String(id) || idsPermisoRefsCoinciden(propia, String(id)));
+    return {
+      ...catalogo,
+      vistasCatalogo: catalogo.vistasCatalogo.filter((vista: any) => esPropia(String(vista?.id || ''))),
+    };
+  };
 
   /**
    * Etiqueta de ruta para IDs guardados en herenciaGlobal: GET vistas/contexto + árbol listarRutas (seguridad).
@@ -5437,21 +5524,60 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
     if (!ep) return;
     if (ep !== 'tenant-crear-dios-reglas' && ep !== 'tenant-actualizar-dios-reglas') return;
-    if (!saJerarquiaConCorporativo) return;
     const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
     const selectedSa =
       getDiosReglaTenantsSel(ep)[0] || getFieldValue(ep, 'tenantSuperAdmin').trim() || jwtSa;
     if (!selectedSa) return;
+    // Se precarga cuando cambia el SA elegido o llega una regla que antes no estaba (el catálogo puede cargar
+    // después); un simple refresco del catálogo no vuelve a aplicarla ni pisa lo que el usuario marcó.
+    const { origen } = resolverReglaDiosParaSa(selectedSa);
+    // Elegir a un usuario del tenant también trae la regla del padre (la firma cambia con la selección).
+    const usuariosElegidos = (getDiosReglaUsuariosPorTenantSel(ep)[selectedSa] ?? []).join(',');
+    const firma = `${ep}|${selectedSa}|${origen}|${usuariosElegidos}`;
+    if (reglaDiosAplicadaRef.current === firma) return;
+    reglaDiosAplicadaRef.current = firma;
     aplicarReglaDiosParametrizadaAlFormulario(ep, selectedSa);
   }, [
     endpointModal?.id,
     useModuloInlineFlow,
     inlineModuloMenu.activeEndpoint?.id,
     diosReglaTenantsSel,
-    ruleCatalog,
-    saJerarquiaConCorporativo,
+    diosReglaUsuariosPorTenantSel,
     tenantGlobalActor?.tenantSuperAdminId,
+    resolverReglaDiosParaSa,
     aplicarReglaDiosParametrizadaAlFormulario,
+  ]);
+
+  // Al elegir un usuario en "Actualizar reglas SA" se trae la regla acotada a ese usuario (si ya la tiene).
+  useEffect(() => {
+    const ep = 'tenant-actualizar-global-reglas';
+    if (endpointModal?.id !== ep && !(useModuloInlineFlow && inlineModuloMenu.activeEndpoint?.id === ep)) return;
+    const saSel = resolveSaParaReglasGlobalesEndpoint(ep);
+    const usuarioSel = String((getDiosReglaUsuariosPorTenantSel(ep)[saSel] ?? [])[0] || '').trim();
+    if (!saSel || !usuarioSel) return;
+    const entrada = Object.entries(ruleCatalog).find(([, regla]: [string, any]) => {
+      const delSa = (Array.isArray(regla?.generacionTenatGlobales) ? regla.generacionTenatGlobales : [])
+        .some((g: any) => String(g?._id || g || '').trim() === saSel);
+      const delUsuario = (Array.isArray(regla?.usuariosAlcanceIds) ? regla.usuariosAlcanceIds : [])
+        .some((u: any) => idsPermisoRefsCoinciden(u?._id || u, usuarioSel));
+      return delSa && delUsuario;
+    });
+    const firmaUsuario = `${saSel}|${usuarioSel}|${entrada ? entrada[0] : 'sin-regla'}`;
+    if (reglaUsuarioAplicadaRef.current === firmaUsuario) return;
+    reglaUsuarioAplicadaRef.current = firmaUsuario;
+    if (entrada) {
+      setFieldValue(ep, 'x-regla-id', String((entrada[1] as any)?.iud || entrada[0]));
+    } else {
+      // Sin regla propia: no se arrastra lo marcado del tenant principal; se parametriza desde cero para el usuario.
+      setCatalogSelectionFor(ep, { vistas: [], acciones: [] });
+      setReglasPoliticasRuntimeSel((prev) => ({ ...prev, [ep]: [] }));
+    }
+  }, [
+    endpointModal?.id,
+    useModuloInlineFlow,
+    inlineModuloMenu.activeEndpoint?.id,
+    diosReglaUsuariosPorTenantSel,
+    ruleCatalog,
   ]);
 
   useEffect(() => {
@@ -6390,6 +6516,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       paginaComponent="ParametrosGobernanza"
       renderForm={renderForm}
       getCapabilities={(ep) => computeGobernanzaEndpointCapabilities(ep, gobernanzaCapabilityContext)}
+      getAuditoria={(ep) => getGobernanzaAuditoriaSpec(ep, getFieldValue)}
       hideTabsWhenSingleForm={!effectiveOperacionesHub && esFormularioHojaPublicado}
       menuOnly={false}
       hideSubmenuHeader={effectiveOperacionesHub}

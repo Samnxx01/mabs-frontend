@@ -44,6 +44,39 @@ export function hexToHsl(hex: string): string {
     return `${hDeg} ${sPct}% ${lPct}%`;
 }
 
+/** Luminancia relativa WCAG de un HEX (#RGB o #RRGGBB). */
+function luminancia(hex: string): number {
+    const clean = String(hex || '').replace('#', '').trim();
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    const canal = (desde: number): number => {
+        const v = parseInt(full.slice(desde, desde + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * canal(0) + 0.7152 * canal(2) + 0.0722 * canal(4);
+}
+
+/** Relación de contraste WCAG entre dos HEX (1 a 21). */
+export function contrasteEntre(a: string, b: string): number {
+    const la = luminancia(a);
+    const lb = luminancia(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const CONTRASTE_MINIMO = 4.5; // WCAG AA para texto normal
+
+/**
+ * Elige el color de texto legible sobre uno o varios fondos. Respeta primero el orden de `candidatos`
+ * (el texto parametrizado y los colores claros de la paleta); solo si ninguno llega a AA sobre todos los
+ * fondos toma el de mayor contraste mínimo, incluyendo negro y blanco como último recurso.
+ */
+export function textoLegibleSobre(fondos: string[], candidatos: string[]): string {
+    const lista = [...candidatos, '#000000', '#ffffff'];
+    const peorContraste = (texto: string): number => Math.min(...fondos.map((fondo) => contrasteEntre(texto, fondo)));
+    const aceptable = lista.find((texto) => peorContraste(texto) >= CONTRASTE_MINIMO);
+    if (aceptable) return aceptable;
+    return lista.reduce((mejor, texto) => (peorContraste(texto) > peorContraste(mejor) ? texto : mejor), lista[0]);
+}
+
 /**
  * Mapeo de colores del email (PaletaColores) → variables CSS de la app.
  * Cada entrada: [variableCSS, valorHSL]
@@ -87,7 +120,18 @@ export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
     const root = document.documentElement;
 
     const hsl: any = (key: PaletaColorKey) => hexToHsl(colores[key]);
-    const colorTexto = hsl('COLOR_TEXT');
+    // Texto legible sobre cada superficie: COLOR_TEXT si contrasta (AA); si no, uno claro de la paleta o,
+    // en último caso, el de mayor contraste. Así una paleta con fondos saturados no deja texto ilegible.
+    const candidatos = [colores.COLOR_TEXT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE];
+    const textoSobre = (...fondos: string[]): string => hexToHsl(textoLegibleSobre(fondos, candidatos));
+    const sobrePrimary = textoSobre(colores.COLOR_PRIMARY);
+    const sobreAccent = textoSobre(colores.COLOR_ACCENT);
+    const sobreSunset = textoSobre(colores.COLOR_SUNSET);
+    const sobreLight = textoSobre(colores.COLOR_LIGHT);
+    const textoGeneral = textoSobre(colores.COLOR_BG, colores.COLOR_CHAMPAGNE);
+    const textoCard = textoSobre(colores.COLOR_CHAMPAGNE);
+    // muted-foreground se usa como texto secundario sobre fondo, tarjeta y superficies muted a la vez.
+    const textoMuted = textoSobre(colores.COLOR_LIGHT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE);
     const fuenteGlobal = FONT_STACKS[colores.FONT_FAMILY] || FONT_STACKS.Poppins;
 
     root.style.setProperty('--font-family-base', fuenteGlobal);
@@ -96,29 +140,29 @@ export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
     root.style.setProperty('--background', hsl('COLOR_BG'));
 
     // COLOR_TEXT → color de texto principal en toda la app
-    root.style.setProperty('--foreground', colorTexto);
-    root.style.setProperty('--card-foreground', colorTexto);
-    root.style.setProperty('--popover-foreground', colorTexto);
+    root.style.setProperty('--foreground', textoGeneral);
+    root.style.setProperty('--card-foreground', textoCard);
+    root.style.setProperty('--popover-foreground', textoCard);
 
     // COLOR_PRIMARY → color dominante de la app
     root.style.setProperty('--primary', hsl('COLOR_PRIMARY'));
     root.style.setProperty('--ring', hsl('COLOR_PRIMARY'));
-    root.style.setProperty('--primary-foreground', colorTexto);
+    root.style.setProperty('--primary-foreground', sobrePrimary);
 
     // COLOR_ACCENT → acento y secondary
     root.style.setProperty('--accent', hsl('COLOR_ACCENT'));
-    root.style.setProperty('--accent-foreground', colorTexto);
+    root.style.setProperty('--accent-foreground', sobreAccent);
 
     // COLOR_SUNSET → botones de acción y tono secundario complementario
     const sunsetHsl = hsl('COLOR_SUNSET');
     root.style.setProperty('--button', sunsetHsl);
-    root.style.setProperty('--button-foreground', colorTexto);
+    root.style.setProperty('--button-foreground', sobreSunset);
     root.style.setProperty('--secondary', sunsetHsl);
-    root.style.setProperty('--secondary-foreground', colorTexto);
+    root.style.setProperty('--secondary-foreground', sobreSunset);
 
     // COLOR_LIGHT → muted, border, input
     root.style.setProperty('--muted', hsl('COLOR_LIGHT'));
-    root.style.setProperty('--muted-foreground', colorTexto);
+    root.style.setProperty('--muted-foreground', textoMuted);
     root.style.setProperty('--border', hsl('COLOR_LIGHT'));
     root.style.setProperty('--input', hsl('COLOR_LIGHT'));
 
@@ -128,16 +172,16 @@ export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
 
     // COLOR_PRIMARY también como destructive (tono de marca)
     root.style.setProperty('--destructive', hsl('COLOR_PRIMARY'));
-    root.style.setProperty('--destructive-foreground', colorTexto);
+    root.style.setProperty('--destructive-foreground', sobrePrimary);
 
     // Estados semánticos — mapeados a la paleta para que nada quede quemado:
     // success→ACCENT, warning→SUNSET, info→LIGHT; texto de estado con COLOR_TEXT.
     root.style.setProperty('--success', hsl('COLOR_ACCENT'));
-    root.style.setProperty('--success-foreground', colorTexto);
+    root.style.setProperty('--success-foreground', sobreAccent);
     root.style.setProperty('--warning', hsl('COLOR_SUNSET'));
-    root.style.setProperty('--warning-foreground', colorTexto);
+    root.style.setProperty('--warning-foreground', sobreSunset);
     root.style.setProperty('--info', hsl('COLOR_LIGHT'));
-    root.style.setProperty('--info-foreground', colorTexto);
+    root.style.setProperty('--info-foreground', sobreLight);
 
     // Persistir en localStorage para restaurar al recargar
     localStorage.setItem('mabs_paleta_activa', JSON.stringify(colores));

@@ -255,7 +255,7 @@ const fetchHerenciaAdminPermitida = async (): Promise<HerenciaAdminPermitida> =>
  * Una única consulta por versión de permisos. Las llamadas concurrentes comparten
  * la misma promesa; el evento realtime invalida esta referencia antes de recargar.
  */
-const getHerenciaAdminPermitida = (): Promise<HerenciaAdminPermitida> => {
+export const getHerenciaAdminPermitida = (): Promise<HerenciaAdminPermitida> => {
     if (_herenciaAdminPermitidaPromise) return _herenciaAdminPermitidaPromise;
     const task = fetchHerenciaAdminPermitida().catch((error) => {
         if (_herenciaAdminPermitidaPromise === task) _herenciaAdminPermitidaPromise = null;
@@ -397,7 +397,7 @@ const filterTreeByHerenciaConRescate = (
     logLabel: string
 ): AdminNavTreeItem[] => {
     const hasHerencia = herencia.idsPermitidos.size > 0 || herencia.pathsPermitidos.size > 0;
-    if (!hasHerencia && !herencia.tieneAsignacion) return nodes;
+    if (!herenciaTenantCancelada() && !hasHerencia && !herencia.tieneAsignacion) return nodes;
     const filtered = filterTreeByAllowedRoutes(nodes, herencia.idsPermitidos, herencia.pathsPermitidos);
     if (filtered.length === 0 && nodes.length > 0) {
         console.warn(
@@ -418,7 +418,7 @@ const filterAdminRoutesByHerenciaConRescate = (
 ): AdminRouteRow[] => {
     if (!aplicarHerencia) return adminSource;
     const hasHerencia = herencia.idsPermitidos.size > 0 || herencia.pathsPermitidos.size > 0;
-    if (!hasHerencia && !herencia.tieneAsignacion) return adminSource;
+    if (!herenciaTenantCancelada() && !hasHerencia && !herencia.tieneAsignacion) return adminSource;
     const filtered = adminSource.filter((r) => {
         const routeId = String(r._id || r.iud || '');
         const rel = toRelativeRoutePath(String(r.path || '').replace(/^\/admin\/?/i, ''));
@@ -640,10 +640,24 @@ const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
  *
  * GLOBAL/CORPORATIVO: se exige que la API devuelva al menos una herencia para activar el filtro.
  */
+/**
+ * Un usuario no principal en un rol/tenant que tiene principal pierde la herencia establecida del tenant
+ * (el servidor lo informa en la sesión). Para él el menú se filtra por sus propias herencias aunque no tenga
+ * ninguna: vacío significa sin vistas, no "todo el catálogo".
+ */
+const herenciaTenantCancelada = (): boolean => {
+    try {
+        return JSON.parse(localStorage.getItem('user') || 'null')?.herenciaTenantCancelada === true;
+    } catch {
+        return false;
+    }
+};
+
 const debeAplicarFiltroHerenciaSuperAdmin = async (
     actorTipo: AdminActorTipo,
     tieneHerenciasEnApi: boolean
 ): Promise<boolean> => {
+    if (herenciaTenantCancelada()) return true;
     if (actorTipo === 'SUPERADMIN') {
         const puedeBypass = await fetchSaPuedeBypassHerencia();
         // El bypass parametrizado/raiz es autoritativo: tener herencias asignadas no lo anula
@@ -1640,7 +1654,7 @@ const _fetchSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> 
                     getHerenciaAdminPermitida(),
                 ]);
                 // Con bypass de herencia (true) el arbol no se acota por vistas heredadas.
-                if (puedeBypassSa === false || (puedeBypassSa !== true && herenciaSa.tieneAsignacion)) {
+                if (herenciaTenantCancelada() || puedeBypassSa === false || (puedeBypassSa !== true && herenciaSa.tieneAsignacion)) {
                     filteredTree = filterTreeByHerenciaConRescate(
                         filteredTree,
                         herenciaSa,

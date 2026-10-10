@@ -40,7 +40,7 @@ const auditoriaCrudService = {
     const respuesta = await apiFetch('/api/inventario/auditorias/crud/catalogo-formularios', { method: 'GET' });
     return respuesta.data as AuditoriaCatalogo;
   },
-  async listarPorFormulario(filtros: { pagina?: number; limite?: number; accion?: string } = {}): Promise<AuditoriaCrudPagina> {
+  async listarPorFormulario(filtros: { pagina?: number; limite?: number; accion?: string; entidad?: string } = {}): Promise<AuditoriaCrudPagina> {
     const params = new URLSearchParams();
     Object.entries(filtros).forEach(([clave, valor]) => { if (valor !== undefined && valor !== '') params.set(clave, String(valor)); });
     const respuesta = await apiFetch(`/api/inventario/auditorias/crud?${params.toString()}`, { method: 'GET' });

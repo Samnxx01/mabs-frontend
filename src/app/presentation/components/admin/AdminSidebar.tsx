@@ -15,6 +15,7 @@ import {
     RefreshCw, Code, Eye, Hash, Flag, Folder, UserCog, Handshake,
 } from 'lucide-react';
 
+import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { getAdminSidebarFallbackTree, getAdminSidebarTreeWithContext, invalidateSidebarCache, type AdminNavTreeItem } from '@/app/services/routeService';
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
 import type { AdminSidebarProps } from '@/types/components';
@@ -251,11 +252,20 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
             invalidateSidebarCache();
             void loadDynamicMenu();
         };
+        // Cambios de permisos/herencias (aviso en vivo del servidor): el menú se vuelve a pedir sin recargar la página.
+        let timerGobernanza: ReturnType<typeof setTimeout> | null = null;
+        const onGobernanzaInvalidada = (): void => {
+            if (timerGobernanza) clearTimeout(timerGobernanza);
+            timerGobernanza = setTimeout(() => { timerGobernanza = null; onRoutesUpdated(); }, 400);
+        };
         void loadDynamicMenu();
         window.addEventListener('admin-routes-updated', onRoutesUpdated);
+        window.addEventListener(GOBERNANZA_BROWSER_EVENT, onGobernanzaInvalidada);
         return () => {
             active = false;
+            if (timerGobernanza) clearTimeout(timerGobernanza);
             window.removeEventListener('admin-routes-updated', onRoutesUpdated);
+            window.removeEventListener(GOBERNANZA_BROWSER_EVENT, onGobernanzaInvalidada);
         };
     }, []);
 
@@ -386,7 +396,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
 
                 {/* Panel de ayuda colapsable — solo hubs nivel 0 */}
                 {esHub && ayudaTexto && ayudaAbierta && (
-                    <div className="mx-2 mb-1 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-primary/80">
+                    <div className="mx-2 mb-1 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-foreground">
                         {ayudaTexto}
                     </div>
                 )}
@@ -419,10 +429,10 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
 
     // Contenido del sidebar
     const drawerContent = (
-        <div className="flex flex-col h-full bg-card overflow-hidden">
+        <div className="flex min-h-0 flex-col h-full bg-card overflow-hidden">
 
             {/* Header */}
-            <div className="flex items-center gap-2.5 px-4 h-[57px] md:h-16 border-b border-border/50 flex-shrink-0">
+            <div className="flex md:hidden items-center gap-2.5 px-4 h-[57px] border-b border-border/50 flex-shrink-0">
                 {sidebarLogoUrl ? (
                     <img
                         src={sidebarLogoUrl}
@@ -438,7 +448,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
             </div>
 
             {/* Navegación */}
-            <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5 scrollbar-thin">
+            <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3 space-y-0.5 scrollbar-thin">
                 {dynamicTree.map((node) => (
                     <TreeNode key={node.id} node={node} />
                 ))}
@@ -471,7 +481,15 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
             {/* Desktop */}
             <div
                 className="hidden md:flex flex-col border-r border-border/50 bg-card"
-                style={{ width: DRAWER_WIDTH, minWidth: DRAWER_WIDTH, height: '100vh', position: 'sticky', top: 0 }}
+                style={{
+                    width: DRAWER_WIDTH,
+                    minWidth: DRAWER_WIDTH,
+                    height: 'max(0px, calc(100dvh - var(--admin-bar-h-d, 64px)))',
+                    marginTop: 'var(--admin-bar-h-d, 64px)',
+                    position: 'sticky',
+                    top: 'var(--admin-bar-h-d, 64px)',
+                    flexShrink: 0,
+                }}
             >
                 {drawerContent}
             </div>

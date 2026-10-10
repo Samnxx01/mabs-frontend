@@ -1,3 +1,4 @@
+import { CronosSyncLimitesSection } from './CronosSyncLimitesSection';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2 } from 'lucide-react';
@@ -24,6 +25,9 @@ import { CronosSyncJerarquiaModoSection } from './CronosSyncJerarquiaModoSection
 import { CronosSyncJerarquiaAlcanceSection } from './CronosSyncJerarquiaAlcanceSection';
 
 const DEFAULT_FORM: CronSyncHijosSettings = {
+  limiteOperacionSegundos: 30,
+  limiteCorridaMinutos: 10,
+  limiteLatenciaNodeMs: 200,
   habilitado: false,
   cronExpresion: '0 3 * * *',
   incluirColeccionesAutoSync: false,
@@ -36,6 +40,9 @@ const DEFAULT_FORM: CronSyncHijosSettings = {
 
 function mapApiToForm(d: CronSyncHijosSettings): CronSyncHijosSettings {
   return {
+    limiteOperacionSegundos: d.limiteOperacionSegundos ?? 30,
+    limiteCorridaMinutos: d.limiteCorridaMinutos ?? 10,
+    limiteLatenciaNodeMs: d.limiteLatenciaNodeMs ?? 200,
     habilitado: d.habilitado,
     cronExpresion: d.cronExpresion,
     incluirColeccionesAutoSync: d.incluirColeccionesAutoSync,
@@ -80,9 +87,21 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
 
   const guardar = async () => {
     if (!esSuperAdmin) return;
+    const limites = [
+      [form.limiteOperacionSegundos, 1, 300],
+      [form.limiteCorridaMinutos, 1, 120],
+      [form.limiteLatenciaNodeMs, 50, 5000],
+    ];
+    if (limites.some(([valor, min, max]) => !Number.isInteger(valor) || valor < min || valor > max)) {
+      toast.warning('Revisa los l\u00edmites de copia: deben ser enteros dentro de los rangos indicados.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await tenantDbService.guardarCronSyncHijosSettings({
+        limiteOperacionSegundos: form.limiteOperacionSegundos,
+        limiteCorridaMinutos: form.limiteCorridaMinutos,
+        limiteLatenciaNodeMs: form.limiteLatenciaNodeMs,
         habilitado: form.habilitado,
         cronExpresion: form.cronExpresion.trim(),
         incluirColeccionesAutoSync: form.incluirColeccionesAutoSync,
@@ -99,6 +118,12 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
     } finally {
       setSaving(false);
     }
+  };
+
+  const cambiarEstado = <K extends keyof CronSyncHijosSettings,>(campo: K, valor: CronSyncHijosSettings[K], mensaje: string) => {
+    if (form[campo] === valor) return;
+    setForm((actual) => ({ ...actual, [campo]: valor }));
+    toast.info(mensaje + '. Cambio pendiente: pulsa Guardar configuración para aplicarlo.', { toastId: 'cron-estado-' + campo });
   };
 
   const editDisabled = !esSuperAdmin || loading || saving;
@@ -126,7 +151,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
           <CronosSyncHijosToggleSection
             habilitado={form.habilitado}
             disabled={editDisabled}
-            onHabilitadoChange={(habilitado) => setForm((f) => ({ ...f, habilitado }))}
+            onHabilitadoChange={(valor) => cambiarEstado('habilitado', valor, valor ? 'Copia padre → hijos seleccionada como activa' : 'Copia padre → hijos seleccionada como inactiva')}
           />
 
           <CronosSyncHijosScheduleSection
@@ -139,7 +164,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
             incluirColeccionesAutoSync={form.incluirColeccionesAutoSync}
             disabled={editDisabled}
             onIncluirAutoSyncChange={(incluirColeccionesAutoSync) =>
-              setForm((f) => ({ ...f, incluirColeccionesAutoSync }))
+              cambiarEstado('incluirColeccionesAutoSync', incluirColeccionesAutoSync, incluirColeccionesAutoSync ? 'Se incluirán colecciones con auto-sync' : 'Se excluirán colecciones con auto-sync')
             }
           />
 
@@ -150,7 +175,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
           <CronosSyncJerarquiaToggleSection
             habilitadoSubidaJerarquia={form.habilitadoSubidaJerarquia}
             disabled={editDisabled}
-            onChange={(habilitadoSubidaJerarquia) => setForm((f) => ({ ...f, habilitadoSubidaJerarquia }))}
+            onChange={(valor) => cambiarEstado('habilitadoSubidaJerarquia', valor, valor ? 'Copia hijo → padre seleccionada como activa' : 'Copia hijo → padre seleccionada como inactiva')}
           />
 
           <CronosSyncJerarquiaScheduleSection
@@ -164,15 +189,20 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
           <CronosSyncJerarquiaModoSection
             modoSubidaJerarquia={form.modoSubidaJerarquia}
             disabled={editDisabled}
-            onChange={(modoSubidaJerarquia) => setForm((f) => ({ ...f, modoSubidaJerarquia }))}
+            onChange={(valor) => cambiarEstado('modoSubidaJerarquia', valor, 'Modo de copia seleccionado: ' + valor)}
           />
 
           <CronosSyncJerarquiaAlcanceSection
             soloColeccionesSyncGuardadas={form.soloColeccionesSyncGuardadas}
             disabled={editDisabled}
             onChange={(soloColeccionesSyncGuardadas) =>
-              setForm((f) => ({ ...f, soloColeccionesSyncGuardadas }))
+              cambiarEstado('soloColeccionesSyncGuardadas', soloColeccionesSyncGuardadas, soloColeccionesSyncGuardadas ? 'Se copiarán solo las colecciones configuradas' : 'Se copiarán todas las colecciones permitidas')
             }
+          />
+
+          <CronosSyncLimitesSection
+            form={form} disabled={editDisabled}
+            onChange={(campo, valor) => setForm((actual) => ({ ...actual, [campo]: valor }))}
           />
 
           <CronosSyncHijosFooterActions

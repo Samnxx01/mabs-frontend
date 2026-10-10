@@ -7,6 +7,7 @@ import type { EndpointSpec } from './parametrosGobernanzaTypes';
 import { getGobernanzaModuloFlowMeta } from './gobernanzaModuloFlowMeta';
 import { GobernanzaModuloFlowHelpButton } from './GobernanzaModuloFlowHelpButton';
 import { cn } from '@/lib/utils';
+import { AuditoriaFormButton, AuditoriaFormSlotHost, type AuditoriaFormSpec } from './AuditoriaFormSlot';
 
 export type GobernanzaModuloInlinePanelProps = {
   endpoint: EndpointSpec;
@@ -15,6 +16,8 @@ export type GobernanzaModuloInlinePanelProps = {
   variant?: 'default' | 'operational';
   /** Título/descripción desde gobernanzaModuloConfigs (no catálogo local). */
   copyDesdeConfig?: boolean;
+  /** Auditoría del registro que edita el formulario (se muestra bajo «Ayuda»). */
+  auditoria?: AuditoriaFormSpec | null;
 };
 
 export function GobernanzaModuloInlinePanel({
@@ -23,6 +26,7 @@ export function GobernanzaModuloInlinePanel({
   children,
   variant = 'default',
   copyDesdeConfig = false,
+  auditoria = null,
 }: GobernanzaModuloInlinePanelProps): React.ReactElement {
   const meta = getGobernanzaModuloFlowMeta(endpoint.id);
   const soloLectura = capabilities.diosSoloLectura || !capabilities.canExecuteApi;
@@ -32,13 +36,16 @@ export function GobernanzaModuloInlinePanel({
 
   if (operational) {
     return (
-      <Card className="border-border bg-card shadow-sm">
+      <Card data-gobernanza-panel={endpoint.id} className="border-border bg-card shadow-sm">
         <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-4">
           <div className="min-w-0 space-y-1">
             <CardTitle className="text-lg">{titulo}</CardTitle>
             <CardDescription>{resumen}</CardDescription>
           </div>
-          <GobernanzaModuloFlowHelpButton endpointId={endpoint.id} />
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <GobernanzaModuloFlowHelpButton endpointId={endpoint.id} />
+            {auditoria ? <AuditoriaFormButton spec={auditoria} /> : <AuditoriaFormSlotHost id={endpoint.id} />}
+          </div>
         </CardHeader>
         <CardContent className="space-y-4 pt-0">
           {capabilities.diosSoloLectura ? (
@@ -61,7 +68,7 @@ export function GobernanzaModuloInlinePanel({
   }
 
   return (
-    <Card className="border-border bg-card shadow-sm">
+    <Card data-gobernanza-panel={endpoint.id} className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-3 space-y-4 border-b border-border/70 bg-muted/20 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">

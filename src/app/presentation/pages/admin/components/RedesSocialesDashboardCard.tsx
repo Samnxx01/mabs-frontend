@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '@/app/providers/AuthProvider';
 import { Facebook, Instagram, Linkedin, MessageCircle, Share2, Twitter, Youtube } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,11 @@ const ICONOS: Record<RedSocial, { icono: LucideIcon; nombre: string }> = {
 
 /** Tarjeta del Dashboard admin para parametrizar las URL de las redes sociales del footer. */
 export default function RedesSocialesDashboardCard() {
+    const { user } = useAuth();
+    const soloConsulta = Boolean(
+        (user as any)?.herenciaTenantCancelada
+        || ((user as any)?.hayPrincipalEnMiRol && !(user as any)?.usuarioPrincipalRol),
+    );
     const [redes, setRedes] = useState<RedesSociales>(() => completarRedes());
     const [open, setOpen] = useState(false);
 
@@ -49,7 +55,12 @@ export default function RedesSocialesDashboardCard() {
                         <Share2 className="h-5 w-5 text-primary" />
                         <CardTitle>Redes sociales del footer</CardTitle>
                     </div>
-                    <Button size="sm" onClick={() => setOpen(true)}>
+                    <Button
+                        size="sm"
+                        onClick={() => setOpen(true)}
+                        disabled={soloConsulta}
+                        title={soloConsulta ? 'Solo el usuario principal (padre) de tu rol y tenant puede administrar: tu acceso es de consulta.' : undefined}
+                    >
                         <Share2 className="h-4 w-4 mr-2" />
                         Configurar redes
                     </Button>

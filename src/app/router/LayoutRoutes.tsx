@@ -351,9 +351,12 @@ const rutaCoincideConAutorizadas = (actual: string, autorizadas: Iterable<string
 
 /** <Navigate> que deja registrado por qué redirige. */
 function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: string; detalle?: Record<string, unknown> }): ReactElement {
+    // `detalle` llega como objeto nuevo en cada render: se lee por ref para registrar una sola vez por destino/origen.
+    const detalleRef = useRef(detalle);
+    detalleRef.current = detalle;
     useEffect(() => {
-        registrarRedireccion(origen, detalle, to);
-    }, [to, origen, detalle]);
+        registrarRedireccion(origen, detalleRef.current, to);
+    }, [to, origen]);
     return <Navigate to={to} replace />;
 }
 

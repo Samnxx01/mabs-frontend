@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { imprimirPermisosEnConsola } from '@/app/utils/diagnosticoPermisos';
 import { RefreshCw, Shield, Building2, Globe, Plus, Loader2, Trash2, Edit, Settings2, Users, List, X, CircleHelp, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
@@ -153,7 +154,13 @@ function SaLibreTreeNode({
 }
 
 export default function UsuariosTenant(): React.ReactElement {
-    const { token } = useAuth();
+    const { token, user: usuarioSesion } = useAuth();
+    // El rol de la sesión puede venir en varios campos según cómo se armó el usuario; DIOS en cualquiera cuenta.
+    const esRolDios = (() => {
+        const u = usuarioSesion as any;
+        return [u?.rolInfo?.nombre, u?.auth?.rol?.nombre, u?.auth?.tenantScope?.rol?.nombre, u?.rol, u?.role]
+            .some((valor) => typeof valor === 'string' && valor.trim().toUpperCase() === 'DIOS');
+    })();
     const realtimeConnected = useRealtimeConnectionStatus();
     const {
         jerarquia,
@@ -255,6 +262,33 @@ export default function UsuariosTenant(): React.ReactElement {
         setEditUserTG(tg ?? null);
         setEditUserModal(true);
     };
+
+    /**
+     * "Usuario principal (padre)": DIOS lo marca en cualquier tenant; un principal, solo en las subramas de su
+     * tenant. El backend lo valida de nuevo.
+     */
+    // Estado de la propia sesión respecto al principal de su rol y tenant (lo entrega el servidor al cargar el perfil).
+    const sesionEsPrincipal = (usuarioSesion as any)?.usuarioPrincipalRol === true;
+    const sesionSoloConsulta = !sesionEsPrincipal && (usuarioSesion as any)?.hayPrincipalEnMiRol === true && !esRolDios;
+    // DIOS lo marca en cualquier tenant; un principal puede designar a otro de su mismo tenant y rol o de las
+    // subramas bajo su tenant (queda como su hijo en la jerarquía). El backend valida el detalle y responde con
+    // el motivo si no corresponde.
+    const permitirUsuarioPrincipal = Boolean(editUserTarget) && (esRolDios || sesionEsPrincipal);
+
+    // Diagnóstico solo a mano: `window.mabsPermisos()` imprime el estado de principal en la consola.
+    useEffect(() => {
+        const imprimir = (): void => {
+            void imprimirPermisosEnConsola(usuarioSesion as any, {
+                esRolDios,
+                scope,
+                permitirUsuarioPrincipal,
+                usuarioEditado: (editUserTarget as any)?.correo ?? null,
+                usuarioEditadoEsPrincipal: Boolean((editUserTarget as any)?.usuarioPrincipalRol),
+            });
+        };
+        (window as any).mabsPermisos = imprimir;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [usuarioSesion, esRolDios, scope, permitirUsuarioPrincipal, editUserTarget]);
 
     const handleGuardarGlobal = async (id: string, body: Record<string, string>) => {
         setEditUserSaving(true);
@@ -754,6 +788,18 @@ export default function UsuariosTenant(): React.ReactElement {
                     )}
                 </div>
             </div>
+
+            {sesionEsPrincipal && (
+                <p role="status" className="mx-auto max-w-5xl rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+                    <span className="font-semibold">Eres el usuario principal (padre)</span> de tu rol y tenant: administras
+                    y creas tu jerarquía; los demás usuarios con tu mismo rol quedan en consulta.
+                </p>
+            )}
+            {sesionSoloConsulta && (
+                <p role="status" className="mx-auto max-w-5xl rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
+                    Tu rol y tenant tienen un usuario principal (padre). Tu usuario tiene acceso de consulta.
+                </p>
+            )}
 
             <div id="organigrama-tenant-usuarios" className="mx-auto flex max-w-5xl flex-col scroll-mt-6">
                 {showSuperAdmins && (
@@ -1310,6 +1356,7 @@ export default function UsuariosTenant(): React.ReactElement {
                 tenantGlobalActual={editUserTG}
                 tenantsGlobales={scope === 'SUPER_ADMIN' ? tenantsGlobalesInfo : []}
                 scope={scope as 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO'}
+                permitirUsuarioPrincipal={permitirUsuarioPrincipal}
                 onSave={handleGuardarGlobal}
                 onDeactivate={handleDesactivarGlobal}
                 isUpdating={editUserSaving}

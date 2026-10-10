@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useReglasTg, type ModoReglasTg } from './useReglasTg';
 import { useAccionesVista } from './useAccionesVista';
+import { AuditoriaFormPortal } from '../AuditoriaFormSlot';
 
 /**
  * Formularios de reglas de TENANT GLOBAL (crear / actualizar / desactivar / eliminar).
@@ -62,6 +63,10 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
         </p>
       ) : null}
 
+      <AuditoriaFormPortal
+        spec={{ entidad: 'REGLA_TENANT_GLOBAL', entidadId: t.regla?.rid || undefined, titulo: 'Auditoría de la regla TG' }}
+      />
+
       <div>
         <Label>Tenant global *</Label>
         <select
@@ -107,6 +112,12 @@ export function ReglasTgPanel({ modo }: { modo: ModoReglasTg }): React.ReactElem
           <p className="text-[11px] text-muted-foreground">
             Techo: {t.catalogo.origenTecho} · {t.catalogo.vistas.length} vista(s) formulario/subformulario disponibles.
           </p>
+          {t.precarga ? (
+            <p className="text-[11px] text-muted-foreground">
+              Se precargó lo ya parametrizado para este tenant: {t.precarga.vistas} vista(s), {t.precarga.acciones} acción(es)
+              y {t.precarga.politicas} política(s). Ajusta los checks antes de crear.
+            </p>
+          ) : null}
 
           <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
             <fieldset className="rounded-md border border-border bg-background/60 p-3">

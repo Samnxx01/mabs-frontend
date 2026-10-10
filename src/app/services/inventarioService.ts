@@ -1793,6 +1793,30 @@ const inventarioService = {
     };
   },
 
+  async descargarPlantillaImportacionOrdenes(formato: 'xlsx' | 'json'): Promise<void> {
+    const response = await apiFetch(
+      `/api/inventario/compras/ordenes/importar-json/plantilla?formato=${formato}`,
+      { method: 'GET', responseType: 'raw' },
+    ) as Response;
+    if (!response.ok) {
+      let msg = 'No se pudo descargar la plantilla.';
+      try {
+        const json = await response.json();
+        if (typeof json?.msg === 'string') msg = json.msg;
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `plantilla-ordenes-compra.${formato}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
+
   async actualizarOrdenCompra(
     id: string,
     payload: {

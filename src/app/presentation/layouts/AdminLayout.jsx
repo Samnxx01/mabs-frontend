@@ -49,7 +49,7 @@ export default function AdminLayout() {
             <AdminNavbar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
             <AdminSidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
             <main
-                className="grow p-3 bg-background min-h-screen sm:w-[calc(100%-260px)]"
+                className="min-w-0 flex-1 p-3 bg-background min-h-screen"
             >
                 <div className="h-[var(--admin-bar-h-m,64px)] md:h-[var(--admin-bar-h-d,64px)]" /> {/* Spacer for fixed navbar */}
 

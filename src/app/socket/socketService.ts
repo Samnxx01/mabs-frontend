@@ -1,4 +1,5 @@
 import { io, Socket } from "socket.io-client";
+import { ofuscarIdsEn } from "@/app/utils/ofuscarIds";
 import { observarDatosRealtime } from "@/app/realtime/dataRealtime";
 
 export const SOCKET_INSTANCE_CREATED_EVENT = "mabs:socket-instance-created";
@@ -54,11 +55,29 @@ export const conectarSocket = (): Socket | null => {
 
     s.on('jwt:sesion:contexto', (contexto) => {
         console.groupCollapsed('[JWT SESIÓN] Contexto tenant, usuario, rol y jerarquía');
-        console.log('Tenant:', contexto?.tenant ?? null);
-        console.log('Usuario:', contexto?.usuario ?? null);
-        console.log('Rol:', contexto?.rol ?? null);
-        console.log('tenantJerarquiaCounters:', contexto?.jerarquia?.tenantJerarquiaCounters ?? []);
-        console.log('tenantJerarquiaCountersCliente:', contexto?.jerarquia?.tenantJerarquiaCountersCliente ?? null);
+        // Todos los ids se imprimen ofuscados.
+        console.log('Tenant:', ofuscarIdsEn(contexto?.tenant ?? null));
+        console.log('Usuario:', ofuscarIdsEn(contexto?.usuario ?? null));
+        console.log('Rol:', ofuscarIdsEn(contexto?.rol ?? null));
+        console.log('tenantJerarquiaCounters:', ofuscarIdsEn(contexto?.jerarquia?.tenantJerarquiaCounters ?? []));
+        console.log('tenantJerarquiaCountersCliente:', ofuscarIdsEn(contexto?.jerarquia?.tenantJerarquiaCountersCliente ?? null));
+        const principal = contexto?.principal;
+        console.log(
+            'Principal (padre):',
+            principal
+                ? ofuscarIdsEn({
+                    esPrincipal: principal.esPrincipal,
+                    hayPrincipalEnMiRol: principal.hayPrincipalEnMiRol,
+                    principalPadreId: principal.principalPadreId,
+                    herenciaTenantCancelada: principal.herenciaTenantCancelada,
+                    consecuencia: principal.esPrincipal
+                        ? 'ERES el principal: administras'
+                        : principal.hayPrincipalEnMiRol
+                            ? 'NO eres el principal y hay uno marcado: solo consulta'
+                            : 'Sin principal marcado en tu rol/tenant: sin restricción',
+                })
+                : 'sin dato',
+        );
         console.groupEnd();
     });
 

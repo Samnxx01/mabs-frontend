@@ -33,6 +33,8 @@ export function useReglasTg(modo: ModoReglasTg) {
   const [politicaIds, setPoliticaIds] = useState<string[]>([]);
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  /** En modo crear: regla ya guardada del TG cuyos checks se precargaron (null = nada que precargar). */
+  const [precarga, setPrecarga] = useState<{ vistas: number; acciones: number; politicas: number } | null>(null);
 
   const necesitaCatalogo = modo === 'crear' || modo === 'actualizar';
   const necesitaRegla = modo !== 'crear';
@@ -72,19 +74,35 @@ export function useReglasTg(modo: ModoReglasTg) {
   // Cambia el tenant global: techo (vistas/acciones permitidas) + reglas del tenant.
   useEffect(() => {
     setReglaId(''); setReglas([]); setCatalogo(null);
-    setVistaIds([]); setAccionIds([]); setPoliticaIds([]);
+    setVistaIds([]); setAccionIds([]); setPoliticaIds([]); setPrecarga(null);
     if (!tenantId) return undefined;
     let activo = true;
     setCargando(true);
     void Promise.all([
       necesitaCatalogo ? obtenerCatalogoTg(tenantId) : Promise.resolve(null),
       recargarReglas(tenantId),
+      // En "crear" las reglas no se listan en pantalla, pero se leen para precargar los checks.
+      modo === 'crear' ? listarReglasTg(tenantId).catch(() => [] as ReglaTg[]) : Promise.resolve([] as ReglaTg[]),
     ])
-      .then(([cat]) => { if (activo) setCatalogo(cat); })
+      .then(([cat, , existentes]) => {
+        if (!activo) return;
+        setCatalogo(cat);
+        if (modo !== 'crear' || !cat || !existentes.length) return;
+        // Regla vigente del TG = la actualizada más recientemente; solo se marca lo que el techo todavía permite.
+        const vigente = [...existentes].sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn))[0];
+        const vistasPermitidas = new Set(cat.vistas.map((v) => v.id));
+        const accionesPermitidas = new Set(cat.acciones.map((a) => a.id));
+        const vistas = vigente.vistaIds.filter((id) => vistasPermitidas.has(id));
+        const acciones = vigente.accionIds.filter((id) => accionesPermitidas.has(id));
+        setVistaIds(vistas);
+        setAccionIds(acciones);
+        setPoliticaIds(vigente.politicaIds);
+        setPrecarga({ vistas: vistas.length, acciones: acciones.length, politicas: vigente.politicaIds.length });
+      })
       .catch((e) => toast.error(mensajeDe(e, 'No se pudo consultar el tenant global.')))
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [tenantId, necesitaCatalogo, recargarReglas]);
+  }, [tenantId, modo, necesitaCatalogo, recargarReglas]);
 
   // Al elegir la regla a actualizar se precargan sus vistas, acciones y políticas.
   useEffect(() => {
@@ -132,9 +150,17 @@ export function useReglasTg(modo: ModoReglasTg) {
     }
   };
 
+  // Un TG solo puede asignar las políticas de sus propias reglas (el servidor devuelve la lista permitida).
+  const politicasVisibles = useMemo(() => {
+    const permitidas = catalogo?.politicaIds;
+    if (!permitidas) return politicas;
+    const ids = new Set(permitidas);
+    return politicas.filter((p) => ids.has(String(p._id || p.iud || '')));
+  }, [politicas, catalogo?.politicaIds]);
+
   return {
-    tenants, tenantId, setTenantId, reglas, reglaId, setReglaId, regla, catalogo, politicas,
+    tenants, tenantId, setTenantId, reglas, reglaId, setReglaId, regla, catalogo, politicas: politicasVisibles,
     vistaIds, accionIds, politicaIds, marcarVista, marcarAccion, marcarPolitica, setVistaIds,
-    cargando, guardando, guardar, necesitaCatalogo, necesitaRegla,
+    cargando, guardando, guardar, necesitaCatalogo, necesitaRegla, precarga,
   };
 }

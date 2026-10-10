@@ -1,3 +1,4 @@
+import { AUDITORIA_CRUD_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { useCallback, useEffect, useState } from 'react';
 import { History, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -23,16 +24,33 @@ export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entida
   const [pagina, setPagina] = useState(1);
   const [loading, setLoading] = useState(false);
   const cargar = useCallback(async () => {
-    if (!entidadId) return;
+    if (!entidad) return;
     try {
       setLoading(true);
-      setData(await auditoriaCrudService.listar(entidad, entidadId, { pagina, limite: 10, accion: accion === 'TODAS' ? '' : accion }));
+      setData(VACIA);
+      const filtros = { pagina, limite: 10, accion: accion === 'TODAS' ? '' : accion };
+      setData(entidadId
+        ? await auditoriaCrudService.listar(entidad, entidadId, filtros)
+        : await auditoriaCrudService.listarPorFormulario({ ...filtros, entidad }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo consultar la auditoría.');
     } finally { setLoading(false); }
   }, [accion, entidad, entidadId, pagina]);
   useEffect(() => { if (open) void cargar(); }, [open, cargar]);
-  useEffect(() => { setPagina(1); }, [accion, entidadId]);
+  useEffect(() => { setPagina(1); }, [accion, entidad, entidadId]);
+  useEffect(() => {
+    if (!open) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refrescar = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void cargar(), 150);
+    };
+    window.addEventListener(AUDITORIA_CRUD_BROWSER_EVENT, refrescar);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(AUDITORIA_CRUD_BROWSER_EVENT, refrescar);
+    };
+  }, [open, cargar]);
   useContenidoPublicoEnVivo(recursoEnVivo ?? '__sin_recurso__', () => { if (open) void cargar(); });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -42,7 +60,7 @@ export default function AuditoriaCrudModal({ open, onOpenChange, entidad, entida
           <Select value={accion} onValueChange={setAccion}><SelectTrigger className="w-full border-primary/30 sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="TODAS">Todas las acciones</SelectItem>{['CREAR','MODIFICAR','DESACTIVAR','REACTIVAR','ELIMINAR'].map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent></Select>
           <Button type="button" variant="outline" onClick={() => void cargar()} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Actualizar</Button>
         </div>
-        {data.total > 0 ? (
+        {entidadId && data.total > 0 ? (
           <section className="grid gap-3 rounded-lg border border-border bg-muted/20 p-3 text-foreground sm:grid-cols-2">
             <div className="min-w-0 rounded-md border border-border bg-background p-3">
               <p className="text-xs font-normal uppercase tracking-wide text-muted-foreground">Creación</p>

@@ -259,6 +259,12 @@ const loadDashboardTextConfig = (): DashboardTextConfig => {
 
 export default function Dashboard(): React.ReactElement {
     const { user } = useAuth();
+    // Con un principal marcado en mi rol/tenant, quien no lo es solo consulta (el backend también bloquea la escritura).
+    const soloConsulta = Boolean(
+        (user as any)?.herenciaTenantCancelada
+        || ((user as any)?.hayPrincipalEnMiRol && !(user as any)?.usuarioPrincipalRol),
+    );
+    const tituloSoloConsulta = soloConsulta ? 'Solo el usuario principal (padre) de tu rol y tenant puede administrar: tu acceso es de consulta.' : undefined;
     const onlineUserKeys = useUserPresence(true);
     const onlineUsersSignature = useMemo(
         () => [...onlineUserKeys].sort().join('|'),
@@ -827,7 +833,7 @@ export default function Dashboard(): React.ReactElement {
                         {textoDashboard.descripcion}
                     </p>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={abrirTextoDashboard}>
+                <Button type="button" variant="outline" size="sm" onClick={abrirTextoDashboard} disabled={soloConsulta} title={tituloSoloConsulta}>
                     <Edit className="h-4 w-4" />
                     Parametrizar texto
                 </Button>
@@ -846,7 +852,7 @@ export default function Dashboard(): React.ReactElement {
                                 <HelpCircle className="h-4 w-4 mr-1.5" />
                                 Guia de uso de colores
                             </Button>
-                            <Button size="sm" onClick={() => void abrirModalPaleta()}>
+                            <Button size="sm" onClick={() => void abrirModalPaleta()} disabled={soloConsulta} title={tituloSoloConsulta}>
                                 <Palette className="h-4 w-4 mr-2" />
                                 Configurar colores
                             </Button>
@@ -898,11 +904,13 @@ export default function Dashboard(): React.ReactElement {
                                 variant='outline'
                                 className='gap-2'
                                 onClick={() => setParametrizacionCierreOpen(true)}
+                                disabled={soloConsulta}
+                                title={tituloSoloConsulta}
                             >
                                 <ShieldAlert className='h-4 w-4' />
                                 Parametrizar cierre
                             </GovernedButton>
-                            <Button type='button' size='sm' variant='outline' className='gap-2' onClick={() => void abrirCaducidadPassword()}>
+                            <Button type='button' size='sm' variant='outline' className='gap-2' onClick={() => void abrirCaducidadPassword()} disabled={soloConsulta} title={tituloSoloConsulta}>
                                 <CalendarClock className='h-4 w-4' />
                                 Parametrizar caducidad
                             </Button>

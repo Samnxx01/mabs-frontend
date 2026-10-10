@@ -1,3 +1,4 @@
+import type { AuditoriaFormSpec } from './AuditoriaFormSlot';
 import React, { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
@@ -25,6 +26,8 @@ export type GobernanzaModuloDinamicoProps = {
   menuState?: ParametrosGobernanzaModuloMenuState | null;
   renderForm?: (endpoint: EndpointSpec) => React.ReactNode;
   getCapabilities?: (endpoint: EndpointSpec) => GobernanzaEndpointCapabilities;
+  /** Auditoría del registro del formulario (reglas, herencias…); se muestra bajo «Ayuda». */
+  getAuditoria?: (endpoint: EndpointSpec) => AuditoriaFormSpec | null;
   paginaComponent?: string;
   className?: string;
   /** Un formulario en la ruta actual: sin pestañas, solo el panel del formulario. */
@@ -40,6 +43,7 @@ function GobernanzaModuloOperational({
   menuState,
   renderForm,
   getCapabilities,
+  getAuditoria,
   paginaComponent = 'ParametrosGobernanza',
   menuLayout = 'tabs',
   className,
@@ -48,6 +52,7 @@ function GobernanzaModuloOperational({
   hideSubmenuHeader = false,
   hideParametrizarMenu = false,
 }: Required<Pick<GobernanzaModuloDinamicoProps, 'menuState' | 'renderForm' | 'getCapabilities'>> & {
+  getAuditoria?: GobernanzaModuloDinamicoProps['getAuditoria'];
   paginaComponent?: string;
   menuLayout?: GobernanzaModuloMenuLayout;
   className?: string;
@@ -246,6 +251,7 @@ function GobernanzaModuloOperational({
         capabilities={getCapabilities(endpoint)}
         variant="operational"
         copyDesdeConfig={menuDesdeApi}
+        auditoria={getAuditoria ? getAuditoria(endpoint) : null}
       >
         {renderForm(endpoint)}
       </GobernanzaModuloInlinePanel>
@@ -411,6 +417,7 @@ export function GobernanzaModuloDinamico({
   menuState,
   renderForm,
   getCapabilities,
+  getAuditoria,
   paginaComponent,
   className,
   hideTabsWhenSingleForm = false,
@@ -435,6 +442,7 @@ export function GobernanzaModuloDinamico({
       menuState={menuState}
       renderForm={renderForm}
       getCapabilities={getCapabilities}
+      getAuditoria={getAuditoria}
       paginaComponent={paginaComponent}
       menuLayout={menuLayout}
       className={className}

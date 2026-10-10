@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardList, FileJson, Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ClipboardList, Download, FileJson, Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import inventarioService, {
   type BodegaInventario,
@@ -186,8 +186,8 @@ export default function InventarioOrdenCompraModal({
     const archivo = event.target.files?.[0];
     event.target.value = '';
     if (!archivo) return;
-    if (!/\.(json|txt)$/i.test(archivo.name)) {
-      toast.error('Selecciona un archivo JSON o TXT exportado por MongoDB Compass.');
+    if (!/\.(json|txt|xlsx)$/i.test(archivo.name)) {
+      toast.error('Selecciona un archivo XLSX, JSON o TXT. Descarga la plantilla para ver la estructura.');
       return;
     }
     try {
@@ -197,9 +197,20 @@ export default function InventarioOrdenCompraModal({
       toast.success(`${resultado.total} orden(es) importada(s) en estado de verificación.`);
       onOpenChange(false);
     } catch (error) {
-      toast.error(mensajeErrorComprasInventario(error, 'No se pudo importar el archivo JSON.'));
+      toast.error(mensajeErrorComprasInventario(error, 'No se pudo importar el archivo.'), {
+        style: { whiteSpace: 'pre-line' },
+        autoClose: 15000,
+      });
     } finally {
       setImportandoJson(false);
+    }
+  };
+
+  const descargarPlantilla = async (formato: 'xlsx' | 'json'): Promise<void> => {
+    try {
+      await inventarioService.descargarPlantillaImportacionOrdenes(formato);
+    } catch (error) {
+      toast.error(mensajeErrorComprasInventario(error, 'No se pudo descargar la plantilla.'));
     }
   };
 
@@ -677,7 +688,7 @@ export default function InventarioOrdenCompraModal({
                 <input
                   ref={archivoJsonRef}
                   type="file"
-                  accept=".json,.txt,application/json,text/plain"
+                  accept=".xlsx,.json,.txt,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   className="hidden"
                   onChange={(event) => void importarOrdenesJson(event)}
                 />
@@ -694,8 +705,29 @@ export default function InventarioOrdenCompraModal({
                   ) : (
                     <FileJson className="mr-2 h-4 w-4" />
                   )}
-                  {importandoJson ? 'Importando...' : 'Cargar órdenes JSON'}
+                  {importandoJson ? 'Importando...' : 'Cargar órdenes (XLSX / JSON)'}
                 </GovernedButton>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="ml-1"
+                  disabled={saving || enviando || importandoJson}
+                  onClick={() => void descargarPlantilla('xlsx')}
+                >
+                  <Download className="mr-1 h-4 w-4" />
+                  Plantilla XLSX
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={saving || enviando || importandoJson}
+                  onClick={() => void descargarPlantilla('json')}
+                >
+                  <Download className="mr-1 h-4 w-4" />
+                  Plantilla JSON
+                </Button>
                 <span className="ml-2 text-xs text-muted-foreground">
                   Se crearán abiertas, con consecutivo y auditoría nuevos.
                 </span>

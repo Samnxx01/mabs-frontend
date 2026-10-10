@@ -31,6 +31,9 @@ import { resolverSecurityPlatformDesdeTenantSa } from './diosReglaAyudaHelpers';
 import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
 import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
 import { ReglasActualizarSaAlcancePanel } from './ReglasActualizarSaAlcancePanel';
+import { UsuariosNoPrincipalesSelect } from './UsuariosNoPrincipalesSelect';
+import { UsuarioHerenciaEstado } from './UsuarioHerenciaEstado';
+import { gobernanzaEntityId } from './gobernanzaEntityId';
 
 export const GobernanzaFormFieldsInner: React.FC<{
   endpoint: EndpointSpec;
@@ -157,6 +160,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
     actorEsTenantGlobalScope,
     actorEsTenantSuperAdmin,
   } = useParametrosGobernanzaCtx();
+  const [filtroRutasDios, setFiltroRutasDios] = React.useState('');
 
   return (    <>
       {(PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS.has(endpoint.id) || endpoint.id === 'perm-admin-tenant-global') ? (
@@ -562,9 +566,10 @@ export const GobernanzaFormFieldsInner: React.FC<{
             tenantSuperAdminsJerarquiaCounters,
             tenantGlobalSelects.nvlGeneracionTenant || [],
           );
-          const spLabel = spAuto
-            ? 'true — acceso libre / plataforma DIOS'
-            : 'false — regla tenant (techo jerárquico)';
+          // Con DIOS (acceso libre / plataforma) el campo no se lista: no aporta nada que parametrizar.
+          // Solo es informativo; el valor que viaja en el POST se resuelve aparte en runEndpointLogic.
+          if (spAuto) return null;
+          const spLabel = 'false — regla tenant (techo jerárquico)';
           return (
             <div key={field.name}>
               <Label>{field.label}</Label>
@@ -600,6 +605,34 @@ export const GobernanzaFormFieldsInner: React.FC<{
         }
         if (field.type === 'politicasRuntime') {
           const seleccionadas = getReglasPoliticasRuntimeSel(endpoint.id);
+          // En "Actualizar reglas", quien no es DIOS raíz ve solo las políticas parametrizadas en la regla del tenant
+          // (no el catálogo completo). El DIOS raíz sigue viendo todas para poder asignarlas.
+          const actorSaIdPoliticas = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
+          const actorEsDiosRaizPoliticas =
+            String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS'
+            && jerarquiaSaCounters.some((fila) =>
+              String(fila?.tenantSuperAdminId || '').trim() === actorSaIdPoliticas && !String(fila?.codigoPadre || '').trim());
+          const reglaPoliticasId = endpoint.id === 'tenant-actualizar-global-reglas'
+            ? getFieldValue(endpoint.id, 'x-regla-id').trim()
+            : '';
+          // En "Crear regla SA" el techo de políticas es la regla propia del actor (la del padre).
+          const reglaPoliticas = reglaPoliticasId
+            ? ruleCatalog[reglaPoliticasId]
+            : (endpoint.id === 'tenant-crear-dios-reglas' && actorSaIdPoliticas
+              ? findReglaPlataformaPorSuperAdmin(ruleCatalog, actorSaIdPoliticas)
+              : null);
+          const idsPoliticasRegla: string[] | null = reglaPoliticas && !actorEsDiosRaizPoliticas
+            ? (Array.isArray(reglaPoliticas?.politicasRuntimeIds) ? reglaPoliticas.politicasRuntimeIds : [])
+                .map((item: any) => String(item?.iud ?? item?._id ?? item ?? '').trim())
+                .filter(Boolean)
+            : null;
+          const politicasListadas = idsPoliticasRegla
+            ? politicasRuntimeCatalog.filter((politica) => {
+                const idPolitica = politicaRuntimeId(politica);
+                return Boolean(idPolitica)
+                  && idsPoliticasRegla.some((idRegla) => idRegla === idPolitica || idsPermisoRefsCoinciden(idRegla, idPolitica));
+              })
+            : politicasRuntimeCatalog;
           const esReglasConCatalogoCompleto =
             endpoint.id === 'tenant-crear-global-reglas' ||
             endpoint.id === 'tenant-actualizar-global-reglas' ||
@@ -613,8 +646,12 @@ export const GobernanzaFormFieldsInner: React.FC<{
             <div key={field.name} className="space-y-2">
               {esReglasConCatalogoCompleto ? (
                 <p className="text-[11px] text-muted-foreground">
-                  Listado de políticas runtime disponibles. Al guardar se envían exactamente las que marques en{' '}
-                  <span className="font-mono">politicasRuntimeIds</span>, sin importar el SA seleccionado.
+                  {idsPoliticasRegla
+                    ? 'Políticas runtime parametrizadas en la regla de este tenant. '
+                    : 'Listado de políticas runtime disponibles. '}
+                  Al guardar se envían exactamente las que marques en{' '}
+                  <span className="font-mono">politicasRuntimeIds</span>
+                  {idsPoliticasRegla ? '.' : ', sin importar el SA seleccionado.'}
                 </p>
               ) : null}
               <div className="flex items-center justify-between gap-2">
@@ -625,11 +662,11 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     size="sm"
                     variant="outline"
                     className="h-7 px-2 text-xs"
-                    disabled={politicasDeshabilitadas || !politicasRuntimeCatalog.length}
+                    disabled={politicasDeshabilitadas || !politicasListadas.length}
                     onClick={() => {
                       setReglasPoliticasRuntimeSel((prev) => ({
                         ...prev,
-                        [endpoint.id]: politicasRuntimeCatalog.map((p) => politicaRuntimeId(p)).filter(Boolean),
+                        [endpoint.id]: politicasListadas.map((p) => politicaRuntimeId(p)).filter(Boolean),
                       }));
                     }}
                   >
@@ -648,10 +685,14 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 </div>
               </div>
               <div className="space-y-1 rounded-md border border-border p-2">
-                {!politicasRuntimeCatalog.length ? (
-                  <p className="text-xs text-muted-foreground">Sin políticas runtime (recarga datos o crea políticas primero).</p>
+                {!politicasListadas.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    {idsPoliticasRegla
+                      ? 'Esta regla no tiene políticas runtime parametrizadas.'
+                      : 'Sin políticas runtime (recarga datos o crea políticas primero).'}
+                  </p>
                 ) : (
-                  politicasRuntimeCatalog.map((politica) => {
+                  politicasListadas.map((politica) => {
                     const id = politicaRuntimeId(politica);
                     if (!id) return null;
                     const efecto = String(politica.efecto || '').trim();
@@ -943,22 +984,28 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     })()}
                   </div>
                 ) : null}
-                <div className="rounded-lg border border-success/80 bg-success/50 p-3">
-                  <Label className="text-foreground">Tenant global (empresa)</Label>
-                  <p className="mb-2 text-[11px] text-muted-foreground">
-                    Documentos tenantGlobal; al seleccionar se listan herencias y en el detalle: usuario, perfilGlobal y perfilSuperAdmin cuando existan.
-                  </p>
-                  <select
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    value={tgVal}
-                    onChange={(e) => applyPermAdminTenantGlobalSelection(endpoint.id, field.name, e.target.value)}
-                  >
-                    <option value="">— Selecciona tenant global —</option>
-                    {tgOpts.map((t) => (
-                      <option key={t.id} value={t.id}>{t.label}</option>
-                    ))}
-                  </select>
-                </div>
+                {(() => {
+                  const saIdUsuarios = scopeVal && isTenantSuperAdminScopeOption(scopeVal)
+                    ? scopeVal.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length)
+                    : '';
+                  const usuarioHerencia = String((getDiosReglaUsuariosPorTenantSel(endpoint.id)[saIdUsuarios] ?? [])[0] || '');
+                  return (
+                    <div className="space-y-2 rounded-lg border border-success/80 bg-success/50 p-3">
+                      <UsuariosNoPrincipalesSelect
+                        tenantSuperAdminId={saIdUsuarios}
+                        onChange={(usuarioId) => {
+                          setDiosReglaUsuariosPorTenantFor(endpoint.id, saIdUsuarios, usuarioId ? [usuarioId] : []);
+                          // La lista de herencias asociadas pasa a ser la del usuario elegido (o la del SA si se limpia).
+                          if (saIdUsuarios) {
+                            setFieldValue(endpoint.id, 'herenciaAsociada', '');
+                            fetchHerenciasConReglasParaTenant(endpoint.id, scopeVal, { notify: false, usuarioId });
+                          }
+                        }}
+                      />
+                      <UsuarioHerenciaEstado tenantSuperAdminId={saIdUsuarios} usuarioId={usuarioHerencia} />
+                    </div>
+                  );
+                })()}
                 {(actorRolJwt || actorTsaJwt || actorTgJwt || actorTcJwt) ? (
                   <p className="text-xs text-muted-foreground">
                     {`JWT: ${actorRolJwt || 'SIN_ROL'} | TSA:${actorTsaJwt || '-'} | TG:${actorTgJwt || '-'} | TC:${actorTcJwt || '-'}`}
@@ -1492,10 +1539,13 @@ export const GobernanzaFormFieldsInner: React.FC<{
             (endpoint.id === 'tenant-actualizar-global' || endpoint.id === 'tenant-global-actualizar-propio') &&
             field.name === 'ownerType' &&
             !actorEsTenantSuperAdmin();
+          // NVL 0 (acceso libre) solo lo ve el rol DIOS.
+          const actorEsDios = String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS';
           const filtrarNivelesPorScope = (opts: GenericSelectOption[]): GenericSelectOption[] => {
             const filtered = opts.filter((opt) => {
               const { esLibre, esTenantCorporativo } = resolverNvlGeneracionMeta(opt);
 
+              if (!actorEsDios && resolverNvlGeneracionMeta(opt).nvlNum === 0) return false;
               if (actorEsTenantSuperAdmin()) {
                 return true;
               }
@@ -1505,6 +1555,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             });
             if (filtered.length > 0) return filtered;
             const sinLibre = opts.filter((opt) => !resolverNvlGeneracionMeta(opt).esLibre);
+            if (!actorEsDios) return sinLibre;
             return sinLibre.length > 0 ? sinLibre : opts;
           };
           const optionsNivelPorScope =
@@ -1905,6 +1956,11 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     .
                   </p>
                 </div>
+                <UsuariosNoPrincipalesSelect
+                  tenantSuperAdminId={saSel}
+                  disabled={soloLecturaActualizarGlobales}
+                  onChange={(usuarioId) => setDiosReglaUsuariosPorTenantFor(endpoint.id, saSel, usuarioId ? [usuarioId] : [])}
+                />
               </div>
             );
           }
@@ -2323,23 +2379,33 @@ export const GobernanzaFormFieldsInner: React.FC<{
         const tenantsMarcados = getDiosReglaTenantsSel(endpoint.id);
         const effectiveSaParaRegla = tenantsMarcados[0] || getFieldValue(endpoint.id, 'tenantSuperAdmin').trim() || jwtSa;
         const reglaDiosJerarquia = findReglaPlataformaPorSuperAdmin(ruleCatalog, effectiveSaParaRegla) as any;
+        // Techo del padre: quien no es DIOS raíz parametriza solo dentro de la regla que él mismo tiene en su
+        // alcance (la de su tenant SA), no de todo el catálogo.
+        const actorEsDiosRaizTecho =
+          String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS'
+          && jerarquiaSaCounters.some((fila) =>
+            String(fila?.tenantSuperAdminId || '').trim() === jwtSa && !String(fila?.codigoPadre || '').trim());
+        const reglaTechoActor = endpoint.id === 'tenant-crear-dios-reglas' && !actorEsDiosRaizTecho && jwtSa
+          ? (findReglaPlataformaPorSuperAdmin(ruleCatalog, jwtSa) as any)
+          : null;
+        const reglaTecho = reglaTechoActor ?? reglaDiosJerarquia;
         const recursoIdSet = new Set(
-          (Array.isArray(reglaDiosJerarquia?.recurso) ? reglaDiosJerarquia.recurso : [])
-            .map((v: any) => String(v?._id || v || '').trim())
+          (Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [])
+            .map((v: any) => gobernanzaEntityId(v))
             .filter(Boolean)
         );
         const accionReglaIdSet = new Set(
-          (Array.isArray(reglaDiosJerarquia?.accionesUsu) ? reglaDiosJerarquia.accionesUsu : [])
-            .map((a: any) => String(a?._id || a || '').trim())
+          (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
+            .map((a: any) => gobernanzaEntityId(a))
             .filter(Boolean)
         );
         const acotarPorRegla =
-          modoSoloLecturaReglasDios(endpoint) && recursoIdSet.size > 0;
+          (modoSoloLecturaReglasDios(endpoint) || Boolean(reglaTechoActor)) && recursoIdSet.size > 0;
         const soloLecturaDios = modoSoloLecturaReglasDios(endpoint);
+        const etiquetaReglaRol = String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' ? 'DIOS' : 'SA';
         const mostrarTablaRutasArbolDios =
           (endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') &&
-          esJwtSoloTenantSuperAdmin &&
-          !saJerarquiaConCorporativo;
+          ((esJwtSoloTenantSuperAdmin && !saJerarquiaConCorporativo) || Boolean(reglaTechoActor));
         const nodes = collectAllNodes(rutasJerarquia);
         const nodeById = new Map<string, any>();
         nodes.forEach((n: any) => {
@@ -2395,10 +2461,10 @@ export const GobernanzaFormFieldsInner: React.FC<{
         if (acotarPorRegla) {
           catalogRows = catalogRows.filter((row) => recursoIdSet.has(String(row._id || '').trim()));
         }
-        const recursosReglaArr = Array.isArray(reglaDiosJerarquia?.recurso) ? reglaDiosJerarquia.recurso : [];
+        const recursosReglaArr = Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [];
         const rowsFromGet: DiosRow[] = recursosReglaArr
           .map((v: any) => {
-            const id = String(v?._id || v || '').trim();
+            const id = gobernanzaEntityId(v);
             if (!id) return null;
             const counterMeta = diosRecursosByFormId[id];
             const n = nodeById.get(id);
@@ -2441,7 +2507,9 @@ export const GobernanzaFormFieldsInner: React.FC<{
         } else {
           tableRows = catalogRows;
         }
-        const recursosMostrar = catalogRows;
+        const recursosMostrar = acotarPorRegla && !catalogRows.length && rowsFromGetSorted.length
+          ? rowsFromGetSorted
+          : catalogRows;
         const recursosJerarquiaTree = acotarPorRegla
           ? diosRecursosJerarquiaTree
               .map((suite) => ({
@@ -2456,7 +2524,18 @@ export const GobernanzaFormFieldsInner: React.FC<{
               .filter((suite) => suite.modulos.length > 0)
           : diosRecursosJerarquiaTree;
         const accionesMostrar = acotarPorRegla && accionReglaIdSet.size > 0
-          ? acciones.filter((a) => accionReglaIdSet.has(a.id))
+          ? (() => {
+            const filtradas = acciones.filter((a) => accionReglaIdSet.has(a.id));
+            if (filtradas.length) return filtradas;
+            // Los ids de la regla no coinciden con el catálogo: se listan las acciones tal como las trae la regla.
+            return (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
+              .map((a: any) => ({
+                id: gobernanzaEntityId(a),
+                label: String(a?.etiquetas || a?.nombre || a?.method || gobernanzaEntityId(a)).trim(),
+                method: String(a?.method || '').trim(),
+              }))
+              .filter((a: any) => a.id) as typeof acciones;
+          })()
           : acciones;
         const mostrarBloqueTablaReferenciaCorp = soloLecturaDios && !mostrarTablaRutasArbolDios;
         return (
@@ -2466,13 +2545,13 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <span className="font-semibold">Modo referencia (jerarquía con corporativo): </span>
                 vistas y acciones acotadas a la regla DIOS parametrizada para tu tenantSuperAdmin. Ejecutar está deshabilitado; el servidor también bloquea crear/sincronizar totales en este perfil.
               </div>
-            ) : scopeJwtSaAlcanceJerarquiaValidado ? (
+            ) : scopeJwtSaAlcanceJerarquiaValidado && String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' ? (
               <div className="rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success-foreground">
                 Alcance JWT validado en{' '}
                 <code className="rounded bg-card/80 px-1">tenantJerarquiaCounter</code>. Puedes crear la regla DIOS y
                 usar &quot;Sincronizar regla DIOS&quot; para alinear todas las vistas activas (el servidor valida configs NVL y rama).
               </div>
-            ) : esJwtSoloTenantSuperAdmin ? (
+            ) : esJwtSoloTenantSuperAdmin && !scopeJwtSaAlcanceJerarquiaValidado ? (
               <div className="rounded-md border border-warning/20 bg-warning/10 px-3 py-2 text-xs text-warning-foreground">
                 {saJerarquiaTieneCorporativoEnCountersEfectivo === undefined
                   ? 'Validando scope JWT… Recarga datos API si los botones no se habilitan.'
@@ -2515,11 +2594,17 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-muted/50 px-3 py-2">
                   <div className="text-[11px] font-semibold text-foreground">
                     Recursos parametrizables (vistas/rutas){' '}
-                    {endpoint.id === 'tenant-crear-dios-reglas' ? 'para crear la regla DIOS' : '— vista previa / filtro (PUT sincroniza todas las rutas activas en servidor)'} (
-                    {(diosReglaRecursosSeleccion[endpoint.id] ?? []).length} / {recursosMostrar.length}
+                    {endpoint.id === 'tenant-crear-dios-reglas' ? `para crear la regla ${etiquetaReglaRol}` : '— vista previa / filtro (PUT sincroniza todas las rutas activas en servidor)'} (
+                    {recursosMostrar.filter((r) => (diosReglaRecursosSeleccion[endpoint.id] ?? []).includes(r._id)).length} / {recursosMostrar.length}
                     {acotarPorRegla ? ' · techo regla' : ''}
                     {diosRecursosJerarquiaTree.length ? ' · jerarquía countertiponodorutas' : ''})
                   </div>
+                  <Input
+                    value={filtroRutasDios}
+                    onChange={(e) => setFiltroRutasDios(e.target.value)}
+                    placeholder="Filtrar rutas por nombre o ruta…"
+                    className="h-7 w-full max-w-xs text-[11px]"
+                  />
                   <div className="flex flex-wrap gap-1.5">
                     <Button
                       type="button"
@@ -2529,7 +2614,15 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       onClick={() =>
                         setDiosReglaRecursosSeleccion((p) => ({
                           ...p,
-                          [endpoint.id]: recursosMostrar.map((r) => r._id),
+                          // Con filtro activo se suman solo las rutas visibles a lo ya marcado.
+                          [endpoint.id]: filtroRutasDios.trim()
+                            ? Array.from(new Set([
+                              ...(p[endpoint.id] ?? []),
+                              ...recursosMostrar
+                                .filter((r) => `${r.name} ${r.path}`.toLocaleLowerCase('es').includes(filtroRutasDios.trim().toLocaleLowerCase('es')))
+                                .map((r) => r._id),
+                            ]))
+                            : recursosMostrar.map((r) => r._id),
                         }))
                       }
                     >
@@ -2559,7 +2652,15 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     onChangeSeleccion={(ids) =>
                       setDiosReglaRecursosSeleccion((prev) => ({ ...prev, [endpoint.id]: ids }))
                     }
+                    onToggleIds={(ids, on) =>
+                      setDiosReglaRecursosSeleccion((prev) => {
+                        const next = new Set(prev[endpoint.id] ?? []);
+                        ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+                        return { ...prev, [endpoint.id]: Array.from(next) };
+                      })
+                    }
                     disabled={soloLecturaDios}
+                    search={filtroRutasDios}
                     loading={diosRecursosJerarquiaLoading && !diosRecursosJerarquiaTree.length}
                   />
                 </div>
@@ -2570,7 +2671,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <div className="overflow-hidden rounded-lg border border-dashed border-primary/30 bg-card">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-muted/50 px-3 py-2">
                     <div className="text-[11px] font-semibold text-foreground">
-                      Acciones parametrizables para la regla DIOS ({(diosReglaAccionesSeleccion['tenant-crear-dios-reglas'] ?? []).length} / {accionesMostrar.length}
+                      Acciones parametrizables para la regla {etiquetaReglaRol} ({(diosReglaAccionesSeleccion['tenant-crear-dios-reglas'] ?? []).length} / {accionesMostrar.length}
                       {acotarPorRegla ? ' · techo regla' : ''})
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -2646,7 +2747,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             ) : null}
             <p className="text-xs text-muted-foreground">
               {acotarPorRegla
-                ? 'Vista previa acotada al techo de la regla DIOS (recurso / accionesUsu) aplicable al Tenant SuperAdmin elegido (GET listar reglas cuando hay recurso persistido).'
+                ? `Vista previa acotada al techo de la regla ${etiquetaReglaRol} (recurso / accionesUsu) aplicable al Tenant SuperAdmin elegido (GET listar reglas cuando hay recurso persistido).`
                 : mostrarTablaRutasArbolDios && endpoint.id === 'tenant-crear-dios-reglas' && !soloLecturaDios
                   ? 'El POST envía dominio, securityPlatform, alcances (tenants SA y usuarios opcionales), recursosSeleccionadas y accionesSeleccionadas. Las políticas runtime se validan al guardar (roles del tenant vs. políticas parametrizadas).'
                 : mostrarTablaRutasArbolDios && endpoint.id === 'tenant-actualizar-dios-reglas' && !soloLecturaDios

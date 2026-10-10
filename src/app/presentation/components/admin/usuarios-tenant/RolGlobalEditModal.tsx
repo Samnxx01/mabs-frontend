@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Loader2, Globe, UserCog, UserX, Eye, EyeOff } from 'lucide-react';
 import { apiFetch } from '@/app/services/api';
+import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import {
     describeTenantSuperAdminOption,
     getTenantsSuperAdmin,
@@ -50,10 +51,17 @@ interface RolGlobalEditModalProps {
         tenantSuperAdminId?: string | null;
         tenantGlobalId?: string | null;
         perfil?: { tenantSuperAdminId?: string | null; tenantGlobalId?: string | null } | null;
+        /** Usuario principal (padre) entre los que comparten rol y tenant. */
+        usuarioPrincipalRol?: boolean;
     } | null;
     tenantsGlobales?: TenantGlobalInfo[];
     tenantGlobalActual?: { iud?: string; _id?: string; razon_social?: string | null; titulo?: string | null } | null;
     scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
+    /**
+     * Mostrar "Usuario principal (padre)": solo con excepción (otros usuarios con el mismo rol y tenant)
+     * y cuando quien edita es padre del tenant.
+     */
+    permitirUsuarioPrincipal?: boolean;
     onSave: (id: string, data: Record<string, string>) => Promise<void>;
     onDeactivate?: (id: string) => Promise<void>;
     isUpdating?: boolean;
@@ -85,6 +93,7 @@ interface FormState {
     tenantDestinoTipo: 'SA' | 'TG';
     tenantDestinoId: string;
     parametrizarTenant: boolean;
+    usuarioPrincipal: boolean;
 }
 
 export const RolGlobalEditModal = ({
@@ -94,6 +103,7 @@ export const RolGlobalEditModal = ({
     tenantsGlobales = [],
     tenantGlobalActual,
     scope,
+    permitirUsuarioPrincipal = false,
     onSave,
     onDeactivate,
     isUpdating = false,
@@ -107,6 +117,13 @@ export const RolGlobalEditModal = ({
     const [loadingRoles, setLoadingRoles] = useState(false);
     const [loadingTenants, setLoadingTenants] = useState(false);
     const [mostrarPassword, setMostrarPassword] = useState(false);
+    // Estado de principal persistido en el servidor (la fila de la lista puede no traerlo).
+    const [principalPersistido, setPrincipalPersistido] = useState<boolean | null>(null);
+    const usuarioId = resolveEntityPublicId(usuario);
+    const usuarioRef = useRef(usuario);
+    usuarioRef.current = usuario;
+    const tenantGlobalActualRef = useRef(tenantGlobalActual);
+    tenantGlobalActualRef.current = tenantGlobalActual;
     const [form, setForm] = useState<FormState>({
         rol: '',
         rolGlobalId: '',
@@ -114,27 +131,39 @@ export const RolGlobalEditModal = ({
         tenantDestinoTipo: 'TG',
         tenantDestinoId: '',
         parametrizarTenant: false,
+        usuarioPrincipal: false,
     });
 
-    // Cargar roles y pre-rellenar form al abrir
+    // Cargar roles y pre-rellenar form al abrir o al cambiar de usuario. Las props `usuario` y
+    // `tenantGlobalActual` se leen por ref: un refresco de la lista cambia su referencia sin cambiar de
+    // usuario, y reiniciar el formulario ahí borraba el check de reasignar tenant y lo ya escrito.
     useEffect(() => {
-        if (!open || !usuario) return;
+        const u = usuarioRef.current;
+        const tgActual = tenantGlobalActualRef.current;
+        if (!open || !u) return;
 
         setMostrarPassword(false);
         const tenantSuperAdminActual = normalizePublicIdForApi(
-            usuario.tenantSuperAdminId ?? usuario.perfil?.tenantSuperAdminId,
+            u.tenantSuperAdminId ?? u.perfil?.tenantSuperAdminId,
         );
         const tenantGlobalActualId = normalizePublicIdForApi(
-            usuario.tenantGlobalId ?? usuario.perfil?.tenantGlobalId ?? resolveEntityPublicId(tenantGlobalActual),
+            u.tenantGlobalId ?? u.perfil?.tenantGlobalId ?? resolveEntityPublicId(tgActual),
         );
-        const tipoActual: 'SA' | 'TG' = usuario.nivel === 'SA' || tenantSuperAdminActual ? 'SA' : 'TG';
+        const tipoActual: 'SA' | 'TG' = u.nivel === 'SA' || tenantSuperAdminActual ? 'SA' : 'TG';
         setForm({
-            rol: usuario.rol ?? '',
-            rolGlobalId: normalizePublicIdForApi(usuario.rolGlobal),
+            rol: u.rol ?? '',
+            rolGlobalId: normalizePublicIdForApi(u.rolGlobal),
             password: '',
             tenantDestinoTipo: tipoActual,
             tenantDestinoId: tipoActual === 'SA' ? tenantSuperAdminActual : tenantGlobalActualId,
-            parametrizarTenant: false,
+            // Persistido: si el usuario ya tiene tenant parametrizado en la consulta, el check llega marcado.
+            parametrizarTenant: Boolean(
+                tenantSuperAdminActual
+                || normalizePublicIdForApi(u.tenantGlobalId ?? u.perfil?.tenantGlobalId)
+                || u.nivel === 'SA'
+                || u.nivel === 'TG',
+            ),
+            usuarioPrincipal: Boolean(u.usuarioPrincipalRol),
         });
 
         setLoadingRoles(true);
@@ -153,7 +182,36 @@ export const RolGlobalEditModal = ({
                 .catch(() => setTenantsSuperAdmin([]))
                 .finally(() => setLoadingTenants(false));
         }
-    }, [open, usuario, scope, tenantGlobalActual]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, usuarioId, scope]);
+
+    // Lee de la consulta si el usuario ya está marcado como principal y deja el check así al abrir.
+    useEffect(() => {
+        if (!open || !usuarioId) return;
+        let activo = true;
+        setPrincipalPersistido(null);
+        getJerarquiaUsuarios({ forceRefresh: true })
+            .then((res) => {
+                if (!activo) return;
+                const filas = [
+                    ...(res?.usuariosPorNivel?.sa ?? []),
+                    ...(res?.usuariosPorNivel?.tg ?? []),
+                    ...(res?.usuariosPorNivel?.tc ?? []),
+                ] as Array<Record<string, any>>;
+                const actual = usuarioRef.current;
+                const idActual = normalizePublicIdForApi(actual?.iud ?? actual?._id);
+                const correoActual = String(actual?.correo ?? '').trim().toLowerCase();
+                // Por id y, si el formato del id difiere entre listas, por correo (único por usuario).
+                const fila = filas.find((u) => idActual && normalizePublicIdForApi(u.iud ?? u._id ?? u.id) === idActual)
+                    ?? filas.find((u) => correoActual && String(u.correo ?? u.email ?? '').trim().toLowerCase() === correoActual);
+                if (!fila) return;
+                const esPrincipal = fila.usuarioPrincipalRol === true;
+                setPrincipalPersistido(esPrincipal);
+                setForm((current) => ({ ...current, usuarioPrincipal: esPrincipal }));
+            })
+            .catch(() => { if (activo) setPrincipalPersistido(null); });
+        return () => { activo = false; };
+    }, [open, usuarioId]);
 
     // Con el check activo y destino TG, el rol se elige del catálogo rolesglobales.
     const usarRolesGlobales = form.parametrizarTenant && form.tenantDestinoTipo === 'TG';
@@ -189,6 +247,10 @@ export const RolGlobalEditModal = ({
         const body: Record<string, string> = {};
         if (!usarRolesGlobales && form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
         if (form.password.trim()) body.password = form.password.trim();
+        // Solo se envía si cambió: marcarlo quita la marca de principal a los demás del mismo rol y tenant.
+        if (permitirUsuarioPrincipal && form.usuarioPrincipal !== (principalPersistido ?? Boolean(usuario?.usuarioPrincipalRol))) {
+            body.usuarioPrincipal = String(form.usuarioPrincipal);
+        }
         // Siempre enviar el tenant seleccionado. Aunque visualmente sea el actual,
         // el backend debe poder reparar/materializar relaciones históricas faltantes.
         if (scope === 'SUPER_ADMIN' && form.parametrizarTenant && form.tenantDestinoId) {
@@ -326,6 +388,25 @@ export const RolGlobalEditModal = ({
                                 </button>
                             </div>
                         </div>
+
+                        {/* Usuario principal (padre) del rol y tenant: solo con excepción y para el padre del tenant */}
+                        {permitirUsuarioPrincipal && (
+                        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-3">
+                            <input
+                                type="checkbox"
+                                className="mt-1 h-4 w-4"
+                                checked={form.usuarioPrincipal}
+                                onChange={(event) => setForm((current) => ({ ...current, usuarioPrincipal: event.target.checked }))}
+                            />
+                            <span>
+                                <span className="block text-sm font-medium text-foreground">Usuario principal (padre)</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    Queda como principal dentro de la jerarquía: administra y puede designar a otros bajo él.
+                                    Quien lo designa queda por encima y no puede ser modificado por él.
+                                </span>
+                            </span>
+                        </label>
+                        )}
 
                         {/* Reasignar Tenant Global — solo SUPER_ADMIN */}
                         {scope === 'SUPER_ADMIN' && (

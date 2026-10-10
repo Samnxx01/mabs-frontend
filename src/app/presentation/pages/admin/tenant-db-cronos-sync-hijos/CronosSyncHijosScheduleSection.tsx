@@ -1,3 +1,4 @@
+import { CronHoraDiaria } from './CronHoraDiaria';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +23,7 @@ export function CronosSyncHijosScheduleSection({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
+        <CronHoraDiaria id="hora-copia-hijos" expresion={cronExpresion} disabled={disabled} onChange={onCronExpresionChange} />
         <Label htmlFor="cron-sync-expresion">Expresión cron</Label>
         <Input
           id="cron-sync-expresion"

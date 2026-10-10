@@ -7,6 +7,8 @@ type Props = {
   flatFallback: DiosRecursoRow[];
   seleccionados: string[];
   onChangeSeleccion: (ids: string[]) => void;
+  /** Marca/desmarca ids sobre el estado más reciente (evita que un clic pise la selección con un valor viejo). */
+  onToggleIds?: (ids: string[], on: boolean) => void;
   disabled?: boolean;
   loading?: boolean;
   search?: string;
@@ -30,6 +32,7 @@ export function DiosReglaRecursosJerarquiaPanel({
   flatFallback,
   seleccionados,
   onChangeSeleccion,
+  onToggleIds,
   disabled = false,
   loading = false,
   search = '',
@@ -58,8 +61,9 @@ export function DiosReglaRecursosJerarquiaPanel({
       .filter((suite) => suite.modulos.length > 0);
   }, [tree, searchTerm]);
   const filteredFlatFallback = useMemo(
-    () => flatFallback.filter((recurso) =>
-      matches(recurso.name, recurso.path, gobernanzaEntityId(recurso))
+    () => flatFallback.filter((recurso, idx, arr) =>
+      arr.findIndex((o) => gobernanzaEntityId(o) === gobernanzaEntityId(recurso)) === idx
+      && matches(recurso.name, recurso.path, gobernanzaEntityId(recurso))
     ),
     [flatFallback, searchTerm],
   );
@@ -80,6 +84,7 @@ export function DiosReglaRecursosJerarquiaPanel({
   const selSet = useMemo(() => new Set(seleccionados.map((id) => String(id).trim())), [seleccionados]);
 
   const toggle = (id: string, on: boolean) => {
+    if (onToggleIds) { onToggleIds([id], on); return; }
     const next = new Set(selSet);
     if (on) next.add(id);
     else next.delete(id);
@@ -87,6 +92,7 @@ export function DiosReglaRecursosJerarquiaPanel({
   };
 
   const toggleModulo = (_moduloKey: string, ids: string[], on: boolean) => {
+    if (onToggleIds) { onToggleIds(ids, on); return; }
     const next = new Set(selSet);
     ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
     onChangeSeleccion(Array.from(next));

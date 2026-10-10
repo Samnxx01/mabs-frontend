@@ -117,7 +117,7 @@ export function ReglasTenantGlobalesLista() {
     });
   }, [rows, query]);
 
-  const sesionListadoPlataforma = Boolean(String(actor?.tenantSuperAdminId || '').trim());
+  const sesionListadoPlataforma = Boolean(String(actor?.tenantSuperAdminId || '').trim()) && !actor?.tenantGlobalId && !actor?.tenantCorporativoId;
 
   return (
     <Card>

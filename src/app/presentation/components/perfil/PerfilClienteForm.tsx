@@ -431,7 +431,7 @@ export default function PerfilClienteForm({
                     <div className="space-y-1">
                         <Label htmlFor="tipoDocumento" className="text-foreground">Tipo de Documento</Label>
                         {isEditing ? (
-                            <Select value={selectedTipoDoc} onValueChange={setSelectedTipoDoc}>
+                            <Select value={selectedTipoDoc} onValueChange={setSelectedTipoDoc} disabled={Boolean(profile?.terceroId)}>
                                 <SelectTrigger className="text-base">
                                     <SelectValue placeholder="Selecciona tipo" />
                                 </SelectTrigger>
@@ -460,7 +460,8 @@ export default function PerfilClienteForm({
                             name="documentoIntentidad"
                             type="text"
                             defaultValue={profile?.documentoIntentidad || ''}
-                            readOnly={!isEditing}
+                            readOnly={!isEditing || Boolean(profile?.terceroId)}
+                            title={profile?.terceroId ? 'El documento no se puede modificar porque está relacionado con un tercero.' : undefined}
                             key={`documentoIntentidad-${profileFormKey}-${isEditing}`}
                             className={isEditing
                                 ? "text-base bg-background border-border text-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"

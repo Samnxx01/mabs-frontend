@@ -30,6 +30,27 @@ import {
   type GenericSelectOption,
 } from './parametrosGobernanzaPureHelpers';
 import { gobernanzaEntityId, gobernanzaEntityIdForPath } from './gobernanzaEntityId';
+import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
+
+/** El usuario principal (padre) del tenant siempre forma parte del alcance de la regla que se crea. */
+async function incluirPrincipalesEnAlcances(alcances: Array<{ tenantSuperAdmin: string; usuariosIds?: string[] }>) {
+  if (!alcances.some((a) => a.usuariosIds?.length)) return;
+  try {
+    const res = await getJerarquiaUsuarios({ forceRefresh: true });
+    const filas = (res?.usuariosPorNivel?.sa ?? []) as any[];
+    for (const alcance of alcances) {
+      if (!alcance.usuariosIds?.length) continue;
+      const principales = filas
+        .filter((u) => u?.usuarioPrincipalRol === true && u?.estado !== false
+          && String(u?.tenantSuperAdminId || '') === alcance.tenantSuperAdmin)
+        .map((u) => String(u.iud || u._id || u.id || '').trim())
+        .filter(Boolean);
+      alcance.usuariosIds = Array.from(new Set([...principales, ...alcance.usuariosIds]));
+    }
+  } catch {
+    // Sin la lista de usuarios se envía el alcance elegido tal cual.
+  }
+}
 import {
   toastErrorConTransaccion,
   toastTransaccionDesdePayload,
@@ -281,6 +302,7 @@ export async function runEndpointLogic(
           getDiosReglaUsuariosPorTenantSel(endpoint.id),
           metaById,
         );
+        await incluirPrincipalesEnAlcances(alcances);
         (body as Record<string, unknown>).alcances = alcances;
         if (alcances.length === 1) {
           (body as Record<string, unknown>).tenantSuperAdmin = alcances[0].tenantSuperAdmin;
@@ -737,6 +759,39 @@ export async function runEndpointLogic(
         if (endpoint.id === 'tenant-superadmin-insert-rol-tenant' || endpoint.id === 'tenant-superadmin-insert-rol-admin') {
           const rol = String(body.rol || '').trim().toUpperCase();
           if (rol) body.rol = rol;
+        }
+      }
+
+      // Con un usuario elegido, guardar crea una regla con ese usuario y el tenant (no actualiza la regla del tenant).
+      if (endpoint.id === 'tenant-actualizar-global-reglas') {
+        const saRegla = resolveSaParaReglasGlobalesEndpoint(endpoint.id);
+        const usuarioElegido = String((getDiosReglaUsuariosPorTenantSel(endpoint.id)[saRegla] ?? [])[0] || '').trim();
+        // Si la regla elegida ya es la de ese usuario, se actualiza (PUT); si no, se crea la suya.
+        const reglaElegida = (ruleCatalog as any)?.[getFieldValue(endpoint.id, 'x-regla-id').trim()];
+        const yaEsDelUsuario = (Array.isArray(reglaElegida?.usuariosAlcanceIds) ? reglaElegida.usuariosAlcanceIds : [])
+          .some((u: any) => idsPermisoRefsCoinciden(u?._id || u, usuarioElegido));
+        if (saRegla && usuarioElegido && !yaEsDelUsuario) {
+          const permisosSel = Array.isArray(body.permisos) ? (body.permisos as any[]) : [];
+          const dominioRegla = resolveDominioTenatPorSa(dominioPorSaMap, saRegla);
+          if (!dominioRegla) {
+            throw new Error('El tenant SuperAdmin seleccionado no tiene apisDominios parametrizado. Asigna dominio al tenant antes de guardar la regla.');
+          }
+          resolvedPath = '/api/config/tenant/tipo/crear/dios/reglas/jerarquia/roles';
+          payload.method = 'POST';
+          delete headers['x-regla-id'];
+          payload.body = {
+            tenantSuperAdmin: saRegla,
+            alcances: [{ tenantSuperAdmin: saRegla, usuariosIds: [usuarioElegido] }],
+            securityPlatform: resolverSecurityPlatformDesdeTenantSa(
+              saRegla,
+              tenantSuperAdminsJerarquiaCounters,
+              tenantGlobalSelects.nvlGeneracionTenant || [],
+            ),
+            dominioTenatGlobales: dominioRegla,
+            recursosSeleccionadas: [...new Set(permisosSel.map((p) => p.vistaId).filter(Boolean))],
+            accionesSeleccionadas: [...new Set(permisosSel.flatMap((p) => p.accionId || []).filter(Boolean))],
+            politicasRuntimeIds: Array.isArray(body.politicasRuntimeIds) ? body.politicasRuntimeIds : [],
+          };
         }
       }
 

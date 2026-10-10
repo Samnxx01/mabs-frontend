@@ -1,8 +1,7 @@
-import { conectarSocket } from '../socket';
 import { apiFetch } from './api';
 import type { User, ApiResponse } from '../../types/common';
 
-interface LoginData {
+export interface LoginData {
     correo: string;
     password: string;
 }
@@ -20,23 +19,32 @@ export interface CurrentClientProfileResponse extends ApiResponse {
     msg?: string;
 }
 
-export const login = async (loginData: LoginData): Promise<LoginResponse> => {
-    const resp = await apiFetch('/api/login/cliente', {
+export type LoginCredentials = LoginData | { id_token: string };
+
+export const login = async (loginData: LoginCredentials): Promise<LoginResponse> => {
+    const google = 'id_token' in loginData;
+    if (google) console.info('[MABS][GoogleLogin] ENVIANDO_A_MABS', { endpoint: '/api/login/google' });
+    const resp = await apiFetch(google ? '/api/login/google' : '/api/login/cliente', {
         method: 'POST',
-        body: {
-            ...loginData,
+        body: google ? { id_token: loginData.id_token } : {
             correo: String(loginData.correo || '').trim().toLowerCase(),
-        }
+            password: loginData.password,
+        },
+        logoutOn401: false
+    }).catch((error: unknown) => {
+        if (google) console.error('[MABS][GoogleLogin] ERROR_MABS', {
+            status: (error as { status?: unknown })?.status ?? null,
+            detalle: 'Fallo el intento HTTP hacia MABS. Revisa Network y SOLICITUD_RECIBIDA en el backend para confirmar si llego.',
+        });
+        throw error;
     });
 
-    // ⬇️ Si el backend devolvió token, lo guardas
-    if (resp.token) {
-        localStorage.setItem("token", resp.token);
 
-        // ⬇️ SE CONECTA EL SOCKET AUTOMÁTICAMENTE
-        conectarSocket();
-    }
-
+    if (google) console.info('[MABS][GoogleLogin] RESPUESTA_MABS', {
+        sesionEmitida: Boolean(resp.token),
+        rol: resp.usuario?.rol ?? null,
+        requiereActualizacion: resp.requiereActualizacion === true,
+    });
     return resp;
 };
 

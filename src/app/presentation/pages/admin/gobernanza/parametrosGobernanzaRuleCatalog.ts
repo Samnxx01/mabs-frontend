@@ -206,4 +206,19 @@ export function findReglasPorTenantSuperAdmin(ruleCatalog: Record<string, any>, 
 
 }
 
-
+/**
+ * Regla propia de un tenantSuperAdmin que NO es de plataforma (securityPlatform distinto de true).
+ * Es la única regla de un ascendiente que un tenant hijo puede tomar como plantilla: las reglas y herencias
+ * del DIOS no se heredan.
+ */
+export function findReglaTenantNoPlataformaPorSuperAdmin(
+  ruleCatalog: Record<string, any>,
+  tenantSuperAdminId: string,
+): any | undefined {
+  if (!tenantSuperAdminId) return undefined;
+  return Object.values(ruleCatalog || {}).find((r: any) => {
+    if (r?.securityPlatform === true) return false;
+    const gens = Array.isArray(r?.generacionTenatGlobales) ? r.generacionTenatGlobales : [];
+    return gens.some((g: any) => String(g?._id || g || '').trim() === tenantSuperAdminId);
+  });
+}

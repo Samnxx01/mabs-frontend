@@ -446,7 +446,7 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                   const totalCatalog =
                     saJerarquiaPosicionDropdown?.esHijo &&
                     padreTotalVistas != null &&
-                    (endpoint.id === 'tenant-actualizar-global-reglas' || endpoint.id === 'tenant-crear-global-reglas')
+                    endpoint.id === 'tenant-crear-global-reglas'
                       ? padreTotalVistas
                       : catalogRelacionadasIds.length;
                   const vistasFueraArbol = vistasCatalogo.filter(

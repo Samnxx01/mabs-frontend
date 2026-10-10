@@ -25,6 +25,8 @@ export type CatalogoTg = {
   origenTecho: string;
   vistas: VistaTg[];
   acciones: AccionTg[];
+  /** Políticas que el actor puede asignar (null = todas las del catálogo). */
+  politicaIds: string[] | null;
 };
 
 export type CuerpoReglaTg = {
@@ -76,9 +78,12 @@ export async function obtenerCatalogoTg(tenantGlobalId: string): Promise<Catalog
   const res: any = await apiFetch(`${BASE}/global/reglas/catalogo?${q.toString()}`, { method: 'GET' });
   const data = res?.data ?? {};
   return {
-    origenTecho: data?.techoJerarquia?.origen === 'saPadre' ? 'tenant padre' : 'regla DIOS / plataforma',
+    origenTecho: data?.techoJerarquia?.origen === 'propio'
+      ? 'reglas parametrizadas del tenant global'
+      : data?.techoJerarquia?.origen === 'saPadre' ? 'tenant padre' : 'regla DIOS / plataforma',
     vistas: Array.isArray(data?.vistas) ? data.vistas : [],
     acciones: Array.isArray(data?.acciones) ? data.acciones : [],
+    politicaIds: Array.isArray(data?.politicaIds) ? data.politicaIds.map(String) : null,
   };
 }
 
