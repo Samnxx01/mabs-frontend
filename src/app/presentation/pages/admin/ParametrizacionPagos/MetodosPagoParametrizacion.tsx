@@ -1,3 +1,4 @@
+import AlcanceMetodosPagoModal from '../components/metodos-pago/AlcanceMetodosPagoModal';
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Eye, Landmark, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -29,6 +30,7 @@ export default function MetodosPagoParametrizacion({
   saving = false,
   onMetodosActualizados,
 }: MetodosPagoParametrizacionProps): React.ReactElement {
+  const [alcanceOpen, setAlcanceOpen] = useState(false);
   const [metodos, setMetodos] = useState<MetodoPagoCatalogo[]>([]);
   const [padres, setPadres] = useState<MetodoPagoPadre[]>([]);
   const [padreSeleccionado, setPadreSeleccionado] = useState<MetodoPagoPadre | null>(null);
@@ -183,6 +185,7 @@ export default function MetodosPagoParametrizacion({
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
           Recargar
         </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setAlcanceOpen(true)} disabled={saving}>Alcance por tenants</Button>
         <Button
           type="button"
           variant="outline"
@@ -267,12 +270,12 @@ export default function MetodosPagoParametrizacion({
                 {metodo.auditoriaResumen ? <>{metodo.auditoriaResumen.ultimaAccion}<br />{metodo.auditoriaResumen.usuarioCorreo || metodo.auditoriaResumen.usuarioId?.correo || metodo.auditoriaResumen.usuarioId?.email || 'Usuario autenticado'}<br />{metodo.auditoriaResumen.fecha ? new Date(metodo.auditoriaResumen.fecha).toLocaleString('es-CO') : ''}</> : 'Sin auditoría histórica'}
               </TableCell>
               <TableCell className="text-right">
-                <Button variant="ghost" size="icon" title="Editar" onClick={() => {
+                <Button variant="ghost" size="icon" title="Editar" disabled={metodo.puedeEditar === false} onClick={() => {
                   setPadreEditandoId(metodo.iud || metodo._id || null);
                   setPadreDraft({ codigo: metodo.codigo, nombreMetodoPago: metodo.nombreMetodoPago, descripcion: metodo.descripcion || '', catalogoMetodoCodigo: metodo.catalogoMetodoCodigo || '', pasarelaPago: metodo.pasarelaPago || '' });
                   setModalPadreOpen(true);
                 }}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" title="Desactivar" disabled={!metodo.estado} onClick={() => void desactivarPadre(metodo)}><Trash2 className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" title="Desactivar" disabled={!metodo.estado || metodo.puedeEditar === false} onClick={() => void desactivarPadre(metodo)}><Trash2 className="h-4 w-4" /></Button>
               </TableCell>
             </TableRow>
           ))}
@@ -433,6 +436,7 @@ export default function MetodosPagoParametrizacion({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AlcanceMetodosPagoModal open={alcanceOpen} onClose={() => setAlcanceOpen(false)} onSaved={() => { void cargar(); onMetodosActualizados?.(); }} />
       <Dialog open={listadoCatalogosOpen} onOpenChange={setListadoCatalogosOpen}>
         <DialogContent className="max-h-[92vh] w-[min(96vw,64rem)] max-w-none overflow-y-auto text-foreground">
           <DialogHeader>

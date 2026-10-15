@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 
 // Lucide icons
 import { Loader2, Lock } from 'lucide-react';
+import { getAuthToken } from '@/app/services/sesionService';
 
 interface ChangePasswordFormData {
     password: string;
@@ -51,7 +52,7 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
         setIsSubmitting(true);
 
         try {
-            const token = localStorage.getItem('token');
+            const token = getAuthToken();
             if (!token) {
                 throw new Error('No se encontró el token de autenticación');
             }

@@ -4,6 +4,7 @@ import {
   buildPublicidadImagenUrl,
   resolvePublicidadImageId,
 } from '@/app/utils/normalizeImageRenderUrl';
+import { getAuthToken } from '@/app/services/sesionService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
@@ -207,6 +208,20 @@ export const getPublicidadImageUrls = (publicidad: PublicidadModal): string[] =>
 };
 
 /**
+ * Consulta con la sesión actual; si el servidor la rechaza con 401 (token vencido o marca de sesión obsoleta en el
+ * navegador) reintenta como visitante, porque estos contenidos son públicos y no deben desaparecer por una sesión caída.
+ */
+const apiFetchConSesionOVisitante = async (url: string): Promise<any> => {
+  try {
+    return await apiFetch(url, { method: 'GET', useAuth: true, logoutOn401: false });
+  } catch (error: any) {
+    const sesionRechazada = error?.status === 401 || String(error?.message || '').includes('[401]');
+    if (!sesionRechazada) throw error;
+    return apiFetchPublic(url, { method: 'GET' });
+  }
+};
+
+/**
  * Lista de contenidos activos para una ruta: la consume el carrusel, donde
  * cada registro es una diapositiva ordenada por prioridad.
  */
@@ -227,9 +242,9 @@ export const obtenerPublicidadesActivas = async (params?: {
     if (params?.limite) search.set('limite', String(params.limite));
 
     const url = `${API_BASE_URL}/configuration/contenido/destacado/lista${search.toString() ? `?${search}` : ''}`;
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const token = typeof window !== 'undefined' ? getAuthToken() : null;
     const response = (token && !params?.comoVisitante)
-      ? await apiFetch(url, { method: 'GET', useAuth: true, logoutOn401: false })
+      ? await apiFetchConSesionOVisitante(url)
       : await apiFetchPublic(url, { method: 'GET' });
 
     return Array.isArray(response?.publicidades) ? response.publicidades : [];
@@ -258,13 +273,9 @@ export const obtenerPublicidadModalActiva = async (params?: {
     // Path neutro: un path con "publicidad" es cancelado por los bloqueadores
     // de anuncios del navegador antes de salir (net::ERR_BLOCKED_BY_CLIENT).
     const url = `${API_BASE_URL}/configuration/contenido/destacado/activo${search.toString() ? `?${search}` : ''}`;
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const token = typeof window !== 'undefined' ? getAuthToken() : null;
     const response = (token && !params?.comoVisitante)
-      ? await apiFetch(url, {
-        method: 'GET',
-        useAuth: true,
-        logoutOn401: false,
-      })
+      ? await apiFetchConSesionOVisitante(url)
       : await apiFetchPublic(url, {
       method: 'GET',
     });

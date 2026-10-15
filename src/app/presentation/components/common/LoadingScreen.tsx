@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
+import { getAuthToken } from '@/app/services/sesionService';
 
 const isPublicPath = (): boolean => {
     if (typeof window === 'undefined') return true;
     const pathname = window.location.pathname.toLowerCase();
-    return !localStorage.getItem('token') || pathname.startsWith('/public/') || pathname === '/' || pathname.includes('/registro') || pathname.includes('/login');
+    return !getAuthToken() || pathname.startsWith('/public/') || pathname === '/' || pathname.includes('/registro') || pathname.includes('/login');
 };
 
 export default function LoadingScreen(): React.ReactElement {
@@ -20,7 +21,7 @@ export default function LoadingScreen(): React.ReactElement {
         const cargarRecursos = async (): Promise<void> => {
             try {
                 const tieneTokenSesion =
-                    typeof window !== 'undefined' && Boolean(String(localStorage.getItem('token') || '').trim());
+                    typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
 
                 const [brandingResult, logoBox] = await Promise.allSettled([
                     obtenerBrandingPublico(),

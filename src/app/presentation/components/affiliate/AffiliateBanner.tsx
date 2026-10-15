@@ -208,14 +208,14 @@ export default function AffiliateBanner({
                         {tituloHtml ? (
                             <h2
                                 className="text-2xl font-extrabold leading-tight text-foreground dark:text-foreground sm:text-3xl md:text-4xl"
-                                dangerouslySetInnerHTML={{ __html: tituloHtml }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(tituloHtml) }}
                             />
                         ) : null}
 
                         {descripcionHtml ? (
                             <div
                                 className="mx-auto max-w-xl pb-4 text-sm text-muted-foreground dark:text-muted-foreground sm:text-base md:mx-0"
-                                dangerouslySetInnerHTML={{ __html: descripcionHtml }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(descripcionHtml) }}
                             />
                         ) : null}
 

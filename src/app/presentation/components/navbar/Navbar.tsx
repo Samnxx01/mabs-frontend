@@ -37,6 +37,7 @@ import { appendPublicAttributionToInternalPath } from "@/app/services/publicAttr
 import { resolveUserDisplayName, resolveUserInitial } from "@/app/presentation/utils/resolveUserDisplayName";
 
 import type { NavbarProps } from '@/types/components';
+import { getAuthToken } from '@/app/services/sesionService';
 
 interface MenuItem {
     label: string;
@@ -72,7 +73,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     const loadHeaderLogo = async (forceRefresh = false): Promise<void> => {
         setLogoLoading(true);
         try {
-            const useAuthLogo = Boolean(localStorage.getItem('token'));
+            const useAuthLogo = Boolean(getAuthToken());
             const logoRes = await fetchSplashLogo(useAuthLogo, { forceRefresh });
             const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
             setLogoDims(normalizeLogoDimensiones(logoRes?.logo?.dimensiones));
@@ -218,15 +219,6 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     const isLinkActive = (path: string): boolean => {
         if (path === "/") return location.pathname === "/";
         return location.pathname.startsWith(path);
-    };
-
-    const logMenuUsuarioNavigation = (item: MenuUsuarioItem, finalPath: string): void => {
-        console.groupCollapsed(`[Menu usuario] Navegando a: ${item.label}`);
-        console.log('Item recibido:', item);
-        console.log('Ruta backend:', item.path);
-        console.log('Ruta final:', finalPath);
-        console.log('Ruta actual:', location.pathname);
-        console.groupEnd();
     };
 
     const getUserInitials = (): string => resolveUserInitial(user);
@@ -416,7 +408,6 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
                     <DropdownMenuItem key={item.key ?? item.path} asChild className="cursor-pointer rounded-md p-0 focus:bg-transparent">
                         <Link
                             to={finalPath}
-                            onClick={() => logMenuUsuarioNavigation(item, finalPath)}
                             className="flex h-10 min-w-0 items-center rounded-md px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             {resolveIcon(item.icon)} {item.label}

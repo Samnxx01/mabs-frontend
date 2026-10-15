@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle } from 'lucide-react';
 import { richTextToPlain } from '@/app/utils/sanitizeRichText';
 import type { AboutUsContenido } from './AboutUsView';
+import { sanitizeRichText } from '@/app/utils/sanitizeRichText';
 
 interface AboutUsModalProps {
     contenido: AboutUsContenido;
@@ -56,14 +57,14 @@ export default function AboutUsModal({ contenido, onBotonClick }: AboutUsModalPr
                         {contenido.tituloHtml ? (
                             <h2
                                 className="mb-3 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl"
-                                dangerouslySetInnerHTML={{ __html: contenido.tituloHtml }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(contenido.tituloHtml) }}
                             />
                         ) : null}
 
                         {contenido.descripcionHtml ? (
                             <div
                                 className="mb-4 text-base text-muted-foreground"
-                                dangerouslySetInnerHTML={{ __html: contenido.descripcionHtml }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(contenido.descripcionHtml) }}
                             />
                         ) : null}
 

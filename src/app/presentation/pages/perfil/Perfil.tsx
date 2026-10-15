@@ -19,6 +19,7 @@ import { mapPerfilClienteFromApi } from '@/app/utils/mapPerfilClienteFromApi';
 import CuentaBancariaForm from '../../components/perfil/CuentaBancariaForm';
 import BancosCatalogoAdmin from '../../components/perfil/BancosCatalogoAdmin';
 import HistorialPedidosCliente from '../../components/perfil/HistorialPedidosCliente';
+import MembresiaPerfil from '../../components/perfil/MembresiaPerfil';
 
 // Shadcn UI components
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +39,7 @@ import { Badge } from '@/components/ui/badge';
 
 // Lucide icons
 import { Camera, MapPin, User as UserIcon, Edit, Save, X, Trash2, ArrowLeft, LogOut, AlertTriangle, Loader2, Building, Calendar, Landmark } from 'lucide-react';
+import { getAuthToken } from '@/app/services/sesionService';
 
 // --- INTERFACES ---
 
@@ -130,30 +132,6 @@ export default function Perfil(): React.ReactElement {
         return <></>;
     }
 
-    useEffect(() => {
-        console.log("🔥 useEffect ejecutado");
-
-        if (loading) {
-            console.log("⏳ loading = true → no cargo imagen todavía");
-            return;
-        }
-
-        if (!isAuthenticated) {
-            console.log("🚫 Usuario NO autenticado");
-            return;
-        }
-
-        if (!user?._id) {
-            console.log("⛔ user._id NO existe todavía");
-            return;
-        }
-
-        console.log("📸 Usuario listo, cargando imagen:", user._id);
-
-        // aquí llamas tu loadImage()
-    }, [loading, isAuthenticated, user?._id]);
-
-
     // Sincronizar localUser con el AuthProvider.user
     useEffect(() => {
         if (user) {
@@ -163,28 +141,14 @@ export default function Perfil(): React.ReactElement {
 
     // --- LÓGICA DE CARGA DE IMAGEN DEL SERVIDOR ---
     useEffect(() => {
-  console.log("=== EFECTO IMAGEN ===");
-  console.log("loading:", loading);
-  console.log("isAuthenticated:", isAuthenticated);
-
-  if (loading) {
-    console.log("STOP → loading true");
-    return;
-  }
-
-  if (!isAuthenticated) {
-    console.log("STOP → usuario NO auth");
-    return;
-  }
+  if (loading || !isAuthenticated) return;
 
   let isMounted = true;
 
   const loadImage = async () => {
     try {
-      console.log("🔥 Llamando a getProfileImageBlobUrl()");
       setImageLoading(true);
       const blobUrl = await getProfileImageBlobUrl();  // ⬅️ aquí pega a /api/imgPerfil/ver
-      console.log("✅ blobUrl:", blobUrl);
       if (isMounted) setProfileImageBlobUrl(blobUrl);
     } catch (err) {
       console.error("❌ Error cargando imagen:", err);
@@ -373,12 +337,12 @@ export default function Perfil(): React.ReactElement {
     const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, itemKey, activeNavItem, setActiveNavItem }) => (
         <Button
             variant={activeNavItem === itemKey ? 'default' : 'ghost'}
-            className={`w-full justify-start text-left font-semibold ${activeNavItem === itemKey ? '' : 'text-muted-foreground hover:bg-muted'
+            className={`w-full h-auto min-h-10 justify-start whitespace-normal text-left font-semibold py-2 ${activeNavItem === itemKey ? '' : 'text-muted-foreground hover:bg-muted'
                 }`}
             onClick={() => setActiveNavItem(itemKey)}
         >
-            <Icon className="h-4 w-4 mr-3" />
-            {label}
+            <Icon className="h-4 w-4 mr-3 shrink-0" />
+            <span className="min-w-0 break-words">{label}</span>
         </Button>
     );
 
@@ -422,7 +386,7 @@ export default function Perfil(): React.ReactElement {
 
     return (
         <div className="min-h-screen bg-background flex flex-col items-center py-6 md:py-10 px-4">
-            <div className="w-full max-w-5xl">
+            <div className="w-full max-w-6xl">
 
                 {/* Header del Perfil */}
                 <Card className="mb-6 md:mb-8 p-4 md:p-6 text-center shadow-lg border-border bg-gradient-to-br from-primary/5 via-background to-primary/5">
@@ -468,9 +432,9 @@ export default function Perfil(): React.ReactElement {
                 </Card>
 
                 {/* Contenido Principal: Navegación y Secciones */}
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 md:gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] gap-4 md:gap-6 items-start">
                     {/* Navegación Lateral */}
-                    <Card className="lg:col-span-1 shadow-sm border-border bg-card">
+                    <Card className="min-w-0 overflow-hidden shadow-sm border-border bg-card lg:sticky lg:top-6">
                         <CardHeader className="pb-3">
                             <Button
                                 variant="ghost"
@@ -552,7 +516,7 @@ export default function Perfil(): React.ReactElement {
                     </Card>
 
                     {/* Secciones de Información */}
-                    <div className="lg:col-span-3 space-y-4 md:space-y-6">
+                    <div className="min-w-0 space-y-4 md:space-y-6">
 
                         {/* --- Tarjeta de Información Personal --- */}
                         {activeNavItem === 'personal' && (
@@ -565,7 +529,7 @@ export default function Perfil(): React.ReactElement {
                                     // Recargar el perfil desde el servidor para obtener datos actualizados
                                     await loadClientProfile();
                                 }}
-                                token={localStorage.getItem('token') || undefined}
+                                token={getAuthToken() || undefined}
                             />
                         )}
 
@@ -634,15 +598,18 @@ export default function Perfil(): React.ReactElement {
 
                         {/* Otras secciones pendientes */}
                         {activeNavItem === 'banking' && (
-                            <CuentaBancariaForm token={localStorage.getItem('token') || undefined} />
+                            <CuentaBancariaForm token={getAuthToken() || undefined} />
                         )}
                         {activeNavItem === 'bankCatalog' && isTenantSuperAdmin && (
-                            <BancosCatalogoAdmin token={localStorage.getItem('token') || undefined} />
+                            <BancosCatalogoAdmin token={getAuthToken() || undefined} />
                         )}
                         {activeNavItem === 'history' && (
                             <HistorialPedidosCliente />
                         )}
-                        {activeNavItem !== 'personal' && activeNavItem !== 'address' && activeNavItem !== 'photo' && activeNavItem !== 'banking' && activeNavItem !== 'bankCatalog' && activeNavItem !== 'history' && (
+                        {activeNavItem === 'membership' && (
+                            <MembresiaPerfil />
+                        )}
+                        {activeNavItem !== 'personal' && activeNavItem !== 'address' && activeNavItem !== 'photo' && activeNavItem !== 'banking' && activeNavItem !== 'bankCatalog' && activeNavItem !== 'history' && activeNavItem !== 'membership' && (
                             <Card className="shadow-sm border-border bg-card p-6 text-center">
                                 <p className="text-base md:text-lg font-semibold text-muted-foreground">
                                     {localUser.nombre} - Contenido de {activeNavItem.charAt(0).toUpperCase() + activeNavItem.slice(1)}.

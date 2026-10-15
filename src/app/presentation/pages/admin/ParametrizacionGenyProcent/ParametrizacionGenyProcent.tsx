@@ -65,7 +65,7 @@ const GEN_DOT: Record<number, string> = {
 };
 
 const GEN_ROL: Record<number, string> = {
-    0: 'Raíz · sin comisión',
+    0: 'Ra\u00edz',
     1: 'Referidor directo',
     2: 'Nivel 2',
     3: 'Nivel 3',
@@ -164,6 +164,7 @@ export default function ParametrizacionGenyProcent({
     // ── Helpers ────────────────────────────────────────────────────────────────
 
     const mostrarError = (texto: string) => {
+        toast.error(texto);
         setErrorMsg(texto);
         setTimeout(() => setErrorMsg(null), 5000);
     };
@@ -345,7 +346,7 @@ export default function ParametrizacionGenyProcent({
             mostrarError('El nombre del nivel es obligatorio.');
             return;
         }
-        const pct = parseFloat(formEditar.porcentaje);
+        const pct = formEditar.porcentaje.trim() === '' ? NaN : Number(formEditar.porcentaje.replace(',', '.'));
         if (isNaN(pct) || pct < 0 || pct > 100) {
             mostrarError('El porcentaje debe estar entre 0 y 100.');
             return;
@@ -421,9 +422,7 @@ export default function ParametrizacionGenyProcent({
         {
             field: 'porcentaje',
             headerName: '% Comisión',
-            render: (n: NivelGeneracion) => (n.GeneracionLevel === 0
-                ? <span className="text-muted-foreground italic">—</span>
-                : <span className="font-mono font-semibold text-foreground">{fmtPct(n.porcentaje)}</span>),
+            render: (n: NivelGeneracion) => (<span className="font-mono font-semibold text-foreground">{fmtPct(n.porcentaje)}</span>),
         },
         {
             field: 'rol',
@@ -692,7 +691,6 @@ export default function ParametrizacionGenyProcent({
                                             <span className="text-[11px] font-medium text-foreground">
                                                 {n.NombreLevel}
                                             </span>
-                                            <span className="text-[11px] text-muted-foreground">→</span>
                                             <span className="text-[11px] font-mono font-bold text-foreground">
                                                 {fmtPct(n.porcentaje)}
                                             </span>
@@ -823,11 +821,16 @@ export default function ParametrizacionGenyProcent({
                             </Label>
                             <div className="relative">
                                 <Input
-                                    type="number"
-                                    min={0} max={100} step={0.01}
+                                    type="text"
+                                    inputMode="decimal"
                                     placeholder="25"
                                     value={formEditar.porcentaje}
-                                    onChange={e => setFormEditar(p => ({ ...p, porcentaje: e.target.value }))}
+                                    onChange={e => {
+                                        const valor = e.target.value;
+                                        if (/^\d*(?:[.,]\d*)?$/.test(valor) && (valor === '' || valor === '.' || valor === ',' || Number(valor.replace(',', '.')) <= 100)) {
+                                            setFormEditar(p => ({ ...p, porcentaje: valor }));
+                                        }
+                                    }}
                                     className="h-9 text-sm pr-8"
                                 />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground select-none">

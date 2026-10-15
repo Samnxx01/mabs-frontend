@@ -123,6 +123,14 @@ export const BarcodePreview = ({
   );
 };
 
+/** Nombre y SKU vienen de datos editables: se escapan antes de armar el HTML de la ventana de impresión. */
+const escaparHtml = (valor: string): string => valor
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
 export const imprimirMultiplesCodigosBarras = (productos: BackendProducto[]): void => {
   const validos = productos.filter((p) => normalizarCodigoBarrasAlfanumerico(String(p.codigoBarras || '')));
   if (validos.length === 0) {
@@ -133,8 +141,8 @@ export const imprimirMultiplesCodigosBarras = (productos: BackendProducto[]): vo
     const codigo = normalizarCodigoBarrasAlfanumerico(String(producto.codigoBarras || ''));
     const formato = inferirFormatoCodigoBarras(codigo, producto.formatoCodigoBarras);
     const svgHtml = formato ? crearSvgCodigoBarras(codigo, formato) : '';
-    const nombre = String(producto.nombre || '').trim();
-    const sku = String(producto.sku || '').trim();
+    const nombre = escaparHtml(String(producto.nombre || '').trim());
+    const sku = escaparHtml(String(producto.sku || '').trim());
     return `
       <div class="label">
         ${sku ? `<div class="sku">${sku}</div>` : ''}
@@ -190,8 +198,8 @@ export const imprimirCodigoBarrasSku = (producto: BackendProducto | null): void 
     return;
   }
   const svgHtml = crearSvgCodigoBarras(codigo, formato);
-  const nombre = String(producto.nombre || '').trim();
-  const sku = String(producto.sku || '').trim();
+  const nombre = escaparHtml(String(producto.nombre || '').trim());
+  const sku = escaparHtml(String(producto.sku || '').trim());
   const printWindow = window.open('', '_blank', 'width=420,height=320');
   if (!printWindow) {
     toast.error('No se pudo abrir la ventana de impresion.');

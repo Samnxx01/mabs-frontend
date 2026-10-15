@@ -4,6 +4,7 @@ import {
     generarEnlaceConAttribution,
     type ReferralAttributionResult,
 } from '@/app/services/referralAttributionService';
+import { getAuthToken } from '@/app/services/sesionService';
 
 interface ReferralData {
     codigoReferido: string;
@@ -38,7 +39,7 @@ export const useReferralLink = (): UseReferralLinkReturn => {
             setLoading(true);
             setError(null);
 
-            const token = localStorage.getItem('token');
+            const token = getAuthToken();
             if (!token) {
                 throw new Error('No se encontro la sesion autenticada. Inicia sesion nuevamente para generar tu enlace.');
             }

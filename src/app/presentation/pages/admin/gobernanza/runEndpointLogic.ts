@@ -56,6 +56,7 @@ import {
   toastTransaccionDesdePayload,
   type TransaccionResumen,
 } from './gobernanzaTransaccionToast';
+import { getAuthToken } from '@/app/services/sesionService';
 
 export interface RunEndpointDeps {
   diosReglaAccionesSeleccion: Record<string, string[]>;
@@ -796,7 +797,7 @@ export async function runEndpointLogic(
       }
 
       payload = normalizeGobernanzaRequestPayloadIds(payload);
-      const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('token'));
+      const hasToken = typeof window !== 'undefined' && Boolean(getAuthToken());
       const optionalAuth = TENANT_SUPERADMIN_INSERT_OPTIONAL_AUTH_IDS.has(endpoint.id);
       const response = await apiFetch(resolvedPath, {
         ...payload,

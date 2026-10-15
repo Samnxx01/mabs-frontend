@@ -95,7 +95,6 @@ interface ProductRow {
 const PLACEHOLDER = 'https://placehold.co/80x80/f3f4f6/a3a3a3?text=IMG';
 const PRODUCTOS_POR_PAGINA_OPCIONES = [10, 25, 50] as const;
 const PRODUCTOS_POR_PAGINA_DEFAULT = PRODUCTOS_POR_PAGINA_OPCIONES[0];
-const MAX_PRODUCT_IMAGES = 4;
 
 type PendingProductMedia = {
   id: string;
@@ -343,6 +342,8 @@ export default function GestionProductos(): React.ReactElement {
   const [reencolandoPipelineB, setReencolandoPipelineB] = useState(false);
   const [tiposReglaVentaRefreshKey, setTiposReglaVentaRefreshKey] = useState(0);
   const { config: limitesCatalogo, load: reloadLimitesCatalogo } = useProductoCatalogoConfig();
+  // Tope de imágenes por producto: parametrizable en "Configuración del catálogo".
+  const MAX_PRODUCT_IMAGES = Math.max(1, Number(limitesCatalogo.imagenesMaxPorProducto) || 1);
   const { tipos: tiposReglaVenta } = useTiposReglaVenta({
     enabled: openDialog || openReglasVentasModal,
     refreshKey: tiposReglaVentaRefreshKey,

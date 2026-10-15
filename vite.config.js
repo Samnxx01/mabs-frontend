@@ -17,7 +17,7 @@ const versionManifestPlugin = {
     },
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
     plugins: [react(), versionManifestPlugin],
     define: {
         __APP_BUILD_ID__: JSON.stringify(buildId),
@@ -25,6 +25,19 @@ export default defineConfig({
     resolve: {
         alias: { "@": path.resolve(__dirname, "./src") },
     },
+    // Vite 7 compila por defecto para navegadores muy recientes (Chrome 107+/Safari 16+): en celulares con Android
+    // WebView o iOS antiguos el bundle no se interpreta y queda la pantalla en blanco. Se baja el objetivo; esbuild
+    // transpila la sintaxis nueva (?., ??, clases con static, etc.) a la que entienden esos navegadores.
+    build: {
+        target: ["es2019", "chrome80", "safari13", "firefox78", "edge88"],
+        cssTarget: "chrome80",
+        // Sin mapas de código: no se publica el código fuente original.
+        sourcemap: false,
+    },
+    // En producción se eliminan log/info/debug (imprimen ids, sesión y diagnósticos). warn y error se conservan.
+    esbuild: mode === "production"
+        ? { pure: ["console.log", "console.info", "console.debug"] }
+        : {},
     // Las paginas se cargan por glob perezoso y las rutas se resuelven contra el
     // backend, asi que Vite no ve estas dependencias al arrancar: las descubre al
     // entrar a la vista y re-optimiza en caliente, invalidando los chunks ya
@@ -58,4 +71,4 @@ export default defineConfig({
             },
         },
     },
-});
+}));

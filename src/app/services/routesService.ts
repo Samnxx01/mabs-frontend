@@ -3,6 +3,7 @@ import { fetchAllSecurityRoutes } from './routeService';
 import { normalizeMongoId, normalizeMongoIdList, normalizeMongoIdOrNull, resolveApiEntityId } from '../utils/normalizeMongoId';
 import { resolveEntityPublicId } from '../utils/entityPublicId';
 import { fetchResolvedMenuTags } from './menuTagsRequest';
+import { getAuthToken } from '@/app/services/sesionService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
@@ -409,7 +410,7 @@ const normalizeAccionesRows = (payload: any): AccionOption[] => {
  * Get all routes from the system
  */
 export const getAllRoutes = async (): Promise<RoutesResponse> => {
-  const hasToken = Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('token'));
+  const hasToken = Boolean(typeof localStorage !== 'undefined' && getAuthToken());
   const hybridSpa = Boolean(getHybridSpaFrontendPath());
   const response = await fetchAllSecurityRoutes(hasToken || hybridSpa);
   if (response) return response as RoutesResponse;

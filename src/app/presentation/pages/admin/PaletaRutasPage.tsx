@@ -47,6 +47,7 @@ import {
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import { apiFetch } from '@/app/services/api';
 import { fetchSplashLogo, resolveSplashLogoUrl, invalidateSplashLogoCache } from '@/app/services/splashLogoService';
+import { getAuthToken } from '@/app/services/sesionService';
 
 type PaletaColores = ColoresApp;
 
@@ -287,7 +288,7 @@ export default function PaletaRutasPage() {
     const cargarLogo = async (): Promise<void> => {
         setLogoFetchDone(false);
         try {
-            const tieneToken = typeof window !== 'undefined' && Boolean(String(localStorage.getItem('token') || '').trim());
+            const tieneToken = typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
             const res = await fetchSplashLogo(tieneToken, { forceRefresh: true });
             setLogoUrl(resolveSplashLogoUrl(res?.logo));
         } catch {

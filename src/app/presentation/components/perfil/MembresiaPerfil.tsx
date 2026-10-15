@@ -1,0 +1,95 @@
+import React, { useEffect, useState } from 'react';
+import { Loader2, UserCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getMiMembresia, type MiMembresiaData } from '@/app/services/membershipService';
+
+const formatearFecha = (valor?: string | null): string => {
+  if (!valor) return '—';
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime())
+    ? '—'
+    : fecha.toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
+};
+
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }): React.ReactElement {
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-muted-foreground">{etiqueta}</p>
+      <p className="text-sm font-medium text-foreground">{valor}</p>
+    </div>
+  );
+}
+
+/** Pestaña Membresía del perfil: estado de la membresía y quién refirió al usuario. */
+export default function MembresiaPerfil(): React.ReactElement {
+  const [datos, setDatos] = useState<MiMembresiaData | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    getMiMembresia()
+      .then((resp) => { if (activo) setDatos(resp); })
+      .catch(() => { if (activo) setError('No se pudo cargar tu membresía. Intenta de nuevo.'); })
+      .finally(() => { if (activo) setCargando(false); });
+    return () => { activo = false; };
+  }, []);
+
+  if (cargando) {
+    return (
+      <Card className="shadow-sm border-border bg-card p-6 flex items-center justify-center gap-2 text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Cargando membresía…
+      </Card>
+    );
+  }
+  if (error || !datos) {
+    return <Card className="shadow-sm border-border bg-card p-6 text-sm text-muted-foreground">{error || 'Sin datos de membresía.'}</Card>;
+  }
+
+  const { membresia, referidor } = datos;
+  return (
+    <div className="space-y-4">
+      <Card className="shadow-sm border-border bg-card">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            Membresía
+            {membresia ? (
+              <Badge variant={membresia.activa ? 'default' : 'secondary'}>{membresia.activa ? 'Activa' : 'Inactiva'}</Badge>
+            ) : (
+              <Badge variant="secondary">Sin membresía</Badge>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {membresia ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Dato etiqueta="Referencia" valor={membresia.referencia || '—'} />
+              <Dato etiqueta="Tipo" valor={membresia.tipo === 'membresia-venta' ? 'Membresía de venta' : 'Membresía'} />
+              <Dato etiqueta="Activada el" valor={formatearFecha(membresia.fechaActivacion)} />
+              <Dato etiqueta="Vence el" valor={membresia.fechaVencimiento ? formatearFecha(membresia.fechaVencimiento) : 'Sin vencimiento'} />
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Aún no tienes una membresía.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm border-border bg-card">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg"><UserCheck className="h-5 w-5 text-primary" /> Tu referidor</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {referidor ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Dato etiqueta="Nombre" valor={referidor.nombre} />
+              <Dato etiqueta="Correo" valor={referidor.correo} />
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No llegaste por un referidor.</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

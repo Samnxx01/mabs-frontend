@@ -7,6 +7,7 @@ import {
 import { invalidateSplashLogoCache } from './splashLogoService';
 import { normalizeRoutePath, toRelativeRoutePath } from './routePathNormalizer';
 import { fetchResolvedMenuTags } from './menuTagsRequest';
+import { getAuthToken } from '@/app/services/sesionService';
 
 const PRIVATE_HOME_ROUTE_CACHE_KEY = 'mabs_private_home_route';
 
@@ -184,8 +185,13 @@ let _herenciaAdminPermitidaPromise: Promise<HerenciaAdminPermitida> | null = nul
 
 const fetchHerenciaAdminPermitida = async (): Promise<HerenciaAdminPermitida> => {
     try {
-        const token = localStorage.getItem("token");
+        const token = getAuthToken();
         if (!token) {
+            return { idsPermitidos: new Set(), pathsPermitidos: new Set(), tieneAsignacion: false };
+        }
+        // El cliente afiliado no usa las herencias de administración: sus vistas salen de herenciaCliente (marco de
+        // permisos afiliado) y el backend le rechaza esta consulta con 403. No se pide.
+        if (resolveAdminActorTipoFromToken() === 'CLIENTE') {
             return { idsPermitidos: new Set(), pathsPermitidos: new Set(), tieneAsignacion: false };
         }
 
@@ -520,7 +526,7 @@ const readTenantScopeAndRolFromStoredUser = (): {
 
 const resolveAdminActorTipoFromToken = (): AdminActorTipo => {
     try {
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (!token) return 'UNKNOWN';
 
         const payload = decodeJwtPayload(token) as {
@@ -596,7 +602,7 @@ let _saPuedeBypassHerenciaCache: { at: number; value: boolean | null } | null = 
  */
 const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
     try {
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (!token) {
             return null;
         }
@@ -679,7 +685,7 @@ const _securityRoutesCacheByAuth = new Map<
 const _fetchAllSecurityRoutesRaw = async (useAuth: boolean): Promise<RouteResponse | null> => {
     try {
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
-        const hasToken = Boolean(localStorage.getItem('token'));
+        const hasToken = Boolean(getAuthToken());
         // Sin JWT el backend rechaza listarRutas/admin; no usar ruta híbrida guardada como excusa.
         const useAdminEndpoint = hasToken && useAuth;
         const endpoint = useAdminEndpoint
@@ -772,7 +778,7 @@ const mustEnforceHerenciaForSidebarActor = async (
 export const shouldShowAdminHerenciaSinPermisoAlert = async (pathname: string): Promise<boolean> => {
     try {
         if (typeof window === 'undefined') return false;
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (!token) return false;
 
         const currentNorm = normalizeRoutePath(pathname);
@@ -1121,7 +1127,7 @@ const fetchMergedSecurityRouteCatalog = async (useAuth: boolean): Promise<RouteC
 
 export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
     try {
-        const token = localStorage.getItem("token");
+        const token = getAuthToken();
         const hasToken = Boolean(token);
         const actorTipo = resolveAdminActorTipoFromToken();
         const warnings: Array<{ code: string; message: string }> = [];
@@ -1363,7 +1369,7 @@ const compareGuestPublicNavbar = (a: SecurityRouteRow, b: SecurityRouteRow): num
 
 /** Usuario afiliado / rol corporativo con sesión (no debe ver navbar de invitado). */
 export const esUsuarioRolCorporativoAutenticado = (): boolean => {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     if (!token) return false;
 
     const stored = readTenantScopeAndRolFromStoredUser();
@@ -1455,7 +1461,7 @@ export const getFooterPublicRoutes = async (): Promise<FooterNavItem[]> => {
 
 export const getAdminSidebarRoutes = async (): Promise<AdminNavItem[]> => {
     try {
-        const token = localStorage.getItem("token");
+        const token = getAuthToken();
         if (!token) return [];
         const actorTipo = resolveAdminActorTipoFromToken();
 
@@ -1514,7 +1520,7 @@ export const getAdminSidebarTree = async (): Promise<AdminNavTreeItem[]> => {
 
 export const getAdminSidebarFallbackTree = async (actorTipo: AdminActorTipo): Promise<AdminNavTreeItem[]> => {
     try {
-        const token = localStorage.getItem("token");
+        const token = getAuthToken();
         if (!token) return [];
         const effectiveActorTipo = resolveEffectiveAdminActorTipo(actorTipo);
 
@@ -1622,7 +1628,7 @@ export const clearSessionCaches = (): void => {
 
 const _fetchSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> => {
     try {
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (!token) return { actorTipo: 'UNKNOWN', sourceCollection: null, tree: [] };
         const actorTipoJwt = resolveAdminActorTipoFromToken();
 

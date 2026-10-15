@@ -27,6 +27,7 @@ function App(): React.ReactElement {
         </MembershipProvider>
       </CartProvider>
       <ToastContainer
+        style={{ zIndex: 2147483647 }}
         position="top-right"
         autoClose={3000}
         hideProgressBar={false}

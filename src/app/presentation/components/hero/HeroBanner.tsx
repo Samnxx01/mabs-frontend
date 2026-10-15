@@ -192,7 +192,7 @@ export default function HeroBanner({
                                     {slide.titleHtml ? (
                                         <h1
                                             className="mb-3 max-w-full break-words text-[clamp(1.65rem,8vw,2.25rem)] font-bold leading-tight sm:text-4xl md:text-5xl lg:text-6xl"
-                                            dangerouslySetInnerHTML={{ __html: slide.titleHtml }}
+                                            dangerouslySetInnerHTML={{ __html: sanitizeRichText(slide.titleHtml) }}
                                         />
                                     ) : null}
                                     {slide.subtitleHtml ? (
@@ -200,7 +200,7 @@ export default function HeroBanner({
                                             <Truck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground md:h-6 md:w-6" />
                                             <div
                                                 className="min-w-0 break-words text-sm font-medium text-muted-foreground sm:text-base md:text-lg"
-                                                dangerouslySetInnerHTML={{ __html: slide.subtitleHtml }}
+                                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(slide.subtitleHtml) }}
                                             />
                                         </div>
                                     ) : null}

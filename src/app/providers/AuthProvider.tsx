@@ -4,6 +4,7 @@ import { conectarSocket, desconectadoUsu, getSocket } from '../socket';
 import { clearSessionCaches } from '../services/routeService';
 import { clearHybridSpaPath } from '../services/api';
 import type { User } from '../../types/common';
+import { AUTH_COOKIE_MODE, TOKEN_CENTINELA, getAuthToken, guardarSesion, limpiarSesion } from '@/app/services/sesionService';
 
 // Interfaces para los tipos de datos
 type LoginCredentials = authService.LoginCredentials;
@@ -86,7 +87,7 @@ const mergeClientProfileIntoUser = (currentUser: User, profile: SessionClientPro
 // 2. Crear el Proveedor (Provider)
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
-    const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+    const [token, setToken] = useState<string | null>(() => getAuthToken());
     const [loading, setLoading] = useState<boolean>(true);
 
     const syncClientProfile = useCallback((profile: SessionClientProfile | null | undefined): void => {
@@ -100,7 +101,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }, []);
 
     const refreshUserProfile = useCallback(async (): Promise<void> => {
-        if (!String(localStorage.getItem('token') || '').trim()) return;
+        if (!String(getAuthToken() || '').trim()) return;
         try {
             const response = await authService.getCurrentClientProfile();
             if (response?.ok && response.perfil) {
@@ -152,7 +153,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     // Cargar usuario desde localStorage al iniciar (solo si hay token vigente)
     useEffect(() => {
-        const storedToken = String(localStorage.getItem('token') || '').trim();
+        const storedToken = String(getAuthToken() || '').trim();
         const userJson = localStorage.getItem('user');
 
         if (!storedToken) {
@@ -186,7 +187,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // Sincroniza login/logout con pestañas y vistas públicas abiertas, sin recargar.
     useEffect(() => {
         const syncFromStorage = (): void => {
-            const nextToken = String(localStorage.getItem('token') || '').trim() || null;
+            const nextToken = String(getAuthToken() || '').trim() || null;
             const rawUser = localStorage.getItem('user');
             let nextUser: User | null = null;
 
@@ -232,7 +233,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             const response = await authService.login(credentials) as LoginResponse;
 
             // 2. Si la API devuelve el token y el usuario...
-            if (response.token && response.usuario) {
+            // En modo cookie el backend no devuelve el token (queda en la cookie HttpOnly): basta con el usuario.
+            const tokenSesion = response.token || (AUTH_COOKIE_MODE ? TOKEN_CENTINELA : '');
+            if (tokenSesion && response.usuario) {
 
                 // 3. Normalizamos el 'rol' para que el resto de la app (como routeService)
                 //    pueda leer 'role' (inglés) de forma consistente.
@@ -244,12 +247,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 // 4. Guardamos todo en localStorage y en el estado
                 localStorage.setItem('user', JSON.stringify(userToSave));
                 // El token se escribe al final: las otras pestañas nunca observan token sin usuario.
-                localStorage.setItem('token', response.token);
+                guardarSesion(response.token);
                 clearSessionCaches();
                 clearHybridSpaPath();
                 desconectadoUsu();
                 conectarSocket();
-                setToken(response.token);
+                setToken(tokenSesion);
                 setUser(userToSave);
                 // El token ya está persistido: registra inmediatamente esta sesión
                 // en Socket.IO para que presencia la reporte como "En línea".
@@ -269,7 +272,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const logout = async (): Promise<void> => {
         try {
-            if (localStorage.getItem('token')) {
+            if (getAuthToken()) {
                 await authService.logout();
             }
         } catch (error) {
@@ -277,7 +280,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             console.warn('No se pudo registrar el cierre de sesión en el backend:', error);
         } finally {
             clearHybridSpaPath();
-            localStorage.removeItem("token");
+            limpiarSesion();
             localStorage.removeItem("user");
             clearSessionCaches();
             setToken(null);

@@ -67,12 +67,16 @@ export const fetchSplashLogo = async (
   const pending = inflight.get(mode);
   if (pending && !forceRefresh) return pending;
 
-  const promise = apiFetch('/api/config/parametrizacion/listar/logos/coporativo', {
-    method: 'GET',
-    useAuth,
-    logoutOn401: false,
-  })
-    .then((response) => (response as SplashLogoResponse | null))
+  const requestLogo = (withAuth: boolean) =>
+    apiFetch('/api/config/parametrizacion/listar/logos/coporativo', {
+      method: 'GET',
+      useAuth: withAuth,
+      logoutOn401: false,
+    }).then((response) => (response as SplashLogoResponse | null));
+
+  // Con sesión el backend evalúa herencia por tenant; si el rol no la tiene (403),
+  // se cae al logo público global para no dejar la vista sin logo ni ensuciar la consola.
+  const promise = (useAuth ? requestLogo(true).catch(() => requestLogo(false)) : requestLogo(false))
     .catch(() => null)
     .finally(() => {
       inflight.delete(mode);

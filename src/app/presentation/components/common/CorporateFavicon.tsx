@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import { apiFetch } from '@/app/services/api';
+import { getAuthToken } from '@/app/services/sesionService';
 
 export const CORPORATE_LOGO_UPDATED_EVENT = 'mabs-corporate-logo-updated';
 
@@ -62,7 +63,7 @@ export default function CorporateFavicon(): null {
     let active = true;
 
     const refreshFavicon = async (): Promise<void> => {
-      const useAuth = Boolean(localStorage.getItem('token'));
+      const useAuth = Boolean(getAuthToken());
       const [logoResult, perfilResult] = await Promise.allSettled([
         fetchSplashLogo(useAuth, { forceRefresh: true }),
         apiFetch('/api/configuracion/listar/coporativo/perfil/publico', {

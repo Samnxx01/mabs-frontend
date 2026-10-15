@@ -5,6 +5,7 @@ import { BrandingConfig, obtenerBrandingPublico } from '@/app/services/brandingW
 import { aplicarPaletaEnApp, restaurarPaletaLocal, type ColoresPaleta } from '@/app/utils/ColorUtils';
 import { obtenerColoresPublico, fusionarColoresApp, type ColoresApp } from '@/app/services/coloresAppService';
 import { getSocket } from '@/app/socket/socketService';
+import { getAuthToken } from '@/app/services/sesionService';
 
 interface BrandingProviderProps {
   children: React.ReactNode;
@@ -103,12 +104,12 @@ const cargarYAplicarPaletaActiva = async (): Promise<void> => {
 /** Token de sesión sin useAuth — evita fallos si HMR reordena providers. */
 function useSessionToken(): string | null {
   const [token, setToken] = useState<string | null>(() =>
-    typeof window !== 'undefined' ? String(localStorage.getItem('token') || '').trim() || null : null
+    typeof window !== 'undefined' ? String(getAuthToken() || '').trim() || null : null
   );
 
   useEffect(() => {
     const sync = (): void => {
-      setToken(String(localStorage.getItem('token') || '').trim() || null);
+      setToken(String(getAuthToken() || '').trim() || null);
     };
     window.addEventListener('mabs-auth-changed', sync);
     window.addEventListener('storage', sync);

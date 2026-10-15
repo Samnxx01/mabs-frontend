@@ -113,3 +113,20 @@ export const getCurrentMembership = async (): Promise<CurrentMembershipData> => 
         endDate: '2024-01-01',
     };
 };
+
+export interface MiMembresiaData {
+    membresia: {
+        activa: boolean;
+        tipo: string | null;
+        referencia: string | null;
+        fechaActivacion: string | null;
+        fechaVencimiento: string | null;
+    } | null;
+    referidor: { nombre: string; correo: string } | null;
+}
+
+/** Membresía propia del usuario autenticado y quién lo refirió (pestaña Membresía del perfil). */
+export const getMiMembresia = async (): Promise<MiMembresiaData> => {
+    const resp = await apiFetch('/api/membresia/seguridad/mi-membresia', { method: 'GET' });
+    return (resp?.data ?? { membresia: null, referidor: null }) as MiMembresiaData;
+};

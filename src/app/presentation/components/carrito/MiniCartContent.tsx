@@ -17,6 +17,7 @@ import type { MiniCartConfig } from '@/app/config/miniCartConfig';
 import terceroService from '@/app/services/terceroService';
 import DatosFacturacionInvitadoModal, { type DatosFacturacionInvitado } from './DatosFacturacionInvitadoModal';
 import { persistCheckoutFacturacionHandoff } from '@/app/utils/checkoutSessionCache';
+import { getAuthToken } from '@/app/services/sesionService';
 
 type Props = {
   groups: CartProductGroup[];
@@ -51,7 +52,7 @@ export default function MiniCartContent({
   const finalizarCompra = async (): Promise<void> => {
     capturePublicAttributionFromSearch(window.location.search);
     await hydrateGeneradorEnlaceVentasAttribution(window.location.search);
-    if (!localStorage.getItem('token')) {
+    if (!getAuthToken()) {
       continuarCheckout();
       return;
     }

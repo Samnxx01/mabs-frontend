@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { getAuthToken } from '@/app/services/sesionService';
 
 const TTL_MS = 300_000;
 const cache = new Map<string, { at: number; promise: Promise<any> }>();
@@ -6,7 +7,7 @@ const cache = new Map<string, { at: number; promise: Promise<any> }>();
 /** Deduplica resoluciones de menú entre LayoutRoutes, Navbar y AdminNavbar. */
 export const fetchResolvedMenuTags = (menuTipo = 'USER_DROPDOWN'): Promise<any> => {
   const normalized = String(menuTipo || 'USER_DROPDOWN').trim().toUpperCase();
-  const sessionKey = `${normalized}|${String(localStorage.getItem('token') || '')}`;
+  const sessionKey = `${normalized}|${String(getAuthToken() || '')}`;
   const now = Date.now();
   const cached = cache.get(sessionKey);
   if (cached && now - cached.at < TTL_MS) return cached.promise;

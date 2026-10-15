@@ -2,6 +2,16 @@ import axios, { type AxiosResponse, type Method } from 'axios';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
+import {
+    AUTH_COOKIE_MODE,
+    TOKEN_CENTINELA,
+    getAuthToken,
+    getCsrfToken,
+    haySesion,
+    limpiarSesion,
+} from '@/app/services/sesionService';
+
+const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Umbral para reportar a New Relic una petición lenta (evento PeticionLentaFrontend). */
 const UMBRAL_PETICION_LENTA_MS = 60_000;
@@ -81,7 +91,7 @@ export const getHybridSpaFrontendPath = (): string => {
 
 /** Sin JWT en pantalla HYBRID: no enviar token ni forzar logout en 401. */
 export const resolveSeguridadRutasFetchOptions = (): Pick<ApiOptions, 'useAuth' | 'logoutOn401'> => {
-    const hasToken = Boolean(localStorage.getItem('token'));
+    const hasToken = haySesion();
     return {
         useAuth: hasToken,
         logoutOn401: hasToken,
@@ -108,7 +118,7 @@ const buildSafeHeaders = (
         ...(headers || {}),
     };
 
-    if (useAuth && token) {
+    if (useAuth && token && token !== TOKEN_CENTINELA) {
         safeHeaders['metasploit'] = token;
         safeHeaders['Authorization'] = `Bearer ${token}`;
     } else {
@@ -155,6 +165,27 @@ const buildAbsoluteUrl = (endpoint: string): string => {
  */
 export const axiosClient = axios.create();
 
+/** true si la URL es de la API propia (relativa o del origen configurado); nunca para APIs externas (Wompi, TRM…). */
+const esUrlApiPropia = (url?: string): boolean => {
+    const u = String(url || '');
+    if (u.startsWith('/api')) return true;
+    return Boolean(API_ORIGIN) && u.startsWith(API_ORIGIN);
+};
+
+// Peticiones directas con axiosClient a la API propia: en modo cookie viajan con la cookie de sesión y el doble
+// envío CSRF cuando modifican datos. Las APIs externas no reciben credenciales.
+axiosClient.interceptors.request.use((config) => {
+    if (AUTH_COOKIE_MODE && esUrlApiPropia(config.url)) {
+        config.withCredentials = true;
+        const metodo = String(config.method || 'get').toUpperCase();
+        if (!METODOS_SEGUROS.has(metodo)) {
+            const csrf = getCsrfToken();
+            if (csrf) config.headers.set('x-csrf-token', csrf);
+        }
+    }
+    return config;
+});
+
 const toResponseHeaders = (headers: AxiosResponse['headers']): Headers => {
     const result = new Headers();
     Object.entries(headers || {}).forEach(([key, value]) => {
@@ -170,13 +201,28 @@ export const apiFetch = async (
     endpoint: string,
     options: ApiOptions = {}
 ): Promise<any | Response | null> => {
-    const token: string | null = localStorage.getItem('token');
+    const token: string | null = getAuthToken();
     const useAuth: boolean = options.useAuth ?? true;
     const logoutOn401: boolean = options.logoutOn401 ?? Boolean(token);
     const requestOptions: ApiOptions = { ...options };
     const spaFrontendPath = resolveSpaContext(endpoint);
 
     requestOptions.headers = buildSafeHeaders(requestOptions.headers, useAuth, token, spaFrontendPath);
+
+    // Modo cookie: el login no devuelve el token en el cuerpo y las peticiones que modifican datos llevan el CSRF.
+    if (AUTH_COOKIE_MODE) {
+        (requestOptions.headers as ApiHeaders)['x-auth-mode'] = 'cookie';
+        // El navegador adjunta la cookie en peticiones del mismo origen (proxy) aunque useAuth sea false:
+        // se pide explícitamente al backend ignorarla para que la consulta sea realmente anónima.
+        if (!useAuth && !endpoint.includes('/login/')) {
+            (requestOptions.headers as ApiHeaders)['x-sin-sesion'] = '1';
+        }
+        const metodoPeticion = String(requestOptions.method ?? 'GET').toUpperCase();
+        const csrf = getCsrfToken();
+        if (useAuth && csrf && !METODOS_SEGUROS.has(metodoPeticion)) {
+            (requestOptions.headers as ApiHeaders)['x-csrf-token'] = csrf;
+        }
+    }
 
     if (requestOptions.body && !(requestOptions.body instanceof FormData)) {
         requestOptions.body = JSON.stringify(requestOptions.body);
@@ -196,6 +242,9 @@ export const apiFetch = async (
             headers: requestOptions.headers,
             data: requestOptions.body,
             signal: requestOptions.signal ?? undefined,
+            // En modo cookie la sesión viaja en una cookie HttpOnly; sin useAuth la petición va anónima (sin cookie).
+            // El login (useAuth por defecto) sí la necesita para recibirla.
+            withCredentials: AUTH_COOKIE_MODE && (useAuth || endpoint.includes('/login/')),
             responseType: requestOptions.responseType === 'raw' ? 'blob' : 'text',
             // apiFetch decide parseo y errores según status/content-type: sin transform ni throw de axios.
             transformResponse: (data) => data,
@@ -221,7 +270,7 @@ export const apiFetch = async (
         if (status === 401 && useAuth && logoutOn401) {
             void import('@/app/services/splashLogoService').then((m) => m.invalidateSplashLogoCache());
             localStorage.removeItem('user');
-            localStorage.removeItem('token');
+            limpiarSesion();
             clearHybridSpaPath();
             // Limpiar caches de sesión para que el próximo login no restaure rutas stale.
             // No importamos routeService (dep circular), borramos el key directamente.

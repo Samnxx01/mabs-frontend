@@ -18,6 +18,9 @@ type Props = {
   compact?: boolean;
 };
 
+/** Oculta las flechas (spinners) nativas de los campos numéricos. */
+const SIN_FLECHAS = '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
+
 function FieldHint({ children }: { children: React.ReactNode }): React.ReactElement {
   return <p className="text-xs text-muted-foreground">{children}</p>;
 }
@@ -61,6 +64,7 @@ export default function ConfigCatalogoProductosPanel({
           <Input
             id="cfg-nombre-max"
             type="number"
+            className={SIN_FLECHAS}
             min={10}
             max={500}
             disabled={loading || saving}
@@ -74,6 +78,7 @@ export default function ConfigCatalogoProductosPanel({
           <Input
             id="cfg-descripcion-max"
             type="number"
+            className={SIN_FLECHAS}
             min={50}
             max={10000}
             disabled={loading || saving}
@@ -87,6 +92,7 @@ export default function ConfigCatalogoProductosPanel({
           <Input
             id="cfg-descripcion-corta-max"
             type="number"
+            className={SIN_FLECHAS}
             min={20}
             max={5000}
             disabled={loading || saving}
@@ -96,6 +102,31 @@ export default function ConfigCatalogoProductosPanel({
             })}
           />
           <FieldHint>Rango permitido: 20 – 5.000</FieldHint>
+        </div>
+      </div>
+    ),
+  });
+
+  const ImagenesSection = wrap({
+    title: 'Imágenes del producto',
+    desc: 'Cantidad máxima de imágenes que se pueden subir por producto de venta.',
+    children: (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="cfg-imagenes-max">Imágenes permitidas por producto</Label>
+          <Input
+            id="cfg-imagenes-max"
+            type="number"
+            className={SIN_FLECHAS}
+            min={1}
+            max={20}
+            disabled={loading || saving}
+            value={value.imagenesMaxPorProducto}
+            onChange={(e) => onChange({
+              imagenesMaxPorProducto: Number(e.target.value || DEFAULT_PRODUCTO_CATALOGO_LIMITES.imagenesMaxPorProducto),
+            })}
+          />
+          <FieldHint>Rango permitido: 1 – 20. Aplica al editar y crear productos.</FieldHint>
         </div>
       </div>
     ),
@@ -111,6 +142,7 @@ export default function ConfigCatalogoProductosPanel({
           <Input
             id="cfg-mini-cart-umbral"
             type="number"
+            className={SIN_FLECHAS}
             min={1}
             max={20}
             disabled={loading || saving}
@@ -126,6 +158,7 @@ export default function ConfigCatalogoProductosPanel({
           <Input
             id="cfg-mini-cart-max"
             type="number"
+            className={SIN_FLECHAS}
             min={1}
             max={50}
             disabled={loading || saving}
@@ -169,6 +202,10 @@ export default function ConfigCatalogoProductosPanel({
       ) : null}
 
       {TextosSection}
+
+      {!compact ? <Separator /> : <div className="pt-2" />}
+
+      {ImagenesSection}
 
       {!compact ? <Separator /> : <div className="pt-2" />}
 

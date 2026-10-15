@@ -42,6 +42,7 @@ import {
     type MonedaRow,
     type VigenciaAtribucionRow,
 } from './parametrizacionMembresiaApi';
+import { getAuthToken } from '@/app/services/sesionService';
 
 interface CrearForm {
     emailInvitado: string;
@@ -211,6 +212,7 @@ export default function ConfiguracionMembresia() {
 
     const mostrarError = (texto: string) => {
         setErrorMsg(texto);
+        toast.error(texto);
         setTimeout(() => setErrorMsg(null), 5000);
     };
 
@@ -279,6 +281,7 @@ export default function ConfiguracionMembresia() {
 
     const guardarVigencia = async () => {
         if (!vigenciaDraft.nombre.trim()) return mostrarError('Escribe el nombre de la vigencia.');
+        try {
         await apiFetch(MEMBRESIA_VIGENCIAS_URL, { method: 'POST', body: {
             nombre: vigenciaDraft.nombre,
             tipo: vigenciaDraft.tipo,
@@ -288,6 +291,9 @@ export default function ConfiguracionMembresia() {
         toast.success('Vigencia creada correctamente.');
         setModalVigencia(false);
         await cargarVigencias();
+        } catch (error: any) {
+            mostrarError(error.message || 'No se pudo crear la vigencia.');
+        }
     };
 
     const cargarOpcionesAprobacion = useCallback(async () => {
@@ -384,7 +390,27 @@ export default function ConfiguracionMembresia() {
         cargarOpcionesAprobacion();
     }, [cargarOpcionesAprobacion]);
 
+    const cambiarSincronizacion = async (m: MembresiaPrecioRow) => {
+        if (loadingAccion) return;
+        setLoadingAccion(m.id);
+        try {
+            await apiFetch(membresiaPrecioUpdatePath(m.id), {
+                method: 'PUT', body: { esPrecioDefault: !m.esPrecioDefault },
+            });
+            toast.success(m.esPrecioDefault ? 'Sincronizaci?n Wompi desactivada.' : 'Membres?a sincronizada. La anterior qued? desactivada.');
+            await cargarMembresias();
+        } catch (err: any) {
+            mostrarError(err.message || 'No se pudo cambiar la sincronizaci?n.');
+        } finally {
+            setLoadingAccion(null);
+        }
+    };
+
     const abrirEditar = (m: MembresiaPrecioRow) => {
+        if (m.esPrecioDefault) {
+            mostrarError('Desactiva la sincronizaci?n Wompi antes de editar.');
+            return;
+        }
         setEditandoId(m.id);
         setFormEditar({
             nombreMembresia: m.nombreMembresia,
@@ -409,7 +435,7 @@ export default function ConfiguracionMembresia() {
             mostrarError('USER_REFERIDOS_PADRE no tiene una política activa válida para Pipeline A / REFERIDOS.');
             return;
         }
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (!token) {
             mostrarError('No hay sesión activa. Inicia sesión nuevamente.');
             return;
@@ -684,18 +710,22 @@ export default function ConfiguracionMembresia() {
                             />
                         </FieldWrapper>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
-                            <FieldWrapper label="Tipo de pago">
-                                <Button
-                                    id="btn-parametrizar-tipo-pago-membresia"
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="mb-2 h-8 w-full justify-start px-3 text-xs"
-                                    onClick={() => setModalTipoPago(true)}
-                                >
-                                    <Plus className="mr-1 h-3.5 w-3.5" /> Parametrizar tipo de pago
-                                </Button>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <FieldWrapper
+                                label="Tipo de pago"
+                                action={
+                                    <Button
+                                        id="btn-parametrizar-tipo-pago-membresia"
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 shrink-0 px-2 text-xs"
+                                        onClick={() => setModalTipoPago(true)}
+                                    >
+                                        <Plus className="mr-1 h-3 w-3" /> Parametrizar
+                                    </Button>
+                                }
+                            >
                                 <SelectTipoPago
                                     value={formCrear.tipoPagos}
                                     onChange={v => updateCrear('tipoPagos', v)}
@@ -703,10 +733,14 @@ export default function ConfiguracionMembresia() {
                                     loading={loadingOpcionesPago}
                                 />
                             </FieldWrapper>
-                            <FieldWrapper label="Vigencia del enlace">
-                                <Button type="button" variant="outline" size="sm" className="mb-2 h-8 w-full justify-start px-3 text-xs" onClick={() => setModalVigencia(true)}>
-                                    <Plus className="mr-1 h-3.5 w-3.5" /> Parametrizar vigencias
-                                </Button>
+                            <FieldWrapper
+                                label="Vigencia del enlace"
+                                action={
+                                    <Button type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={() => setModalVigencia(true)}>
+                                        <Plus className="mr-1 h-3 w-3" /> Parametrizar
+                                    </Button>
+                                }
+                            >
                                 <Select value={formCrear.vigenciaAtribucionId || undefined} onValueChange={v => updateCrear('vigenciaAtribucionId', v)}>
                                     <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Seleccionar vigencia" /></SelectTrigger>
                                     <SelectContent>
@@ -926,6 +960,15 @@ export default function ConfiguracionMembresia() {
                                                     </td>
                                                     <td className="px-4 py-3 text-center">
                                                         <button
+                                                            disabled={Boolean(loadingAccion)}
+                                                            onClick={() => cambiarSincronizacion(m)}
+                                                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] disabled:opacity-50"
+                                                        >
+                                                            <RefreshCw className="w-3.5 h-3.5" />
+                                                            {m.esPrecioDefault ? 'Desactivar Wompi' : 'Sincronizar Wompi'}
+                                                        </button>
+                                                        <button
+                                                            disabled={m.esPrecioDefault || Boolean(loadingAccion)}
                                                             onClick={() => abrirEditar(m)}
                                                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
                                                             title="Editar membresía"
@@ -1237,21 +1280,25 @@ export default function ConfiguracionMembresia() {
 }
 
 function FieldWrapper({
-    label, required, hint, children,
+    label, required, hint, action, children,
 }: {
-    label: string; required?: boolean; hint?: string; children: React.ReactNode;
+    label: string; required?: boolean; hint?: string; action?: React.ReactNode; children: React.ReactNode;
 }) {
     return (
-        <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground flex items-center gap-1">
-                {label}
-                {required && <span className="text-destructive">*</span>}
-                {hint && (
-                    <Badge variant="outline" className="text-[10px] font-normal ml-1 py-0">
-                        {hint}
-                    </Badge>
-                )}
-            </Label>
+        <div className="min-w-0 space-y-1.5">
+            {/* La acción (p. ej. "Parametrizar…") va en la fila de la etiqueta para que todos los selectores queden alineados. */}
+            <div className="flex min-h-6 items-center justify-between gap-2">
+                <Label className="text-xs font-medium text-foreground flex items-center gap-1">
+                    {label}
+                    {required && <span className="text-destructive">*</span>}
+                    {hint && (
+                        <Badge variant="outline" className="text-[10px] font-normal ml-1 py-0">
+                            {hint}
+                        </Badge>
+                    )}
+                </Label>
+                {action}
+            </div>
             {children}
         </div>
     );

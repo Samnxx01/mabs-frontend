@@ -336,6 +336,8 @@ export interface ProductoCatalogoLimites {
   descripcionCortaMax: number;
   miniCartSidePanelThreshold: number;
   miniCartMaxProductos: number;
+  /** Máximo de imágenes por producto de venta. */
+  imagenesMaxPorProducto: number;
 }
 
 export interface BackendProductoActualizado extends BackendProducto {
@@ -425,7 +427,8 @@ const productosService = {
   },
 
   async listarTiposProducto(): Promise<BackendTipoProducto[]> {
-    const resp = await apiFetchPublic('/api/productos/tipos?_=' + Date.now());
+    // Con sesión: solo la consumen pantallas de administración (productos, inventario, membresía).
+    const resp = await apiFetch('/api/productos/tipos?_=' + Date.now());
     return (resp?.data ?? []) as BackendTipoProducto[];
   },
 

@@ -24,6 +24,9 @@ export interface MetodoPagoCatalogo {
   auditoriaResumen?: { ultimaAccion?: string; usuarioCorreo?: string; fecha?: string; usuarioId?: { correo?: string; email?: string; nombreUsuario?: string; nombre_cliente?: string } };
 }
 export interface MetodoPagoPadre {
+  tenantId?: string;
+  tenantIds?: string[];
+  puedeEditar?: boolean;
   iud?: string;
   _id?: string;
   codigo: string;
@@ -43,6 +46,13 @@ const headersReferido = (token?: string): { referidos: string; Authorization: st
   token?.trim() ? { referidos: token, Authorization: `Bearer ${token}` } : undefined;
 
 const metodoPagoService = {
+  async obtenerAlcanceGeneral(): Promise<{ tenantIds: string[] }> {
+    const resp = await apiFetch('/api/inventario/config/metodos-pago/alcance/general', { method: 'GET' });
+    return resp.data;
+  },
+  async guardarAlcanceGeneral(tenantIds: string[]): Promise<void> {
+    await apiFetch('/api/inventario/config/metodos-pago/alcance/general', { method: 'PUT', body: { tenantIds } });
+  },
   /** @param tokenReferido - requerido en el checkout público de membresía; el admin logueado no lo necesita. */
   async listarActivos(tokenReferido?: string): Promise<MetodoPagoCatalogo[]> {
     const resp = await apiFetch('/api/inventario/config/metodos-pago', {
@@ -119,7 +129,7 @@ const metodoPagoService = {
 
   async actualizarPadre(
     id: string,
-    payload: { nombreMetodoPago?: string; descripcion?: string; catalogoMetodoCodigo?: string; pasarelaPago?: string; estado?: boolean }
+    payload: { tenantIds?: string[]; nombreMetodoPago?: string; descripcion?: string; catalogoMetodoCodigo?: string; pasarelaPago?: string; estado?: boolean }
   ): Promise<MetodoPagoApiResult<MetodoPagoPadre>> {
     const resp = await apiFetch(`/api/inventario/config/metodos-pago/padres/${encodeURIComponent(id)}`, {
       method: 'PUT',

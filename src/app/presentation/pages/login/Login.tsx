@@ -104,7 +104,7 @@ export default function Login(): React.ReactElement {
 
         form.reset({
             correo: savedCredentials.correo,
-            password: savedCredentials.password,
+            password: '',
         });
         setRememberCredentials(true);
     }, [form]);
@@ -163,9 +163,10 @@ export default function Login(): React.ReactElement {
         try {
             // Map correo to email for the login service
             const response = await login('id_token' in data ? data : { correo: data.correo.trim().toLowerCase(), password: data.password }) as LoginResponse;
-            if (response?.token && response?.usuario) {
+            // En modo cookie el backend no devuelve `token` (la sesión va en una cookie HttpOnly): basta con `usuario`.
+            if (response?.usuario) {
                 if (!('id_token' in data) && rememberCredentials) {
-                    persistSavedLoginCredentials(data.correo, data.password);
+                    persistSavedLoginCredentials(data.correo);
                 } else {
                     clearSavedLoginCredentials();
                 }
@@ -365,7 +366,7 @@ export default function Login(): React.ReactElement {
                                 )}
                             />
 
-                            {/* Guardar credenciales y recuperación de contraseña */}
+                            {/* Recordar correo y recuperación de contraseña */}
                             <div className="flex items-center justify-between gap-3 pt-1 pb-3">
                                 <div className="flex items-center gap-2">
                                     <Checkbox
@@ -377,7 +378,7 @@ export default function Login(): React.ReactElement {
                                         htmlFor="remember-credentials"
                                         className="cursor-pointer text-sm font-normal text-muted-foreground"
                                     >
-                                        Guardar credenciales
+                                        Recordar correo
                                     </Label>
                                 </div>
                                 <Link

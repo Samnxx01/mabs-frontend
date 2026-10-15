@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { richTextToPlain } from '@/app/utils/sanitizeRichText';
 import type { PublicidadPosicion, TipoPublicidadVisual } from '@/app/services/contenidoDestacadoService';
 import type { AboutUsContenido } from './AboutUsView';
+import { sanitizeRichText } from '@/app/utils/sanitizeRichText';
 
 interface AboutUsWidgetProps {
     contenido: AboutUsContenido;
@@ -87,7 +88,7 @@ export default function AboutUsWidget({
                     className={flotante
                         ? 'text-sm font-bold leading-tight text-foreground sm:text-base md:text-lg'
                         : 'text-base font-bold leading-tight text-foreground sm:text-lg md:text-xl'}
-                    dangerouslySetInnerHTML={{ __html: contenido.tituloHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichText(contenido.tituloHtml) }}
                 />
             ) : null}
 
@@ -96,7 +97,7 @@ export default function AboutUsWidget({
                     className={flotante
                         ? 'line-clamp-3 text-xs text-muted-foreground sm:line-clamp-4 sm:text-sm'
                         : 'text-xs text-muted-foreground sm:text-sm'}
-                    dangerouslySetInnerHTML={{ __html: contenido.descripcionHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichText(contenido.descripcionHtml) }}
                 />
             ) : null}
 

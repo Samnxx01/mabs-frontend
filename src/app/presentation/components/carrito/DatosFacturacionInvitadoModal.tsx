@@ -169,6 +169,28 @@ export default function DatosFacturacionInvitadoModal({
   const [codigoVerificacion, setCodigoVerificacion] = useState('');
   const [verificandoCodigo, setVerificandoCodigo] = useState(false);
 
+  /**
+   * El servidor puede devolver departamento/ciudad solo por nombre (o el id del departamento sin el de la ciudad).
+   * Se resuelven contra el catálogo para que los selectores queden seleccionados y la ciudad no se pierda.
+   */
+  const resolverUbicacion = (tercero: { departamento?: string; ciudad?: string; departamentoId?: string; ciudadId?: string }) => {
+    const norm = (v?: string): string => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
+    const deptos = catalogos.departamentos;
+    const depto =
+      deptos.find((d) => tercero.departamentoId && d.departamentoId === String(tercero.departamentoId))
+      || deptos.find((d) => tercero.departamento && norm(d.nombre) === norm(tercero.departamento))
+      || deptos.find((d) => tercero.ciudadId && d.ciudades.some((c) => c.ciudadId === String(tercero.ciudadId)));
+    const ciudad =
+      depto?.ciudades.find((c) => tercero.ciudadId && c.ciudadId === String(tercero.ciudadId))
+      || depto?.ciudades.find((c) => tercero.ciudad && norm(c.nombre) === norm(tercero.ciudad));
+    return {
+      departamentoId: depto?.departamentoId || String(tercero.departamentoId || ''),
+      departamento: depto?.nombre || String(tercero.departamento || ''),
+      ciudadId: ciudad?.ciudadId || '',
+      ciudad: ciudad?.nombre || String(tercero.ciudad || ''),
+    };
+  };
+
   const aplicarTercero = (tercero: NonNullable<Awaited<ReturnType<typeof terceroService.validarCodigoVerificacion>>['data']>, bloqueado: boolean): void => {
     setBloqueadoPorPerfilCliente(bloqueado);
     setTerceroEncontrado(true);
@@ -176,6 +198,7 @@ export default function DatosFacturacionInvitadoModal({
     setDraft((current) => ({
       ...current,
       ...tercero,
+      ...resolverUbicacion(tercero),
       terceroId: tercero.terceroId || tercero.iud || '',
       numeroDocumento: current.numeroDocumento,
       tipoPersona: bloqueado ? 'NATURAL' : current.tipoPersona,

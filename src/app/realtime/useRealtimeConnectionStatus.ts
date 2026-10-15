@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { getSocket, reconectarSocket, SOCKET_INSTANCE_CREATED_EVENT } from '@/app/socket/socketService';
+import { getAuthToken } from '@/app/services/sesionService';
 
 export const useRealtimeConnectionStatus = (): boolean => {
   const [connected, setConnected] = useState(() => Boolean(getSocket()?.connected));
@@ -19,7 +20,7 @@ export const useRealtimeConnectionStatus = (): boolean => {
     };
     const onCreated = (event: Event): void => observe((event as CustomEvent<Socket>).detail);
     const ensureConnected = (): void => {
-      if (!localStorage.getItem('token')) return;
+      if (!getAuthToken()) return;
       observe(reconectarSocket());
     };
     const onVisibilityChange = (): void => {

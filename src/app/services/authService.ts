@@ -9,7 +9,8 @@ export interface LoginData {
 interface LoginResponse extends ApiResponse {
     msg: string;
     usuario: User;
-    token: string;
+    /** Ausente en modo cookie: la sesión queda en una cookie HttpOnly. */
+    token?: string;
     requiereActualizacion?: boolean;
 }
 
@@ -41,7 +42,7 @@ export const login = async (loginData: LoginCredentials): Promise<LoginResponse>
 
 
     if (google) console.info('[MABS][GoogleLogin] RESPUESTA_MABS', {
-        sesionEmitida: Boolean(resp.token),
+        sesionEmitida: Boolean(resp.token) || String(import.meta.env.VITE_AUTH_COOKIE ?? '').toLowerCase() === 'true',
         rol: resp.usuario?.rol ?? null,
         requiereActualizacion: resp.requiereActualizacion === true,
     });

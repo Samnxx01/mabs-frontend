@@ -6,6 +6,7 @@ import {
   resolveAttributionGuestSessionId,
   syncCartSessionWithAttribution,
 } from '@/app/utils/cartSessionAttribution';
+import { getAuthToken } from '@/app/services/sesionService';
 
 const getCartSessionId = (): string => {
   syncCartSessionWithAttribution();
@@ -27,7 +28,7 @@ const getCartSessionId = (): string => {
 };
 
 const cartFetch = (endpoint: string, options: Parameters<typeof apiFetch>[1]) => {
-  const hasToken = Boolean(localStorage.getItem('token'));
+  const hasToken = Boolean(getAuthToken());
   return apiFetch(endpoint, {
     ...options,
     useAuth: options.useAuth ?? hasToken,
@@ -356,7 +357,7 @@ const carritoService = {
     blob: Blob;
     fileName: string;
   }> {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     const headers: Record<string, string> = {
       'x-session-id': getCartSessionId(),
     };

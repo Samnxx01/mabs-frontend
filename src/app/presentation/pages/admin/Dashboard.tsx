@@ -852,6 +852,7 @@ export default function Dashboard(): React.ReactElement {
                                 <HelpCircle className="h-4 w-4 mr-1.5" />
                                 Guia de uso de colores
                             </Button>
+                            <AuditoriaCrudButton entidad="COLORES_APP" entidadId="CONFIG" compact={false} titulo="Auditoría de la paleta de colores" />
                             <Button size="sm" onClick={() => void abrirModalPaleta()} disabled={soloConsulta} title={tituloSoloConsulta}>
                                 <Palette className="h-4 w-4 mr-2" />
                                 Configurar colores

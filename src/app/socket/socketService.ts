@@ -1,6 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { ofuscarIdsEn } from "@/app/utils/ofuscarIds";
 import { observarDatosRealtime } from "@/app/realtime/dataRealtime";
+import { AUTH_COOKIE_MODE, getAuthToken } from '@/app/services/sesionService';
 
 export const SOCKET_INSTANCE_CREATED_EVENT = "mabs:socket-instance-created";
 
@@ -28,7 +29,7 @@ export const resolverSocketUrl = (): string => {
 
 // Conectar socket
 export const conectarSocket = (): Socket | null => {
-    const token = localStorage.getItem("token");
+    const token = getAuthToken();
     const SOCKET_URL = resolverSocketUrl();
 
     if (!token) {
@@ -44,6 +45,8 @@ export const conectarSocket = (): Socket | null => {
 
     const s: Socket = io(SOCKET_URL, {
         auth: { token },
+        // Modo cookie: el token no se envía; el navegador adjunta la cookie HttpOnly en el handshake.
+        withCredentials: AUTH_COOKIE_MODE,
         transports: ["websocket", "polling"],
         path: "/socket.io",
         reconnection: true,

@@ -18,10 +18,7 @@ export async function generateCheckout({
 }: CheckoutParams): Promise<void> {
   const publicKey = import.meta.env.VITE_WOMPI_PUBLIC_KEY;
   const integritySecret = import.meta.env.VITE_WOMPI_INTEGRITY_SECRET;
-  
-  console.log(publicKey);
-  console.log(integritySecret);
-  
+
   if (!publicKey) {
     throw new Error(
       "No se encontró la variable de entorno VITE_WOMPI_PUBLIC_KEY"
@@ -56,18 +53,8 @@ export async function generateCheckout({
     throw new Error('No se pudo generar o encontrar la firma de integridad');
   }
 
-  console.log({
-    currency,
-    amountInCents,
-    reference,
-    publicKey: publicKey,
-    signature: { integrity },
-    taxInCents,
-    customerData,
-  });
-  
-  // redirectUrl may be used by your backend flow; log it to avoid unused variable lint
-  console.log('redirectUrl:', redirectUrl);
+  // redirectUrl lo usa el flujo del backend; se marca como usado sin registrarlo.
+  void redirectUrl;
 
   const checkout = new window.WidgetCheckout({
     currency,

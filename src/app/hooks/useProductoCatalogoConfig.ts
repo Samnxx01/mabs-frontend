@@ -8,6 +8,7 @@ export const DEFAULT_PRODUCTO_CATALOGO_LIMITES: ProductoCatalogoLimites = {
   descripcionCortaMax: 500,
   miniCartSidePanelThreshold: 2,
   miniCartMaxProductos: 10,
+  imagenesMaxPorProducto: 1,
 };
 
 export function useProductoCatalogoConfig(options: { autoLoad?: boolean } = {}) {

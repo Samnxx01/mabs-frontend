@@ -1,3 +1,5 @@
+import VentaWompiSecuenciaModal from './VentaWompiSecuenciaModal';
+import { formatDocNumero } from './InventarioDocumentoSoporteConfigModal';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronsUpDown, Copy, ExternalLink, Loader2, Plus, ReceiptText, Search, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -49,6 +51,7 @@ export default function VentaManualModal({ open, onOpenChange, onCreated }: Prop
   const [stock, setStock] = useState<StockActualItem[]>([]);
   const [metodosPago, setMetodosPago] = useState<MetodoPagoPadre[]>([]);
   const [metodoPagoCodigo, setMetodoPagoCodigo] = useState('');
+  const [configSecuenciasOpen, setConfigSecuenciasOpen] = useState(false);
   const [secuenciasFactura, setSecuenciasFactura] = useState<BillingSecuencialTipoConfig[]>([]);
   const [facturaCodigoConfig, setFacturaCodigoConfig] = useState('');
   const [departamentos, setDepartamentos] = useState<DepartamentoCatalogo[]>([]);
@@ -91,7 +94,7 @@ export default function VentaManualModal({ open, onOpenChange, onCreated }: Prop
       setMetodosPago(metodosActivos);
       const facturas = secuencias.filter((row) => {
         const clasificacion = String(row.tipoSecuencia || '').trim().toUpperCase();
-        return row.activo !== false && ['FACTURA_POS', 'FACTURA_VENTAS_B', 'FACTURAS_POS', 'FAC'].includes(clasificacion);
+        return row.activo !== false && ['FACTURA_POS', 'FACTURA_CONTADOR', 'FACTURA_VENTAS_B', 'FACTURAS_POS', 'FAC'].includes(clasificacion);
       });
       setSecuenciasFactura(facturas);
       setFacturaCodigoConfig((actual) => {
@@ -288,6 +291,17 @@ export default function VentaManualModal({ open, onOpenChange, onCreated }: Prop
     finally { setSaving(false); }
   };
 
+  const secuenciaSeleccionada = secuenciasFactura.find((row) => String(row.codigo || '').toUpperCase() === facturaCodigoConfig);
+  const numeroProximo = (row: BillingSecuencialTipoConfig) => formatDocNumero(row, row.proximoConsecutivo ?? (Number(row.siguiente || 0) + 1));
+  const recargarSecuencias = async () => {
+    try {
+      const rows = await billingSecuencialService.listarTiposConfig();
+      const facturas = rows.filter((row) => row.activo !== false && ['FACTURA_POS', 'FACTURA_CONTADOR', 'FACTURA_VENTAS_B', 'FACTURAS_POS', 'FAC'].includes(String(row.tipoSecuencia || '').trim().toUpperCase()));
+      setSecuenciasFactura(facturas);
+      setFacturaCodigoConfig((actual) => facturas.some((row) => String(row.codigo).toUpperCase() === actual) ? actual : String(facturas[0]?.codigo || '').toUpperCase());
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las secuencias.'); }
+  };
+
   return <Dialog open={open} onOpenChange={(value) => !saving && onOpenChange(value)}>
     <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto bg-background text-foreground">
       <DialogHeader><DialogTitle className="flex items-center gap-2"><ReceiptText className="h-5 w-5" />Generar factura manual</DialogTitle>
@@ -308,8 +322,8 @@ export default function VentaManualModal({ open, onOpenChange, onCreated }: Prop
           <div><Label>Ciudad *</Label><Select value={cliente.ciudadId} disabled={!cliente.departamentoId} onValueChange={(value) => { const ciudad = ciudades.find((item) => item.ciudadId === value); setCliente({ ...cliente, ciudadId: value, ciudad: ciudad?.nombre || '' }); }}><SelectTrigger><SelectValue placeholder={cliente.departamentoId ? 'Selecciona ciudad' : 'Primero el departamento'} /></SelectTrigger><SelectContent>{ciudades.map((item) => <SelectItem key={item.ciudadId} value={item.ciudadId}>{item.nombre}</SelectItem>)}</SelectContent></Select></div>
         </section>
         <section className="space-y-2 rounded-lg border bg-card p-4">
-          <div><h3 className="font-semibold">Secuencia de factura</h3><p className="text-xs text-muted-foreground">La factura manual consumira exclusivamente el consecutivo seleccionado.</p></div>
-          <div className="max-w-md"><Label>Secuencia *</Label><Select value={facturaCodigoConfig} onValueChange={setFacturaCodigoConfig}><SelectTrigger><SelectValue placeholder="Selecciona una secuencia" /></SelectTrigger><SelectContent>{secuenciasFactura.map((secuencia) => <SelectItem key={String(secuencia.codigo)} value={String(secuencia.codigo || '').toUpperCase()}>{secuencia.nombre || secuencia.codigo} · {secuencia.codigo}</SelectItem>)}</SelectContent></Select>{secuenciasFactura.length === 0 && <p className="mt-1 text-xs text-destructive">No hay secuencias activas clasificadas para facturas.</p>}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Secuencia de factura</h3><Button type="button" size="sm" variant="outline" onClick={() => setConfigSecuenciasOpen(true)}>Configurar secuencias</Button></div><div><p className="text-xs text-muted-foreground">La factura manual consumira exclusivamente el consecutivo seleccionado.</p></div>
+          <div className="max-w-md"><Label>Secuencia *</Label><Select value={facturaCodigoConfig} onValueChange={setFacturaCodigoConfig}><SelectTrigger><SelectValue placeholder="Selecciona una secuencia" /></SelectTrigger><SelectContent>{secuenciasFactura.map((secuencia) => <SelectItem key={String(secuencia.codigo)} value={String(secuencia.codigo || '').toUpperCase()}>{secuencia.nombre || secuencia.codigo} · {secuencia.codigo}</SelectItem>)}</SelectContent></Select>{secuenciaSeleccionada && <div className="mt-3"><Label>Próximo consecutivo</Label><Input readOnly value={numeroProximo(secuenciaSeleccionada)} className="font-mono font-semibold" /><p className="mt-1 text-xs text-muted-foreground">Vista previa. El consecutivo se asigna al emitir la factura.</p></div>}{secuenciasFactura.length === 0 && <p className="mt-1 text-xs text-destructive">No hay secuencias activas clasificadas para facturas.</p>}</div>
         </section>
         <section className="space-y-2 rounded-lg border bg-card p-4">
           <div><h3 className="font-semibold">Metodo de pago</h3><p className="text-xs text-muted-foreground">Se muestran los metodos activos configurados en metodopagos. El catalogo asociado determina el medio DIAN.</p></div>
@@ -333,6 +347,7 @@ export default function VentaManualModal({ open, onOpenChange, onCreated }: Prop
         <section className="space-y-3 rounded-lg border bg-card p-4"><div className="flex items-center gap-2"><Checkbox id="pipeline-b" checked={pipelineB} onCheckedChange={(v) => { const enabled = v === true; setPipelineB(enabled); if (!enabled) setSponsorUserId(''); }} /><Label htmlFor="pipeline-b">Esta venta aplica comisión del flujo Pipeline B</Label></div>{pipelineB && <div className="max-w-xl"><Label>Referidor con política BYPASS activa *</Label><Select value={sponsorUserId} onValueChange={setSponsorUserId} disabled={cargandoReferidores}><SelectTrigger><SelectValue placeholder={cargandoReferidores ? 'Cargando referidores...' : 'Selecciona un referidor elegible'} /></SelectTrigger><SelectContent>{referidoresBypass.map((referidor) => <SelectItem key={referidor.id} value={referidor.id}><span className="font-medium">{referidor.nombre}</span><span className="ml-2 text-muted-foreground">{referidor.correo} · {referidor.politica.codigo} ({referidor.politica.decision})</span></SelectItem>)}</SelectContent></Select>{!cargandoReferidores && referidoresBypass.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">No hay usuarios con políticas BYPASS activas para VENTAS en Pipeline B.</p> : <p className="mt-1 text-xs text-muted-foreground">Solo se muestran usuarios autorizados por una política activa de VENTAS en Pipeline B.</p>}</div>}</section>
       </div>}
       <DialogFooter><Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>{enlacePago ? 'Cerrar' : 'Cancelar'}</Button>{!enlacePago && <Button disabled={loading || saving || calculandoImpuestos || !preview || !metodoPagoCodigo || !facturaCodigoConfig || total <= 0 || detalle.some((x) => x.excede || x.faltaColor)} onClick={() => void guardar()}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{pagoYaRecibido ? 'Confirmar pago y generar factura' : 'Generar enlace de pago'}</Button>}</DialogFooter>
+      <VentaWompiSecuenciaModal open={configSecuenciasOpen} onOpenChange={setConfigSecuenciasOpen} onSaved={() => void recargarSecuencias()} />
     </DialogContent>
   </Dialog>;
 }

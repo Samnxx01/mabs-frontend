@@ -155,7 +155,7 @@ export default function WelcomeModal({
                     <div className="flex flex-col justify-center p-6 sm:p-8">
                         <h2
                             className="mb-3 text-3xl font-bold text-primary"
-                            dangerouslySetInnerHTML={{ __html: modalContent.titleHtml }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeRichText(modalContent.titleHtml) }}
                         />
 
                         {modalContent.subtitle ? (
@@ -166,7 +166,7 @@ export default function WelcomeModal({
 
                         <div
                             className="mb-4 text-lg text-muted-foreground"
-                            dangerouslySetInnerHTML={{ __html: modalContent.bodyHtml }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeRichText(modalContent.bodyHtml) }}
                         />
 
                         {modalContent.price ? (

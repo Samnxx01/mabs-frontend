@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="es" translate="no" class="notranslate">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- El traductor del navegador reescribe el DOM y rompe React ("removeChild ... not a child of this node"). -->
+  <meta name="google" content="notranslate" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
   <!--
@@ -84,6 +86,40 @@
 <body>
   <!-- Fondo = COLOR_BG por defecto (servidor) mientras llega JS y el fetch de paleta -->
   <div id="root"><div id="__mabs_boot_shell" style="min-height:100vh;background-color:hsl(var(--background))"></div></div>
+  <!--
+    Red de seguridad (ES5, sin dependencias): si la app no llega a montarse —navegador/WebView antiguo que no interpreta
+    el bundle, error al cargar un archivo, red lenta— el usuario ve un aviso con opción de recargar en vez de una
+    pantalla en blanco. Guarda el último error para mostrarlo y poder reportarlo.
+  -->
+  <script>
+(function () {
+  var ultimoError = '';
+  function guardar(m) { if (m && !ultimoError) ultimoError = String(m).slice(0, 220); }
+  window.addEventListener('error', function (e) { guardar(e && (e.message || (e.target && e.target.src))); }, true);
+  window.addEventListener('unhandledrejection', function (e) { guardar(e && e.reason && (e.reason.message || e.reason)); });
+  // Archivo de la app que ya no existe (despliegue nuevo con la página en caché): se recarga una sola vez.
+  window.addEventListener('vite:preloadError', function (e) {
+    try {
+      if (sessionStorage.getItem('mabs_preload_reload') === '1') return;
+      sessionStorage.setItem('mabs_preload_reload', '1');
+      if (e && e.preventDefault) e.preventDefault();
+      window.location.reload();
+    } catch (err) { /* sin sessionStorage: se deja el aviso */ }
+  });
+  window.setTimeout(function () {
+    var shell = document.getElementById('__mabs_boot_shell');
+    if (!shell) return;
+    shell.innerHTML =
+      '<div style="font-family:Arial,sans-serif;max-width:420px;margin:0 auto;padding:48px 24px;text-align:center;color:#3f3d56">' +
+      '<h2 style="margin:0 0 12px;font-size:20px">No pudimos cargar la página</h2>' +
+      '<p style="margin:0 0 20px;font-size:15px;line-height:1.5">Puede ser una conexión lenta o un navegador desactualizado. ' +
+      'Prueba a recargar; si sigue igual, actualiza tu navegador o ábrelo en Chrome o Safari.</p>' +
+      '<button onclick="location.reload()" style="padding:12px 24px;font-size:15px;border:0;border-radius:8px;background:#d4849d;color:#fff">Recargar</button>' +
+      (ultimoError ? '<p style="margin:20px 0 0;font-size:11px;color:#888;word-break:break-word">Detalle: ' + ultimoError.replace(/</g, '&lt;') + '</p>' : '') +
+      '</div>';
+  }, 12000);
+})();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
