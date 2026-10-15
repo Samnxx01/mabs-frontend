@@ -137,6 +137,9 @@ const buildSafeHeaders = (
         }
     }
 
+    // Vista desde la que se consume la API: el backend la usa para registrar APIs nuevas (el Referer cross-site llega sin ruta).
+    if (typeof window !== 'undefined') safeHeaders['x-mabs-vista'] = window.location.pathname;
+
     if (spaFrontendPath) {
         safeHeaders['x-mabs-frontend-path'] = spaFrontendPath;
     } else {
