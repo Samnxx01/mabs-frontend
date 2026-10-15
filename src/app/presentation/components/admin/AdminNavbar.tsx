@@ -4,7 +4,7 @@ import { useTheme } from 'next-themes'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { apiFetch } from '@/app/services/api'
 import { getMenuUsuarioRoutes, getPrivateHomeRoute, readCachedPrivateHomeRoute, type MenuUsuarioItem } from '@/app/services/routeService'
-import { getGovernedLogoutPath } from '@/app/services/governedNavigation'
+import { getGovernedLogoutPath, getGovernedPath, isGovernedPathDisabled } from '@/app/services/governedNavigation'
 import { resolveUserDisplayName, resolveUserInitial } from '@/app/presentation/utils/resolveUserDisplayName'
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -297,7 +297,7 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
 
                     <div
                         className="cursor-pointer flex-shrink-0 hover:opacity-80 transition-opacity dark:rounded-lg dark:bg-card dark:p-1.5 dark:shadow-sm"
-                        onClick={() => navigate(adminHomePath)}
+                        onClick={() => { if (!isGovernedPathDisabled('adminLogo')) navigate(getGovernedPath('adminLogo', { fallback: adminHomePath })) }}
                     >
                         {logoLoading ? (
                             <div className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-20 rounded bg-muted animate-pulse" />

@@ -31,6 +31,7 @@ interface RedirectFormState {
   register: RedirectEntryState;
   forgotPassword: RedirectEntryState;
   publicHome: RedirectEntryState;
+  adminLogo: RedirectEntryState;
   accountActivation: RedirectEntryState;
   reglasContablesCompleta: RedirectEntryState;
   afiliadosUnirme: RedirectEntryState;
@@ -58,6 +59,7 @@ const EMPTY_FORM: RedirectFormState = {
   register: { path: '', enabled: true },
   forgotPassword: { path: '', enabled: true },
   publicHome: { path: '', enabled: true },
+  adminLogo: { path: '', enabled: true },
   accountActivation: { path: '', enabled: true },
   reglasContablesCompleta: { path: '', enabled: true },
   afiliadosUnirme: { path: '', enabled: true },
@@ -75,6 +77,7 @@ const REDIRECT_FIELDS: Array<{
   { key: 'logout',         label: 'Logout',           description: 'Destino al cerrar sesion o perder autenticacion.' },
   { key: 'register',       label: 'Registro',         description: 'Destino usado por pantallas que envian al registro.' },
   { key: 'forgotPassword', label: 'Recuperar clave',  description: 'Destino para flujos de recuperacion de contrasena.' },
+  { key: 'adminLogo', label: 'Logo del panel administrativo', description: 'Destino al pulsar el logo de la barra superior del panel administrativo.' },
   { key: 'publicHome',     label: 'Home publica',     description: 'Fallback seguro cuando una ruta privada no aplica.' },
   { key: 'accountActivation', label: 'Activación de cuenta', description: 'Destino del botón Continuar en el resultado de activación de cuenta.' },
   { key: 'reglasContablesCompleta', label: 'Reglas contables (completa)', description: 'Destino del boton «Parametrizacion completa» del modal de reglas contables en Inventario.' },
@@ -148,6 +151,7 @@ export default function ParametrizacionRedirects({
       reglasContablesCompleta: { path: String(navigation?.reglasContablesCompleta?.path || ''), enabled: navigation?.reglasContablesCompleta?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.reglasContablesCompleta) },
       afiliadosUnirme: { path: String(navigation?.afiliadosUnirme?.path || ''), enabled: navigation?.afiliadosUnirme?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.afiliadosUnirme) },
       tienda: { path: String(navigation?.tienda?.path || ''), enabled: navigation?.tienda?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.tienda) },
+      adminLogo: { path: String(navigation?.adminLogo?.path || ''), enabled: navigation?.adminLogo?.enabled !== false, rutaSeguridadId: getRedirectRouteId(navigation?.adminLogo) },
       allowedPathsJson: JSON.stringify(allowedPaths, null, 2),
     });
   };
@@ -260,6 +264,7 @@ export default function ParametrizacionRedirects({
             reglasContablesCompleta: formData.reglasContablesCompleta,
             afiliadosUnirme: formData.afiliadosUnirme,
             tienda: formData.tienda,
+            adminLogo: formData.adminLogo,
             etiqueta: 'navegacion',
             allowedPaths,
           },

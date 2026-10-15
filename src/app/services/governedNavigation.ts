@@ -9,6 +9,7 @@ export type GovernedNavigationAction =
   | 'logout'
   | 'register'
   | 'forgotPassword'
+  | 'adminLogo'
   | 'publicHome'
   | 'accountActivation'
   | 'reglasContablesCompleta'
@@ -27,6 +28,7 @@ export interface GovernedNavigationConfig {
   register?: GovernedNavigationEntry;
   forgotPassword?: GovernedNavigationEntry;
   publicHome?: GovernedNavigationEntry;
+  adminLogo?: GovernedNavigationEntry;
   accountActivation?: GovernedNavigationEntry;
   reglasContablesCompleta?: GovernedNavigationEntry;
   afiliadosUnirme?: GovernedNavigationEntry;
@@ -41,6 +43,7 @@ const DEFAULT_PATHS: Record<GovernedNavigationAction, string> = {
   register: '/public/render/registro-cliente',
   forgotPassword: '/recuperar-contrasena',
   publicHome: '/public/render/home',
+  adminLogo: '',
   accountActivation: '',
   reglasContablesCompleta: '',
   // Base del checkout de membresía por referido; el token va como segmento final.

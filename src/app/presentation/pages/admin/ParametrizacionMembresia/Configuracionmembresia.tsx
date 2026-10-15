@@ -208,7 +208,8 @@ export default function ConfiguracionMembresia() {
     const [editandoId, setEditandoId] = useState<string | null>(null);
     const [formEditar, setFormEditar] = useState<EditarForm>(INITIAL_EDITAR);
     const [loadingEditar, setLoadingEditar] = useState(false);
-    const { reglas: reglasContables, loading: loadingReglasContables } = useReglasContables();
+    const { reglas: todasLasReglas, loading: loadingReglasContables } = useReglasContables();
+    const reglasContables = todasLasReglas.filter((regla) => ['MEMBRESIA', 'IMPUESTO_MEMREBSIA'].includes(String(regla.aplicaEn || '').trim().toUpperCase()));
 
     const mostrarError = (texto: string) => {
         setErrorMsg(texto);
