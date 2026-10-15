@@ -7,6 +7,7 @@ import {
     TOKEN_CENTINELA,
     getAuthToken,
     getCsrfToken,
+    guardarCsrfToken,
     haySesion,
     limpiarSesion,
 } from '@/app/services/sesionService';
@@ -186,6 +187,13 @@ axiosClient.interceptors.request.use((config) => {
     return config;
 });
 
+axiosClient.interceptors.response.use((respuesta) => {
+    if (AUTH_COOKIE_MODE && esUrlApiPropia(respuesta.config?.url)) {
+        guardarCsrfToken(respuesta.headers?.['x-csrf-token'] as string | undefined);
+    }
+    return respuesta;
+});
+
 const toResponseHeaders = (headers: AxiosResponse['headers']): Headers => {
     const result = new Headers();
     Object.entries(headers || {}).forEach(([key, value]) => {
@@ -251,6 +259,8 @@ export const apiFetch = async (
             validateStatus: () => true,
         });
 
+        // El backend entrega el token CSRF por cabecera al abrir sesión (y al repararlo): se guarda para el doble envío.
+        guardarCsrfToken(axiosResponse.headers?.['x-csrf-token'] as string | undefined);
         const status = axiosResponse.status;
         const responseOk = status >= 200 && status < 300;
         statusRespuesta = status;

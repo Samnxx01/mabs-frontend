@@ -16,6 +16,7 @@ export const TOKEN_CENTINELA = 'cookie';
 const CLAVE_TOKEN = 'token';
 const CLAVE_MARCA_SESION = 'mabs_sesion';
 const COOKIE_CSRF = 'mabs_csrf';
+const CLAVE_CSRF = 'mabs_csrf_token';
 
 /** Token para enviar al backend: el real (modo clásico), el centinela (modo cookie con sesión) o null. */
 export const getAuthToken = (): string | null => {
@@ -47,14 +48,35 @@ export const limpiarSesion = (): void => {
   try {
     localStorage.removeItem(CLAVE_TOKEN);
     localStorage.removeItem(CLAVE_MARCA_SESION);
+    sessionStorage.removeItem(CLAVE_CSRF);
   } catch {
     /* almacenamiento no disponible */
   }
 };
 
-/** Valor de la cookie CSRF (no HttpOnly a propósito) para el doble envío en peticiones que modifican datos. */
+/** Guarda el token CSRF que el backend entrega en la cabecera de la respuesta (frontend y API en sitios distintos). */
+export const guardarCsrfToken = (token?: string | null): void => {
+  const valor = String(token || '').trim();
+  if (!valor) return;
+  try {
+    sessionStorage.setItem(CLAVE_CSRF, valor);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+};
+
+/**
+ * Token CSRF para el doble envío en peticiones que modifican datos. Primero la cookie (mismo sitio); si la página no
+ * puede leerla porque la API está en otro sitio, el valor que el backend entregó por cabecera.
+ */
 export const getCsrfToken = (): string => {
-  if (typeof document === 'undefined') return '';
-  const par = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE_CSRF}=`));
-  return par ? decodeURIComponent(par.slice(COOKIE_CSRF.length + 1)) : '';
+  if (typeof document !== 'undefined') {
+    const par = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE_CSRF}=`));
+    if (par) return decodeURIComponent(par.slice(COOKIE_CSRF.length + 1));
+  }
+  try {
+    return sessionStorage.getItem(CLAVE_CSRF) || '';
+  } catch {
+    return '';
+  }
 };
