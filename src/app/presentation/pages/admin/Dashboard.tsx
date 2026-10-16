@@ -46,6 +46,7 @@ import { useNivelesReferidoRealtime } from '@/app/realtime/useNivelesReferidoRea
 import { useUserPresence } from '@/app/realtime/useUserPresence';
 import { GovernedButton, USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import ParametrizacionCierreSesionDialog from './components/ParametrizacionCierreSesionDialog';
+import PerfilesUsuariosModal from './components/PerfilesUsuariosModal';
 
 type PaletaColores = ColoresApp;
 
@@ -294,6 +295,7 @@ export default function Dashboard(): React.ReactElement {
     const [sessionCloseCandidate, setSessionCloseCandidate] = useState<DashboardUser | null>(null);
     const [closingSessionUserId, setClosingSessionUserId] = useState<string | null>(null);
     const [parametrizacionCierreOpen, setParametrizacionCierreOpen] = useState(false);
+    const [perfilesOpen, setPerfilesOpen] = useState(false);
     const [capacidadCerrarSesiones, setCapacidadCerrarSesiones] = useState<CapacidadCerrarSesiones>({
         permitido: false,
         alcance: null,
@@ -915,6 +917,12 @@ export default function Dashboard(): React.ReactElement {
                                 <CalendarClock className='h-4 w-4' />
                                 Parametrizar caducidad
                             </Button>
+                            {String(userRol || '').toUpperCase() === 'DIOS' && (
+                                <Button type='button' size='sm' variant='outline' className='gap-2' onClick={() => setPerfilesOpen(true)} disabled={soloConsulta} title={tituloSoloConsulta}>
+                                    <Users className='h-4 w-4' />
+                                    Parametrizar perfiles
+                                </Button>
+                            )}
                         </div>
                     </div>
                     <p className="text-sm text-muted-foreground">Busca y edita cualquier usuario del sistema.</p>
@@ -1780,6 +1788,7 @@ export default function Dashboard(): React.ReactElement {
                 open={parametrizacionCierreOpen}
                 onOpenChange={setParametrizacionCierreOpen}
             />
+            <PerfilesUsuariosModal open={perfilesOpen} onOpenChange={setPerfilesOpen} onChanged={() => void loadUsuarios()} />
         </div>
     );
 }
