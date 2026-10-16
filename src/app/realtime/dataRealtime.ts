@@ -1,6 +1,8 @@
 import type { Socket } from 'socket.io-client';
 import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, NivelesReferidoInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
 
+export const PARAMETRIZACION_SOCKET_EVENT = 'parametrizacion:invalidada';
+export const PARAMETRIZACION_BROWSER_EVENT = 'mabs:parametrizacion-invalidada';
 export const INVENTARIO_SOCKET_EVENT = 'inventario:invalidado';
 export const INVENTARIO_BROWSER_EVENT = 'mabs:inventario-invalidado';
 export const GOBERNANZA_SOCKET_EVENT = 'gobernanza:invalidada';
@@ -30,6 +32,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
   let conectadoUnaVez = false;
   socket.on('connect', () => {
     if (conectadoUnaVez) {
+      window.dispatchEvent(new CustomEvent(PARAMETRIZACION_BROWSER_EVENT, { detail: { scopes: ['*'] } }));
       window.dispatchEvent(new CustomEvent<InventarioInvalidadoEvent>(INVENTARIO_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['configuracion'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
@@ -41,6 +44,9 @@ export const observarDatosRealtime = (socket: Socket): void => {
       }));
     }
     conectadoUnaVez = true;
+  });
+  socket.on(PARAMETRIZACION_SOCKET_EVENT, (evento: { scopes?: string[] }) => {
+    window.dispatchEvent(new CustomEvent(PARAMETRIZACION_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(INVENTARIO_SOCKET_EVENT, (evento: InventarioInvalidadoEvent) => {
     window.dispatchEvent(new CustomEvent<InventarioInvalidadoEvent>(INVENTARIO_BROWSER_EVENT, { detail: evento }));

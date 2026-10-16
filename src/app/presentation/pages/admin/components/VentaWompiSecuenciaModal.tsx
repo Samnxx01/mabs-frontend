@@ -1,3 +1,4 @@
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Hash, Layers, Plus, Radio, RefreshCw, RotateCcw, Save, Settings2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -490,6 +491,7 @@ export default function VentaWompiSecuenciaModal({
     }
   }, [refrescarCatalogoDocumentos, refrescarTiposEnriquecidos, tipoInicial]);
 
+  useParametrizacionRealtime(['secuencias'], () => loadConfig(codigoSecuencia || tipoInicial), open && !saving);
   useInventarioRealtime(async (evento) => {
     if (!open) return;
     const scopes = new Set(evento.scopes || []);

@@ -1,6 +1,10 @@
+import CatalogoTiemposSeguridadModal from './components/CatalogoTiemposSeguridadModal';
+import SelectorTiempoSeguridad from './components/SelectorTiempoSeguridad';
+import SeguridadAlertasAyudaModal from './components/SeguridadAlertasAyudaModal';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { Activity, Loader2, Mail, RefreshCw, Save, ShieldAlert, ShieldOff, X } from 'lucide-react';
+import { Activity, CircleHelp, Clock3, Loader2, Mail, RefreshCw, Save, ShieldAlert, ShieldOff, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +30,11 @@ const EVENTOS_NEW_RELIC: Array<{ clave: keyof NewRelicConfig; titulo: string; de
 ];
 
 export default function ParametrizacionSeguridadAlertas() {
+  const [tiemposOpen, setTiemposOpen] = useState(false);
+  const [ayudaOpen, setAyudaOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [errorCarga, setErrorCarga] = useState('');
+  const [ventanas, setVentanas] = useState<Record<string, string>>({});
   const [config, setConfig] = useState<SeguridadAlertasConfig | null>(null);
   const [limites, setLimites] = useState<Record<string, string>>({});
   const [activos, setActivos] = useState<Record<string, boolean>>({});
@@ -39,7 +48,10 @@ export default function ParametrizacionSeguridadAlertas() {
 
   const aplicar = useCallback((data: SeguridadAlertasConfig) => {
     setConfig(data);
-    setLimites(Object.fromEntries(data.limitadores.map((l) => [l.clave, String(l.valor)])));
+    setDirty(false);
+    setErrorCarga('');
+    setVentanas(Object.fromEntries(data.limitadores.map((l) => [l.clave, l.ventanaMinutos == null ? '' : String(l.ventanaMinutos)])));
+    setLimites(Object.fromEntries(data.limitadores.map((l) => [l.clave, l.valor == null ? '' : String(l.valor)])));
     setActivos(Object.fromEntries(data.limitadores.map((l) => [l.clave, l.activo])));
     setIps(data.ipsExcluidas ?? []);
     setAlertas(data.alertas);
@@ -51,6 +63,7 @@ export default function ParametrizacionSeguridadAlertas() {
     try {
       aplicar(await seguridadAlertasService.obtener());
     } catch (error) {
+      setErrorCarga((error as Error)?.message || 'No se pudo cargar la parametrizacion.');
       toast.error((error as Error)?.message || 'No se pudo cargar la parametrización de seguridad.');
     } finally {
       setCargando(false);
@@ -61,6 +74,7 @@ export default function ParametrizacionSeguridadAlertas() {
     void cargar();
   }, [cargar]);
 
+  useParametrizacionRealtime(['seguridad'], cargar, !guardando, dirty);
   const grupos = useMemo(() => {
     const porGrupo = new Map<string, NonNullable<typeof config>['limitadores']>();
     for (const l of config?.limitadores ?? []) porGrupo.set(l.grupo, [...(porGrupo.get(l.grupo) ?? []), l]);
@@ -87,17 +101,21 @@ export default function ParametrizacionSeguridadAlertas() {
 
   const guardar = async () => {
     if (!config || !alertas || !newRelic) return;
-    const topes: Record<string, number> = {};
+    const topes: Record<string, number | null> = {};
+    const ventanasMinutos: Record<string, number | null> = {};
     for (const l of config.limitadores) {
-      const valor = Number(limites[l.clave]);
-      if (!Number.isInteger(valor) || valor < config.limites.minimo || valor > config.limites.maximo) {
-        return toast.error(`${l.etiqueta}: use un entero entre ${config.limites.minimo} y ${config.limites.maximo}.`);
-      }
+      const raw = limites[l.clave]?.trim() || '';
+      const plazo = ventanas[l.clave]?.trim() || '';
+      const valor = raw ? Number(raw) : null;
+      const ventana = plazo ? Number(plazo) : null;
+      if ((valor != null && (!Number.isInteger(valor) || valor < config.limites.minimo || valor > config.limites.maximo)) || (activos[l.clave] && valor == null)) return toast.error(l.etiqueta + ': parametriza un tope valido.');
+      if ((ventana != null && (!Number.isInteger(ventana) || ventana < 1 || ventana > 1440)) || (activos[l.clave] && ventana == null)) return toast.error(l.etiqueta + ': parametriza una ventana entre 1 y 1440 minutos.');
       topes[l.clave] = valor;
+      ventanasMinutos[l.clave] = ventana;
     }
     setGuardando(true);
     try {
-      aplicar(await seguridadAlertasService.guardar({ limitadores: topes, limitadoresActivos: activos, ipsExcluidas: ips, alertas, newRelic }));
+      aplicar(await seguridadAlertasService.guardar({ limitadores: topes, ventanasMinutos, limitadoresActivos: activos, ipsExcluidas: ips, alertas, newRelic }));
       toast.success('Parametrización de seguridad guardada.');
     } catch (error) {
       toast.error((error as Error)?.message || 'No se pudo guardar la parametrización.');
@@ -113,13 +131,15 @@ export default function ParametrizacionSeguridadAlertas() {
       </div>
     );
   }
-  if (!config || !alertas || !newRelic) return null;
+  if (!config || !alertas || !newRelic) return <div role="alert" className="space-y-3 p-6"><p>{errorCarga || 'No fue posible cargar la parametrización.'}</p><Button onClick={() => void cargar()}>Reintentar</Button></div>;
 
   const ocupado = cargando || guardando;
   const nr = config.estadoNewRelic;
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="space-y-6 p-4" onChangeCapture={() => setDirty(true)}>
+      <SeguridadAlertasAyudaModal open={ayudaOpen} onOpenChange={setAyudaOpen} />
+      <CatalogoTiemposSeguridadModal open={tiemposOpen} onOpenChange={setTiemposOpen} onSaved={(items) => setConfig((prev) => prev ? { ...prev, catalogoTiempos: items } : prev)} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -129,7 +149,9 @@ export default function ParametrizacionSeguridadAlertas() {
             Los cambios rigen de inmediato en el servidor y cada modificación queda en la auditoría.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => setAyudaOpen(true)}><CircleHelp className="mr-2 h-4 w-4" />Ayuda</Button>
+          <Button type="button" variant="outline" disabled={ocupado} onClick={() => setTiemposOpen(true)}><Clock3 className="mr-2 h-4 w-4" />Parametrizar tiempos</Button>
           <Button variant="outline" onClick={() => void cargar()} disabled={ocupado}>
             <RefreshCw className="mr-2 h-4 w-4" /> Recargar
           </Button>
@@ -143,7 +165,7 @@ export default function ParametrizacionSeguridadAlertas() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Limitadores de tráfico</CardTitle>
           <CardDescription>
-            Activa o desactiva cada limitador y define el máximo de peticiones dentro de su ventana. Un limitador desactivado no bloquea a nadie. La ventana de tiempo es fija en el servidor.
+            Activa o desactiva cada limitador y define el máximo de peticiones dentro de su ventana. Un limitador desactivado no bloquea a nadie. Sin tope y ventana guardados no se aplica ningún límite.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -158,10 +180,10 @@ export default function ParametrizacionSeguridadAlertas() {
                         checked={activos[l.clave] ?? false}
                         disabled={ocupado}
                         aria-label={`Activar ${l.etiqueta}`}
-                        onCheckedChange={(valor) => setActivos((prev) => ({ ...prev, [l.clave]: valor }))}
+                        onCheckedChange={(valor) => { setDirty(true); setActivos((prev) => ({ ...prev, [l.clave]: valor })); }}
                       />
                       {l.etiqueta}
-                      {Number(limites[l.clave]) !== l.defecto && <Badge variant="secondary">Modificado</Badge>}
+                      {l.personalizado && <Badge variant="secondary">Parametrizado</Badge>}
                       {!activos[l.clave] && <Badge variant="outline">Sin límite</Badge>}
                     </Label>
                     <Input
@@ -174,9 +196,9 @@ export default function ParametrizacionSeguridadAlertas() {
                       value={limites[l.clave] ?? ''}
                       onChange={(e) => setLimites((prev) => ({ ...prev, [l.clave]: e.target.value }))}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Por {l.ventanaMinutos} min · por defecto {l.defecto}
-                    </p>
+                    <Label htmlFor={'ventana-' + l.clave}>Ventana de tiempo</Label>
+                    <SelectorTiempoSeguridad id={'ventana-' + l.clave} disabled={ocupado || !activos[l.clave]} value={ventanas[l.clave] ?? ''} opciones={config.catalogoTiempos || []} onChange={(value) => { setDirty(true); setVentanas((prev) => ({ ...prev, [l.clave]: value })); }} />
+                    <p className="text-xs text-muted-foreground">Solo se activa con tope y ventana parametrizados.</p>
                   </div>
                 ))}
               </div>
@@ -255,12 +277,12 @@ export default function ParametrizacionSeguridadAlertas() {
           <div className="grid gap-4 sm:grid-cols-3">
             {([
               ['umbral', 'Rechazos para alertar', 1, 1000],
-              ['ventanaMinutos', 'Ventana (minutos)', 1, 1440],
-              ['cooldownMinutos', 'Tiempo entre alertas (minutos)', 1, 10080],
+              ['ventanaMinutos', 'Ventana de tiempo', 1, 1440],
+              ['cooldownMinutos', 'Tiempo entre alertas', 1, 10080],
             ] as const).map(([campo, etiqueta, min, max]) => (
               <div key={campo} className="space-y-2">
                 <Label htmlFor={`al-${campo}`}>{etiqueta}</Label>
-                <Input
+                {campo === 'umbral' ? (<Input
                   id={`al-${campo}`}
                   type="number"
                   className={SIN_FLECHAS}
@@ -269,7 +291,7 @@ export default function ParametrizacionSeguridadAlertas() {
                   disabled={ocupado}
                   value={alertas[campo]}
                   onChange={(e) => setAlertas({ ...alertas, [campo]: Number(e.target.value) })}
-                />
+                />) : (<SelectorTiempoSeguridad id={`al-${campo}`} value={String(alertas[campo])} opciones={config.catalogoTiempos || []} permitirVacio={false} maximo={campo === 'cooldownMinutos' ? 10080 : 1440} disabled={ocupado} onChange={(value) => { setDirty(true); setAlertas((prev) => prev ? { ...prev, [campo]: Number(value) } : prev); }} />)}
               </div>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import EnlaceVentaParametrizacionModal from './EnlaceVentaParametrizacionModal';
 import React, { useState } from 'react';
 import ComisionArbolProductoModal from './ComisionArbolProductoModal';
 import GeneradorEnlaceVentasToolbar from './GeneradorEnlaceVentasToolbar';
@@ -14,6 +15,7 @@ export type GeneradorEnlaceVentasModalsProps = {
 export default function GeneradorEnlaceVentasModals({
     toolbarClassName,
 }: GeneradorEnlaceVentasModalsProps): React.ReactElement {
+    const [modalParametrizacionAbierto, setModalParametrizacionAbierto] = useState(false);
     const [modalArbolAbierto, setModalArbolAbierto] = useState(false);
     const [modalSecuenciaAbierto, setModalSecuenciaAbierto] = useState(false);
 
@@ -21,10 +23,12 @@ export default function GeneradorEnlaceVentasModals({
         <>
             <GeneradorEnlaceVentasToolbar
                 className={toolbarClassName}
+                onOpenParametrizacion={() => setModalParametrizacionAbierto(true)}
                 onOpenSecuenciaWompi={() => setModalSecuenciaAbierto(true)}
                 onOpenParametrizarArbol={() => setModalArbolAbierto(true)}
             />
 
+            <EnlaceVentaParametrizacionModal open={modalParametrizacionAbierto} onOpenChange={setModalParametrizacionAbierto} />
             <ComisionArbolProductoModal
                 open={modalArbolAbierto}
                 onOpenChange={setModalArbolAbierto}

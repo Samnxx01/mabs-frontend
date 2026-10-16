@@ -1,3 +1,4 @@
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
@@ -58,6 +59,7 @@ export default function ComisionArbolProductoModal({
     onOpenChange,
     onSaved,
 }: ComisionArbolProductoModalProps): React.ReactElement {
+    const [dirty, setDirty] = useState(false);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [editingConfigId, setEditingConfigId] = useState<string | null>(null);
@@ -98,15 +100,18 @@ export default function ComisionArbolProductoModal({
 
     useEffect(() => {
         if (!open) return;
+        setDirty(false);
         void loadData();
     }, [open]);
 
+    useParametrizacionRealtime(['arbol-ventas'], loadData, open && !saving, dirty);
     const treePreview = useMemo(() => {
         const normalized = normalizeLevels(levels);
         return [...normalized].sort((a, b) => b.gen - a.gen);
     }, [levels]);
 
     const addLevel = (): void => {
+        setDirty(true);
         setLevels((prev) => {
             const nextGen = prev.length
                 ? Math.max(...prev.map((level) => Number(level.gen) || 0)) + 1
@@ -116,10 +121,12 @@ export default function ComisionArbolProductoModal({
     };
 
     const removeLevel = (key: string): void => {
+        setDirty(true);
         setLevels((prev) => prev.filter((level) => level.key !== key));
     };
 
     const updateLevel = (key: string, field: 'gen' | 'percent', value: string): void => {
+        setDirty(true);
         setLevels((prev) => prev.map((level) => (
             level.key === key ? { ...level, [field]: value } : level
         )));

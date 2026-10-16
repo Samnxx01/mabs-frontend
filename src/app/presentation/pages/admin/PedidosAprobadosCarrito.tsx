@@ -1,3 +1,5 @@
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import AlcancePedidosModal from './components/AlcancePedidosModal';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
@@ -87,6 +89,7 @@ const ESTADO_FORM_VACIO: EstadoPedidoForm = {
 };
 
 export default function PedidosAprobadosCarrito(): React.ReactElement {
+  const [alcanceOpen, setAlcanceOpen] = useState(false);
   const [pedidos, setPedidos] = useState<PedidoAprobado[]>([]);
   const [total, setTotal] = useState(0);
   const [totalVentasAprobadas, setTotalVentasAprobadas] = useState(0);
@@ -315,6 +318,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     void cargarEstadosPedido();
   }, [cargar, cargarProcesos, cargarEstadosPedido]);
 
+  useParametrizacionRealtime(['alcance-pedidos'], () => Promise.all([cargar(qAplicada, { silencioso: true }), cargarProcesos({ silencioso: true })]));
   usePedidosAprobadosRealtime(async (evento) => {
     const scopes = new Set(evento?.scopes || []);
     const tasks: Promise<void>[] = [];
@@ -396,6 +400,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
 
   return (
     <div className="container mx-auto max-w-7xl px-3 py-5 text-foreground sm:px-4 sm:py-8">
+      <AlcancePedidosModal open={alcanceOpen} onClose={() => setAlcanceOpen(false)} onSaved={() => {}} />
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
@@ -406,7 +411,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
             Facturas confirmadas (colección invoice) con detalle del carrito, pago Wompi e inventario.
           </p>
         </div>
-        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+          <Button type="button" variant="outline" size="sm" onClick={() => setAlcanceOpen(true)}><UserRoundCog className="mr-2 h-4 w-4" />Dar alcance SA / TG</Button>
           <GovernedButton
             actionId={APPROVED_ORDERS_ACTION_IDS.REALTIME_STATUS}
             type="button"

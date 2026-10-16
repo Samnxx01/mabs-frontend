@@ -1,3 +1,4 @@
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import AlcanceMetodosPagoModal from '../components/metodos-pago/AlcanceMetodosPagoModal';
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Eye, Landmark, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -30,6 +31,7 @@ export default function MetodosPagoParametrizacion({
   saving = false,
   onMetodosActualizados,
 }: MetodosPagoParametrizacionProps): React.ReactElement {
+  useParametrizacionRealtime(['metodos-pago'], () => cargar());
   const [alcanceOpen, setAlcanceOpen] = useState(false);
   const [metodos, setMetodos] = useState<MetodoPagoCatalogo[]>([]);
   const [padres, setPadres] = useState<MetodoPagoPadre[]>([]);
@@ -185,7 +187,7 @@ export default function MetodosPagoParametrizacion({
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
           Recargar
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => setAlcanceOpen(true)} disabled={saving}>Alcance por tenants</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setAlcanceOpen(true)} disabled={saving}>Dar alcance SA / TG</Button>
         <Button
           type="button"
           variant="outline"

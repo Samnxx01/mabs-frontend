@@ -1,12 +1,13 @@
 import { apiFetch } from './api';
 
+export type TiempoSeguridad = { cantidad: number; unidad: 'MINUTOS' | 'HORAS'; minutos: number };
+
 export type LimitadorConfig = {
   clave: string;
   etiqueta: string;
   grupo: string;
-  ventanaMinutos: number;
-  defecto: number;
-  valor: number;
+  ventanaMinutos: number | null;
+  valor: number | null;
   personalizado: boolean;
   activo: boolean;
 };
@@ -26,6 +27,7 @@ export type NewRelicConfig = {
 };
 
 export type SeguridadAlertasConfig = {
+  catalogoTiempos: TiempoSeguridad[];
   limitadores: LimitadorConfig[];
   limites: { minimo: number; maximo: number };
   ipsExcluidas: string[];
@@ -36,7 +38,8 @@ export type SeguridadAlertasConfig = {
 };
 
 export type SeguridadAlertasPayload = {
-  limitadores: Record<string, number>;
+  limitadores: Record<string, number | null>;
+  ventanasMinutos: Record<string, number | null>;
   limitadoresActivos: Record<string, boolean>;
   ipsExcluidas: string[];
   alertas: AlertasConfig;
@@ -46,6 +49,10 @@ export type SeguridadAlertasPayload = {
 const URL_BASE = '/api/seguridad/config-limitadores-alertas';
 
 export const seguridadAlertasService = {
+  async guardarTiempos(tiempos: TiempoSeguridad[]): Promise<TiempoSeguridad[]> {
+    const resp = await apiFetch(URL_BASE + '/tiempos', { method: 'PUT', body: { tiempos: tiempos.map(({ cantidad, unidad }) => ({ cantidad, unidad })) } });
+    return resp?.data as TiempoSeguridad[];
+  },
   async obtener(): Promise<SeguridadAlertasConfig> {
     const resp = await apiFetch(URL_BASE, { method: 'GET' });
     return resp?.data as SeguridadAlertasConfig;
