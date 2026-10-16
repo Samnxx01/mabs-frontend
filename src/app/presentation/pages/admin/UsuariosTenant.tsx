@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { imprimirPermisosEnConsola } from '@/app/utils/diagnosticoPermisos';
+import React, { useState } from 'react';
 import { RefreshCw, Shield, Building2, Globe, Plus, Loader2, Trash2, Edit, Settings2, Users, List, X, CircleHelp, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
@@ -274,21 +273,6 @@ export default function UsuariosTenant(): React.ReactElement {
     // subramas bajo su tenant (queda como su hijo en la jerarquía). El backend valida el detalle y responde con
     // el motivo si no corresponde.
     const permitirUsuarioPrincipal = Boolean(editUserTarget) && (esRolDios || sesionEsPrincipal);
-
-    // Diagnóstico solo a mano: `window.mabsPermisos()` imprime el estado de principal en la consola.
-    useEffect(() => {
-        const imprimir = (): void => {
-            void imprimirPermisosEnConsola(usuarioSesion as any, {
-                esRolDios,
-                scope,
-                permitirUsuarioPrincipal,
-                usuarioEditado: (editUserTarget as any)?.correo ?? null,
-                usuarioEditadoEsPrincipal: Boolean((editUserTarget as any)?.usuarioPrincipalRol),
-            });
-        };
-        (window as any).mabsPermisos = imprimir;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [usuarioSesion, esRolDios, scope, permitirUsuarioPrincipal, editUserTarget]);
 
     const handleGuardarGlobal = async (id: string, body: Record<string, string>) => {
         setEditUserSaving(true);
