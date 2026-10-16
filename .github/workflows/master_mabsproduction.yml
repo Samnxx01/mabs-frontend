@@ -35,9 +35,9 @@ jobs:
       - name: Build Vite app
         run: npm run build
         env:
-          VITE_API_URL: https://mabsbygabs.com/api
-          VITE_API_BASE_URL: https://mabsbygabs.com/api
-          VITE_SOCKET_URL: https://mabsbygabs.com
+          VITE_API_URL: https://api.mabsbygabs.com/api
+          VITE_API_BASE_URL: https://api.mabsbygabs.com/api
+          VITE_SOCKET_URL: https://api.mabsbygabs.com
 
           VITE_APP_ENV: production
           VITE_APP_HOST: mabsproduction-cpd0ajatdgfgdabf.centralus-01.azurewebsites.net
