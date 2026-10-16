@@ -8,6 +8,7 @@ export type LimitadorConfig = {
   defecto: number;
   valor: number;
   personalizado: boolean;
+  activo: boolean;
 };
 
 export type AlertasConfig = {
@@ -27,6 +28,7 @@ export type NewRelicConfig = {
 export type SeguridadAlertasConfig = {
   limitadores: LimitadorConfig[];
   limites: { minimo: number; maximo: number };
+  ipsExcluidas: string[];
   alertas: AlertasConfig;
   newRelic: NewRelicConfig;
   estadoNewRelic: { habilitado: boolean; conectado: boolean; aplicacion: string | null };
@@ -35,6 +37,8 @@ export type SeguridadAlertasConfig = {
 
 export type SeguridadAlertasPayload = {
   limitadores: Record<string, number>;
+  limitadoresActivos: Record<string, boolean>;
+  ipsExcluidas: string[];
   alertas: AlertasConfig;
   newRelic: NewRelicConfig;
 };

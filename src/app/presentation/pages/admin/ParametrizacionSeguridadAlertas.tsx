@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { Activity, Loader2, Mail, RefreshCw, Save, ShieldAlert, X } from 'lucide-react';
+import { Activity, Loader2, Mail, RefreshCw, Save, ShieldAlert, ShieldOff, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import {
 
 /** Oculta las flechas (spinners) nativas de los campos numéricos. */
 const SIN_FLECHAS = '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
+const IP_RE = /^(?:(?:d{1,3}.){3}d{1,3}|[0-9a-fA-F:]+:[0-9a-fA-F:]*)$/;
 const CORREO_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
 const EVENTOS_NEW_RELIC: Array<{ clave: keyof NewRelicConfig; titulo: string; detalle: string; evento: string }> = [
@@ -27,6 +28,9 @@ const EVENTOS_NEW_RELIC: Array<{ clave: keyof NewRelicConfig; titulo: string; de
 export default function ParametrizacionSeguridadAlertas() {
   const [config, setConfig] = useState<SeguridadAlertasConfig | null>(null);
   const [limites, setLimites] = useState<Record<string, string>>({});
+  const [activos, setActivos] = useState<Record<string, boolean>>({});
+  const [ips, setIps] = useState<string[]>([]);
+  const [ipNueva, setIpNueva] = useState('');
   const [alertas, setAlertas] = useState<AlertasConfig | null>(null);
   const [newRelic, setNewRelic] = useState<NewRelicConfig | null>(null);
   const [correoNuevo, setCorreoNuevo] = useState('');
@@ -36,6 +40,8 @@ export default function ParametrizacionSeguridadAlertas() {
   const aplicar = useCallback((data: SeguridadAlertasConfig) => {
     setConfig(data);
     setLimites(Object.fromEntries(data.limitadores.map((l) => [l.clave, String(l.valor)])));
+    setActivos(Object.fromEntries(data.limitadores.map((l) => [l.clave, l.activo])));
+    setIps(data.ipsExcluidas ?? []);
     setAlertas(data.alertas);
     setNewRelic(data.newRelic);
   }, []);
@@ -70,6 +76,15 @@ export default function ParametrizacionSeguridadAlertas() {
     setCorreoNuevo('');
   };
 
+  const agregarIp = () => {
+    const ip = ipNueva.trim();
+    if (!ip) return;
+    if (!IP_RE.test(ip)) return toast.error('La IP no es válida.');
+    if (ips.includes(ip)) return toast.info('Esa IP ya está en la lista.');
+    setIps([...ips, ip]);
+    setIpNueva('');
+  };
+
   const guardar = async () => {
     if (!config || !alertas || !newRelic) return;
     const topes: Record<string, number> = {};
@@ -82,7 +97,7 @@ export default function ParametrizacionSeguridadAlertas() {
     }
     setGuardando(true);
     try {
-      aplicar(await seguridadAlertasService.guardar({ limitadores: topes, alertas, newRelic }));
+      aplicar(await seguridadAlertasService.guardar({ limitadores: topes, limitadoresActivos: activos, ipsExcluidas: ips, alertas, newRelic }));
       toast.success('Parametrización de seguridad guardada.');
     } catch (error) {
       toast.error((error as Error)?.message || 'No se pudo guardar la parametrización.');
@@ -128,7 +143,7 @@ export default function ParametrizacionSeguridadAlertas() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Limitadores de tráfico</CardTitle>
           <CardDescription>
-            Máximo de peticiones permitidas dentro de la ventana de cada limitador. La ventana de tiempo es fija en el servidor.
+            Activa o desactiva cada limitador y define el máximo de peticiones dentro de su ventana. Un limitador desactivado no bloquea a nadie. La ventana de tiempo es fija en el servidor.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -139,8 +154,15 @@ export default function ParametrizacionSeguridadAlertas() {
                 {items.map((l) => (
                   <div key={l.clave} className="space-y-2">
                     <Label htmlFor={`lim-${l.clave}`} className="flex items-center gap-2">
+                      <Switch
+                        checked={activos[l.clave] ?? false}
+                        disabled={ocupado}
+                        aria-label={`Activar ${l.etiqueta}`}
+                        onCheckedChange={(valor) => setActivos((prev) => ({ ...prev, [l.clave]: valor }))}
+                      />
                       {l.etiqueta}
                       {Number(limites[l.clave]) !== l.defecto && <Badge variant="secondary">Modificado</Badge>}
+                      {!activos[l.clave] && <Badge variant="outline">Sin límite</Badge>}
                     </Label>
                     <Input
                       id={`lim-${l.clave}`}
@@ -148,7 +170,7 @@ export default function ParametrizacionSeguridadAlertas() {
                       className={SIN_FLECHAS}
                       min={config.limites.minimo}
                       max={config.limites.maximo}
-                      disabled={ocupado}
+                      disabled={ocupado || !activos[l.clave]}
                       value={limites[l.clave] ?? ''}
                       onChange={(e) => setLimites((prev) => ({ ...prev, [l.clave]: e.target.value }))}
                     />
@@ -160,6 +182,53 @@ export default function ParametrizacionSeguridadAlertas() {
               </div>
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldOff className="h-4 w-4" /> IP sin límite
+          </CardTitle>
+          <CardDescription>
+            Estas IP no se cuentan ni se bloquean en ningún limitador. Úsalo solo para redes de confianza (oficina, monitoreo).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-2">
+            <Input
+              id="ip-excluida"
+              placeholder="181.50.10.20"
+              disabled={ocupado}
+              value={ipNueva}
+              onChange={(e) => setIpNueva(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  agregarIp();
+                }
+              }}
+            />
+            <Button type="button" variant="outline" onClick={agregarIp} disabled={ocupado}>
+              Agregar
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {ips.length === 0 && <p className="text-xs text-muted-foreground">Ninguna IP excluida.</p>}
+            {ips.map((ip) => (
+              <Badge key={ip} variant="secondary" className="gap-1">
+                {ip}
+                <button
+                  type="button"
+                  aria-label={`Quitar ${ip}`}
+                  disabled={ocupado}
+                  onClick={() => setIps(ips.filter((i) => i !== ip))}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
