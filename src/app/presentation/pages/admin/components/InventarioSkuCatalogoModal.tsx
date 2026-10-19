@@ -8,6 +8,7 @@ import {
   Pencil,
   Printer,
   RefreshCw,
+  RotateCcw,
   Search,
   Trash2,
   Upload,
@@ -71,6 +72,7 @@ export type InventarioSkuCatalogoModalProps = {
   onSelectSku: (producto: BackendProducto) => void;
   onEditSku?: (producto: BackendProducto) => void;
   onDesactivarSku: (producto: BackendProducto) => Promise<void>;
+  onReactivarSku?: (producto: BackendProducto) => Promise<void>;
   onEliminarSku: (producto: BackendProducto) => Promise<void>;
   onEliminarSkusMasivo?: (productos: BackendProducto[]) => Promise<void>;
   onGenerarCodigoBarras: (producto: BackendProducto) => Promise<void>;
@@ -93,6 +95,7 @@ export default function InventarioSkuCatalogoModal({
   onSelectSku,
   onEditSku,
   onDesactivarSku,
+  onReactivarSku,
   onEliminarSku,
   onEliminarSkusMasivo,
   onGenerarCodigoBarras,
@@ -681,17 +684,33 @@ export default function InventarioSkuCatalogoModal({
                             </GovernedButton>
                             {puedeGestionarSku && (
                               <>
-                                <GovernedButton
-                                  actionId={INVENTORY_SKU_ACTION_IDS.DEACTIVATE}
-                                  type="button"
-                                  variant="outline"
-                                  size="icon"
-                                  disabled={saving}
-                                  title="Desactivar SKU"
-                                  onClick={() => void onDesactivarSku(producto)}
-                                >
-                                  <AlertTriangle className="h-4 w-4" />
-                                </GovernedButton>
+                                {idsInactivos.has(getProductoId(producto)) ? (
+                                  onReactivarSku && (
+                                    <GovernedButton
+                                      actionId={INVENTORY_SKU_ACTION_IDS.DEACTIVATE}
+                                      type="button"
+                                      variant="outline"
+                                      size="icon"
+                                      disabled={saving}
+                                      title="Reactivar SKU"
+                                      onClick={() => void onReactivarSku(producto)}
+                                    >
+                                      <RotateCcw className="h-4 w-4" />
+                                    </GovernedButton>
+                                  )
+                                ) : (
+                                  <GovernedButton
+                                    actionId={INVENTORY_SKU_ACTION_IDS.DEACTIVATE}
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    disabled={saving}
+                                    title="Desactivar SKU"
+                                    onClick={() => void onDesactivarSku(producto)}
+                                  >
+                                    <AlertTriangle className="h-4 w-4" />
+                                  </GovernedButton>
+                                )}
                                 <GovernedButton
                                   actionId={INVENTORY_SKU_ACTION_IDS.DELETE}
                                   type="button"

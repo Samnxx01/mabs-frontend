@@ -1764,9 +1764,35 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
       setSaving(true);
       await productosService.desactivarProductoAdmin(productoId);
       setProductosSku((prev) => prev.filter((item) => getProductoId(item) !== productoId));
+      setSkusInactivos((prev) => [...prev.filter((item) => getProductoId(item) !== productoId), { ...producto, estadoProducto: false, estadoCatalogo: 'INACTIVO' }]);
       toast.success('SKU desactivado.');
     } catch (error: any) {
       toast.error(error?.message || 'No se pudo desactivar el SKU.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reactivarSkuCatalogo = async (producto: BackendProducto): Promise<void> => {
+    const productoId = getProductoId(producto);
+    if (!productoId) {
+      toast.error('No se encontro el ID del SKU.');
+      return;
+    }
+    if (!puedeGestionarSku) {
+      toast.error('Tu scope no permite reactivar SKU.');
+      return;
+    }
+    if (!window.confirm(`Deseas reactivar el SKU ${producto.sku || producto.nombre}?`)) return;
+    try {
+      setSaving(true);
+      // Sin `soloRelacionVenta`: el backend sincroniza estadoCatalogo y estadoProducto del producto de inventario.
+      await productosService.actualizarProductoAdmin(productoId, { estadoCatalogo: 'ACTIVO' });
+      setSkusInactivos((prev) => prev.filter((item) => getProductoId(item) !== productoId));
+      setProductosSku((prev) => [...prev.filter((item) => getProductoId(item) !== productoId), { ...producto, estadoProducto: true, estadoCatalogo: 'ACTIVO' }]);
+      toast.success('SKU reactivado.');
+    } catch (error: any) {
+      toast.error(error?.message || 'No se pudo reactivar el SKU.');
     } finally {
       setSaving(false);
     }
@@ -2775,6 +2801,7 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
         onSelectSku={seleccionarSkuCatalogo}
         onEditSku={puedeGestionarSku ? editarSkuCatalogo : undefined}
         onDesactivarSku={desactivarSkuCatalogo}
+        onReactivarSku={puedeGestionarSku ? reactivarSkuCatalogo : undefined}
         onEliminarSku={eliminarSkuCatalogo}
         onEliminarSkusMasivo={puedeGestionarSku ? eliminarSkusCatalogoMasivo : undefined}
         onEliminarCodigoBarras={puedeGestionarSku ? eliminarCodigoBarrasCatalogo : undefined}
