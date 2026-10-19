@@ -61,6 +61,8 @@ export type InventarioSkuCatalogoModalProps = {
   open: boolean;
   saving?: boolean;
   productos: BackendProducto[];
+  /** SKUs inactivos (catálogo inactivo o producto desactivado): solo se muestran con el filtro de estado. */
+  productosInactivos?: BackendProducto[];
   codigosRegistrados?: Set<string>;
   puedeGestionarSku?: boolean;
   /** Código pre-cargado al abrir (ej: desde pistola láser global) */
@@ -82,7 +84,8 @@ export type InventarioSkuCatalogoModalProps = {
 export default function InventarioSkuCatalogoModal({
   open,
   saving = false,
-  productos,
+  productos: productosActivos,
+  productosInactivos,
   codigosRegistrados,
   puedeGestionarSku = false,
   initialFiltro,
@@ -101,6 +104,15 @@ export default function InventarioSkuCatalogoModal({
 }: InventarioSkuCatalogoModalProps): React.ReactElement {
   const [filtro, setFiltro] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState(TIPO_TODOS);
+  const [estadoFiltro, setEstadoFiltro] = useState<'ACTIVOS' | 'INACTIVOS' | 'TODOS'>('ACTIVOS');
+  const inactivos = useMemo(() => productosInactivos ?? [], [productosInactivos]);
+  const idsInactivos = useMemo(() => new Set(inactivos.map((p) => getProductoId(p))), [inactivos]);
+  // Fuente de la tabla según el filtro de estado: el resto del modal trabaja sobre esta lista.
+  const productos = useMemo(() => {
+    if (estadoFiltro === 'INACTIVOS') return inactivos;
+    if (estadoFiltro === 'TODOS') return [...productosActivos, ...inactivos];
+    return productosActivos;
+  }, [estadoFiltro, productosActivos, inactivos]);
   const [scannerActivo, setScannerActivo] = useState(false);
   const ultimoCambioRef = useRef<number>(0);
   const isScanRef = useRef(false);
@@ -429,6 +441,23 @@ export default function InventarioSkuCatalogoModal({
                   ))}
                 </SelectContent>
               </Select>
+              <Select
+                value={estadoFiltro}
+                onValueChange={(value) => {
+                  setEstadoFiltro(value as 'ACTIVOS' | 'INACTIVOS' | 'TODOS');
+                  setTipoFiltro(TIPO_TODOS);
+                  setSeleccionados(new Set());
+                }}
+              >
+                <SelectTrigger className="h-9 w-full md:w-40" aria-label="Filtrar por estado">
+                  <SelectValue placeholder="Estado" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVOS">Activos</SelectItem>
+                  <SelectItem value="INACTIVOS">Inactivos</SelectItem>
+                  <SelectItem value="TODOS">Todos los estados</SelectItem>
+                </SelectContent>
+              </Select>
               <Badge variant="secondary" className="h-9 justify-center rounded-md px-3">
                 {productosFiltrados.length} de {productos.length}
               </Badge>
@@ -626,7 +655,12 @@ export default function InventarioSkuCatalogoModal({
                         </TableCell>
                         <TableCell>
                           <div className="space-y-0.5">
-                            <p className="font-medium">{producto.nombre}</p>
+                            <p className="font-medium">
+                              {producto.nombre}
+                              {idsInactivos.has(getProductoId(producto)) ? (
+                                <Badge variant="outline" className="ml-2 align-middle text-[10px] text-destructive">Inactivo</Badge>
+                              ) : null}
+                            </p>
                             <p className="line-clamp-1 text-xs text-muted-foreground">{producto.descripcion || producto.descripcionCorta || 'Sin descripcion'}</p>
                           </div>
                         </TableCell>

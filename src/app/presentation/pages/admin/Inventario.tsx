@@ -295,6 +295,15 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
   const [bodegas, setBodegas] = useState<BodegaInventario[]>([]);
   const [stockActual, setStockActual] = useState<StockActualItem[]>([]);
   const [productosSku, setProductosSku] = useState<BackendProducto[]>([]);
+  const [skusInactivos, setSkusInactivos] = useState<BackendProducto[]>([]);
+  // Activo = catálogo ACTIVO y producto no desactivado. El resto solo se ve con el filtro "Inactivos" del visualizador.
+  const repartirSkus = (lista: BackendProducto[]): void => {
+    const conSku = lista.filter((producto) => Boolean(producto.sku));
+    const esActivo = (producto: BackendProducto): boolean =>
+      producto.estadoProducto !== false && String(producto.estadoCatalogo || '').toUpperCase() === 'ACTIVO';
+    setProductosSku(conSku.filter(esActivo));
+    setSkusInactivos(conSku.filter((producto) => !esActivo(producto)));
+  };
   const [tiposMovimiento, setTiposMovimiento] = useState<InventarioTipoMovimiento[]>([]);
   const [tiposProducto, setTiposProducto] = useState<BackendTipoProducto[]>([]);
   const [tipoProductoModalOpen, setTipoProductoModalOpen] = useState(false);
@@ -711,7 +720,7 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
         cargarDato('bodegas', inventarioService.listarBodegas(), []),
         cargarDato('stock', inventarioService.stockActual(), []),
         cargarDato('ajustes', inventarioService.listarAjustes({ estado: ajusteFiltro }), []),
-        cargarDato('productos', productosService.listarProductosAdmin({ estadoCatalogo: 'ACTIVO', resumenInventario: true }), []),
+        cargarDato('productos', productosService.listarProductosAdmin({ resumenInventario: true }), []),
         cargarDato('tipos-movimiento', inventarioService.listarTiposMovimientoAdmin(), []),
         cargarDato('unidades-medida', inventarioService.listarUnidadesMedidaAdmin(), []),
         cargarDato('tipos-unidad-medida', inventarioService.listarTiposUnidadMedida(), []),
@@ -725,7 +734,7 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
       setBodegas(bodegasResp);
       setStockActual(stockResp);
       setAjustes(ajustesResp);
-      setProductosSku(productosResp.filter((producto) => Boolean(producto.sku)));
+      repartirSkus(productosResp);
       setTiposMovimiento(tiposResp);
       setTiposProducto(tiposProductoResp);
       setUnidadesMedida(unidadesResp);
@@ -2006,10 +2015,10 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
       const result = await productosService.importarProductosExcel(file);
       if (result.insertados > 0) {
         const [nuevos, registrados] = await Promise.all([
-          productosService.listarProductosAdmin({ estadoCatalogo: 'ACTIVO' }),
+          productosService.listarProductosAdmin({ resumenInventario: true }),
           productosService.listarCodigosBarrasRegistrados(),
         ]);
-        setProductosSku(nuevos.filter((p) => Boolean(p.sku)));
+        repartirSkus(nuevos);
         setCodigosRegistrados(registrados);
       }
       toast.dismiss(toastId);
@@ -2758,6 +2767,7 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
         open={skuCatalogoOpen}
         saving={saving}
         productos={skuOptions}
+        productosInactivos={skusInactivos}
         codigosRegistrados={codigosRegistrados}
         puedeGestionarSku={puedeGestionarSku}
         initialFiltro={filtroEscaner}
@@ -2772,10 +2782,10 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
         onGenerarCodigosMasivo={puedeGestionarSku ? generarCodigosMasivoSkuCatalogo : undefined}
         onRefresh={async () => {
           const [nuevos, registrados] = await Promise.all([
-            productosService.listarProductosAdmin({ estadoCatalogo: 'ACTIVO' }),
+            productosService.listarProductosAdmin({ resumenInventario: true }),
             productosService.listarCodigosBarrasRegistrados(),
           ]);
-          setProductosSku(nuevos.filter((p) => Boolean(p.sku)));
+          repartirSkus(nuevos);
           setCodigosRegistrados(registrados);
           toast.success('Lista de SKUs actualizada.');
         }}
