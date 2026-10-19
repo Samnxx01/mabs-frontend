@@ -1064,6 +1064,7 @@ export default function GestionProductos(): React.ReactElement {
     try {
       const updated = await productosService.actualizarProductoAdmin(producto.id, {
         estadoCatalogo: producto.publicado ? 'INACTIVO' : 'ACTIVO',
+        soloRelacionVenta: true,
       });
       setProductos((prev) => prev.map((item) => item.id === producto.id ? mapProduct(updated) : item));
       toast.success(`Producto ${producto.publicado ? 'despublicado' : 'publicado'} exitosamente`);

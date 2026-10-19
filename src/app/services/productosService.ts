@@ -390,6 +390,8 @@ export interface AdminProductoPayload {
   peso?: number | null;
   imagenes?: string[];
   estadoCatalogo?: string;
+  /** Publicar/despublicar: el backend cambia solo la relación de ventas y no el producto de inventario. */
+  soloRelacionVenta?: boolean;
   productoOrigenId?: string | null;
   manejaVentas?: boolean;
   destacado?: boolean;
