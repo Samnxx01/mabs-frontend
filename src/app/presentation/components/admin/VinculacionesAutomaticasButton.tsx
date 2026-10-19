@@ -11,6 +11,7 @@ import vinculacionesAutomaticasService, {
   VINCULACION_AUTOMATICA_EVENTO,
   type VinculacionAutomatica,
 } from '@/app/services/vinculacionesAutomaticasService';
+import { SINCRONIZAR_VISTA_EVENTO } from '@/app/hooks/useSincronizacionEndpointsVista';
 
 const CLAVE_VISTO = 'mabs_vinculaciones_vistas_hasta';
 const MAXIMO_EN_LISTA = 50;
@@ -196,6 +197,21 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
               APIs que quedaron registradas solas, enlazadas a la vista desde la que se consumieron. Desde ese momento rigen para todos los usuarios.
             </DialogDescription>
           </DialogHeader>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/30 p-3 text-sm">
+            <p className="min-w-0 flex-1 text-muted-foreground">
+              Al abrir cada vista se sincronizan solos sus endpoints (los grabados y los de sus modales). Si abriste algo
+              después, puedes forzarlo ahora.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => window.dispatchEvent(new CustomEvent(SINCRONIZAR_VISTA_EVENTO))}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Sincronizar esta vista
+            </Button>
+          </div>
 
           {cargando && filas.length === 0 ? (
             <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>

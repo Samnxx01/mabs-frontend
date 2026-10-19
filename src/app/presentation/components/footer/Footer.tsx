@@ -3,6 +3,7 @@ import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealti
 import { Link } from 'react-router-dom';
 import { Facebook, Instagram, Twitter, Youtube, Linkedin, MessageCircle, Mail, Phone, Clock, Loader2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { colorIconoFooter } from '@/app/utils/coloresOpcionales';
 import {
     completarRedes,
     obtenerRedesSocialesPublico,
@@ -11,13 +12,14 @@ import {
     type RedesSociales,
 } from '@/app/services/redesSocialesService';
 
-const ICONOS_REDES: Record<RedSocial, { icono: LucideIcon; etiqueta: string }> = {
-    facebook: { icono: Facebook, etiqueta: 'Facebook' },
-    instagram: { icono: Instagram, etiqueta: 'Instagram' },
-    twitter: { icono: Twitter, etiqueta: 'X (Twitter)' },
-    youtube: { icono: Youtube, etiqueta: 'YouTube' },
-    linkedin: { icono: Linkedin, etiqueta: 'LinkedIn' },
-    whatsapp: { icono: MessageCircle, etiqueta: 'WhatsApp' },
+// `cssVar`: variable de la paleta con el color propio de cada ícono (COLOR_ICONO_*), sin valor por defecto.
+const ICONOS_REDES: Record<RedSocial, { icono: LucideIcon; etiqueta: string; cssVar: string }> = {
+    facebook: { icono: Facebook, etiqueta: 'Facebook', cssVar: '--icono-facebook' },
+    instagram: { icono: Instagram, etiqueta: 'Instagram', cssVar: '--icono-instagram' },
+    twitter: { icono: Twitter, etiqueta: 'X (Twitter)', cssVar: '--icono-twitter' },
+    youtube: { icono: Youtube, etiqueta: 'YouTube', cssVar: '--icono-youtube' },
+    linkedin: { icono: Linkedin, etiqueta: 'LinkedIn', cssVar: '--icono-linkedin' },
+    whatsapp: { icono: MessageCircle, etiqueta: 'WhatsApp', cssVar: '--icono-whatsapp' },
 };
 import { apiFetch } from '@/app/services/api';
 import {
@@ -216,7 +218,9 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                                             href={redes[red]}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-foreground hover:text-primary transition-colors p-2 hover:bg-primary/10 rounded-full"
+                                            // Color del ícono parametrizado en la paleta (propio → general del footer → texto del tema).
+                                            style={{ color: colorIconoFooter(ICONOS_REDES[red].cssVar, '--foreground') }}
+                                            className="transition-colors p-2 hover:bg-primary/10 rounded-full"
                                             aria-label={etiqueta}
                                         >
                                             <Icono className="h-5 w-5" />
@@ -242,7 +246,10 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                         <h6 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-foreground">Contacto</h6>
                         <div className="flex flex-col gap-3">
                             <div className="flex items-start gap-2">
-                                <Mail className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
+                                <Mail
+                                    className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0"
+                                    style={{ color: colorIconoFooter('--icono-correo', '--muted-foreground') }}
+                                />
                                 <a
                                     href={`mailto:${correo}`}
                                     className="text-sm md:text-base text-muted-foreground hover:text-primary transition-colors break-all"
@@ -252,7 +259,10 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                             </div>
                             {telefono && (
                                 <div className="flex items-start gap-2">
-                                    <Phone className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
+                                    <Phone
+                                        className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0"
+                                        style={{ color: colorIconoFooter('--icono-telefono', '--muted-foreground') }}
+                                    />
                                     <a
                                         href={`tel:${prefijo ?? ''}${telefono}`}
                                         className="text-sm md:text-base text-muted-foreground hover:text-primary transition-colors"
@@ -262,7 +272,10 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                                 </div>
                             )}
                             <div className="flex items-start gap-2">
-                                <Clock className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
+                                <Clock
+                                    className="h-4 w-4 md:h-5 md:w-5 mt-0.5 flex-shrink-0"
+                                    style={{ color: colorIconoFooter('--icono-horario', '--muted-foreground') }}
+                                />
                                 <p className="text-sm md:text-base text-muted-foreground">{horario}</p>
                             </div>
                         </div>

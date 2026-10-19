@@ -24,6 +24,9 @@ import {
 import { Loader2, UserCheck } from 'lucide-react';
 
 import type { UserEditModalProps } from '@/types/components';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 interface EditFormData {
     correo: string;
@@ -42,6 +45,8 @@ export const UserEditModal = ({
     isUpdating?: boolean;
     updateError?: Error | null;
 }): React.ReactElement => {
+    // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
+    const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(resolveEntityPublicId(user)), open && Boolean(user));
     const [formData, setFormData] = useState<EditFormData>({
         correo: '',
         rol: '',
@@ -78,7 +83,7 @@ export const UserEditModal = ({
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
         e.preventDefault();
-        if (!user) return; // Seguridad
+        if (!user || bloqueo.soloLectura) return; // Seguridad (y formulario bloqueado por otro usuario)
 
         // Validación básica
         if (!formData.correo || !formData.rol) {
@@ -109,7 +114,9 @@ export const UserEditModal = ({
                     </DialogTitle>
                 </DialogHeader>
 
+                <BloqueoFormularioAviso estado={bloqueo} />
                 <form onSubmit={handleSubmit}>
+                    <fieldset disabled={bloqueo.soloLectura} className="m-0 min-w-0 border-0 p-0">
                     <div className="py-4 space-y-4">
 
                         {/* Campo Correo - Reemplaza TextField */}
@@ -154,6 +161,7 @@ export const UserEditModal = ({
                         )}
 
                     </div>
+                    </fieldset>
 
                     <DialogFooter className="pt-4 flex justify-end gap-3">
                         <Button
@@ -166,7 +174,7 @@ export const UserEditModal = ({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={isUpdating}
+                            disabled={isUpdating || bloqueo.soloLectura}
                         >
                             {isUpdating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : 'Guardar Cambios'}
                         </Button>

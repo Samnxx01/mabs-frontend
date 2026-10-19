@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 
 export type TipoPersonaSeleccionado = { id: string; codigo: string; nombre: string };
 
@@ -39,6 +41,8 @@ export default function TipoPersonaCrudSubModal({ open, onOpenChange, onSelect }
   const [saving, setSaving] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editando, setEditando] = useState<TipoPersonaAdmin | null>(null);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('TIPO_PERSONA', editando ? idTipoPersona(editando) : '', editorOpen && Boolean(editando));
   const [draft, setDraft] = useState<Draft>(vacio);
 
   const cargar = useCallback(async (): Promise<void> => {
@@ -224,6 +228,7 @@ export default function TipoPersonaCrudSubModal({ open, onOpenChange, onSelect }
                 : 'Registra un nuevo tipo de persona para el catálogo de terceros.'}
             </DialogDescription>
           </DialogHeader>
+          <BloqueoFormularioAviso estado={bloqueo} />
           <div className="grid gap-3">
             <div>
               <Label>Código *</Label>
@@ -261,7 +266,7 @@ export default function TipoPersonaCrudSubModal({ open, onOpenChange, onSelect }
             <Button variant="outline" onClick={() => setEditorOpen(false)} disabled={saving}>
               Cancelar
             </Button>
-            <Button onClick={() => void guardar()} disabled={saving}>
+            <Button onClick={() => void guardar()} disabled={saving || bloqueo.soloLectura}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Guardar
             </Button>

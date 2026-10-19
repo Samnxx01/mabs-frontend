@@ -1,13 +1,26 @@
 // src/app/router/DynamicRouter.tsx
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { getLazyComponent } from './componentRegistry';
+import { setComponenteActual } from '@/app/services/grabadoraEndpoints';
 import { RouteCatalogItem } from '../services/routeService';
 import DynamicRouteFallback from '@/app/presentation/pages/admin/DynamicRouteFallback';
 
 interface DynamicRouterProps {
     routes: RouteCatalogItem[];
     fallback?: React.ReactNode;
+}
+
+/**
+ * Publica qué componente (página) se está mostrando para que el sincronizador de endpoints sepa qué entrada del
+ * manifiesto estático corresponde a la vista abierta.
+ */
+function MarcadorVista({ componente, children }: { componente: string; children: React.ReactNode }) {
+    useEffect(() => {
+        setComponenteActual(componente);
+        return () => setComponenteActual(null);
+    }, [componente]);
+    return <>{children}</>;
 }
 
 export function DynamicRouter({ routes, fallback = <div>Cargando...</div> }: DynamicRouterProps) {
@@ -33,7 +46,9 @@ export function DynamicRouter({ routes, fallback = <div>Cargando...</div> }: Dyn
                         path={route.path}
                         element={
                             <Suspense fallback={fallback}>
-                                <LazyComponent />
+                                <MarcadorVista componente={route.component}>
+                                    <LazyComponent />
+                                </MarcadorVista>
                             </Suspense>
                         }
                     />

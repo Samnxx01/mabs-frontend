@@ -2,6 +2,12 @@
  * Utilidad que convierte colores HEX → HSL en el formato que usa Tailwind + shadcn/ui.
  * Tailwind espera: "328 78% 54%" (sin "hsl(" ni ")")
  */
+import { COLORES_OPCIONALES_KEYS, VARIABLE_CSS_OPCIONAL, type ColorOpcionalKey } from '@/app/utils/coloresOpcionales';
+
+/** true si el valor es un HEX completo (#RGB o #RRGGBB); los colores opcionales sin definir no lo son. */
+export function esColorHex(valor?: string | null): boolean {
+    return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(valor || '').trim());
+}
 
 /**
  * Convierte un color HEX (#RRGGBB) a los valores H S% L%
@@ -91,7 +97,8 @@ export type PaletaColorKey =
     | 'COLOR_SUNSET'
     | 'COLOR_TEXT';
 
-export interface ColoresPaleta {
+/** Los colores opcionales (WhatsApp flotante, íconos del footer) no tienen valor por defecto: vacío/ausente = tema. */
+export interface ColoresPaleta extends Partial<Record<ColorOpcionalKey, string>> {
     COLOR_PRIMARY: string;
     COLOR_ACCENT: string;
     COLOR_LIGHT: string;
@@ -183,6 +190,23 @@ export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
     root.style.setProperty('--info', hsl('COLOR_LIGHT'));
     root.style.setProperty('--info-foreground', sobreLight);
 
+    // Colores OPCIONALES (botón flotante de WhatsApp e íconos del footer): SIN color por defecto. Con valor definido
+    // se publica su variable CSS; sin valor se elimina y la app cae a los colores del tema.
+    for (const key of COLORES_OPCIONALES_KEYS) {
+        const hex = colores[key];
+        if (esColorHex(hex)) root.style.setProperty(VARIABLE_CSS_OPCIONAL[key], hexToHsl(hex as string));
+        else root.style.removeProperty(VARIABLE_CSS_OPCIONAL[key]);
+    }
+    // Si solo hay fondo de WhatsApp, el ícono se elige legible sobre ese fondo (se deriva del fondo, no es un color por defecto).
+    if (esColorHex(colores.COLOR_WHATSAPP)) {
+        root.style.setProperty(
+            '--whatsapp-foreground',
+            hexToHsl(textoLegibleSobre([colores.COLOR_WHATSAPP as string], [colores.COLOR_TEXT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE])),
+        );
+    } else {
+        root.style.removeProperty('--whatsapp-foreground');
+    }
+
     // Persistir en localStorage para restaurar al recargar
     localStorage.setItem('mabs_paleta_activa', JSON.stringify(colores));
 }
@@ -224,6 +248,8 @@ export function limpiarPaletaApp(): void {
         '--success', '--success-foreground',
         '--warning', '--warning-foreground',
         '--info', '--info-foreground',
+        '--whatsapp-foreground',
+        ...Object.values(VARIABLE_CSS_OPCIONAL),
     ];
     vars.forEach(v => root.style.removeProperty(v));
     localStorage.removeItem('mabs_paleta_activa');

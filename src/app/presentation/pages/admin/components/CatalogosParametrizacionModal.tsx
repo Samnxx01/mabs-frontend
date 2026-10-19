@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 
 type Props = {
   open: boolean;
@@ -39,6 +41,8 @@ export default function CatalogosParametrizacionModal({ open, onOpenChange }: Pr
   const [guardando, setGuardando] = useState(false);
   const [editando, setEditando] = useState<CatalogoValor | null>(null);
   const [formAbierto, setFormAbierto] = useState(false);
+  // Mientras se edita un valor existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('CATALOGO_VALOR', editando ? idDe(editando) : '', formAbierto && Boolean(editando));
   const [draft, setDraft] = useState<Draft>(DRAFT_VACIO);
   const [nuevoGrupo, setNuevoGrupo] = useState('');
 
@@ -225,6 +229,7 @@ export default function CatalogosParametrizacionModal({ open, onOpenChange }: Pr
               {editando ? `Catálogo ${grupo}` : 'Se crea en el catálogo seleccionado, o escriba uno nuevo.'}
             </DialogDescription>
           </DialogHeader>
+          <BloqueoFormularioAviso estado={bloqueo} />
           <div className="space-y-3">
             {!editando ? (
               <div className="space-y-1">
@@ -269,7 +274,7 @@ export default function CatalogosParametrizacionModal({ open, onOpenChange }: Pr
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setFormAbierto(false)}>Cancelar</Button>
-            <Button type="button" disabled={guardando} onClick={() => void guardar()}>Guardar</Button>
+            <Button type="button" disabled={guardando || bloqueo.soloLectura} onClick={() => void guardar()}>Guardar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

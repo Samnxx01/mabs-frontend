@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { HelpCircle, ImageIcon, Loader2, Palette, Upload, X } from 'lucide-react';
 import { socketListeners, socketCleanup } from '@/app/socket/socketEvents';
-import { aplicarPaletaEnApp } from '@/app/utils/ColorUtils';
+import { aplicarPaletaEnApp, esColorHex } from '@/app/utils/ColorUtils';
+import { COLORES_OPCIONALES_META, GRUPOS_COLOR, type GrupoColor } from '@/app/utils/coloresOpcionales';
 import type { ColoresPaleta } from '@/app/utils/ColorUtils';
 import {
     obtenerColoresPublico,
@@ -60,6 +61,10 @@ const COLOR_META: Array<{
     afecta: string;
     elementos: string[];
     noAfecta: string;
+    /** Sin valor por defecto: vacío = "sin definir" (la app usa los colores del tema). */
+    opcional?: boolean;
+    /** Subcategoría del editor (los colores base no tienen). */
+    grupo?: GrupoColor;
 }> = [
     {
         key: 'COLOR_PRIMARY',
@@ -154,6 +159,8 @@ const COLOR_META: Array<{
         ],
         noAfecta: 'No cambia fondos, bordes ni textos de botones que tengan contraste propio.',
     },
+    // Colores opcionales (WhatsApp flotante e íconos del footer): sin valor por defecto, agrupados en subcategorías.
+    ...COLORES_OPCIONALES_META,
 ];
 
 // ─── Componente principal ─────────────────────────────────────────────────────
@@ -267,6 +274,9 @@ export default function PaletaRutasPage() {
     const cerrarModalPaleta = (): void => { setPaletaModalOpen(false); };
 
     // ── Preview en vivo sin guardar ───────────────────────────────────────────
+    /** Valor actual de un color (cadena vacía si es opcional y no está definido). */
+    const valorDe = (key: keyof PaletaColores): string => paletaColores[key] || '';
+
     const handleColorChange = (key: keyof PaletaColores, value: string): void => {
         const nuevos = { ...paletaColores, [key]: value };
         setPaletaColores(nuevos);
@@ -956,16 +966,23 @@ export default function PaletaRutasPage() {
                         <div className="space-y-5 py-2">
                             <div className="border-t border-border" />
                             <div className="space-y-4">
-                                {COLOR_META.map(({ key, label, afecta }) => (
-                                    <div key={key} className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card text-card-foreground">
+                                {COLOR_META.map(({ key, label, afecta, opcional, grupo }, indice) => (
+                                    <Fragment key={key}>
+                                    {grupo && grupo !== COLOR_META[indice - 1]?.grupo ? (
+                                        <div className="space-y-1 border-t border-border pt-4">
+                                            <h4 className="text-sm font-semibold text-foreground">{GRUPOS_COLOR[grupo].titulo}</h4>
+                                            <p className="text-xs text-muted-foreground">{GRUPOS_COLOR[grupo].descripcion}</p>
+                                        </div>
+                                    ) : null}
+                                    <div className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card text-card-foreground">
                                         <div className="flex flex-col items-center gap-2 shrink-0">
                                             <div
-                                                className="w-12 h-12 rounded-lg border-2 border-border shadow-sm"
-                                                style={{ backgroundColor: paletaColores[key] }}
+                                                className={`w-12 h-12 rounded-lg border-2 shadow-sm ${esColorHex(valorDe(key)) ? 'border-border' : 'border-dashed border-muted-foreground/50'}`}
+                                                style={{ backgroundColor: esColorHex(valorDe(key)) ? valorDe(key) : undefined }}
                                             />
                                             <input
                                                 type="color"
-                                                value={paletaColores[key]}
+                                                value={esColorHex(valorDe(key)) ? valorDe(key) : '#000000'}
                                                 onChange={(e) => handleColorChange(key, e.target.value)}
                                                 className="w-10 h-7 cursor-pointer rounded border border-border"
                                                 title={`Seleccionar ${label}`}
@@ -975,18 +992,32 @@ export default function PaletaRutasPage() {
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <p className="text-sm font-semibold">{label}</p>
                                                 <Badge variant="outline" className="text-xs font-mono">{key}</Badge>
-                                                <code className="text-xs text-muted-foreground font-mono">{paletaColores[key]}</code>
+                                                <code className="text-xs text-muted-foreground font-mono">{valorDe(key) || 'sin definir'}</code>
                                             </div>
                                             <p className="text-xs text-muted-foreground leading-relaxed">{afecta}</p>
-                                            <Input
-                                                value={paletaColores[key]}
-                                                onChange={(e) => handleColorChange(key, e.target.value)}
-                                                className="mt-1 h-7 font-mono text-xs text-foreground placeholder:text-muted-foreground"
-                                                placeholder="#000000"
-                                                maxLength={7}
-                                            />
+                                            <div className="flex items-center gap-2">
+                                                <Input
+                                                    value={valorDe(key)}
+                                                    onChange={(e) => handleColorChange(key, e.target.value)}
+                                                    className="mt-1 h-7 font-mono text-xs text-foreground placeholder:text-muted-foreground"
+                                                    placeholder={opcional ? 'Sin definir (usa el tema)' : '#000000'}
+                                                    maxLength={7}
+                                                />
+                                                {opcional && valorDe(key) ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="mt-1 h-7 shrink-0 px-2 text-xs"
+                                                        onClick={() => handleColorChange(key, '')}
+                                                    >
+                                                        Quitar
+                                                    </Button>
+                                                ) : null}
+                                            </div>
                                         </div>
                                     </div>
+                                    </Fragment>
                                 ))}
                             </div>
                             <div className="rounded-lg border border-border bg-card p-3 text-card-foreground">

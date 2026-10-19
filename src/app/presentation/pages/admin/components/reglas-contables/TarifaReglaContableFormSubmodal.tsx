@@ -9,6 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAmbitosReglaContable } from '@/app/hooks/useAmbitosReglaContable';
 import { reglasContablesUi } from './reglasContablesUi';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type Props = {
   open: boolean;
@@ -39,6 +42,8 @@ export default function TarifaReglaContableFormSubmodal({
   open, onOpenChange, saving = false, registro = null, onGuardada, tiposRefreshKey = 0, ambitosRefreshKey = 0,
 }: Props): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('TARIFA_REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<Draft>(inicial);
   const [submitting, setSubmitting] = useState(false);
   const { ambitos } = useAmbitosReglaContable({ refreshKey: ambitosRefreshKey });
@@ -103,6 +108,7 @@ export default function TarifaReglaContableFormSubmodal({
             Porcentajes predefinidos (IVA 19%, margen 30%, etc.) asociables a un ámbito del catálogo.
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">
             <Label>Código</Label>
@@ -149,7 +155,7 @@ export default function TarifaReglaContableFormSubmodal({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={submitting || saving}>
+          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={submitting || saving || bloqueo.soloLectura}>
             Guardar
           </Button>
         </DialogFooter>

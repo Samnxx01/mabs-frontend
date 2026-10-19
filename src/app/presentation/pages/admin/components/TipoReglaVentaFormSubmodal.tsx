@@ -11,6 +11,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type Props = {
   open: boolean;
@@ -48,6 +51,8 @@ export default function TipoReglaVentaFormSubmodal({
   onGuardada,
 }: Props): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('TIPO_REGLA_VENTA', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<Draft>(inicial);
   const [submitting, setSubmitting] = useState(false);
 
@@ -107,6 +112,7 @@ export default function TipoReglaVentaFormSubmodal({
             en cada producto al marcar la regla de venta correspondiente.
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
         <div className="space-y-3">
           {!esEdicion ? (
             <div className="space-y-2">
@@ -178,7 +184,7 @@ export default function TipoReglaVentaFormSubmodal({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="button" onClick={() => void guardar()} disabled={submitting || saving}>
+          <Button type="button" onClick={() => void guardar()} disabled={submitting || saving || bloqueo.soloLectura}>
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             Guardar
           </Button>

@@ -2,6 +2,7 @@ import axios, { type AxiosResponse, type Method } from 'axios';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
+import { grabarConsumo } from '@/app/services/grabadoraEndpoints';
 import {
     AUTH_COOKIE_MODE,
     TOKEN_CENTINELA,
@@ -179,6 +180,8 @@ const esUrlApiPropia = (url?: string): boolean => {
 // Peticiones directas con axiosClient a la API propia: en modo cookie viajan con la cookie de sesión y el doble
 // envío CSRF cuando modifican datos. Las APIs externas no reciben credenciales.
 axiosClient.interceptors.request.use((config) => {
+    // Grabadora de endpoints por vista (alimenta la sincronización DIOS de todos los endpoints de la vista).
+    if (esUrlApiPropia(config.url)) grabarConsumo(config.method, config.url);
     if (AUTH_COOKIE_MODE && esUrlApiPropia(config.url)) {
         config.withCredentials = true;
         const metodo = String(config.method || 'get').toUpperCase();

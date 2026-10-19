@@ -23,6 +23,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { reglasContablesUi } from './reglasContablesUi';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type TenantOption = { value: string; label: string };
 
@@ -71,6 +74,8 @@ export default function AmbitoReglaContableFormSubmodal({
   onGuardada,
 }: AmbitoReglaContableFormSubmodalProps): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('AMBITO_REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<DraftAmbito>(draftInicial);
   const [submitting, setSubmitting] = useState(false);
   const [tenantOptions, setTenantOptions] = useState<TenantOption[]>([]);
@@ -144,6 +149,7 @@ export default function AmbitoReglaContableFormSubmodal({
             Los ámbitos clasifican si una regla aplica en compra, venta o en ambos flujos.
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">
@@ -246,7 +252,7 @@ export default function AmbitoReglaContableFormSubmodal({
             type="button"
             className={reglasContablesUi.btnPrimary}
             onClick={() => void guardar()}
-            disabled={saving || submitting}
+            disabled={saving || submitting || bloqueo.soloLectura}
           >
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {esEdicion ? 'Guardar cambios' : 'Guardar ámbito'}

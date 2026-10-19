@@ -1,6 +1,11 @@
 import { apiFetch, apiFetchPublic } from './api';
+import type { ColorOpcionalKey } from '@/app/utils/coloresOpcionales';
 
-export interface ColoresApp {
+/**
+ * Los colores opcionales (botón flotante de WhatsApp e íconos del footer) NO tienen valor por defecto: vacío/ausente
+ * = "sin definir" y la app usa los colores del tema. Ver `app/utils/coloresOpcionales.ts`.
+ */
+export interface ColoresApp extends Partial<Record<ColorOpcionalKey, string>> {
   COLOR_PRIMARY: string;
   COLOR_ACCENT: string;
   COLOR_LIGHT: string;

@@ -37,6 +37,9 @@ import TarifaReglaContableModal from './TarifaReglaContableModal';
 import TarifaReglaContableSelect from './TarifaReglaContableSelect';
 import { BASES_CALCULO_REGLA } from './reglasContablesConstants';
 import { reglasContablesUi } from './reglasContablesUi';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type TenantOption = { value: string; label: string };
 
@@ -132,6 +135,8 @@ export default function ReglaContableFormSubmodal({
   onAbrirParametrizacionTarifas,
 }: ReglaContableFormSubmodalProps): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<DraftRegla>(draftInicial);
   const [submitting, setSubmitting] = useState(false);
   const [ayudaBasesVisible, setAyudaBasesVisible] = useState(false);
@@ -276,6 +281,7 @@ export default function ReglaContableFormSubmodal({
               : 'Define impuestos, retenciones, márgenes o reglas comerciales para el cálculo de precios.'}
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={reglasContablesUi.section}>
           {!esEdicion ? (
@@ -570,7 +576,7 @@ export default function ReglaContableFormSubmodal({
             type="button"
             className={reglasContablesUi.btnPrimary}
             onClick={() => void guardar()}
-            disabled={saving || submitting}
+            disabled={saving || submitting || bloqueo.soloLectura}
           >
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {esEdicion ? 'Guardar cambios' : 'Guardar regla'}

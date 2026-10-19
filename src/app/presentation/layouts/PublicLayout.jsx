@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from '@/app/presentation/components/navbar/Navbar'
 import Footer from '@/app/presentation/components/footer/Footer'
 import WelcomeModal from '@/app/presentation/components/membership/WelcomeModal'
+import WhatsAppFlotante from '@/app/presentation/components/common/WhatsAppFlotante'
 import WompiRetornoRedirect from '@/app/presentation/components/checkout/WompiRetornoRedirect'
 import { capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams'
 import { useAttributionLinkResolver } from '@/app/hooks/useAttributionLinkResolver'
@@ -27,6 +28,7 @@ export default function PublicLayout() {
                 <Outlet />
             </main>
             <Footer />
+            <WhatsAppFlotante />
             <WelcomeModal />
         </div>
     )

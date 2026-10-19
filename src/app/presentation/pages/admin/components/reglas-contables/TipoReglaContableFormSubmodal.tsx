@@ -18,6 +18,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { reglasContablesUi } from './reglasContablesUi';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type Props = {
   open: boolean;
@@ -39,6 +42,8 @@ export default function TipoReglaContableFormSubmodal({
   open, onOpenChange, saving = false, registro = null, onGuardada,
 }: Props): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('TIPO_REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<Draft>(inicial);
   const [codigosDian, setCodigosDian] = useState<CatalogoCodigo[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -103,6 +108,7 @@ export default function TipoReglaContableFormSubmodal({
             Clasificación de la regla: IVA, retención, margen, etc.
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">
             <Label>Código</Label>
@@ -155,7 +161,7 @@ export default function TipoReglaContableFormSubmodal({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={submitting || saving}>
+          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={submitting || saving || bloqueo.soloLectura}>
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             Guardar
           </Button>

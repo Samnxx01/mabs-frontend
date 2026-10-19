@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, LockOpen, RefreshCw } from 'lucide-react';
+import { History, Loader2, LockOpen, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import formularioBloqueoService, { type FormularioBloqueo } from '@/app/services/formularioBloqueoService';
+import AuditoriaCrudModal from '@/app/presentation/components/auditoria/AuditoriaCrudModal';
 
 const REFRESCO_CONTADOR_MS = 60_000;
 const REFRESCO_LISTA_MS = 10_000;
@@ -33,6 +34,8 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
   const autorizado = Boolean(user) && (esDios || u?.usuarioPrincipalRol === true);
 
   const [abierto, setAbierto] = useState(false);
+
+  const [auditoriaAbierta, setAuditoriaAbierta] = useState(false);
   const [bloqueos, setBloqueos] = useState<FormularioBloqueo[]>([]);
   const [cargando, setCargando] = useState(false);
   const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null);
@@ -100,6 +103,17 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
                 variant="ghost"
                 size="icon"
                 className="ml-auto h-8 w-8"
+                title="Ver auditoría de desbloqueos"
+                onClick={() => setAuditoriaAbierta(true)}
+              >
+                <History className="h-4 w-4" />
+                <span className="sr-only">Auditoría de desbloqueos</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
                 onClick={() => { void cargar(); }}
                 disabled={cargando}
               >
@@ -149,6 +163,13 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
           )}
         </DialogContent>
       </Dialog>
+
+      <AuditoriaCrudModal
+        open={auditoriaAbierta}
+        onOpenChange={setAuditoriaAbierta}
+        entidad="BLOQUEO_FORMULARIO"
+        titulo="Auditoría · Desbloqueo de formularios"
+      />
     </>
   );
 }

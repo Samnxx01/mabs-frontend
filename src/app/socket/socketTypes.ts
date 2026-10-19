@@ -18,6 +18,18 @@ export interface ColoresPaletaSocket {
     COLOR_CHAMPAGNE?: string;
     COLOR_SUNSET?: string;
     COLOR_TEXT?: string;
+    COLOR_WHATSAPP?: string;
+    COLOR_WHATSAPP_ICONO?: string;
+    COLOR_ICONO_FOOTER?: string;
+    COLOR_ICONO_FACEBOOK?: string;
+    COLOR_ICONO_INSTAGRAM?: string;
+    COLOR_ICONO_TWITTER?: string;
+    COLOR_ICONO_YOUTUBE?: string;
+    COLOR_ICONO_LINKEDIN?: string;
+    COLOR_ICONO_WHATSAPP?: string;
+    COLOR_ICONO_CORREO?: string;
+    COLOR_ICONO_TELEFONO?: string;
+    COLOR_ICONO_HORARIO?: string;
     FONT_FAMILY?: string;
 }
 

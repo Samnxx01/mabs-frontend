@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import seoHtmlPlugin from "./scripts/vite-plugin-seo-html.mjs";
+import manifiestoEndpointsPlugin from "./scripts/vite-plugin-manifiesto-endpoints.mjs";
 
 const buildId = process.env.WEBSITE_DEPLOYMENT_ID
     || process.env.BUILD_BUILDID
@@ -23,6 +24,8 @@ export default defineConfig(({ mode }) => ({
     plugins: [
         react(),
         versionManifestPlugin,
+        // Manifiesto de endpoints por página (auto-vínculo DIOS): se regenera solo al arrancar, compilar y editar.
+        manifiestoEndpointsPlugin(),
         seoHtmlPlugin(process.env.VITE_API_URL || loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL),
     ],
     define: {

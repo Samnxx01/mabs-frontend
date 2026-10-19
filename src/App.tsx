@@ -11,6 +11,7 @@ import CorporateFavicon from './app/presentation/components/common/CorporateFavi
 import DeploymentUpdateNotice from './app/presentation/components/common/DeploymentUpdateNotice';
 import NotificacionesEnlaceReferido from './app/presentation/components/common/NotificacionesEnlaceReferido';
 import ContenidoPublicoRealtimeBridge from './app/presentation/components/common/ContenidoPublicoRealtimeBridge';
+import SincronizadorEndpointsVista from './app/presentation/components/common/SincronizadorEndpointsVista';
 
 function App(): React.ReactElement {
   return (
@@ -23,6 +24,7 @@ function App(): React.ReactElement {
         <MembershipProvider>
           <BrowserRouter>
             <BrandingProvider>
+              <SincronizadorEndpointsVista />
               <LayoutRoutes />
             </BrandingProvider>
           </BrowserRouter>

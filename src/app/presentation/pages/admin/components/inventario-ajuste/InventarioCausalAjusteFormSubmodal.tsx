@@ -16,6 +16,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type InventarioCausalAjusteFormSubmodalProps = {
   open: boolean;
@@ -65,6 +68,8 @@ export default function InventarioCausalAjusteFormSubmodal({
   onGuardada,
 }: InventarioCausalAjusteFormSubmodalProps): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('CAUSAL_AJUSTE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<DraftCausal>(draftInicial);
   const [submitting, setSubmitting] = useState(false);
   const [tiposMovimiento, setTiposMovimiento] = useState<InventarioTipoMovimiento[]>([]);
@@ -132,6 +137,7 @@ export default function InventarioCausalAjusteFormSubmodal({
               : 'Registra una causal dinámica y relaciónala con un tipo de movimiento activo.'}
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={`${catalogoAjusteUi.section} p-3 sm:p-4`}>
           <div className="space-y-2">
@@ -208,7 +214,7 @@ export default function InventarioCausalAjusteFormSubmodal({
             type="button"
             className={`w-full sm:w-auto ${catalogoAjusteUi.btnPrimary}`}
             onClick={() => void guardar()}
-            disabled={saving || submitting}
+            disabled={saving || submitting || bloqueo.soloLectura}
           >
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {esEdicion ? 'Guardar cambios' : 'Guardar causal'}

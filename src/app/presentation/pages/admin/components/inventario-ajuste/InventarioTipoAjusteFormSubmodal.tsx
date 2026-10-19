@@ -18,6 +18,9 @@ import InventarioCodigoPresetField from './InventarioCodigoPresetField';
 import InventarioDireccionAjusteSelect from './InventarioDireccionAjusteSelect';
 import { CODIGOS_TIPO_AJUSTE_PRESET } from './inventarioAjusteCatalogConstants';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type InventarioTipoAjusteFormSubmodalProps = {
   open: boolean;
@@ -59,6 +62,8 @@ export default function InventarioTipoAjusteFormSubmodal({
   onGuardado,
 }: InventarioTipoAjusteFormSubmodalProps): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('TIPO_AJUSTE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<DraftTipo>(draftInicial);
   const [submitting, setSubmitting] = useState(false);
 
@@ -122,6 +127,7 @@ export default function InventarioTipoAjusteFormSubmodal({
               : 'Elige un código predefinido o regístralo manualmente. La dirección es fija en catálogo (entrada/salida).'}
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={catalogoAjusteUi.section}>
           <InventarioCodigoPresetField
@@ -179,7 +185,7 @@ export default function InventarioTipoAjusteFormSubmodal({
             type="button"
             className={catalogoAjusteUi.btnPrimary}
             onClick={() => void guardar()}
-            disabled={saving || submitting}
+            disabled={saving || submitting || bloqueo.soloLectura}
           >
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {esEdicion ? 'Guardar cambios' : 'Guardar tipo'}
