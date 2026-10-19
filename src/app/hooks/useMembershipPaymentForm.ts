@@ -49,6 +49,8 @@ interface UseMembershipPaymentFormParams {
   navigate: NavigateFunction;
   token: string;
   membresiaPlanId?: string | null;
+  membresiaOrigenId?: string | null;
+  cotizacionRenovacion?: string | null;
   resolveGuestSessionId?: () => string;
   /** Callback que recibe el resultado del pago para mostrar el modal */
   onPagoTerminado?: (resultado: ResultadoPago) => void;
@@ -85,6 +87,8 @@ export function useMembershipPaymentForm({
   navigate,
   token,
   membresiaPlanId = null,
+  membresiaOrigenId = null,
+  cotizacionRenovacion = null,
   resolveGuestSessionId,
   onPagoTerminado,
 }: UseMembershipPaymentFormParams): UseMembershipPaymentFormReturn {
@@ -153,7 +157,7 @@ export function useMembershipPaymentForm({
           if (cardType === 'credit' && (!installments || installments <= 0)) return 'Selecciona el número de cuotas';
           return 'Por favor completa todos los datos de la tarjeta';
         }
-        if (paymentMethod === 'qr') return true;
+        if (paymentMethod === 'qr') return 'Revisa el metodo de pago QR.';
         if (paymentMethod === 'pse') {
           if (!phoneNumber) return 'Por favor ingresa tu número de teléfono';
           if (!/^3\d{9}$/.test(phoneNumber)) return 'Ingresa un número colombiano válido (empieza con 3, 10 dígitos)';
@@ -285,6 +289,7 @@ export function useMembershipPaymentForm({
         {
           ...paymentData,
           membresiaId: planId,
+          ...(membresiaOrigenId ? { membresiaOrigenId, cotizacionRenovacion } : {}),
           ...(guestSessionId ? { guestSessionId } : {}),
         },
         {
@@ -357,6 +362,7 @@ export function useMembershipPaymentForm({
           referencia,
           monto: montoRaw > 0 ? montoRaw / 100 : undefined, // centavos → COP
           moneda,
+          esRenovacion: data?.esRenovacion === true,
           email: formData.personalInfo.email,
           transactionId: data?.transactionId ?? data?.data?.transactionId,
           metodoPago: formData.paymentInfo.paymentMethod,

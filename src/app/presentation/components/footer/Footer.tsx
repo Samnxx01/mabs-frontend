@@ -20,6 +20,10 @@ const ICONOS_REDES: Record<RedSocial, { icono: LucideIcon; etiqueta: string }> =
     whatsapp: { icono: MessageCircle, etiqueta: 'WhatsApp' },
 };
 import { apiFetch } from '@/app/services/api';
+import {
+    fetchPerfilCorporativoPublico,
+    PERFIL_CORPORATIVO_UPDATED_EVENT,
+} from '@/app/services/perfilCorporativoPublicoService';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getNavbarNavigationRoutes } from '@/app/services/routeService';
 import { appendPublicAttributionToInternalPath } from '@/app/services/publicAttributionParams';
@@ -59,10 +63,7 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
         const fetchPublicPerfil = async () => {
             try {
                 const [perfilRes, dynamicLinks] = await Promise.all([
-                    apiFetch('/api/configuracion/listar/coporativo/perfil/publico', {
-                        method: 'GET',
-                        useAuth: false,
-                    }),
+                    fetchPerfilCorporativoPublico(),
                     getNavbarNavigationRoutes(false)
                 ]);
 
@@ -145,6 +146,18 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
 
     // El admin guardó cambios: el footer se actualiza en silencio, sin recargar.
     useContenidoPublicoEnVivo('redes-sociales', cargarRedes);
+
+    // El perfil corporativo cambió: el servicio ya descartó su caché, aquí solo se vuelve a leer.
+    const recargarPerfilPublico = useCallback(() => {
+        if (user && token) return; // con sesión manda el perfil privado
+        fetchPerfilCorporativoPublico()
+            .then((res) => { if (res?.ok && res?.perfil) setPerfil(res.perfil); })
+            .catch(() => { /* se conserva el perfil que ya se muestra */ });
+    }, [user, token]);
+    useEffect(() => {
+        window.addEventListener(PERFIL_CORPORATIVO_UPDATED_EVENT, recargarPerfilPublico);
+        return () => window.removeEventListener(PERFIL_CORPORATIVO_UPDATED_EVENT, recargarPerfilPublico);
+    }, [recargarPerfilPublico]);
 
     const redesVisibles = REDES_SOCIALES.filter((red) => redes[red]);
 

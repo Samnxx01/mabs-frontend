@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Shield, Users, Zap, Target, Eye, Building2, Loader2 } from 'lucide-react';
-import { apiFetch } from "@/app/services/api";
+import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 
 interface EmpresaData {
@@ -30,11 +30,7 @@ export default function SobreNosotros() {
             setLoading(true);
             try {
                 const [perfilResult, logoResult] = await Promise.allSettled([
-                    apiFetch('/api/configuracion/listar/coporativo/perfil/publico', {
-                        method: 'GET',
-                        useAuth: false,
-                        logoutOn401: false,
-                    }),
+                    fetchPerfilCorporativoPublico(),
                     fetchSplashLogo(false),
                 ]);
 

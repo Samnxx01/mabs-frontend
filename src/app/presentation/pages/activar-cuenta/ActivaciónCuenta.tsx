@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Sparkles, ArrowRight, Mail, KeyRound, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getGovernedAccountActivationPath } from '@/app/services/governedNavigation';
-import { apiFetch } from '@/app/services/api';
+import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
 
 const resolveRedirectPath = (params: URLSearchParams): string => {
     const requestedPath = String(
@@ -36,11 +36,7 @@ export default function ActivacionCuenta() {
 
     useEffect(() => {
         let active = true;
-        void apiFetch('/api/configuracion/listar/coporativo/perfil/publico', {
-            method: 'GET',
-            useAuth: false,
-            logoutOn401: false,
-        })
+        void fetchPerfilCorporativoPublico()
             .then((response) => {
                 if (!active) return;
                 setRazonSocialPublica(String(response?.perfil?.razon_social || '').trim());

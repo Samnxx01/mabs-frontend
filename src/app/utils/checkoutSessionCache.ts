@@ -21,9 +21,28 @@ export type WompiRetornoContext = {
  * puede reconstruirse y perder `location.state`, por lo que el dato recién
  * confirmado se conserva hasta que Checkout lo consume.
  */
+/**
+ * Identidad de la sesión actual: el tercero entregado a Checkout pertenece a quien lo confirmó. Así un tercero
+ * resuelto con una sesión (o como invitado) nunca se muestra después de iniciar o cerrar sesión.
+ */
+export function currentCheckoutOwner(): string {
+  try {
+    const token = localStorage.getItem('user');
+    if (!token) return 'guest';
+    const user = JSON.parse(token) as { _id?: string; id?: string; iud?: string } | null;
+    const id = String(user?._id || user?.id || user?.iud || '').trim();
+    return id ? `user:${id}` : 'guest';
+  } catch {
+    return 'guest';
+  }
+}
+
 export function persistCheckoutFacturacionHandoff(datos: DatosFacturacionInvitado): void {
   try {
-    sessionStorage.setItem(CHECKOUT_FACTURACION_HANDOFF_KEY, JSON.stringify(datos));
+    sessionStorage.setItem(
+      CHECKOUT_FACTURACION_HANDOFF_KEY,
+      JSON.stringify({ owner: currentCheckoutOwner(), datos }),
+    );
   } catch {
     /* ignore */
   }
@@ -33,7 +52,13 @@ export function readCheckoutFacturacionHandoff(): DatosFacturacionInvitado | nul
   try {
     const raw = sessionStorage.getItem(CHECKOUT_FACTURACION_HANDOFF_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as DatosFacturacionInvitado;
+    const stored = JSON.parse(raw) as { owner?: string; datos?: DatosFacturacionInvitado } | null;
+    // Formato anterior (sin dueño) o de otra sesión: se descarta en lugar de mostrarlo.
+    if (!stored?.datos || stored.owner !== currentCheckoutOwner()) {
+      sessionStorage.removeItem(CHECKOUT_FACTURACION_HANDOFF_KEY);
+      return null;
+    }
+    return stored.datos;
   } catch {
     sessionStorage.removeItem(CHECKOUT_FACTURACION_HANDOFF_KEY);
     return null;

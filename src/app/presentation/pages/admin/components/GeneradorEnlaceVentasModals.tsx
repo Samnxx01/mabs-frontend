@@ -34,6 +34,8 @@ export default function GeneradorEnlaceVentasModals({
                 onOpenChange={setModalArbolAbierto}
             />
             <VentaWompiSecuenciaModal
+                tipoInicial="SECUENCIA_CARRITO"
+                codigoRestringido="SECUENCIA_CARRITO"
                 open={modalSecuenciaAbierto}
                 onOpenChange={setModalSecuenciaAbierto}
             />

@@ -34,6 +34,7 @@ import {
 type EstadoTx = 'aprobada' | 'pendiente' | 'rechazada';
 
 export interface ResultadoPago {
+    esRenovacion?: boolean;
     estado: EstadoTx;
     referencia?: string;
     monto?: number;
@@ -127,7 +128,7 @@ function ModalResultado({ resultado, onIrAMabs, onRefresh, isRefreshing = false,
                         {cfg.icon}
                     </div>
                     <h2 className={`text-2xl font-bold mb-2 ${cfg.titleColor}`}>{cfg.titulo}</h2>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{cfg.descripcion}</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{resultado.esRenovacion && resultado.estado === 'aprobada' ? 'Tu membresia fue renovada. Conservas tu cuenta y tu referido.' : cfg.descripcion}</p>
                 </div>
 
                 {resultado.estado === 'pendiente' && resultado.qr?.image && (
@@ -475,7 +476,7 @@ export default function MembershipPayment(): React.ReactElement {
                     headers['x-guest-session-id'] = guestSessionHeader;
                 }
                 const json = await apiFetch(
-                    `/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}`,
+                    `/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,
                     {
                         method: 'GET',
                         useAuth: false,
@@ -614,17 +615,19 @@ export default function MembershipPayment(): React.ReactElement {
         navigate,
         token: token || '',
         membresiaPlanId: planSeleccionado?.id ?? null,
+        membresiaOrigenId: planSeleccionado?.membresiaOrigenId ?? null,
+        cotizacionRenovacion: planSeleccionado?.cotizacionRenovacion ?? null,
         resolveGuestSessionId,
         onPagoTerminado: handlePagoTerminado,
     });
 
     useEffect(() => {
-        const email = searchParams.get('email')?.trim();
+        const email = planSeleccionado?.correoRenovacion || searchParams.get('email')?.trim();
         if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
         if (formData.personalInfo.email !== email) {
             handleFormChange('personalInfo', 'email', email);
         }
-    }, [searchParams, formData.personalInfo.email, handleFormChange]);
+    }, [planSeleccionado?.correoRenovacion, searchParams, formData.personalInfo.email, handleFormChange]);
 
     const isLastStep = activeStep === steps.length - 1;
 
@@ -825,8 +828,10 @@ export default function MembershipPayment(): React.ReactElement {
                                         step={activeStep}
                                         formData={formData as any}
                                         handleFormChange={handleFormChange}
+                                        EMAIL_READ_ONLY={planSeleccionado?.esRenovacion}
                                         MEMBERSHIP_PRICE={planSeleccionado?.precioMembresia ?? null}
                                         MEMBERSHIP_NOMBRE={planSeleccionado?.nombreMembresia}
+                                        BENEFICIOS_PLAN={planSeleccionado?.beneficios}
                                         TIPO_PAGO={planSeleccionado?.tipoPagos}
                                         METODO_PAGO_CODIGO={planSeleccionado?.metodoPagoCodigo}
                                         MONEDA={planSeleccionado?.moneda}

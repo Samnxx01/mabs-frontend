@@ -42,6 +42,11 @@ const dashboardVentaService = {
     return (response?.data ?? []) as PipelineBOriginConfig[];
   },
 
+  async obtenerCapacidadesArbolReferido(): Promise<{ puedeAgregarGeneracion: boolean; puedeConfigurarAlcance: boolean }> {
+    const response = await apiFetch('/api/comisiones-origen/arbol-venta-referido', { method: 'GET' });
+    return { puedeAgregarGeneracion: response?.capacidades?.puedeAgregarGeneracion === true, puedeConfigurarAlcance: response?.capacidades?.puedeConfigurarAlcance === true };
+  },
+
   async obtenerConfiguracionArbolReferido(): Promise<PipelineBOriginConfig | null> {
     const response = await apiFetch('/api/comisiones-origen/arbol-venta-referido', {
       method: 'GET',

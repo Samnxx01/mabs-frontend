@@ -15,6 +15,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { reglasContablesUi } from '../reglas-contables/reglasContablesUi';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 const nombreBancoVisible = (nombreCorto?: string | null, nombre = ''): string => {
   const valor = String(nombreCorto || nombre).trim();
@@ -53,6 +56,8 @@ export default function MetodoPagoFormSubmodal({
   open, onOpenChange, saving = false, registro = null, onGuardada,
 }: Props): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
+  // Mientras se edita un método existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('METODO_PAGO', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<Draft>(inicial);
   const [submitting, setSubmitting] = useState(false);
   const [mediosDian, setMediosDian] = useState<CatalogoCodigo[]>([]);
@@ -137,6 +142,7 @@ export default function MetodoPagoFormSubmodal({
             Defina el método y a qué medio de pago DIAN (Lista 15A) mapea para la factura electrónica.
           </DialogDescription>
         </DialogHeader>
+        <BloqueoFormularioAviso estado={bloqueo} />
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">
             <Label>Código</Label>
@@ -288,7 +294,7 @@ export default function MetodoPagoFormSubmodal({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={submitting || saving}>
+          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={submitting || saving || bloqueo.soloLectura}>
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             Guardar
           </Button>

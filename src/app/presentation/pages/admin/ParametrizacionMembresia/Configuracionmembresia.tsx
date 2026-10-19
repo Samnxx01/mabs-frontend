@@ -1,11 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import MembresiaDetalleDialog from './MembresiaDetalleDialog';
+import MembresiaRenovacionFields from './MembresiaRenovacionFields';
+import { renovacionVacia, payloadRenovacion, type RenovacionForm } from './membresiaEdicion';
+import { cambiosMembresia, formularioMembresia, opcionesConValorGuardado, type MembresiaEdicionForm } from './membresiaEdicion';
+import { DEFAULT_MEMBERSHIP_BENEFITS } from '@/app/utils/membershipBenefits';
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
 import { apiFetch } from '@/app/services/api';
 import productosService, { type BackendTipoProducto } from '@/app/services/productosService';
 import { useReglasContables } from '@/app/hooks/useReglasContables';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -18,12 +23,12 @@ import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import {
-    Popover, PopoverContent, PopoverDescription, PopoverHeader,
+    Popover, PopoverContent, PopoverHeader,
     PopoverTitle, PopoverTrigger,
 } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import {
-    Loader2, Plus, RefreshCw, Tag, AlertCircle, Pencil,
+    Loader2, Plus, RefreshCw, Tag, AlertCircle, Pencil, Eye,
     Check, CheckCircle2, ChevronsUpDown, XCircle, DollarSign, ListFilter, CircleHelp, Trash2,
 } from 'lucide-react';
 import {
@@ -33,6 +38,7 @@ import {
     MEMBRESIA_VIGENCIAS_URL,
     MONEDAS_LIST_URL,
     membresiaPrecioUpdatePath,
+    membresiaPrecioEliminarPath,
     normalizeMembresiaPrecioFromApi,
     normalizeMonedaFromApi,
     resolveMonedaIdForApiBody,
@@ -45,10 +51,12 @@ import {
 import { getAuthToken } from '@/app/services/sesionService';
 
 interface CrearForm {
+    renovacion: RenovacionForm;
     emailInvitado: string;
     pagoEfectivoRecibido: boolean;
     nombreMembresia: string;
     descripcion: string;
+    beneficios: string[];
     precioMembresia: string;
     tipoPagos: string;
     tipoProducto: string;
@@ -73,23 +81,15 @@ interface PoliticaAprobacionOption {
     decision: string;
 }
 
-interface EditarForm {
-    nombreMembresia: string;
-    descripcion: string;
-    precioMembresia: string;
-    tipoPagos: string;
-    tipoProducto: string;
-    monedasId: string;
-    metodosPagoCodigos: string[];
-    vigenciaAtribucionId: string;
-    reglaContableCodigo: string;
-}
+type EditarForm = MembresiaEdicionForm;
 
 const INITIAL_CREAR: CrearForm = {
+    renovacion: renovacionVacia(),
     emailInvitado: '',
     pagoEfectivoRecibido: false,
     nombreMembresia: '',
     descripcion: '',
+    beneficios: [...DEFAULT_MEMBERSHIP_BENEFITS],
     precioMembresia: '',
     tipoPagos: '',
     tipoProducto: '',
@@ -100,8 +100,10 @@ const INITIAL_CREAR: CrearForm = {
 };
 
 const INITIAL_EDITAR: EditarForm = {
+    renovacion: renovacionVacia(),
     nombreMembresia: '',
     descripcion: '',
+    beneficios: [...DEFAULT_MEMBERSHIP_BENEFITS],
     precioMembresia: '',
     tipoPagos: '',
     tipoProducto: '',
@@ -199,11 +201,18 @@ export default function ConfiguracionMembresia() {
     const [modalVigencia, setModalVigencia] = useState(false);
     const [vigenciaDraft, setVigenciaDraft] = useState({ nombre: '', tipo: 'CON_LIMITE' as 'CON_LIMITE' | 'SIN_LIMITE', valor: '24', unidad: 'HORAS' as 'MINUTOS' | 'HORAS' | 'DIAS' });
 
+    const [detalleVisibleId, setDetalleVisibleId] = useState<string | null>(null);
+
     // Tabla de membresías
     const [membresias, setMembresias] = useState<MembresiaPrecioRow[]>([]);
     const [loadingMembresias, setLoadingMembresias] = useState(false);
 
     // Modal de edición
+    const solicitudEdicion = useRef(0);
+    const [detalleEdicion, setDetalleEdicion] = useState<MembresiaPrecioRow | null>(null);
+    const [formOriginal, setFormOriginal] = useState<EditarForm | null>(null);
+    const [cargandoDetalle, setCargandoDetalle] = useState(false);
+    const [errorDetalle, setErrorDetalle] = useState('');
     const [modalAbierto, setModalAbierto] = useState(false);
     const [editandoId, setEditandoId] = useState<string | null>(null);
     const [formEditar, setFormEditar] = useState<EditarForm>(INITIAL_EDITAR);
@@ -391,6 +400,18 @@ export default function ConfiguracionMembresia() {
         cargarOpcionesAprobacion();
     }, [cargarOpcionesAprobacion]);
 
+    const eliminarParametrizacion = async (m: MembresiaPrecioRow) => {
+        if (loadingAccion) return;
+        const confirmacion = await Swal({ title: 'Eliminar parametrizacion', text: 'Se eliminara permanentemente ' + m.nombreMembresia + '. Esta accion no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Eliminar', cancelButtonText: 'Cancelar' });
+        if (!confirmacion.isConfirmed) return;
+        setLoadingAccion(m.id);
+        try {
+            await apiFetch(membresiaPrecioEliminarPath(m.id), { method: 'DELETE' });
+            await cargarMembresias();
+        } catch (error: any) { mostrarError(error.message || 'No se pudo eliminar la parametrizacion.'); }
+        finally { setLoadingAccion(null); }
+    };
+
     const cambiarSincronizacion = async (m: MembresiaPrecioRow) => {
         if (loadingAccion) return;
         setLoadingAccion(m.id);
@@ -407,24 +428,25 @@ export default function ConfiguracionMembresia() {
         }
     };
 
-    const abrirEditar = (m: MembresiaPrecioRow) => {
-        if (m.esPrecioDefault) {
-            mostrarError('Desactiva la sincronizaci?n Wompi antes de editar.');
-            return;
-        }
-        setEditandoId(m.id);
-        setFormEditar({
-            nombreMembresia: m.nombreMembresia,
-            descripcion: m.descripcion ?? '',
-            precioMembresia: String(normalizarPrecioDesdeCentavos(m.precioMembresia)),
-            tipoPagos: m.tipoPagos ?? '',
-            tipoProducto: m.tipoProducto ?? '',
-            monedasId: m.monedaId ?? '',
-            metodosPagoCodigos: m.metodosPagoCodigos,
-            vigenciaAtribucionId: m.vigenciaAtribucionId,
-            reglaContableCodigo: m.reglaContableCodigo,
-        });
-        setModalAbierto(true);
+    const cerrarEdicion = () => {
+        if (loadingEditar) return;
+        solicitudEdicion.current += 1;
+        setModalAbierto(false); setCargandoDetalle(false);
+    };
+    const abrirEditar = async (m: MembresiaPrecioRow) => {
+        const solicitud = ++solicitudEdicion.current;
+        setEditandoId(m.id); setFormEditar(INITIAL_EDITAR); setFormOriginal(null); setDetalleEdicion(null);
+        setErrorDetalle(''); setCargandoDetalle(true); setModalAbierto(true);
+        try {
+            const response = await apiFetch(membresiaPrecioUpdatePath(m.id), { method: 'GET' });
+            if (solicitud !== solicitudEdicion.current) return;
+            const detalle = response?.data && normalizeMembresiaPrecioFromApi(response.data);
+            if (!detalle) throw new Error('No se pudo cargar la membresia.');
+            const formulario = formularioMembresia(detalle);
+            setDetalleEdicion(detalle); setFormOriginal(formulario); setFormEditar(formulario);
+        } catch (error) {
+            if (solicitud === solicitudEdicion.current) setErrorDetalle(error instanceof Error ? error.message : 'No se pudo cargar la membresia.');
+        } finally { if (solicitud === solicitudEdicion.current) setCargandoDetalle(false); }
     };
 
     const handleCrear = async () => {
@@ -485,6 +507,8 @@ export default function ConfiguracionMembresia() {
             const body: Record<string, unknown> = {
                 nombreMembresia: formCrear.nombreMembresia.trim(),
                 descripcion: formCrear.descripcion.trim(),
+                renovacion: payloadRenovacion(formCrear.renovacion),
+                beneficios: formCrear.beneficios.map(texto => texto.trim()).filter(Boolean),
                 precioMembresia: Number(formCrear.precioMembresia),
                 tipoPagos: formCrear.tipoPagos || null,
                 tipoProducto: formCrear.tipoProducto || null,
@@ -510,7 +534,7 @@ export default function ConfiguracionMembresia() {
     };
 
     const handleGuardarEdicion = async () => {
-        if (!editandoId) return;
+        if (!editandoId || !formOriginal || cargandoDetalle || loadingEditar) return;
         if (!formEditar.nombreMembresia.trim()) {
             mostrarError('El nombre es obligatorio.');
             return;
@@ -519,29 +543,14 @@ export default function ConfiguracionMembresia() {
             mostrarError('Ingresa un precio válido mayor a cero.');
             return;
         }
-        if (!formEditar.monedasId) {
+        if (!formEditar.monedasId && formOriginal.monedasId) {
             mostrarError('Selecciona una moneda para guardar la membresía.');
-            return;
-        }
-        if (!formEditar.vigenciaAtribucionId) {
-            mostrarError('Selecciona una vigencia de enlace parametrizada.');
             return;
         }
         setLoadingEditar(true);
         try {
-            const body: Record<string, unknown> = {
-                nombreMembresia: formEditar.nombreMembresia.trim(),
-                descripcion: formEditar.descripcion.trim(),
-                precioMembresia: Number(formEditar.precioMembresia),
-                tipoPagos: formEditar.tipoPagos || null,
-                tipoProducto: formEditar.tipoProducto || null,
-                metodosPagoCodigos: formEditar.metodosPagoCodigos,
-                vigenciaAtribucionId: formEditar.vigenciaAtribucionId || null,
-                reglaContableCodigo: formEditar.reglaContableCodigo || null,
-            };
-            if (formEditar.monedasId && formEditar.monedasId !== '__none__') {
-                body.monedasId = resolveMonedaIdForApiBody(formEditar.monedasId);
-            }
+            const body = cambiosMembresia(formEditar, formOriginal);
+            if (Object.keys(body).length === 0) { setModalAbierto(false); return; }
             await apiFetch(membresiaPrecioUpdatePath(editandoId), {
                 method: 'PUT',
                 body,
@@ -645,7 +654,7 @@ export default function ConfiguracionMembresia() {
                                     <p className="text-destructive">USER_REFERIDOS_PADRE no tiene una política activa válida para Pipeline A / REFERIDOS.</p>
                                 )}
                         </div>
-                        <Button
+                        <GovernedButton actionId="membership.purchase"
                             size="sm" variant="outline"
                             onClick={handleCrear}
                             disabled={!!loadingAccion || loadingAprobacion || referidoresAprobacion.length !== 1 || politicasAprobacion.length !== 1}
@@ -656,7 +665,7 @@ export default function ConfiguracionMembresia() {
                                 : <Plus className="w-3.5 h-3.5" />
                             }
                             {formCrear.pagoEfectivoRecibido ? 'Aprobar membresía' : 'Comprar membresía'}
-                        </Button>
+                        </GovernedButton>
                     </div>
 
                     <Separator />
@@ -715,7 +724,7 @@ export default function ConfiguracionMembresia() {
                             <FieldWrapper
                                 label="Tipo de pago"
                                 action={
-                                    <Button
+                                    <GovernedButton actionId="membership.payment-types.open"
                                         id="btn-parametrizar-tipo-pago-membresia"
                                         type="button"
                                         variant="ghost"
@@ -724,7 +733,7 @@ export default function ConfiguracionMembresia() {
                                         onClick={() => setModalTipoPago(true)}
                                     >
                                         <Plus className="mr-1 h-3 w-3" /> Parametrizar
-                                    </Button>
+                                    </GovernedButton>
                                 }
                             >
                                 <SelectTipoPago
@@ -737,9 +746,9 @@ export default function ConfiguracionMembresia() {
                             <FieldWrapper
                                 label="Vigencia del enlace"
                                 action={
-                                    <Button type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={() => setModalVigencia(true)}>
+                                    <GovernedButton actionId="membership.validity.open" type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={() => setModalVigencia(true)}>
                                         <Plus className="mr-1 h-3 w-3" /> Parametrizar
-                                    </Button>
+                                    </GovernedButton>
                                 }
                             >
                                 <Select value={formCrear.vigenciaAtribucionId || undefined} onValueChange={v => updateCrear('vigenciaAtribucionId', v)}>
@@ -800,8 +809,18 @@ export default function ConfiguracionMembresia() {
                                 </Select>
                             </FieldWrapper>
                         </div>
+                            <div className="space-y-2 sm:col-span-2">
+                                <Label>Beneficios visibles en el checkout</Label>
+                                <p className="text-xs text-muted-foreground">Personaliza hasta cuatro textos. Deja vacio un beneficio para ocultarlo.</p>
+                                {[0, 1, 2, 3].map(index => <Input key={index} aria-label={'Beneficio ' + (index + 1)} id={'beneficio-crear-' + index} maxLength={200} placeholder={'Beneficio ' + (index + 1)} value={formCrear.beneficios[index] || ''} onChange={event => {
+                                    const valores = Array.from({ length: 4 }, (_, posicion) => formCrear.beneficios[posicion] || '');
+                                    valores[index] = event.target.value;
+                                    updateCrear('beneficios', valores);
+                                }} />)}
+                            </div>
 
-                        <Button
+                        <MembresiaRenovacionFields id="renovacion-crear" value={formCrear.renovacion} onChange={value => updateCrear('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingAccion === 'parametrizar'} />
+                        <GovernedButton actionId="membership.prices.create"
                             size="sm"
                             onClick={handleCrearParametrizacion}
                             disabled={!!loadingAccion}
@@ -812,7 +831,7 @@ export default function ConfiguracionMembresia() {
                                 : <Plus className="w-3.5 h-3.5" />
                             }
                             Crear membresía
-                        </Button>
+                        </GovernedButton>
                     </div>
 
                     <Separator />
@@ -848,7 +867,7 @@ export default function ConfiguracionMembresia() {
                                         'Usa Recargar para consultar nuevamente la información más reciente.',
                                     ]}
                                 />
-                                <button
+                                <GovernedButton actionId="membership.prices.refresh"
                                     type="button"
                                     onClick={cargarMembresias}
                                     disabled={loadingMembresias}
@@ -860,7 +879,7 @@ export default function ConfiguracionMembresia() {
                                         ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                         : <RefreshCw className="w-3.5 h-3.5" />
                                     }
-                                </button>
+                                </GovernedButton>
                             </div>
                         </div>
 
@@ -960,23 +979,27 @@ export default function ConfiguracionMembresia() {
                                                         )}
                                                     </td>
                                                     <td className="px-4 py-3 text-center">
-                                                        <button
+                                                        <GovernedButton actionId="membership.prices.view" type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={'Ver detalle de ' + m.nombreMembresia} title="Ver todos los datos" onClick={() => setDetalleVisibleId(m.id)}><Eye className="h-4 w-4" /></GovernedButton>
+                                                        <GovernedButton actionId="membership.prices.sync"
                                                             disabled={Boolean(loadingAccion)}
                                                             onClick={() => cambiarSincronizacion(m)}
                                                             className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] disabled:opacity-50"
                                                         >
                                                             <RefreshCw className="w-3.5 h-3.5" />
                                                             {m.esPrecioDefault ? 'Desactivar Wompi' : 'Sincronizar Wompi'}
-                                                        </button>
-                                                        <button
-                                                            disabled={m.esPrecioDefault || Boolean(loadingAccion)}
+                                                        </GovernedButton>
+                                                        <GovernedButton actionId="membership.prices.edit"
+                                                            disabled={Boolean(loadingAccion)}
                                                             onClick={() => abrirEditar(m)}
                                                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
                                                             title="Editar membresía"
                                                         >
                                                             <Pencil className="w-3.5 h-3.5" />
                                                             Editar
-                                                        </button>
+                                                        </GovernedButton>
+                                                        <GovernedButton actionId="membership.prices.delete" variant="ghost" size="sm" className="gap-1 text-xs text-destructive" disabled={m.esPrecioDefault || Boolean(loadingAccion)} onClick={() => void eliminarParametrizacion(m)}>
+                                                            <Trash2 className="h-3.5 w-3.5" />Eliminar parametrizacion
+                                                        </GovernedButton>
                                                     </td>
                                                 </tr>
                                             );
@@ -989,9 +1012,11 @@ export default function ConfiguracionMembresia() {
                 </CardContent>
             </Card>
 
+            <MembresiaDetalleDialog id={detalleVisibleId} onClose={() => setDetalleVisibleId(null)} tiposPago={tiposPago} tiposProducto={tiposProducto} metodosPago={metodosPago} />
+
             {/* Modal de edición */}
-            <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
-                <DialogContent className="sm:max-w-lg">
+            <Dialog open={modalAbierto} onOpenChange={value => { if (!value) cerrarEdicion(); }}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-sm">
                             <Pencil className="w-4 h-4 text-primary" />
@@ -999,7 +1024,10 @@ export default function ConfiguracionMembresia() {
                         </DialogTitle>
                     </DialogHeader>
 
-                    <div className="space-y-4 py-2">
+                    {cargandoDetalle && <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Cargando datos de la membresia...</p>}
+                    {errorDetalle && <p role="alert" className="text-sm text-destructive">{errorDetalle}</p>}
+                    {detalleEdicion && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Badge variant="outline">{detalleEdicion.esPrecioDefault ? 'Sincronizada con Wompi' : 'Sin sincronizar con Wompi'}</Badge><span>Creada: {fmtFecha(detalleEdicion.creacionDate)}</span></div>}
+                    {detalleEdicion && <fieldset disabled={loadingEditar} className="space-y-4 py-2">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <FieldWrapper label="Nombre de la membresía" required>
                                 <Input
@@ -1029,7 +1057,7 @@ export default function ConfiguracionMembresia() {
                             />
                         </FieldWrapper>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <FieldWrapper label="Tipo de pago">
                                 <SelectTipoPago
                                     value={formEditar.tipoPagos}
@@ -1039,9 +1067,11 @@ export default function ConfiguracionMembresia() {
                                 />
                             </FieldWrapper>
                             <FieldWrapper label="Vigencia del enlace">
-                                <Select value={formEditar.vigenciaAtribucionId || undefined} onValueChange={v => updateEditar('vigenciaAtribucionId', v)}>
+                                <Select value={formEditar.vigenciaAtribucionId || '__none__'} onValueChange={v => updateEditar('vigenciaAtribucionId', v)}>
                                     <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Seleccionar vigencia" /></SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="__none__" disabled>Sin vigencia guardada</SelectItem>
+                                        {formEditar.vigenciaAtribucionId && !vigencias.some(v => String(v.id) === formEditar.vigenciaAtribucionId) && <SelectItem value={formEditar.vigenciaAtribucionId}>{detalleEdicion.vigenciaAtribucionLabel || 'Vigencia guardada'}</SelectItem>}
                                         {vigencias.map(v => <SelectItem key={v.id} value={String(v.id)}>{v.nombre} · {v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
@@ -1071,6 +1101,7 @@ export default function ConfiguracionMembresia() {
                                         <SelectValue placeholder="Seleccionar moneda" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        {formEditar.monedasId && !monedas.some(m => m.id === formEditar.monedasId) && <SelectItem value={formEditar.monedasId}>{detalleEdicion.monedaLabel || 'Moneda guardada'}</SelectItem>}
                                         {monedas.map(m => (
                                             <SelectItem key={m.id} value={m.id}>{m.monedas}</SelectItem>
                                         ))}
@@ -1088,6 +1119,7 @@ export default function ConfiguracionMembresia() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="__none__">Sin regla contable</SelectItem>
+                                        {formEditar.reglaContableCodigo && !reglasContables.some(regla => regla.codigo === formEditar.reglaContableCodigo) && <SelectItem value={formEditar.reglaContableCodigo}>{detalleEdicion.reglaContableLabel || formEditar.reglaContableCodigo} (guardada)</SelectItem>}
                                         {reglasContables.map(regla => (
                                             <SelectItem key={regla.codigo} value={regla.codigo}>
                                                 {regla.nombre} · {regla.codigo}
@@ -1097,20 +1129,30 @@ export default function ConfiguracionMembresia() {
                                 </Select>
                             </FieldWrapper>
                         </div>
-                    </div>
+                            <div className="space-y-2 sm:col-span-2">
+                                <Label>Beneficios visibles en el checkout</Label>
+                                <p className="text-xs text-muted-foreground">Personaliza hasta cuatro textos. Deja vacio un beneficio para ocultarlo.</p>
+                                {[0, 1, 2, 3].map(index => <Input key={index} aria-label={'Beneficio ' + (index + 1)} id={'beneficio-editar-' + index} maxLength={200} placeholder={'Beneficio ' + (index + 1)} value={formEditar.beneficios[index] || ''} onChange={event => {
+                                    const valores = Array.from({ length: 4 }, (_, posicion) => formEditar.beneficios[posicion] || '');
+                                    valores[index] = event.target.value;
+                                    updateEditar('beneficios', valores);
+                                }} />)}
+                            </div>
+                            <MembresiaRenovacionFields id="renovacion-editar" value={formEditar.renovacion} onChange={value => updateEditar('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingEditar} />
+                    </fieldset>}
 
                     <DialogFooter className="gap-2 pt-2">
-                        <Button
+                        <GovernedButton actionId="membership.edit.cancel"
                             variant="ghost" size="sm"
-                            onClick={() => setModalAbierto(false)}
+                            onClick={cerrarEdicion}
                             disabled={loadingEditar}
                         >
                             Cancelar
-                        </Button>
-                        <Button
+                        </GovernedButton>
+                        <GovernedButton actionId="membership.prices.save"
                             size="sm"
                             onClick={handleGuardarEdicion}
-                            disabled={loadingEditar}
+                            disabled={loadingEditar || cargandoDetalle || !formOriginal}
                             className="gap-2"
                         >
                             {loadingEditar
@@ -1118,7 +1160,7 @@ export default function ConfiguracionMembresia() {
                                 : <RefreshCw className="w-3.5 h-3.5" />
                             }
                             Guardar cambios
-                        </Button>
+                        </GovernedButton>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -1147,7 +1189,7 @@ export default function ConfiguracionMembresia() {
                     <div className="space-y-2 rounded-md border p-3 text-xs">
                         {vigencias.length === 0 ? 'No hay vigencias parametrizadas.' : vigencias.map(v => <div key={v.id} className="flex justify-between"><span>{v.nombre}</span><Badge variant="secondary">{v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</Badge></div>)}
                     </div>
-                    <DialogFooter><Button variant="outline" onClick={() => setModalVigencia(false)}>Cerrar</Button><Button onClick={() => void guardarVigencia()}>Guardar vigencia</Button></DialogFooter>
+                    <DialogFooter><GovernedButton actionId="membership.validity.close" variant="outline" onClick={() => setModalVigencia(false)}>Cerrar</GovernedButton><GovernedButton actionId="membership.validity.save" onClick={() => void guardarVigencia()}>Guardar vigencia</GovernedButton></DialogFooter>
                 </DialogContent>
             </Dialog>
 
@@ -1176,7 +1218,7 @@ export default function ConfiguracionMembresia() {
                         >
                             <div className="flex flex-wrap gap-1.5">
                                 {PRESETS_DURACION_PAGO.map(preset => (
-                                    <button
+                                    <GovernedButton actionId="membership.payment-types.refresh"
                                         type="button"
                                         key={preset.label}
                                         className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${tipoPagoDraft.duracionHoras === preset.horas
@@ -1189,7 +1231,7 @@ export default function ConfiguracionMembresia() {
                                         }}
                                     >
                                         {preset.label} · {preset.horas % 24 === 0 ? `${preset.horas / 24} d` : `${preset.horas} h`}
-                                    </button>
+                                    </GovernedButton>
                                 ))}
                             </div>
                             <div className="mt-2 flex items-center gap-2">
@@ -1234,7 +1276,7 @@ export default function ConfiguracionMembresia() {
                                     key={tipo.codigo}
                                     className="flex w-full items-center gap-2 rounded-md border p-2 text-sm"
                                 >
-                                    <button
+                                    <GovernedButton actionId="membership.payment-types.edit"
                                         type="button"
                                         className="flex flex-1 items-center justify-between text-left"
                                         onClick={() => {
@@ -1249,8 +1291,8 @@ export default function ConfiguracionMembresia() {
                                         <Badge variant={tipo.estado === false ? 'secondary' : 'outline'}>
                                             {tipo.estado === false ? 'Inactivo' : 'Activo'}
                                         </Badge>
-                                    </button>
-                                    <button
+                                    </GovernedButton>
+                                    <GovernedButton actionId="membership.payment-types.delete"
                                         type="button"
                                         title={`Eliminar ${tipo.nombre}`}
                                         aria-label={`Eliminar ${tipo.nombre}`}
@@ -1262,17 +1304,17 @@ export default function ConfiguracionMembresia() {
                                             ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                             : <Trash2 className="h-3.5 w-3.5" />
                                         }
-                                    </button>
+                                    </GovernedButton>
                                 </div>
                             ))}
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button id="btn-cerrar-parametrizacion-tipo-pago" variant="outline" onClick={() => setModalTipoPago(false)}>Cerrar</Button>
-                        <Button id="btn-guardar-tipo-pago-membresia" onClick={() => void guardarTipoPago()} disabled={guardandoTipoPago}>
+                        <GovernedButton actionId="membership.payment-types.close" id="btn-cerrar-parametrizacion-tipo-pago" variant="outline" onClick={() => setModalTipoPago(false)}>Cerrar</GovernedButton>
+                        <GovernedButton actionId="membership.payment-types.save" id="btn-guardar-tipo-pago-membresia" onClick={() => void guardarTipoPago()} disabled={guardandoTipoPago}>
                             {guardandoTipoPago && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Guardar tipo
-                        </Button>
+                        </GovernedButton>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -1317,7 +1359,7 @@ function WidgetHelpButton({
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <Button
+                <GovernedButton actionId="membership.help"
                     type="button"
                     variant="outline"
                     size="sm"
@@ -1326,19 +1368,17 @@ function WidgetHelpButton({
                 >
                     <CircleHelp className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Ayuda</span>
-                </Button>
+                </GovernedButton>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
                 <PopoverHeader>
                     <PopoverTitle className="text-sm">{title}</PopoverTitle>
-                    <PopoverDescription asChild>
                         <div className="space-y-3 pt-1 text-xs leading-relaxed text-muted-foreground">
                             <p>{description}</p>
                             <ol className="list-decimal space-y-1.5 pl-4">
                                 {steps.map(step => <li key={step}>{step}</li>)}
                             </ol>
                         </div>
-                    </PopoverDescription>
                 </PopoverHeader>
             </PopoverContent>
         </Popover>
@@ -1356,9 +1396,10 @@ function SelectTipoPago({
     options: TipoPagoOption[];
     loading: boolean;
 }) {
+    const seleccion = opcionesConValorGuardado(options.map(tipo => ({ value: tipo.codigo, label: tipo.nombre, aliases: [tipo.nombre] })), value);
     return (
         <Select
-            value={value || '__none__'}
+            value={seleccion.value || '__none__'}
             onValueChange={v => onChange(v === '__none__' ? '' : v)}
             disabled={loading}
         >
@@ -1367,9 +1408,7 @@ function SelectTipoPago({
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="__none__">Sin tipo de pago</SelectItem>
-                {options.map(tipo => (
-                    <SelectItem key={tipo.codigo} value={tipo.nombre}>{tipo.nombre}</SelectItem>
-                ))}
+                {seleccion.options.map(tipo => <SelectItem key={tipo.value} value={tipo.value}>{tipo.label}</SelectItem>)}
             </SelectContent>
         </Select>
     );
@@ -1384,18 +1423,15 @@ function SelectTipoProducto({
     onChange: (v: string) => void;
     options: BackendTipoProducto[];
 }) {
+    const seleccion = opcionesConValorGuardado(options.map(tipo => ({ value: tipo.nombre, label: tipo.nombre, aliases: [tipo.codigo] })), value);
     return (
-        <Select value={value || '__none__'} onValueChange={v => onChange(v === '__none__' ? '' : v)}>
+        <Select value={seleccion.value || '__none__'} onValueChange={v => onChange(v === '__none__' ? '' : v)}>
             <SelectTrigger id="select-tipo-producto-membresia" className="h-9 text-sm">
                 <SelectValue placeholder="Seleccionar tipo" />
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="__none__">Sin tipo de producto</SelectItem>
-                {options.map(tipo => (
-                    <SelectItem key={tipo.codigo || tipo.iud || tipo._id} value={tipo.nombre}>
-                        {tipo.nombre}
-                    </SelectItem>
-                ))}
+                {seleccion.options.map(tipo => <SelectItem key={tipo.value} value={tipo.value}>{tipo.label}</SelectItem>)}
             </SelectContent>
         </Select>
     );
@@ -1412,11 +1448,12 @@ function SelectMetodoPago({
     options: MetodoPagoOption[];
     loading: boolean;
 }) {
+    const opcionesVisibles = [...options, ...value.filter(codigo => !options.some(metodo => metodo.codigo === codigo)).map(codigo => ({ codigo, nombre: codigo + ' (guardado)' }))];
     const seleccionados = new Set(value);
     const etiqueta = value.length === 0
         ? 'Sin método de pago'
         : value.length === 1
-            ? options.find((metodo) => metodo.codigo === value[0])?.nombre || value[0]
+            ? opcionesVisibles.find((metodo) => metodo.codigo === value[0])?.nombre || value[0]
             : `${value.length} métodos seleccionados`;
     const alternar = (codigo: string) => onChange(
         seleccionados.has(codigo)
@@ -1427,21 +1464,21 @@ function SelectMetodoPago({
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" role="combobox" disabled={loading} className="h-9 w-full justify-between px-3 text-sm font-normal">
+                <GovernedButton actionId="membership.payment-methods.open" type="button" variant="outline" role="combobox" disabled={loading} className="h-9 w-full justify-between px-3 text-sm font-normal">
                     <span className="truncate">{loading ? 'Cargando...' : etiqueta}</span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
+                </GovernedButton>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-1">
-                <Button type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={() => onChange([])}>
+                <GovernedButton actionId="membership.payment-methods.clear" type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={() => onChange([])}>
                     <Check className={`mr-2 h-4 w-4 ${value.length === 0 ? 'opacity-100' : 'opacity-0'}`} />
                     Sin método de pago
-                </Button>
-                {options.map((metodo) => (
-                    <Button key={metodo.codigo} type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={() => alternar(metodo.codigo)}>
+                </GovernedButton>
+                {opcionesVisibles.map((metodo) => (
+                    <GovernedButton actionId="membership.payment-methods.select" key={metodo.codigo} type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={() => alternar(metodo.codigo)}>
                         <Check className={`mr-2 h-4 w-4 ${seleccionados.has(metodo.codigo) ? 'opacity-100' : 'opacity-0'}`} />
                         <span className="truncate">{metodo.nombre}</span>
-                    </Button>
+                    </GovernedButton>
                 ))}
             </PopoverContent>
         </Popover>

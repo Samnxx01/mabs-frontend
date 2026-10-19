@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { RefreshCw, Shield, Building2, Globe, Plus, Loader2, Trash2, Edit, Settings2, Users, List, X, CircleHelp, Radio } from 'lucide-react';
+import { History, RefreshCw, Shield, Building2, Globe, Plus, Loader2, Trash2, Edit, Settings2, Users, List, X, CircleHelp, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
+import AuditoriaCrudModal from '@/app/presentation/components/auditoria/AuditoriaCrudModal';
 import { BTN_GHOST_ACCENT } from '@/app/utils/buttonStyles';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -201,6 +202,7 @@ export default function UsuariosTenant(): React.ReactElement {
     const [modalListadoUsuariosRolCorp, setModalListadoUsuariosRolCorp] = useState(false);
     const [modalListadoSaTgTc, setModalListadoSaTgTc] = useState(false);
     const [modalGobernanza, setModalGobernanza] = useState(false);
+    const [modalAuditoriaUsuarios, setModalAuditoriaUsuarios] = useState(false);
     const [retornoGobernanza, setRetornoGobernanza] = useState(false);
 
     const abrirDesdeGobernanza = (abrir: (open: boolean) => void): void => {
@@ -770,6 +772,12 @@ export default function UsuariosTenant(): React.ReactElement {
                             Gobernanza Tenant
                         </GovernedButton>
                     )}
+                    {scope && (
+                        <Button className={RESPONSIVE_ACTION_BUTTON} variant="outline" size="sm" onClick={() => setModalAuditoriaUsuarios(true)}>
+                            <History className="h-4 w-4 mr-2" />
+                            Auditoría
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -1312,6 +1320,14 @@ export default function UsuariosTenant(): React.ReactElement {
             <ParametrizacionMarcoAfiliadoModal
                 open={modalParametrizacionMarco}
                 onClose={() => cerrarSubmodalGobernanza(() => setModalParametrizacionMarco(false))}
+            />
+
+            <AuditoriaCrudModal
+                open={modalAuditoriaUsuarios}
+                onOpenChange={setModalAuditoriaUsuarios}
+                entidad="USUARIO_TENANT"
+                titulo="Auditoría · Usuarios Tenant (altas y cambios)"
+                recursoEnVivo="usuarios-tenant"
             />
 
             <UsuariosTenantJerarquiaListadoModal

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/generar-seo.mjs && vite build",
     "start": "serve -s dist -l 8080"
   },
   "dependencies": {

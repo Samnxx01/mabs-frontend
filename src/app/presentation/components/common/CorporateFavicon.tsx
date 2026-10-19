@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
+import {
+  fetchPerfilCorporativoPublico,
+  PERFIL_CORPORATIVO_UPDATED_EVENT,
+} from '@/app/services/perfilCorporativoPublicoService';
 import { apiFetch } from '@/app/services/api';
 import { getAuthToken } from '@/app/services/sesionService';
 
@@ -26,7 +30,7 @@ const setMetaContent = (selector: string, content: string): void => {
   document.querySelector<HTMLMetaElement>(selector)?.setAttribute('content', content);
 };
 
-const applyCorporateMetadata = (perfil: any, logoUrl: string | null): void => {
+const applyCorporateMetadata = (perfil: any, logoUrl: string | null, seo: any): void => {
   const name = String(perfil?.razon_social || '').trim();
   const description = String(perfil?.descripcion || '').trim();
   document.title = name;
@@ -40,6 +44,24 @@ const applyCorporateMetadata = (perfil: any, logoUrl: string | null): void => {
   setMetaContent('meta[name="twitter:description"]', description);
   setMetaContent('meta[name="twitter:image"]', logoUrl || '');
 
+  // Parametrizado desde el backend (/api/seo/configuracion/publico): dominio, rutas sin indexar y códigos de verificación.
+  const siteUrl = String(seo?.siteUrl || window.location.origin).replace(/\/+$/, '');
+  const canonicalUrl = `${siteUrl}${window.location.pathname === '/' ? '' : window.location.pathname}`;
+  const noindexPaths: string[] = Array.isArray(seo?.noindexPaths) ? seo.noindexPaths : [];
+  const privada = seo?.indexable === false || noindexPaths.some((p) => window.location.pathname.startsWith(p));
+  setMetaContent('meta[name="robots"]', privada ? 'noindex, nofollow' : 'index, follow');
+  setMetaContent('meta[name="google-site-verification"]', String(seo?.googleVerification || ''));
+  setMetaContent('meta[name="msvalidate.01"]', String(seo?.bingVerification || ''));
+  setMetaContent('meta[property="og:url"]', canonicalUrl);
+
+  let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = canonicalUrl;
+
   let structuredData = document.querySelector<HTMLScriptElement>('#corporate-structured-data');
   if (!structuredData) {
     structuredData = document.createElement('script');
@@ -51,7 +73,9 @@ const applyCorporateMetadata = (perfil: any, logoUrl: string | null): void => {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name,
-    url: window.location.origin,
+    url: siteUrl,
+    ...(description ? { description } : {}),
+    ...(perfil?.movil_corporativo ? { telephone: String(perfil.movil_corporativo) } : {}),
     ...(logoUrl ? { logo: logoUrl } : {}),
   });
 };
@@ -64,28 +88,40 @@ export default function CorporateFavicon(): null {
 
     const refreshFavicon = async (): Promise<void> => {
       const useAuth = Boolean(getAuthToken());
-      const [logoResult, perfilResult] = await Promise.allSettled([
-        fetchSplashLogo(useAuth, { forceRefresh: true }),
-        apiFetch('/api/configuracion/listar/coporativo/perfil/publico', {
-          method: 'GET',
-          useAuth: false,
-          logoutOn401: false,
-        }),
+      const [logoResult, perfilResult, seoResult] = await Promise.allSettled([
+        fetchSplashLogo(useAuth),
+        fetchPerfilCorporativoPublico(),
+        apiFetch('/api/seo/configuracion/publico', { method: 'GET', useAuth: false, logoutOn401: false }),
       ]);
       if (!active) return;
       const logoResponse = logoResult.status === 'fulfilled' ? logoResult.value : null;
+      const seoResponse: any = seoResult.status === 'fulfilled' ? seoResult.value : null;
       const perfilResponse = perfilResult.status === 'fulfilled' ? perfilResult.value : null;
       const logoUrl = resolveSplashLogoUrl(logoResponse?.logo);
       applyFavicon(logoUrl);
-      applyCorporateMetadata(perfilResponse?.perfil, logoUrl);
+      applyCorporateMetadata(perfilResponse?.perfil, logoUrl, seoResponse?.seo);
     };
 
     void refreshFavicon();
+
+    // Navegación interna de la SPA (pushState/replaceState/atrás): recalcula canonical y robots de la ruta nueva.
+    const onRouteChange = (): void => { void refreshFavicon(); };
+    const originalPush = window.history.pushState;
+    const originalReplace = window.history.replaceState;
+    window.history.pushState = function (...args) { const r = originalPush.apply(this, args); onRouteChange(); return r; };
+    window.history.replaceState = function (...args) { const r = originalReplace.apply(this, args); onRouteChange(); return r; };
+    window.addEventListener('popstate', onRouteChange);
+
     window.addEventListener(CORPORATE_LOGO_UPDATED_EVENT, refreshFavicon);
+    window.addEventListener(PERFIL_CORPORATIVO_UPDATED_EVENT, refreshFavicon);
 
     return () => {
       active = false;
+      window.history.pushState = originalPush;
+      window.history.replaceState = originalReplace;
+      window.removeEventListener('popstate', onRouteChange);
       window.removeEventListener(CORPORATE_LOGO_UPDATED_EVENT, refreshFavicon);
+      window.removeEventListener(PERFIL_CORPORATIVO_UPDATED_EVENT, refreshFavicon);
     };
   }, [user]);
 

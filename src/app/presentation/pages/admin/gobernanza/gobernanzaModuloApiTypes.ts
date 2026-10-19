@@ -293,6 +293,8 @@ export type GobernanzaModuloCatalogoItemApi = {
     tenantSuperAdminIds?: string[];
     tenantGlobalIds?: string[];
     usuarioIds?: string[];
+    rolIds?: string[];
+    rolGlobalIds?: string[];
   }>;
   defaultActionId: string | null;
   registradoEnBd?: boolean;

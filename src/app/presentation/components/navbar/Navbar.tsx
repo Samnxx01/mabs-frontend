@@ -113,8 +113,8 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
             }
         };
 
-        invalidateSplashLogoCache();
-        void loadHeaderLogo(true);
+        // Usa la caché compartida: el servicio la descarta solo cuando el servidor avisa de un cambio.
+        void loadHeaderLogo();
         void fetchHeaderData();
     }, [user]);
 
@@ -123,8 +123,14 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
             invalidateSplashLogoCache();
             void loadHeaderLogo(true);
         };
+        // Cambio de logo avisado en vivo (la caché ya se descartó): se vuelve a leer una vez.
+        const onLogoUpdated = (): void => { void loadHeaderLogo(); };
         window.addEventListener('mabs-auth-changed', onAuthChanged);
-        return () => window.removeEventListener('mabs-auth-changed', onAuthChanged);
+        window.addEventListener('mabs-corporate-logo-updated', onLogoUpdated);
+        return () => {
+            window.removeEventListener('mabs-auth-changed', onAuthChanged);
+            window.removeEventListener('mabs-corporate-logo-updated', onLogoUpdated);
+        };
     }, [user]);
 
     useEffect(() => {

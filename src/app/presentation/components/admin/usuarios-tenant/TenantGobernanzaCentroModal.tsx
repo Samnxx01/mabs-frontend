@@ -1,3 +1,4 @@
+import { apiFetch } from '@/app/services/api';
 import React, { useEffect, useState } from 'react';
 import { Building2, Globe, ListTree, Loader2, Pencil, Route, Shield, Trash2, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -46,6 +47,9 @@ export function TenantGobernanzaCentroModal({
   onAbrirRolesTg,
   onAbrirRolesCorporativos,
 }: Props): React.ReactElement {
+  const [roleOptions, setRoleOptions] = useState<{ roles: { id: string; label: string }[]; rolesGlobales: { id: string; label: string }[] }>({ roles: [], rolesGlobales: [] });
+  const [rolIds, setRolIds] = useState<string[]>([]);
+  const [rolGlobalIds, setRolGlobalIds] = useState<string[]>([]);
   const [tab, setTab] = useState('usuarios');
   const [showCatalogs, setShowCatalogs] = useState(false);
   const [deletingCatalogSlug, setDeletingCatalogSlug] = useState('');
@@ -63,12 +67,29 @@ export function TenantGobernanzaCentroModal({
   });
 
   useEffect(() => {
+    if (!open || tab !== 'rutas' || !parametrizar.rutaId) return;
+    let vigente = true;
+    void apiFetch('/api/config/global/gobernanza/botones/catalogo').then(response => {
+      if (!vigente) return;
+      const botones = (response.botones || []).filter((row: { rutaId?: string }) => String(row.rutaId) === String(parametrizar.rutaId));
+      setSelectedButtonIds(new Set(botones.map((row: { buttonId: string }) => row.buttonId)));
+      const scope = botones[0];
+      setRolIds(scope?.rolIds || []); setRolGlobalIds(scope?.rolGlobalIds || []);
+      if (scope) setButtonScope({ tenantSuperAdminIds: scope.tenantSuperAdminIds || [], tenantGlobalIds: scope.tenantGlobalIds || [], usuarioIds: scope.usuarioIds || [] });
+    }).catch(() => { if (vigente) { setRolIds([]); setRolGlobalIds([]); } });
+    return () => { vigente = false; };
+  }, [open, tab, parametrizar.rutaId]);
+
+  useEffect(() => {
     const stored = parametrizar.configSeleccionada?.botonesCatalogo;
     if (!Array.isArray(stored)) return;
     setSelectedButtonIds(new Set(stored
       .filter((item) => item.estado !== false)
       .map((item) => item.buttonId)
       .filter(Boolean)));
+    const primero = stored.find(item => selectedButtonIds.has(item.buttonId)) || stored[0];
+    setRolIds((primero as { rolIds?: string[] })?.rolIds || []);
+    setRolGlobalIds((primero as { rolGlobalIds?: string[] })?.rolGlobalIds || []);
     const filtros = parametrizar.configSeleccionada?.filtrosVista;
     if (filtros) setButtonScope({
       tenantSuperAdminIds: [...filtros.tenantSuperAdminIds],
@@ -79,6 +100,7 @@ export function TenantGobernanzaCentroModal({
 
   useEffect(() => {
     if (!open || tab !== 'rutas') return;
+    void apiFetch('/api/config/global/gobernanza/botones/roles').then(response => setRoleOptions(response.data)).catch(() => setRoleOptions({ roles: [], rolesGlobales: [] }));
     let active = true;
     setScopeLoading(true);
     void fetchGobernanzaModuloFiltrosOpciones()
@@ -149,9 +171,9 @@ export function TenantGobernanzaCentroModal({
       return;
     }
     const alcance = buttonScope;
-    const alcanceTotal = alcance.tenantSuperAdminIds.length + alcance.tenantGlobalIds.length + alcance.usuarioIds.length;
+    const alcanceTotal = alcance.tenantSuperAdminIds.length + alcance.tenantGlobalIds.length + alcance.usuarioIds.length + rolIds.length + rolGlobalIds.length;
     if (alcanceTotal === 0) {
-      toast.error('Parametriza al menos un Tenant SuperAdmin, Tenant Global o usuario antes de guardar los botones.');
+      toast.error('Selecciona al menos un tenant, usuario, rol o rol global antes de guardar los botones.');
       return;
     }
     const botonesCatalogo = GOVERNED_ACTION_CATALOG
@@ -168,6 +190,8 @@ export function TenantGobernanzaCentroModal({
         tenantSuperAdminIds: alcance.tenantSuperAdminIds,
         tenantGlobalIds: alcance.tenantGlobalIds,
         usuarioIds: alcance.usuarioIds,
+        rolIds,
+        rolGlobalIds,
         estado: true,
       }));
     const identifiers = botonesCatalogo.map((item) => item.buttonId);
@@ -353,6 +377,9 @@ export function TenantGobernanzaCentroModal({
                       </div></div>
                     </div>
                   </section>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {([{ title: 'roles', options: roleOptions.roles, values: rolIds, set: setRolIds }, { title: 'rolesglobales', options: roleOptions.rolesGlobales, values: rolGlobalIds, set: setRolGlobalIds }]).map(group => <section key={group.title} className="space-y-2 rounded-md border p-3"><h3 className="text-sm font-semibold">{group.title}</h3><div className="max-h-44 space-y-2 overflow-auto">{group.options.map(rol => <label key={rol.id} className="flex items-center gap-2 text-xs"><Checkbox checked={group.values.includes(rol.id)} onCheckedChange={checked => group.set(values => checked === true ? [...new Set([...values, rol.id])] : values.filter(id => id !== rol.id))} />{rol.label}</label>)}</div></section>)}
+                  </div>
                   <GovernedButtonCatalogEditor
                     selectedIds={selectedButtonIds}
                     onSelectedIdsChange={setSelectedButtonIds}

@@ -28,6 +28,7 @@ import { getJerarquiaUsuarios, TenantGlobalInfo, TenantGlobalNode } from '@/app/
 import ParametrizacionGenyProcent, { type AlcanceMultinivel } from './ParametrizacionGenyProcent/ParametrizacionGenyProcent';
 import ParametrizacionRedirects from './ParametrizacionRedirects';
 import ParametrizacionModeloNegocio from './ParametrizacionModeloNegocio';
+import SeoDashboardCard from './components/SeoDashboardCard';
 import RedesSocialesDashboardCard from './components/RedesSocialesDashboardCard';
 import { Briefcase, CalendarClock, Circle, Edit, HelpCircle, History, Loader2, LogOut, Mail, Network, Palette, RefreshCw, Route, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
 import { socketListeners, socketCleanup } from '@/app/socket/socketEvents';
@@ -884,6 +885,9 @@ export default function Dashboard(): React.ReactElement {
             {/* ── Redes sociales del footer ─────────────────────────────────── */}
             <RedesSocialesDashboardCard />
 
+            {/* ── SEO / buscadores ──────────────────────────────────────────── */}
+            <SeoDashboardCard />
+
             {/* ── Usuarios ──────────────────────────────────────────────────── */}
             <Card className="shadow-lg border-border">
                 <CardHeader className="pb-4">
@@ -1504,7 +1508,7 @@ export default function Dashboard(): React.ReactElement {
                             <div className="space-y-1.5">
                                 <Label>Nueva contraseña</Label>
                                 <Input type="password" value={userEditForm.password} onChange={(e) => setUserEditForm((p) => ({ ...p, password: e.target.value }))} placeholder="Déjala vacía para conservar la actual" />
-                                <p className="text-xs text-muted-foreground">El administrador puede guardarla directamente; no se enviará ni solicitará verificación.</p>
+                                <p className="text-xs text-muted-foreground">El administrador puede guardarla directamente. Se notificar? el cambio por correo sin solicitar verificaci?n.</p>
                             </div>
                         </div>
 

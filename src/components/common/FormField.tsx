@@ -9,17 +9,19 @@ interface FormFieldProps {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   type?: string;
   required?: boolean;
+  readOnly?: boolean;
   placeholder?: string;
 }
 
-export default function FormField({ 
-  id, 
-  label, 
-  value, 
-  onChange, 
-  type = "text", 
-  required = false, 
-  placeholder = "" 
+export default function FormField({
+  id,
+  label,
+  value,
+  onChange,
+  type = "text",
+  required = false,
+  readOnly = false,
+  placeholder = ""
 }: FormFieldProps): React.ReactElement {
   return (
     <div className="space-y-2">
@@ -31,6 +33,7 @@ export default function FormField({
         id={id}
         type={type}
         required={required}
+        readOnly={readOnly}
         value={value}
         onChange={onChange}
         placeholder={placeholder}

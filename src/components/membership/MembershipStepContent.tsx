@@ -1,3 +1,4 @@
+import { membershipBenefits } from '@/app/utils/membershipBenefits';
 import React, { useEffect, useMemo, useState } from 'react';
 import FormField from '@/components/common/FormField';
 import metodoPagoService, { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
@@ -53,7 +54,9 @@ interface MembershipStepContentProps {
   formData: FormData;
   handleFormChange: (section: 'personalInfo' | 'paymentInfo', field: string, value: any) => void;
   MEMBERSHIP_PRICE: number | null;
+  EMAIL_READ_ONLY?: boolean;
   MEMBERSHIP_NOMBRE?: string;
+  BENEFICIOS_PLAN?: string[];
   TIPO_PAGO?: string;
   METODO_PAGO_CODIGO?: string;
   MONEDA?: string;
@@ -67,7 +70,9 @@ export default function MembershipStepContent({
   formData,
   handleFormChange,
   MEMBERSHIP_PRICE,
+  EMAIL_READ_ONLY = false,
   MEMBERSHIP_NOMBRE,
+  BENEFICIOS_PLAN,
   TIPO_PAGO,
   METODO_PAGO_CODIGO,
   MONEDA = 'COP',
@@ -194,6 +199,7 @@ export default function MembershipStepContent({
             label="Correo Electrónico"
             type="email"
             required
+            readOnly={EMAIL_READ_ONLY}
             value={formData.personalInfo.email}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
               handleFormChange('personalInfo', 'email', e.target.value);
@@ -205,12 +211,8 @@ export default function MembershipStepContent({
 
     // Step 1: Resumen
     case 1: {
-      const benefits = [
-        { icon: Gift, text: 'Descuentos exclusivos en productos' },
-        { icon: TrendingUp, text: 'Programa de referidos activo' },
-        { icon: Zap, text: 'Ganancias por cada referencia' },
-        { icon: Shield, text: 'Acceso de por vida' },
-      ];
+      const icons = [Gift, TrendingUp, Zap, Shield];
+      const benefits = membershipBenefits(BENEFICIOS_PLAN).map((text, index) => ({ icon: icons[index], text }));
 
       // Nombre del plan: usa el dinámico si viene, si no fallback genérico
       const nombrePlan = MEMBERSHIP_NOMBRE || 'Membresía Premium';

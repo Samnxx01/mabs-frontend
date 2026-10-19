@@ -30,6 +30,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type GeoCiudad = { ciudadId: string; nombre_ciudad: string };
 type GeoDepartamento = {
@@ -160,6 +163,8 @@ export default function InventarioProveedorModal({
   proveedor = null,
 }: InventarioProveedorModalProps): React.ReactElement {
   const [draft, setDraft] = useState<InventarioProveedorDraft>(draftInicial);
+  // Mientras se edita un proveedor existente, queda bloqueado para el resto de usuarios.
+  const bloqueo = useBloqueoFormulario('PROVEEDOR_COMPRA', normalizePublicIdForApi(resolveEntityPublicId(proveedor)), open && Boolean(proveedor));
   const [tiposProveedor, setTiposProveedor] = useState<InventarioTipoProveedor[]>([]);
   const [paises, setPaises] = useState<GeoPais[]>([]);
   const [departamentos, setDepartamentos] = useState<GeoDepartamento[]>([]);
@@ -444,6 +449,7 @@ export default function InventarioProveedorModal({
               Registra el proveedor para usar sus datos al crear ordenes de compra.
             </DialogDescription>
           </DialogHeader>
+          <BloqueoFormularioAviso estado={bloqueo} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
@@ -655,7 +661,7 @@ export default function InventarioProveedorModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="button" onClick={() => void handleSubmit()} disabled={saving}>
+            <Button type="button" onClick={() => void handleSubmit()} disabled={saving || bloqueo.soloLectura}>
               <Save className="mr-2 h-4 w-4" />
               {proveedor ? 'Actualizar proveedor' : 'Guardar proveedor'}
             </Button>

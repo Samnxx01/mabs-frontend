@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ChevronDown, ChevronRight, CircleDollarSign, CircleHelp, ClipboardList, Download, Eye, Loader2, Mail, MapPin, Package, Plus, Radio, ReceiptText, RefreshCw, Search, Settings2, Truck, User, UserRoundCog, Warehouse } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleDollarSign, CircleHelp, ClipboardList, Copy, Download, Eye, Loader2, Mail, MapPin, Package, Plus, Radio, ReceiptText, RefreshCw, Search, Settings2, Truck, User, UserRoundCog, Warehouse } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import VentaManualModal from './components/VentaManualModal';
@@ -1195,7 +1195,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
             <Table className="min-w-[900px]">
               <TableHeader className="sticky top-0 z-10 bg-muted/95 backdrop-blur">
                 <TableRow>
-                  <TableHead>Fecha</TableHead><TableHead>Referencia</TableHead><TableHead>Transacción</TableHead>
+                  <TableHead>Fecha</TableHead><TableHead>Referencia personalizada Wompi</TableHead><TableHead>Transacción</TableHead>
                   <TableHead>Cliente</TableHead><TableHead>Estado</TableHead><TableHead>Procesado</TableHead>
                   <TableHead className="text-right">Monto</TableHead>
                 </TableRow>
@@ -1208,7 +1208,22 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                 ) : auditorias.map((audit) => (
                   <TableRow key={audit._id || audit.iud || audit.referenciaPersonalizada}>
                     <TableCell className="whitespace-nowrap">{formatFecha(audit.fechaActualizacion || audit.fechaCreacion)}</TableCell>
-                    <TableCell><div className="font-medium">{audit.referenciaPersonalizada}</div><div className="text-xs text-muted-foreground">{audit.referencia || '—'}</div></TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span className="break-all font-mono text-xs font-medium">{audit.referenciaPersonalizada || '—'}</span>
+                        {audit.referenciaPersonalizada && <Button
+                          type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0"
+                          aria-label="Copiar referencia personalizada Wompi" title="Copiar referencia personalizada Wompi"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(audit.referenciaPersonalizada)
+                              .then(() => toast.success('Referencia copiada'))
+                              .catch(() => toast.error('No se pudo copiar la referencia'));
+                          }}
+                        ><Copy className="h-3.5 w-3.5" /></Button>}
+                      </div>
+                      {audit.referencia && audit.referencia !== audit.referenciaPersonalizada &&
+                        <div className="break-all text-xs text-muted-foreground">Referencia adicional: {audit.referencia}</div>}
+                    </TableCell>
                     <TableCell className="max-w-40 truncate font-mono text-xs" title={audit.transactionId || ''}>{audit.transactionId || '—'}</TableCell>
                     <TableCell><div>{audit.clienteNombre || '—'}</div><div className="text-xs text-muted-foreground">{audit.emailCliente}</div><div className="text-xs text-muted-foreground">{audit.clienteDocumento || ''}</div></TableCell>
                     <TableCell><Badge variant={audit.estado === 'APPROVED' ? 'default' : 'outline'}>{audit.estado}</Badge></TableCell>

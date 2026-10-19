@@ -1,7 +1,10 @@
+import { membershipBenefits } from './membershipBenefits';
 import { resolveEntityPublicId, type EntityRef } from '@/app/utils/entityPublicId';
 
 export type MembresiaPlanApi = EntityRef & {
+  esRenovacion?: boolean; correoRenovacion?: string; membresiaOrigenId?: string; cotizacionRenovacion?: string;
   nombreMembresia?: string;
+  beneficios?: string[];
   precioMembresia?: number | string | null;
   tipoPagos?: string;
   metodoPagoCodigo?: string | null;
@@ -10,8 +13,10 @@ export type MembresiaPlanApi = EntityRef & {
 };
 
 export type MembresiaPlanUi = {
+  esRenovacion?: boolean; correoRenovacion?: string; membresiaOrigenId?: string; cotizacionRenovacion?: string;
   id: string;
   nombreMembresia: string;
+  beneficios: string[];
   precioMembresia: number;
   tipoPagos: string;
   metodoPagoCodigo: string;
@@ -41,8 +46,10 @@ export function normalizeMembresiaPlanFromApi(raw: MembresiaPlanApi): MembresiaP
 
   return {
     id,
+    esRenovacion: raw.esRenovacion === true, correoRenovacion: raw.correoRenovacion, membresiaOrigenId: raw.membresiaOrigenId, cotizacionRenovacion: raw.cotizacionRenovacion,
     nombreMembresia: String(raw.nombreMembresia || 'Membresía Premium').trim(),
     precioMembresia: precio,
+    beneficios: membershipBenefits(raw.beneficios),
     tipoPagos: String(raw.tipoPagos || 'Único').trim(),
     metodoPagoCodigo: String(raw.metodoPagoCodigo || '').trim(),
     esPrecioDefault: isTruthyDefault(raw.esPrecioDefault),

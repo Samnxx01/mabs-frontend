@@ -1,9 +1,14 @@
-import { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import * as authService from '../services/authService';
 import { conectarSocket, desconectadoUsu, getSocket } from '../socket';
 import { clearSessionCaches } from '../services/routeService';
 import { clearHybridSpaPath } from '../services/api';
 import type { User } from '../../types/common';
+import {
+    clearCarritoIdPagoPersistido,
+    clearCheckoutFacturacionHandoff,
+    clearDatosFacturacionInvitado,
+} from '@/app/utils/checkoutSessionCache';
 import { AUTH_COOKIE_MODE, TOKEN_CENTINELA, getAuthToken, guardarSesion, limpiarSesion } from '@/app/services/sesionService';
 
 // Interfaces para los tipos de datos
@@ -44,7 +49,10 @@ interface AuthProviderProps {
 
 // 1. Crear el Contexto
 const AuthContext = createContext<AuthContextType | null>(null);
+
 const AUTH_CHANNEL_NAME = 'mabs-auth-session';
+/** Mínimo entre revalidaciones automáticas de la sesión (foco, visibilidad, cambio de usuario). */
+const PERFIL_REVALIDACION_MIN_MS = 60_000;
 
 const notifyAuthChanged = (type: 'LOGIN' | 'LOGOUT'): void => {
     window.dispatchEvent(new CustomEvent('mabs-auth-changed', { detail: { type } }));
@@ -86,6 +94,7 @@ const mergeClientProfileIntoUser = (currentUser: User, profile: SessionClientPro
 
 // 2. Crear el Proveedor (Provider)
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+    const sessionEpoch = useRef(0);
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(() => getAuthToken());
     const [loading, setLoading] = useState<boolean>(true);
@@ -100,10 +109,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         });
     }, []);
 
-    const refreshUserProfile = useCallback(async (): Promise<void> => {
+    const perfilInflight = useRef<Promise<void> | null>(null);
+    const perfilUltimaConsulta = useRef(0);
+
+    const consultarPerfilUsuario = useCallback(async (): Promise<void> => {
         if (!String(getAuthToken() || '').trim()) return;
+        const epoch = sessionEpoch.current;
         try {
             const response = await authService.getCurrentClientProfile();
+            if (epoch !== sessionEpoch.current) return;
+            if (response.usuario) {
+                const usuario = { ...response.usuario, role: response.usuario.rol };
+                const anterior = localStorage.getItem('user');
+                if (anterior !== JSON.stringify(usuario)) clearSessionCaches();
+                localStorage.setItem('user', JSON.stringify(usuario));
+                setUser(usuario);
+            }
             if (response?.ok && response.perfil) {
                 syncClientProfile(response.perfil as SessionClientProfile);
             }
@@ -151,38 +172,46 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
     }, [syncClientProfile]);
 
-    // Cargar usuario desde localStorage al iniciar (solo si hay token vigente)
-    useEffect(() => {
-        const storedToken = String(getAuthToken() || '').trim();
-        const userJson = localStorage.getItem('user');
+    // Una sola consulta a la vez y, salvo `forzar`, no más de una cada 60 s (foco/visibilidad no deben saturar).
+    const refreshUserProfile = useCallback((forzar = false): Promise<void> => {
+        if (perfilInflight.current) return perfilInflight.current;
+        if (!forzar && Date.now() - perfilUltimaConsulta.current < PERFIL_REVALIDACION_MIN_MS) return Promise.resolve();
+        perfilUltimaConsulta.current = Date.now();
+        const promesa = consultarPerfilUsuario().finally(() => { perfilInflight.current = null; });
+        perfilInflight.current = promesa;
+        return promesa;
+    }, [consultarPerfilUsuario]);
 
-        if (!storedToken) {
-            if (userJson) localStorage.removeItem('user');
+    // La cookie se valida antes de mostrar la identidad guardada.
+    useEffect(() => {
+        if (!getAuthToken()) {
+            localStorage.removeItem('user');
             setToken(null);
-            setUser(null);
             setLoading(false);
             return;
         }
-
-        if (userJson) {
-            try {
-                const parsedUser = JSON.parse(userJson) as User;
-                setUser(parsedUser);
-            } catch (error) {
-                console.error('Error parsing user from localStorage:', error);
-                localStorage.removeItem('user');
-            }
-        } else {
-            console.error('[MABS][AuthProvider] Sesión inconsistente: existe token pero no usuario almacenado');
-        }
-        if (!getSocket()) conectarSocket();
-        setLoading(false);
-    }, []);
+        void refreshUserProfile().finally(() => {
+            if (!getSocket()) conectarSocket();
+            setLoading(false);
+        });
+    }, [refreshUserProfile]);
 
     useEffect(() => {
         if (loading || !token || !user) return;
         void refreshUserProfile();
     }, [loading, token, user?._id, user?.id, user?.iud, refreshUserProfile]);
+
+    useEffect(() => {
+        const revalidar = (): void => {
+            if (document.visibilityState === 'visible' && getAuthToken()) void refreshUserProfile();
+        };
+        window.addEventListener('focus', revalidar);
+        document.addEventListener('visibilitychange', revalidar);
+        return () => {
+            window.removeEventListener('focus', revalidar);
+            document.removeEventListener('visibilitychange', revalidar);
+        };
+    }, [refreshUserProfile]);
 
     // Sincroniza login/logout con pestañas y vistas públicas abiertas, sin recargar.
     useEffect(() => {
@@ -199,6 +228,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 }
             }
 
+            sessionEpoch.current += 1;
             setToken(nextToken);
             setUser(nextToken ? nextUser : null);
             clearSessionCaches();
@@ -211,7 +241,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         };
 
         const onStorage = (event: StorageEvent): void => {
-            if (event.key === 'token' || event.key === 'user' || event.key === null) syncFromStorage();
+            if (event.key === 'token' || event.key === 'mabs_sesion' || event.key === 'user' || event.key === null) syncFromStorage();
         };
         const onLocalAuth = (): void => syncFromStorage();
         const channel = 'BroadcastChannel' in window ? new BroadcastChannel(AUTH_CHANNEL_NAME) : null;
@@ -228,6 +258,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     // --- NUEVA FUNCIÓN DE LOGIN UNIFICADA ---
     const login = async (credentials: LoginCredentials): Promise<LoginResponse> => {
+        sessionEpoch.current += 1;
         try {
             // 1. Llamamos a la ÚNICA función del servicio
             const response = await authService.login(credentials) as LoginResponse;
@@ -271,6 +302,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     const logout = async (): Promise<void> => {
+        sessionEpoch.current += 1;
         try {
             if (getAuthToken()) {
                 await authService.logout();
@@ -283,6 +315,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             limpiarSesion();
             localStorage.removeItem("user");
             clearSessionCaches();
+            // El tercero y el carrito de pago de esta sesión no deben verse en la vista pública.
+            clearCheckoutFacturacionHandoff();
+            clearDatosFacturacionInvitado();
+            clearCarritoIdPagoPersistido();
+            perfilUltimaConsulta.current = 0;
             setToken(null);
             setUser(null);
             if (typeof window !== 'undefined') {
@@ -295,11 +332,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const value: AuthContextType = {
         user,
         token,
-        isAuthenticated: !!token,
+        isAuthenticated: !!token && !!user,
         loading,
         login, // <-- La nueva función
         logout,
-        refreshUserProfile,
+        // Quien la llama explícitamente (p. ej. tras editar el perfil) siempre obtiene datos frescos.
+        refreshUserProfile: () => refreshUserProfile(true),
         syncClientProfile,
         // Ya no existen loginAdmin ni loginClient
     };

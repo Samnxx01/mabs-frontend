@@ -37,6 +37,8 @@ import {
     type TenantSuperAdminOption,
 } from '@/app/services/tenantUsuariosService';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 
 interface RolGlobalEditModalProps {
     open: boolean;
@@ -120,6 +122,8 @@ export const RolGlobalEditModal = ({
     // Estado de principal persistido en el servidor (la fila de la lista puede no traerlo).
     const [principalPersistido, setPrincipalPersistido] = useState<boolean | null>(null);
     const usuarioId = resolveEntityPublicId(usuario);
+    // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
+    const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(usuarioId), open && Boolean(usuario));
     const usuarioRef = useRef(usuario);
     usuarioRef.current = usuario;
     const tenantGlobalActualRef = useRef(tenantGlobalActual);
@@ -288,6 +292,8 @@ export const RolGlobalEditModal = ({
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit}>
+                    <BloqueoFormularioAviso estado={bloqueo} />
+                    <fieldset disabled={bloqueo.soloLectura} className="m-0 min-w-0 border-0 p-0">
                     <div className="py-4 space-y-4">
 
                         {/* Usuario */}
@@ -494,6 +500,7 @@ export const RolGlobalEditModal = ({
                             </p>
                         )}
                     </div>
+                    </fieldset>
 
                     <DialogFooter className="pt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                         {onDeactivate ? (
@@ -503,7 +510,7 @@ export const RolGlobalEditModal = ({
                                         type="button"
                                         variant="destructive"
                                         className="sm:mr-auto"
-                                        disabled={isUpdating || isDeactivating}
+                                        disabled={isUpdating || isDeactivating || bloqueo.soloLectura}
                                     >
                                         {isDeactivating ? (
                                             <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Desactivando…</>
@@ -544,7 +551,7 @@ export const RolGlobalEditModal = ({
                             <Button type="button" variant="outline" onClick={onClose} disabled={isUpdating || isDeactivating}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" disabled={isUpdating || isDeactivating || loadingRoles || (form.parametrizarTenant && !form.tenantDestinoId)}>
+                            <Button type="submit" disabled={bloqueo.soloLectura || isUpdating || isDeactivating || loadingRoles || (form.parametrizarTenant && !form.tenantDestinoId)}>
                                 {isUpdating
                                     ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Guardando...</>
                                     : 'Guardar cambios'}

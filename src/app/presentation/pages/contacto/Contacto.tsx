@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, Mail, MapPin, Phone, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { apiFetch } from '@/app/services/api';
+import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
 
 interface PerfilData {
     razon_social?: string;
@@ -79,11 +79,7 @@ export default function Contacto(): React.ReactElement {
         const fetchContactInfo = async () => {
             setLoading(true);
             try {
-                const res = await apiFetch('/api/configuracion/listar/coporativo/perfil/publico', {
-                    method: 'GET',
-                    useAuth: false,
-                    logoutOn401: false,
-                });
+                const res = await fetchPerfilCorporativoPublico();
 
                 if (res?.ok && res.perfil) {
                     const perfil = res.perfil as PerfilData;

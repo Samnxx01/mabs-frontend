@@ -1,7 +1,7 @@
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     AlertDialog,
@@ -241,7 +241,7 @@ export default function ZonaCritica() {
 
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button
+                                <GovernedButton actionId="membership.prices.deactivate"
                                     id="btn-desactivar-precio-membresia"
                                     size="sm" variant="outline"
                                     disabled={!idDesactivar || loadingDesactivar}
@@ -252,7 +252,7 @@ export default function ZonaCritica() {
                                         : <PowerOff className="w-3.5 h-3.5" />
                                     }
                                     Desactivar
-                                </Button>
+                                </GovernedButton>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -266,13 +266,13 @@ export default function ZonaCritica() {
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel id="btn-cancelar-desactivar-precio-membresia">Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
+                                    <AlertDialogCancel asChild id="btn-cancelar-desactivar-precio-membresia"><GovernedButton variant="outline" actionId="membership.critical.cancel">Cancelar</GovernedButton></AlertDialogCancel>
+                                    <AlertDialogAction asChild
                                         id="btn-confirmar-desactivar-precio-membresia"
                                         onClick={handleDesactivar}
-                                    >
+                                    ><GovernedButton actionId="membership.prices.deactivate">
                                         Sí, desactivar
-                                    </AlertDialogAction>
+                                    </GovernedButton></AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
@@ -330,7 +330,7 @@ export default function ZonaCritica() {
 
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button
+                                <GovernedButton actionId="membership.prices.delete"
                                     id="btn-eliminar-precio-membresia"
                                     size="sm" variant="default"
                                     disabled={!idEliminar || loadingEliminar}
@@ -341,7 +341,7 @@ export default function ZonaCritica() {
                                         : <Trash2 className="w-3.5 h-3.5" />
                                     }
                                     Eliminar para siempre
-                                </Button>
+                                </GovernedButton>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -358,13 +358,13 @@ export default function ZonaCritica() {
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel id="btn-cancelar-eliminar-precio-membresia">Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
+                                    <AlertDialogCancel asChild id="btn-cancelar-eliminar-precio-membresia"><GovernedButton variant="outline" actionId="membership.critical.cancel">Cancelar</GovernedButton></AlertDialogCancel>
+                                    <AlertDialogAction asChild
                                         id="btn-confirmar-eliminar-precio-membresia"
                                         onClick={handleEliminar}
-                                    >
+                                    ><GovernedButton actionId="membership.prices.delete">
                                         Sí, eliminar permanentemente
-                                    </AlertDialogAction>
+                                    </GovernedButton></AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
@@ -421,7 +421,7 @@ export default function ZonaCritica() {
 
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button
+                                <GovernedButton actionId="membership.currencies.delete"
                                     id="btn-eliminar-moneda-sistema"
                                     size="sm" variant="default"
                                     disabled={!idMonedaEliminar || loadingEliminarMoneda}
@@ -432,7 +432,7 @@ export default function ZonaCritica() {
                                         : <Trash2 className="w-3.5 h-3.5" />
                                     }
                                     Eliminar moneda
-                                </Button>
+                                </GovernedButton>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -449,13 +449,13 @@ export default function ZonaCritica() {
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel id="btn-cancelar-eliminar-moneda-sistema">Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
+                                    <AlertDialogCancel asChild id="btn-cancelar-eliminar-moneda-sistema"><GovernedButton variant="outline" actionId="membership.critical.cancel">Cancelar</GovernedButton></AlertDialogCancel>
+                                    <AlertDialogAction asChild
                                         id="btn-confirmar-eliminar-moneda-sistema"
                                         onClick={handleEliminarMoneda}
-                                    >
+                                    ><GovernedButton actionId="membership.currencies.delete">
                                         Sí, eliminar moneda
-                                    </AlertDialogAction>
+                                    </GovernedButton></AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
@@ -521,7 +521,7 @@ function AccionCritica({
                         />
                     )}
                     {onRecargar && (
-                        <Button
+                        <GovernedButton actionId="membership.critical.refresh"
                             id={reloadButtonId}
                             type="button"
                             variant="outline"
@@ -536,7 +536,7 @@ function AccionCritica({
                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 : <RefreshCcw className="w-3.5 h-3.5" />
                             }
-                        </Button>
+                        </GovernedButton>
                     )}
                 </div>
             </div>

@@ -1,3 +1,4 @@
+import { membershipBenefits } from '@/app/utils/membershipBenefits';
 import {
   encodePublicIdForPath,
   normalizePublicIdForApi,
@@ -48,11 +49,16 @@ export type MonedaRow = {
   usuarioId?: MonedaApiRow['usuarioId'];
 };
 
+export type RenovacionApi = { habilitada: boolean; precioMembresia?: number | null; tipoPagos?: string | null; tipoPagoCodigo?: string | null; duracionVigenciaHoras?: number | null; reglaContableCodigo?: string | null; generaComisiones?: boolean };
 export type MembresiaPrecioApiRow = EntityRef & {
+  renovacion?: RenovacionApi;
   nombreMembresia?: string;
   descripcion?: string;
+  beneficios?: string[];
   precioMembresia?: number;
   tipoPagos?: string;
+  tipoPagoCodigo?: string | null;
+  duracionVigenciaHoras?: number | null;
   tipoProducto?: string;
   metodoPagoCodigo?: string | null;
   metodosPagoCodigos?: string[] | null;
@@ -76,11 +82,15 @@ export type VigenciaAtribucionRow = EntityRef & {
 };
 
 export type MembresiaPrecioRow = {
+  renovacion: RenovacionApi;
   id: string;
   nombreMembresia: string;
   descripcion: string;
+  beneficios: string[];
   precioMembresia: number;
   tipoPagos: string;
+  tipoPagoCodigo: string;
+  duracionVigenciaHoras: number | null;
   tipoProducto: string;
   metodoPagoCodigo: string;
   metodosPagoCodigos: string[];
@@ -91,6 +101,7 @@ export type MembresiaPrecioRow = {
   monedaLabel: string;
   vigenciaAtribucionId: string;
   vigenciaAtribucionLabel: string;
+  vigenciaAtribucionDetalle: string;
   reglaContableCodigo: string;
   reglaContableLabel: string;
 };
@@ -122,13 +133,17 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
 
   return {
     id,
+    renovacion: raw.renovacion || { habilitada: false },
     nombreMembresia: String(raw.nombreMembresia ?? '').trim(),
     descripcion: String(raw.descripcion ?? '').trim(),
+    beneficios: membershipBenefits(raw.beneficios),
     precioMembresia: Number(raw.precioMembresia ?? 0),
-    tipoPagos: String(raw.tipoPagos ?? '').trim(),
+    tipoPagos: String(raw.tipoPagos || raw.tipoPagoCodigo || '').trim(),
+    tipoPagoCodigo: String(raw.tipoPagoCodigo || '').trim(),
+    duracionVigenciaHoras: raw.duracionVigenciaHoras != null && Number.isFinite(Number(raw.duracionVigenciaHoras)) ? Number(raw.duracionVigenciaHoras) : null,
     tipoProducto: String(raw.tipoProducto ?? '').trim(),
     metodoPagoCodigo: String(raw.metodoPagoCodigo ?? '').trim(),
-    metodosPagoCodigos: Array.isArray(raw.metodosPagoCodigos)
+    metodosPagoCodigos: Array.isArray(raw.metodosPagoCodigos) && raw.metodosPagoCodigos.length > 0
       ? raw.metodosPagoCodigos.map((codigo) => String(codigo || '').trim()).filter(Boolean)
       : String(raw.metodoPagoCodigo ?? '').trim() ? [String(raw.metodoPagoCodigo).trim()] : [],
     estadoPrecio: raw.estadoPrecio !== false,
@@ -138,6 +153,9 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
     monedaLabel: monedaRef?.monedas ? String(monedaRef.monedas).trim() : '',
     vigenciaAtribucionId: vigenciaRef ? (resolveEntityPublicId(vigenciaRef) || '') : (normalizePublicIdForApi(raw.vigenciaAtribucionId) || ''),
     vigenciaAtribucionLabel: vigenciaRef ? String(vigenciaRef.nombre || vigenciaRef.codigo || '').trim() : '',
+    vigenciaAtribucionDetalle: vigenciaRef
+      ? [vigenciaRef.tipo === 'SIN_LIMITE' ? 'Sin limite' : vigenciaRef.valor != null ? String(vigenciaRef.valor) + ' ' + String(vigenciaRef.unidad || '').toLowerCase() : '', vigenciaRef.estado === false ? 'Inactiva' : ''].filter(Boolean).join(' - ')
+      : '',
     reglaContableCodigo: String(raw.reglaContableCodigo || reglaRef?.codigo || '').trim(),
     reglaContableLabel: reglaRef ? String(reglaRef.nombre || reglaRef.codigo || '').trim() : '',
   };

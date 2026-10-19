@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Building2, Circle, Globe, Loader2, RefreshCw, Search, Shield, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
+import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { getJerarquiaUsuarios, type JerarquiaEvaluacionUsuarios } from '@/app/services/tenantUsuariosService';
 import {
   buildUsuariosSaTgTcDesdeJerarquia,
@@ -140,17 +141,25 @@ function ListaUsuarios({
                 {u.contexto}
               </p>
             </div>
-            {onEditUsuario ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 shrink-0 text-xs"
-                onClick={() => onEditUsuario(u)}
-              >
-                Editar
-              </Button>
-            ) : null}
+            <div className="flex shrink-0 items-center gap-1">
+              <AuditoriaCrudButton
+                entidad="USUARIO_TENANT"
+                entidadId={u.iud}
+                titulo={`Auditoría · ${u.correo || u.nombre}`}
+                recursoEnVivo="usuarios-tenant"
+              />
+              {onEditUsuario ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => onEditUsuario(u)}
+                >
+                  Editar
+                </Button>
+              ) : null}
+            </div>
           </div>
         );
       })}

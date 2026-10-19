@@ -1,8 +1,9 @@
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
+import AlcanceGeneracionesButton from './AlcanceGeneracionesButton';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,6 +60,8 @@ export default function ComisionArbolProductoModal({
     onOpenChange,
     onSaved,
 }: ComisionArbolProductoModalProps): React.ReactElement {
+    const [puedeConfigurarAlcance, setPuedeConfigurarAlcance] = useState(false);
+    const [puedeAgregarGeneracion, setPuedeAgregarGeneracion] = useState(false);
     const [dirty, setDirty] = useState(false);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -71,8 +74,15 @@ export default function ComisionArbolProductoModal({
 
     const loadData = async (): Promise<void> => {
         setLoading(true);
+        setPuedeAgregarGeneracion(false);
+        setPuedeConfigurarAlcance(false);
         try {
-            const config = await dashboardVentaService.obtenerConfiguracionArbolReferido();
+            const [config, capacidades] = await Promise.all([
+                dashboardVentaService.obtenerConfiguracionArbolReferido(),
+                dashboardVentaService.obtenerCapacidadesArbolReferido(),
+            ]);
+            setPuedeAgregarGeneracion(capacidades.puedeAgregarGeneracion);
+            setPuedeConfigurarAlcance(capacidades.puedeConfigurarAlcance);
             if (!config) {
                 setEditingConfigId(null);
                 setConfigCargada(false);
@@ -111,6 +121,7 @@ export default function ComisionArbolProductoModal({
     }, [levels]);
 
     const addLevel = (): void => {
+        if (!puedeAgregarGeneracion) return;
         setDirty(true);
         setLevels((prev) => {
             const nextGen = prev.length
@@ -235,7 +246,7 @@ export default function ComisionArbolProductoModal({
                                         />
                                     </div>
                                     <div className="flex items-end">
-                                        <Button
+                                        <GovernedButton actionId="sales.generations.delete"
                                             variant="ghost"
                                             size="icon"
                                             className="text-muted-foreground"
@@ -243,16 +254,17 @@ export default function ComisionArbolProductoModal({
                                             disabled={levels.length === 1}
                                         >
                                             <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                        </GovernedButton>
                                     </div>
                                 </div>
                             ))}
                         </div>
 
-                        <Button variant="outline" size="sm" className="gap-2" onClick={addLevel} disabled={loading}>
+                        {puedeConfigurarAlcance && <AlcanceGeneracionesButton modulo="ventas" onSaved={loadData} />}
+                        {puedeAgregarGeneracion && (<GovernedButton actionId="sales.generations.create" variant="outline" size="sm" className="gap-2" onClick={addLevel} disabled={loading}>
                             <Plus className="h-4 w-4" />
                             Agregar generación
-                        </Button>
+                        </GovernedButton>)}
                     </div>
 
                     <div className="space-y-4">
@@ -326,13 +338,13 @@ export default function ComisionArbolProductoModal({
                             : 'Se creará la configuración global venta-referido.'}
                     </p>
                     <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+                        <GovernedButton actionId="sales.generations.cancel" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
                             Cancelar
-                        </Button>
-                        <Button className="gap-2" onClick={() => void handleGuardar()} disabled={saving || loading}>
+                        </GovernedButton>
+                        <GovernedButton actionId="sales.generations.save" className="gap-2" onClick={() => void handleGuardar()} disabled={saving || loading}>
                             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             Guardar árbol
-                        </Button>
+                        </GovernedButton>
                     </div>
                 </DialogFooter>
             </DialogContent>

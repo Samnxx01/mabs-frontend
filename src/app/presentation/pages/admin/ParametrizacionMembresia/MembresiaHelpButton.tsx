@@ -1,5 +1,5 @@
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { CircleHelp } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
     Popover,
     PopoverContent,
@@ -29,7 +29,7 @@ export default function MembresiaHelpButton({
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <Button
+                <GovernedButton actionId="membership.help"
                     id={id}
                     type="button"
                     variant="outline"
@@ -40,7 +40,7 @@ export default function MembresiaHelpButton({
                 >
                     <CircleHelp className="h-3.5 w-3.5" />
                     {!iconOnly && <span>Ayuda</span>}
-                </Button>
+                </GovernedButton>
             </PopoverTrigger>
             <PopoverContent align={align} className="w-80 max-w-[calc(100vw-2rem)]">
                 <PopoverHeader>

@@ -1,8 +1,8 @@
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -124,7 +124,7 @@ export default function GestionMonedas() {
                                 'Los cambios realizados con los interruptores se guardan inmediatamente.',
                             ]}
                         />
-                        <Button
+                        <GovernedButton actionId="membership.currencies.refresh"
                             id="btn-recargar-administracion-monedas"
                             size="icon" variant="outline"
                             onClick={listarMonedas}
@@ -137,7 +137,7 @@ export default function GestionMonedas() {
                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 : <RefreshCcw className="w-3.5 h-3.5" />
                             }
-                        </Button>
+                        </GovernedButton>
                     </div>
                 </div>
             </CardHeader>
@@ -177,7 +177,7 @@ export default function GestionMonedas() {
                                 'Al finalizar se actualiza automáticamente la lista.',
                             ]}
                         />
-                        <Button
+                        <GovernedButton actionId="membership.currencies.initialize"
                             id="btn-inicializar-monedas-base"
                             size="sm" variant="outline"
                             onClick={crearMonedas}
@@ -189,7 +189,7 @@ export default function GestionMonedas() {
                                 : <Coins className="w-3.5 h-3.5" />
                             }
                             Inicializar
-                        </Button>
+                        </GovernedButton>
                     </div>
                 </div>
 

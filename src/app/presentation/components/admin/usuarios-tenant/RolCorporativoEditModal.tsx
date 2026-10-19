@@ -19,6 +19,8 @@ import {
 import { Loader2, Building2, UserCog } from 'lucide-react';
 import { apiFetch } from '@/app/services/api';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 
 interface RolCorporativoEditModalProps {
     open: boolean;
@@ -51,6 +53,12 @@ export const RolCorporativoEditModal = ({
     const [roles, setRoles] = useState<RolCorpOpcion[]>([]);
     const [loadingRoles, setLoadingRoles] = useState(false);
     const [form, setForm] = useState<FormState>({ rol: '', password: '' });
+    // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
+    const bloqueo = useBloqueoFormulario(
+        'USUARIO_TENANT',
+        normalizePublicIdForApi(resolveEntityPublicId(usuario)),
+        open && Boolean(usuario),
+    );
 
     // Cargar roles corporativos y pre-rellenar form al abrir
     useEffect(() => {
@@ -105,6 +113,8 @@ export const RolCorporativoEditModal = ({
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit}>
+                    <BloqueoFormularioAviso estado={bloqueo} />
+                    <fieldset disabled={bloqueo.soloLectura} className="m-0 min-w-0 border-0 p-0">
                     <div className="py-4 space-y-4">
 
                         {/* Usuario */}
@@ -168,12 +178,13 @@ export const RolCorporativoEditModal = ({
                             </p>
                         )}
                     </div>
+                    </fieldset>
 
                     <DialogFooter className="pt-4 flex justify-end gap-3">
                         <Button type="button" variant="outline" onClick={onClose} disabled={isUpdating}>
                             Cancelar
                         </Button>
-                        <Button type="submit" disabled={isUpdating || loadingRoles}>
+                        <Button type="submit" disabled={bloqueo.soloLectura || isUpdating || loadingRoles}>
                             {isUpdating
                                 ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Guardando...</>
                                 : 'Guardar cambios'}

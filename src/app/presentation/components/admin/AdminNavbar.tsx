@@ -13,6 +13,8 @@ import { Crown, Home, Landmark, LayoutDashboard, LogOut, Menu, Moon, Settings, S
 import type { AdminNavbarProps } from '@/types/components'
 import { confirmarCerrarSesion } from '@/app/utils/confirmarCerrarSesion'
 import { ADMIN_BAR_MIN, getNavbarLogoStyle, normalizeLogoDimensiones } from '@/app/utils/logoDimensiones'
+import DesbloquearFormulariosButton from '@/app/presentation/components/admin/DesbloquearFormulariosButton'
+import VinculacionesAutomaticasButton from '@/app/presentation/components/admin/VinculacionesAutomaticasButton'
 
 const MENU_ICON_MAP: Record<string, React.ElementType> = {
     USER: UserIcon,
@@ -317,6 +319,8 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
                 </div>
 
                 <div className="flex items-center gap-2">
+                    <VinculacionesAutomaticasButton />
+                    <DesbloquearFormulariosButton />
                     <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-9 w-9">
                         {theme === 'dark' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                         <span className="sr-only">Toggle theme</span>

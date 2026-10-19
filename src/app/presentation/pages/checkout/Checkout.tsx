@@ -537,19 +537,7 @@ export default function Checkout(): React.ReactElement {
     if (user) {
       setPreparing(true);
       try {
-        const carritoId = backendCartId || readCarritoIdPagoPersistido();
-        if (carritoId) {
-          const carrito = await carritoService.obtenerPorIdSeguro(carritoId);
-          const datosCarrito = carrito?.datosFacturacion as DatosFacturacionInvitado | null | undefined;
-          if (datosCarrito && !datosCarrito.esTerceroAlterno) {
-            await continuarConDatosFacturacion({
-              ...datosCarrito,
-              esTerceroAlterno: false,
-            });
-            return;
-          }
-        }
-
+        // Siempre se consulta el tercero asociado a la cuenta: no se reutiliza el de un carrito anterior.
         const contexto = await terceroService.obtenerMiContextoFacturacion();
         if (contexto.datosFacturacion) {
           await continuarConDatosFacturacion({
@@ -558,15 +546,11 @@ export default function Checkout(): React.ReactElement {
           });
           return;
         }
+        // Sin tercero (o incompleto): se abre el registro con los datos que ya se conocen.
         setDatosTerceroSugeridos(contexto.datosSugeridos || null);
-        await Swal({
-          title: contexto.existeTercero ? 'Tercero registrado incompleto' : 'Tercero no encontrado',
-          text: contexto.existeTercero
-            ? 'Completa los datos del tercero vinculado desde tu perfil antes de pagar.'
-            : 'No encontramos un tercero vinculado a tu cuenta. Completa tu perfil antes de pagar.',
-          icon: 'warning',
-          confirmButtonText: 'Entendido',
-        });
+        setFacturarATerceroAlterno(false);
+        setModalSoloSeleccion(false);
+        setBillingGuestOpen(true);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
       } finally {
@@ -632,6 +616,26 @@ export default function Checkout(): React.ReactElement {
   }, []);
 
   /**
+   * Cambio de sesión (iniciar/cerrar sesión o cambiar de cuenta) con el checkout abierto: el tercero resuelto con
+   * la identidad anterior se descarta y se vuelve a resolver con la actual, sea vista pública o privada.
+   */
+  const sesionActualId = String(user?._id || user?.id || user?.iud || '');
+  const sesionPrevia = useRef(sesionActualId);
+  useEffect(() => {
+    if (sesionPrevia.current === sesionActualId) return;
+    sesionPrevia.current = sesionActualId;
+    if (pedidoConfirmado) return;
+    clearCheckoutFacturacionHandoff();
+    clearDatosFacturacionInvitado();
+    setDatosFacturacionSesion(null);
+    setFacturarATerceroAlterno(false);
+    setDatosTerceroSugeridos(null);
+    setModalSoloSeleccion(false);
+    setPagoPreparado(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sesionActualId]);
+
+  /**
    * La ruta dinamica puede descartar `location.state`. En ese caso recuperamos
    * primero el tercero ya guardado en el carrito y, como respaldo, el tercero
    * relacionado con la cuenta autenticada. El usuario no tiene que elegirlo.
@@ -647,32 +651,33 @@ export default function Checkout(): React.ReactElement {
     let cancelled = false;
     (async () => {
       try {
-        const carritoId = backendCartId || readCarritoIdPagoPersistido();
-        if (carritoId) {
-          const carrito = await carritoService.obtenerPorIdSeguro(carritoId);
+        // Con sesión el tercero sale siempre de la cuenta (nunca de un carrito ni de un valor guardado).
+        if (user) {
+          const contexto = await terceroService.obtenerMiContextoFacturacion();
           if (cancelled) return;
-          if (carrito?.datosFacturacion) {
-            const datosCarrito = carrito.datosFacturacion as DatosFacturacionInvitado;
-            if (!datosCarrito.esTerceroAlterno) {
-              setDatosFacturacionSesion({ ...datosCarrito, esTerceroAlterno: false });
-              setFacturarATerceroAlterno(false);
-              return;
-            }
+          if (contexto.datosFacturacion) {
+            setDatosFacturacionSesion({
+              ...contexto.datosFacturacion,
+              esTerceroAlterno: false,
+            });
+            setFacturarATerceroAlterno(false);
+            return;
           }
-        }
-
-        if (!user) return;
-        const contexto = await terceroService.obtenerMiContextoFacturacion();
-        if (cancelled) return;
-        if (contexto.datosFacturacion) {
-          setDatosFacturacionSesion({
-            ...contexto.datosFacturacion,
-            esTerceroAlterno: false,
-          });
-          setFacturarATerceroAlterno(false);
+          // Sin tercero asociado: el comprador debe registrarlo antes de pagar (ver solicitarTerceroParaPago).
+          setDatosTerceroSugeridos(contexto.datosSugeridos || null);
           return;
         }
-        setDatosTerceroSugeridos(contexto.datosSugeridos || null);
+
+        // Invitado: solo vale lo que él mismo dejó en el carrito de esta sesión.
+        const carritoId = backendCartId || readCarritoIdPagoPersistido();
+        if (!carritoId) return;
+        const carrito = await carritoService.obtenerPorIdSeguro(carritoId);
+        if (cancelled) return;
+        const datosCarrito = carrito?.datosFacturacion as DatosFacturacionInvitado | null | undefined;
+        if (datosCarrito && !datosCarrito.esTerceroAlterno) {
+          setDatosFacturacionSesion({ ...datosCarrito, esTerceroAlterno: false });
+          setFacturarATerceroAlterno(false);
+        }
       } catch (error) {
         if (!cancelled) {
           toast.error(error instanceof Error ? error.message : 'No se pudo cargar el tercero de facturacion.');
@@ -971,7 +976,9 @@ export default function Checkout(): React.ReactElement {
                   </div>
                 ) : (
                   <p className="mt-2 text-muted-foreground">
-                    Se usará automáticamente el tercero registrado en tu perfil.
+                    {user
+                      ? 'Se usará automáticamente el tercero registrado en tu perfil. Si aún no tienes uno, te pediremos registrarlo al continuar.'
+                      : 'Inicia sesión o indica el tercero que figurará en la factura al continuar.'}
                   </p>
                 )}
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">

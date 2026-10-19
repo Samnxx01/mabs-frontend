@@ -283,6 +283,7 @@ type Props = {
   onSaved?: () => void;
   /** Código de secuencia al abrir (opcional; si no existe se usa el primero disponible). */
   tipoInicial?: CodigoReferenciaVenta;
+  codigoRestringido?: CodigoReferenciaVenta;
 };
 
 export default function VentaWompiSecuenciaModal({
@@ -290,6 +291,7 @@ export default function VentaWompiSecuenciaModal({
   onOpenChange,
   onSaved,
   tipoInicial,
+  codigoRestringido,
 }: Props): React.ReactElement {
   const realtimeConnected = useRealtimeConnectionStatus();
   const [codigoSecuencia, setCodigoSecuencia] = useState<CodigoReferenciaVenta>('');
@@ -373,17 +375,18 @@ export default function VentaWompiSecuenciaModal({
   };
 
   const refrescarCatalogoDocumentos = useCallback(async (): Promise<FacturacionSoporteDocumentoCatalogo[]> => {
-    const rows = await facturacionSoporteDocumentoService.listarCatalogo();
+    const catalogo = await facturacionSoporteDocumentoService.listarCatalogo();
+    const rows = codigoRestringido ? catalogo.filter(row => row.codigo === codigoRestringido) : catalogo;
     setCatalogoDocumentos(rows);
     return rows;
-  }, []);
+  }, [codigoRestringido]);
 
   const refrescarTiposEnriquecidos = useCallback(async (): Promise<DocumentoSoporteTipoConfig[]> => {
     const rows = await billingSecuencialService.listarTiposConfig();
-    const ventaTipos = filtrarTiposSecuenciaVenta(rows);
+    const ventaTipos = filtrarTiposSecuenciaVenta(rows).filter(row => !codigoRestringido || row.codigo === codigoRestringido);
     setTiposEnriquecidos(ventaTipos);
     return ventaTipos;
-  }, []);
+  }, [codigoRestringido]);
 
   const exportarParametrizacion = useCallback((): void => {
     const registros = filtrarTiposSecuenciaVenta(tiposEnriquecidos).map((row) => ({
@@ -1136,7 +1139,7 @@ export default function VentaWompiSecuenciaModal({
         <DialogHeader className="shrink-0 border-b border-border pb-3 pr-7 text-left sm:pb-4">
           <DialogTitle className="flex min-w-0 flex-wrap items-center gap-2 break-words text-foreground">
             <Hash className="h-5 w-5 shrink-0 text-foreground" />
-            Secuencias de venta · billingSecuencial
+            {codigoRestringido ? 'Secuencia Wompi del generador de enlaces' : 'Secuencias de venta'}
             <Button
               type="button"
               size="sm"
@@ -1155,7 +1158,7 @@ export default function VentaWompiSecuenciaModal({
             </Button>
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Administra todos los contadores TIPO_CONFIG. El consecutivo avanza al emitir;
+            {codigoRestringido ? 'Administra la secuencia utilizada por este modulo.' : 'Administra las secuencias de venta.'} El consecutivo avanza al emitir;
             recalcular sincroniza con las emisiones y resetear borra el histórico del tipo
             (contador 0, próximo 1).
           </DialogDescription>
@@ -1183,7 +1186,7 @@ export default function VentaWompiSecuenciaModal({
                     <Download className="mr-1.5 h-3.5 w-3.5" />
                     Exportar parametrización
                   </Button>
-                  <Button
+                  {!codigoRestringido && (<Button
                     type="button"
                     size="sm"
                     className="h-auto min-h-8 w-full whitespace-normal border-border text-foreground sm:w-auto"
@@ -1192,8 +1195,8 @@ export default function VentaWompiSecuenciaModal({
                   >
                     <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${procesandoTodos ? 'animate-spin' : ''}`} />
                     Recalcular todos
-                  </Button>
-                  <Button
+                  </Button>)}
+                  {!codigoRestringido && (<Button
                     type="button"
                     size="sm"
                     className="h-auto min-h-8 w-full whitespace-normal border-destructive/40 text-destructive hover:bg-destructive/5 sm:w-auto"
@@ -1202,7 +1205,7 @@ export default function VentaWompiSecuenciaModal({
                   >
                     <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                     Resetear todos
-                  </Button>
+                  </Button>)}
                 </div>
               </div>
               <div className="max-h-52 overflow-auto overscroll-contain">
@@ -1256,14 +1259,14 @@ export default function VentaWompiSecuenciaModal({
               </p>
               <p className="mt-1 text-info/80">
                 Guardar, reset y recalcular aplican solo a esta fila.
-                Usa los botones del resumen para operar sobre todas las secuencias.
+                {!codigoRestringido && 'Usa los botones del resumen para operar sobre todas las secuencias.'}
               </p>
             </div>
           ) : null}
           {sinTiposConfigurados ? (
             <div className="rounded-md border border-dashed border-slate-300 bg-muted px-4 py-6 text-center text-sm text-muted-foreground">
               <p>No hay registros en facturacionSoporteDocumento para secuencias de venta.</p>
-              <Button
+              {!codigoRestringido && (<Button
                 type="button"
                 size="sm"
                 className="mt-3 border-slate-300 text-foreground hover:bg-muted"
@@ -1272,7 +1275,7 @@ export default function VentaWompiSecuenciaModal({
               >
                 <Plus className="mr-1 h-4 w-4" />
                 Nuevo tipo de referencia
-              </Button>
+              </Button>)}
             </div>
           ) : null}
 
@@ -1326,7 +1329,7 @@ export default function VentaWompiSecuenciaModal({
             <div className="space-y-2 md:col-span-2">
               <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
                 <Label htmlFor="tipo-referencia-venta">Tipo de referencia *</Label>
-                <Button
+                {!codigoRestringido && (<Button
                   type="button"
                   size="sm"
                   className="h-8 w-full border-border text-foreground hover:bg-muted min-[480px]:w-auto"
@@ -1335,7 +1338,7 @@ export default function VentaWompiSecuenciaModal({
                 >
                   <Plus className="mr-1 h-4 w-4" />
                   Nuevo tipo
-                </Button>
+                </Button>)}
               </div>
               <Select
                 value={codigoSecuencia || undefined}

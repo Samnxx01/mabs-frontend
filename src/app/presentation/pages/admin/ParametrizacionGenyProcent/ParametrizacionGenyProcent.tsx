@@ -1,3 +1,4 @@
+import AlcanceGeneracionesButton from '../components/AlcanceGeneracionesButton';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import { toast } from 'react-toastify';
@@ -132,6 +133,7 @@ export default function ParametrizacionGenyProcent({
     const [propios, setPropios] = useState(true);
     // Tope de generaciones según el rol: Gen4 para todos; sin tope (null) para DIOS raíz (codigoPadre null en counters).
     const [maxGeneracion, setMaxGeneracion] = useState<number | null>(4);
+    const [puedeAgregarGeneracion, setPuedeAgregarGeneracion] = useState(false);
     const [esDiosRaiz, setEsDiosRaiz] = useState(false);
     const [personalizando, setPersonalizando] = useState(false);
     const conAlcanceTenant = Boolean(tenantSuperAdminId || tenantGlobalId);
@@ -185,6 +187,7 @@ export default function ParametrizacionGenyProcent({
             setOrigen((res?.alcance as OrigenNiveles) ?? 'GLOBAL');
             setPropios(res?.propios !== false);
             setEsDiosRaiz(res?.capacidades?.esDiosRaiz === true);
+            setPuedeAgregarGeneracion(res?.capacidades?.puedeAgregarGeneracion === true);
             setSaActorId(res?.capacidades?.tenantSuperAdminId ?? null);
             setMaxGeneracion(res?.capacidades?.maxGeneracion === null ? null : Number(res?.capacidades?.maxGeneracion ?? 4));
         } catch (err: any) {
@@ -615,7 +618,8 @@ export default function ParametrizacionGenyProcent({
                             </Badge>
                         )}
                         {/* El botón de crear siempre se muestra; se deshabilita cuando no aplica. */}
-                        <Button
+                        {esDiosRaiz && <AlcanceGeneracionesButton modulo="referidos" onSaved={cargarNiveles} />}
+                        {puedeAgregarGeneracion && (<GovernedButton actionId="multilevel.generations.create"
                             size="sm"
                             onClick={handleCrear}
                             disabled={creando || maxAlcanzado || !puedeCrearEliminar}
@@ -629,7 +633,7 @@ export default function ParametrizacionGenyProcent({
                                 : <Plus className="w-3.5 h-3.5" />
                             }
                             Crear Gen{siguienteGen}
-                        </Button>
+                        </GovernedButton>)}
                         {/* Indicador del tope de generaciones de tu rol (visible siempre junto al botón de crear). */}
                         {esDiosRaiz ? (
                             <Badge variant="secondary" className="text-[11px]" title="DIOS con tenantJerarquiaCounters raíz (codigoPadre null): puede crear generaciones más allá de Gen4">

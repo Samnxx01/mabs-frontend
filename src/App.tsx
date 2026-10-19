@@ -9,6 +9,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { Toaster } from './components/ui/sonner';
 import CorporateFavicon from './app/presentation/components/common/CorporateFavicon';
 import DeploymentUpdateNotice from './app/presentation/components/common/DeploymentUpdateNotice';
+import NotificacionesEnlaceReferido from './app/presentation/components/common/NotificacionesEnlaceReferido';
 import ContenidoPublicoRealtimeBridge from './app/presentation/components/common/ContenidoPublicoRealtimeBridge';
 
 function App(): React.ReactElement {
@@ -16,6 +17,7 @@ function App(): React.ReactElement {
     <AuthProvider>
       <CorporateFavicon />
       <ContenidoPublicoRealtimeBridge />
+      <NotificacionesEnlaceReferido />
       <DeploymentUpdateNotice />
       <CartProvider>
         <MembershipProvider>

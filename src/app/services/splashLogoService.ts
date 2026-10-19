@@ -1,4 +1,5 @@
 import { apiFetch } from '@/app/services/api';
+import { CONTENIDO_PUBLICO_EVENT } from '@/app/realtime/contenidoPublicoRealtime';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import type { LogoDimensiones } from '@/app/utils/logoDimensiones';
 
@@ -20,7 +21,11 @@ export interface SplashLogoResponse {
   logo?: SplashLogoPayload;
 }
 
-const CACHE_TTL_MS = 60_000;
+// El servidor avisa por socket cuando el logo cambia; el TTL solo cubre avisos perdidos.
+const CACHE_TTL_MS = 10 * 60_000;
+const RECURSO_LOGOS = 'logos-corporativos';
+// Mismo nombre que CORPORATE_LOGO_UPDATED_EVENT (CorporateFavicon): que Navbar y favicon se refresquen.
+const LOGO_UPDATED_EVENT = 'mabs-corporate-logo-updated';
 
 type CacheEntry = { at: number; data: SplashLogoResponse | null };
 const memoryCache = new Map<'auth' | 'anon', CacheEntry>();
@@ -103,3 +108,12 @@ export const invalidateSplashLogoCache = (): void => {
   memoryCache.clear();
   inflight.clear();
 };
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(CONTENIDO_PUBLICO_EVENT, (evento: Event) => {
+    const recurso = (evento as CustomEvent<{ recurso?: string }>).detail?.recurso;
+    if (recurso !== RECURSO_LOGOS) return;
+    invalidateSplashLogoCache();
+    window.dispatchEvent(new Event(LOGO_UPDATED_EVENT));
+  });
+}
