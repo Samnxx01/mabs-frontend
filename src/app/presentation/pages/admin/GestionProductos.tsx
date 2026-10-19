@@ -313,6 +313,7 @@ export default function GestionProductos(): React.ReactElement {
   const realtimeConnected = useRealtimeConnectionStatus();
   const [query, setQuery] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
+  const [estadoFiltro, setEstadoFiltro] = useState<'' | 'ACTIVOS' | 'INACTIVOS'>('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PRODUCTOS_POR_PAGINA_DEFAULT);
   const [loading, setLoading] = useState(true);
@@ -556,13 +557,15 @@ export default function GestionProductos(): React.ReactElement {
     if (categoriaFiltro && producto.categoriaId !== categoriaFiltro && producto.subcategoriaId !== categoriaFiltro) {
       return false;
     }
+    if (estadoFiltro === 'ACTIVOS' && !producto.publicado) return false;
+    if (estadoFiltro === 'INACTIVOS' && producto.publicado) return false;
     return (
       producto.nombre.toLowerCase().includes(q)
       || producto.categoria.toLowerCase().includes(q)
       || producto.tipo.toLowerCase().includes(q)
       || producto.sku.toLowerCase().includes(q)
     );
-  }), [productos, query, categoriaFiltro]);
+  }), [productos, query, categoriaFiltro, estadoFiltro]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtered.length / pageSize));
   // Si el filtro o un borrado reduce la lista, la página actual no puede quedar fuera de rango.
@@ -1540,8 +1543,18 @@ export default function GestionProductos(): React.ReactElement {
               <option key={backendId(categoria)} value={backendId(categoria)}>{categoria.nombre}</option>
             ))}
         </select>
-        {categoriaFiltro ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setCategoriaFiltro(''); setPage(1); }}>
+        <select
+          aria-label="Filtrar por estado"
+          value={estadoFiltro}
+          onChange={(e) => { setEstadoFiltro(e.target.value as '' | 'ACTIVOS' | 'INACTIVOS'); setPage(1); }}
+          className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm sm:w-44"
+        >
+          <option value="">Todos los estados</option>
+          <option value="ACTIVOS">Activos</option>
+          <option value="INACTIVOS">Inactivos</option>
+        </select>
+        {categoriaFiltro || estadoFiltro ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setCategoriaFiltro(''); setEstadoFiltro(''); setPage(1); }}>
             Limpiar
           </Button>
         ) : null}
