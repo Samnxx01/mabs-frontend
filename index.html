@@ -4,6 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Logo corporativo disponible antes de cargar React y accesible para buscadores. -->
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/favicon.png" />
   <!-- El traductor del navegador reescribe el DOM y rompe React ("removeChild ... not a child of this node"). -->
   <meta name="google" content="notranslate" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
@@ -35,7 +38,8 @@
   }
   function apl(c) {
     var root = document.documentElement;
-    var H = hexToHsl;
+    // Sin colores por defecto: un color sin definir (vacío) no se publica (setProperty con null quita la variable).
+    var H = function (hex) { return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex || '') ? hexToHsl(hex) : null; };
     root.style.setProperty('--background', H(c.COLOR_BG));
     root.style.setProperty('--primary', H(c.COLOR_PRIMARY));
     root.style.setProperty('--ring', H(c.COLOR_PRIMARY));

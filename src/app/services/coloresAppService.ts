@@ -20,20 +20,24 @@ export const FUENTES_APP = [
   'Poppins', 'Arial', 'Verdana', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Courier New',
 ] as const;
 
-export const DEFAULT_COLORES_APP: ColoresApp = {
-  COLOR_PRIMARY:   '#C43670',
-  COLOR_ACCENT:    '#F283AF',
-  COLOR_LIGHT:     '#FBDCE5',
-  COLOR_BG:        '#FBD9E5',
-  COLOR_CHAMPAGNE: '#FBF4EB',
-  COLOR_SUNSET:    '#F3CC97',
-  COLOR_TEXT:      '#1F2937',
+/**
+ * SIN colores por defecto: un color vacío significa "sin definir". Solo rige lo que el admin parametriza en la
+ * paleta (el servidor tampoco tiene colores de respaldo). La fuente sí conserva un respaldo porque no es un color.
+ */
+export const PALETA_SIN_DEFINIR: ColoresApp = {
+  COLOR_PRIMARY:   '',
+  COLOR_ACCENT:    '',
+  COLOR_LIGHT:     '',
+  COLOR_BG:        '',
+  COLOR_CHAMPAGNE: '',
+  COLOR_SUNSET:    '',
+  COLOR_TEXT:      '',
   FONT_FAMILY:     'Poppins',
 };
 
-/** Misma fuente que el backend por defecto: evita HEX “quemados” distintos al endpoint. */
+/** Completa lo que falte con "sin definir" (cadena vacía); nunca inventa un color. */
 export const fusionarColoresApp = (partial?: Partial<ColoresApp> | null): ColoresApp => ({
-  ...DEFAULT_COLORES_APP,
+  ...PALETA_SIN_DEFINIR,
   ...(partial || {}),
 });
 

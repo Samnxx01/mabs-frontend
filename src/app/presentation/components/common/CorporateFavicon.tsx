@@ -10,20 +10,19 @@ import { getAuthToken } from '@/app/services/sesionService';
 
 export const CORPORATE_LOGO_UPDATED_EVENT = 'mabs-corporate-logo-updated';
 
-const applyFavicon = (url: string | null): void => {
+const applyFavicon = (url: string | null, mimetype?: string): void => {
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (!url) {
-    link?.remove();
-    return;
-  }
   if (!link) {
     link = document.createElement('link');
     link.rel = 'icon';
     document.head.appendChild(link);
   }
 
-  link.type = url.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png';
-  link.href = url;
+  // La API puede fallar o no devolver logo: se conserva el icono estatico publicado.
+  const type = url ? (url.match(/^data:(image\/[^;,]+)/i)?.[1] || mimetype) : 'image/png';
+  if (type) link.type = type;
+  else link.removeAttribute('type');
+  link.href = url || '/assets/favicon.png';
 };
 
 const setMetaContent = (selector: string, content: string): void => {
@@ -100,7 +99,7 @@ export default function CorporateFavicon(): null {
       const seoResponse: any = seoResult.status === 'fulfilled' ? seoResult.value : null;
       const perfilResponse = perfilResult.status === 'fulfilled' ? perfilResult.value : null;
       const logoUrl = resolveSplashLogoUrl(logoResponse?.logo);
-      applyFavicon(logoUrl);
+      applyFavicon(logoUrl, logoResponse?.logo?.mimetype);
       applyCorporateMetadata(perfilResponse?.perfil, logoUrl, seoResponse?.seo);
     };
 

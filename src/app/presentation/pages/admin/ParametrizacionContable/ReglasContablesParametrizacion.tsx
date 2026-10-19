@@ -28,6 +28,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 
 import { Label } from '@/components/ui/label';
 
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
 
 import AmbitoReglaContableModal from '../components/reglas-contables/AmbitoReglaContableModal';
 
@@ -96,6 +98,8 @@ export default function ReglasContablesParametrizacion({
   const [registroEditar, setRegistroEditar] = useState<ReglaContable | null>(null);
 
   const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
+  /** Regla pendiente de confirmar en el modal de eliminación (null = modal cerrado). */
+  const [reglaAEliminar, setReglaAEliminar] = useState<ReglaContable | null>(null);
 
 
 
@@ -332,19 +336,12 @@ export default function ReglasContablesParametrizacion({
 
 
 
-  const eliminarRegla = async (regla: ReglaContable): Promise<void> => {
+  /** El botón de la fila solo abre el modal de confirmación; la acción real corre en `ejecutarEliminacion`. */
+  const eliminarRegla = (regla: ReglaContable): void => {
+    setReglaAEliminar(regla);
+  };
 
-    const confirmar = window.confirm(
-
-      regla.esSistema
-
-        ? `La regla "${regla.codigo}" es del sistema. ¿Desactivarla?`
-
-        : `¿Eliminar la regla "${regla.codigo}"?`
-
-    );
-
-    if (!confirmar) return;
+  const ejecutarEliminacion = async (regla: ReglaContable): Promise<void> => {
 
 
 
@@ -946,6 +943,55 @@ export default function ReglasContablesParametrizacion({
         }}
       />
 
+      {/* Confirmación de eliminación (modal propio: no se usa window.confirm). */}
+      <Dialog
+        open={reglaAEliminar !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto && !eliminandoCodigo) setReglaAEliminar(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-destructive" />
+              {reglaAEliminar?.esSistema ? 'Desactivar regla' : 'Eliminar regla'}
+            </DialogTitle>
+            <DialogDescription>
+              {reglaAEliminar?.esSistema
+                ? 'Es una regla del sistema: no se elimina, se desactiva.'
+                : 'Esta acción no se puede deshacer.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-md border border-border bg-muted/30 p-3 text-sm">
+            <p className="font-semibold">{reglaAEliminar?.codigo}</p>
+            {reglaAEliminar?.nombre ? <p className="text-muted-foreground">{reglaAEliminar.nombre}</p> : null}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setReglaAEliminar(null)}
+              disabled={eliminandoCodigo !== null}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={eliminandoCodigo !== null}
+              onClick={() => {
+                const regla = reglaAEliminar;
+                if (regla) void ejecutarEliminacion(regla).finally(() => setReglaAEliminar(null));
+              }}
+            >
+              {eliminandoCodigo !== null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {reglaAEliminar?.esSistema ? 'Sí, desactivar' : 'Sí, eliminar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
 
   );

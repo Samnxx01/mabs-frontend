@@ -31,6 +31,31 @@ export default function seoHtmlPlugin(apiUrl) {
   return {
     name: 'mabs-seo-html',
     apply: 'build',
+    async buildStart() {
+      if (!api) return;
+      try {
+        // Se publica como archivo: los buscadores necesitan una URL estable, sin sesion ni data URI.
+        const respuesta = await pedirJson(
+          `${api}/config/parametrizacion/listar/logos/coporativo`,
+        );
+        const logo = respuesta?.logo;
+        const base64 = logo?.base64
+          || logo?.dataUrl?.match(/^data:image\/png;base64,(.+)$/s)?.[1];
+        if (respuesta?.ok !== true || logo?.mimetype !== 'image/png' || !base64) {
+          throw new Error('El logo publico no contiene un PNG');
+        }
+        const imagen = Buffer.from(base64, 'base64');
+        if (imagen.length < 24 || imagen.length > 10 * 1024 * 1024
+          || imagen.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a'
+          || imagen.readUInt32BE(16) !== imagen.readUInt32BE(20)
+          || imagen.readUInt32BE(16) < 48) {
+          throw new Error('El favicon debe ser un PNG cuadrado de al menos 48 px');
+        }
+        this.emitFile({ type: 'asset', fileName: 'assets/favicon.png', source: imagen });
+      } catch (error) {
+        console.warn(`[seo-html] Se conserva el favicon incluido en public: ${error.message}`);
+      }
+    },
     transformIndexHtml: {
       order: 'pre',
       async handler(html) {

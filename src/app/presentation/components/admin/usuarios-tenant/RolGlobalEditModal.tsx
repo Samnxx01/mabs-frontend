@@ -121,6 +121,8 @@ export const RolGlobalEditModal = ({
     const [mostrarPassword, setMostrarPassword] = useState(false);
     // Estado de principal persistido en el servidor (la fila de la lista puede no traerlo).
     const [principalPersistido, setPrincipalPersistido] = useState<boolean | null>(null);
+    // Usuario principal (padre) del que depende este usuario, si ya tiene uno: solo informativo.
+    const [padreInfo, setPadreInfo] = useState<{ etiqueta: string } | null>(null);
     const usuarioId = resolveEntityPublicId(usuario);
     // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
     const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(usuarioId), open && Boolean(usuario));
@@ -194,6 +196,7 @@ export const RolGlobalEditModal = ({
         if (!open || !usuarioId) return;
         let activo = true;
         setPrincipalPersistido(null);
+        setPadreInfo(null);
         getJerarquiaUsuarios({ forceRefresh: true })
             .then((res) => {
                 if (!activo) return;
@@ -212,6 +215,15 @@ export const RolGlobalEditModal = ({
                 const esPrincipal = fila.usuarioPrincipalRol === true;
                 setPrincipalPersistido(esPrincipal);
                 setForm((current) => ({ ...current, usuarioPrincipal: esPrincipal }));
+                // Si ya depende de un usuario principal, se informa de quién (el padre puede quedar fuera del alcance de la lista).
+                const padreId = normalizePublicIdForApi(fila.principalPadreId);
+                if (padreId) {
+                    const padre = filas.find((u) => normalizePublicIdForApi(u.iud ?? u._id ?? u.id) === padreId);
+                    const etiqueta = padre
+                        ? String(padre.correo ?? padre.email ?? padre.nombre ?? '').trim()
+                        : '';
+                    setPadreInfo({ etiqueta: etiqueta || 'un usuario principal de un nivel superior' });
+                }
             })
             .catch(() => { if (activo) setPrincipalPersistido(null); });
         return () => { activo = false; };
@@ -394,6 +406,16 @@ export const RolGlobalEditModal = ({
                                 </button>
                             </div>
                         </div>
+
+                        {padreInfo && (
+                            <div className="rounded-md border border-border bg-muted/30 p-3 text-sm" role="note">
+                                <span className="font-medium text-foreground">Hijo de </span>
+                                <span className="text-foreground">{padreInfo.etiqueta}</span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                    Este usuario depende de ese usuario principal (padre). Si pierde la marca de principal, pierde los permisos que recibió de él.
+                                </span>
+                            </div>
+                        )}
 
                         {/* Usuario principal (padre) del rol y tenant: solo con excepción y para el padre del tenant */}
                         {permitirUsuarioPrincipal && (

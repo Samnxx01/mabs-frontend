@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import { Bell, CheckCircle2, Loader2, RefreshCw, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,27 @@ const guardarVisto = (marca: number): void => {
   }
 };
 
+// Descartar solo oculta la notificación en este navegador: el registro de auditoría es inmutable y no se borra.
+const CLAVE_DESCARTADAS = 'mabs_vinculaciones_descartadas';
+const MAXIMO_DESCARTADAS = 500;
+
+const leerDescartadas = (): Set<string> => {
+  try {
+    const crudo = JSON.parse(localStorage.getItem(CLAVE_DESCARTADAS) || '[]');
+    return new Set(Array.isArray(crudo) ? crudo.map(String) : []);
+  } catch {
+    return new Set();
+  }
+};
+
+const guardarDescartadas = (ids: Set<string>): void => {
+  try {
+    localStorage.setItem(CLAVE_DESCARTADAS, JSON.stringify([...ids].slice(-MAXIMO_DESCARTADAS)));
+  } catch {
+    /* almacenamiento no disponible */
+  }
+};
+
 // Hora de Colombia (zona del backend), no la del navegador.
 const formatearFecha = (valor: string): string => {
   const texto = formatearFechaHoraColombia(valor);
@@ -53,6 +74,7 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
   const [cargando, setCargando] = useState(false);
   const [filas, setFilas] = useState<VinculacionAutomatica[]>([]);
   const [visto, setVisto] = useState<number>(leerVisto);
+  const [descartadas, setDescartadas] = useState<Set<string>>(leerDescartadas);
 
   // Marca de "visto" al abrir el panel: sirve para resaltar como "Nuevo" lo que llegó desde la última revisión.
   const [vistoAlAbrir, setVistoAlAbrir] = useState<number>(0);
@@ -124,10 +146,19 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
     return () => document.removeEventListener('visibilitychange', alVolver);
   }, [esDios, cargar]);
 
+  const filasVisibles = useMemo(() => filas.filter((f) => !descartadas.has(f.id)), [filas, descartadas]);
+
   const nuevas = useMemo(
-    () => filas.filter((f) => new Date(f.fecha).getTime() > visto).length,
-    [filas, visto],
+    () => filasVisibles.filter((f) => new Date(f.fecha).getTime() > visto).length,
+    [filasVisibles, visto],
   );
+
+  const descartar = (ids: string[]): void => {
+    const siguiente = new Set(descartadas);
+    ids.forEach((id) => siguiente.add(id));
+    guardarDescartadas(siguiente);
+    setDescartadas(siguiente);
+  };
 
   if (!esDios) return null;
 
@@ -213,13 +244,22 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
             </Button>
           </div>
 
-          {cargando && filas.length === 0 ? (
+          {filasVisibles.length > 0 ? (
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" size="sm" onClick={() => descartar(filasVisibles.map((f) => f.id))}>
+                <Trash2 className="h-4 w-4" />
+                Limpiar todas
+              </Button>
+            </div>
+          ) : null}
+
+          {cargando && filasVisibles.length === 0 ? (
             <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
-          ) : filas.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Todavía no se ha vinculado ninguna API automáticamente.</p>
+          ) : filasVisibles.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No hay vinculaciones automáticas pendientes.</p>
           ) : (
             <ul className="space-y-2">
-              {filas.map((fila) => (
+              {filasVisibles.map((fila) => (
                 <li key={fila.id} className="rounded-md border border-border p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">{fila.metodo}</Badge>
@@ -227,6 +267,17 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
                     {new Date(fila.fecha).getTime() > vistoAlAbrir ? (
                       <Badge className="ml-auto bg-emerald-600 text-white hover:bg-emerald-600">Nuevo</Badge>
                     ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={`h-6 w-6 ${new Date(fila.fecha).getTime() > vistoAlAbrir ? '' : 'ml-auto'}`}
+                      onClick={() => descartar([fila.id])}
+                      title="Quitar de la lista"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span className="sr-only">Quitar de la lista</span>
+                    </Button>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Vista: <span className="font-medium text-foreground">{fila.vista}</span>

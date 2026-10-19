@@ -126,11 +126,22 @@ const FONT_STACKS: Record<string, string> = {
 export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
     const root = document.documentElement;
 
-    const hsl: any = (key: PaletaColorKey) => hexToHsl(colores[key]);
+    // SIN colores por defecto: un color solo se publica si está parametrizado (HEX válido). Si falta, se elimina su
+    // variable y rige el valor técnico del index.css; nada se inventa aquí.
+    const hslDe = (hex?: string): string | null => (esColorHex(hex) ? hexToHsl(hex as string) : null);
+    const fijar = (variable: string, valor: string | null): void => {
+        if (valor) root.style.setProperty(variable, valor);
+        else root.style.removeProperty(variable);
+    };
+    const hsl = (key: PaletaColorKey): string | null => hslDe(colores[key]);
     // Texto legible sobre cada superficie: COLOR_TEXT si contrasta (AA); si no, uno claro de la paleta o,
     // en último caso, el de mayor contraste. Así una paleta con fondos saturados no deja texto ilegible.
-    const candidatos = [colores.COLOR_TEXT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE];
-    const textoSobre = (...fondos: string[]): string => hexToHsl(textoLegibleSobre(fondos, candidatos));
+    // Sin ninguna superficie definida usa COLOR_TEXT tal cual (o nada si tampoco está definido).
+    const candidatos = [colores.COLOR_TEXT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE].filter(esColorHex) as string[];
+    const textoSobre = (...fondos: Array<string | undefined>): string | null => {
+        const validos = fondos.filter(esColorHex) as string[];
+        return validos.length ? hexToHsl(textoLegibleSobre(validos, candidatos)) : hslDe(colores.COLOR_TEXT);
+    };
     const sobrePrimary = textoSobre(colores.COLOR_PRIMARY);
     const sobreAccent = textoSobre(colores.COLOR_ACCENT);
     const sobreSunset = textoSobre(colores.COLOR_SUNSET);
@@ -139,56 +150,57 @@ export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
     const textoCard = textoSobre(colores.COLOR_CHAMPAGNE);
     // muted-foreground se usa como texto secundario sobre fondo, tarjeta y superficies muted a la vez.
     const textoMuted = textoSobre(colores.COLOR_LIGHT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE);
+    // La fuente no es un color: conserva su respaldo.
     const fuenteGlobal = FONT_STACKS[colores.FONT_FAMILY] || FONT_STACKS.Poppins;
 
     root.style.setProperty('--font-family-base', fuenteGlobal);
     root.style.setProperty('--font-family-heading', fuenteGlobal);
 
-    root.style.setProperty('--background', hsl('COLOR_BG'));
+    fijar('--background', hsl('COLOR_BG'));
 
     // COLOR_TEXT → color de texto principal en toda la app
-    root.style.setProperty('--foreground', textoGeneral);
-    root.style.setProperty('--card-foreground', textoCard);
-    root.style.setProperty('--popover-foreground', textoCard);
+    fijar('--foreground', textoGeneral);
+    fijar('--card-foreground', textoCard);
+    fijar('--popover-foreground', textoCard);
 
     // COLOR_PRIMARY → color dominante de la app
-    root.style.setProperty('--primary', hsl('COLOR_PRIMARY'));
-    root.style.setProperty('--ring', hsl('COLOR_PRIMARY'));
-    root.style.setProperty('--primary-foreground', sobrePrimary);
+    fijar('--primary', hsl('COLOR_PRIMARY'));
+    fijar('--ring', hsl('COLOR_PRIMARY'));
+    fijar('--primary-foreground', sobrePrimary);
 
     // COLOR_ACCENT → acento y secondary
-    root.style.setProperty('--accent', hsl('COLOR_ACCENT'));
-    root.style.setProperty('--accent-foreground', sobreAccent);
+    fijar('--accent', hsl('COLOR_ACCENT'));
+    fijar('--accent-foreground', sobreAccent);
 
     // COLOR_SUNSET → botones de acción y tono secundario complementario
     const sunsetHsl = hsl('COLOR_SUNSET');
-    root.style.setProperty('--button', sunsetHsl);
-    root.style.setProperty('--button-foreground', sobreSunset);
-    root.style.setProperty('--secondary', sunsetHsl);
-    root.style.setProperty('--secondary-foreground', sobreSunset);
+    fijar('--button', sunsetHsl);
+    fijar('--button-foreground', sobreSunset);
+    fijar('--secondary', sunsetHsl);
+    fijar('--secondary-foreground', sobreSunset);
 
     // COLOR_LIGHT → muted, border, input
-    root.style.setProperty('--muted', hsl('COLOR_LIGHT'));
-    root.style.setProperty('--muted-foreground', textoMuted);
-    root.style.setProperty('--border', hsl('COLOR_LIGHT'));
-    root.style.setProperty('--input', hsl('COLOR_LIGHT'));
+    fijar('--muted', hsl('COLOR_LIGHT'));
+    fijar('--muted-foreground', textoMuted);
+    fijar('--border', hsl('COLOR_LIGHT'));
+    fijar('--input', hsl('COLOR_LIGHT'));
 
     // COLOR_CHAMPAGNE → card y popover (foreground ya fue seteado con COLOR_TEXT arriba)
-    root.style.setProperty('--card', hsl('COLOR_CHAMPAGNE'));
-    root.style.setProperty('--popover', hsl('COLOR_CHAMPAGNE'));
+    fijar('--card', hsl('COLOR_CHAMPAGNE'));
+    fijar('--popover', hsl('COLOR_CHAMPAGNE'));
 
     // COLOR_PRIMARY también como destructive (tono de marca)
-    root.style.setProperty('--destructive', hsl('COLOR_PRIMARY'));
-    root.style.setProperty('--destructive-foreground', sobrePrimary);
+    fijar('--destructive', hsl('COLOR_PRIMARY'));
+    fijar('--destructive-foreground', sobrePrimary);
 
     // Estados semánticos — mapeados a la paleta para que nada quede quemado:
     // success→ACCENT, warning→SUNSET, info→LIGHT; texto de estado con COLOR_TEXT.
-    root.style.setProperty('--success', hsl('COLOR_ACCENT'));
-    root.style.setProperty('--success-foreground', sobreAccent);
-    root.style.setProperty('--warning', hsl('COLOR_SUNSET'));
-    root.style.setProperty('--warning-foreground', sobreSunset);
-    root.style.setProperty('--info', hsl('COLOR_LIGHT'));
-    root.style.setProperty('--info-foreground', sobreLight);
+    fijar('--success', hsl('COLOR_ACCENT'));
+    fijar('--success-foreground', sobreAccent);
+    fijar('--warning', hsl('COLOR_SUNSET'));
+    fijar('--warning-foreground', sobreSunset);
+    fijar('--info', hsl('COLOR_LIGHT'));
+    fijar('--info-foreground', sobreLight);
 
     // Colores OPCIONALES (botón flotante de WhatsApp e íconos del footer): SIN color por defecto. Con valor definido
     // se publica su variable CSS; sin valor se elimina y la app cae a los colores del tema.

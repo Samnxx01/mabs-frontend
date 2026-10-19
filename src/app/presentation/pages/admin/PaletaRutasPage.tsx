@@ -210,7 +210,7 @@ export default function PaletaRutasPage() {
                 const res = await obtenerColoresPublico();
                 setPaletaColores(fusionarColoresApp(res?.colores));
             } catch {
-                /* mantiene fuente inicial alineada a DEFAULT_COLORES_APP */
+                /* se mantiene la paleta sin definir (sin colores por defecto) */
             }
         })();
     }, []);
