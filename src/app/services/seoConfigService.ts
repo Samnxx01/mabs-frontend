@@ -2,6 +2,8 @@ import { apiFetch } from './api';
 
 export interface SeoConfig {
   siteUrl: string;
+  seoTitle: string;
+  seoDescription: string;
   googleVerification: string;
   bingVerification: string;
   publicPaths: string[];

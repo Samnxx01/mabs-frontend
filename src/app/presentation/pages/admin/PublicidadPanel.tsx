@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -377,6 +378,8 @@ export default function PublicidadPanel(): React.ReactElement {
   /** Evita sobrescribir el orden cuando el usuario lo escribe a mano. */
   const [prioridadTocada, setPrioridadTocada] = useState(false);
   const [tiposDialogAbierto, setTiposDialogAbierto] = useState(false);
+  /** Modal del formulario de alta/edición (incluye el carrusel y sus diapositivas). */
+  const [formularioAbierto, setFormularioAbierto] = useState(false);
   /** true cuando el usuario escribe una etiqueta nueva en vez de reutilizar una existente. */
   const [etiquetaNueva, setEtiquetaNueva] = useState(false);
 
@@ -762,10 +765,22 @@ export default function PublicidadPanel(): React.ReactElement {
       diapositivas: diapositivasDeRegistro(pub),
     });
 
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    setFormularioAbierto(true);
+  };
+
+  /** Alta nueva: formulario limpio dentro del modal. */
+  const abrirNuevo = (): void => {
+    setError('');
+    setSuccess('');
+    setEditandoId('');
+    setImagenesActuales([]);
+    setEtiquetaNueva(false);
+    setForm(emptyForm);
+    setFormularioAbierto(true);
   };
 
   const cancelarEdicion = (): void => {
+    setFormularioAbierto(false);
     setEditandoId('');
     setImagenesActuales([]);
     setEtiquetaNueva(false);
@@ -917,6 +932,7 @@ export default function PublicidadPanel(): React.ReactElement {
         : 'Publicidad guardada correctamente.';
       setSuccess(mensaje);
       cerrarAlerta(alerta, 'success', mensaje);
+      setFormularioAbierto(false);
       setEditandoId('');
       setImagenesActuales([]);
       setForm(emptyForm);
@@ -975,6 +991,19 @@ export default function PublicidadPanel(): React.ReactElement {
 
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
         <GovernedButton
+          actionId={PUBLICIDAD_ACTION_IDS.CREATE_RECORD}
+          id="btn-nueva-publicidad"
+          type="button"
+          size="sm"
+          onClick={abrirNuevo}
+          title="Crear una publicidad nueva"
+          className="w-full sm:w-auto"
+        >
+          <Plus className="h-4 w-4" />
+          Nueva publicidad
+        </GovernedButton>
+
+        <GovernedButton
           actionId={PUBLICIDAD_ACTION_IDS.MANAGE_TYPES}
           id="btn-parametrizar-tipos"
           type="button"
@@ -1018,7 +1047,7 @@ export default function PublicidadPanel(): React.ReactElement {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid gap-6">
         <Card className="overflow-hidden border-border/70 shadow-sm">
           <CardHeader className="flex-row items-start justify-between space-y-0 border-b p-5">
             <div className="space-y-1">
@@ -1253,33 +1282,26 @@ export default function PublicidadPanel(): React.ReactElement {
           </CardContent>
         </Card>
 
-        <Card className="border-border/70 shadow-sm">
-          <CardHeader className="border-b p-5">
-            <CardTitle className="flex items-center gap-2 text-base">
-              {editandoId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {editandoId ? 'Editar publicidad' : 'Nueva publicidad'}
-            </CardTitle>
-            <CardDescription>
-              {editandoId
-                ? 'Estas modificando un registro existente. La imagen actual se conserva si no eliges otra.'
-                : 'Completa los campos principales del mensaje.'}
-            </CardDescription>
-            {editandoId ? (
-              <Button
-                id="btn-cancelar-edicion"
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={cancelarEdicion}
-                className="mt-2 w-full"
-              >
-                <X className="h-4 w-4" />
-                Cancelar edicion
-              </Button>
-            ) : null}
-          </CardHeader>
+        {/* Alta y edición (incluido el carrusel y sus diapositivas) viven en un modal. */}
+        <Dialog
+          open={formularioAbierto}
+          onOpenChange={(abierto) => {
+            if (!abierto && !submitting) cancelarEdicion();
+          }}
+        >
+          <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto overscroll-contain p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-base">
+                {editandoId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {editandoId ? 'Editar publicidad' : 'Nueva publicidad'}
+              </DialogTitle>
+              <DialogDescription>
+                {editandoId
+                  ? 'Estas modificando un registro existente. La imagen actual se conserva si no eliges otra.'
+                  : 'Completa los campos principales del mensaje.'}
+              </DialogDescription>
+            </DialogHeader>
 
-          <CardContent className="p-5">
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Con diapositivas, cada una lleva su imagen: la galeria del registro sobra. */}
               {usaDiapositivas ? null : (
@@ -1969,9 +1991,21 @@ export default function PublicidadPanel(): React.ReactElement {
                   </>
                 )}
               </GovernedButton>
+
+              <Button
+                id="btn-cancelar-edicion"
+                type="button"
+                variant="outline"
+                onClick={cancelarEdicion}
+                disabled={submitting}
+                className="w-full"
+              >
+                <X className="h-4 w-4" />
+                Cancelar
+              </Button>
             </form>
-          </CardContent>
-        </Card>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <TiposPublicidadDialog

@@ -32,15 +32,17 @@ const setMetaContent = (selector: string, content: string): void => {
 
 const applyCorporateMetadata = (perfil: any, logoUrl: string | null, seo: any): void => {
   const name = String(perfil?.razon_social || '').trim();
-  const description = String(perfil?.descripcion || '').trim();
-  document.title = name;
+  // Título y descripción SEO del Dashboard (SEO y buscadores); si están vacíos, se usa el perfil corporativo.
+  const title = String(seo?.title || '').trim() || name;
+  const description = String(seo?.description || '').trim() || String(perfil?.descripcion || '').trim();
+  document.title = title;
   setMetaContent('meta[name="application-name"]', name);
   setMetaContent('meta[name="description"]', description);
   setMetaContent('meta[property="og:site_name"]', name);
-  setMetaContent('meta[property="og:title"]', name);
+  setMetaContent('meta[property="og:title"]', title);
   setMetaContent('meta[property="og:description"]', description);
   setMetaContent('meta[property="og:image"]', logoUrl || '');
-  setMetaContent('meta[name="twitter:title"]', name);
+  setMetaContent('meta[name="twitter:title"]', title);
   setMetaContent('meta[name="twitter:description"]', description);
   setMetaContent('meta[name="twitter:image"]', logoUrl || '');
 

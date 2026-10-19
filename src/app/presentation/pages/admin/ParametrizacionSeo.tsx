@@ -21,6 +21,8 @@ interface ParametrizacionSeoProps {
 /** Parametriza SEO: dominio, verificación de buscadores, rutas del sitemap y rutas bloqueadas. */
 export default function ParametrizacionSeo({ onGuardado }: ParametrizacionSeoProps) {
     const [siteUrl, setSiteUrl] = useState('');
+    const [titulo, setTitulo] = useState('');
+    const [descripcion, setDescripcion] = useState('');
     const [google, setGoogle] = useState('');
     const [bing, setBing] = useState('');
     const [publicas, setPublicas] = useState('');
@@ -36,6 +38,8 @@ export default function ParametrizacionSeo({ onGuardado }: ParametrizacionSeoPro
             const res = await obtenerSeoConfigAdmin();
             const c = res.config;
             setSiteUrl(c.siteUrl);
+            setTitulo(c.seoTitle ?? '');
+            setDescripcion(c.seoDescription ?? '');
             setGoogle(c.googleVerification);
             setBing(c.bingVerification);
             setPublicas(aTexto(c.publicPaths));
@@ -56,6 +60,8 @@ export default function ParametrizacionSeo({ onGuardado }: ParametrizacionSeoPro
         try {
             const res = await guardarSeoConfig({
                 siteUrl,
+                seoTitle: titulo,
+                seoDescription: descripcion,
                 googleVerification: google,
                 bingVerification: bing,
                 publicPaths: aLista(publicas),
@@ -91,6 +97,22 @@ export default function ParametrizacionSeo({ onGuardado }: ParametrizacionSeoPro
                 {!siteUrl && efectiva?.siteUrl && (
                     <p className="text-xs text-muted-foreground">Vacío: se usa {efectiva.siteUrl} (del servidor).</p>
                 )}
+            </div>
+
+            <div className="space-y-1">
+                <Label htmlFor="seo-titulo" className="text-xs text-muted-foreground">Título SEO (lo que Google muestra como título)</Label>
+                <Input id="seo-titulo" maxLength={70} placeholder="Mabs By Gabs | Tienda Online de Belleza y Maquillaje" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                <p className="text-xs text-muted-foreground">
+                    {titulo.length}/70. Ideal: hasta 60 caracteres. Vacío: se usa la razón social del perfil corporativo.
+                </p>
+            </div>
+
+            <div className="space-y-1">
+                <Label htmlFor="seo-descripcion" className="text-xs text-muted-foreground">Meta descripción (texto bajo el título en Google)</Label>
+                <Textarea id="seo-descripcion" rows={3} maxLength={200} placeholder="Descubre productos de belleza, maquillaje y cuidado personal en Mabs By Gabs…" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+                <p className="text-xs text-muted-foreground">
+                    {descripcion.length}/200. Ideal: de 120 a 160 caracteres. Vacío: se usa la descripción del perfil corporativo.
+                </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
