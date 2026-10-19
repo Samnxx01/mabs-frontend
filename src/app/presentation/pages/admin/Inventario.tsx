@@ -1783,7 +1783,6 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
       toast.error('Tu scope no permite reactivar SKU.');
       return;
     }
-    if (!window.confirm(`Deseas reactivar el SKU ${producto.sku || producto.nombre}?`)) return;
     try {
       setSaving(true);
       // Sin `soloRelacionVenta`: el backend sincroniza estadoCatalogo y estadoProducto del producto de inventario.
