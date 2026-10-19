@@ -1,6 +1,7 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import seoHtmlPlugin from "./scripts/vite-plugin-seo-html.mjs";
 
 const buildId = process.env.WEBSITE_DEPLOYMENT_ID
     || process.env.BUILD_BUILDID
@@ -18,7 +19,12 @@ const versionManifestPlugin = {
 };
 
 export default defineConfig(({ mode }) => ({
-    plugins: [react(), versionManifestPlugin],
+    // Etiquetas SEO estáticas en index.html (título, descripción, verificación): leen la API del entorno de build.
+    plugins: [
+        react(),
+        versionManifestPlugin,
+        seoHtmlPlugin(process.env.VITE_API_URL || loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL),
+    ],
     define: {
         __APP_BUILD_ID__: JSON.stringify(buildId),
     },

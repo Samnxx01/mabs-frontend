@@ -38,9 +38,11 @@ interface BloqueContenido {
     visual: TipoPublicidadVisual;
 }
 
-export default function AboutUs(): React.ReactElement | null {
+export default function AboutUs({ previewPath }: { previewPath?: string } = {}): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
+    // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
+    const rutaConsulta = previewPath || location.pathname;
     // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
     const [versionContenido, setVersionContenido] = useState(0);
     useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
@@ -52,8 +54,8 @@ export default function AboutUs(): React.ReactElement | null {
         let activo = true;
 
         const consultar = (comoVisitante: boolean) => obtenerPublicidadesActivas({
-            path: location.pathname,
-            seccionPath: location.pathname,
+            path: rutaConsulta,
+            seccionPath: rutaConsulta,
             comoVisitante,
         });
 
@@ -107,7 +109,7 @@ export default function AboutUs(): React.ReactElement | null {
         return () => {
             activo = false;
         };
-    }, [location.pathname, versionContenido]);
+    }, [rutaConsulta, versionContenido]);
 
     // Sin registros activos no se muestra nada: no hay contenido de respaldo.
     if (!bloques.length) return null;

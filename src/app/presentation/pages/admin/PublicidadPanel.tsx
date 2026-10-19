@@ -45,11 +45,13 @@ import {
   X,
 } from 'lucide-react';
 import TiposPublicidadDialog from '@/app/presentation/components/admin/TiposPublicidadDialog';
+import HomePreviewDialog from '@/app/presentation/components/admin/HomePreviewDialog';
 import RichTextInput from '@/app/presentation/components/admin/RichTextInput';
 import PublicidadPreviewDialog, {
   type PublicidadPreviewTarget,
 } from '@/app/presentation/components/admin/PublicidadPreviewDialog';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { GovernedButton, PUBLICIDAD_ACTION_IDS } from '@/app/presentation/actions';
 import {
   getPublicidadImageUrls,
@@ -380,6 +382,9 @@ export default function PublicidadPanel(): React.ReactElement {
   const [tiposDialogAbierto, setTiposDialogAbierto] = useState(false);
   /** Modal del formulario de alta/edición (incluye el carrusel y sus diapositivas). */
   const [formularioAbierto, setFormularioAbierto] = useState(false);
+  /** Vista previa del home (carrusel + widgets) con acceso directo a editar cada registro. */
+  const [homePreviewAbierto, setHomePreviewAbierto] = useState(false);
+
   /** true cuando el usuario escribe una etiqueta nueva en vez de reutilizar una existente. */
   const [etiquetaNueva, setEtiquetaNueva] = useState(false);
 
@@ -389,6 +394,8 @@ export default function PublicidadPanel(): React.ReactElement {
       tiposPublicidad.find((tipo) => tipo.codigo === codigo)?.nombre || codigo || 'Sin tipo',
     [tiposPublicidad]
   );
+
+  const rutaHome = getGovernedPublicHomePath();
   /** Id del registro en edición: vacío significa alta nueva. */
   const [editandoId, setEditandoId] = useState('');
   const [eliminandoId, setEliminandoId] = useState('');
@@ -458,23 +465,29 @@ export default function PublicidadPanel(): React.ReactElement {
     [currentFormRoutes, formRouteSearch]
   );
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  /** `silent`: recarga en vivo sin spinner ni borrar el error visible (otro admin guardó cambios). */
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
 
     try {
       const res = await apiFetch(LIST_URL, { method: 'GET' });
       setData(res?.publicidades || res?.publicidad || []);
     } catch (err: any) {
-      setError(err.message || 'Error al cargar datos');
+      if (!silent) setError(err.message || 'Error al cargar datos');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  // El listado del admin también se mantiene al día cuando otra sesión guarda, activa o elimina.
+  useContenidoPublicoEnVivo('home-contenido', () => { void fetchData(true); });
 
   // Al crear, el orden se sugiere solo; si el usuario lo escribe, se respeta.
   useEffect(() => {
@@ -1063,7 +1076,7 @@ export default function PublicidadPanel(): React.ReactElement {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setPreviewTarget({ seccionPath: getGovernedPublicHomePath() })}
+                onClick={() => setHomePreviewAbierto(true)}
                 title="Ver como queda la seccion en la pagina de inicio"
               >
                 <Eye className="h-4 w-4" />
@@ -2014,6 +2027,12 @@ export default function PublicidadPanel(): React.ReactElement {
         onCatalogoActualizado={() => {
           void obtenerTiposPublicidad().then(setTiposPublicidad);
         }}
+      />
+
+      <HomePreviewDialog
+        open={homePreviewAbierto}
+        onOpenChange={setHomePreviewAbierto}
+        homePath={rutaHome}
       />
 
       <PublicidadPreviewDialog

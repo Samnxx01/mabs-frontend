@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
     Dialog,
@@ -54,8 +55,18 @@ export default function WelcomeModal({
 
     const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
+    // Cuando el admin guarda cambios se vuelve a pedir el contenido sin recargar la página.
+    const [versionContenido, setVersionContenido] = useState(0);
+    useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
+    const ultimaFirmaRef = useRef('');
+    const ultimaRutaRef = useRef('');
+
     useEffect(() => {
         let mounted = true;
+        // En una recarga en vivo el modal solo se reabre si el contenido cambió: así un visitante
+        // que ya lo cerró no lo vuelve a ver por un guardado ajeno.
+        const esCambioDeRuta = ultimaRutaRef.current !== location.pathname;
+        ultimaRutaRef.current = location.pathname;
 
         const fetchModalContent = async (): Promise<void> => {
             try {
@@ -72,6 +83,7 @@ export default function WelcomeModal({
                 const esModal = !publicidad?.presentacion || render === 'MODAL';
 
                 if (!publicidad?.estado || !esModal) {
+                    ultimaFirmaRef.current = '';
                     setModalContent(null);
                     setInternalOpen(false);
                     return;
@@ -79,13 +91,17 @@ export default function WelcomeModal({
 
                 const content = toModalContent(publicidad);
                 if (!content.titlePlain || !content.bodyPlain) {
+                    ultimaFirmaRef.current = '';
                     setModalContent(null);
                     setInternalOpen(false);
                     return;
                 }
 
+                const firma = JSON.stringify(content);
+                const cambio = firma !== ultimaFirmaRef.current;
+                ultimaFirmaRef.current = firma;
                 setModalContent(content);
-                setInternalOpen(true);
+                if (esCambioDeRuta || cambio) setInternalOpen(true);
             } catch (error) {
                 if (!mounted) return;
                 console.error('No se pudo cargar el modal publicitario activo:', error);
@@ -99,7 +115,7 @@ export default function WelcomeModal({
         return () => {
             mounted = false;
         };
-    }, [location.pathname]);
+    }, [location.pathname, versionContenido]);
 
     const handleClose = (): void => {
         if (onClose) {

@@ -39,10 +39,13 @@ export default function AffiliateBanner({
     title,
     description,
     ctaText,
-    onCtaClick
-}: AffiliateBannerProps = {}): React.ReactElement | null {
+    onCtaClick,
+    previewPath,
+}: AffiliateBannerProps & { previewPath?: string } = {}): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
+    // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
+    const rutaConsulta = previewPath || location.pathname;
     // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
     const [versionContenido, setVersionContenido] = useState(0);
     useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
@@ -64,8 +67,8 @@ export default function AffiliateBanner({
                     || codigo === 'BANNER';
 
                 const consultar = (comoVisitante: boolean) => obtenerPublicidadesActivas({
-                    path: location.pathname,
-                    seccionPath: location.pathname,
+                    path: rutaConsulta,
+                    seccionPath: rutaConsulta,
                     comoVisitante,
                 });
 
@@ -96,7 +99,7 @@ export default function AffiliateBanner({
         return () => {
             activo = false;
         };
-    }, [location.pathname, versionContenido]);
+    }, [rutaConsulta, versionContenido]);
 
     const handleCtaClick = async (): Promise<void> => {
         if (onCtaClick) {

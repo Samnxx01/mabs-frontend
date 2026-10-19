@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
 import { getSocket } from '@/app/socket/socketService';
 import { SOCKET_INSTANCE_CREATED_EVENT } from '@/app/socket/socketService';
 import vinculacionesAutomaticasService, {
@@ -14,6 +14,7 @@ import vinculacionesAutomaticasService, {
 
 const CLAVE_VISTO = 'mabs_vinculaciones_vistas_hasta';
 const MAXIMO_EN_LISTA = 50;
+const AVISO_MS = 8000;
 
 const leerVisto = (): number => {
   try {
@@ -31,11 +32,10 @@ const guardarVisto = (marca: number): void => {
   }
 };
 
+// Hora de Colombia (zona del backend), no la del navegador.
 const formatearFecha = (valor: string): string => {
-  const fecha = new Date(valor);
-  return Number.isNaN(fecha.getTime())
-    ? ''
-    : fecha.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
+  const texto = formatearFechaHoraColombia(valor);
+  return texto === '—' ? '' : texto;
 };
 
 /**
@@ -53,16 +53,40 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
   const [filas, setFilas] = useState<VinculacionAutomatica[]>([]);
   const [visto, setVisto] = useState<number>(leerVisto);
 
-  const cargar = useCallback(async (): Promise<void> => {
+  // Marca de "visto" al abrir el panel: sirve para resaltar como "Nuevo" lo que llegó desde la última revisión.
+  const [vistoAlAbrir, setVistoAlAbrir] = useState<number>(0);
+  // Aviso emergente anclado a la campana (reemplaza al toast global): solo lo ve DIOS y se oculta solo.
+  const [aviso, setAviso] = useState<VinculacionAutomatica | null>(null);
+
+  useEffect(() => {
+    if (!aviso) return undefined;
+    const temporizador = window.setTimeout(() => setAviso(null), AVISO_MS);
+    return () => window.clearTimeout(temporizador);
+  }, [aviso]);
+
+  const cargar = useCallback(async (): Promise<VinculacionAutomatica[]> => {
     setCargando(true);
     try {
-      setFilas(await vinculacionesAutomaticasService.listar());
+      const lista = await vinculacionesAutomaticasService.listar();
+      setFilas(lista);
+      return lista;
     } catch {
       /* se conserva la última lista */
+      return [];
     } finally {
       setCargando(false);
     }
   }, []);
+
+  // El "visto" se calcula con la fecha del SERVIDOR (la de la última vinculación), no con el reloj del equipo:
+  // si el reloj local va adelantado, las vinculaciones nuevas quedarían como ya vistas y la campana no avisaría.
+  const marcarVisto = useCallback((lista: VinculacionAutomatica[]): void => {
+    const ultima = Math.max(visto, ...lista.map((f) => new Date(f.fecha).getTime() || 0));
+    if (ultima > visto) {
+      guardarVisto(ultima);
+      setVisto(ultima);
+    }
+  }, [visto]);
 
   useEffect(() => {
     if (esDios) void cargar();
@@ -73,7 +97,7 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
     if (!esDios) return undefined;
     const alLlegar = (nueva: VinculacionAutomatica): void => {
       setFilas((previas) => (previas.some((f) => f.id === nueva.id) ? previas : [nueva, ...previas].slice(0, MAXIMO_EN_LISTA)));
-      toast.success(`API vinculada: ${nueva.metodo} ${nueva.apiPath} → ${nueva.vista}`, { toastId: `vinculo-${nueva.id}` });
+      setAviso(nueva);
     };
     let observado = getSocket();
     observado?.on(VINCULACION_AUTOMATICA_EVENTO, alLlegar);
@@ -91,6 +115,14 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
     };
   }, [esDios]);
 
+  // Si el aviso por socket se perdió (pestaña en segundo plano, reconexión), se resincroniza al volver a la pestaña.
+  useEffect(() => {
+    if (!esDios) return undefined;
+    const alVolver = (): void => { if (document.visibilityState === 'visible') void cargar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, [esDios, cargar]);
+
   const nuevas = useMemo(
     () => filas.filter((f) => new Date(f.fecha).getTime() > visto).length,
     [filas, visto],
@@ -98,27 +130,58 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
 
   if (!esDios) return null;
 
-  const abrir = (): void => {
+  const abrir = async (): Promise<void> => {
+    setVistoAlAbrir(visto);
+    setAviso(null);
     setAbierto(true);
-    void cargar();
-    const marca = Date.now();
-    guardarVisto(marca);
-    setVisto(marca);
+    marcarVisto(await cargar());
   };
+
+  const cambiarAbierto = (valor: boolean): void => {
+    setAbierto(valor);
+    if (!valor) marcarVisto(filas);
+  };
+
+  const titulo = nuevas > 0
+    ? `${nuevas} API${nuevas === 1 ? '' : 's'} vinculada${nuevas === 1 ? '' : 's'} automáticamente sin revisar`
+    : 'APIs vinculadas automáticamente';
 
   return (
     <>
-      <Button variant="ghost" size="icon" className="relative h-9 w-9" onClick={abrir} title="APIs vinculadas automáticamente">
-        <Bell className="h-5 w-5" />
+      <span className="relative inline-flex">
+      <Button variant="ghost" size="icon" className="relative h-9 w-9" onClick={() => void abrir()} title={titulo}>
+        <Bell className={`h-5 w-5 ${nuevas > 0 ? 'text-emerald-600' : ''}`} />
         {nuevas > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold text-white">
-            {nuevas}
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 animate-pulse items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold text-white">
+            {nuevas > 99 ? '99+' : nuevas}
           </span>
         ) : null}
-        <span className="sr-only">APIs vinculadas automáticamente</span>
+        <span className="sr-only">{titulo}</span>
       </Button>
 
-      <Dialog open={abierto} onOpenChange={setAbierto}>
+      {aviso ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[85vw] rounded-md border border-emerald-600/40 bg-background p-3 text-left text-sm shadow-lg"
+        >
+          <button type="button" className="flex w-full items-start gap-2 text-left" onClick={() => void abrir()}>
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span className="break-all">API vinculada: {aviso.metodo} {aviso.apiPath} → {aviso.vista}</span>
+          </button>
+          <button
+            type="button"
+            className="absolute right-1.5 top-1 text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
+      </span>
+
+      <Dialog open={abierto} onOpenChange={cambiarAbierto}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -145,6 +208,9 @@ export default function VinculacionesAutomaticasButton(): React.ReactElement | n
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">{fila.metodo}</Badge>
                     <code className="break-all text-xs">{fila.apiPath}</code>
+                    {new Date(fila.fecha).getTime() > vistoAlAbrir ? (
+                      <Badge className="ml-auto bg-emerald-600 text-white hover:bg-emerald-600">Nuevo</Badge>
+                    ) : null}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Vista: <span className="font-medium text-foreground">{fila.vista}</span>

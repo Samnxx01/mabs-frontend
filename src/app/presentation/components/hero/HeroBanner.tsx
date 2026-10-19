@@ -75,12 +75,15 @@ const toSlides = (publicidad: PublicidadModal, index: number): Slide[] => {
 };
 
 export default function HeroBanner({
-    onCtaClick
-}: HeroBannerProps = {}): React.ReactElement | null {
+    onCtaClick,
+    previewPath,
+}: HeroBannerProps & { previewPath?: string } = {}): React.ReactElement | null {
     const [activeSlide, setActiveSlide] = useState<number>(0);
     const [slides, setSlides] = useState<Slide[]>([]);
     const navigate = useNavigate();
     const location = useLocation();
+    // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
+    const rutaConsulta = previewPath || location.pathname;
     // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
     const [versionContenido, setVersionContenido] = useState(0);
     useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
@@ -92,10 +95,10 @@ export default function HeroBanner({
 
         const cargarSlides = async (): Promise<void> => {
             const consultar = (comoVisitante: boolean, conRuta: boolean) => obtenerPublicidadesActivas({
-                path: location.pathname,
+                path: rutaConsulta,
                 // Sin `seccionPath` se resuelven los carruseles que no tienen
                 // ruta asignada; al ser de tipo CARRUSEL su lugar es este banner.
-                ...(conRuta ? { seccionPath: location.pathname } : {}),
+                ...(conRuta ? { seccionPath: rutaConsulta } : {}),
                 presentacion: 'CARRUSEL',
                 comoVisitante,
             });
@@ -131,7 +134,7 @@ export default function HeroBanner({
         return () => {
             activo = false;
         };
-    }, [location.pathname, versionContenido]);
+    }, [rutaConsulta, versionContenido]);
 
     const nextSlide = (): void => {
         setActiveSlide((prev) => (slides.length ? (prev + 1) % slides.length : 0));
