@@ -750,10 +750,10 @@ const productosService = {
   },
 
   /** Catálogo público (/productos) con filtro opcional por categoría. */
-  async listarParaCatalogo(categoriaId?: string): Promise<ComponentProduct[]> {
+  async listarParaCatalogo(categoriaId?: string, { soloDestacados = true }: { soloDestacados?: boolean } = {}): Promise<ComponentProduct[]> {
     const productos = await productosService.listarCatalogoPublico({
       categoria: categoriaId,
-      destacado: categoriaId ? undefined : true,
+      destacado: !categoriaId && soloDestacados ? true : undefined,
     });
     return productos
       .filter((p) => p.estadoProducto !== false)

@@ -7,9 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 import ProductCard from '../../components/common/ProductCard';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 
 import type { Product as ComponentProduct } from '../../../../types/components';
 import type { Product as CommonProduct } from '../../../../types/common';
@@ -21,6 +22,13 @@ import productosService, {
 } from '../../../services/productosService';
 import CategoryCard from '../../components/common/CategoryCard';
 import { esErrorProductoRequiereColor } from '@/app/utils/productColorUtils';
+
+const normalizarBusqueda = (texto: string): string => texto
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLocaleLowerCase('es')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
 
 interface SortOption {
   value: string;
@@ -58,6 +66,7 @@ export default function Productos(): React.ReactElement {
 
   const productsPerPage = 12;
   const categoriaQuery = searchParams.get('categoria');
+  const busqueda = searchParams.get('q') || '';
 
   const categoriaActivaId = useMemo(
     () => resolverCategoriaDesdeQuery(categoriaQuery, categorias),
@@ -103,7 +112,7 @@ export default function Productos(): React.ReactElement {
         : [];
       const data = esPadre
         ? await productosService.listarParaCatalogoCategorias(ids)
-        : await productosService.listarParaCatalogo(categoriaId);
+        : await productosService.listarParaCatalogo(categoriaId, { soloDestacados: false });
       setProductos(data);
     } catch {
       toast.error('Error cargando productos');
@@ -119,7 +128,11 @@ export default function Productos(): React.ReactElement {
   }, [categoriaActivaId, cargarProductos]);
 
   const filteredAndSortedProducts = useMemo(() => {
-    const list = [...productos];
+    const palabras = normalizarBusqueda(busqueda).split(/\s+/).filter(Boolean);
+    const list = productos.filter((producto) => {
+      const texto = normalizarBusqueda(`${producto.name} ${producto.description || ''}`);
+      return palabras.every((palabra) => texto.includes(palabra));
+    });
     switch (sortBy) {
       case 'price-asc':
         list.sort((a, b) => a.price - b.price);
@@ -137,7 +150,7 @@ export default function Productos(): React.ReactElement {
         break;
     }
     return list;
-  }, [productos, sortBy]);
+  }, [productos, sortBy, busqueda]);
 
   const currentProducts = useMemo(() => {
     const startIndex = (page - 1) * productsPerPage;
@@ -147,13 +160,20 @@ export default function Productos(): React.ReactElement {
   const totalPages = Math.max(1, Math.ceil(filteredAndSortedProducts.length / productsPerPage));
 
   const handleCategoryChange = (categoriaId: string | null): void => {
-    if (!categoriaId) {
-      setSearchParams({});
-    } else {
-      setSearchParams({ categoria: categoriaId });
-    }
+    const params = new URLSearchParams(searchParams);
+    if (categoriaId) params.set('categoria', categoriaId);
+    else params.delete('categoria');
+    setSearchParams(params);
     setPage(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSearchChange = (value: string): void => {
+    const params = new URLSearchParams(searchParams);
+    if (value) params.set('q', value);
+    else params.delete('q');
+    setSearchParams(params, { replace: true });
+    setPage(1);
   };
 
   const handleSortChange = (value: string): void => {
@@ -214,6 +234,38 @@ export default function Productos(): React.ReactElement {
         </p>
       )}
       <div className="mb-6" />
+
+      <div className="mb-6 flex flex-col gap-2 sm:max-w-xl">
+        <Label htmlFor="buscar-productos">Buscar productos</Label>
+        <div className="relative">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="buscar-productos"
+            type="search"
+            value={busqueda}
+            onChange={(event) => handleSearchChange(event.target.value)}
+            placeholder="Busca por nombre o descripción…"
+            className="pl-10 pr-11 [&::-webkit-search-cancel-button]:appearance-none"
+            maxLength={150}
+            aria-controls="resultados-productos"
+          />
+          {busqueda && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"
+              aria-label="Limpiar búsqueda"
+              onClick={() => handleSearchChange('')}
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+          {loading ? 'Cargando productos…' : `${filteredAndSortedProducts.length} ${filteredAndSortedProducts.length === 1 ? 'producto encontrado' : 'productos encontrados'}`}
+        </p>
+      </div>
 
       <div className="mb-8 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
         <div className="flex gap-2 flex-wrap max-w-full">
@@ -288,33 +340,42 @@ export default function Productos(): React.ReactElement {
         </section>
       )}
 
-      {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <ProductCardSkeleton key={i} />
-          ))}
-        </div>
-      ) : currentProducts.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <p className="text-lg">No hay productos en esta categoría.</p>
-          <Button variant="outline" className="mt-4" onClick={() => handleCategoryChange(null)}>
-            Ver todos los productos
-          </Button>
-          <Button variant="link" className="mt-2 block mx-auto" onClick={() => navigate('/')}>
-            Volver al inicio
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {currentProducts.map((product, idx) => (
-            <ProductCard
-              key={`${String(product.id)}-${idx}`}
-              product={product}
-              onAddToCart={() => handleAddToCart(product)}
-            />
-          ))}
-        </div>
-      )}
+      <section id="resultados-productos" aria-label="Resultados de productos" aria-busy={loading}>
+        {loading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <ProductCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : currentProducts.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <p className="text-lg">
+              {busqueda.trim() ? 'No encontramos productos que coincidan con tu búsqueda.' : 'No hay productos en esta categoría.'}
+            </p>
+            {busqueda.trim() && (
+              <Button variant="outline" className="mt-4 mr-2" onClick={() => handleSearchChange('')}>
+                Limpiar búsqueda
+              </Button>
+            )}
+            <Button variant="outline" className="mt-4" onClick={() => handleCategoryChange(null)}>
+              {busqueda.trim() ? 'Buscar en todas las categorías' : 'Ver todos los productos'}
+            </Button>
+            <Button variant="link" className="mt-2 block mx-auto" onClick={() => navigate('/')}>
+              Volver al inicio
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {currentProducts.map((product, idx) => (
+              <ProductCard
+                key={`${String(product.id)}-${idx}`}
+                product={product}
+                onAddToCart={() => handleAddToCart(product)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {!loading && filteredAndSortedProducts.length > productsPerPage && (
         <div className="flex justify-center items-center gap-2 mt-10">
