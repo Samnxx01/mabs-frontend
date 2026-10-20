@@ -308,6 +308,18 @@ export const apiFetch = async (
             throw new Error('Sesion expirada. Por favor inicia sesion nuevamente.');
         }
 
+        // Afiliado/invitado sin permisos sincronizados: ninguna pantalla autenticada puede cargar, así que se
+        // lleva al inicio público (si ya está en él no se redirige: evita bucles de recarga).
+        if (status === 403 && useAuth && typeof axiosResponse.data === 'string'
+            && /pendientes de sincronizacion|no permitida por el marco de permisos afiliado/i.test(axiosResponse.data)
+            && typeof window !== 'undefined' && window.location.pathname !== '/public/render/home') {
+            registrarRedireccion('api-403-permisos-pendientes', {
+                endpoint,
+                metodo: requestOptions.method ?? 'GET',
+            }, '/public/render/home');
+            window.location.href = '/public/render/home';
+        }
+
         if (requestOptions.responseType === 'raw') {
             if (!responseOk) {
                 throw new Error(axiosResponse.statusText || 'Error de red en respuesta raw');

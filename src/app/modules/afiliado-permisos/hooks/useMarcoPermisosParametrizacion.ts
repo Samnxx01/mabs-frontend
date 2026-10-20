@@ -381,6 +381,8 @@ export function useMarcoPermisosParametrizacion() {
     setFiltroVistas,
     filtroAcciones,
     setFiltroAcciones,
+    rutasCatalogo: rutas,
+    accionesCatalogo: acciones,
     accionesTotal: acciones.length,
     soloSugeridas,
     setSoloSugeridas,

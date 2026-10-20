@@ -28,6 +28,8 @@ export default function MarcoPermisosAfiliadoPage(): React.ReactElement {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <MarcoPermisosPageHeader
+        rutasCatalogo={vm.rutasCatalogo}
+        accionesCatalogo={vm.accionesCatalogo}
         saving={vm.saving}
         syncing={vm.syncing}
         marcoLoading={vm.marcoLoading}

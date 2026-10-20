@@ -4,9 +4,13 @@ import { Loader2, RefreshCw, Save, Users, Wifi, WifiOff } from 'lucide-react';
 import { MARCO_AFILIADO_CODIGO } from '../constants/catalog-filters';
 import { MarcoPermisosAyudaModal } from './MarcoPermisosAyudaModal';
 import { MarcoRolSelector } from './MarcoRolSelector';
+import { MarcoPermisosPorRolModal } from './MarcoPermisosPorRolModal';
+import type { AccionOption, Route } from '@/app/services/routesService';
 import type { MarcoPermisosAfiliado, RolMarcoParametrizable } from '../types/marco.types';
 
 type Props = {
+  rutasCatalogo: Route[];
+  accionesCatalogo: AccionOption[];
   saving: boolean;
   syncing: boolean;
   marcoLoading?: boolean;
@@ -25,6 +29,8 @@ type Props = {
 };
 
 export function MarcoPermisosPageHeader({
+  rutasCatalogo,
+  accionesCatalogo,
   saving,
   syncing,
   marcoLoading = false,
@@ -77,6 +83,7 @@ export function MarcoPermisosPageHeader({
           vistasCount={vistasCount}
           accionesCount={accionesCount}
         />
+        <MarcoPermisosPorRolModal roles={roles} rutas={rutasCatalogo} acciones={accionesCatalogo} />
         <Button
           type="button"
           variant="outline"

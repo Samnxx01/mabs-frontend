@@ -90,6 +90,11 @@ export function createFrontendServer({
       upstreamSocket.on('error', () => socket.destroy());
       socket.on('error', () => upstreamSocket.destroy());
     });
+    // El backend respondió sin hacer upgrade (p. ej. 400/401): se devuelve tal cual y se cierra.
+    upstream.on('response', (response) => {
+      socket.end(`HTTP/1.1 ${response.statusCode} ${response.statusMessage}\r\nConnection: close\r\n\r\n`);
+      response.resume();
+    });
     upstream.on('error', () => socket.destroy());
     upstream.end(head);
   };
