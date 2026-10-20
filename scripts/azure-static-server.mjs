@@ -98,6 +98,11 @@ export function createFrontendServer({
     try {
       // No se aceptan URLs absolutas del cliente como destino del proxy.
       const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+      // Socket.IO también habla HTTP (handshake y long-polling), no solo WebSocket.
+      if (pathname.startsWith('/socket.io/')) {
+        if (!backend) return reply(res, 503, 'API no configurada.');
+        return forward(req, res);
+      }
       if (pathname === '/api' || pathname.startsWith('/api/')) {
         if (!/^\/api\/verificar\/[^/]+$/.test(pathname)) {
           // Resto de la API: proxy inverso transparente; el navegador solo conoce el dominio del frontend.
