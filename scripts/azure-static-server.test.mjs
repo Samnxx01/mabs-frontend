@@ -44,7 +44,12 @@ test('proxy de activacion y rutas del frontend', async () => {
     assert.equal((await fetch(`${base}/api/verificar/example`, { method: 'HEAD' })).status, 405);
     assert.equal((await fetch(`${base}/api/verificar/example`, { method: 'POST' })).status, 405);
     assert.equal(calls.length, before);
-    assert.equal((await fetch(`${base}/api/other`)).status, 404);
+    // Resto de /api: proxy transparente (conserva método, cookies y cuerpo hacia el backend).
+    const otra = await fetch(`${base}/api/other?x=1`, { redirect: 'manual', headers: { Cookie: 'sid=1' } });
+    assert.equal(otra.status, 302);
+    assert.equal(calls.at(-1).url, '/api/other?x=1');
+    assert.equal(calls.at(-1).cookie, 'sid=1');
+    assert.equal((await fetch(`${missingBase}/api/other`)).status, 503);
     assert.equal(await (await fetch(`${base}/activar-cuenta`)).text(), '<main>SPA</main>');
     assert.equal((await fetch(`${missingBase}/api/verificar/example`)).status, 503);
     assert.equal((await fetch(`${base}/api/verificar/slow`)).status, 502);

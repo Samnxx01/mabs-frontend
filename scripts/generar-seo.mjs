@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const api = String(process.env.VITE_API_URL || process.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const api = String(process.env.SEO_API_URL || process.env.VITE_API_URL || process.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 const ARCHIVOS = [
   { ruta: '/seo/archivo/robots', destino: 'public/robots.txt', valida: (t) => /^User-agent:/m.test(t) },

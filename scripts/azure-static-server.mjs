@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import http, { createServer } from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,13 +34,75 @@ export function createFrontendServer({
     res.end(JSON.stringify({ msg: message }));
   };
 
-  return createServer(async (req, res) => {
+  const upstreamOptions = (req) => {
+    const target = new URL(req.url || '/', 'http://localhost'); // solo path + query; el destino siempre es backend
+    // Se conserva X-Forwarded-For tal como lo entrega Azure: su primer elemento es la IP real del cliente.
+    const headers = { ...req.headers, host: backend.host };
+    if (!headers['x-forwarded-for']) headers['x-forwarded-for'] = req.socket.remoteAddress || '';
+    return {
+      protocol: backend.protocol, hostname: backend.hostname, port: backend.port || undefined,
+      method: req.method, path: `${target.pathname}${target.search}`, headers,
+    };
+  };
+  const transport = () => (backend.protocol === 'https:' ? https : http);
+
+  // Las cookies del backend se emiten para el dominio del frontend: sin Domain propio del backend.
+  const reescribirCabeceras = (headers) => {
+    const salida = { ...headers };
+    if (salida['set-cookie']) {
+      salida['set-cookie'] = salida['set-cookie'].map((cookie) => cookie.replace(/;\s*Domain=[^;]*/i, ''));
+    }
+    if (salida.location) {
+      const destino = new URL(salida.location, backend);
+      if (destino.origin === backend.origin) salida.location = `${destino.pathname}${destino.search}${destino.hash}`;
+    }
+    return salida;
+  };
+
+  const forward = (req, res) => {
+    const upstream = transport().request({ ...upstreamOptions(req), timeout: timeoutMs }, (response) => {
+      res.writeHead(response.statusCode || 502, reescribirCabeceras(response.headers));
+      response.pipe(res);
+    });
+    upstream.on('timeout', () => upstream.destroy(new Error('timeout')));
+    upstream.on('error', () => {
+      // Nunca registrar la URL: puede contener tokens.
+      console.error('[ApiProxy] No se pudo contactar al backend.');
+      if (!res.headersSent) reply(res, 502, 'No se pudo contactar al servidor. Intenta nuevamente en unos minutos.');
+      else res.destroy();
+    });
+    req.pipe(upstream);
+  };
+
+  // WebSocket / long-polling de Socket.IO.
+  const forwardUpgrade = (req, socket, head) => {
+    const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+    if (!backend || !pathname.startsWith('/socket.io/')) return socket.destroy();
+    const upstream = transport().request(upstreamOptions(req));
+    upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
+      const lineas = [`HTTP/1.1 ${response.statusCode} ${response.statusMessage}`];
+      for (const [nombre, valor] of Object.entries(response.headers)) {
+        for (const v of [].concat(valor)) lineas.push(`${nombre}: ${v}`);
+      }
+      socket.write(`${lineas.join('\r\n')}\r\n\r\n`);
+      if (upstreamHead?.length) socket.write(upstreamHead);
+      upstreamSocket.pipe(socket).pipe(upstreamSocket);
+      upstreamSocket.on('error', () => socket.destroy());
+      socket.on('error', () => upstreamSocket.destroy());
+    });
+    upstream.on('error', () => socket.destroy());
+    upstream.end(head);
+  };
+
+  const server = createServer(async (req, res) => {
     try {
       // No se aceptan URLs absolutas del cliente como destino del proxy.
       const pathname = new URL(req.url || '/', 'http://localhost').pathname;
       if (pathname === '/api' || pathname.startsWith('/api/')) {
         if (!/^\/api\/verificar\/[^/]+$/.test(pathname)) {
-          return reply(res, 404, 'Ruta API no disponible en este servidor.');
+          // Resto de la API: proxy inverso transparente; el navegador solo conoce el dominio del frontend.
+          if (!backend) return reply(res, 503, 'API no configurada.');
+          return forward(req, res);
         }
         // HEAD no debe consumir un token mediante la conversión implícita a GET de Express.
         if (req.method !== 'GET') {
@@ -103,6 +166,8 @@ export function createFrontendServer({
       else res.destroy();
     }
   });
+  server.on('upgrade', forwardUpgrade);
+  return server;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

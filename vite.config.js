@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
         versionManifestPlugin,
         // Manifiesto de endpoints por página (auto-vínculo DIOS): se regenera solo al arrancar, compilar y editar.
         manifiestoEndpointsPlugin(),
-        seoHtmlPlugin(process.env.VITE_API_URL || loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL),
+        seoHtmlPlugin(process.env.SEO_API_URL || process.env.VITE_API_URL || loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL),
     ],
     define: {
         __APP_BUILD_ID__: JSON.stringify(buildId),
