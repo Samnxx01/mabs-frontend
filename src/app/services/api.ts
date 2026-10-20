@@ -1,3 +1,4 @@
+import { actualizarAutoVinculoDesdeRespuesta } from '@/app/services/autoVinculoEstado';
 import axios, { type AxiosResponse, type Method } from 'axios';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
@@ -267,6 +268,7 @@ export const apiFetch = async (
 
         // El backend entrega el token CSRF por cabecera al abrir sesión (y al repararlo): se guarda para el doble envío.
         guardarCsrfToken(axiosResponse.headers?.['x-csrf-token'] as string | undefined);
+        actualizarAutoVinculoDesdeRespuesta(axiosResponse.headers?.['x-mabs-autovinculo-activo']);
         const status = axiosResponse.status;
         const responseOk = status >= 200 && status < 300;
         statusRespuesta = status;

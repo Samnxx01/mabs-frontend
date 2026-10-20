@@ -575,7 +575,7 @@ const resolveAdminActorTipoFromToken = (): AdminActorTipo => {
                 ? 'GLOBAL'
                 : String(tenantScope?.tenantSuperAdminId || '').trim()
                     ? 'SUPERADMIN'
-                    : jwtAfiliado || stored.esAfiliadoCliente || rol === 'CLIENTE'
+                    : jwtAfiliado || stored.esAfiliadoCliente || ['CLIENTE', 'INVITADO'].includes(rol)
                         ? 'CLIENTE'
                         : rolEsSuperAdmin
                             ? 'SUPERADMIN'

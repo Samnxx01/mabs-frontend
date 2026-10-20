@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { autoVinculoHabilitado, suscribirEstadoAutoVinculo } from '@/app/services/autoVinculoEstado';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { esUsuarioDios } from '@/app/utils/esDios';
+
+
 import { getComponenteActual, obtenerGrabados, suscribirGrabacion } from '@/app/services/grabadoraEndpoints';
 import { obtenerEndpointsEstaticos } from '@/app/services/manifiestoEndpoints';
 import vinculacionesAutomaticasService, {
@@ -46,7 +47,7 @@ const guardarEstado = (estado: EstadoSesion): void => {
 const clave = (vista: string, e: EndpointASincronizar): string => `${vista}|${e.method} ${e.path}`;
 
 /**
- * Sincronización automática de endpoints por vista (solo rol DIOS).
+ * Sincronización automática de endpoints por vista habilitada desde la env del backend.
  *
  * Al abrir cualquier vista —y cada vez que se graba un endpoint nuevo, p. ej. al abrir un modal— espera a que las
  * peticiones se calmen y envía de una vez al backend: lo que la grabadora vio en tiempo de ejecución MÁS lo que el
@@ -54,15 +55,17 @@ const clave = (vista: string, e: EndpointASincronizar): string => `${vista}|${e.
  * aplica la política del auto-vínculo y solo vincula lo que aún no está registrado.
  */
 export function useSincronizacionEndpointsVista(): void {
-  const { user } = useAuth();
+
   const location = useLocation();
-  const esDios = esUsuarioDios(user);
+
+  const [autoActivo, setAutoActivo] = useState(autoVinculoHabilitado);
+  useEffect(() => suscribirEstadoAutoVinculo(setAutoActivo), []);
   const ejecutandoRef = useRef(false);
 
   const sincronizar = useCallback(async (manual: boolean): Promise<void> => {
     if (ejecutandoRef.current) return;
     const estado = leerEstado();
-    if (estado.apagado && !manual) return;
+    if (!manual && !autoVinculoHabilitado()) return;
 
     const vista = window.location.pathname;
     ejecutandoRef.current = true;
@@ -87,6 +90,7 @@ export function useSincronizacionEndpointsVista(): void {
         return;
       }
 
+      if (window.location.pathname !== vista) return;
       const resultado = await vinculacionesAutomaticasService.sincronizarVista(vista, pendientes);
       for (const fila of resultado?.detalle ?? []) {
         const k = clave(vista, { method: fila.method, path: fila.apiPath });
@@ -127,7 +131,7 @@ export function useSincronizacionEndpointsVista(): void {
 
   // Automática: al abrir la vista y cada vez que se graba un endpoint nuevo en ella.
   useEffect(() => {
-    if (!esDios) return undefined;
+    if (!autoActivo) return undefined;
     let temporizador: ReturnType<typeof setTimeout> | null = null;
     const programar = (): void => {
       if (temporizador) clearTimeout(temporizador);
@@ -146,13 +150,13 @@ export function useSincronizacionEndpointsVista(): void {
       if (temporizador) clearTimeout(temporizador);
       desuscribir();
     };
-  }, [esDios, location.pathname, sincronizar]);
+  }, [autoActivo, location.pathname, sincronizar]);
 
   // Manual: botón "Sincronizar esta vista" de la campana.
   useEffect(() => {
-    if (!esDios) return undefined;
+    if (!autoActivo) return undefined;
     const alPedir = (): void => { void sincronizar(true); };
     window.addEventListener(SINCRONIZAR_VISTA_EVENTO, alPedir);
     return () => window.removeEventListener(SINCRONIZAR_VISTA_EVENTO, alPedir);
-  }, [esDios, sincronizar]);
+  }, [autoActivo, sincronizar]);
 }
