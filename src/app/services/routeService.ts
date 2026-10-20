@@ -6,7 +6,7 @@ import {
 } from './api';
 import { invalidateSplashLogoCache } from './splashLogoService';
 import { normalizeRoutePath, toRelativeRoutePath } from './routePathNormalizer';
-import { fetchResolvedMenuTags } from './menuTagsRequest';
+import { fetchResolvedMenuTags, invalidateResolvedMenuTagsCache } from './menuTagsRequest';
 import { getAuthToken } from '@/app/services/sesionService';
 
 const PRIVATE_HOME_ROUTE_CACHE_KEY = 'mabs_private_home_route';
@@ -1615,6 +1615,8 @@ export const invalidateSidebarCache = (): void => {
 // Llama esto antes de navegar a la ruta de logout para evitar que
 // rutas stale del usuario anterior aparezcan en la siguiente sesión.
 export const clearSessionCaches = (): void => {
+    // Sin esto el menú del avatar vuelve a leer la respuesta cacheada (5 min) y el cambio en vivo no se ve.
+    invalidateResolvedMenuTagsCache();
     if (typeof window !== 'undefined') {
         window.localStorage.removeItem(PRIVATE_HOME_ROUTE_CACHE_KEY);
     }

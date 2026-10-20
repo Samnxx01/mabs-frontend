@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useTheme } from 'next-themes'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { apiFetch } from '@/app/services/api'
+import { invalidateResolvedMenuTagsCache } from '@/app/services/menuTagsRequest'
+import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime'
 import { getMenuUsuarioRoutes, getPrivateHomeRoute, readCachedPrivateHomeRoute, type MenuUsuarioItem } from '@/app/services/routeService'
 import { getGovernedLogoutPath, getGovernedPath, isGovernedPathDisabled } from '@/app/services/governedNavigation'
 import { resolveUserDisplayName, resolveUserInitial } from '@/app/presentation/utils/resolveUserDisplayName'
@@ -124,13 +126,17 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
     useEffect(() => {
         void cargarMenuDinamico()
 
+        // Cambio local o aviso en vivo del servidor: se descarta la respuesta cacheada y se vuelve a leer.
         const handleMenuUpdated = (): void => {
+            invalidateResolvedMenuTagsCache()
             void cargarMenuDinamico()
         }
 
         window.addEventListener('user-menu-tags-updated', handleMenuUpdated)
+        window.addEventListener(GOBERNANZA_BROWSER_EVENT, handleMenuUpdated)
         return () => {
             window.removeEventListener('user-menu-tags-updated', handleMenuUpdated)
+            window.removeEventListener(GOBERNANZA_BROWSER_EVENT, handleMenuUpdated)
         }
     }, [cargarMenuDinamico, user?._id])
 
