@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify activation proxy
+        run: node --test scripts/azure-static-server.test.mjs
+
       - name: Build Vite app
         run: npm run build
         env:
@@ -58,6 +61,8 @@ jobs:
 
       - name: Create deployment ZIP
         run: |
+          cp scripts/azure-static-server.mjs dist/azure-static-server.mjs
+          cp scripts/azure-startup.sh dist/azure-startup.sh
           cd dist
           zip -r ../mabs-frontend.zip .
           cd ..
@@ -75,3 +80,4 @@ jobs:
           app-name: Mabsproduction
           slot-name: Production
           package: ./mabs-frontend.zip
+          startup-command: bash /home/site/wwwroot/azure-startup.sh
