@@ -53,6 +53,19 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
     const isMinimal = variant === 'minimal';
     const { user, token } = useAuth();
 
+    const [newsletterEmail, setNewsletterEmail] = useState('');
+    const [newsletterBusy, setNewsletterBusy] = useState(false);
+    const [newsletterMessage, setNewsletterMessage] = useState('');
+    const suscribirNewsletter = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (newsletterBusy) return;
+        setNewsletterBusy(true); setNewsletterMessage('');
+        try {
+            const result = await apiFetch('/api/publicidad/suscribir', { method: 'POST', body: { correo: newsletterEmail.trim().toLowerCase() }, logoutOn401: false });
+            setNewsletterMessage(result.msg || 'Suscripción guardada.'); setNewsletterEmail('');
+        } catch (error) { setNewsletterMessage(error instanceof Error ? error.message : 'No se pudo guardar la suscripción.'); }
+        finally { setNewsletterBusy(false); }
+    };
     const [loading, setLoading] = useState(true);
     const [perfil, setPerfil] = useState<PerfilData | null>(null);
     const [redes, setRedes] = useState<RedesSociales>(() => completarRedes());
@@ -284,16 +297,16 @@ export default function Footer({ variant = 'default' }: FooterProps = {}): React
                     <div className="col-span-1 sm:col-span-2 lg:col-span-1">
                         <h6 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-foreground">Newsletter</h6>
                         <p className="text-sm md:text-base text-muted-foreground mb-3">Suscribete para recibir ofertas exclusivas</p>
-                        <div className="flex flex-col sm:flex-row gap-2">
+                        <form onSubmit={suscribirNewsletter} className="flex flex-col sm:flex-row gap-2">
                             <input
-                                type="email"
+                                type="email" required maxLength={254} aria-label="Correo para Newsletter" value={newsletterEmail} onChange={(e) => setNewsletterEmail(e.target.value)} disabled={newsletterBusy}
                                 placeholder="Tu email"
                                 className="flex-1 px-3 py-2 text-sm md:text-base border border-border rounded-md bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                             />
-                            <button className="px-4 py-2 text-sm md:text-base bg-button text-button-foreground rounded-md hover:bg-button/90 transition-colors whitespace-nowrap">
-                                Suscribirse
+                            <button type="submit" disabled={newsletterBusy} className="px-4 py-2 text-sm md:text-base bg-button text-button-foreground rounded-md hover:bg-button/90 transition-colors whitespace-nowrap">
+                                {newsletterBusy ? 'Guardando…' : 'Suscribirse'}
                             </button>
-                        </div>
+                        </form><p role="status" aria-live="polite" className="mt-2 text-sm">{newsletterMessage}</p>
                     </div>
                 </div>
 

@@ -193,7 +193,7 @@ const governedAction = (
   groupId: string,
   groupLabel: string,
   operation: GovernedActionDefinition['operation'],
-  description: string,
+  description?: string,
 ): GovernedActionDefinition => ({
   id, label, moduleId, moduleLabel, routePath,
   routeSecurity: { path: routePath, allowedCounterNodeTypes: ['FORMULARIO', 'SUBFORMULARIO'], allowedCounterLevelOrders: [3, 4] },
@@ -274,6 +274,8 @@ export const GOVERNED_ACTION_CATALOG = [
   governedAction('membership.prices.save', 'Guardar parametrizacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
   governedAction('membership.validity.close', 'Cerrar vigencias', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'VIEW'),
   governedAction('membership.validity.save', 'Guardar vigencia', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
+  governedAction('membership.validity.edit', 'Editar vigencia', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
+  governedAction('membership.validity.delete', 'Eliminar vigencia', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'DELETE'),
   governedAction('membership.payment-types.refresh', 'Actualizar tipos de pago', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
   governedAction('membership.payment-types.edit', 'Editar tipo de pago', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
   governedAction('membership.payment-types.delete', 'Eliminar tipo de pago', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'DELETE'),

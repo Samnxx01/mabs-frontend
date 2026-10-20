@@ -79,6 +79,8 @@ export type VigenciaAtribucionRow = EntityRef & {
   valor: number | null;
   unidad: 'MINUTOS' | 'HORAS' | 'DIAS' | null;
   estado: boolean;
+  /** false = vigencia de otro tenant: se puede usar pero no editar ni eliminar. */
+  editable?: boolean;
 };
 
 export type MembresiaPrecioRow = {

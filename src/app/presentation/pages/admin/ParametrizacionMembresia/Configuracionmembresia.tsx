@@ -199,6 +199,7 @@ export default function ConfiguracionMembresia() {
     const [eliminandoTipoPagoCodigo, setEliminandoTipoPagoCodigo] = useState<string | null>(null);
     const [vigencias, setVigencias] = useState<VigenciaAtribucionRow[]>([]);
     const [modalVigencia, setModalVigencia] = useState(false);
+    const [vigenciaEditandoId, setVigenciaEditandoId] = useState<string | null>(null);
     const [vigenciaDraft, setVigenciaDraft] = useState({ nombre: '', tipo: 'CON_LIMITE' as 'CON_LIMITE' | 'SIN_LIMITE', valor: '24', unidad: 'HORAS' as 'MINUTOS' | 'HORAS' | 'DIAS' });
 
     const [detalleVisibleId, setDetalleVisibleId] = useState<string | null>(null);
@@ -289,20 +290,60 @@ export default function ConfiguracionMembresia() {
         } catch { setVigencias([]); }
     }, []);
 
+    const VIGENCIA_VACIA = { nombre: '', tipo: 'CON_LIMITE' as 'CON_LIMITE' | 'SIN_LIMITE', valor: '24', unidad: 'HORAS' as 'MINUTOS' | 'HORAS' | 'DIAS' };
+
     const guardarVigencia = async () => {
         if (!vigenciaDraft.nombre.trim()) return mostrarError('Escribe el nombre de la vigencia.');
+        const editando = Boolean(vigenciaEditandoId);
         try {
-        await apiFetch(MEMBRESIA_VIGENCIAS_URL, { method: 'POST', body: {
+        await apiFetch(editando ? `${MEMBRESIA_VIGENCIAS_URL}/${vigenciaEditandoId}` : MEMBRESIA_VIGENCIAS_URL, { method: editando ? 'PUT' : 'POST', body: {
             nombre: vigenciaDraft.nombre,
             tipo: vigenciaDraft.tipo,
             valor: vigenciaDraft.tipo === 'CON_LIMITE' ? Number(vigenciaDraft.valor) : null,
             unidad: vigenciaDraft.tipo === 'CON_LIMITE' ? vigenciaDraft.unidad : null,
         }});
-        toast.success('Vigencia creada correctamente.');
-        setModalVigencia(false);
+        toast.success(editando ? 'Vigencia actualizada correctamente.' : 'Vigencia creada correctamente.');
+        setVigenciaEditandoId(null);
+        setVigenciaDraft(VIGENCIA_VACIA);
         await cargarVigencias();
         } catch (error: any) {
-            mostrarError(error.message || 'No se pudo crear la vigencia.');
+            mostrarError(error.message || (editando ? 'No se pudo actualizar la vigencia.' : 'No se pudo crear la vigencia.'));
+        }
+    };
+
+    const editarVigencia = (v: VigenciaAtribucionRow) => {
+        setVigenciaEditandoId(String(v.id));
+        setVigenciaDraft({
+            nombre: v.nombre,
+            tipo: v.tipo === 'SIN_LIMITE' ? 'SIN_LIMITE' : 'CON_LIMITE',
+            valor: String(v.valor ?? 24),
+            unidad: (v.unidad as 'MINUTOS' | 'HORAS' | 'DIAS') || 'HORAS',
+        });
+    };
+
+    const cancelarEdicionVigencia = () => {
+        setVigenciaEditandoId(null);
+        setVigenciaDraft(VIGENCIA_VACIA);
+    };
+
+    const eliminarVigencia = async (v: VigenciaAtribucionRow) => {
+        const confirmacion = await Swal({
+            title: '¿Eliminar vigencia?',
+            text: `Se eliminará "${v.nombre}". Si algún precio o enlace ya la usa, se desactivará en lugar de borrarse.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar',
+        });
+        if (!confirmacion.isConfirmed) return;
+        try {
+            const res = await apiFetch(`${MEMBRESIA_VIGENCIAS_URL}/${v.id}`, { method: 'DELETE' });
+            toast.success(res?.msg || 'Vigencia eliminada correctamente.');
+            if (String(v.id) === vigenciaEditandoId) cancelarEdicionVigencia();
+            if (formCrear.vigenciaAtribucionId === String(v.id)) updateCrear('vigenciaAtribucionId', '');
+            await cargarVigencias();
+        } catch (error: any) {
+            mostrarError(error.message || 'No se pudo eliminar la vigencia.');
         }
     };
 
@@ -1187,9 +1228,28 @@ export default function ConfiguracionMembresia() {
                         </>}
                     </div>
                     <div className="space-y-2 rounded-md border p-3 text-xs">
-                        {vigencias.length === 0 ? 'No hay vigencias parametrizadas.' : vigencias.map(v => <div key={v.id} className="flex justify-between"><span>{v.nombre}</span><Badge variant="secondary">{v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</Badge></div>)}
+                        {vigencias.length === 0 ? 'No hay vigencias parametrizadas.' : vigencias.map(v => (
+                            <div key={v.id} className={`flex items-center justify-between gap-2 ${String(v.id) === vigenciaEditandoId ? 'font-semibold' : ''}`}>
+                                <span className="truncate">{v.nombre}</span>
+                                <div className="flex items-center gap-1">
+                                    <Badge variant="secondary">{v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}</Badge>
+                                    {v.editable !== false && <>
+                                        <GovernedButton actionId="membership.validity.edit" type="button" variant="ghost" size="sm" className="h-6 w-6 p-0" title="Editar vigencia" onClick={() => editarVigencia(v)}>
+                                            <Pencil className="w-3.5 h-3.5" />
+                                        </GovernedButton>
+                                        <GovernedButton actionId="membership.validity.delete" type="button" variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" title="Eliminar vigencia" onClick={() => void eliminarVigencia(v)}>
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                        </GovernedButton>
+                                    </>}
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                    <DialogFooter><GovernedButton actionId="membership.validity.close" variant="outline" onClick={() => setModalVigencia(false)}>Cerrar</GovernedButton><GovernedButton actionId="membership.validity.save" onClick={() => void guardarVigencia()}>Guardar vigencia</GovernedButton></DialogFooter>
+                    <DialogFooter>
+                        {vigenciaEditandoId && <GovernedButton actionId="membership.validity.close" variant="ghost" onClick={cancelarEdicionVigencia}>Cancelar edición</GovernedButton>}
+                        <GovernedButton actionId="membership.validity.close" variant="outline" onClick={() => { cancelarEdicionVigencia(); setModalVigencia(false); }}>Cerrar</GovernedButton>
+                        <GovernedButton actionId="membership.validity.save" onClick={() => void guardarVigencia()}>{vigenciaEditandoId ? 'Actualizar vigencia' : 'Guardar vigencia'}</GovernedButton>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 

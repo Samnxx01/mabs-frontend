@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { apiFetch } from '@/app/services/api';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,10 @@ import { aplicarPaletaEnApp } from '@/app/utils/ColorUtils';
 
 // Metadatos de cada color
 const COLOR_META: Record<keyof PaletaColores, { label: string; zones: string[] }> = {
+  COLOR_SURFACE: { label: 'Fondo de tarjeta', zones: ['Tarjeta', 'Contenido central'] },
+  COLOR_TEXT: { label: 'Texto principal', zones: ['Cuerpo', 'Texto de pasos'] },
+  COLOR_MUTED: { label: 'Texto secundario', zones: ['Subtítulo', 'Notas', 'Pie del correo'] },
+  COLOR_ON_PRIMARY: { label: 'Texto sobre botones', zones: ['Texto CTA', 'Números de pasos'] },
   COLOR_PRIMARY: { label: 'Color principal', zones: ['Botón CTA', 'Título', 'Logo', 'Texto de marca', 'Links'] },
   COLOR_ACCENT: { label: 'Color acento', zones: ['Borde del card', 'Borde ícono', 'Números de paso'] },
   COLOR_LIGHT: { label: 'Fondo ícono', zones: ['Círculo del ícono principal'] },
@@ -36,6 +41,12 @@ const COLOR_META: Record<keyof PaletaColores, { label: string; zones: string[] }
 
 // Clases CSS del email → variable de color
 const CLASS_ZONES: [string, keyof PaletaColores][] = [
+  ['body-text', 'COLOR_TEXT'],
+  ['step-text', 'COLOR_TEXT'],
+  ['hero-sub', 'COLOR_MUTED'],
+  ['note', 'COLOR_MUTED'],
+  ['container', 'COLOR_SURFACE'],
+  ['logo-empresa', 'COLOR_LIGHT'],
   ['logo-mark', 'COLOR_PRIMARY'],
   ['brand', 'COLOR_PRIMARY'],
   ['header-accent', 'COLOR_PRIMARY'],
@@ -122,6 +133,13 @@ function isValidHex(v: string) { return /^#[0-9A-Fa-f]{6}$/.test(v); }
 const EMPTY_FORM = { nombre: '', colores: { ...DEFAULT_COLORS }, tiposAsignados: [] as TipoCorreo[] };
 
 export default function EnvioCorreos() {
+  const [vigenciaMinutos, setVigenciaMinutos] = useState('');
+  const [guardandoVigencia, setGuardandoVigencia] = useState(false);
+  useEffect(() => {
+    apiFetch('/api/email-paleta/vigencia', { method: 'GET' })
+      .then(res => setVigenciaMinutos(String(res.config.recuperacionMinutos)))
+      .catch((err: Error) => toast.error(err.message || 'No se pudo consultar la vigencia real.'));
+  }, []);
   const [paletas, setPaletas] = useState<EmailPaleta[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -165,7 +183,7 @@ export default function EnvioCorreos() {
     const handler = (event: MessageEvent) => {
       if (event.data?.type !== 'MABS_COLOR_ZONE') return;
       const key = event.data.key as keyof PaletaColores;
-      if (!DEFAULT_COLORS[key]) return;
+      if (!(key in DEFAULT_COLORS)) return;
 
       setHighlightedKey(key);
       if (highlightTimer.current) clearTimeout(highlightTimer.current);
@@ -207,9 +225,9 @@ export default function EnvioCorreos() {
   };
 
   const handleHexInput = (key: keyof PaletaColores, raw: string) => {
-    const v = raw.startsWith('#') ? raw : `#${raw}`;
+    const v = raw.trim() === '' ? '' : raw.startsWith('#') ? raw : `#${raw}`;
     setHexDraft(prev => ({ ...prev, [key]: v }));
-    if (isValidHex(v)) {
+    if (v === '' || isValidHex(v)) {
       setForm(prev => ({ ...prev, colores: { ...prev.colores, [key]: v } }));
     }
   };
@@ -238,7 +256,7 @@ export default function EnvioCorreos() {
   // Manejadores de lista
   const handleEdit = (paleta: EmailPaleta) => {
     setEditingId(paleta._id);
-    const colores = { ...DEFAULT_COLORS, ...paleta.colores };
+    const colores = Object.fromEntries(Object.keys(DEFAULT_COLORS).map(key => [key, String(paleta.colores?.[key as keyof PaletaColores] || '')])) as unknown as PaletaColores;
     setForm({ nombre: paleta.nombre, colores, tiposAsignados: paleta.tiposAsignados ?? [] });
     setHexDraft({});
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -356,7 +374,7 @@ export default function EnvioCorreos() {
                 onClick={handleResetAll}
                 className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors shrink-0"
               >
-                Restablecer defaults
+                Limpiar colores
               </button>
             </div>
           </CardHeader>
@@ -388,7 +406,7 @@ export default function EnvioCorreos() {
                     const val = form.colores[key];
                     const draft = draftOrReal(key);
                     const mod = isModified(key);
-                    const valid = isValidHex(draft);
+                    const valid = draft === '' || isValidHex(draft);
                     const isHighlight = highlightedKey === key;
 
                     return (
@@ -462,7 +480,7 @@ export default function EnvioCorreos() {
                             type="button"
                             onClick={() => handleResetColor(key)}
                             className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                            title={`Restablecer a ${DEFAULT_COLORS[key]}`}
+                            title="Quitar color parametrizado"
                           >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -587,11 +605,32 @@ export default function EnvioCorreos() {
                 <>Paleta activa global: <strong>{paletaEfectivaParaPreview.paleta!.nombre}</strong></>
               )}
               {paletaEfectivaParaPreview.nivel === 'default' && (
-                <>Sin paleta asignada — usando colores por defecto</>
+                <>Sin paleta asignada. Configura los colores del correo.</>
               )}
             </span>
           </div>
 
+          {['recuperar-contrasena', 'cambio-contrasena'].includes(tipoPreview) && (
+            <div className="rounded-lg border border-border p-4 space-y-3">
+              <Label htmlFor="vigencia-token-minutos">Vigencia real del enlace de contraseña (minutos)</Label>
+              <p className="text-xs text-muted-foreground">Se aplica a los tokens nuevos de recuperación y cambio de contraseña, y al tiempo mostrado en sus correos. Guardar la paleta no cambia esta vigencia.</p>
+              <div className="flex gap-2">
+                <Input id="vigencia-token-minutos" type="number" min={1} max={525600} step={1} value={vigenciaMinutos} onChange={e => setVigenciaMinutos(e.target.value)} />
+                <Button type="button" disabled={guardandoVigencia || !vigenciaMinutos} onClick={async () => {
+                  const minutos = Number(vigenciaMinutos);
+                  if (!Number.isSafeInteger(minutos) || minutos < 1 || minutos > 525600) { toast.error('Ingresa una duración válida en minutos.'); return; }
+                  setGuardandoVigencia(true);
+                  try {
+                    await apiFetch('/api/email-paleta/vigencia', { method: 'PUT', body: { recuperacionMinutos: minutos } });
+                    toast.success('Vigencia real guardada para los tokens nuevos.');
+                    actualizarPreview(form.colores, tipoPreview, contenido);
+                  } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo guardar la vigencia.'); }
+                  finally { setGuardandoVigencia(false); }
+                }}>{guardandoVigencia ? 'Guardando…' : 'Guardar vigencia'}</Button>
+              </div>
+            </div>
+          )}
+          {tipoPreview === 'referido-vencimiento' && <p className="text-xs text-muted-foreground">La vigencia real del enlace se toma del tipo de pago de la membresía. Este ejemplo utiliza la membresía predeterminada; cambia su duración desde la parametrización de tipos de pago.</p>}
           {/* Edición de contenido por template */}
           {CAMPOS_CONTENIDO[tipoPreview].length > 0 && (
             <div className="rounded-xl border bg-muted/20 p-3 space-y-2">

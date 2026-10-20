@@ -27,7 +27,7 @@ import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 
 // Lucide icons
-import { Loader2, AlertTriangle, UserPlus } from 'lucide-react';
+import { Loader2, AlertTriangle, UserPlus, Eye, EyeOff } from 'lucide-react';
 
 // --- Interfaces ---
 interface RegisterFormData {
@@ -56,7 +56,7 @@ const CRITICAL_ERROR_TITLE = 'Error del Servidor';
 
 // Schema Extendido: Incluye confirmPassword y validación de coincidencia
 const registerSchema = z.object({
-    email: z.string().email('Debe ser un correo electrónico válido').min(1, 'El correo es obligatorio'),
+    email: z.string().trim().toLowerCase().email('Debe ser un correo electrónico válido').min(1, 'El correo es obligatorio'),
     password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
     confirmPassword: z.string().min(1, 'Confirma tu contraseña'),
 })
@@ -82,6 +82,9 @@ export default function Registro(): React.ReactElement {
     );
 
     // --- ESTADO DE CONTROL DE LA UI ---
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [checkingEmail, setCheckingEmail] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
     const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
@@ -134,6 +137,22 @@ export default function Registro(): React.ReactElement {
         void fetchLoginBackground();
     }, []);
 
+    const comprobarCorreo = async (): Promise<boolean> => {
+        const correo = form.getValues('email').trim().toLowerCase();
+        if (!z.string().email().safeParse(correo).success) return false;
+        setCheckingEmail(true);
+        try {
+            const data = await apiFetch('/api/registro/correo-disponible?correo=' + encodeURIComponent(correo), { method: 'GET', logoutOn401: false });
+            if (form.getValues('email').trim().toLowerCase() !== correo) return false;
+            if (!data.disponible) {
+                form.setError('email', { type: 'manual', message: 'Este correo ya está registrado. Inicia sesión o recupera tu contraseña.' });
+                return false;
+            }
+            form.clearErrors('email');
+            return true;
+        } finally { setCheckingEmail(false); }
+    };
+
     const handleCloseDialog = (): void => {
         setDialogOpen(false);
         setDialogMessage('');
@@ -153,12 +172,13 @@ export default function Registro(): React.ReactElement {
 
         // Prepara los datos para la API
         const clientData: ClientData = {
-            email: data.email,
+            email: data.email.trim().toLowerCase(),
             password: data.password,
             rol: rolCorporativoRegistro,
         };
 
         try {
+            if (!(await comprobarCorreo())) { setIsSubmitting(false); return; }
             await registerClient(clientData as any);
 
             // Éxito: Mostrar Toast y Redirigir
@@ -181,6 +201,7 @@ export default function Registro(): React.ReactElement {
             const isConflictError = status === 409 || (err.message && err.message.toLowerCase().includes('correo en uso'));
 
             if (isConflictError) {
+                form.setError('email', { type: 'manual', message: 'Este correo ya está registrado.' });
                 toast.error('Este correo ya está registrado. Intenta iniciar sesión.');
                 return;
 
@@ -279,7 +300,9 @@ export default function Registro(): React.ReactElement {
                                                 type="email" 
                                                 placeholder="ejemplo@correo.com" 
                                                 className="bg-background border-input focus:border-primary focus:ring-primary"
-                                                {...field} 
+                                                {...field}
+                                                onBlur={() => { field.onBlur(); void comprobarCorreo().catch(() => form.setError("email", { type: "manual", message: "No se pudo validar el correo. Intenta nuevamente." })); }}
+                                                onChange={(e) => { field.onChange(e); form.clearErrors("email"); }} 
                                             />
                                         </FormControl>
                                         <FormMessage />
@@ -294,14 +317,17 @@ export default function Registro(): React.ReactElement {
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="text-foreground">Contraseña</FormLabel>
-                                        <FormControl>
-                                            <Input 
-                                                type="password" 
+                                        <div className="relative">
+                                            <FormControl>
+                                                <Input 
+                                                type={showPassword ? "text" : "password"} 
                                                 placeholder="Mínimo 8 caracteres" 
-                                                className="bg-background border-input focus:border-primary focus:ring-primary"
+                                                autoComplete="new-password" className="pr-12 bg-background border-input focus:border-primary focus:ring-primary"
                                                 {...field} 
                                             />
-                                        </FormControl>
+                                            </FormControl>
+                                            <button type="button" className="absolute inset-y-0 right-0 px-3 text-muted-foreground" aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
+                                        </div>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -314,14 +340,17 @@ export default function Registro(): React.ReactElement {
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="text-foreground">Confirmar Contraseña</FormLabel>
-                                        <FormControl>
-                                            <Input 
-                                                type="password" 
+                                        <div className="relative">
+                                            <FormControl>
+                                                <Input 
+                                                type={showConfirmPassword ? "text" : "password"} 
                                                 placeholder="Repite la contraseña" 
-                                                className="bg-background border-input focus:border-primary focus:ring-primary"
+                                                autoComplete="new-password" className="pr-12 bg-background border-input focus:border-primary focus:ring-primary"
                                                 {...field} 
                                             />
-                                        </FormControl>
+                                            </FormControl>
+                                            <button type="button" className="absolute inset-y-0 right-0 px-3 text-muted-foreground" aria-label={showConfirmPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword(v => !v)}>{showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
+                                        </div>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -331,7 +360,7 @@ export default function Registro(): React.ReactElement {
                             <Button
                                 type="submit"
                                 className="w-full h-12 text-base font-semibold mt-6 transition-colors"
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || checkingEmail}
                             >
                                 {isSubmitting ? (
                                     <>

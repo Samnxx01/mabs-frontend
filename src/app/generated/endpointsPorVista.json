@@ -675,6 +675,14 @@
       {
         "method": "POST",
         "path": "/api/email-paleta/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/email-paleta/vigencia"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/email-paleta/vigencia"
       }
     ],
     "EstadoSistema": [
@@ -13001,6 +13009,10 @@
       {
         "method": "POST",
         "path": "/api/registro/client"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/correo-disponible"
       }
     ],
     "ReglasActualizarDiosForm": [

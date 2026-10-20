@@ -7,10 +7,16 @@ export interface PaletaColores {
   COLOR_BG: string;
   COLOR_CHAMPAGNE: string;
   COLOR_SUNSET: string;
+  COLOR_SURFACE: string;
+  COLOR_TEXT: string;
+  COLOR_MUTED: string;
+  COLOR_ON_PRIMARY: string;
 }
 
 export interface EmailPaleta {
   _id: string;
+  iud?: string;
+  id?: string;
   nombre: string;
   activa: boolean;
   colores: PaletaColores;
@@ -20,12 +26,16 @@ export interface EmailPaleta {
 }
 
 export const DEFAULT_COLORS: PaletaColores = {
-  COLOR_PRIMARY: '#C43670',
-  COLOR_ACCENT: '#F283AF',
-  COLOR_LIGHT: '#FBDCE5',
-  COLOR_BG: '#FBD9E5',
-  COLOR_CHAMPAGNE: '#FBF4EB',
-  COLOR_SUNSET: '#F3CC97',
+  COLOR_PRIMARY: '',
+  COLOR_ACCENT: '',
+  COLOR_LIGHT: '',
+  COLOR_BG: '',
+  COLOR_CHAMPAGNE: '',
+  COLOR_SUNSET: '',
+  COLOR_SURFACE: '',
+  COLOR_TEXT: '',
+  COLOR_MUTED: '',
+  COLOR_ON_PRIMARY: '',
 };
 
 export const COLOR_LABELS: Record<keyof PaletaColores, string> = {
@@ -35,25 +45,45 @@ export const COLOR_LABELS: Record<keyof PaletaColores, string> = {
   COLOR_BG: 'Fondo exterior',
   COLOR_CHAMPAGNE: 'Champagne (header/footer)',
   COLOR_SUNSET: 'Sunset (bordes internos)',
+  COLOR_SURFACE: 'Fondo de tarjeta',
+  COLOR_TEXT: 'Texto principal',
+  COLOR_MUTED: 'Texto secundario',
+  COLOR_ON_PRIMARY: 'Texto sobre botones',
 };
 
-export const listarPaletas = (): Promise<{ ok: boolean; paletas: EmailPaleta[] }> =>
-  apiFetch('/api/email-paleta', { method: 'GET' });
-
-export const crearPaleta = (data: { nombre: string; colores: PaletaColores; tiposAsignados?: TipoCorreo[] }): Promise<{ ok: boolean; paleta: EmailPaleta }> =>
-  apiFetch('/api/email-paleta', { method: 'POST', body: data });
-
-export const actualizarPaleta = (id: string, data: { nombre?: string; colores?: Partial<PaletaColores>; tiposAsignados?: TipoCorreo[] }): Promise<{ ok: boolean; paleta: EmailPaleta }> =>
-  apiFetch(`/api/email-paleta/${id}`, { method: 'PUT', body: data });
-
-export const asignarTiposPaleta = (id: string, tiposAsignados: TipoCorreo[]): Promise<{ ok: boolean; paleta: EmailPaleta }> =>
-  apiFetch(`/api/email-paleta/${id}/tipos`, { method: 'PATCH', body: { tiposAsignados } });
-
-export const activarPaleta = (id: string): Promise<{ ok: boolean; paleta: EmailPaleta }> =>
-  apiFetch(`/api/email-paleta/${id}/activar`, { method: 'PATCH' });
-
+// La API publica enmascara _id como iud. _id es un alias local del ID publico.
+export const normalizarPaleta = (paleta: EmailPaleta): EmailPaleta => {
+  const id = String(paleta.iud || paleta.id || paleta._id || '').trim();
+  if (!id || id === 'undefined' || id === 'null') throw new Error('La paleta no tiene un identificador válido. Recarga el listado.');
+  return { ...paleta, _id: id, colores: { ...DEFAULT_COLORS, ...paleta.colores } };
+};
+const idEnUrl = (id: string): string => {
+  const value = String(id || '').trim();
+  if (!value || value === 'undefined' || value === 'null') throw new Error('Selecciona una paleta válida.');
+  return encodeURIComponent(value);
+};
+export const listarPaletas = async (): Promise<{ ok: boolean; paletas: EmailPaleta[] }> => {
+  const result = await apiFetch('/api/email-paleta', { method: 'GET' });
+  return { ...result, paletas: (result.paletas || []).map(normalizarPaleta) };
+};
+export const crearPaleta = async (data: { nombre: string; colores: PaletaColores; tiposAsignados?: TipoCorreo[] }): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
+  const result = await apiFetch('/api/email-paleta', { method: 'POST', body: data });
+  return { ...result, paleta: normalizarPaleta(result.paleta) };
+};
+export const actualizarPaleta = async (id: string, data: { nombre?: string; colores?: Partial<PaletaColores>; tiposAsignados?: TipoCorreo[] }): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
+  const result = await apiFetch('/api/email-paleta/' + idEnUrl(id), { method: 'PUT', body: data });
+  return { ...result, paleta: normalizarPaleta(result.paleta) };
+};
+export const asignarTiposPaleta = async (id: string, tiposAsignados: TipoCorreo[]): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
+  const result = await apiFetch('/api/email-paleta/' + idEnUrl(id) + '/tipos', { method: 'PATCH', body: { tiposAsignados } });
+  return { ...result, paleta: normalizarPaleta(result.paleta) };
+};
+export const activarPaleta = async (id: string): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
+  const result = await apiFetch('/api/email-paleta/' + idEnUrl(id) + '/activar', { method: 'PATCH' });
+  return { ...result, paleta: normalizarPaleta(result.paleta) };
+};
 export const eliminarPaleta = (id: string): Promise<{ ok: boolean; msg: string }> =>
-  apiFetch(`/api/email-paleta/${id}`, { method: 'DELETE' });
+  apiFetch('/api/email-paleta/' + idEnUrl(id), { method: 'DELETE' });
 
 export type TipoCorreo =
   | 'activacion-membresia'
@@ -105,12 +135,10 @@ export const CAMPOS_CONTENIDO: Record<TipoCorreo, CampoContenido[]> = {
   ],
   'recuperar-contrasena': [],
   'cambio-contrasena': [
-    { key: 'fechaExpiracion', label: 'Tiempo de expiracion del enlace', placeholder: '15 minutos' },
   ],
   'referido-vencimiento': [
-    { key: 'nombrePadre', label: 'Nombre del remitente (ejemplo)', placeholder: 'Carlos Perez' },
+    { key: 'nombrePadre', label: 'Nombre del invitado (ejemplo)', placeholder: 'Carlos Perez' },
     { key: 'enlaceReferido', label: 'Enlace de referido (ejemplo)', placeholder: 'https://mabs.com/membresia/pago/token-demo' },
-    { key: 'horasRestantes', label: 'Horas restantes (ejemplo)', placeholder: '12', type: 'number' },
   ],
   'pago-cancelado': [
     { key: 'emailCliente', label: 'Correo del cliente (ejemplo)', placeholder: 'cliente@ejemplo.com' },
