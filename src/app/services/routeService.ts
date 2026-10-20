@@ -705,6 +705,18 @@ const _fetchAllSecurityRoutesRaw = async (useAuth: boolean): Promise<RouteRespon
         return result;
     } catch (error) {
         console.error("Error al obtener rutas de seguridad:", error);
+        // Afiliado/invitado sin acceso al catálogo admin: no hay pantallas privadas que cargar, pero el sitio
+        // público debe seguir renderizando (si no, el home queda en blanco).
+        const mensaje = error instanceof Error ? error.message : String(error);
+        if (/\[403\]/.test(mensaje) && /marco de permisos afiliado|pendientes de sincronizacion/i.test(mensaje)) {
+            try {
+                return await apiFetchPublic(`${import.meta.env.VITE_API_BASE_URL ?? "/api"}/seguridad/rutas/listarRutas/public`, {
+                    method: "GET",
+                }) as RouteResponse;
+            } catch (errorPublico) {
+                console.error("Error al obtener rutas públicas de respaldo:", errorPublico);
+            }
+        }
         return null;
     }
 };
