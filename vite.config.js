@@ -1,8 +1,11 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import seoHtmlPlugin from "./scripts/vite-plugin-seo-html.mjs";
 import manifiestoEndpointsPlugin from "./scripts/vite-plugin-manifiesto-endpoints.mjs";
+import { visualizer } from "rollup-plugin-visualizer";
+import bundleAuditPlugin from "./scripts/vite-plugin-bundle-audit.mjs";
+import { resolveSeoBuildApi } from "./scripts/seo-build-config.mjs";
 
 const buildId = process.env.WEBSITE_DEPLOYMENT_ID
     || process.env.BUILD_BUILDID
@@ -26,7 +29,11 @@ export default defineConfig(({ mode }) => ({
         versionManifestPlugin,
         // Manifiesto de endpoints por página (auto-vínculo DIOS): se regenera solo al arrancar, compilar y editar.
         manifiestoEndpointsPlugin(),
-        seoHtmlPlugin(process.env.SEO_API_URL || process.env.VITE_API_URL || loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL),
+        seoHtmlPlugin(resolveSeoBuildApi(mode, process.cwd())),
+        ...(process.env.ANALYZE === "true" ? [
+            visualizer({ filename: "stats.html", gzipSize: true, brotliSize: true, open: false }),
+            bundleAuditPlugin(),
+        ] : []),
     ],
     define: {
         __APP_BUILD_ID__: JSON.stringify(buildId),

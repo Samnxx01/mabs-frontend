@@ -68,6 +68,9 @@ export type GobernanzaModuloConfigViewProps = {
   className?: string;
 };
 
+// Same component identity for direct imports, backend routes and the lazy loader.
+export default GobernanzaModuloConfigView;
+
 function resolveParametrizarSlug(item: Pick<GobernanzaModuloGridItem, 'slug' | 'section'>): string {
   const normalized = normalizeGobernanzaModuloSlug(item.slug);
   const local = getGobernanzaModuloCatalogoLocal(normalized);

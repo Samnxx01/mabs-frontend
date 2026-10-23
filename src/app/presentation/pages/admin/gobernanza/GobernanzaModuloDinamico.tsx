@@ -1,5 +1,5 @@
 import type { AuditoriaFormSpec } from './AuditoriaFormSlot';
-import React, { useMemo } from 'react';
+import React, { useMemo, lazy, Suspense } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -9,7 +9,7 @@ import type { GobernanzaEndpointCapabilities } from './gobernanzaEndpointCapabil
 import { GobernanzaModuloAccionesGrid } from './GobernanzaModuloAccionesGrid';
 import { GobernanzaModuloInlinePanel } from './GobernanzaModuloInlinePanel';
 import { GobernanzaModuloMenuTabs } from './GobernanzaModuloMenuTabs';
-import { GobernanzaModuloConfigView } from './GobernanzaModuloConfigView';
+const GobernanzaModuloConfigView = lazy(() => import('./GobernanzaModuloConfigView'));
 import { GobernanzaModuloParametrizarButton } from './GobernanzaModuloParametrizarButton';
 import { validarGobernanzaModuloInline } from './gobernanzaModuloFormularioGuard';
 import { buildGobernanzaMenuTabsFromEndpoints } from './gobernanzaModuloMenuUi';
@@ -426,7 +426,11 @@ export function GobernanzaModuloDinamico({
   hideParametrizarMenu = false,
 }: GobernanzaModuloDinamicoProps): React.ReactElement {
   if (variant === 'config') {
-    return <GobernanzaModuloConfigView className={className} />;
+    return (
+      <Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Cargando configuración...</p>}>
+        <GobernanzaModuloConfigView className={className} />
+      </Suspense>
+    );
   }
 
   if (!menuState || !renderForm || !getCapabilities) {

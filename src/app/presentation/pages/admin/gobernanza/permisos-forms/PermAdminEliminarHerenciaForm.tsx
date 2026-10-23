@@ -1,6 +1,6 @@
 import React from 'react';
 import type { GobernanzaPermisosFormProps } from './types';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ParametrosGobernanzaWithRouting } from "../ParametrosGobernanzaWithRouting";
 
 const ENDPOINT_ID = 'perm-admin-tenant-global-eliminar';
 

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,8 @@ export default function DireccionCorporativa() {
   const [submitting, setSubmitting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const isUpdateModalOpenRef = useRef(false);
+  isUpdateModalOpenRef.current = isUpdateModalOpen;
 
   const [paises, setPaises] = useState<any[]>([]);
   const [departamentos, setDepartamentos] = useState<any[]>([]);
@@ -44,9 +47,9 @@ export default function DireccionCorporativa() {
   const [prefijos, setPrefijos] = useState<any[]>([]);
   const [loadingParams, setLoadingParams] = useState(true);
 
-  const fetchDirecciones = async () => {
-    console.log('🔄 Iniciando carga de direcciones...');
-    setLoading(true);
+  // `silent`: recarga por aviso en tiempo real; no muestra el spinner ni pisa lo que se escribe en el modal.
+  const fetchDirecciones = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await apiFetch('/api/config/parametrizacion/direccion/coporativa', { method: 'GET' });
 
@@ -58,13 +61,13 @@ export default function DireccionCorporativa() {
       if (lista.length > 0) {
         const dir = lista[0];
         setActiveAddress(dir);
-        prepararUpdateForm(dir);
+        if (!(silent && isUpdateModalOpenRef.current)) prepararUpdateForm(dir);
       } else {
         setActiveAddress(null);
       }
     } catch (err) {
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -116,6 +119,9 @@ export default function DireccionCorporativa() {
     };
     fetchParams();
   }, []);
+
+  // Tiempo real: otra sesión guardó o actualizó la dirección (scope `perfil`) → se vuelve a consultar con este JWT.
+  useCorporativoRealtime(() => fetchDirecciones(true), ['perfil']);
 
   useEffect(() => {
     if (!form.depId) {

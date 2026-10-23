@@ -2,7 +2,7 @@ import React from 'react';
 import { TenantFormShell } from './TenantFormShell';
 import type { GobernanzaTenantFormProps } from './types';
 import { ENDPOINT_ID_BY_TENANT_COMPONENT } from './gobernanzaTenantFormRegistry';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ParametrosGobernanzaWithRouting } from "../ParametrosGobernanzaWithRouting";
 
 const ENDPOINT_ID = ENDPOINT_ID_BY_TENANT_COMPONENT.TenantCrearGlobalUsuarioForm;
 

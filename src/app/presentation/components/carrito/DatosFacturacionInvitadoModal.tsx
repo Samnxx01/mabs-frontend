@@ -22,7 +22,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-export const DATOS_FACTURACION_INVITADO_KEY = 'mabs_datos_facturacion_invitado';
+import { DATOS_FACTURACION_INVITADO_KEY } from '@/app/utils/billingStorageKey';
+export { DATOS_FACTURACION_INVITADO_KEY } from '@/app/utils/billingStorageKey';
 
 export type TipoPersonaFacturacion = 'NATURAL' | 'JURIDICA';
 

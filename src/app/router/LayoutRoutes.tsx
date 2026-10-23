@@ -1,3 +1,4 @@
+import { pageModules as _pageModules } from './pageModules';
 import { Routes, Route, useLocation, useNavigate, Navigate, Outlet } from 'react-router-dom';
 import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -24,37 +25,29 @@ import { consumirAvisoRedireccion } from '@/app/services/avisoRedireccion';
 
 import PublicLayout from '@/app/presentation/layouts/PublicLayout';
 import AuthLayout from '@/app/presentation/layouts/AuthLayout';
-import AdminLayout from '@/app/presentation/layouts/AdminLayout';
-import { MembershipRoutes } from './MembershipRoutes';
+const AdminLayout = lazy(() => import('@/app/presentation/layouts/AdminLayout'));
+const MembershipRoutes = lazy(() => import('./MembershipRoutes').then((m) => ({ default: m.MembershipRoutes })));
 import LoadingScreen from '@/app/presentation/components/common/LoadingScreen';
 
-// Imports directos para rutas especiales fuera del componentMap dinámico
-import CambiarContrasenaProvisional from '@/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional';
-import ActivacionCuenta from '../presentation/pages/activar-cuenta/ActivaciónCuenta';
-import Perfil from '@/app/presentation/pages/perfil/Perfil';
-import RecuperarContrasenaEntry from '@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaEntry';
-import RecuperarContrasenaToken from '@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken';
-import Home from '@/app/presentation/pages/home/Home';
-import Productos from '@/app/presentation/pages/productos/Productos';
-import Carrito from '@/app/presentation/pages/carrito/Carrito';
-import Checkout from '@/app/presentation/pages/checkout/Checkout';
-import DetalleProducto from '@/app/presentation/pages/producto/DetalleProducto';
-import DynamicRouteFallback from '@/app/presentation/pages/admin/DynamicRouteFallback';
-import EstadoSistema from '@/app/presentation/pages/admin/EstadoSistema';
-import AuditoriaCrudPage from '@/app/presentation/pages/admin/AuditoriaCrudPage';
+// Carga diferida para rutas especiales fuera del componentMap dinámico
+const CambiarContrasenaProvisional = lazy(() => import('@/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional'));
+const ActivacionCuenta = lazy(() => import('../presentation/pages/activar-cuenta/ActivaciónCuenta'));
+const Perfil = lazy(() => import('@/app/presentation/pages/perfil/Perfil'));
+const RecuperarContrasenaEntry = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaEntry'));
+const RecuperarContrasenaToken = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken'));
+const Home = lazy(() => import('@/app/presentation/pages/home/Home'));
+const Productos = lazy(() => import('@/app/presentation/pages/productos/Productos'));
+const Carrito = lazy(() => import('@/app/presentation/pages/carrito/Carrito'));
+const Checkout = lazy(() => import('@/app/presentation/pages/checkout/Checkout'));
+const DetalleProducto = lazy(() => import('@/app/presentation/pages/producto/DetalleProducto'));
+const DynamicRouteFallback = lazy(() => import('@/app/presentation/pages/admin/DynamicRouteFallback'));
+const EstadoSistema = lazy(() => import('@/app/presentation/pages/admin/EstadoSistema'));
+const AuditoriaCrudPage = lazy(() => import('@/app/presentation/pages/admin/AuditoriaCrudPage'));
 import { reportarErrorFrontend } from '@/app/observability/newRelicBrowser';
 
 // —— Dynamic component map via Vite glob —————————————————————
 // Escanea TODOS los .tsx de pages/ y components/admin/ automáticamente.
 // Al agregar un nuevo componente, se registra solo con el nombre del archivo.
-const _pageModules = import.meta.glob<{ default: React.ComponentType<any> }>(
-    [
-        '../presentation/pages/**/*.tsx',
-        '../presentation/components/admin/**/*.tsx',
-    ],
-    { eager: false } // Cambiado a false para lazy loading
-);
-
 type ComponentMapType = Record<string, React.LazyExoticComponent<any>>;
 
 const buildComponentMap = (): ComponentMapType => {
@@ -584,12 +577,14 @@ export default function LayoutRoutes(): ReactElement {
         // Estado-sistema siempre debe ser accesible aunque el backend esté caído
         if (location.pathname.includes('estado-sistema')) {
             return (
-                <Routes>
-                    <Route element={<PublicLayout />}>
-                        <Route path="public/render/estado-sistema" element={<EstadoSistema />} />
-                    </Route>
-                    <Route path="*" element={<Navigate to="/public/render/estado-sistema" replace />} />
-                </Routes>
+                <Suspense fallback={<LoadingScreen />}>
+                    <Routes>
+                        <Route element={<PublicLayout />}>
+                            <Route path="public/render/estado-sistema" element={<EstadoSistema />} />
+                        </Route>
+                        <Route path="*" element={<Navigate to="/public/render/estado-sistema" replace />} />
+                    </Routes>
+                </Suspense>
             );
         }
         return <RedireccionRegistrada to="/public/render/home" origen="error-carga-rutas" detalle={{ status: routeLoadError.status, mensaje: routeLoadError.message }} />;
@@ -662,64 +657,66 @@ export default function LayoutRoutes(): ReactElement {
     };
 
     return (
-        <Routes>
-            <Route path="/" element={<RootRedirect user={user} />} />
+        <Suspense fallback={<LoadingScreen />}>
+            <Routes>
+                <Route path="/" element={<RootRedirect user={user} />} />
 
-            <Route element={<PublicLayout />}>
-                <Route path="public/render" element={<Navigate to={getGovernedPublicHomePath()} replace />} />
-                <Route path="public/render/home" element={<Home />} />
-                <Route path="productos" element={<Productos />} />
-                <Route path="public/render/productos" element={<Productos />} />
-                <Route path="producto/:id" element={<DetalleProducto />} />
-                <Route path="public/render/producto/:id" element={<DetalleProducto />} />
-                <Route path="carrito" element={<Carrito />} />
-                <Route path="public/render/carrito" element={<Carrito />} />
-                <Route path="public/render/carrito-compras" element={<Carrito />} />
-                <Route path="public/render/carrrto-compras" element={<Carrito />} />
-                <Route path="checkout" element={<Checkout />} />
-                <Route path="public/render/checkout" element={<Checkout />} />
-                <Route path="public/render/finalizar-compra" element={<Checkout />} />
-                {authorizedRoutes.publicRoutes && renderRoutes(authorizedRoutes.publicRoutes)}
-                {renderRoutes(hybridStorefrontRoutes)}
-                <Route path="membresia/*" element={<MembershipRoutes />} />
-                <Route path="cambiar-contrasena-provisional" element={<CambiarContrasenaProvisional />} />
-                <Route path="activar-cuenta" element={<ActivacionCuenta />} />
-                <Route path="recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
-                <Route path="public/render/recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
-                <Route path="recuperar/:token" element={<RecuperarContrasenaToken />} />
-                {user && <Route path="perfil" element={<Perfil />} />}
-            </Route>
-
-            <Route element={<AuthLayout />}>
-                {authorizedRoutes.authRoutes && renderRoutes(authorizedRoutes.authRoutes)}
-            </Route>
-
-            {hybridAdminShellRoutes.length > 0 && (
-                <Route element={<HybridLayout />}>
-                    {renderRoutes(hybridAdminShellRoutes)}
+                <Route element={<PublicLayout />}>
+                    <Route path="public/render" element={<Navigate to={getGovernedPublicHomePath()} replace />} />
+                    <Route path="public/render/home" element={<Home />} />
+                    <Route path="productos" element={<Productos />} />
+                    <Route path="public/render/productos" element={<Productos />} />
+                    <Route path="producto/:id" element={<DetalleProducto />} />
+                    <Route path="public/render/producto/:id" element={<DetalleProducto />} />
+                    <Route path="carrito" element={<Carrito />} />
+                    <Route path="public/render/carrito" element={<Carrito />} />
+                    <Route path="public/render/carrito-compras" element={<Carrito />} />
+                    <Route path="public/render/carrrto-compras" element={<Carrito />} />
+                    <Route path="checkout" element={<Checkout />} />
+                    <Route path="public/render/checkout" element={<Checkout />} />
+                    <Route path="public/render/finalizar-compra" element={<Checkout />} />
+                    {authorizedRoutes.publicRoutes && renderRoutes(authorizedRoutes.publicRoutes)}
+                    {renderRoutes(hybridStorefrontRoutes)}
+                    <Route path="membresia/*" element={<MembershipRoutes />} />
+                    <Route path="cambiar-contrasena-provisional" element={<CambiarContrasenaProvisional />} />
+                    <Route path="activar-cuenta" element={<ActivacionCuenta />} />
+                    <Route path="recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
+                    <Route path="public/render/recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
+                    <Route path="recuperar/:token" element={<RecuperarContrasenaToken />} />
+                    {user && <Route path="perfil" element={<Perfil />} />}
                 </Route>
-            )}
 
-            {isAuthenticated && ((authorizedRoutes?.adminRoutes?.length ?? 0) > 0 || menuTagRoutes.length > 0) && (
-                <Route path="/admin" element={<AdminLayout />}>
-                    <Route index element={<AdminEntryRedirect />} />
-                    {/*
-                      Ruta estable del visor de auditorías. También puede existir en el
-                      catálogo dinámico, pero no debe caer en el wildcard mientras ese
-                      catálogo se refresca o el árbol de sidebar omite nodos no visibles.
-                    */}
-                    <Route path="dinamic/rutas/auditoria-vistas" element={<AuditoriaCrudPage />} />
-                    {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
-                    {renderRoutes(menuTagRoutes.map((route) => ({
-                        ...route,
-                        path: route.path.replace(/^\/admin\/?/, ''),
-                    })))}
-                    <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
+                <Route element={<AuthLayout />}>
+                    {authorizedRoutes.authRoutes && renderRoutes(authorizedRoutes.authRoutes)}
                 </Route>
-            )}
 
-            <Route path="*" element={<RedireccionRegistrada to="/public/render/home" origen="ruta-no-registrada-global" detalle={{ autenticado: isAuthenticated, rutasAdmin: authorizedRoutes?.adminRoutes?.length ?? 0, rutasMenuTag: menuTagRoutes.length }} />} />
-        </Routes>
+                {hybridAdminShellRoutes.length > 0 && (
+                    <Route element={<HybridLayout />}>
+                        {renderRoutes(hybridAdminShellRoutes)}
+                    </Route>
+                )}
+
+                {isAuthenticated && ((authorizedRoutes?.adminRoutes?.length ?? 0) > 0 || menuTagRoutes.length > 0) && (
+                    <Route path="/admin" element={<AdminLayout />}>
+                        <Route index element={<AdminEntryRedirect />} />
+                        {/*
+                          Ruta estable del visor de auditorías. También puede existir en el
+                          catálogo dinámico, pero no debe caer en el wildcard mientras ese
+                          catálogo se refresca o el árbol de sidebar omite nodos no visibles.
+                        */}
+                        <Route path="dinamic/rutas/auditoria-vistas" element={<AuditoriaCrudPage />} />
+                        {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
+                        {renderRoutes(menuTagRoutes.map((route) => ({
+                            ...route,
+                            path: route.path.replace(/^\/admin\/?/, ''),
+                        })))}
+                        <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
+                    </Route>
+                )}
+
+                <Route path="*" element={<RedireccionRegistrada to="/public/render/home" origen="ruta-no-registrada-global" detalle={{ autenticado: isAuthenticated, rutasAdmin: authorizedRoutes?.adminRoutes?.length ?? 0, rutasMenuTag: menuTagRoutes.length }} />} />
+            </Routes>
+        </Suspense>
     );
 }
 

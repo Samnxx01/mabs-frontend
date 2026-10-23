@@ -9,9 +9,10 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveSeoBuildApi } from './seo-build-config.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const api = String(process.env.SEO_API_URL || process.env.VITE_API_URL || process.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const api = resolveSeoBuildApi(process.env.SEO_MODE || 'production', raiz);
 
 const ARCHIVOS = [
   { ruta: '/seo/archivo/robots', destino: 'public/robots.txt', valida: (t) => /^User-agent:/m.test(t) },

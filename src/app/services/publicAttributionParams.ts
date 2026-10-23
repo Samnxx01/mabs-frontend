@@ -1,5 +1,6 @@
 import type { ResolvedAttributionLink } from '@/app/services/referralAttributionService';
 import { syncCartSessionWithAttribution } from '@/app/utils/cartSessionAttribution';
+import { invalidateAttributionAttempt, isInvalidatedAttributionSearch } from '@/app/services/attributionInvalidation';
 
 /**
  * Preserva guestSessionId, ref (JWT), originType, etc. al navegar entre módulos públicos.
@@ -51,6 +52,7 @@ export function getStoredPublicAttribution(): Record<string, string> {
  * Combina query actual + sessionStorage de atribución (Pipeline B / referidos).
  */
 export function resolvePublicAttributionContext(search = ''): PublicAttributionContext {
+    if (isInvalidatedAttributionSearch(search)) search = '';
     const stored = readStored();
     const query = search.startsWith('?') ? search.slice(1) : search;
     const params = query ? new URLSearchParams(query) : null;
@@ -74,6 +76,7 @@ export function resolvePublicAttributionContext(search = ''): PublicAttributionC
 
 /** Código corto de atribución en URL (`?at=` o alias legacy `?st=`). */
 export function getAttributionLinkCodeFromSearch(search = ''): string {
+    if (isInvalidatedAttributionSearch(search)) return '';
     const query = search.startsWith('?') ? search.slice(1) : search;
     if (!query) return '';
     const params = new URLSearchParams(query);
@@ -147,7 +150,7 @@ export function persistAttributionForReferidosFlow(ctx: PublicAttributionContext
  * Llamar en cada cambio de ruta del layout público.
  */
 export function capturePublicAttributionFromSearch(search: string): void {
-    if (!search || search === '?') return;
+    if (!search || search === '?' || isInvalidatedAttributionSearch(search)) return;
     const incoming = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     const stored = readStored();
     let updated = false;
@@ -177,7 +180,7 @@ export function capturePublicAttributionFromSearch(search: string): void {
 
 /** Limpia la sesión de atribución (por ejemplo tras compra confirmada si lo necesitas). */
 export function clearStoredPublicAttribution(): void {
-    sessionStorage.removeItem(STORAGE_KEY);
+    invalidateAttributionAttempt();
 }
 
 /** Hidrata sessionStorage tras resolver un enlace corto `?at=MABS-XXXXXX`. */

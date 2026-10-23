@@ -1,5 +1,3 @@
-import { swalFire as Swal } from '@/lib/sweetalert';
-
 /**
  * Espera a que Radix termine de cerrar el menú/panel modal que disparó la acción: mientras está
  * abierto o cerrándose deja `pointer-events: none` en <body> y el foco dentro de su contenido.
@@ -31,6 +29,7 @@ export const confirmarCerrarSesion = async (): Promise<boolean> => {
     document.activeElement.blur();
   }
   await esperarQueRadixLibere();
+  const { swalFire: Swal } = await import('@/lib/sweetalert');
 
   const result = await Swal({
     title: 'Cerrar sesión',

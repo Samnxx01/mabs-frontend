@@ -2,7 +2,7 @@ import React from 'react';
 import { ReglasFormShell } from './ReglasFormShell';
 import type { GobernanzaReglasFormProps } from './types';
 import { ENDPOINT_ID_BY_REGLAS_COMPONENT } from './gobernanzaReglasFormRegistry';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ParametrosGobernanzaWithRouting } from "../ParametrosGobernanzaWithRouting";
 import { useAuth } from '@/app/providers/AuthProvider';
 import { rolesDeSesion } from '@/app/utils/diagnosticoPermisos';
 

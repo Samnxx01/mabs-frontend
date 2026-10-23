@@ -26,6 +26,14 @@ export const iniciarContenidoPublicoRealtime = (): (() => void) => {
       reconnectionDelay: 1_000,
       reconnectionDelayMax: 15_000,
     });
+    const refrescarRutas = (): void => {
+      window.dispatchEvent(new CustomEvent('mabs:gobernanza-invalidada', {
+        detail: { scopes: ['vistas'] },
+      }));
+    };
+    s.on('gobernanza:invalidada', refrescarRutas);
+    // Reconsultar al conectar tambien recupera cambios ocurridos sin conexion.
+    s.on('connect', refrescarRutas);
     s.on(EVENTO_SERVIDOR, (payload: { recurso?: string }) => {
       const recurso = String(payload?.recurso || '').trim();
       if (!recurso) return;

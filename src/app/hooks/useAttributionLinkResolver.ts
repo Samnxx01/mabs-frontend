@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { isInvalidatedAttributionSearch } from '@/app/services/attributionInvalidation';
 import {
     appendPublicAttributionToInternalPath,
     applyResolvedAttributionToStorage,
     capturePublicAttributionFromSearch,
+    clearStoredPublicAttribution,
     getAttributionLinkCodeFromSearch,
     persistAttributionForReferidosFlow,
 } from '@/app/services/publicAttributionParams';
@@ -47,6 +49,8 @@ export function useAttributionLinkResolver(): void {
     const requestSeq = useRef(0);
 
     useEffect(() => {
+        const seq = ++requestSeq.current;
+        if (isInvalidatedAttributionSearch(location.search)) return;
         const linkCode =
             searchParams.get('at')?.trim()
             || searchParams.get('st')?.trim()
@@ -55,7 +59,6 @@ export function useAttributionLinkResolver(): void {
         if (!linkCode) return;
 
         capturePublicAttributionFromSearch(location.search);
-        const seq = ++requestSeq.current;
 
         void (async () => {
             const resolved = await resolveAttributionByLinkCode(linkCode);
@@ -65,6 +68,7 @@ export function useAttributionLinkResolver(): void {
             const cleanPath = `${location.pathname}${cleanSearch}`;
 
             if (!resolved) {
+                clearStoredPublicAttribution();
                 toast.error('Enlace de atribución no válido o expirado.');
                 navigate(cleanPath, { replace: true });
                 return;
@@ -94,5 +98,6 @@ export function useAttributionLinkResolver(): void {
             toast.error('No se pudo identificar el tipo de enlace de atribución.');
             navigate(cleanPath, { replace: true });
         })();
+        return () => { requestSeq.current++; };
     }, [location.pathname, location.search, navigate, searchParams]);
 }

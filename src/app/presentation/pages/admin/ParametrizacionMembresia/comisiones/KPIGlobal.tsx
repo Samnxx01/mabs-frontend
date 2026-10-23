@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import ReactECharts from 'echarts-for-react';
+import ReactECharts from '@/app/presentation/components/charts/DeferredCommissionChart';
 import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

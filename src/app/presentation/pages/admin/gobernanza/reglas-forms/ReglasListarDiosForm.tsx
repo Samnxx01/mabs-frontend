@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { ENDPOINT_ID_BY_REGLAS_COMPONENT } from './gobernanzaReglasFormRegistry';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ParametrosGobernanzaWithRouting } from "../ParametrosGobernanzaWithRouting";
 import type { GobernanzaReglasFormProps } from './types';
 import { ReglaDetailPanel } from './ReglaDetailPanel';
 import {

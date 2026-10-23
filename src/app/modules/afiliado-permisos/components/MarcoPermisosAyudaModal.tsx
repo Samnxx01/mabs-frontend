@@ -211,7 +211,8 @@ export function MarcoPermisosAyudaModal({
 }: Props): React.ReactElement {
   const [apiAbierta, setApiAbierta] = useState(false);
   const seqActual = marcoActivo?.seq ?? 1;
-  const seqNueva = seqActual + 1;
+  // Guardar actualiza el mismo techo: la seq no se incrementa.
+  const seqNueva = seqActual;
 
   const ejemploBodyGuardar = JSON.stringify(
     {
@@ -250,7 +251,7 @@ export function MarcoPermisosAyudaModal({
 
           <div className="flex flex-wrap gap-2 pt-1">
             <StatPill label="Versión activa" value={`seq ${seqActual}`} />
-            <StatPill label="Tras guardar" value={`seq ${seqNueva}`} />
+            <StatPill label="Tras guardar" value="misma seq" />
             <StatPill label="Vistas marcadas" value={vistasCount} />
             <StatPill label="Acciones marcadas" value={accionesCount} />
           </div>
@@ -265,9 +266,9 @@ export function MarcoPermisosAyudaModal({
                   <p className="font-semibold text-foreground">En pocas palabras</p>
                   <p className="leading-relaxed text-muted-foreground">
                     Seleccionas qué rutas del front (<strong>vistas</strong>) y qué endpoints HTTP (
-                    <strong>acciones</strong>) quedan permitidos. Al guardar se crea una nueva
-                    versión numerada (<strong>seq</strong>) y el sistema actualiza la herencia de
-                    permisos de los afiliados con ese rol.
+                    <strong>acciones</strong>) quedan permitidos. Al guardar se actualiza el mismo
+                    techo (la <strong>seq</strong> no cambia) y el sistema vuelve a aplicar la herencia
+                    de permisos de los afiliados con ese rol.
                   </p>
                 </div>
               </div>
@@ -293,7 +294,7 @@ export function MarcoPermisosAyudaModal({
                   step={3}
                   icon={<MousePointerClick className="h-4 w-4" />}
                   title="Publica con «Guardar techo»"
-                  description={`Al guardar se desactiva la versión seq ${seqActual} y se crea seq ${seqNueva} con tu selección actual (${vistasCount} vistas, ${accionesCount} acciones). El backend sincroniza automáticamente la herenciaCliente de los usuarios de ese rol.`}
+                  description={`Al guardar se actualiza el techo seq ${seqActual} con tu selección actual (${vistasCount} vistas, ${accionesCount} acciones); la seq no cambia. El backend sincroniza automáticamente la herenciaCliente de los usuarios de ese rol.`}
                   actionHint="Botón «Guardar techo» en la barra superior."
                 />
                 <FlowStep
@@ -318,8 +319,8 @@ export function MarcoPermisosAyudaModal({
                 <div className="space-y-0.5">
                   <dt className="text-xs font-medium text-foreground">seq (secuencia)</dt>
                   <dd className="text-xs leading-relaxed text-muted-foreground">
-                    Número de versión del techo. Cada guardado incrementa la seq; la versión anterior
-                    queda desactivada pero conservada en historial.
+                    Número de versión del techo. Guardar actualiza el mismo techo del rol: la seq no
+                    se incrementa y no se crean registros nuevos.
                   </dd>
                 </div>
                 <div className="space-y-0.5">
@@ -396,7 +397,7 @@ Authorization: Bearer <token>  // opcional en GET activo`}
                   <EndpointSection
                     method="POST"
                     title={AFILIADO_PERMISOS_PATHS.marcoGuardar}
-                    description={`Equivale a «Guardar techo»: desactiva seq ${seqActual} y crea seq ${seqNueva}.`}
+                    description={`Equivale a «Guardar techo»: actualiza el techo seq ${seqActual} del rol (la seq no cambia).`}
                     request={`Authorization: Bearer <token>
 Content-Type: application/json
 

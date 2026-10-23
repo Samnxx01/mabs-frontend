@@ -51,9 +51,9 @@ export default function MarcoPermisosAfiliadoPage(): React.ReactElement {
         <Shield className="h-4 w-4" />
         <AlertTitle>Regla de autorización</AlertTitle>
         <AlertDescription>
-          Al guardar se crea una nueva versión (<strong>seq</strong>). El job aplica el marco a cada
-          usuario CLIENTE global. El corporativo para logo/nombre se resuelve aparte y no forma parte
-          del techo.
+          Al guardar se actualiza el mismo techo del rol: la <strong>seq</strong> no cambia. El job
+          vuelve a aplicar el marco a los usuarios del rol. El corporativo para logo/nombre se
+          resuelve aparte y no forma parte del techo.
         </AlertDescription>
       </Alert>
 

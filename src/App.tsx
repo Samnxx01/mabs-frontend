@@ -1,4 +1,5 @@
 import { BrowserRouter } from 'react-router-dom';
+import AttributionLifecycle from './app/hooks/useAttributionLifecycle';
 import LayoutRoutes from './app/router/LayoutRoutes';
 import { AuthProvider } from './app/providers/AuthProvider';
 import CartProvider from './app/providers/CartProvider';
@@ -23,6 +24,7 @@ function App(): React.ReactElement {
       <CartProvider>
         <MembershipProvider>
           <BrowserRouter>
+            <AttributionLifecycle />
             <BrandingProvider>
               <SincronizadorEndpointsVista />
               <LayoutRoutes />

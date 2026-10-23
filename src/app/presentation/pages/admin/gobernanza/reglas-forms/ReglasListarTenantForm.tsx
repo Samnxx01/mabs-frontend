@@ -2,7 +2,7 @@ import React from 'react';
 import { ReglasFormShell } from './ReglasFormShell';
 import type { GobernanzaReglasFormProps } from './types';
 import { ENDPOINT_ID_BY_REGLAS_COMPONENT } from './gobernanzaReglasFormRegistry';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ParametrosGobernanzaWithRouting } from "../ParametrosGobernanzaWithRouting";
 
 const ENDPOINT_ID = ENDPOINT_ID_BY_REGLAS_COMPONENT.ReglasListarTenantForm;
 

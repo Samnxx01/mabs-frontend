@@ -10,6 +10,17 @@ import { apiFetch } from '@/app/services/api';
 import { toast } from 'react-toastify';
 import { mapPerfilClienteFromApi } from '@/app/utils/mapPerfilClienteFromApi';
 
+const normalizarFiltroUbicacion = (texto: string): string => texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+const coincideUbicacion = (nombre: string, filtro: string): boolean =>
+    normalizarFiltroUbicacion(filtro).split(/\s+/).filter(Boolean)
+        .every((palabra) => normalizarFiltroUbicacion(nombre).includes(palabra));
+
 interface TipoDocumento {
     tipos: string;
     nombreDocumento: string;
@@ -140,9 +151,25 @@ export default function PerfilClienteForm({
     const [paises, setPaises] = useState<Pais[]>([]);
     const [departamentos, setDepartamentos] = useState<Departamento[]>([]);
     const [ciudades, setCiudades] = useState<Ciudad[]>([]);
+    const [filtroDepartamento, setFiltroDepartamento] = useState('');
+    const [filtroCiudad, setFiltroCiudad] = useState('');
+    const departamentosFiltrados = React.useMemo(() => departamentos.filter((dept) =>
+        coincideUbicacion(DEPARTAMENTO_NOMBRES[dept.departamentoId] || dept.departamentoId, filtroDepartamento)
+    ), [departamentos, filtroDepartamento]);
+    const ciudadesFiltradas = React.useMemo(() => ciudades.filter((ciudad) =>
+        coincideUbicacion(ciudad.nombre_ciudad, filtroCiudad)
+    ), [ciudades, filtroCiudad]);
     const [selectedTipoDoc, setSelectedTipoDoc] = useState<string>('');
     const [selectedGenero, setSelectedGenero] = useState<string>('');
     const [selectedNacionalidad, setSelectedNacionalidad] = useState<string>('');
+    const [filtroNacionalidad, setFiltroNacionalidad] = useState<string>('');
+    // Sin tildes ni mayúsculas: «colom» encuentra «Colombiana».
+    const sinTildes = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const nacionalidadesFiltradas = React.useMemo(() => {
+        const termino = sinTildes(filtroNacionalidad.trim());
+        if (!termino) return nacionalidades;
+        return nacionalidades.filter((n) => sinTildes(n.naciondalidadss || '').includes(termino));
+    }, [nacionalidades, filtroNacionalidad]);
     const [selectedPrefijo, setSelectedPrefijo] = useState<string>('');
     const [selectedPais, setSelectedPais] = useState<string>('1');
     const [selectedDepartamento, setSelectedDepartamento] = useState<string>('');
@@ -530,16 +557,36 @@ export default function PerfilClienteForm({
                     <div className="space-y-1">
                         <Label htmlFor="nacionalidad" className="text-foreground">Nacionalidad</Label>
                         {isEditing ? (
-                            <Select value={selectedNacionalidad} onValueChange={setSelectedNacionalidad}>
+                            <Select
+                                value={selectedNacionalidad}
+                                onValueChange={setSelectedNacionalidad}
+                                onOpenChange={(abierto) => { if (!abierto) setFiltroNacionalidad(''); }}
+                            >
                                 <SelectTrigger className="text-base">
                                     <SelectValue placeholder="Selecciona nacionalidad" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {nacionalidades.map((nacionalidad) => (
+                                    <div className="sticky top-0 z-10 bg-popover p-1">
+                                        <Input
+                                            autoFocus
+                                            value={filtroNacionalidad}
+                                            onChange={(e) => setFiltroNacionalidad(e.target.value)}
+                                            // Evita que el typeahead del Select robe las teclas mientras se escribe.
+                                            onKeyDown={(e) => e.stopPropagation()}
+                                            placeholder="Buscar nacionalidad..."
+                                            className="h-8"
+                                        />
+                                    </div>
+                                    {nacionalidadesFiltradas.map((nacionalidad) => (
                                         <SelectItem key={nacionalidad.iud} value={nacionalidad.iud}>
                                             {nacionalidad.naciondalidadss}
                                         </SelectItem>
                                     ))}
+                                    {nacionalidadesFiltradas.length === 0 && (
+                                        <div className="px-2 py-3 text-center text-sm text-muted-foreground">
+                                            Sin resultados
+                                        </div>
+                                    )}
                                 </SelectContent>
                             </Select>
                         ) : (
@@ -588,19 +635,37 @@ export default function PerfilClienteForm({
                     <div className="space-y-1">
                         <Label htmlFor="departamentoId" className="text-foreground">Departamento</Label>
                         {isEditing ? (
-                            <Select value={selectedDepartamento} onValueChange={(value) => {
+                            <Select onOpenChange={(abierto) => { if (!abierto) setFiltroDepartamento(''); }} value={selectedDepartamento} onValueChange={(value) => {
                                 setSelectedDepartamento(value);
-                                setSelectedCiudad(''); // Reset ciudad cuando cambia departamento
+                                setSelectedCiudad(''); setFiltroCiudad(''); // Reset ciudad cuando cambia departamento
                             }}>
-                                <SelectTrigger className="text-base">
+                                <SelectTrigger id="departamentoId" className="text-base">
                                     <SelectValue placeholder="Selecciona departamento" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {departamentos.map((dept) => (
+                                    <div className="sticky top-0 z-10 bg-popover p-1">
+                                        <Input
+                                            autoFocus
+                                            value={filtroDepartamento}
+                                            onChange={(e) => setFiltroDepartamento(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (!['ArrowDown', 'ArrowUp', 'Escape', 'Tab'].includes(e.key)) e.stopPropagation();
+                                            }}
+                                            placeholder="Buscar departamento..."
+                                            aria-label="Buscar departamento"
+                                            className="h-8"
+                                        />
+                                    </div>
+                                    {departamentosFiltrados.map((dept) => (
                                         <SelectItem key={dept.departamentoId} value={dept.departamentoId}>
                                             {DEPARTAMENTO_NOMBRES[dept.departamentoId] || `Departamento ${dept.departamentoId}`}
                                         </SelectItem>
                                     ))}
+                                    {departamentosFiltrados.length === 0 && (
+                                        <div role="status" className="px-2 py-3 text-center text-sm text-muted-foreground">
+                                            Sin resultados
+                                        </div>
+                                    )}
                                 </SelectContent>
                             </Select>
                         ) : (
@@ -612,16 +677,34 @@ export default function PerfilClienteForm({
                     <div className="space-y-1">
                         <Label htmlFor="ciudadId" className="text-foreground">Ciudad</Label>
                         {isEditing ? (
-                            <Select value={selectedCiudad} onValueChange={setSelectedCiudad} disabled={!selectedDepartamento}>
-                                <SelectTrigger className="text-base">
+                            <Select onOpenChange={(abierto) => { if (!abierto) setFiltroCiudad(''); }} value={selectedCiudad} onValueChange={setSelectedCiudad} disabled={!selectedDepartamento}>
+                                <SelectTrigger id="ciudadId" className="text-base">
                                     <SelectValue placeholder="Selecciona ciudad" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {ciudades.map((ciudad) => (
+                                    <div className="sticky top-0 z-10 bg-popover p-1">
+                                        <Input
+                                            autoFocus
+                                            value={filtroCiudad}
+                                            onChange={(e) => setFiltroCiudad(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (!['ArrowDown', 'ArrowUp', 'Escape', 'Tab'].includes(e.key)) e.stopPropagation();
+                                            }}
+                                            placeholder="Buscar ciudad..."
+                                            aria-label="Buscar ciudad"
+                                            className="h-8"
+                                        />
+                                    </div>
+                                    {ciudadesFiltradas.map((ciudad) => (
                                         <SelectItem key={ciudad.ciudadId} value={ciudad.ciudadId}>
                                             {ciudad.nombre_ciudad}
                                         </SelectItem>
                                     ))}
+                                    {ciudadesFiltradas.length === 0 && (
+                                        <div role="status" className="px-2 py-3 text-center text-sm text-muted-foreground">
+                                            Sin resultados
+                                        </div>
+                                    )}
                                 </SelectContent>
                             </Select>
                         ) : (

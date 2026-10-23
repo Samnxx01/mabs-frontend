@@ -1,4 +1,4 @@
-import { ParametrosGobernanzaWithRouting } from './gobernanza';
+import { ParametrosGobernanzaWithRouting } from "./gobernanza/ParametrosGobernanzaWithRouting";
 
 const ENDPOINT_ID = 'tenant-actualizar-global' as const;
 

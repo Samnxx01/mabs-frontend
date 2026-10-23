@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { themeColor } from '@/app/utils/themeColors';
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { swalFire as Swal } from '@/lib/sweetalert';
 import { toast } from 'react-toastify';
 // Importar Providers
 import { useAuth } from "@/app/providers/AuthProvider";
@@ -17,7 +16,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Menu, ShoppingCart, User, X, ShieldCheck, LogOut, LogIn, ChevronRight, Crown, Home, LayoutDashboard, Settings, Landmark, Circle } from "lucide-react";
 // Theme Toggle
 import ThemeToggle from "@/app/presentation/components/common/ThemeToggle";
-import MiniCartContent from "@/app/presentation/components/carrito/MiniCartContent";
+const MiniCartContent = lazy(() => import("@/app/presentation/components/carrito/MiniCartContent"));
 import { useMiniCartConfig } from "@/app/hooks/useMiniCartConfig";
 import { groupCartItemsByProduct } from "@/app/presentation/components/carrito/cartColorQtyCache";
 import type { CartItem as CartItemType } from "@/types/common";
@@ -173,6 +172,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
 
     const handleRemoveGroup = async (lines: CartItemType[]): Promise<void> => {
         const name = lines[0]?.name || 'este producto';
+        const { swalFire: Swal } = await import('@/lib/sweetalert');
         const result = await Swal({
             title: '¿Eliminar producto?',
             text: `¿Estás seguro de que quieres eliminar ${name} del carrito?`,
@@ -312,7 +312,9 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
                     {cartItems.length === 0 ? (
                         <p className="py-8 text-center text-sm text-muted-foreground">Tu carrito está vacío</p>
                     ) : (
-                        <MiniCartContent {...miniCartBodyProps} dense />
+                        <Suspense fallback={<p role="status" className="py-4 text-sm text-muted-foreground">Cargando carrito...</p>}>
+                            <MiniCartContent {...miniCartBodyProps} dense />
+                        </Suspense>
                     )}
                 </div>
             </SheetContent>
@@ -331,7 +333,9 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
                         Tu carrito está vacío
                     </DropdownMenuItem>
                 ) : (
-                    <MiniCartContent {...miniCartBodyProps} />
+                    <Suspense fallback={<p role="status" className="py-4 text-sm text-muted-foreground">Cargando carrito...</p>}>
+                        <MiniCartContent {...miniCartBodyProps} />
+                    </Suspense>
                 )}
             </DropdownMenuContent>
         </DropdownMenu>

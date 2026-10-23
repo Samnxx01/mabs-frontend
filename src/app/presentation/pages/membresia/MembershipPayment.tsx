@@ -17,6 +17,17 @@ import {
 import MembershipStepContent from '@/components/membership/MembershipStepContent';
 import { useMembershipPaymentForm } from '@/app/hooks/useMembershipPaymentForm';
 import { Button } from '@/components/ui/button';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { invalidateAttributionAttempt } from '@/app/services/attributionInvalidation';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
     Select,
@@ -309,6 +320,44 @@ export default function MembershipPayment(): React.ReactElement {
     const [loadingPrice, setLoadingPrice] = useState<boolean>(true);
     const [tokenValidationError, setTokenValidationError] = useState<string | null>(null);
     const tokenAlertShownRef = useRef<string>('');
+
+    // Cancelar el pago desde el enlace: invalida el token en el servidor y descarta el intento en esta pestaña.
+    const [cancelDialogAbierto, setCancelDialogAbierto] = useState(false);
+    const [cancelando, setCancelando] = useState(false);
+    const [pagoCancelado, setPagoCancelado] = useState(false);
+
+    const handleCancelarPago = async (): Promise<void> => {
+        setCancelando(true);
+        try {
+            const headers: Record<string, string> = { referidos: token, Authorization: `Bearer ${token}` };
+            const guestSessionHeader = resolveGuestSessionId();
+            if (guestSessionHeader) headers['x-guest-session-id'] = guestSessionHeader;
+            await apiFetch('/api/membresia/seguridad/cancelar/enlace-pago', {
+                method: 'POST',
+                useAuth: false,
+                logoutOn401: false,
+                headers,
+                body: {},
+            });
+            toast.success('Pago cancelado. Solicita un enlace nuevo para inscribirte.', { toastId: 'membresia-pago-cancelado' });
+        } catch (err) {
+            const mensaje = err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No fue posible cancelar el pago.';
+            // Si el pago ya se procesó no se descarta nada: el servidor lo rechaza y la pantalla se queda como está.
+            if (/ya fue procesado/i.test(mensaje)) {
+                toast.error(mensaje, { toastId: 'membresia-pago-cancelar-error' });
+                setCancelDialogAbierto(false);
+                setCancelando(false);
+                return;
+            }
+            // Enlace reutilizable del patrocinador, ya cancelado o vencido: no se puede invalidar en el servidor, pero el
+            // comprador igual abandona el intento en esta pestaña.
+            toast.info(mensaje, { toastId: 'membresia-pago-cancelar-info', autoClose: 7000 });
+        }
+        invalidateAttributionAttempt(location.search);
+        setCancelDialogAbierto(false);
+        setPagoCancelado(true);
+        setCancelando(false);
+    };
 
     // Modal de resultado post-pago
     const [resultado, setResultado] = useState<ResultadoPago | null>(null);
@@ -714,6 +763,19 @@ export default function MembershipPayment(): React.ReactElement {
         );
     }
 
+    if (pagoCancelado) {
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+                <XCircle className="h-10 w-10 text-muted-foreground" aria-hidden />
+                <p className="text-base font-medium text-foreground">Cancelaste el pago de la membresía</p>
+                <p className="text-sm text-muted-foreground max-w-md">
+                    Este enlace ya no es válido. Si quieres inscribirte, solicita un enlace nuevo a quien te invitó.
+                </p>
+                <Button onClick={() => navigate('/public/render/home')}>Ir al inicio</Button>
+            </div>
+        );
+    }
+
     if (shortLinkState === 'error' && !token?.trim()) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
@@ -817,6 +879,15 @@ export default function MembershipPayment(): React.ReactElement {
                         </CardHeader>
 
                         <CardContent className="p-6 sm:p-8">
+                            {/* Enlace vencido o inválido: se informa desde el primer paso y no se deja avanzar (el paso 1 ya
+                                muestra este mismo aviso dentro del selector de plan). */}
+                            {tokenValidationError && activeStep !== 1 && (
+                                <div role="alert" className="mb-6 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-center">
+                                    <p className="text-sm font-semibold text-destructive">No pudimos validar tu enlace de inscripción</p>
+                                    <p className="mt-1 text-sm text-destructive/90">{tokenValidationError}</p>
+                                    <p className="mt-2 text-xs text-muted-foreground">Solicita un enlace nuevo al usuario que te invitó.</p>
+                                </div>
+                            )}
                             <div className="mb-8">
                                 {/* En el step 1 (Resumen) renderizar el selector de plan
                                     encima del contenido — el precio en MembershipStepContent
@@ -859,7 +930,7 @@ export default function MembershipPayment(): React.ReactElement {
                                     <Button
                                         variant="ghost"
                                         onClick={handleBack}
-                                        disabled={loading}
+                                        disabled={loading || cancelando}
                                         className="gap-2"
                                     >
                                         <ArrowLeft className="w-4 h-4" />
@@ -867,11 +938,52 @@ export default function MembershipPayment(): React.ReactElement {
                                     </Button>
                                 ) : <div />}
 
+                                {/* Cancelar el pago: invalida el enlace (hay que generar uno nuevo). Solo con enlace vigente. */}
+                                {token?.trim() && !tokenValidationError && (
+                                    <AlertDialog open={cancelDialogAbierto} onOpenChange={setCancelDialogAbierto}>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => setCancelDialogAbierto(true)}
+                                            disabled={loading || cancelando}
+                                            className="gap-2 text-muted-foreground hover:text-destructive"
+                                        >
+                                            <XCircle className="w-4 h-4" />
+                                            Cancelar pago de membresía
+                                        </Button>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>¿Cancelar el pago de la membresía?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Este enlace de inscripción quedará invalidado y no podrás reutilizarlo: para
+                                                    inscribirte tendrás que solicitar un enlace nuevo a quien te invitó.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel disabled={cancelando}>Volver al pago</AlertDialogCancel>
+                                                <AlertDialogAction
+                                                    disabled={cancelando}
+                                                    onClick={(event) => {
+                                                        // Evita que Radix cierre el diálogo antes de terminar la petición.
+                                                        event.preventDefault();
+                                                        void handleCancelarPago();
+                                                    }}
+                                                >
+                                                    {cancelando ? 'Cancelando…' : 'Sí, cancelar pago'}
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
+
                                 <Button
                                     onClick={isLastStep ? handlePayment : handleNext}
                                     disabled={
                                         loading
-                                        || (activeStep === 1 && loadingPrice)
+                                        // La validez del enlace se comprueba al abrir la pantalla: hasta que termina, o si falló
+                                        // (vencido/inválido), no se puede continuar ni siquiera desde el paso del correo.
+                                        || loadingPrice
+                                        || Boolean(tokenValidationError)
                                         || (activeStep >= 1 && !token?.trim())
                                     }
                                     size="lg"

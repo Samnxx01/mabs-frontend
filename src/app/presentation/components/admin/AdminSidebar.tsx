@@ -1,3 +1,4 @@
+import { registeredPageNames } from '@/app/router/pageModules';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../providers/AuthProvider';
@@ -52,17 +53,8 @@ interface MenuTreeItem extends MenuItem {
     children: MenuTreeItem[];
 }
 
-const pageModules = import.meta.glob(
-    ['../../pages/**/*.tsx', '../../components/admin/**/*.tsx'],
-    { eager: false }
-);
-
 const buildRegisteredComponentNames = (): Set<string> => {
-    const names = new Set<string>();
-    Object.keys(pageModules).forEach((filePath) => {
-        const match = filePath.match(/\/([^/]+)\.tsx$/);
-        if (match?.[1]) names.add(match[1]);
-    });
+    const names = new Set<string>(registeredPageNames);
     const aliases: Record<string, string> = {
         ParametrizacionCatalogTenant: 'ParametrizacionCatologTenant',
         TenantCorportativo: 'TenantCorporativo',

@@ -1,4 +1,5 @@
 import { actualizarAutoVinculoDesdeRespuesta } from '@/app/services/autoVinculoEstado';
+import { invalidateSplashLogoCache } from './splashLogoCache';
 import axios, { type AxiosResponse, type Method } from 'axios';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
@@ -286,7 +287,7 @@ export const apiFetch = async (
             });
         }
         if (status === 401 && useAuth && logoutOn401) {
-            void import('@/app/services/splashLogoService').then((m) => m.invalidateSplashLogoCache());
+            invalidateSplashLogoCache();
             localStorage.removeItem('user');
             limpiarSesion();
             clearHybridSpaPath();
@@ -310,8 +311,10 @@ export const apiFetch = async (
 
         // Afiliado/invitado sin permisos sincronizados: ninguna pantalla autenticada puede cargar, así que se
         // lleva al inicio público (si ya está en él no se redirige: evita bucles de recarga).
+        // Solo ese caso: un 403 «fuera del marco» de una API concreta (imagen, dirección…) no debe sacar al usuario
+        // de la pantalla en la que está; la pantalla maneja ese fallo puntual.
         if (status === 403 && useAuth && typeof axiosResponse.data === 'string'
-            && /pendientes de sincronizacion|no permitida por el marco de permisos afiliado/i.test(axiosResponse.data)
+            && /pendientes de sincronizacion/i.test(axiosResponse.data)
             && typeof window !== 'undefined' && window.location.pathname !== '/public/render/home') {
             registrarRedireccion('api-403-permisos-pendientes', {
                 endpoint,

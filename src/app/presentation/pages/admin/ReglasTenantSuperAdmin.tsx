@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Crown } from 'lucide-react';
-import { ParametrosGobernanzaWithRouting } from './gobernanza';
+import { ParametrosGobernanzaWithRouting } from "./gobernanza/ParametrosGobernanzaWithRouting";
 
 /** Solo reglas DIOS (plataforma). `tenant-listar-reglas` queda en `ReglasTenantGlobalOperaciones` para no duplicar. */
 export const REGLAS_TENANT_SUPER_ADMIN_IDS = [

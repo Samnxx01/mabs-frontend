@@ -447,6 +447,10 @@
         "path": "/api/seguridad/pruebas/actualizar/registro/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
         "method": "PUT",
         "path": "/api/seo/configuracion"
       },
@@ -645,6 +649,12 @@
       {
         "method": "GET",
         "path": "/api/config/parametrizacion/listar/documentos/coporativa/:id"
+      }
+    ],
+    "DynamicRouteFallback": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "EnvioCorreos": [
@@ -1147,6 +1157,10 @@
         "path": "/api/seguridad/rutas/listar/especifico/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
         "method": "PUT",
         "path": "/api/seguridad/rutas/modificar/:id"
       },
@@ -1489,6 +1503,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaFormTenantGlobalCrearUsuario": [
@@ -1731,6 +1749,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaFormTenantGlobalDesactivar": [
@@ -1973,6 +1995,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaFormTenantGlobalEliminar": [
@@ -2215,6 +2241,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaFormularioPorRuta": [
@@ -2457,6 +2487,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaHerenciaSelectionBuilder": [
@@ -2927,6 +2961,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaModuloTipoCrearDialog": [
@@ -3179,6 +3217,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaReglasRoutePage": [
@@ -3421,6 +3463,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaTenantFormByEndpoint": [
@@ -3663,6 +3709,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaTenantRoutePage": [
@@ -3905,6 +3955,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "HereciasGeneralSa": [
@@ -4147,6 +4201,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "HerenciaGlobalRegla": [
@@ -4415,6 +4473,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "Home": [
@@ -9247,6 +9309,10 @@
       {
         "method": "GET",
         "path": "/api/config/parametrizacion/widget/branding/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "LogosCorporativos": [
@@ -9295,6 +9361,10 @@
       {
         "method": "GET",
         "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "MembershipDashboard": [
@@ -9317,12 +9387,20 @@
         "path": "/api/config/parametrizacion/widget/branding/membresia-pago/publico"
       },
       {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/cancelar/enlace-pago"
+      },
+      {
         "method": "GET",
         "path": "/api/membresia/seguridad/listar/metodos-pago/referido"
       },
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "MetodosPagoParametrizacion": [
@@ -9599,6 +9677,10 @@
       {
         "method": "POST",
         "path": "/api/front/imgFondo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ParametrizacionGenyProcent": [
@@ -9708,6 +9790,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/menu-tags"
       },
       {
@@ -9771,6 +9857,10 @@
       {
         "method": "PUT",
         "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ParametrizacionSeguridadAlertas": [
@@ -10037,6 +10127,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ParametrosGobernanzaWithRouting": [
@@ -10279,6 +10373,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PedidosAprobadosCarrito": [
@@ -10811,6 +10909,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PermAdminCrearHerenciaForm": [
@@ -11053,6 +11155,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PermAdminDesactivarHerenciaForm": [
@@ -11295,6 +11401,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PermAdminEliminarHerenciaForm": [
@@ -11537,6 +11647,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PermListarHerenciasForm": [
@@ -11779,6 +11893,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PermisosGlobal": [
@@ -12021,6 +12139,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PermisosTenant": [
@@ -12263,6 +12385,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PoliticaBypassPanel": [
@@ -13255,6 +13381,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasActualizarGlobalForm": [
@@ -13535,6 +13665,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasContablesParametrizacion": [
@@ -13943,6 +14077,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasCrearGlobalForm": [
@@ -14303,6 +14441,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasEliminarGlobalForm": [
@@ -14591,6 +14733,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasListarTenantForm": [
@@ -14833,6 +14979,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasTenant": [
@@ -15075,6 +15225,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasTenantAdmin": [
@@ -15317,6 +15471,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasTenantGlobal": [
@@ -15559,6 +15717,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasTenantSuperAdmin": [
@@ -15801,6 +15963,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "ReglasTgPanel": [
@@ -16193,6 +16359,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantCorporativo": [
@@ -16469,6 +16639,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantCrearGlobalUsuarioForm": [
@@ -16711,6 +16885,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantDbManager": [
@@ -17047,6 +17225,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantEliminarGlobalForm": [
@@ -17289,6 +17471,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantGlobal": [
@@ -17531,6 +17717,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantGlobalActualizarPropioEmbeddedForm": [
@@ -17773,6 +17963,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantGlobalActualizarPropioForm": [
@@ -18015,6 +18209,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantGobernanzaCentroPage": [
@@ -18391,6 +18589,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantSuperAdmin": [
@@ -18633,6 +18835,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantSuperAdminEstadoForm": [
@@ -18875,6 +19081,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TenantSuperAdminInsertForm": [
@@ -19117,6 +19327,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "TercerosCrudModalPage": [
@@ -19427,6 +19641,10 @@
       {
         "method": "DELETE",
         "path": "/api/seguridad/roles/admin/eliminar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       },
       {
         "method": "DELETE",
@@ -19807,6 +20025,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "gobernanzaPermisosFormRegistry": [
@@ -20049,6 +20271,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "gobernanzaReglasFormResolver": [
@@ -20342,6 +20568,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
@@ -20585,6 +20815,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "gobernanzaTenantFormRoute": [
@@ -20827,6 +21061,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "parametrosGobernanzaHydrate": [
@@ -20857,6 +21095,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/tipo/listar/vistas/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "reglasTgApi": [

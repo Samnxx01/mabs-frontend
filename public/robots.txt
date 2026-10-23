@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /perfil
+Disallow: /carrito
+Disallow: /checkout
+Disallow: /login
+Disallow: /registro
+Disallow: /mi-cuenta
+
+Sitemap: https://mabsbygabs.com/sitemap.xml

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ParametrosGobernanzaWithRouting } from '../';
+import { ParametrosGobernanzaWithRouting } from "../ParametrosGobernanzaWithRouting";
 import { TenantFormShell } from './TenantFormShell';
 import type { GobernanzaTenantFormProps } from './types';
 

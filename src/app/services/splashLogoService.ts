@@ -2,6 +2,12 @@ import { apiFetch } from '@/app/services/api';
 import { CONTENIDO_PUBLICO_EVENT } from '@/app/realtime/contenidoPublicoRealtime';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import type { LogoDimensiones } from '@/app/utils/logoDimensiones';
+import {
+  splashLogoMemoryCache as memoryCache,
+  splashLogoInflight as inflight,
+  invalidateSplashLogoCache,
+} from './splashLogoCache';
+export { invalidateSplashLogoCache } from './splashLogoCache';
 
 export interface SplashLogoPayload {
   id?: string;
@@ -26,10 +32,6 @@ const CACHE_TTL_MS = 10 * 60_000;
 const RECURSO_LOGOS = 'logos-corporativos';
 // Mismo nombre que CORPORATE_LOGO_UPDATED_EVENT (CorporateFavicon): que Navbar y favicon se refresquen.
 const LOGO_UPDATED_EVENT = 'mabs-corporate-logo-updated';
-
-type CacheEntry = { at: number; data: SplashLogoResponse | null };
-const memoryCache = new Map<'auth' | 'anon', CacheEntry>();
-const inflight = new Map<'auth' | 'anon', Promise<SplashLogoResponse | null>>();
 
 const resolveMode = (useAuth: boolean): 'auth' | 'anon' => (useAuth ? 'auth' : 'anon');
 
@@ -102,11 +104,6 @@ export const fetchSplashLogo = async (
 export const loadSplashLogoUrl = async (useAuth = false): Promise<string | null> => {
   const response = await fetchSplashLogo(useAuth, { forceRefresh: true });
   return resolveSplashLogoUrl(response?.logo);
-};
-
-export const invalidateSplashLogoCache = (): void => {
-  memoryCache.clear();
-  inflight.clear();
 };
 
 if (typeof window !== 'undefined') {
