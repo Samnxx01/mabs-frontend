@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getMiMembresia, type MiMembresiaData } from '@/app/services/membershipService';
+import { useMembresiaRealtime } from '@/app/realtime/useMembresiaRealtime';
 
 const formatearFecha = (valor?: string | null): string => {
   if (!valor) return '—';
@@ -35,6 +36,18 @@ export default function MembresiaPerfil(): React.ReactElement {
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
   }, []);
+
+  // Tiempo real: si cambia la membresía del usuario (pago aprobado, renovación, vencimiento) se vuelve a consultar en
+  // silencio, sin spinner, y se conserva lo ya mostrado si la consulta falla.
+  const refrescar = useCallback(async () => {
+    try {
+      setDatos(await getMiMembresia());
+      setError('');
+    } catch {
+      /* se deja lo que ya se ve */
+    }
+  }, []);
+  useMembresiaRealtime(refrescar);
 
   if (cargando) {
     return (

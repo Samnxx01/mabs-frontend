@@ -36,6 +36,26 @@ export interface NivelesReferidoInvalidadoEvent {
   changedBy: string | null;
 }
 
+export interface MembresiaInvalidadaEvent {
+  eventId: string;
+  occurredAt: string;
+  /** 'mi-membresia' = cambió la membresía del usuario (activación, renovación, vencimiento, estado). */
+  scopes: Array<'mi-membresia' | string>;
+  method: string;
+  resource: string;
+  changedBy: string | null;
+}
+
+export interface PagosMembresiaInvalidadoEvent {
+  eventId: string;
+  occurredAt: string;
+  /** 'pagos-membresia' = cambió una auditoría de pago de membresía (auditoriapagos o auditoriapagoscheck). */
+  scopes: Array<'pagos-membresia' | string>;
+  method: string;
+  resource: string;
+  changedBy: string | null;
+}
+
 export interface CorporativoInvalidadoEvent {
   eventId: string;
   occurredAt: string;

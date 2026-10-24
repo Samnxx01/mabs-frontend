@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Image as ImageIcon, Upload, ChevronLeft, ChevronRight, Eye, X, CheckCircle2, Trash2, Ruler } from 'lucide-react';
+import { Loader2, Image as ImageIcon, Upload, ChevronLeft, ChevronRight, Eye, X, CheckCircle2, Trash2, Ruler, Download } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -186,6 +186,7 @@ export default function LogosCorporativos() {
           id: getLogoId(res.logo) || id,
           url: dataUri,
           nombre: res.logo.nombre,
+          mimetype: res.logo.mimetype,
           estadoActivo: !!res.logo.estadoActivo,
           estadoPublico: !!res.logo.estadoPublico
         });
@@ -224,6 +225,20 @@ export default function LogosCorporativos() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  /** Descarga el logo abierto tal como está guardado (el visor ya lo tiene en memoria como data URI). */
+  const handleDownloadLogo = () => {
+    if (!selectedLogo?.url) return;
+    const extension = String(selectedLogo.mimetype || '').split('/')[1]?.split('+')[0]?.toLowerCase() || 'png';
+    const base = String(selectedLogo.nombre || 'logo').trim().replace(/[\\/:*?"<>|]+/g, '_') || 'logo';
+    const nombreArchivo = /\.[a-z0-9]{2,5}$/i.test(base) ? base : `${base}.${extension}`;
+    const enlace = document.createElement('a');
+    enlace.href = selectedLogo.url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
   };
 
   const handleDeleteLogo = async () => {
@@ -831,7 +846,16 @@ export default function LogosCorporativos() {
                 </span>
               </div>
             )}
-            <div className="mt-3 flex items-center justify-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+              <Button
+                variant="outline"
+                onClick={handleDownloadLogo}
+                disabled={!selectedLogo?.url}
+                className="inline-flex items-center gap-2"
+              >
+                <Download className="h-4 w-4" />
+                Descargar logo
+              </Button>
               {selectedLogo?.estadoActivo ? (
                 <>
                   <span className="inline-flex items-center gap-1 text-success text-sm font-medium">

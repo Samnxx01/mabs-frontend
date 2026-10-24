@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
 import { apiFetch } from '@/app/services/api';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import productosService, { type BackendTipoProducto } from '@/app/services/productosService';
 import { useReglasContables } from '@/app/hooks/useReglasContables';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -440,6 +441,13 @@ export default function ConfiguracionMembresia() {
     useEffect(() => {
         cargarOpcionesAprobacion();
     }, [cargarOpcionesAprobacion]);
+
+    // Tiempo real: tipos de pago, vigencias, métodos de pago, monedas, tipos de producto, reglas contables y la lista de
+    // parametrizaciones se vuelven a consultar cuando cambian (en esta u otra sesión); el formulario en edición no se toca.
+    const recargarCatalogos = useCallback(() => Promise.all([
+        cargarMonedas(), cargarMembresias(), cargarOpcionesPago(), cargarTiposProducto(), cargarVigencias(),
+    ]), [cargarMonedas, cargarMembresias, cargarOpcionesPago, cargarTiposProducto, cargarVigencias]);
+    useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], recargarCatalogos);
 
     const eliminarParametrizacion = async (m: MembresiaPrecioRow) => {
         if (loadingAccion) return;

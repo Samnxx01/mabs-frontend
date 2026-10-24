@@ -37,6 +37,12 @@ export const MEMBERSHIP_ACTION_IDS = {
   DELETE_PRICE: 'membership.prices.delete',
   SYNC_PRICE: 'membership.prices.sync',
   EDIT_PRICE: 'membership.prices.edit',
+  OPEN_EMAIL_AUDIT: 'membership.emailAudit.open',
+  CLOSE_EMAIL_AUDIT: 'membership.emailAudit.close',
+  RESEND_EMAIL_AUDIT: 'membership.emailAudit.resend',
+  EDIT_EMAIL_AUDIT: 'membership.emailAudit.edit',
+  OPEN_PAYMENT_AUDIT: 'membership.paymentAudit.open',
+  CLOSE_PAYMENT_AUDIT: 'membership.paymentAudit.close',
 } as const satisfies Record<string, ActionId>;
 
 export const PRODUCT_ACTION_IDS = {
@@ -248,6 +254,12 @@ const governanceEndpointConfigureActions: GovernedActionDefinition[] = GOVERNANC
 export const GOVERNED_ACTION_CATALOG = [
   governedAction(MEMBERSHIP_ACTION_IDS.VIEW_PRICE, 'Ver detalle de parametrizacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'prices', 'Parametrizaciones existentes', 'VIEW'),
   governedAction(MEMBERSHIP_ACTION_IDS.CLOSE_PRICE_DETAIL, 'Cerrar detalle de parametrizacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'prices', 'Parametrizaciones existentes', 'VIEW'),
+  governedAction(MEMBERSHIP_ACTION_IDS.OPEN_EMAIL_AUDIT, 'Auditoria de correos de activacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'VIEW'),
+  governedAction(MEMBERSHIP_ACTION_IDS.OPEN_PAYMENT_AUDIT, 'Auditoria de pagos de membresia', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'VIEW'),
+  governedAction(MEMBERSHIP_ACTION_IDS.CLOSE_PAYMENT_AUDIT, 'Cerrar auditoria de pagos de membresia', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'VIEW'),
+  governedAction(MEMBERSHIP_ACTION_IDS.EDIT_EMAIL_AUDIT, 'Editar correo del destinatario de activacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'UPDATE'),
+  governedAction(MEMBERSHIP_ACTION_IDS.RESEND_EMAIL_AUDIT, 'Reenviar correo de activacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'UPDATE'),
+  governedAction(MEMBERSHIP_ACTION_IDS.CLOSE_EMAIL_AUDIT, 'Cerrar auditoria de correos de activacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'VIEW'),
   governedAction('membership.critical.cancel', 'Cancelar accion critica', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'VIEW'),
   governedAction('membership.currencies.refresh', 'Actualizar monedas', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'UPDATE'),
   governedAction('membership.currencies.initialize', 'Inicializar monedas', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'UPDATE'),

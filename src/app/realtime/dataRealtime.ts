@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, NivelesReferidoInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
+import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, MembresiaInvalidadaEvent, NivelesReferidoInvalidadoEvent, PagosMembresiaInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
 
 export const PARAMETRIZACION_SOCKET_EVENT = 'parametrizacion:invalidada';
 export const PARAMETRIZACION_BROWSER_EVENT = 'mabs:parametrizacion-invalidada';
@@ -15,6 +15,10 @@ export const CORPORATIVO_SOCKET_EVENT = 'corporativo:invalidado';
 export const CORPORATIVO_BROWSER_EVENT = 'mabs:corporativo-invalidado';
 export const NIVELES_REFERIDO_SOCKET_EVENT = 'niveles-referido:invalidado';
 export const NIVELES_REFERIDO_BROWSER_EVENT = 'mabs:niveles-referido-invalidado';
+export const PAGOS_MEMBRESIA_SOCKET_EVENT = 'pagos-membresia:invalidado';
+export const PAGOS_MEMBRESIA_BROWSER_EVENT = 'mabs:pagos-membresia-invalidado';
+export const MEMBRESIA_SOCKET_EVENT = 'membresia:invalidada';
+export const MEMBRESIA_BROWSER_EVENT = 'mabs:membresia-invalidada';
 export const AUDITORIA_CRUD_SOCKET_EVENT = 'auditoria-crud:invalidada';
 export const AUDITORIA_CRUD_BROWSER_EVENT = 'mabs:auditoria-crud-invalidada';
 const DEPLOYMENT_SOCKET_EVENT = 'deployment-version';
@@ -42,6 +46,13 @@ export const observarDatosRealtime = (socket: Socket): void => {
       window.dispatchEvent(new CustomEvent<PedidosAprobadosInvalidadoEvent>(PEDIDOS_APROBADOS_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['pedidos', 'auditorias-pago', 'ventas-referenciadas'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
+      window.dispatchEvent(new CustomEvent<PagosMembresiaInvalidadoEvent>(PAGOS_MEMBRESIA_BROWSER_EVENT, {
+        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['pagos-membresia'], method: 'RECONNECT', resource: 'socket', changedBy: null },
+      }));
+      // Tras una reconexión se pudo perder un cambio de membresía: se vuelve a consultar.
+      window.dispatchEvent(new CustomEvent<MembresiaInvalidadaEvent>(MEMBRESIA_BROWSER_EVENT, {
+        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['mi-membresia'], method: 'RECONNECT', resource: 'socket', changedBy: null },
+      }));
     }
     conectadoUnaVez = true;
   });
@@ -65,6 +76,12 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(NIVELES_REFERIDO_SOCKET_EVENT, (evento: NivelesReferidoInvalidadoEvent) => {
     window.dispatchEvent(new CustomEvent<NivelesReferidoInvalidadoEvent>(NIVELES_REFERIDO_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(PAGOS_MEMBRESIA_SOCKET_EVENT, (evento: PagosMembresiaInvalidadoEvent) => {
+    window.dispatchEvent(new CustomEvent<PagosMembresiaInvalidadoEvent>(PAGOS_MEMBRESIA_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(MEMBRESIA_SOCKET_EVENT, (evento: MembresiaInvalidadaEvent) => {
+    window.dispatchEvent(new CustomEvent<MembresiaInvalidadaEvent>(MEMBRESIA_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(AUDITORIA_CRUD_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(AUDITORIA_CRUD_BROWSER_EVENT, { detail: evento }));

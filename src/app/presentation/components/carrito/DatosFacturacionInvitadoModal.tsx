@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, UserRound } from 'lucide-react';
 import { apiFetchPublic } from '@/app/services/api';
 import terceroService from '@/app/services/terceroService';
@@ -123,7 +123,40 @@ interface FacturacionCatalogos {
   departamentos: DepartamentoCatalogo[];
 }
 
-const esDocumentoEmpresa = (tipo: TipoDocumentoCatalogo): boolean => {
+/**
+ * Progreso del formulario (datos + verificación de identidad por código) para sobrevivir a que el
+ * usuario salga a su correo y vuelva: el mini carrito o la página pueden desmontar el modal y,
+ * sin esto, se perdería el documento y el código ya solicitado.
+ */
+const PROGRESO_FACTURACION_KEY = 'mabs:facturacion-modal-progreso';
+
+interface ProgresoFacturacion {
+  draft: FacturacionDraft;
+  requiereVerificacion: boolean;
+  correoEnmascarado: string;
+  codigoEnviado: boolean;
+  terceroEncontrado: boolean;
+  bloqueadoPorPerfilCliente: boolean;
+}
+
+const leerProgresoFacturacion = (): ProgresoFacturacion | null => {
+  try {
+    const saved = sessionStorage.getItem(PROGRESO_FACTURACION_KEY);
+    return saved ? (JSON.parse(saved) as ProgresoFacturacion) : null;
+  } catch {
+    return null;
+  }
+};
+
+const limpiarProgresoFacturacion = (): void => {
+  try {
+    sessionStorage.removeItem(PROGRESO_FACTURACION_KEY);
+  } catch {
+    /* sessionStorage no disponible */
+  }
+};
+
+const esDocumentoEmpresa =(tipo: TipoDocumentoCatalogo): boolean => {
   const texto = `${tipo.codigo} ${tipo.nombre}`.toUpperCase();
   return texto.includes('NIT') || tipo.codigo === '31';
 };
@@ -169,6 +202,8 @@ export default function DatosFacturacionInvitadoModal({
   const [codigoEnviado, setCodigoEnviado] = useState(false);
   const [codigoVerificacion, setCodigoVerificacion] = useState('');
   const [verificandoCodigo, setVerificandoCodigo] = useState(false);
+  /** Documento restaurado del progreso guardado: no se vuelve a consultar ni a reiniciar su verificación. */
+  const documentoRestauradoRef = useRef('');
 
   /**
    * El servidor puede devolver departamento/ciudad solo por nombre (o el id del departamento sin el de la ciudad).
@@ -242,9 +277,20 @@ export default function DatosFacturacionInvitadoModal({
       const saved = readDatosFacturacionInvitado();
       if (saved) setDraft((current) => ({ ...current, ...saved }));
     } else {
-      setDraft({ ...INITIAL_DRAFT, ...(initialData || {}) });
-      setTerceroEncontrado(false);
-      setBloqueadoPorPerfilCliente(false);
+      const progreso = leerProgresoFacturacion();
+      if (progreso?.draft?.numeroDocumento) {
+        documentoRestauradoRef.current = progreso.draft.numeroDocumento.trim();
+        setDraft({ ...INITIAL_DRAFT, ...progreso.draft });
+        setRequiereVerificacion(progreso.requiereVerificacion);
+        setCorreoEnmascarado(progreso.correoEnmascarado);
+        setCodigoEnviado(progreso.codigoEnviado);
+        setTerceroEncontrado(progreso.terceroEncontrado);
+        setBloqueadoPorPerfilCliente(progreso.bloqueadoPorPerfilCliente);
+      } else {
+        setDraft({ ...INITIAL_DRAFT, ...(initialData || {}) });
+        setTerceroEncontrado(false);
+        setBloqueadoPorPerfilCliente(false);
+      }
     }
     setLoadingCatalogos(true);
     setCatalogosError('');
@@ -297,6 +343,10 @@ export default function DatosFacturacionInvitadoModal({
       return;
     }
 
+    // Progreso restaurado: conserva el estado de verificación (código enviado / tercero verificado).
+    if (documentoRestauradoRef.current === numero) return;
+    documentoRestauradoRef.current = '';
+
     setRequiereVerificacion(false);
     setCodigoEnviado(false);
     setCodigoVerificacion('');
@@ -321,7 +371,24 @@ export default function DatosFacturacionInvitadoModal({
     return () => window.clearTimeout(timeoutId);
   }, [draft.numeroDocumento, draft.tipoDocumento, open, validacionDocumento]);
 
-  const handleTipoPersona = (tipoPersona: TipoPersonaFacturacion): void => {
+  useEffect(() => {
+    if (!open || persistDraft || !draft.numeroDocumento.trim()) return;
+    const progreso: ProgresoFacturacion = {
+      draft,
+      requiereVerificacion,
+      correoEnmascarado,
+      codigoEnviado,
+      terceroEncontrado,
+      bloqueadoPorPerfilCliente,
+    };
+    try {
+      sessionStorage.setItem(PROGRESO_FACTURACION_KEY, JSON.stringify(progreso));
+    } catch {
+      /* sessionStorage no disponible */
+    }
+  }, [open, persistDraft, draft, requiereVerificacion, correoEnmascarado, codigoEnviado, terceroEncontrado, bloqueadoPorPerfilCliente]);
+
+  const handleTipoPersona =(tipoPersona: TipoPersonaFacturacion): void => {
     const disponibles = catalogos.tiposDocumento.filter((tipo) =>
       tipoPersona === 'JURIDICA' ? esDocumentoEmpresa(tipo) : !esDocumentoEmpresa(tipo)
     );
@@ -372,6 +439,7 @@ export default function DatosFacturacionInvitadoModal({
     setSubmitting(true);
     try {
       await onContinue(payload);
+      limpiarProgresoFacturacion();
     } finally {
       setSubmitting(false);
     }

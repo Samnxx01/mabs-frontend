@@ -131,8 +131,12 @@ export default function ParametrizacionGenyProcent({
     const [destinoImport, setDestinoImport] = useState<'MI_SA' | 'GLOBAL'>('MI_SA');
     const [origen, setOrigen] = useState<OrigenNiveles>('GLOBAL');
     const [propios, setPropios] = useState(true);
-    // Tope de generaciones según el rol: Gen4 para todos; sin tope (null) para DIOS raíz (codigoPadre null en counters).
-    const [maxGeneracion, setMaxGeneracion] = useState<number | null>(4);
+    // Tope de generaciones: lo define la política NIVELES_GENERACION del rol del usuario (null = sin tope).
+    const [maxGeneracion, setMaxGeneracion] = useState<number | null>(null);
+    const [politicaNiveles, setPoliticaNiveles] = useState<string | null>(null);
+    // «Crear GenN» pide siempre el porcentaje: no hay valores por defecto.
+    const [crearAbierto, setCrearAbierto] = useState(false);
+    const [pctCrear, setPctCrear] = useState('');
     const [puedeAgregarGeneracion, setPuedeAgregarGeneracion] = useState(false);
     const [esDiosRaiz, setEsDiosRaiz] = useState(false);
     const [personalizando, setPersonalizando] = useState(false);
@@ -189,7 +193,9 @@ export default function ParametrizacionGenyProcent({
             setEsDiosRaiz(res?.capacidades?.esDiosRaiz === true);
             setPuedeAgregarGeneracion(res?.capacidades?.puedeAgregarGeneracion === true);
             setSaActorId(res?.capacidades?.tenantSuperAdminId ?? null);
-            setMaxGeneracion(res?.capacidades?.maxGeneracion === null ? null : Number(res?.capacidades?.maxGeneracion ?? 4));
+            const tope = res?.capacidades?.maxGeneracion;
+            setMaxGeneracion(tope === null || tope === undefined ? null : Number(tope));
+            setPoliticaNiveles(res?.capacidades?.politicaNiveles ?? null);
         } catch (err: any) {
             mostrarError(err.message || 'Error al cargar niveles.');
         } finally {
@@ -229,14 +235,32 @@ export default function ParametrizacionGenyProcent({
 
     // ── CRUD ──────────────────────────────────────────────────────────────────
 
+    const abrirCrear = () => {
+        // Gen0 (raíz) siempre es 0 %: no pide porcentaje. Las demás generaciones lo exigen.
+        if (niveles.length === 0) { void handleCrear(); return; }
+        setPctCrear('');
+        setCrearAbierto(true);
+    };
+
     const handleCrear = async () => {
+        const esRaiz = niveles.length === 0;
+        const pct = pctCrear.trim() === '' ? NaN : Number(pctCrear.replace(',', '.'));
+        if (!esRaiz && (!Number.isFinite(pct) || pct < 0 || pct > 100)) {
+            toast.error('Indica el porcentaje de la generación (entre 0 y 100).');
+            return;
+        }
         setCreando(true);
         try {
             await apiFetch('/api/referido/comisiones', {
                 method: 'POST',
-                body: { NombreLevel: `Gen${niveles.length}`, ...alcanceBody },
+                body: {
+                    NombreLevel: `Gen${niveles.length}`,
+                    ...(esRaiz ? {} : { porcentaje: pct / 100 }), // al backend va como decimal: 0.25 = 25%
+                    ...alcanceBody,
+                },
             });
             toast.success(`Nivel Gen${niveles.length} creado correctamente.`);
+            setCrearAbierto(false);
             await cargarNiveles();
         } catch (err: any) {
             mostrarError(err.message || 'Error al crear nivel.');
@@ -621,7 +645,7 @@ export default function ParametrizacionGenyProcent({
                         {esDiosRaiz && <AlcanceGeneracionesButton modulo="referidos" onSaved={cargarNiveles} />}
                         {puedeAgregarGeneracion && (<GovernedButton actionId="multilevel.generations.create"
                             size="sm"
-                            onClick={handleCrear}
+                            onClick={abrirCrear}
                             disabled={creando || maxAlcanzado || !puedeCrearEliminar}
                             title={maxAlcanzado
                                 ? `Ya existe el máximo de generaciones (Gen${maxGeneracion})`
@@ -635,13 +659,13 @@ export default function ParametrizacionGenyProcent({
                             Crear Gen{siguienteGen}
                         </GovernedButton>)}
                         {/* Indicador del tope de generaciones de tu rol (visible siempre junto al botón de crear). */}
-                        {esDiosRaiz ? (
-                            <Badge variant="secondary" className="text-[11px]" title="DIOS con tenantJerarquiaCounters raíz (codigoPadre null): puede crear generaciones más allá de Gen4">
-                                DIOS raíz · sin límite de generaciones
+                        {maxGeneracion === null ? (
+                            <Badge variant="secondary" className="text-[11px]" title={politicaNiveles ? `Política ${politicaNiveles}: sin tope de generaciones` : 'Tu rol no tiene un tope de generaciones definido'}>
+                                {esDiosRaiz ? 'DIOS raíz · ' : ''}sin límite de generaciones
                             </Badge>
                         ) : (
-                            <span className="text-[11px] text-muted-foreground">
-                                Máximo permitido: Gen{maxGeneracion ?? 4}
+                            <span className="text-[11px] text-muted-foreground" title={politicaNiveles ? `Política ${politicaNiveles}` : undefined}>
+                                Máximo permitido: Gen{maxGeneracion}
                             </span>
                         )}
                         </div>
@@ -866,6 +890,53 @@ export default function ParametrizacionGenyProcent({
                                 : <RefreshCw className="w-3.5 h-3.5" />
                             }
                             Guardar cambios
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={crearAbierto} onOpenChange={(abierto) => { if (!creando) setCrearAbierto(abierto); }}>
+                <DialogContent className="sm:max-w-sm">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-base">
+                            <Plus className="w-4 h-4 text-primary" />
+                            Crear Gen{siguienteGen}
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-1.5 py-2">
+                        <Label htmlFor="pct-crear-nivel" className="text-xs font-medium text-foreground flex items-center gap-1">
+                            Porcentaje de comisión
+                            <span className="text-destructive">*</span>
+                        </Label>
+                        <div className="relative">
+                            <Input
+                                id="pct-crear-nivel"
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="Ej. 25"
+                                autoFocus
+                                value={pctCrear}
+                                onChange={e => {
+                                    const valor = e.target.value;
+                                    if (/^\d*(?:[.,]\d*)?$/.test(valor) && (valor === '' || valor === '.' || valor === ',' || Number(valor.replace(',', '.')) <= 100)) {
+                                        setPctCrear(valor);
+                                    }
+                                }}
+                                onKeyDown={e => { if (e.key === 'Enter') void handleCrear(); }}
+                                disabled={creando}
+                                className="h-9 text-sm pr-8"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground select-none">%</span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                            Obligatorio: el sistema no asigna porcentajes por defecto. Ejemplo: <span className="font-mono font-medium">25</span> para 25%.
+                        </p>
+                    </div>
+                    <DialogFooter className="gap-2 pt-2">
+                        <Button variant="ghost" size="sm" onClick={() => setCrearAbierto(false)} disabled={creando}>Cancelar</Button>
+                        <Button size="sm" onClick={() => void handleCrear()} disabled={creando || pctCrear.trim() === ''} className="gap-2">
+                            {creando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                            Crear
                         </Button>
                     </DialogFooter>
                 </DialogContent>

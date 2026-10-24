@@ -1,14 +1,22 @@
-import { Settings } from 'lucide-react';
+import { useState } from 'react';
+import { ClipboardList, MailCheck, Settings } from 'lucide-react';
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
+import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import ConfiguracionMembresia from './Configuracionmembresia';
 import GestionMonedas from './Gestionmonedas';
 import ZonaCritica from './Zonacritica';
+import AuditoriaCorreoActivacionDialog from './AuditoriaCorreoActivacionDialog';
+import AuditoriaPagosMembresiaDialog from './AuditoriaPagosMembresiaDialog';
 
 export default function ParametrizacionMembresia() {
+    const [auditoriaAbierta, setAuditoriaAbierta] = useState(false);
+    const [auditoriaPagosAbierta, setAuditoriaPagosAbierta] = useState(false);
+
     return (
         <div className="min-h-screen bg-background py-8 px-4 sm:px-6">
             <div className="max-w-5xl mx-auto space-y-8">
                 {/* Header */}
-                <div className="flex items-center gap-3 border-b border-border/40 pb-6">
+                <div className="flex flex-wrap items-center gap-3 border-b border-border/40 pb-6">
                     <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                         <Settings className="w-5 h-5 text-primary" />
                     </div>
@@ -19,6 +27,28 @@ export default function ParametrizacionMembresia() {
                         <p className="text-sm text-muted-foreground mt-0.5">
                             Administra la parametrización, monedas y precios del sistema de membresías
                         </p>
+                    </div>
+                    <div className="ml-auto flex flex-wrap gap-2">
+                        <GovernedButton
+                            actionId={MEMBERSHIP_ACTION_IDS.OPEN_PAYMENT_AUDIT}
+                            type="button"
+                            variant="outline"
+                            className="gap-2"
+                            onClick={() => setAuditoriaPagosAbierta(true)}
+                        >
+                            <ClipboardList className="h-4 w-4" />
+                            Auditoría de pagos
+                        </GovernedButton>
+                        <GovernedButton
+                            actionId={MEMBERSHIP_ACTION_IDS.OPEN_EMAIL_AUDIT}
+                            type="button"
+                            variant="outline"
+                            className="gap-2"
+                            onClick={() => setAuditoriaAbierta(true)}
+                        >
+                            <MailCheck className="h-4 w-4" />
+                            Auditoría de correos
+                        </GovernedButton>
                     </div>
                 </div>
 
@@ -36,6 +66,9 @@ export default function ParametrizacionMembresia() {
                     <ZonaCritica />
                 </div>
             </div>
+
+            <AuditoriaCorreoActivacionDialog open={auditoriaAbierta} onClose={() => setAuditoriaAbierta(false)} />
+            <AuditoriaPagosMembresiaDialog open={auditoriaPagosAbierta} onClose={() => setAuditoriaPagosAbierta(false)} />
         </div>
     );
 }

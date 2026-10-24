@@ -2,6 +2,7 @@ import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { apiFetch } from '@/app/services/api';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
@@ -90,6 +91,8 @@ export default function GestionMonedas() {
     };
 
     useEffect(() => { listarMonedas(); }, [listarMonedas]);
+    // Tiempo real: si las monedas cambian en otra sesión, la lista se actualiza sola.
+    useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], listarMonedas);
 
     const activas = monedas.filter(m => m.estadoMoneda).length;
     const activasInventory = monedas.filter(m => m.activosInventory === true).length;

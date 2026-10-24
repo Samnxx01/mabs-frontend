@@ -31,6 +31,20 @@
         "path": "/api/membresia/seguridad/referidos/mi-red"
       }
     ],
+    "AuditoriaCorreoActivacionDialog": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/correo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/reenviar"
+      }
+    ],
     "AuditoriaCrudPage": [
       {
         "method": "GET",
@@ -49,6 +63,12 @@
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
+      }
+    ],
+    "AuditoriaPagosMembresiaDialog": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/auditoria/pagos"
       }
     ],
     "Carrito": [
@@ -9745,6 +9765,22 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/aprobacion-efectivo/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/correo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/reenviar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/auditoria/pagos"
       },
       {
         "method": "POST",

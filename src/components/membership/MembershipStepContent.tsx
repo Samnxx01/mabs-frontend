@@ -86,14 +86,6 @@ export default function MembershipStepContent({
   useEffect(() => {
     if (step !== 2) return;
 
-    // El checkout de productos no depende de un tenant de membresía. Sus tres
-    // medios Wompi se presentan con la configuración segura predeterminada.
-    if (contextoPago === 'PRODUCTO') {
-      setMetodosPago([]);
-      setCargandoMetodosPago(false);
-      return;
-    }
-
     let mounted = true;
     setCargandoMetodosPago(true);
     metodoPagoService.listarPadresReferido(token)
@@ -161,7 +153,11 @@ export default function MembershipStepContent({
     });
 
     const ordenVisualizacion: Array<keyof typeof presentationByCode> = ['nequi', 'card', 'pse', 'qr'];
-    return ordenVisualizacion.map((tipo) => {
+    // Solo se listan los tipos parametrizados y activos; sin parametrización no se
+    // ofrece ningún medio de Wompi (membresía ni productos).
+    const tiposVisibles = ordenVisualizacion.filter((tipo) => porTipo.has(tipo));
+
+    return tiposVisibles.map((tipo) => {
       const method = porTipo.get(tipo);
       const presentation = presentationByCode[tipo];
       return {
@@ -361,6 +357,10 @@ export default function MembershipStepContent({
               <Loader2 className="w-4 h-4 animate-spin" />
               Cargando métodos de pago...
             </div>
+          ) : paymentMethods.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              No hay métodos de pago disponibles por el momento.
+            </p>
           ) : null}
 
           {/* Formularios dinámicos por método */}
