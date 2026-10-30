@@ -117,6 +117,8 @@ export const getCurrentMembership = async (): Promise<CurrentMembershipData> => 
 export interface MiMembresiaData {
     membresia: {
         activa: boolean;
+        /** true solo para usuarios con rol global o corporativo; con el rol base no se pide renovar. */
+        requiereRenovacion?: boolean;
         tipo: string | null;
         referencia: string | null;
         fechaActivacion: string | null;

@@ -98,7 +98,8 @@ export default function MembershipStepContent({
       : metodoPagoService.listarPadresReferido(token);
     consulta
       .then((data) => {
-        if (mounted) setMetodosPago(data.filter((metodo) => metodo.estado));
+        // El backend considera activo todo lo que no sea estado=false; aquí se aplica el mismo criterio.
+        if (mounted) setMetodosPago(data.filter((metodo) => metodo.estado !== false));
       })
       .catch((error) => {
         console.error('Error cargando métodos de pago:', error);
@@ -149,7 +150,10 @@ export default function MembershipStepContent({
     };
 
     const detectarTipo = (method: MetodoPagoPadre): keyof typeof presentationByCode | null => {
-      const code = method.codigo.trim().toUpperCase();
+      // El código del método lo escribe el admin (p. ej. "PAGOS_WOMPI"); el tipo real puede venir del catálogo o del nombre.
+      const code = [method.codigo, method.catalogoMetodoCodigo, method.nombreMetodoPago]
+        .map((valor) => String(valor || '').trim().toUpperCase())
+        .join(' ');
       if (code.includes('QR')) return 'qr';
       if (code.includes('PSE')) return 'pse';
       if (code.includes('NEQUI')) return 'nequi';

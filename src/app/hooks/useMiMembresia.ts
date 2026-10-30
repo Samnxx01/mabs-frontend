@@ -6,7 +6,10 @@ import { useMembresiaRealtime } from '@/app/realtime/useMembresiaRealtime';
 export interface EstadoMiMembresia {
   cargando: boolean;
   datos: MiMembresiaData | null;
-  /** Tiene una membresía registrada pero inactiva o vencida (quien no tiene membresía no cuenta como inactivo). */
+  /**
+   * Debe renovar: membresía registrada pero inactiva o vencida, y con rol global o corporativo. Quien no tiene membresía
+   * o solo tiene el rol base no cuenta como inactivo.
+   */
   inactiva: boolean;
 }
 
@@ -36,7 +39,8 @@ export function useMiMembresia(): EstadoMiMembresia {
 
   useMembresiaRealtime(refrescar);
 
-  return { cargando, datos, inactiva: Boolean(datos?.membresia) && datos?.membresia?.activa === false };
+  const membresia = datos?.membresia;
+  return { cargando, datos, inactiva: Boolean(membresia) && membresia?.activa === false && membresia?.requiereRenovacion === true };
 }
 
 export default useMiMembresia;

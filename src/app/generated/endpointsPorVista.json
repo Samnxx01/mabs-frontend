@@ -1042,6 +1042,10 @@
       },
       {
         "method": "PUT",
+        "path": "/api/productos/admin/afecta-inventario/masivo"
+      },
+      {
+        "method": "PUT",
         "path": "/api/productos/admin/catalogo-config/imagen-card"
       },
       {
@@ -12873,6 +12877,10 @@
       {
         "method": "PUT",
         "path": "/api/productos/admin/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/afecta-inventario/masivo"
       },
       {
         "method": "PUT",

@@ -125,6 +125,7 @@ export interface BackendProducto {
     productoOrigen?: BackendProducto | string | null;
     manejaVentas: boolean;
     destacado?: boolean;
+    afectaInventario?: boolean;
     nombre?: string;
     descripcion?: string;
     descripcionCorta?: string;
@@ -397,6 +398,7 @@ export interface AdminProductoPayload {
   productoOrigenId?: string | null;
   manejaVentas?: boolean;
   destacado?: boolean;
+  afectaInventario?: boolean;
   cantidadColoresRender?: number;
   coloresPermitidos?: Array<{ nombre?: string; valor: string }>;
   reglasContables?: Array<{ codigo: string; aplica?: boolean; reglaContableId?: string | null }>;
@@ -545,6 +547,18 @@ const productosService = {
   async actualizarProductoAdmin(id: string, payload: Partial<AdminProductoPayload>): Promise<BackendProductoActualizado> {
     const resp = await apiFetch(`/api/productos/admin/${id}`, { method: 'PUT', body: payload });
     return resp?.data as BackendProductoActualizado;
+  },
+
+  /** Activa o desactiva "afecta inventario" en varios productos a la vez. */
+  async actualizarAfectaInventarioMasivo(
+    ids: string[],
+    afectaInventario: boolean,
+  ): Promise<{ solicitados: number; actualizados: number; sinRelacion: number; afectaInventario: boolean }> {
+    const resp = await apiFetch('/api/productos/admin/afecta-inventario/masivo', {
+      method: 'PUT',
+      body: { ids, afectaInventario },
+    });
+    return resp?.data;
   },
 
   async obtenerHistorialPrecioProducto(id: string): Promise<{ total: number; data: ProductoPrecioHistorialItem[] }> {

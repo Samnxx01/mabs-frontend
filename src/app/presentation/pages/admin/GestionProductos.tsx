@@ -89,6 +89,7 @@ interface ProductRow {
   media: NonNullable<BackendProducto['productoVentaRelacion']>['media'];
   publicado: boolean;
   destacado: boolean;
+  afectaInventario: boolean;
   estadoCatalogo: string;
 }
 
@@ -232,6 +233,7 @@ const mapProduct = (producto: BackendProducto): ProductRow => {
     media: producto.productoVentaRelacion?.media || [],
     publicado: producto.estadoProducto === true && String(producto.estadoCatalogo || '').toUpperCase() === 'ACTIVO',
     destacado: producto.productoVentaRelacion?.destacado === true,
+    afectaInventario: producto.productoVentaRelacion?.afectaInventario !== false,
     estadoCatalogo: String(producto.estadoCatalogo || 'INACTIVO'),
   };
 };
@@ -254,6 +256,7 @@ const toPayload = (product: ProductRow): AdminProductoPayload => ({
   productoOrigenId: product.productoOrigenId || null,
   manejaVentas: product.manejaVentas,
   destacado: product.destacado,
+  afectaInventario: product.afectaInventario,
   cantidadColoresRender: Math.max(0, Math.min(50, Number(product.cantidadColoresRender) || 0)),
   coloresPermitidos: product.coloresPermitidos.slice(0, Math.max(0, Math.min(50, Number(product.cantidadColoresRender) || 0))),
   reglasContables: product.reglasContables
@@ -299,6 +302,7 @@ const EMPTY_PRODUCT: ProductRow = {
   media: [],
   publicado: false,
   destacado: false,
+  afectaInventario: true,
   estadoCatalogo: 'INACTIVO',
 };
 
@@ -341,6 +345,8 @@ export default function GestionProductos(): React.ReactElement {
   const [openAlcanceReglasModal, setOpenAlcanceReglasModal] = useState(false);
   const [openReglasContablesModal, setOpenReglasContablesModal] = useState(false);
   const [reencolandoPipelineB, setReencolandoPipelineB] = useState(false);
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
+  const [aplicandoMasivo, setAplicandoMasivo] = useState(false);
   const [tiposReglaVentaRefreshKey, setTiposReglaVentaRefreshKey] = useState(0);
   const { config: limitesCatalogo, load: reloadLimitesCatalogo } = useProductoCatalogoConfig();
   // Tope de imágenes por producto: parametrizable en "Configuración del catálogo".
@@ -795,6 +801,7 @@ export default function GestionProductos(): React.ReactElement {
       imagen: producto.imagen,
       publicado: producto.publicado,
       destacado: producto.destacado,
+      afectaInventario: producto.afectaInventario,
       estadoCatalogo: producto.estadoCatalogo,
     }));
   };
@@ -1082,6 +1089,43 @@ export default function GestionProductos(): React.ReactElement {
       toast.success(`Producto ${producto.destacado ? 'retirado de destacados' : 'marcado como destacado'}`);
     } catch (error) {
       toast.error(errorMessage(error, 'No se pudo actualizar el destacado del producto.'));
+    }
+  };
+
+  const onToggleAfectaInventario = async (producto: ProductRow): Promise<void> => {
+    try {
+      const updated = await productosService.actualizarProductoAdmin(producto.id, {
+        afectaInventario: !producto.afectaInventario,
+      });
+      setProductos((prev) => prev.map((item) => item.id === producto.id ? mapProduct(updated) : item));
+      toast.success(`Afecta inventario ${producto.afectaInventario ? 'desactivado' : 'activado'}`);
+    } catch (error) {
+      toast.error(errorMessage(error, 'No se pudo actualizar "afecta inventario" del producto.'));
+    }
+  };
+
+  const alternarSeleccion = (id: string): void => {
+    setSeleccionados((prev) => {
+      const siguiente = new Set(prev);
+      if (siguiente.has(id)) siguiente.delete(id); else siguiente.add(id);
+      return siguiente;
+    });
+  };
+
+  const aplicarAfectaInventarioMasivo = async (valor: boolean): Promise<void> => {
+    const ids = Array.from(seleccionados);
+    if (!ids.length) return;
+    setAplicandoMasivo(true);
+    try {
+      const resultado = await productosService.actualizarAfectaInventarioMasivo(ids, valor);
+      const idsSet = new Set(ids);
+      setProductos((prev) => prev.map((item) => (idsSet.has(item.id) ? { ...item, afectaInventario: valor } : item)));
+      setSeleccionados(new Set());
+      toast.success(`Afecta inventario ${valor ? 'activado' : 'desactivado'} en ${resultado?.actualizados ?? 0} producto(s).`);
+    } catch (error) {
+      toast.error(errorMessage(error, 'No se pudo aplicar "afecta inventario" de forma masiva.'));
+    } finally {
+      setAplicandoMasivo(false);
     }
   };
 
@@ -1567,10 +1611,34 @@ export default function GestionProductos(): React.ReactElement {
         ) : null}
       </div>
 
+      {seleccionados.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm">
+          <span className="font-medium">{seleccionados.size} producto(s) seleccionado(s)</span>
+          <Button size="sm" disabled={aplicandoMasivo} onClick={() => { void aplicarAfectaInventarioMasivo(true); }}>
+            Activar afecta inventario
+          </Button>
+          <Button size="sm" variant="outline" disabled={aplicandoMasivo} onClick={() => { void aplicarAfectaInventarioMasivo(false); }}>
+            Desactivar afecta inventario
+          </Button>
+          <Button size="sm" variant="ghost" disabled={aplicandoMasivo} onClick={() => setSeleccionados(new Set())}>
+            Limpiar selección
+          </Button>
+        </div>
+      )}
+
       <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
-        <Table className="min-w-[1050px]">
+        <Table className="min-w-[1150px]">
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableHead className="w-10">
+                <input
+                  type="checkbox"
+                  aria-label={`Seleccionar los ${filtered.length} productos del filtro`}
+                  title={`Seleccionar los ${filtered.length} productos del filtro`}
+                  checked={filtered.length > 0 && filtered.every((producto) => seleccionados.has(producto.id))}
+                  onChange={(e) => setSeleccionados(e.target.checked ? new Set(filtered.map((producto) => producto.id)) : new Set())}
+                />
+              </TableHead>
               <TableHead>Nombre</TableHead>
               <TableHead>Categoría</TableHead>
                 <TableHead>Tipo</TableHead>
@@ -1578,6 +1646,7 @@ export default function GestionProductos(): React.ReactElement {
                 <TableHead>Stock Kardex</TableHead>
                 <TableHead>Colores</TableHead>
                 <TableHead>Precio</TableHead>
+                <TableHead>Afecta inventario</TableHead>
                 <TableHead>Destacado</TableHead>
                 <TableHead>Publicado</TableHead>
                 <TableHead className="text-right">Acción</TableHead>
@@ -1586,14 +1655,22 @@ export default function GestionProductos(): React.ReactElement {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Cargando productos...</TableCell>
+                <TableCell colSpan={12} className="py-8 text-center text-muted-foreground">Cargando productos...</TableCell>
               </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">No hay productos para mostrar.</TableCell>
+                <TableCell colSpan={12} className="py-8 text-center text-muted-foreground">No hay productos para mostrar.</TableCell>
               </TableRow>
             ) : productosPagina.map((producto) => (
               <TableRow key={producto.id} className="hover:bg-accent/50">
+                <TableCell className="w-10">
+                  <input
+                    type="checkbox"
+                    aria-label={`Seleccionar ${producto.nombre}`}
+                    checked={seleccionados.has(producto.id)}
+                    onChange={() => alternarSeleccion(producto.id)}
+                  />
+                </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <img
@@ -1618,6 +1695,9 @@ export default function GestionProductos(): React.ReactElement {
                 <TableCell>{obtenerStockKardexSku(producto.sku).toLocaleString('es-CO')}</TableCell>
                 <TableCell>{producto.cantidadColoresRender}</TableCell>
                 <TableCell className="font-semibold text-primary">${Number(producto.precio || 0).toFixed(2)} {producto.moneda}</TableCell>
+                <TableCell>
+                  <Switch checked={producto.afectaInventario} onCheckedChange={() => { void onToggleAfectaInventario(producto); }} />
+                </TableCell>
                 <TableCell>
                   <Switch checked={producto.destacado} onCheckedChange={() => { void onToggleDestacado(producto); }} />
                 </TableCell>
@@ -2315,6 +2395,18 @@ export default function GestionProductos(): React.ReactElement {
                     checked={current.manejaVentas}
                     disabled={dialogType === 'view'}
                     onCheckedChange={(checked) => setForm((prev) => ({ ...prev, manejaVentas: checked }))}
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
+                  <div>
+                    <Label htmlFor="afectaInventario">Afecta inventario</Label>
+                    <p className="text-xs text-muted-foreground">Descuenta Kardex solo si el tipo de producto también afecta inventario.</p>
+                  </div>
+                  <Switch
+                    id="afectaInventario"
+                    checked={current.afectaInventario}
+                    disabled={dialogType === 'view'}
+                    onCheckedChange={(checked) => setForm((prev) => ({ ...prev, afectaInventario: checked }))}
                   />
                 </div>
                 <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">

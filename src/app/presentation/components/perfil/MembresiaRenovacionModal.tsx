@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useMiMembresia } from '@/app/hooks/useMiMembresia';
+
+const CLAVE_APLAZADO = 'mabs.renovacionMembresiaAplazada';
+const RUTAS_COMPRA = /(^|\/)(checkout|carrito|carrito-compras|finalizar-compra|productos?)(\/|$)/i;
 
 const formatearPrecio = (precio: number, moneda: string | null): string => {
   try {
@@ -23,18 +27,32 @@ const formatearDuracion = (horas: number): string => {
 /** Aviso de membresía inactiva con la oferta de renovación parametrizada (tarifa y tipo de pago del plan). */
 export default function MembresiaRenovacionModal(): React.ReactElement | null {
   const { datos, inactiva } = useMiMembresia();
+  const { pathname } = useLocation();
   const [abierto, setAbierto] = useState(false);
 
-  // Se abre cada vez que la membresía pasa a inactiva; se cierra sola si se renueva.
-  useEffect(() => { setAbierto(inactiva); }, [inactiva]);
+  // "Más tarde" se recuerda en la sesión del navegador: cambiar de layout o de pantalla no vuelve a abrir el aviso.
+  useEffect(() => {
+    if (!inactiva) {
+      sessionStorage.removeItem(CLAVE_APLAZADO);
+      setAbierto(false);
+      return;
+    }
+    setAbierto(sessionStorage.getItem(CLAVE_APLAZADO) !== '1');
+  }, [inactiva]);
 
-  if (!inactiva) return null;
+  const aplazar = (): void => {
+    sessionStorage.setItem(CLAVE_APLAZADO, '1');
+    setAbierto(false);
+  };
+
+  // La compra de productos con sesión no depende de la membresía: el aviso nunca se interpone en ese flujo.
+  if (!inactiva || RUTAS_COMPRA.test(pathname)) return null;
 
   const renovacion = datos?.renovacion;
   const tarifa = renovacion?.tarifa;
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={abierto} onOpenChange={(valor) => { if (valor) setAbierto(true); else aplazar(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -59,7 +77,7 @@ export default function MembresiaRenovacionModal(): React.ReactElement | null {
         )}
 
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => setAbierto(false)}>Más tarde</Button>
+          <Button variant="outline" onClick={aplazar}>Más tarde</Button>
           {renovacion?.disponible && renovacion.enlace && (
             <Button className="gap-2" onClick={() => window.location.assign(renovacion.enlace as string)}>
               <RefreshCw className="h-4 w-4" /> Renovar ahora
