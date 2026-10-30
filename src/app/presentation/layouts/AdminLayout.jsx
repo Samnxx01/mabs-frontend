@@ -8,6 +8,7 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { GovernanceButtonScopeProvider } from '@/app/presentation/actions'
 import ContenidoRuta from '@/app/presentation/components/contenido/ContenidoRuta'
+import MembresiaRenovacionModal from '@/app/presentation/components/perfil/MembresiaRenovacionModal'
 
 export default function AdminLayout() {
     const { user } = useAuth()
@@ -48,6 +49,7 @@ export default function AdminLayout() {
         <div className="flex">
             <AdminNavbar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
             <AdminSidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
+            <MembresiaRenovacionModal />
             <main
                 className="min-w-0 flex-1 p-3 bg-background min-h-screen"
             >

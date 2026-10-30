@@ -641,6 +641,10 @@ const carritoService = {
 };
 
 export interface VentaReferenciaAdmin {
+  kardexAplicado: boolean;
+  puedeReaplicarKardex?: boolean;
+  invoiceId?: string | null;
+  invoiceNumber?: string | null;
   id: string;
   ventaReferencia?: string | null;
   estado: 'PENDIENTE' | 'CONFIRMADO' | 'CANCELADO' | string;
@@ -777,7 +781,10 @@ export interface PedidoAprobado {
     departamento: string;
     direccion: string;
   };
+  kardexAplicado?: boolean;
   kardexSalidasRegistradas?: number;
+  estadoKardex?: 'APLICADO' | 'PENDIENTE' | 'REVISAR_ITEMS' | 'PENDIENTE_CONFIRMACION' | 'NO_APLICA';
+  motivoKardex?: string;
   puedeReaplicarKardex?: boolean;
   seguimiento: PedidoSeguimiento;
   items: PedidoAprobadoLinea[];

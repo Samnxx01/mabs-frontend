@@ -560,6 +560,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "GET",
         "path": "/api/productos/admin/ventas/listar"
       },
       {
@@ -19741,6 +19745,10 @@
       {
         "method": "PUT",
         "path": "/api/comisiones-origen/niveles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/mi-membresia"
       },
       {
         "method": "GET",

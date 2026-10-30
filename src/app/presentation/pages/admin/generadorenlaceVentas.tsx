@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Copy, Link2, Loader2, Orbit, ShoppingBag, Sparkles } from 'lucide-react';
+import { AlertTriangle, Copy, Link2, Loader2, Orbit, RefreshCw, ShoppingBag, Sparkles } from 'lucide-react';
+import { useMiMembresia } from '@/app/hooks/useMiMembresia';
 import GeneradorEnlaceVentasModals from './components/GeneradorEnlaceVentasModals';
 import {
     generarEnlaceConAttribution,
@@ -32,7 +33,40 @@ async function copyValue(value: string, label: string): Promise<void> {
     }
 }
 
-export default function GeneradorEnlaceVentas({
+/** Acceso al generador: con la membresía inactiva o vencida no se muestra y se ofrece renovarla. */
+export default function GeneradorEnlaceVentas(props: GeneradorEnlaceVentasProps): React.ReactElement {
+    const { cargando, inactiva, datos } = useMiMembresia();
+
+    if (cargando) {
+        return (
+            <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Verificando tu membresía…
+            </div>
+        );
+    }
+
+    if (inactiva) {
+        const enlace = datos?.renovacion?.disponible ? datos.renovacion.enlace : null;
+        return (
+            <div className="flex-1 p-4 md:p-6 lg:p-8">
+                <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Membresía inactiva</AlertTitle>
+                    <AlertDescription className="space-y-3">
+                        <p>No puedes usar el generador de enlaces de ventas mientras tu membresía esté inactiva. Renuévala para volver a generar enlaces.</p>
+                        {enlace
+                            ? <Button size="sm" className="gap-2" onClick={() => window.location.assign(enlace)}><RefreshCw className="h-4 w-4" /> Renovar ahora</Button>
+                            : <p className="text-xs">{datos?.renovacion?.motivo || 'La renovación no está disponible por ahora. Contacta a soporte.'}</p>}
+                    </AlertDescription>
+                </Alert>
+            </div>
+        );
+    }
+
+    return <GeneradorEnlaceVentasContenido {...props} />;
+}
+
+function GeneradorEnlaceVentasContenido({
     originId = null,
     originName = null,
     compact = false,

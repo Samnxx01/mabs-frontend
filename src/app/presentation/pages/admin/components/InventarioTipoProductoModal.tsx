@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export type TipoProductoDraft = {
+  afectaInventario?: boolean;
   nombre: string;
   codigo: string;
 };
@@ -79,6 +80,7 @@ export default function InventarioTipoProductoModal({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{tipo.nombre}</p>
                   <div className="mt-1 flex items-center gap-2">
+                    <Badge variant="outline">{tipo.afectaInventario === undefined ? 'Inventario sin configurar' : tipo.afectaInventario ? 'Afecta inventario' : 'Sin inventario'}</Badge>
                     {tipo.codigo && <Badge variant="outline">{tipo.codigo}</Badge>}
                     {tipo.base && <Badge variant="secondary">Base</Badge>}
                   </div>
@@ -136,11 +138,21 @@ export default function InventarioTipoProductoModal({
           </div>
         </div>
 
+        <div className="space-y-2">
+          <Label htmlFor="tipo-afecta-inventario">Afecta inventario *</Label>
+          <select id="tipo-afecta-inventario" className="w-full rounded-md border bg-background p-2"
+            value={draft.afectaInventario === undefined ? '' : String(draft.afectaInventario)}
+            onChange={(e) => onDraftChange({ ...draft, afectaInventario: e.target.value === '' ? undefined : e.target.value === 'true' })}>
+            <option value="">Selecciona una opcion</option>
+            <option value="true">Si, descuenta cantidades del inventario</option>
+            <option value="false">No afecta inventario</option>
+          </select>
+        </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cerrar
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={saving || !draft.nombre.trim()}>
+          <Button type="button" onClick={onSubmit} disabled={saving || !draft.nombre.trim() || draft.afectaInventario === undefined}>
             {editingId ? <Save className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear tipo'}
           </Button>

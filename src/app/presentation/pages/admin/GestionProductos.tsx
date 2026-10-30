@@ -1328,6 +1328,10 @@ export default function GestionProductos(): React.ReactElement {
   };
 
   const onCreateType = async (): Promise<void> => {
+    if (typeof typeForm.afectaInventario !== 'boolean') {
+      toast.error('Selecciona si el tipo afecta inventario.');
+      return;
+    }
     if (!typeForm.nombre?.trim()) {
       toast.error('El nombre del tipo es obligatorio.');
       return;
@@ -1336,6 +1340,7 @@ export default function GestionProductos(): React.ReactElement {
     try {
       setTypeSaving(true);
       const payload = {
+        afectaInventario: typeForm.afectaInventario,
         nombre: typeForm.nombre,
         codigo: typeForm.codigo || undefined,
         descripcion: typeForm.descripcion || '',
@@ -1368,6 +1373,7 @@ export default function GestionProductos(): React.ReactElement {
     setTypeForm({
       nombre: tipo.nombre || '',
       codigo: tipo.codigo || '',
+      afectaInventario: tipo.afectaInventario,
       descripcion: tipo.descripcion || '',
     });
   };
@@ -2976,6 +2982,14 @@ export default function GestionProductos(): React.ReactElement {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="gestion-tipo-inventario">Afecta inventario *</Label>
+              <select id="gestion-tipo-inventario" className="w-full rounded-md border bg-background p-2"
+                value={typeForm.afectaInventario === undefined ? '' : String(typeForm.afectaInventario)}
+                onChange={(e) => setTypeForm(prev => ({ ...prev, afectaInventario: e.target.value === '' ? undefined : e.target.value === 'true' }))}>
+                <option value="">Selecciona una opcion</option>
+                <option value="true">Si, descuenta cantidades del inventario</option>
+                <option value="false">No afecta inventario</option>
+              </select>
               <Label htmlFor="tipo-descripcion">Descripcion</Label>
               <Textarea
                 id="tipo-descripcion"

@@ -36,6 +36,7 @@ export interface BackendCategoria {
 }
 
 export interface BackendTipoProducto {
+  afectaInventario?: boolean;
   _id?: string;
   iud?: string;
   id?: string;
@@ -53,6 +54,7 @@ export interface CategoriaPayload {
 }
 
 export interface TipoProductoPayload {
+  afectaInventario?: boolean;
   nombre: string;
   codigo?: string;
   descripcion?: string;

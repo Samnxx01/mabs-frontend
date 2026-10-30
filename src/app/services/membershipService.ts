@@ -122,6 +122,20 @@ export interface MiMembresiaData {
         fechaActivacion: string | null;
         fechaVencimiento: string | null;
     } | null;
+    /** Solo viene con membresía inactiva: oferta de renovación según la parametrización de tipos de pago del plan. */
+    renovacion?: {
+        disponible: boolean;
+        motivo: string | null;
+        enlace: string | null;
+        tarifa: {
+            nombre: string;
+            precio: number;
+            moneda: string | null;
+            tipoPagos: string | null;
+            tipoPagoCodigo: string | null;
+            duracionVigenciaHoras: number;
+        } | null;
+    } | null;
     referidor: { nombre: string; correo: string } | null;
 }
 

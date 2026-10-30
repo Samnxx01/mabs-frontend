@@ -1,6 +1,6 @@
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import AlcancePedidosModal from './components/AlcancePedidosModal';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
 import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
@@ -117,6 +117,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [auditoriaLoading, setAuditoriaLoading] = useState(false);
   const [auditoriaFiltros, setAuditoriaFiltros] = useState({ q: '', estado: '', fechaDesde: '', fechaHasta: '' });
   const [ventasOpen, setVentasOpen] = useState(false);
+  const ventasRequestId = useRef(0);
+  const [ventasActualizadasEn, setVentasActualizadasEn] = useState<Date | null>(null);
   const [ventas, setVentas] = useState<VentaReferenciaAdmin[]>([]);
   const [ventasTotal, setVentasTotal] = useState(0);
   const [ventasLoading, setVentasLoading] = useState(false);
@@ -150,16 +152,20 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
 
   const cargarVentasReferencias = async (
     filtros: { q: string; estado: string } = ventasFiltros,
+    { silencioso = false }: { silencioso?: boolean } = {},
   ): Promise<void> => {
+    const requestId = ++ventasRequestId.current;
     try {
-      setVentasLoading(true);
+      if (!silencioso) setVentasLoading(true);
       const resp = await carritoService.listarVentasReferencias({ ...filtros, limit: 200 });
+      if (requestId !== ventasRequestId.current) return;
       setVentas(resp.data);
       setVentasTotal(resp.total);
+      setVentasActualizadasEn(new Date());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las ventas referenciadas.');
+      if (!silencioso && requestId === ventasRequestId.current) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las ventas referenciadas.');
     } finally {
-      setVentasLoading(false);
+      if (requestId === ventasRequestId.current) setVentasLoading(false);
     }
   };
 
@@ -326,7 +332,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     if (scopes.has('pedidos')) tasks.push(cargar(qAplicada, { silencioso: true }));
     if (scopes.has('estados-pedido')) tasks.push(cargarEstadosPedido({ silencioso: true }));
     if (auditoriaOpen && scopes.has('auditorias-pago')) tasks.push(cargarAuditorias({ silencioso: true }));
-    if (ventasOpen && scopes.has('ventas-referenciadas')) tasks.push(cargarVentasReferencias(ventasFiltros));
+    if (ventasOpen && scopes.has('ventas-referenciadas')) tasks.push(cargarVentasReferencias(ventasFiltros, { silencioso: true }));
     await Promise.all(tasks);
   });
 
@@ -352,6 +358,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           toast.success(result.msg || 'Kardex actualizado correctamente.');
         }
         await cargar();
+        if (ventasOpen) await cargarVentasReferencias(ventasFiltros);
       } else {
         const detalle = (result as { kardexDetalleError?: { causa?: string } })?.kardexDetalleError?.causa;
         toast.error(detalle || result.msg || 'No se pudo reaplicar el kardex.');
@@ -939,26 +946,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                                   ? 'Reenviar interna + electrónica'
                                   : 'Reenviar factura interna'}
                               </Button>
-                              {pedido.puedeReaplicarKardex ? (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={reaplicandoId === pedido.id}
-                                  onClick={() => void reaplicarKardex(pedido.id)}
-                                >
-                                  {reaplicandoId === pedido.id ? (
-                                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                                  ) : (
-                                    <Warehouse className="h-4 w-4 mr-1" />
-                                  )}
-                                  Reaplicar kardex
-                                </Button>
-                              ) : (
-                                <Badge variant="outline" className="text-xs">
-                                  Kardex ya aplicado
-                                </Badge>
-                              )}
+                              <Badge variant="outline" className="text-xs">
+                                {pedido.kardexAplicado ? 'Kardex aplicado en la venta' : 'Kardex pendiente; gestionar en Ventas referenciadas'}
+                              </Badge>
                               </div>
                             </div>
                           </div>
@@ -1110,21 +1100,31 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
               Consultar
             </Button>
           </div>
-          <p className="shrink-0 text-sm text-muted-foreground">{ventasTotal} registro(s) encontrados</p>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{ventasTotal} registro(s) encontrados</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => { if (!realtimeConnected) reconectarSocket(); }}
+              className={realtimeConnected ? 'border-emerald-500 text-emerald-700' : 'border-amber-500 text-amber-700'}>
+              <Radio className={'mr-2 h-4 w-4 ' + (realtimeConnected ? 'animate-pulse' : '')} />
+              {realtimeConnected ? 'En tiempo real' : 'Sin conexion: reconectar'}
+            </Button>
+            <span className="text-xs text-muted-foreground" role="status">
+              {ventasActualizadasEn ? 'Actualizado: ' + ventasActualizadasEn.toLocaleTimeString('es-CO', { timeZone: 'America/Bogota' }) : 'Sin actualizar'}
+            </span>
+          </div>
           <div className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-md border border-border bg-card">
             <Table className="min-w-[980px]">
               <TableHeader className="sticky top-0 z-10 bg-muted/95 backdrop-blur">
                 <TableRow>
                   <TableHead>Fecha</TableHead><TableHead>Venta</TableHead><TableHead>Referencia pago</TableHead>
                   <TableHead>Transacción</TableHead><TableHead>Cliente</TableHead><TableHead>Estado</TableHead>
-                  <TableHead>Pago</TableHead><TableHead className="text-right">Monto</TableHead>
+                  <TableHead>Pago</TableHead><TableHead>Kardex / factura</TableHead><TableHead className="text-right">Monto</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {ventasLoading ? (
-                  <TableRow><TableCell colSpan={8} className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
                 ) : ventas.length === 0 ? (
-                  <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No hay ventas referenciadas para los filtros seleccionados.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">No hay ventas referenciadas para los filtros seleccionados.</TableCell></TableRow>
                 ) : ventas.map((venta) => {
                   const clienteNombre = venta.terceroId?.nombreCompleto || venta.terceroId?.razonSocial || venta.terceroId?.nombre || venta.auditoriaPagoId?.clienteNombre || '—';
                   const clienteCorreo = venta.terceroId?.correo || venta.terceroId?.email || venta.auditoriaPagoId?.emailCliente || '';
@@ -1137,6 +1137,16 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                       <TableCell><div>{clienteNombre}</div><div className="text-xs text-muted-foreground">{clienteCorreo}</div></TableCell>
                       <TableCell><Badge variant={venta.estado === 'CONFIRMADO' ? 'default' : 'outline'}>{venta.estado}</Badge></TableCell>
                       <TableCell><Badge variant={venta.estadoPago === 'APPROVED' ? 'default' : 'outline'}>{venta.estadoPago || '—'}</Badge></TableCell>
+                      <TableCell>
+                        {venta.kardexAplicado ? <Badge variant="outline">Kardex aplicado</Badge> : <Badge variant="outline">Kardex pendiente</Badge>}
+                        {venta.invoiceNumber && <p className="text-xs">{venta.invoiceNumber}</p>}
+                        {venta.puedeReaplicarKardex && venta.carritoId && (
+                          <Button type="button" variant="outline" size="sm" disabled={reaplicandoId !== null}
+                            onClick={() => void reaplicarKardex(venta.carritoId!)}>
+                              {reaplicandoId === venta.carritoId ? <><Loader2 className="mr-1 h-4 w-4 animate-spin" />Aplicando...</> : 'Reaplicar kardex'}
+                          </Button>
+                        )}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-right">{formatCOP(Number(venta.monto || 0))}</TableCell>
                     </TableRow>
                   );

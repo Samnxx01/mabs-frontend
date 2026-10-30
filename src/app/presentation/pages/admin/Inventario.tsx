@@ -2128,10 +2128,11 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
   };
 
   const crearTipoProductoInventario = async (): Promise<void> => {
-    if (!tipoProductoDraft.nombre.trim()) return;
+    if (!tipoProductoDraft.nombre.trim() || tipoProductoDraft.afectaInventario === undefined) return;
     try {
       setSaving(true);
       const payload = {
+        afectaInventario: tipoProductoDraft.afectaInventario,
         nombre: tipoProductoDraft.nombre.trim(),
         codigo: tipoProductoDraft.codigo.trim() || undefined,
       } as TipoProductoPayload;
@@ -2157,7 +2158,7 @@ export default function Inventario(props: InventarioPageProps = {}): React.React
     const id = String(tipo.iud || tipo._id || tipo.id || '');
     if (!id) return;
     setTipoProductoEditandoId(id);
-    setTipoProductoDraft({ nombre: tipo.nombre || '', codigo: tipo.codigo || '' });
+    setTipoProductoDraft({ nombre: tipo.nombre || '', codigo: tipo.codigo || '', afectaInventario: tipo.afectaInventario });
   };
 
   const cancelarEdicionTipoProducto = (): void => {
