@@ -1,3 +1,4 @@
+import carritoService from '@/app/services/carritoService';
 import { membershipBenefits } from '@/app/utils/membershipBenefits';
 import React, { useEffect, useMemo, useState } from 'react';
 import FormField from '@/components/common/FormField';
@@ -63,6 +64,7 @@ interface MembershipStepContentProps {
   BENEFICIOS_PAGO?: BeneficioMembresiaPago[];
   token: string;
   contextoPago?: 'MEMBRESIA' | 'PRODUCTO';
+  carritoId?: string;
 }
 
 export default function MembershipStepContent({
@@ -79,22 +81,31 @@ export default function MembershipStepContent({
   BENEFICIOS_PAGO = [],
   token,
   contextoPago = 'MEMBRESIA',
+  carritoId,
 }: MembershipStepContentProps): React.ReactElement | null {
   const [metodosPago, setMetodosPago] = useState<MetodoPagoPadre[]>([]);
   const [cargandoMetodosPago, setCargandoMetodosPago] = useState(true);
+  const [errorMetodosPago, setErrorMetodosPago] = useState('');
 
   useEffect(() => {
     if (step !== 2) return;
 
     let mounted = true;
     setCargandoMetodosPago(true);
-    metodoPagoService.listarPadresReferido(token)
+    setErrorMetodosPago('');
+    const consulta = contextoPago === 'PRODUCTO'
+      ? carritoService.listarMetodosPagoProducto(carritoId || '')
+      : metodoPagoService.listarPadresReferido(token);
+    consulta
       .then((data) => {
         if (mounted) setMetodosPago(data.filter((metodo) => metodo.estado));
       })
       .catch((error) => {
         console.error('Error cargando métodos de pago:', error);
-        if (mounted) setMetodosPago([]);
+        if (mounted) {
+          setMetodosPago([]);
+          setErrorMetodosPago('No se pudieron cargar los métodos de pago. Intenta nuevamente.');
+        }
       })
       .finally(() => {
         if (mounted) setCargandoMetodosPago(false);
@@ -103,7 +114,7 @@ export default function MembershipStepContent({
     return () => {
       mounted = false;
     };
-  }, [contextoPago, step, token]);
+  }, [carritoId, contextoPago, step, token]);
 
   const paymentMethods = useMemo(() => {
     const presentationByCode = {
@@ -357,6 +368,8 @@ export default function MembershipStepContent({
               <Loader2 className="w-4 h-4 animate-spin" />
               Cargando métodos de pago...
             </div>
+          ) : errorMetodosPago ? (
+            <p role="alert" className="py-4 text-center text-sm text-destructive">{errorMetodosPago}</p>
           ) : paymentMethods.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
               No hay métodos de pago disponibles por el momento.

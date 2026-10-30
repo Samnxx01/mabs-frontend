@@ -1,4 +1,5 @@
 import { apiFetch, axiosClient } from './api';
+import type { MetodoPagoPadre } from './metodoPagoService';
 import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import {
   CART_SESSION_KEY,
@@ -150,6 +151,12 @@ const normalizeCart = (cart: BackendCart): BackendCart => ({
 // ── Servicio ───────────────────────────────────────────────────────────────
 
 const carritoService = {
+  async listarMetodosPagoProducto(carritoId: string): Promise<MetodoPagoPadre[]> {
+    if (!carritoId) throw new Error('No se encontro el carrito de la compra.');
+    const resp = await cartFetch('/api/carrito/' + encodeURIComponent(carritoId) + '/metodos-pago', { method: 'GET' });
+    return (resp?.data ?? []) as MetodoPagoPadre[];
+  },
+
 
   /** Obtiene el carrito ACTIVO del usuario o crea uno nuevo */
   async obtenerOCrear(): Promise<BackendCart> {

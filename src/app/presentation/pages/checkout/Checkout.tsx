@@ -1057,6 +1057,7 @@ export default function Checkout(): React.ReactElement {
                 MEMBERSHIP_PRICE={totalFinal}
                 token=""
                 contextoPago="PRODUCTO"
+                carritoId={carritoIdPago || backendCartId || undefined}
               />
 
               {formDataForMembershipUi.paymentInfo.paymentMethod === 'qr'
