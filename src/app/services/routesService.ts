@@ -2,7 +2,7 @@ import { apiFetch, apiFetchPublic, getHybridSpaFrontendPath, resolveSeguridadRut
 import { fetchAllSecurityRoutes } from './routeService';
 import { normalizeMongoId, normalizeMongoIdList, normalizeMongoIdOrNull, resolveApiEntityId } from '../utils/normalizeMongoId';
 import { resolveEntityPublicId } from '../utils/entityPublicId';
-import { fetchResolvedMenuTags } from './menuTagsRequest';
+import { fetchResolvedMenuTags, ofuscarMenuTipo } from './menuTagsRequest';
 import { getAuthToken } from '@/app/services/sesionService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
@@ -427,7 +427,7 @@ export const getRouteMenuTags = async (params?: {
   soloActivos?: boolean;
 }): Promise<RouteMenuTagsResponse> => {
   const search = new URLSearchParams();
-  if (params?.menuTipo) search.set('menuTipo', params.menuTipo);
+  if (params?.menuTipo) search.set('menuTipo', ofuscarMenuTipo(String(params.menuTipo).trim().toUpperCase()));
   if (params?.soloActivos === true) search.set('soloActivos', 'true');
   const query = search.toString();
 

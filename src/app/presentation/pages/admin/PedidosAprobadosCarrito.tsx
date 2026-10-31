@@ -1,4 +1,5 @@
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import PedidosPagination from './components/PedidosPagination';
 import AlcancePedidosModal from './components/AlcancePedidosModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -105,6 +106,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [qAplicada, setQAplicada] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const [tamanoPagina, setTamanoPagina] = useState(25);
+  const pedidosRequestId = useRef(0);
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
   const [reaplicandoId, setReaplicandoId] = useState<string | null>(null);
   const [facturaElectronicaLoadingId, setFacturaElectronicaLoadingId] = useState<string | null>(null);
@@ -297,9 +301,18 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     q = qAplicada,
     { silencioso = false }: { silencioso?: boolean } = {},
   ): Promise<void> => {
+    const requestId = ++pedidosRequestId.current;
     if (!silencioso) setLoading(true);
     try {
-      const resp = await carritoService.listarPedidosAprobados({ limit: 100, q: q || undefined });
+      const resp = await carritoService.listarPedidosAprobados({ limit: tamanoPagina, skip: (pagina - 1) * tamanoPagina, q: q || undefined });
+      if (requestId !== pedidosRequestId.current) return;
+      const ultimaPagina = Math.max(1, Math.ceil(resp.total / tamanoPagina));
+      if (pagina > ultimaPagina) {
+        setTotal(resp.total);
+        setPagina(ultimaPagina);
+        setExpandidos(new Set());
+        return;
+      }
       setPedidos(resp.data);
       setTotal(resp.total);
       setTotalVentasAprobadas(resp.totalVentasAprobadas);
@@ -308,21 +321,22 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
       setComisionWompi(resp.comisionWompiEstimada);
       setMonedaVentas(resp.moneda);
     } catch (err) {
+      if (requestId !== pedidosRequestId.current) return;
       toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
       setPedidos([]);
       setTotal(0);
       setTotalVentasAprobadas(0);
       setComisionWompi({ comisionBase: 0, ivaComision: 0, descuentoTotal: 0, netoEstimado: 0 });
     } finally {
-      if (!silencioso) setLoading(false);
+      if (requestId === pedidosRequestId.current) setLoading(false);
     }
-  }, [qAplicada]);
+  }, [pagina, tamanoPagina, qAplicada]);
 
+  useEffect(() => { void cargar(); }, [cargar]);
   useEffect(() => {
-    void cargar();
     void cargarProcesos();
     void cargarEstadosPedido();
-  }, [cargar, cargarProcesos, cargarEstadosPedido]);
+  }, [cargarProcesos, cargarEstadosPedido]);
 
   useParametrizacionRealtime(['alcance-pedidos'], () => Promise.all([cargar(qAplicada, { silencioso: true }), cargarProcesos({ silencioso: true })]));
   usePedidosAprobadosRealtime(async (evento) => {
@@ -400,9 +414,34 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     }
   };
 
+  const cambiarPagina = (nueva: number): void => {
+    if (nueva === pagina) return;
+    pedidosRequestId.current += 1;
+    setLoading(true);
+    setPedidos([]);
+    setExpandidos(new Set());
+    setPagina(nueva);
+  };
+  const cambiarTamanoPagina = (nuevo: number): void => {
+    pedidosRequestId.current += 1;
+    setLoading(true);
+    setPedidos([]);
+    setExpandidos(new Set());
+    setTamanoPagina(nuevo);
+    setPagina(1);
+  };
   const onBuscar = (): void => {
-    setQAplicada(busqueda.trim());
-    void cargar(busqueda.trim());
+    const nuevaBusqueda = busqueda.trim();
+    if (pagina === 1 && nuevaBusqueda === qAplicada) {
+      void cargar();
+      return;
+    }
+    pedidosRequestId.current += 1;
+    setLoading(true);
+    setPedidos([]);
+    setExpandidos(new Set());
+    setQAplicada(nuevaBusqueda);
+    setPagina(1);
   };
 
   return (
@@ -962,6 +1001,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           </TableBody>
         </Table>
       </div>
+      <PedidosPagination pagina={pagina} tamanoPagina={tamanoPagina} total={total}
+        filas={pedidos.length} cargando={loading} onPaginaChange={cambiarPagina}
+        onTamanoChange={cambiarTamanoPagina} />
       <VentaManualModal
         open={ventaManualOpen}
         onOpenChange={setVentaManualOpen}

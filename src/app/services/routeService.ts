@@ -906,6 +906,13 @@ export const normalizeAdminRouteComponent = (component: string, path = ''): stri
         return 'VouchersRedMembresia';
     }
 
+    // El generador de enlace bajo dashboard-de-referidos debe verse igual que el de enlaces de venta (con su bloqueo
+    // por membresía inactiva). En BD suele apuntar a GestionReferidos, que consulta /referido/listarSaldoRefere:
+    // una API fuera del marco afiliado (403) y una pantalla distinta a la parametrizada.
+    if (/(?:^|\/)dashboard-de-referidos\/generador-enlace(?:\/|$)/i.test(pathNorm)) {
+        return 'generadorenlaceVentas';
+    }
+
     // Página autónoma del Tenant Global autenticado. Debe conservar su componente
     // de ruta y no caer en GobernanzaTenantRoutePage, cuyo flujo por defecto es SA.
     if (comp === 'TenantGlobalActualizarPropioForm') {

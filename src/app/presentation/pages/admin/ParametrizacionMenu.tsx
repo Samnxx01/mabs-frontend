@@ -58,6 +58,7 @@ import {
 } from 'lucide-react';
 import { getRouteCatalog, RouteCatalogItem } from '@/app/services/routeService';
 import { apiFetch } from '@/app/services/api';
+import { ofuscarMenuTipo } from '@/app/services/menuTagsRequest';
 import { GobernanzaModuloSearchableSelect } from './gobernanza/GobernanzaModuloSearchableSelect';
 import { useAuth } from '@/app/providers/AuthProvider';
 import {
@@ -396,7 +397,7 @@ export default function ParametrizacionMenu() {
   const refreshMenuTags = async () => {
     try {
       const listResponse = await apiFetch(
-        `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/seguridad/rutas/menu-tags?menuTipo=USER_DROPDOWN&_t=${Date.now()}`,
+        `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/seguridad/rutas/menu-tags?menuTipo=${ofuscarMenuTipo('USER_DROPDOWN')}&_t=${Date.now()}`,
         { method: 'GET', cache: 'no-store' as RequestCache }
       );
 
