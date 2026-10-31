@@ -5107,6 +5107,10 @@
         "path": "/api/productos/admin/importar/excel"
       },
       {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
+      },
+      {
         "method": "GET",
         "path": "/api/productos/categorias"
       },
@@ -5703,6 +5707,10 @@
       {
         "method": "POST",
         "path": "/api/productos/admin/importar/excel"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
       },
       {
         "method": "GET",
@@ -6303,6 +6311,10 @@
         "path": "/api/productos/admin/importar/excel"
       },
       {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
+      },
+      {
         "method": "GET",
         "path": "/api/productos/categorias"
       },
@@ -6899,6 +6911,10 @@
       {
         "method": "POST",
         "path": "/api/productos/admin/importar/excel"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
       },
       {
         "method": "GET",
@@ -7499,6 +7515,10 @@
         "path": "/api/productos/admin/importar/excel"
       },
       {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
+      },
+      {
         "method": "GET",
         "path": "/api/productos/categorias"
       },
@@ -8095,6 +8115,10 @@
       {
         "method": "POST",
         "path": "/api/productos/admin/importar/excel"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
       },
       {
         "method": "GET",
@@ -8695,6 +8719,10 @@
         "path": "/api/productos/admin/importar/excel"
       },
       {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
+      },
+      {
         "method": "GET",
         "path": "/api/productos/categorias"
       },
@@ -9291,6 +9319,10 @@
       {
         "method": "POST",
         "path": "/api/productos/admin/importar/excel"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tipo/masivo"
       },
       {
         "method": "GET",

@@ -15,7 +15,8 @@ import {
   Wand2,
   Zap,
 } from 'lucide-react';
-import type { BackendProducto } from '@/app/services/productosService';
+import productosService, { type BackendProducto, type BackendTipoProducto } from '@/app/services/productosService';
+import { toast } from 'react-toastify';
 import {
   BarcodePreview,
   generarCodigoBarrasDesdeSkú,
@@ -122,6 +123,10 @@ export default function InventarioSkuCatalogoModal({
   const scannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [barcodePreview, setBarcodePreview] = useState<BackendProducto | null>(null);
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
+  // Parametrización del tipo de producto de los SKU marcados (uno o varios a la vez).
+  const [tiposProducto, setTiposProducto] = useState<BackendTipoProducto[]>([]);
+  const [tipoAsignar, setTipoAsignar] = useState('');
+  const [asignandoTipo, setAsignandoTipo] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [importando, setImportando] = useState(false);
   const [refrescando, setRefrescando] = useState(false);
@@ -143,6 +148,32 @@ export default function InventarioSkuCatalogoModal({
   // láser no termine "presionando" un botón vecino en la siguiente lectura.
   const refocarInputFiltro = (): void => {
     requestAnimationFrame(() => filtroInputRef.current?.focus());
+  };
+
+  useEffect(() => {
+    if (!open || !puedeGestionarSku) return undefined;
+    let cancelled = false;
+    productosService.listarTiposProducto()
+      .then((tipos) => { if (!cancelled) setTiposProducto(tipos.filter((t) => t.estado !== false)); })
+      .catch(() => { if (!cancelled) toast.error('No se pudieron cargar los tipos de producto.'); });
+    return () => { cancelled = true; };
+  }, [open, puedeGestionarSku]);
+
+  const asignarTipoSeleccionados = async (): Promise<void> => {
+    if (!tipoAsignar || asignandoTipo || seleccionados.size === 0) return;
+    setAsignandoTipo(true);
+    try {
+      const r = await productosService.actualizarTipoMasivo([...seleccionados], tipoAsignar);
+      toast.success(r.actualizados > 0
+        ? `Tipo ${r.tipo} asignado a ${r.actualizados} SKU${r.sinCambio ? ` (${r.sinCambio} ya lo tenían)` : ''}.`
+        : `Los SKU seleccionados ya tenían el tipo ${r.tipo}.`);
+      setTipoAsignar('');
+      await onRefresh?.();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo asignar el tipo.');
+    } finally {
+      setAsignandoTipo(false);
+    }
   };
 
   useEffect(() => {
@@ -809,6 +840,31 @@ export default function InventarioSkuCatalogoModal({
                     <Printer className="mr-2 h-4 w-4" />
                     Imprimir {seleccionados.size} {seleccionados.size === 1 ? 'etiqueta' : 'etiquetas'}
                   </Button>
+                  {puedeGestionarSku && (
+                    <div className="flex items-center gap-2">
+                      <Select value={tipoAsignar} onValueChange={setTipoAsignar} disabled={asignandoTipo || saving}>
+                        <SelectTrigger className="h-8 w-44 text-sm" aria-label="Tipo de producto a asignar">
+                          <SelectValue placeholder="Tipo de producto" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {tiposProducto.map((t) => (
+                            <SelectItem key={t.codigo} value={t.codigo}>{t.nombre || t.codigo}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={!tipoAsignar || asignandoTipo || saving}
+                        onClick={() => void asignarTipoSeleccionados()}
+                      >
+                        {asignandoTipo
+                          ? 'Asignando…'
+                          : `Asignar tipo${seleccionados.size > 1 ? ` (${seleccionados.size})` : ''}`}
+                      </Button>
+                    </div>
+                  )}
                   {puedeGestionarSku && (
                     <Button
                       type="button"

@@ -1,3 +1,4 @@
+import VentaReferenciaDetalleModal from './components/VentaReferenciaDetalleModal';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import PedidosPagination from './components/PedidosPagination';
 import AlcancePedidosModal from './components/AlcancePedidosModal';
@@ -121,6 +122,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
   const [auditoriaLoading, setAuditoriaLoading] = useState(false);
   const [auditoriaFiltros, setAuditoriaFiltros] = useState({ q: '', estado: '', fechaDesde: '', fechaHasta: '' });
   const [ventasOpen, setVentasOpen] = useState(false);
+  const [ventaDetalleId, setVentaDetalleId] = useState<string | null>(null);
   const ventasRequestId = useRef(0);
   const [ventasActualizadasEn, setVentasActualizadasEn] = useState<Date | null>(null);
   const [ventas, setVentas] = useState<VentaReferenciaAdmin[]>([]);
@@ -1101,7 +1103,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog open={ventasOpen} onOpenChange={setVentasOpen}>
+      <Dialog open={ventasOpen} onOpenChange={(open) => { setVentasOpen(open); if (!open) setVentaDetalleId(null); }}>
         <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col overflow-hidden bg-card p-3 text-card-foreground sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:p-5 lg:w-[min(1180px,calc(100vw-3rem))]">
           <DialogHeader className="shrink-0 pr-8 text-left">
             <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-start min-[420px]:justify-between">
@@ -1159,14 +1161,14 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                 <TableRow>
                   <TableHead>Fecha</TableHead><TableHead>Venta</TableHead><TableHead>Referencia pago</TableHead>
                   <TableHead>Transacción</TableHead><TableHead>Cliente</TableHead><TableHead>Estado</TableHead>
-                  <TableHead>Pago</TableHead><TableHead>Kardex / factura</TableHead><TableHead className="text-right">Monto</TableHead>
+                  <TableHead>Pago</TableHead><TableHead>Kardex / factura</TableHead><TableHead className="text-right">Monto</TableHead><TableHead>Detalle</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {ventasLoading ? (
-                  <TableRow><TableCell colSpan={9} className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={10} className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
                 ) : ventas.length === 0 ? (
-                  <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">No hay ventas referenciadas para los filtros seleccionados.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={10} className="py-10 text-center text-muted-foreground">No hay ventas referenciadas para los filtros seleccionados.</TableCell></TableRow>
                 ) : ventas.map((venta) => {
                   const clienteNombre = venta.terceroId?.nombreCompleto || venta.terceroId?.razonSocial || venta.terceroId?.nombre || venta.auditoriaPagoId?.clienteNombre || '—';
                   const clienteCorreo = venta.terceroId?.correo || venta.terceroId?.email || venta.auditoriaPagoId?.emailCliente || '';
@@ -1190,6 +1192,11 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                         )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-right">{formatCOP(Number(venta.monto || 0))}</TableCell>
+                      <TableCell>
+                        <Button type="button" variant="outline" size="sm" className="whitespace-nowrap" onClick={() => setVentaDetalleId(venta.id)} aria-label={`Visualizar venta ${venta.ventaReferencia || venta.id}`}>
+                          <Eye className="mr-1 h-4 w-4" />Visualizar venta
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -1198,6 +1205,10 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
           </div>
         </DialogContent>
       </Dialog>
+      <VentaReferenciaDetalleModal
+        venta={ventasOpen ? ventas.find((venta) => venta.id === ventaDetalleId) ?? null : null}
+        onClose={() => setVentaDetalleId(null)}
+      />
       <Dialog open={auditoriaOpen} onOpenChange={setAuditoriaOpen}>
         <DialogContent className="flex max-h-[92vh] w-[calc(100vw-1rem)] max-w-6xl flex-col overflow-hidden bg-card p-4 text-card-foreground sm:w-[95vw] sm:p-6">
           <DialogHeader className="pr-8">

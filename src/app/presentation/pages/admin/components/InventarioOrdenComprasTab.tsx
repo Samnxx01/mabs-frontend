@@ -31,6 +31,7 @@ import type { BackendProducto } from '@/app/services/productosService';
 import type { InventarioOrdenCompra } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -157,18 +158,48 @@ export default function InventarioOrdenComprasTab({
     [ordenesCompra, localOrdenes],
   );
 
+  // Búsqueda por SKU: consulta al backend las órdenes que contienen ese SKU en sus items.
+  const [skuBusqueda, setSkuBusqueda] = useState('');
+  const [resultadosSku, setResultadosSku] = useState<InventarioOrdenCompra[] | null>(null);
+  const [buscandoSku, setBuscandoSku] = useState(false);
+  const ordenesTabla = resultadosSku ?? ordenesUi;
+
+  useEffect(() => {
+    const sku = skuBusqueda.trim();
+    if (!sku) {
+      setResultadosSku(null);
+      setBuscandoSku(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setBuscandoSku(true);
+    const timer = setTimeout(() => {
+      inventarioService.listarOrdenesCompra({ limit: 100, sku })
+        .then((data) => { if (!cancelled) setResultadosSku(data); })
+        .catch((error) => {
+          if (cancelled) return;
+          toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo buscar por SKU.');
+        })
+        .finally(() => { if (!cancelled) setBuscandoSku(false); });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [skuBusqueda]);
+
   const ORDENES_PAGE_SIZE = 10;
   const [paginaOrdenes, setPaginaOrdenes] = useState(1);
-  const totalPaginasOrdenes = Math.max(1, Math.ceil(ordenesUi.length / ORDENES_PAGE_SIZE));
+  const totalPaginasOrdenes = Math.max(1, Math.ceil(ordenesTabla.length / ORDENES_PAGE_SIZE));
   const paginaOrdenesActual = Math.min(paginaOrdenes, totalPaginasOrdenes);
   const ordenesVisibles = useMemo(
-    () => ordenesUi.slice((paginaOrdenesActual - 1) * ORDENES_PAGE_SIZE, paginaOrdenesActual * ORDENES_PAGE_SIZE),
-    [ordenesUi, paginaOrdenesActual],
+    () => ordenesTabla.slice((paginaOrdenesActual - 1) * ORDENES_PAGE_SIZE, paginaOrdenesActual * ORDENES_PAGE_SIZE),
+    [ordenesTabla, paginaOrdenesActual],
   );
 
   useEffect(() => {
     setPaginaOrdenes(1);
-  }, [ordenesUi.length]);
+  }, [ordenesTabla.length]);
   const proveedoresUi = useMemo(
     () => (proveedoresCompra.length > 0 ? proveedoresCompra : localProveedores),
     [proveedoresCompra, localProveedores],
@@ -500,9 +531,22 @@ export default function InventarioOrdenComprasTab({
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <p className="mb-2 text-sm font-medium text-foreground">Ordenes de compra recientes</p>
-            {ordenesUi.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No hay ordenes registradas. Usa «Nueva orden de compra» para crear la primera.</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-foreground">Ordenes de compra recientes</p>
+              <Input
+                value={skuBusqueda}
+                onChange={(e) => setSkuBusqueda(e.target.value)}
+                placeholder="Buscar orden por SKU…"
+                aria-label="Buscar orden de compra por SKU"
+                className="h-8 w-64 text-sm"
+              />
+            </div>
+            {ordenesTabla.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {skuBusqueda.trim()
+                  ? (buscandoSku ? 'Buscando…' : `Ninguna orden contiene el SKU «${skuBusqueda.trim()}».`)
+                  : 'No hay ordenes registradas. Usa «Nueva orden de compra» para crear la primera.'}
+              </p>
             ) : (
               <div className="overflow-x-auto rounded-md border border-border">
                 <Table>
@@ -551,7 +595,7 @@ export default function InventarioOrdenComprasTab({
                 </Table>
                 <div className="flex flex-col gap-2 border-t border-border px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground">
-                    {ordenesUi.length} orden(es) · Página {paginaOrdenesActual} de {totalPaginasOrdenes}
+                    {ordenesTabla.length} orden(es) · Página {paginaOrdenesActual} de {totalPaginasOrdenes}
                   </span>
                   <div className="flex gap-2">
                     <Button

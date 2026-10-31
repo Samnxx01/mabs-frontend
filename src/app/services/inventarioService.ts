@@ -576,6 +576,23 @@ export interface AuditoriaOrdenCompra {
   };
 }
 
+/** Resultado de revisar una orden (solo lectura): proveedor de la orden vs proveedor resuelto en cada movimiento de kardex. */
+export interface RevisionOrdenCompra {
+  orden: { id: string; numeroOrden: string; estado: string; proveedor: { id: string; nombre: string; nit: string } };
+  recepciones: number;
+  lineas: Array<{
+    recepcion: string;
+    sku: string;
+    movimientoId: string;
+    proveedorKardex: { id: string | null; nombre: string; nit: string } | null;
+    coincide: boolean;
+  }>;
+  sinProveedorEnKardex: number;
+  conProveedorDistinto: number;
+  sincronizado: boolean;
+  actualizada?: boolean;
+}
+
 export interface InventarioOrdenCompra {
   _id?: string;
   iud?: string;
@@ -1743,9 +1760,30 @@ const inventarioService = {
     await apiFetch(`/api/inventario/compras/proveedores/tipos/${id}`, { method: 'DELETE' });
   },
 
-  async listarOrdenesCompra(params: { limit?: number } = {}): Promise<InventarioOrdenCompra[]> {
+  async listarOrdenesCompra(params: { limit?: number; sku?: string } = {}): Promise<InventarioOrdenCompra[]> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes${buildQuery(params)}`, { method: 'GET' });
     return listaDesdeResp<InventarioOrdenCompra>(resp);
+  },
+
+  /** GET /api/inventario/compras/ordenes/:id/revision — revisión de solo lectura: proveedor de la orden vs kardex. */
+  async revisarOrdenCompra(id: string): Promise<RevisionOrdenCompra> {
+    const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}/revision`, { method: 'GET' });
+    return resp?.data as RevisionOrdenCompra;
+  },
+
+  /**
+   * POST /api/inventario/compras/ordenes/:id/sincronizar-proveedor — sin cuerpo: no cambia datos ni proveedor.
+   * Devuelve la revisión y el backend emite el refresco de stock, movimientos y comprobantes.
+   */
+  async sincronizarProveedorOrdenCompra(id: string): Promise<RevisionOrdenCompra> {
+    const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}/sincronizar-proveedor`, { method: 'POST' });
+    return resp?.data as RevisionOrdenCompra;
+  },
+
+  /** GET /api/inventario/compras/movimientos/:movimientoId/revision — misma revisión desde un movimiento de kardex. */
+  async revisarMovimientoCompra(movimientoId: string): Promise<RevisionOrdenCompra> {
+    const resp = await apiFetch(`/api/inventario/compras/movimientos/${movimientoId}/revision`, { method: 'GET' });
+    return resp?.data as RevisionOrdenCompra;
   },
 
   /** GET /api/inventario/compras/ordenes/:id */

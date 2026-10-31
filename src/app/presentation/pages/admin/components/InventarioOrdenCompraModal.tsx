@@ -773,7 +773,7 @@ export default function InventarioOrdenCompraModal({
             </div>
             <div className="space-y-2 sm:col-span-2 lg:col-span-1">
               <Label>Proveedor *</Label>
-              <Select value={proveedorId || ''} onValueChange={cambiarProveedor}>
+              <Select value={proveedorId || ''} onValueChange={cambiarProveedor} disabled={esEdicion}>
                 <SelectTrigger className="border-input bg-background">
                   <SelectValue placeholder={proveedores.length ? 'Selecciona proveedor' : 'Sin proveedores'} />
                 </SelectTrigger>

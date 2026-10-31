@@ -391,6 +391,13 @@ const filterTreeByAllowedRoutes = (
             return filtered;
         }
 
+        // Una vista (FORMULARIO) sin permiso no se muestra aunque cuelgue de ella una vista permitida:
+        // solo se conservan sus hijos autorizados. Los nodos contenedor (módulo/carpeta) sí se mantienen.
+        if (!allowed && isFormularioNode(node)) {
+            filtered.push(...children);
+            return filtered;
+        }
+
         filtered.push({ ...node, children });
         return filtered;
     }, []);

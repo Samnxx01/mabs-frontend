@@ -641,6 +641,10 @@ const carritoService = {
 };
 
 export interface VentaReferenciaAdmin {
+  detalleVenta?: {
+    unidades: number;
+    items: { nombre: string; sku: string; cantidad: number; precioUnitario: number; subtotal: number; color: string }[];
+  };
   kardexAplicado: boolean;
   puedeReaplicarKardex?: boolean;
   invoiceId?: string | null;

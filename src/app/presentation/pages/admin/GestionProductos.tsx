@@ -1207,6 +1207,32 @@ export default function GestionProductos(): React.ReactElement {
     }
   };
 
+  const onEliminar = (): void => {
+    if (!selected?.id) {
+      toast.error('No se pudo identificar el producto.');
+      return;
+    }
+    Swal({
+      title: '¿Eliminar producto?',
+      text: 'Si el producto tiene movimientos de kardex no se eliminará: solo se desactivará. Sin movimientos se elimina de forma permanente.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, continuar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#dc2626',
+    }).then(async (result) => {
+      if (!result.isConfirmed) return;
+      try {
+        const { eliminadoFisicamente, msg } = await productosService.eliminarProductoAdmin(selected.id);
+        setProductos((prev) => prev.filter((item) => item.id !== selected.id));
+        toast.success(msg || (eliminadoFisicamente ? 'Producto eliminado correctamente' : 'Producto desactivado'));
+        closeDialog();
+      } catch (error) {
+        toast.error(errorMessage(error, 'No se pudo eliminar el producto.'));
+      }
+    });
+  };
+
   const onDelete = (): void => {
     if (!selected?.id) {
       toast.error('No se pudo identificar el producto.');
@@ -1229,33 +1255,6 @@ export default function GestionProductos(): React.ReactElement {
         closeDialog();
       } catch (error) {
         toast.error(errorMessage(error, 'No se pudo desactivar el producto.'));
-      }
-    });
-  };
-
-  const onEliminar = (): void => {
-    if (!selected?.id) {
-      toast.error('No se pudo identificar el producto.');
-      return;
-    }
-    if (!selected) return;
-    Swal({
-      title: '¿Eliminar definitivamente?',
-      text: 'Esta acción elimina el producto de forma permanente. No se puede deshacer.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#dc2626',
-    }).then(async (result) => {
-      if (!result.isConfirmed) return;
-      try {
-        await productosService.eliminarProductoAdmin(selected.id);
-        setProductos((prev) => prev.filter((item) => item.id !== selected.id));
-        toast.success('Producto eliminado correctamente');
-        closeDialog();
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudo eliminar el producto.'));
       }
     });
   };
@@ -1815,7 +1814,7 @@ export default function GestionProductos(): React.ReactElement {
           <DialogHeader className="shrink-0 border-b px-3 py-3 sm:px-6 sm:py-4">
             <div className="flex flex-col gap-3 pr-8 sm:flex-row sm:items-center sm:justify-between">
               <DialogTitle>
-                {dialogType === 'add' ? 'Agregar Nuevo Producto' : dialogType === 'edit' ? 'Editar Producto' : dialogType === 'view' ? 'Detalle del Producto' : 'Desactivar Producto'}
+                {dialogType === 'add' ? 'Agregar Nuevo Producto' : dialogType === 'edit' ? 'Editar Producto' : dialogType === 'view' ? 'Detalle del Producto' : 'Eliminar o desactivar producto'}
               </DialogTitle>
               {dialogType !== 'delete' ? (
                 <Button
@@ -1834,7 +1833,11 @@ export default function GestionProductos(): React.ReactElement {
 
           {dialogType === 'delete' ? (
             <div className="space-y-2 px-6 py-6 text-center text-sm text-muted-foreground">
-              <p>¿Seguro que deseas desactivar "{selected?.nombre}"?</p>
+              <p>¿Qué deseas hacer con "{selected?.nombre}"?</p>
+              <p className="text-xs">
+                <strong>Desactivar</strong> lo oculta del catálogo y conserva su historial.{' '}
+                <strong>Eliminar</strong> lo borra solo si no tiene movimientos de kardex; si los tiene, se desactiva.
+              </p>
             </div>
           ) : current ? (
             <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto px-6 py-4">

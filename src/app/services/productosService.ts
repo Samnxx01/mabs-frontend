@@ -561,6 +561,18 @@ const productosService = {
     return resp?.data;
   },
 
+  /** Asigna un tipo de producto parametrizado a uno o varios SKU (uno a uno = lista de un id). */
+  async actualizarTipoMasivo(
+    ids: string[],
+    tipo: string,
+  ): Promise<{ solicitados: number; actualizados: number; sinCambio: number; noEncontrados: number; tipo: string }> {
+    const resp = await apiFetch('/api/productos/admin/tipo/masivo', {
+      method: 'PUT',
+      body: { ids, tipo },
+    });
+    return resp?.data;
+  },
+
   async obtenerHistorialPrecioProducto(id: string): Promise<{ total: number; data: ProductoPrecioHistorialItem[] }> {
     const resp = await apiFetch(`/api/productos/admin/${id}/historial-precio?limit=50`, { method: 'GET' });
     return { total: Number(resp?.total || 0), data: (resp?.data || []) as ProductoPrecioHistorialItem[] };
@@ -664,8 +676,9 @@ const productosService = {
     await apiFetch(`/api/productos/admin/desactivar/${id}`, { method: 'DELETE' });
   },
 
-  async eliminarProductoAdmin(id: string): Promise<void> {
-    await apiFetch(`/api/productos/admin/eliminar/${id}`, { method: 'DELETE' });
+  async eliminarProductoAdmin(id: string): Promise<{ eliminadoFisicamente: boolean; msg?: string }> {
+    const resp = await apiFetch(`/api/productos/admin/eliminar/${id}`, { method: 'DELETE' });
+    return { eliminadoFisicamente: resp?.eliminadoFisicamente === true, msg: resp?.msg };
   },
 
   async exportarProductosExcel(filtros: { tipo?: string; productoIds?: string[] } = {}): Promise<void> {
