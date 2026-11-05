@@ -82,6 +82,8 @@ const NUEVA_ETIQUETA_VALUE = '__nueva_etiqueta__';
 
 type PublicidadScopeTipo = 'GENERAL' | 'TENANT_RUTA';
 
+const MEDIDAS_BANNER_CARRUSEL = 'Recomendado: 2432 × 1040 px (ancho × alto). Tamaño base: 1216 × 520 px, proporción 152:65. Formatos: JPG, PNG o WebP. Usa esta proporción para llenar el carrusel sin recortes; otras proporciones pueden recortarse al ampliar o dejar franjas al centrar.';
+
 /** Código del tipo; el catálogo es parametrizable, no una lista fija. */
 type PublicidadPresentacion = string;
 
@@ -1380,12 +1382,18 @@ export default function PublicidadPanel(): React.ReactElement {
                   <Input
                     id="img"
                     type="file"
+                    aria-describedby={form.presentacion === 'CARRUSEL' ? 'medidas-banner-carrusel' : undefined}
                     multiple
                     accept="image/png,image/jpeg,image/webp"
                     className="hidden"
                     onChange={handleFileChange}
                   />
                 </label>
+                {form.presentacion === 'CARRUSEL' ? (
+                  <p id="medidas-banner-carrusel" className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                    {MEDIDAS_BANNER_CARRUSEL}
+                  </p>
+                ) : null}
                 <p className="text-xs text-muted-foreground">
                   {form.presentacion === 'CARRUSEL'
                     ? 'En carrusel cada imagen es una diapositiva, con los mismos textos y boton.'
@@ -1738,12 +1746,16 @@ export default function PublicidadPanel(): React.ReactElement {
                           {diapo.archivo ? diapo.archivo.name : diapo.imgUrl ? 'Cambiar imagen' : 'Imagen de la diapositiva'}
                           <Input
                             type="file"
+                            aria-describedby={`medidas-banner-diapositiva-${indice}`}
                             accept="image/png,image/jpeg,image/webp"
                             className="hidden"
                             onChange={(event) => actualizarDiapositiva(indice, { archivo: event.target.files?.[0] || null })}
                           />
                         </label>
                       </div>
+                      <p id={`medidas-banner-diapositiva-${indice}`} className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                        {MEDIDAS_BANNER_CARRUSEL}
+                      </p>
                     </div>
                   ))}
                 </div>
