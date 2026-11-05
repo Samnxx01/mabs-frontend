@@ -17,6 +17,7 @@ interface Slide {
     /** Texto alternativo accesible; no se muestra sobre la imagen. */
     titlePlain: string;
     image: string;
+    ajusteImagen: 'COVER' | 'CONTAIN';
     cta: string;
     ctaLink: string;
 }
@@ -27,6 +28,7 @@ interface Slide {
  */
 const toSlides = (publicidad: PublicidadModal, index: number): Slide[] => {
     const base = {
+        ajusteImagen: publicidad.ajusteImagen === 'CONTAIN' ? 'CONTAIN' as const : 'COVER' as const,
         titlePlain: richTextToPlain(publicidad.tittle),
         cta: richTextToPlain(publicidad.buttonText),
         ctaLink: String(publicidad.buttonLink || '').trim(),
@@ -39,6 +41,7 @@ const toSlides = (publicidad: PublicidadModal, index: number): Slide[] => {
     if (diapositivas.length) {
         return diapositivas.map((diapo, posicion) => ({
             id: `${baseId}-d${posicion}`,
+            ajusteImagen: base.ajusteImagen,
             titlePlain: richTextToPlain(diapo.tittle) || base.titlePlain,
             cta: richTextToPlain(diapo.buttonText),
             // Cada diapositiva conserva su propio destino, sin heredar el del registro.
@@ -166,7 +169,7 @@ export default function HeroBanner({
                                     height={520}
                                     loading={index === 0 ? 'eager' : 'lazy'}
                                     fetchPriority={index === 0 ? 'high' : 'auto'}
-                                    className="block h-full w-full object-contain"
+                                    className={`block h-full w-full object-center ${slide.ajusteImagen === 'CONTAIN' ? 'object-contain' : 'object-cover'}`}
                                 />
                             );
                             return (

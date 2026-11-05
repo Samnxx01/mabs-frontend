@@ -143,6 +143,7 @@ export type PublicidadModal = {
   body?: string;
   etiqueta?: string;
   presentacion?: PublicidadPresentacion;
+  ajusteImagen?: 'COVER' | 'CONTAIN';
   seccionRuta?: { _id?: string; iud?: string; name?: string; path?: string } | string | null;
   seccionPath?: string;
   puntosClave?: string[];

@@ -94,6 +94,7 @@ type Publicidad = {
   body?: string;
   etiqueta?: string;
   presentacion?: PublicidadPresentacion;
+  ajusteImagen?: 'COVER' | 'CONTAIN';
   seccionRuta?: { _id?: string; iud?: string; name?: string; path?: string } | string | null;
   seccionPath?: string;
   puntosClave?: string[];
@@ -122,6 +123,7 @@ type PublicidadForm = {
   body: string;
   etiqueta: string;
   presentacion: PublicidadPresentacion;
+  ajusteImagen: 'COVER' | 'CONTAIN';
   /** Orden de aparición cuando varios registros comparten ruta: mayor va primero. */
   prioridad: string;
   seccionRutaId: string;
@@ -175,6 +177,7 @@ const emptyForm: PublicidadForm = {
   body: '',
   etiqueta: '',
   presentacion: 'SECCION',
+  ajusteImagen: 'COVER',
   prioridad: '0',
   seccionRutaId: '',
   seccionPath: '',
@@ -312,6 +315,7 @@ const appendPublicidadFields = (formData: FormData, pub: PublicidadForm | Public
   formData.append('body', pub.body || '');
   formData.append('etiqueta', pub.etiqueta || '');
   formData.append('presentacion', pub.presentacion || 'SECCION');
+  formData.append('ajusteImagen', pub.ajusteImagen || 'COVER');
 
   const formSeccion = pub as PublicidadForm;
   const currentSeccionRuta = (pub as Publicidad).seccionRuta;
@@ -759,6 +763,7 @@ export default function PublicidadPanel(): React.ReactElement {
       body: pub.body || '',
       etiqueta: pub.etiqueta || '',
       presentacion: pub.presentacion || 'SECCION',
+      ajusteImagen: pub.ajusteImagen === 'CONTAIN' ? 'CONTAIN' : 'COVER',
       prioridad: String(pub.prioridad ?? 0),
       seccionRutaId: refId(pub.seccionRuta),
       seccionPath: pub.seccionPath || '',
@@ -1458,6 +1463,20 @@ export default function PublicidadPanel(): React.ReactElement {
                     || 'Los tipos se administran en el catalogo de tipos de publicidad.'}
                 </p>
               </div>
+
+              {form.presentacion === 'CARRUSEL' ? (
+                <div className="space-y-2">
+                  <Label htmlFor="ajuste-imagen-carrusel">Imagen del carrusel</Label>
+                  <Select value={form.ajusteImagen} onValueChange={(value) => setForm((prev) => ({ ...prev, ajusteImagen: value === 'CONTAIN' ? 'CONTAIN' : 'COVER' }))}>
+                    <SelectTrigger id="ajuste-imagen-carrusel"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="COVER">Ampliar a todo el carrusel</SelectItem>
+                      <SelectItem value="CONTAIN">Centrar imagen completa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Ampliar llena el banner y puede recortar bordes. Centrar muestra la imagen completa y puede dejar franjas. Aplica a todas las diapositivas de este registro.</p>
+                </div>
+              ) : null}
 
               <div className="space-y-2">
                 <Label htmlFor="etiqueta">Etiqueta (identificador interno) *</Label>
