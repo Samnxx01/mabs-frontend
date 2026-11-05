@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Truck } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroBannerProps } from '@/types/components';
 import {
     getPublicidadImageUrls,
@@ -10,59 +10,42 @@ import {
     obtenerPublicidadesActivas,
     type PublicidadModal,
 } from '@/app/services/contenidoDestacadoService';
-import { sanitizeRichText, richTextToPlain } from '@/app/utils/sanitizeRichText';
+import { richTextToPlain } from '@/app/utils/sanitizeRichText';
 
 interface Slide {
     id: string;
-    /** Titulo y bajada con los estilos parametrizados en el panel. */
-    titleHtml: string;
-    subtitleHtml: string;
+    /** Texto alternativo accesible; no se muestra sobre la imagen. */
     titlePlain: string;
-    discount: string;
     image: string;
     cta: string;
     ctaLink: string;
-    badge: string;
 }
 
 /**
  * Cada contenido activo aporta sus imágenes al carrusel: una diapositiva por
- * imagen (hasta 4), todas con los textos y el boton del registro.
+ * imagen (hasta 4), con imagen completa y boton opcional parametrizado.
  */
 const toSlides = (publicidad: PublicidadModal, index: number): Slide[] => {
     const base = {
-        titleHtml: sanitizeRichText(publicidad.tittle),
-        subtitleHtml: sanitizeRichText(publicidad.body),
         titlePlain: richTextToPlain(publicidad.tittle),
-        discount: publicidad.price ? String(publicidad.price) : '',
         cta: richTextToPlain(publicidad.buttonText),
         ctaLink: String(publicidad.buttonLink || '').trim(),
-        badge: String(publicidad.subtittle || '').trim(),
     };
-
     const baseId = String(publicidad.iud || publicidad._id || index);
-
     // Diapositivas parametrizadas: cada una trae su propio contenido.
     const diapositivas = (publicidad.diapositivas || [])
         .slice()
         .sort((a, b) => Number(a.orden ?? 0) - Number(b.orden ?? 0));
-
     if (diapositivas.length) {
         return diapositivas.map((diapo, posicion) => ({
             id: `${baseId}-d${posicion}`,
-            titleHtml: sanitizeRichText(diapo.tittle) || base.titleHtml,
-            subtitleHtml: sanitizeRichText(diapo.body) || base.subtitleHtml,
             titlePlain: richTextToPlain(diapo.tittle) || base.titlePlain,
-            discount: String(diapo.price || '').trim() || base.discount,
-            // Boton propio de la diapositiva: no hereda el del registro para que
-            // cada una pueda llevar su propio texto y destino (o ninguno).
             cta: richTextToPlain(diapo.buttonText),
+            // Cada diapositiva conserva su propio destino, sin heredar el del registro.
             ctaLink: String(diapo.buttonLink || '').trim(),
-            badge: String(diapo.subtittle || '').trim() || base.badge,
             image: getDiapositivaImageUrl(diapo) || '',
         }));
     }
-
     // Sin diapositivas: cada imagen de la galería es una diapositiva.
     const imagenes = getPublicidadImageUrls(publicidad);
     if (!imagenes.length) return [{ ...base, id: baseId, image: '' }];
@@ -125,7 +108,7 @@ export default function HeroBanner({
             }
 
             if (!activo) return;
-            setSlides(publicidades.flatMap(toSlides));
+            setSlides(publicidades.flatMap(toSlides).filter((slide) => Boolean(slide.image)));
             setActiveSlide(0);
         };
 
@@ -169,65 +152,49 @@ export default function HeroBanner({
     return (
         <div className="relative w-full overflow-hidden bg-background py-4 md:py-8">
             <div className="relative mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-8">
-                <div
-                    className="relative flex min-h-[360px] w-full items-center overflow-hidden rounded-lg bg-card bg-linear-to-br from-card to-muted sm:min-h-[470px] md:min-h-[520px]"
-                >
+                <div className="relative aspect-[152/65] w-full overflow-hidden rounded-lg bg-card" aria-roledescription="carrusel" aria-label="Promociones">
                     <div
-                        className="flex w-full transition-transform duration-500 ease-in-out"
+                        className="flex h-full w-full transition-transform duration-500 ease-in-out motion-reduce:transition-none"
                         style={{ transform: `translateX(-${activeSlide * 100}%)` }}
                     >
-                        {slides.map((slide) => (
-                            <div
-                                key={slide.id}
-                                className="flex min-h-[360px] min-w-full max-w-full flex-col items-center justify-center gap-4 overflow-hidden px-6 py-6 text-foreground sm:min-h-[470px] sm:gap-5 sm:px-16 md:min-h-[520px] md:flex-row md:gap-8 md:px-14 md:py-10 lg:px-20"
-                            >
-                                <div className="relative z-10 flex min-w-0 w-full flex-1 flex-col items-center text-center md:items-start md:text-left">
-                                    {slide.badge ? (
-                                        <span className="mb-3 inline-flex min-h-7 max-w-full items-center rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                                            {slide.badge}
-                                        </span>
-                                    ) : null}
-                                    {slide.discount ? (
-                                        <span className="mb-2 text-lg font-extrabold text-primary sm:text-xl">
-                                            {slide.discount}
-                                        </span>
-                                    ) : null}
-                                    {slide.titleHtml ? (
-                                        <h1
-                                            className="mb-3 max-w-full break-words text-[clamp(1.65rem,8vw,2.25rem)] font-bold leading-tight sm:text-4xl md:text-5xl lg:text-6xl"
-                                            dangerouslySetInnerHTML={{ __html: sanitizeRichText(slide.titleHtml) }}
-                                        />
-                                    ) : null}
-                                    {slide.subtitleHtml ? (
-                                        <div className="mb-4 flex max-w-full items-start justify-center gap-2 md:justify-start">
-                                            <Truck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground md:h-6 md:w-6" />
-                                            <div
-                                                className="min-w-0 break-words text-sm font-medium text-muted-foreground sm:text-base md:text-lg"
-                                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(slide.subtitleHtml) }}
-                                            />
-                                        </div>
-                                    ) : null}
+                        {slides.map((slide, index) => {
+                            const image = (
+                                <img
+                                    src={slide.image}
+                                    alt={slide.titlePlain || 'Banner promocional'}
+                                    width={1216}
+                                    height={520}
+                                    loading={index === 0 ? 'eager' : 'lazy'}
+                                    fetchPriority={index === 0 ? 'high' : 'auto'}
+                                    className="block h-full w-full object-contain"
+                                />
+                            );
+                            return (
+                                <div key={slide.id} className="relative h-full w-full shrink-0" aria-hidden={index !== activeSlide}>
+                                    {slide.ctaLink || onCtaClick ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCtaClick(slide)}
+                                            tabIndex={index === activeSlide ? 0 : -1}
+                                            className="block h-full w-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+                                            aria-label={slide.titlePlain || 'Ver promoción'}
+                                        >
+                                            {image}
+                                        </button>
+                                    ) : image}
                                     {slide.cta ? (
                                         <Button
+                                            type="button"
                                             onClick={() => handleCtaClick(slide)}
-                                            className="max-w-full rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-1 sm:px-8 sm:py-3 sm:text-base"
+                                            tabIndex={index === activeSlide ? 0 : -1}
+                                            className="absolute bottom-4 left-4 z-10 max-w-[calc(100%-2rem)] whitespace-normal rounded-full px-5 py-2 text-sm font-semibold shadow-lg sm:bottom-8 sm:left-8 sm:px-8 sm:text-base"
                                         >
                                             {slide.cta}
                                         </Button>
                                     ) : null}
                                 </div>
-
-                                {slide.image ? (
-                                    <div className="relative z-0 flex min-w-0 w-full flex-1 items-center justify-center">
-                                        <img
-                                            src={slide.image}
-                                            alt={slide.titlePlain}
-                                            className="h-auto max-h-[180px] w-full max-w-[260px] object-contain transition-transform duration-300 ease-in-out sm:max-h-[230px] sm:max-w-xs md:max-h-[340px] md:max-w-sm md:perspective-[1000px] md:rotate-y-[-5deg] md:hover:rotate-y-0"
-                                        />
-                                    </div>
-                                ) : null}
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
 
                     {slides.length > 1 ? (
@@ -256,7 +223,10 @@ export default function HeroBanner({
 
                 <div className="mt-4 flex justify-center gap-2 sm:mt-6">
                     {(slides.length > 1 ? slides : []).map((_, index) => (
-                        <div
+                        <button
+                            type="button"
+                            aria-label={`Ir a la diapositiva ${index + 1}`}
+                            aria-current={index === activeSlide ? 'true' : undefined}
                             key={index}
                             onClick={() => setActiveSlide(index)}
                             className={`w-3 h-3 rounded-full cursor-pointer transition-all duration-300 ease-in-out ${index === activeSlide ? "bg-primary w-4 h-4" : "bg-muted-foreground/30"}
