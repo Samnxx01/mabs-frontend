@@ -846,7 +846,7 @@ export default function Checkout(): React.ReactElement {
   }, [location.search]);
 
   return (
-    <div className="container max-w-4xl mx-auto py-8 px-4">
+    <div className="container min-w-0 max-w-4xl max-h-[100dvh] overflow-y-auto overscroll-y-contain sm:max-h-none sm:overflow-visible mx-auto py-8 px-4">
       <DatosFacturacionInvitadoModal
         open={billingGuestOpen}
         onOpenChange={(open) => {
@@ -994,7 +994,7 @@ export default function Checkout(): React.ReactElement {
                 </div>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 <Button
                   variant="outline"
                   className="flex-1 h-12"
@@ -1179,7 +1179,7 @@ export default function Checkout(): React.ReactElement {
                 </div>
               )}
 
-              <div className="flex justify-between mt-8 pt-4 border-t">
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-between mt-8 pt-4 border-t">
                 <Button
                   variant="ghost"
                   onClick={() => {

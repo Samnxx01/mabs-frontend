@@ -809,8 +809,8 @@ export default function MembershipPayment(): React.ReactElement {
                 />
             )}
 
-            <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 py-8 sm:py-12 px-4">
-                <div className="max-w-3xl mx-auto">
+            <div className="min-h-0 max-h-[100dvh] overflow-y-auto overscroll-y-contain sm:min-h-screen sm:max-h-none sm:overflow-visible bg-gradient-to-br from-background via-background to-muted/20 py-8 sm:py-12 px-4">
+                <div className="w-full min-w-0 max-w-3xl mx-auto">
 
                     {/* Header */}
                     <div className="text-center mb-8">
@@ -925,7 +925,7 @@ export default function MembershipPayment(): React.ReactElement {
                                 )}
 
                             {/* Navegación */}
-                            <div className="flex items-center justify-between gap-4 pt-6 border-t border-border/40">
+                            <div className="flex flex-col items-stretch gap-3 pt-6 border-t border-border/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                 {activeStep !== 0 ? (
                                     <Button
                                         variant="ghost"
@@ -936,7 +936,7 @@ export default function MembershipPayment(): React.ReactElement {
                                         <ArrowLeft className="w-4 h-4" />
                                         Anterior
                                     </Button>
-                                ) : <div />}
+                                 ) : <div className="hidden sm:block" />}
 
                                 {/* Cancelar el pago: invalida el enlace (hay que generar uno nuevo). Solo con enlace vigente. */}
                                 {token?.trim() && !tokenValidationError && (
@@ -946,7 +946,7 @@ export default function MembershipPayment(): React.ReactElement {
                                             variant="ghost"
                                             onClick={() => setCancelDialogAbierto(true)}
                                             disabled={loading || cancelando}
-                                            className="gap-2 text-muted-foreground hover:text-destructive"
+                                            className="h-auto min-h-10 whitespace-normal gap-2 text-muted-foreground hover:text-destructive"
                                         >
                                             <XCircle className="w-4 h-4" />
                                             Cancelar pago de membresía
