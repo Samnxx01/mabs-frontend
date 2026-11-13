@@ -3,6 +3,7 @@ import { buildImgPerfilVerUrl } from '@/app/utils/normalizeImageRenderUrl';
 import type { UserId, ImageId, ApiResponse } from '../../types/common';
 
 interface ClientData {
+    turnstileToken?: string;
     nombre?: string;
     apellido?: string;
     email: string;
@@ -47,6 +48,7 @@ export const registerClient = async (
 ): Promise<ApiResponse> => {
 
     const payload = {
+        turnstileToken: clientData.turnstileToken,
         correo: clientData.email,               // backend espera 'correo'
         password: clientData.password,          // correcto
         rol: clientData.rol || "CLIENTE",       // lo usa tu BD

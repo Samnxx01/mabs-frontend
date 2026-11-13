@@ -21,15 +21,16 @@ export interface CurrentClientProfileResponse extends ApiResponse {
     msg?: string;
 }
 
-export type LoginCredentials = LoginData | { id_token: string };
+export type LoginCredentials = (LoginData | { id_token: string }) & { turnstileToken?: string };
 
 export const login = async (loginData: LoginCredentials): Promise<LoginResponse> => {
     const google = 'id_token' in loginData;
     const resp = await apiFetch(google ? '/api/login/google' : '/api/login/cliente', {
         method: 'POST',
-        body: google ? { id_token: loginData.id_token } : {
+        body: google ? { id_token: loginData.id_token, turnstileToken: loginData.turnstileToken } : {
             correo: String(loginData.correo || '').trim().toLowerCase(),
             password: loginData.password,
+            turnstileToken: loginData.turnstileToken,
         },
         logoutOn401: false
     });

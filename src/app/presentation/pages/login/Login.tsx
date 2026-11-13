@@ -1,5 +1,6 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { useTurnstile } from '@/app/hooks/useTurnstile';
 import type { LoginCredentials } from '@/app/services/authService';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -60,7 +61,7 @@ interface LoginResponse {
 }
 
 interface LoginError {
-    status?: string;
+    status?: string | number;
     message?: string;
 }
 
@@ -76,6 +77,7 @@ const loginSchema = z.object({
 
 
 export default function Login(): React.ReactElement {
+    const captcha = useTurnstile('login');
     const navigate = useNavigate();
     const { login } = useAuth();
 
@@ -158,12 +160,13 @@ export default function Login(): React.ReactElement {
 
     // --- 3. Lógica de envío SÓLO si el formulario es válido (onValidSubmit) ---
     const onValidSubmit = async (data: LoginCredentials): Promise<void> => {
+        if (!captcha.ready) { toast.warning('Completa la verificación de seguridad.'); return; }
         setIsSubmitting(true);
         setDialogOpen(false);
 
         try {
             // Map correo to email for the login service
-            const response = await login('id_token' in data ? data : { correo: data.correo.trim().toLowerCase(), password: data.password }) as LoginResponse;
+            const response = await login({ ...('id_token' in data ? data : { correo: data.correo.trim().toLowerCase(), password: data.password }), turnstileToken: captcha.token }) as LoginResponse;
             // En modo cookie el backend no devuelve `token` (la sesión va en una cookie HttpOnly): basta con `usuario`.
             if (response?.usuario) {
                 if (!('id_token' in data) && rememberCredentials) {
@@ -219,12 +222,13 @@ export default function Login(): React.ReactElement {
             }
 
         } catch (error) {
+            captcha.reset();
             console.error("Error en Login:", error);
             setIsSubmitting(false);
 
             const err = error as LoginError;
             // 4. Manejo de Errores de API
-            const status = err.status || err.message || '';
+            const status = String(err.status || err.message || '');
             const isCredentialError = status.includes('401') || status.includes('Unauthorized');
 
             if (isCredentialError) {
@@ -391,10 +395,11 @@ export default function Login(): React.ReactElement {
                             </div>
 
                             {/* Botón de Acceder */}
+                            {captcha.widget}
                             <Button
                                 type="submit"
                                 className="w-full h-12 text-base font-semibold transition-colors"
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || !captcha.ready}
                             >
                                 {isSubmitting ? (
                                     <>
@@ -407,7 +412,7 @@ export default function Login(): React.ReactElement {
                             </Button>
 
                             <GoogleSignInButton
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || !captcha.ready}
                                 onCredential={(id_token) => { void onValidSubmit({ id_token }); }}
                             />
 

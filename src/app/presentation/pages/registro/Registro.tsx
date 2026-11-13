@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { toast } from 'react-toastify';
 
 import { registerClient } from '../../../services/clientService';
+import { useTurnstile } from '@/app/hooks/useTurnstile';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -76,6 +77,7 @@ const resolverRolCorporativoRegistro = (valor: string | null): string =>
         : REGISTRO_ROL_CLIENTE;
 
 export default function Registro(): React.ReactElement {
+    const captcha = useTurnstile('register');
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const rolCorporativoRegistro = resolverRolCorporativoRegistro(
@@ -168,6 +170,7 @@ export default function Registro(): React.ReactElement {
 
     // --- Lógica de envío SÓLO si el formulario es válido (onValidSubmit) ---
     const onValidSubmit = async (data: RegisterFormData): Promise<void> => {
+        if (!captcha.ready) { toast.warning('Completa la verificación de seguridad.'); return; }
         setIsSubmitting(true);
         setDialogOpen(false);
 
@@ -180,7 +183,7 @@ export default function Registro(): React.ReactElement {
 
         try {
             if (!(await comprobarCorreo())) { setIsSubmitting(false); return; }
-            await registerClient(clientData as any);
+            await registerClient({ ...clientData, turnstileToken: captcha.token });
 
             // Éxito: Mostrar Toast y Redirigir
             toast.success('¡Registro exitoso! Redirigiendo a Login...');
@@ -191,6 +194,7 @@ export default function Registro(): React.ReactElement {
             return;
 
         } catch (error) {
+            captcha.reset();
             console.error("Error en Registro:", error);
             setIsSubmitting(false);
 
@@ -358,10 +362,11 @@ export default function Registro(): React.ReactElement {
                             />
 
                             {/* Botón de Enviar */}
+                            {captcha.widget}
                             <Button
                                 type="submit"
                                 className="w-full h-12 text-base font-semibold mt-6 transition-colors"
-                                disabled={isSubmitting || checkingEmail}
+                                disabled={isSubmitting || checkingEmail || !captcha.ready}
                             >
                                 {isSubmitting ? (
                                     <>

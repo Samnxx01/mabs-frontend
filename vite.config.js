@@ -1,4 +1,6 @@
-import { defineConfig } from "vite";
+import './src/app/observability/instalarConsolaPrivada.js';
+import { defineConfig, loadEnv } from "vite";
+import { crearLoggerVitePrivado } from './scripts/vite-logger-privado.mjs';
 import react from "@vitejs/plugin-react";
 import path from "path";
 import seoHtmlPlugin from "./scripts/vite-plugin-seo-html.mjs";
@@ -23,6 +25,7 @@ const versionManifestPlugin = {
 };
 
 export default defineConfig(({ mode }) => ({
+    customLogger: crearLoggerVitePrivado(),
     // Etiquetas SEO estáticas en index.html (título, descripción, verificación): leen la API del entorno de build.
     plugins: [
         react(),
@@ -36,6 +39,7 @@ export default defineConfig(({ mode }) => ({
         ] : []),
     ],
     define: {
+        'import.meta.env.SiteKey': JSON.stringify(process.env.SiteKey || loadEnv(mode, process.cwd(), 'SiteKey').SiteKey || ''),
         __APP_BUILD_ID__: JSON.stringify(buildId),
     },
     resolve: {
@@ -71,10 +75,7 @@ export default defineConfig(({ mode }) => ({
                 // Añadimos esto para asegurarnos de que reconozca la ruta
                 configure: (proxy, _options) => {
                     proxy.on('error', (err, _req, _res) => {
-                        console.log('proxy error', err);
-                    });
-                    proxy.on('proxyReq', (proxyReq, req, _res) => {
-                        console.log('Enviando petición al Target:', req.method, req.url);
+                        console.error('[HTTP]', { datos: err });
                     });
                 },
             },

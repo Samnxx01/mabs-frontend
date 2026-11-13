@@ -1,5 +1,6 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState } from 'react';
+import { useTurnstile } from '@/app/hooks/useTurnstile';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,7 +10,7 @@ import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Loader2, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 const LOGO_URL = '/assets/logo.png';
 
 const schema = z.object({
@@ -19,6 +20,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function RecuperarContrasena() {
+    const captcha = useTurnstile('password-recovery');
     const [enviado, setEnviado] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorApi, setErrorApi] = useState<string | null>(null);
@@ -30,12 +32,13 @@ export default function RecuperarContrasena() {
     });
 
     const onSubmit = async ({ correo }: FormData) => {
+        if (!captcha.ready) { setErrorApi('Completa la verificación de seguridad.'); return; }
         setLoading(true);
         setErrorApi(null);
         try {
             await apiFetch('/api/recuperacion/seguridad/password/todos', {
                 method: 'POST',
-                body: { correo },
+                body: { correo, turnstileToken: captcha.token },
             });
             setCorreoEnviado(correo);
             setEnviado(true);
@@ -43,6 +46,7 @@ export default function RecuperarContrasena() {
             // El backend devuelve { msg: '...' } en errores
             setErrorApi(err.message || 'No pudimos enviar el correo. Intenta nuevamente.');
         } finally {
+            captcha.reset();
             setLoading(false);
         }
     };
@@ -134,6 +138,7 @@ export default function RecuperarContrasena() {
                         />
 
                         {/* Error del API */}
+                        {captcha.widget}
                         {errorApi && (
                             <p className="text-xs text-destructive bg-destructive/5 border border-destructive/20 rounded-lg px-3 py-2">
                                 {errorApi}
@@ -143,7 +148,7 @@ export default function RecuperarContrasena() {
                         <Button
                             type="submit"
                             className="w-full h-10 text-sm font-medium gap-2"
-                            disabled={loading}
+                            disabled={loading || !captcha.ready}
                         >
                             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                             {loading ? 'Enviando...' : 'Enviar enlace de recuperación'}
