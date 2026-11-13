@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
@@ -49,6 +50,7 @@ import { useInventarioRealtime } from './inventario/useInventarioRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
 import { reconectarSocket } from '@/app/socket/socketService';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import ProductoImagenesGaleria from './components/ProductoImagenesGaleria';
 import ProductoImagenCardModal, {
   type ProductoImagenCardTarget,
 } from '@/app/presentation/pages/admin/components/ProductoImagenCardModal';
@@ -1672,7 +1674,7 @@ export default function GestionProductos(): React.ReactElement {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <img
+                    <ImagenDinamica
                       src={producto.imagen || PLACEHOLDER}
                       alt={producto.nombre}
                       className="h-10 w-10 rounded border object-cover"
@@ -2256,7 +2258,7 @@ export default function GestionProductos(): React.ReactElement {
                     </div>
                   )}
                 </div>
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <Label htmlFor="imagenProducto">
                     Imágenes del producto
                     {' '}
@@ -2267,12 +2269,12 @@ export default function GestionProductos(): React.ReactElement {
                     </span>
                   </Label>
                   <div className="flex flex-col gap-3">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <ProductoImagenesGaleria>
                       {activeExistingImages(current.media).map((item) => {
                         const id = mediaRowId(item);
                         return (
                           <div key={id} className="relative">
-                            <img
+                            <ImagenDinamica
                               src={mediaSrc(item.url)}
                               alt={current.nombre || 'Producto'}
                               className="h-24 w-full rounded-md border object-cover"
@@ -2298,7 +2300,7 @@ export default function GestionProductos(): React.ReactElement {
                       })}
                       {pendingMedia.filter((item) => item.kind === 'image').map((item) => (
                         <div key={item.id} className="relative">
-                          <img
+                          <ImagenDinamica
                             src={item.previewUrl}
                             alt="Nueva imagen"
                             className="h-24 w-full rounded-md border object-cover"
@@ -2316,7 +2318,7 @@ export default function GestionProductos(): React.ReactElement {
                           )}
                         </div>
                       ))}
-                    </div>
+                    </ProductoImagenesGaleria>
                     <div className="space-y-2">
                       <Input
                         id="imagenProducto"
@@ -2698,7 +2700,7 @@ export default function GestionProductos(): React.ReactElement {
               {categoriaEdit?.media?.url && !categoriaEditMediaFile ? (
                 <div className="flex items-center gap-3 rounded-md border p-2">
                   {String(categoriaEdit.media.mimetype || '').startsWith('image/') ? (
-                    <img
+                    <ImagenDinamica
                       src={categoriaEdit.media.url}
                       alt={`Media de ${categoriaEdit.nombre}`}
                       className="h-12 w-12 rounded object-cover"

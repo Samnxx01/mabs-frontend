@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Shield, Users, Zap, Target, Eye, Building2, Loader2 } from 'lucide-react';
@@ -123,7 +124,7 @@ export default function SobreNosotros() {
                                 {loading ? (
                                     <Loader2 className="h-12 w-12 animate-spin text-primary" />
                                 ) : logoUrl ? (
-                                    <img src={logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                                    <ImagenDinamica src={logoUrl} alt="Logo" className="w-full h-full object-contain" />
                                 ) : (
                                     <Building2 className="h-32 w-32 text-primary/20" />
                                 )}

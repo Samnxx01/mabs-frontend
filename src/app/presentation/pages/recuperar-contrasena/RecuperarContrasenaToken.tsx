@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -188,7 +189,7 @@ export default function RecuperarContrasenaToken() {
                 <div className="text-center space-y-3">
                     <div className="flex justify-center">
                         <div className="mb-4 p-4 rounded-full bg-primary/10 dark:bg-primary/20">
-                            {logoUrl ? <img src={logoUrl} alt="Logo corporativo" className="h-12 max-w-[180px] object-contain dark:brightness-110" /> : <KeyRound className="h-8 w-8 text-primary" />}
+                            {logoUrl ? <ImagenDinamica src={logoUrl} alt="Logo corporativo" className="h-12 max-w-[180px] object-contain dark:brightness-110" /> : <KeyRound className="h-8 w-8 text-primary" />}
                         </div>
                     </div>
                     <div>

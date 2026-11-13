@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -77,7 +78,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                     // (sin recorte, bandas ni espacio vacío); el alto parametrizado es solo el máximo.
                     // El ancho parametrizado no aplica aquí: un ancho menor dejaría barras laterales.
                     <div className="relative w-full">
-                        <img
+                        <ImagenDinamica
                             src={product.image}
                             alt={product.name}
                             className="
@@ -92,7 +93,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps):
                     </div>
                 ) : (
                     <div className="relative h-full w-[var(--img-w-m)] md:w-[var(--img-w-d)] overflow-hidden">
-                        <img
+                        <ImagenDinamica
                             src={product.image}
                             alt={product.name}
                             className={`

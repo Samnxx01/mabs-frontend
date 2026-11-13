@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/app/services/api';
 import { toast } from 'react-toastify';
@@ -431,7 +432,7 @@ export default function ModalInicio(): React.ReactElement {
                                                             controls
                                                         />
                                                     ) : (
-                                                        <img
+                                                        <ImagenDinamica
                                                             src={formData.filePreview}
                                                             alt="Preview"
                                                             className="w-full h-full object-cover"

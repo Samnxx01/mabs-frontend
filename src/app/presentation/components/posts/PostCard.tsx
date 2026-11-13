@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState } from 'react';
 import { GalleryPost, FileType } from '@/types/posts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -84,7 +85,7 @@ export default function PostCard({ post }: PostCardProps) {
                 {imageFiles.length > 0 && (
                     <div className="relative">
                         <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
-                            <img
+                            <ImagenDinamica
                                 src={imageFiles[currentImageIndex].url}
                                 alt={`${post.title} - imagen ${currentImageIndex + 1}`}
                                 className="w-full h-full object-cover"

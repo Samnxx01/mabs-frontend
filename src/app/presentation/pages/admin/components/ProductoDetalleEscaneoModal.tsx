@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Barcode, Loader2, Package, Tag, Warehouse } from 'lucide-react';
 import productosService, {
@@ -102,7 +103,7 @@ export default function ProductoDetalleEscaneoModal({
             </div>
 
             {producto.imagenes?.[0] && (
-              <img
+              <ImagenDinamica
                 src={producto.imagenes[0]}
                 alt={producto.nombre}
                 className="h-40 w-full rounded-md border object-contain bg-card"

@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
@@ -137,7 +138,7 @@ export default function CheckoutConfirmacionDetalle({
               className="flex gap-3 text-sm"
             >
               {item.image ? (
-                <img
+                <ImagenDinamica
                   src={item.image}
                   alt={item.name}
                   className="w-12 h-12 rounded object-cover shrink-0"

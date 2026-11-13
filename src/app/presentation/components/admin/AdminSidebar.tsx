@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { registeredPageNames } from '@/app/router/pageModules';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -427,7 +428,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
             {/* Header */}
             <div className="flex md:hidden items-center gap-2.5 px-4 h-[57px] border-b border-border/50 flex-shrink-0">
                 {sidebarLogoUrl ? (
-                    <img
+                    <ImagenDinamica
                         src={sidebarLogoUrl}
                         alt="Logo"
                         className="h-8 w-8 object-contain rounded-md flex-shrink-0"

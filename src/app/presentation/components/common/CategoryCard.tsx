@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -79,7 +80,7 @@ export default function CategoryCard({ category, variant = 'categoria' }: Catego
             onError={handleVideoError}
           />
         ) : (
-          <img src={visualSrc} alt={category.name} className={`${mediaClass} block`} onError={handleImageError} />
+          <ImagenDinamica src={visualSrc} alt={category.name} className={`${mediaClass} block`} onError={handleImageError} />
         )}
       </div>
       <h3

@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState, useRef } from 'react';
 import { apiFetch } from '@/app/services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -243,7 +244,7 @@ export default function DocumentosCorporativos() {
               selectedDoc.mimetype === 'application/pdf' ? (
                 <iframe src={selectedDoc.url} className="w-full h-full border rounded shadow-sm bg-card" title="Visor PDF" />
               ) : selectedDoc.mimetype.startsWith('image/') ? (
-                <img src={selectedDoc.url} alt="Vista previa" className="max-w-full max-h-full object-contain rounded shadow-md" />
+                <ImagenDinamica src={selectedDoc.url} alt="Vista previa" className="max-w-full max-h-full object-contain rounded shadow-md" />
               ) : (
                 <div className="text-center p-10 bg-card rounded shadow">
                   <p className="text-destructive font-medium">Formato no soportado para vista previa</p>

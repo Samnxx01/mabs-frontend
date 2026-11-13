@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
 import { apiFetch, apiFetchPublic } from '@/app/services/api';
@@ -1334,7 +1335,7 @@ export default function PublicidadPanel(): React.ReactElement {
                   <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2">
                     <div className="flex flex-wrap gap-2">
                       {imagenesActuales.map((url, indice) => (
-                        <img
+                        <ImagenDinamica
                           key={url}
                           src={url}
                           alt={`Imagen ${indice + 1} del registro`}
@@ -1735,7 +1736,7 @@ export default function PublicidadPanel(): React.ReactElement {
 
                       <div className="flex items-center gap-2">
                         {diapo.imgUrl && !diapo.archivo ? (
-                          <img
+                          <ImagenDinamica
                             src={diapo.imgUrl}
                             alt={`Imagen de la diapositiva ${indice + 1}`}
                             className="h-12 w-12 rounded border border-border object-contain"

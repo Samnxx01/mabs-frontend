@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
 import { themeColor } from '@/app/utils/themeColors';
 import { useNavigate } from 'react-router-dom';
@@ -233,7 +234,7 @@ export default function Carrito(): React.ReactElement {
     const alerta = alertas.find((a) => lines.some((line) => a.sku === (line as { sku?: string }).sku));
     return (
       <div className="p-4 flex items-start sm:items-center gap-4 border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors">
-        <img
+        <ImagenDinamica
           src={image}
           alt={name}
           className="w-20 h-20 object-cover rounded-lg flex-shrink-0"

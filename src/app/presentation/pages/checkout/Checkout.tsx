@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { themeColor } from '@/app/utils/themeColors';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -902,7 +903,7 @@ export default function Checkout(): React.ReactElement {
                     className="rounded-md border border-border p-3 text-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <img
+                      <ImagenDinamica
                         src={item.image}
                         alt={item.name}
                         className="w-12 h-12 object-cover rounded-md flex-shrink-0"
@@ -1069,7 +1070,7 @@ export default function Checkout(): React.ReactElement {
                     Abre una aplicación compatible, escanea el código y confirma el pago.
                   </p>
                   {qrPago?.image ? (
-                    <img
+                    <ImagenDinamica
                       src={qrPago.image.startsWith('data:')
                         ? qrPago.image
                         : `data:image/svg+xml;base64,${qrPago.image}`}

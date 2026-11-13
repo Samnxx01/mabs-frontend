@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,7 +72,7 @@ export default function AboutUsWidget({
     ) : null;
 
     const imagen = hayImagen ? (
-        <img
+        <ImagenDinamica
             src={contenido.imagen}
             alt={richTextToPlain(contenido.tituloHtml)}
             className={flotante

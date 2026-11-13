@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 
 
 import React, { useEffect, useState } from 'react';
@@ -171,7 +172,7 @@ export default function PostsParametrizables() {
                         {form.file && typeof form.file.type === 'string' && form.file.type.startsWith('video/') ? (
                           <video src={form.filePreview} className="w-32 h-32 object-cover" controls />
                         ) : (
-                          <img src={form.filePreview} alt="Preview" className="w-32 h-32 object-cover" />
+                          <ImagenDinamica src={form.filePreview} alt="Preview" className="w-32 h-32 object-cover" />
                         )}
                       </div>
                     )}

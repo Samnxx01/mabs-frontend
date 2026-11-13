@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
 import { swalFire as Swal } from '@/lib/sweetalert';
 import { toast } from 'react-toastify';
@@ -188,7 +189,7 @@ export default function GestionCategorias(): React.ReactElement {
                                 <TableCell className="font-mono text-xs text-muted-foreground">{categoria.id}</TableCell>
                                 <TableCell className="font-medium">{categoria.nombre}</TableCell>
                                 <TableCell>
-                                    <img
+                                    <ImagenDinamica
                                         src={typeof categoria.imagen === 'string' ? categoria.imagen : ''}
                                         alt={categoria.nombre}
                                         className="w-10 h-10 rounded object-cover border"
@@ -260,7 +261,7 @@ export default function GestionCategorias(): React.ReactElement {
                             >
                                 {selectedCategory?.imagenPreview ? (
                                     <>
-                                        <img
+                                        <ImagenDinamica
                                             src={selectedCategory.imagenPreview}
                                             alt={selectedCategory.nombre}
                                             className="w-full h-full object-cover"

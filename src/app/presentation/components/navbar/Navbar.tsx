@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import { themeColor } from '@/app/utils/themeColors';
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -16,6 +17,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Menu, ShoppingCart, User, X, ShieldCheck, LogOut, LogIn, ChevronRight, Crown, Home, LayoutDashboard, Settings, Landmark, Circle } from "lucide-react";
 // Theme Toggle
 import ThemeToggle from "@/app/presentation/components/common/ThemeToggle";
+import PublicToastNotifications from './PublicToastNotifications';
 const MiniCartContent = lazy(() => import("@/app/presentation/components/carrito/MiniCartContent"));
 import { useMiniCartConfig } from "@/app/hooks/useMiniCartConfig";
 import { groupCartItemsByProduct } from "@/app/presentation/components/carrito/cartColorQtyCache";
@@ -435,6 +437,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
 
     const renderAuthSection = (
         <div className="flex items-center gap-2">
+            <PublicToastNotifications key={user?.iud || user?._id || 'visitante'} owner={String(user?.iud || user?._id || 'visitante')} />
             <div className="hidden md:block"><ThemeToggle /></div>
             <div className="relative">{renderCartDropdown}</div>
             {user ? renderProfileDropdown : (
@@ -531,7 +534,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
                                     Cargando logo…
                                 </span>
                             ) : logoUrl && !logoError ? (
-                                <img
+                                <ImagenDinamica
                                     src={logoUrl}
                                     alt="Logo"
                                     className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-auto max-w-[45vw] md:max-w-[280px] object-contain cursor-pointer flex-shrink-0 hover:opacity-80 transition-opacity"

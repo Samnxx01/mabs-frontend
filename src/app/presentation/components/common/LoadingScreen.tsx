@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useEffect, useState } from 'react';
 import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
@@ -77,7 +78,7 @@ export default function LoadingScreen(): React.ReactElement {
                     <div className="absolute -inset-3 rounded-[2.4rem] border-4 border-primary/10 border-t-primary animate-spin" />
                     <div className="relative flex h-36 w-36 items-center justify-center rounded-[1.8rem] bg-background/90 shadow-2xl shadow-primary/20 ring-1 ring-primary/15 backdrop-blur-xl">
                         {logoFetchDone && logoUrl && !logoImageError ? (
-                            <img
+                            <ImagenDinamica
                                 src={logoUrl}
                                 alt="Logo corporativo"
                                 className="h-24 w-24 object-contain drop-shadow-sm"

@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -820,7 +821,7 @@ export default function LogosCorporativos() {
           </div>
           <div className="w-full h-[40vh] flex items-center justify-center p-4">
             {selectedLogo ? (
-              <img src={selectedLogo.url} alt={selectedLogo.nombre} className="max-w-full max-h-full object-contain" />
+              <ImagenDinamica src={selectedLogo.url} alt={selectedLogo.nombre} className="max-w-full max-h-full object-contain" />
             ) : (
               <Loader2 className="animate-spin text-button-foreground" />
             )}

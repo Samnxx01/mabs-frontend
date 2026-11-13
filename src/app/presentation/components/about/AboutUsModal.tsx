@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
 import {
     Dialog,
@@ -38,7 +39,7 @@ export default function AboutUsModal({ contenido, onBotonClick }: AboutUsModalPr
                 <div className="grid grid-cols-1 md:grid-cols-2">
                     {contenido.imagen && !imagenFallida ? (
                         <div className="flex items-center justify-center bg-muted p-4">
-                            <img
+                            <ImagenDinamica
                                 src={contenido.imagen}
                                 alt={richTextToPlain(contenido.tituloHtml)}
                                 className="max-h-[220px] w-full object-contain md:max-h-[420px]"

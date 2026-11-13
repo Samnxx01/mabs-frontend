@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import type { LoginCredentials } from '@/app/services/authService';
 import React, { useEffect, useState } from 'react';
@@ -287,7 +288,7 @@ export default function Login(): React.ReactElement {
                     {/* Logo y Títulos */}
                     <div className="mb-4 p-4 rounded-full bg-primary/10 dark:bg-primary/20">
                         {logoUrl ? (
-                            <img
+                            <ImagenDinamica
                                 src={logoUrl}
                                 alt="Logo"
                                 className="h-16 w-auto filter dark:brightness-110"

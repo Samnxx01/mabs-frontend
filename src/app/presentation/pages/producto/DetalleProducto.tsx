@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -12,8 +13,12 @@ import productosService, {
 } from '@/app/services/productosService';
 import { ShoppingCart, Heart, Check, ArrowLeft } from 'lucide-react';
 import { useCart } from '../../../providers/CartProvider';
+import carritoService from '@/app/services/carritoService';
 import type { Product as CommonProduct } from '../../../../types/common';
 import { formatCOP } from '@/lib/utils';
+
+/** APIs ejecutadas por CartProvider desde las acciones de este componente. */
+export const consumidoresApi = { agregarAlCarrito: carritoService.agregarItem };
 
 const PLACEHOLDER = 'https://placehold.co/500x500/f3f4f6/a3a3a3?text=IMG';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -149,7 +154,7 @@ export default function DetalleProducto(): React.ReactElement {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 bg-card shadow-xl rounded-xl p-4 sm:p-6 md:p-8 border border-border">
           <div>
             <div className="w-full h-[300px] sm:h-[400px] md:h-[500px] rounded-lg overflow-hidden mb-4 bg-muted/50">
-              <img
+              <ImagenDinamica
                 src={selectedImage}
                 alt={productoCard.name}
                 className="w-full h-full object-contain transition-transform duration-300 ease-in-out hover:scale-[1.03]"
@@ -160,7 +165,7 @@ export default function DetalleProducto(): React.ReactElement {
             {imagenes.length > 1 && (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {imagenes.slice(0, 8).map((img, index) => (
-                  <img
+                  <ImagenDinamica
                     key={`${img}-${index}`}
                     src={img}
                     alt={`${productoCard.name} ${index + 1}`}

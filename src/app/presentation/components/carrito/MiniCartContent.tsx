@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -94,7 +95,7 @@ export default function MiniCartContent({
               className="flex gap-3 border-b border-border/30 pb-3 last:border-b-0 last:pb-0"
             >
               {group.image ? (
-                <img
+                <ImagenDinamica
                   src={group.image}
                   alt={group.name}
                   className={`${dense ? 'h-14 w-14' : 'h-12 w-12'} shrink-0 rounded-md object-cover`}

@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -189,7 +190,7 @@ export default function AffiliateBanner({
                 >
                     {hayImagen ? (
                         <div className="order-1 h-[250px] w-full min-h-[250px] bg-muted/50 sm:h-[350px] md:h-full md:min-h-[450px]">
-                            <img
+                            <ImagenDinamica
                                 src={imagen}
                                 alt={richTextToPlain(tituloHtml)}
                                 className="h-full w-full object-cover"

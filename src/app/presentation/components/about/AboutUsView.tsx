@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -73,7 +74,7 @@ export default function AboutUsView({ contenido, onBotonClick }: AboutUsViewProp
                                         <span className="break-all text-xs opacity-70">{contenido.imagen}</span>
                                     </div>
                                 ) : (
-                                    <img
+                                    <ImagenDinamica
                                         src={contenido.imagen}
                                         alt={richTextToPlain(contenido.tituloHtml)}
                                         className="w-full h-full object-contain p-3 block"

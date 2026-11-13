@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { Fragment, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
@@ -546,7 +547,7 @@ export default function PaletaRutasPage() {
                             {!logoFetchDone ? (
                                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                             ) : logoUrl ? (
-                                <img
+                                <ImagenDinamica
                                     src={logoUrl}
                                     alt="Logo corporativo"
                                     className="h-full w-full object-contain drop-shadow-sm"

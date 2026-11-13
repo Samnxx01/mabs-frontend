@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -92,7 +93,7 @@ export default function RecuperarContrasena() {
                 <div className="text-center space-y-3">
                     <div className="flex justify-center">
                         <div className="mb-4 p-4 rounded-full bg-primary/10 dark:bg-primary/20">
-                            <img
+                            <ImagenDinamica
                                 src={LOGO_URL}
                                 alt="Mabs Logo"
                                 className="h-12 w-auto filter dark:brightness-110"

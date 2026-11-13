@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState, useEffect } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -162,7 +163,7 @@ export default function HeroBanner({
                     >
                         {slides.map((slide, index) => {
                             const image = (
-                                <img
+                                <ImagenDinamica
                                     src={slide.image}
                                     alt={slide.titlePlain || 'Banner promocional'}
                                     width={1216}
@@ -174,17 +175,7 @@ export default function HeroBanner({
                             );
                             return (
                                 <div key={slide.id} className="relative h-full w-full shrink-0" aria-hidden={index !== activeSlide}>
-                                    {slide.ctaLink || onCtaClick ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleCtaClick(slide)}
-                                            tabIndex={index === activeSlide ? 0 : -1}
-                                            className="block h-full w-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
-                                            aria-label={slide.titlePlain || 'Ver promoción'}
-                                        >
-                                            {image}
-                                        </button>
-                                    ) : image}
+                                    {image}
                                     {slide.cta ? (
                                         <Button
                                             type="button"

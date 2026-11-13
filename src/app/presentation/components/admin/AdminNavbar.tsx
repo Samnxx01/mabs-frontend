@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from 'next-themes'
@@ -310,7 +311,7 @@ export default function AdminNavbar({ mobileOpen, setMobileOpen }: AdminNavbarPr
                         {logoLoading ? (
                             <div className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-20 rounded bg-muted animate-pulse" />
                         ) : logoUrl ? (
-                            <img
+                            <ImagenDinamica
                                 src={logoUrl}
                                 alt="Logo"
                                 className="h-[var(--logo-h-m)] md:h-[var(--logo-h-d)] w-auto max-w-[45vw] md:max-w-[280px] object-contain"

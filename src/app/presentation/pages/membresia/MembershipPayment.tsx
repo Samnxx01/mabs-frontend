@@ -1,7 +1,11 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useMembership } from '../../../providers/MembershipProvider';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { membershipRequestHeaders } from '@/app/utils/membershipRequestHeaders';
+import { readMembershipPaymentReturn } from '@/app/utils/membershipPaymentReturn';
 import { apiFetch, axiosClient } from '@/app/services/api';
 import { obtenerBeneficiosMembresiaPago, type BeneficioMembresiaPago } from '@/app/services/brandingWidget';
 import { resolvePublicAttributionContext, getAttributionLinkCodeFromSearch, capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams';
@@ -145,7 +149,7 @@ function ModalResultado({ resultado, onIrAMabs, onRefresh, isRefreshing = false,
                 {resultado.estado === 'pendiente' && resultado.qr?.image && (
                     <div className="mx-8 mb-6 rounded-xl border border-border/50 bg-white p-4 text-center">
                         <p className="mb-3 text-sm font-semibold text-foreground">Escanea este QR para pagar</p>
-                        <img
+                        <ImagenDinamica
                             src={resultado.qr.image.startsWith('data:')
                                 ? resultado.qr.image
                                 : `data:image/svg+xml;base64,${resultado.qr.image}`}
@@ -236,12 +240,18 @@ export default function MembershipPayment(): React.ReactElement {
     const location = useLocation();
     const { token: tokenFromPath } = useParams<{ token?: string }>();
     const [searchParams] = useSearchParams();
+    const [retornoPago] = useState(() => readMembershipPaymentReturn(location.search));
+    const { user, loading: cargandoSesion } = useAuth();
+    const sesionCompraIniciada = useRef(searchParams.get('compra') === 'cuenta' || retornoPago?.compraConSesion === true);
+    if (user) sesionCompraIniciada.current = true;
+    const compraConSesion = sesionCompraIniciada.current;
+    const correoSesion = String(user?.correo || '').trim();
     const { purchaseMembership: originalPurchaseMembership } = useMembership();
 
     const attributionCtx = resolvePublicAttributionContext(
         searchParams.toString() ? `?${searchParams.toString()}` : '',
     );
-    const token = resolveReferidoToken(attributionCtx.ref, tokenFromPath);
+    const token = retornoPago?.token || resolveReferidoToken(attributionCtx.ref, tokenFromPath);
     const linkCodeInUrl = getAttributionLinkCodeFromSearch(location.search);
     const [shortLinkState, setShortLinkState] = useState<'idle' | 'waiting' | 'error'>(
         linkCodeInUrl && !token ? 'waiting' : 'idle',
@@ -329,12 +339,12 @@ export default function MembershipPayment(): React.ReactElement {
     const handleCancelarPago = async (): Promise<void> => {
         setCancelando(true);
         try {
-            const headers: Record<string, string> = { referidos: token, Authorization: `Bearer ${token}` };
+            const headers = membershipRequestHeaders(token, resolveGuestSessionId());
             const guestSessionHeader = resolveGuestSessionId();
             if (guestSessionHeader) headers['x-guest-session-id'] = guestSessionHeader;
             await apiFetch('/api/membresia/seguridad/cancelar/enlace-pago', {
                 method: 'POST',
-                useAuth: false,
+                useAuth: true,
                 logoutOn401: false,
                 headers,
                 body: {},
@@ -360,7 +370,9 @@ export default function MembershipPayment(): React.ReactElement {
     };
 
     // Modal de resultado post-pago
-    const [resultado, setResultado] = useState<ResultadoPago | null>(null);
+    const [resultado, setResultado] = useState<ResultadoPago | null>(() => retornoPago ? {
+        estado: 'pendiente', referencia: retornoPago.reference, email: retornoPago.email, metodoPago: retornoPago.metodoPago,
+    } : null);
 
     // Refresh manual del estado
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -374,7 +386,7 @@ export default function MembershipPayment(): React.ReactElement {
     }, []);
 
     // Estado para polling mejorado del pago pendiente
-    const [pollingActive, setPollingActive] = useState(false);
+    const [pollingActive, setPollingActive] = useState(Boolean(retornoPago));
     const [pollCount, setPollCount] = useState(0);
     const maxPolls = 60; // Máximo 60 consultas (10 minutos con intervalo progresivo)
     const basePollInterval = 5000; // 5 segundos inicial
@@ -412,12 +424,16 @@ export default function MembershipPayment(): React.ReactElement {
                 const response = await axiosClient.get(
                     `${API_BASE_URL}/membresia/seguridad/consultar/estado/${resultado.referencia}`,
                     {
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                        },
+                        headers: membershipRequestHeaders(token || '', resolveGuestSessionId()),
                         validateStatus: () => true,
                     }
                 );
+
+                if (response.status === 401 || response.status === 403) {
+                    setPollingActive(false);
+                    toast.error(response.data?.msg || 'No se pudo autorizar la consulta del pago.');
+                    return;
+                }
 
                 if (response.status >= 200 && response.status < 300) {
                     const data = response.data;
@@ -517,10 +533,7 @@ export default function MembershipPayment(): React.ReactElement {
                 setLoadingPrice(true);
                 setTokenValidationError(null);
                 const guestSessionHeader = resolveGuestSessionId();
-                const headers: Record<string, string> = {
-                    referidos: token,
-                    Authorization: `Bearer ${token}`,
-                };
+                const headers = membershipRequestHeaders(token, guestSessionHeader);
                 if (guestSessionHeader) {
                     headers['x-guest-session-id'] = guestSessionHeader;
                 }
@@ -528,7 +541,7 @@ export default function MembershipPayment(): React.ReactElement {
                     `/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,
                     {
                         method: 'GET',
-                        useAuth: false,
+                        useAuth: true,
                         logoutOn401: false,
                         headers,
                     }
@@ -582,7 +595,7 @@ export default function MembershipPayment(): React.ReactElement {
             const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
             const response = await axiosClient.get(
                 `${API_BASE_URL}/membresia/seguridad/consultar/estado/${resultado.referencia}`,
-                { headers: { 'Authorization': `Bearer ${token}` }, validateStatus: () => true }
+                { headers: membershipRequestHeaders(token || '', resolveGuestSessionId()), validateStatus: () => true }
             );
             if (response.status >= 200 && response.status < 300) {
                 const data = response.data;
@@ -666,17 +679,20 @@ export default function MembershipPayment(): React.ReactElement {
         membresiaPlanId: planSeleccionado?.id ?? null,
         membresiaOrigenId: planSeleccionado?.membresiaOrigenId ?? null,
         cotizacionRenovacion: planSeleccionado?.cotizacionRenovacion ?? null,
+        compraConSesion,
+        correoSesion,
         resolveGuestSessionId,
         onPagoTerminado: handlePagoTerminado,
     });
 
     useEffect(() => {
+        if (compraConSesion) return;
         const email = planSeleccionado?.correoRenovacion || searchParams.get('email')?.trim();
         if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
         if (formData.personalInfo.email !== email) {
             handleFormChange('personalInfo', 'email', email);
         }
-    }, [planSeleccionado?.correoRenovacion, searchParams, formData.personalInfo.email, handleFormChange]);
+    }, [compraConSesion, planSeleccionado?.correoRenovacion, searchParams, formData.personalInfo.email, handleFormChange]);
 
     const isLastStep = activeStep === steps.length - 1;
 
@@ -899,7 +915,7 @@ export default function MembershipPayment(): React.ReactElement {
                                         step={activeStep}
                                         formData={formData as any}
                                         handleFormChange={handleFormChange}
-                                        EMAIL_READ_ONLY={planSeleccionado?.esRenovacion}
+                                        EMAIL_READ_ONLY={compraConSesion || planSeleccionado?.esRenovacion}
                                         MEMBERSHIP_PRICE={planSeleccionado?.precioMembresia ?? null}
                                         MEMBERSHIP_NOMBRE={planSeleccionado?.nombreMembresia}
                                         BENEFICIOS_PLAN={planSeleccionado?.beneficios}
@@ -915,7 +931,7 @@ export default function MembershipPayment(): React.ReactElement {
                             {activeStep === 2 && formData.paymentInfo.paymentMethod === 'qr' && qrPago?.image && (
                                     <div className="rounded-xl border border-primary/25 bg-background p-5 text-center">
                                         <p className="font-semibold">Escanea el QR para pagar</p>
-                                        <img
+                                        <ImagenDinamica
                                             src={qrPago.image.startsWith('data:') ? qrPago.image : `data:image/svg+xml;base64,${qrPago.image}`}
                                             alt="Código QR de pago Wompi"
                                             className="mx-auto mt-4 h-64 w-64 max-w-full rounded-lg bg-white p-3"
@@ -980,6 +996,8 @@ export default function MembershipPayment(): React.ReactElement {
                                     onClick={isLastStep ? handlePayment : handleNext}
                                     disabled={
                                         loading
+                                        || cargandoSesion
+                                        || (compraConSesion && !correoSesion)
                                         // La validez del enlace se comprueba al abrir la pantalla: hasta que termina, o si falló
                                         // (vencido/inválido), no se puede continuar ni siquiera desde el paso del correo.
                                         || loadingPrice
