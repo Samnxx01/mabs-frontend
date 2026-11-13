@@ -1,4 +1,7 @@
+import '../src/app/observability/instalarConsolaPrivada.js';
 import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream';
+import { createBrotliCompress, createGzip, constants as zlibConstants } from 'node:zlib';
 import { stat } from 'node:fs/promises';
 import http, { createServer } from 'node:http';
 import https from 'node:https';
@@ -6,6 +9,32 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
+const compressibleExtensions = new Set(['.js', '.css', '.html', '.json', '.svg', '.xml', '.txt', '.webmanifest']);
+
+// Respeta q=0 y preferencias explicitas; br gana los empates frente a gzip.
+function selectEncoding(header, compressible) {
+  const qualities = new Map();
+  for (const token of String(header || '').split(',')) {
+    const [name, ...parameters] = token.trim().toLowerCase().split(';');
+    if (!name) continue;
+    const weight = parameters.map(value => value.trim()).find(value => value.startsWith('q='));
+    const quality = weight ? Number(weight.slice(2)) : 1;
+    qualities.set(name, Number.isFinite(quality) && quality >= 0 && quality <= 1 ? quality : 0);
+  }
+  const quality = encoding => qualities.get(encoding) ?? qualities.get('*') ?? 0;
+  const identity = qualities.get('identity') ?? (qualities.get('*') === 0 ? 0 : 1);
+  let selected = 'identity';
+  let best = qualities.has('identity') ? identity : 0;
+  if (compressible) {
+    for (const encoding of ['br', 'gzip']) {
+      if (quality(encoding) > best) {
+        selected = encoding;
+        best = quality(encoding);
+      }
+    }
+  }
+  return selected === 'identity' && identity === 0 ? null : selected;
+}
 const contentTypes = {
   '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8',
   '.ico': 'image/x-icon', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg',
@@ -163,14 +192,24 @@ export function createFrontendServer({
         asset = path.join(root, 'index.html');
       }
       const info = await stat(asset);
-      res.writeHead(200, {
-        'Content-Length': info.size,
+      const compressible = info.size >= 1024 && compressibleExtensions.has(path.extname(asset).toLowerCase());
+      const encoding = selectEncoding(req.headers['accept-encoding'], compressible);
+      if (compressible) res.setHeader('Vary', 'Accept-Encoding');
+      if (!encoding) return reply(res, 406, 'Codificacion de respuesta no aceptable.');
+      const headers = {
         'Content-Type': contentTypes[path.extname(asset).toLowerCase()] || 'application/octet-stream',
-      });
+      };
+      if (encoding === 'identity') headers['Content-Length'] = info.size;
+      else headers['Content-Encoding'] = encoding;
+      res.writeHead(200, headers);
       if (req.method === 'HEAD') return res.end();
       const stream = createReadStream(asset);
-      stream.on('error', () => res.destroy());
-      stream.pipe(res);
+      const streams = [stream];
+      if (encoding === 'br') streams.push(createBrotliCompress({
+        params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
+      }));
+      else if (encoding === 'gzip') streams.push(createGzip());
+      pipeline(...streams, res, (error) => { if (error) res.destroy(); });
     } catch {
       if (!res.headersSent) reply(res, 500, 'Error interno del servidor.');
       else res.destroy();
