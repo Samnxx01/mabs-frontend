@@ -11,6 +11,31 @@ import { fileURLToPath } from 'node:url';
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const compressibleExtensions = new Set(['.js', '.css', '.html', '.json', '.svg', '.xml', '.txt', '.webmanifest']);
 
+function staticCacheHeaders(root, asset, info) {
+  const relative = path.relative(root, asset).split(path.sep).join('/');
+  if (relative === 'version.json') return { 'Cache-Control': 'no-store' };
+  const hashedAsset = /^assets\/.+-[\w-]{8,}\.[a-z0-9]+$/i.test(relative)
+    && path.extname(asset).toLowerCase() !== '.html';
+  return {
+    'Cache-Control': hashedAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
+    // Validador debil compartido por gzip, Brotli e identidad: mismo contenido.
+    ETag: `W/"${info.size.toString(16)}-${info.mtimeMs.toString(16)}"`,
+    'Last-Modified': info.mtime.toUTCString(),
+  };
+}
+
+function isNotModified(req, headers) {
+  if (!headers.ETag) return false;
+  const etags = req.headers['if-none-match'];
+  if (etags !== undefined) {
+    const normalize = value => value.trim().replace(/^W\//, '');
+    return etags.split(',').some(value => value.trim() === '*'
+      || normalize(value) === normalize(headers.ETag));
+  }
+  const since = Date.parse(req.headers['if-modified-since']);
+  return Number.isFinite(since) && Date.parse(headers['Last-Modified']) <= since;
+}
+
 // Respeta q=0 y preferencias explicitas; br gana los empates frente a gzip.
 function selectEncoding(header, compressible) {
   const qualities = new Map();
@@ -187,8 +212,12 @@ export function createFrontendServer({
       let asset = path.resolve(root, decoded || 'index.html');
       if (asset !== root && !asset.startsWith(`${root}${path.sep}`)) return reply(res, 403, 'Forbidden');
       try {
-        if (!(await stat(asset)).isFile()) asset = path.join(root, 'index.html');
+        if (!(await stat(asset)).isFile()) {
+          if (decoded.startsWith('assets/')) return reply(res, 404, 'Archivo no encontrado.');
+          asset = path.join(root, 'index.html');
+        }
       } catch {
+        if (decoded.startsWith('assets/')) return reply(res, 404, 'Archivo no encontrado.');
         asset = path.join(root, 'index.html');
       }
       const info = await stat(asset);
@@ -196,7 +225,13 @@ export function createFrontendServer({
       const encoding = selectEncoding(req.headers['accept-encoding'], compressible);
       if (compressible) res.setHeader('Vary', 'Accept-Encoding');
       if (!encoding) return reply(res, 406, 'Codificacion de respuesta no aceptable.');
+      const cacheHeaders = staticCacheHeaders(root, asset, info);
+      if (isNotModified(req, cacheHeaders)) {
+        res.writeHead(304, cacheHeaders);
+        return res.end();
+      }
       const headers = {
+        ...cacheHeaders,
         'Content-Type': contentTypes[path.extname(asset).toLowerCase()] || 'application/octet-stream',
       };
       if (encoding === 'identity') headers['Content-Length'] = info.size;

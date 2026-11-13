@@ -25,14 +25,31 @@
 <main class="wrap">
 <nav aria-label="Secciones del informe"><a href="#resumen">Resumen</a><a href="#hallazgos">Hallazgos</a><a href="#evidencia">Evidencia</a><a href="#plan">Plan de trabajo</a><a href="#metodo">Método y límites</a></nav>
 
+<section id="fix-cache">
+  <div class="eyebrow">Segundo fix / Caché y actualizaciones</div>
+  <h2>Caché preparada sin inmovilizar el HTML.</h2>
+  <div class="status-line"><span class="badge good">14 pruebas aprobadas</span><span class="badge pending">Caché pendiente de despliegue</span></div>
+  <p>La consulta pública previa confirmó ausencia de cabeceras explícitas de caché. El servidor se actualizó para distinguir recursos versionados, HTML y el manifiesto de versión.</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Recurso</th><th scope="col">Política preparada</th><th scope="col">Comportamiento</th></tr></thead><tbody><tr><td>Assets con hash en /assets/</td><td><code>public, max-age=31536000, immutable</code></td><td>Reutilizables durante un año; cada nueva URL identifica otra versión.</td></tr><tr><td>HTML, rutas SPA y archivos sin hash</td><td><code>no-cache</code></td><td>Se pueden almacenar, pero deben revalidarse. ETag y Last-Modified permiten responder 304.</td></tr><tr><td>version.json</td><td><code>no-store</code></td><td>Consulta nueva; no se responde 304.</td></tr><tr><td>Asset inexistente</td><td><code>404 · no-store</code></td><td>No se sustituye por HTML ni recibe caché inmutable.</td></tr></tbody></table></div>
+  <div class="notice"><strong>Actualización de versiones probada.</strong><p>Las pruebas verifican 304 sin cuerpo, prioridad de If-None-Match sobre la fecha y un nuevo 200 al cambiar el HTML. Se mantienen compresión, HEAD y proxy. El workflow ejecuta las nuevas pruebas. Falta desplegar esta política y comprobarla en el dominio público.</p></div>
+</section>
+<section id="verificacion-publica">
+  <div class="eyebrow">Actualización / 13 de noviembre de 2026</div>
+  <h2>Compresión confirmada en producción.</h2>
+  <div class="status-line"><span class="badge good">Build aprobado</span><span class="badge good">10 pruebas aprobadas</span><span class="badge good">Brotli y gzip verificados</span></div>
+  <p>La página pública respondió HTTP 200. Para cada recurso se descargaron las variantes sin compresión, Brotli y gzip. Después de descomprimir, su contenido coincidió byte a byte. Las respuestas enviaron la codificación correcta y <code>Vary: Accept-Encoding</code>.</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Recurso publicado actual</th><th scope="col" class="num">Original</th><th scope="col" class="num">Brotli</th><th scope="col" class="num">gzip</th></tr></thead><tbody><tr><td><code>index-JtJ5XB0Z.js</code></td><td class="num">1.029.935 B</td><td class="num">308.864 B</td><td class="num">313.361 B</td></tr><tr><td><code>index-B-vSK5HZ.css</code></td><td class="num">149.255 B</td><td class="num">23.280 B</td><td class="num">24.468 B</td></tr></tbody></table></div>
+  <div class="notice"><strong>Resultado comprobado: 71,8 % menos bytes con Brotli.</strong><p>JS y CSS pasan de 1.179.190 a 332.144 bytes. HEAD responde 200 sin cuerpo para ambos recursos. Esto verifica entrega e integridad, no velocidad percibida ni funcionamiento completo del checkout.</p></div>
+  <p class="caption">El build completo finalizó con código 0 y el servidor se empaquetó correctamente. Las 10 pruebas locales incluyen servidor, compresión, empaquetado, configuración SEO y caché de logo. No se publicaron cambios desde esta validación. La auditoría inicial se conserva debajo como referencia histórica.</p>
+</section>
 <section id="fixcompresion">
   <div class="eyebrow">Avance de implementación / Compresión</div>
-  <h2>Primer fix listo y validado localmente.</h2>
-  <div class="status-line"><span class="badge good">Código implementado</span><span class="badge good">8 pruebas aprobadas</span><span class="badge pending">Despliegue pendiente</span></div>
+  <h2>Registro de la primera validación local.</h2>
+  <div class="status-line"><span class="badge good">Código implementado</span><span class="badge good">8 pruebas iniciales aprobadas</span><span class="badge good">Validación pública completada arriba</span></div>
   <p>El servidor de Azure ahora negocia gzip o Brotli para archivos de texto desde 1 KB. Se verificaron las preferencias del cliente, la integridad de las respuestas y HEAD sin cuerpo. API y Socket.IO conservan su proxy.</p>
   <div class="table-wrap"><table><thead><tr><th scope="col">Asset local probado por HTTP</th><th scope="col" class="num">Original</th><th scope="col" class="num">gzip</th><th scope="col" class="num">Brotli</th></tr></thead><tbody><tr><td><code>index-DsxOrywT.js</code></td><td class="num">1.042.312 B</td><td class="num">317.678 B</td><td class="num">312.941 B</td></tr><tr><td><code>index-hSG19CaI.css</code></td><td class="num">151.042 B</td><td class="num">25.092 B</td><td class="num">23.923 B</td></tr></tbody></table></div>
   <p class="scope">Medición local con el servidor empaquetado: cada respuesta se descomprimió y comparó byte a byte. Estos assets difieren de los publicados en la auditoría inicial. No representan un resultado nuevo de producción.</p>
-  <div class="notice"><strong>Empaquetado preparado para Azure</strong><p>Se añadió <code>npm run package:server</code> y se actualizó el workflow para incluir los módulos que importa el servidor. Falta desplegar y verificar las cabeceras públicas. Los siguientes apartados conservan la evidencia de producción anterior al fix.</p></div>
+  <div class="notice"><strong>Empaquetado preparado para Azure</strong><p>Se añadió <code>npm run package:server</code> y se actualizó el workflow para incluir los módulos que importa el servidor. La comprobación pública del 13 de noviembre confirmó Brotli y gzip. Los siguientes apartados conservan la evidencia de producción anterior al fix.</p></div>
 </section>
 <section id="resumen">
   <div class="eyebrow">01 / Lectura ejecutiva</div><h2>La primera oportunidad está en la entrega de recursos.</h2>
@@ -81,7 +98,7 @@
   <article class="step"><div><h3>Optimizar iconos y carga de Wompi</h3><p>Preparar variantes de icono y revisar todos los consumidores del widget. Verificar los pagos en pruebas antes de publicar el cambio de carga.</p><span class="caption">Responsable sugerido: frontend · Cierre: iconos correctos y checkout sin regresiones.</span></div></article>
   <article class="step"><div><h3>Medir el inicio y revisar la espera de paleta</h3><p>Comparar caché fría y caliente, respuesta lenta del endpoint y fallo de red. Ajustar el arranque solo después de acordar el comportamiento visual esperado.</p><span class="caption">Responsable sugerido: frontend + producto · Cierre: comportamiento visual y tiempos comparables registrados.</span></div></article>
   <article class="step"><div><h3>Cerrar con medición en navegador</h3><p>Capturar una traza móvil reproducible, analizar LCP y CLS, probar interacciones y revisar accesibilidad en el DOM. Para INP representativo, complementar con datos de usuarios reales cuando estén disponibles.</p><span class="caption">Responsable sugerido: calidad + frontend · Cierre: resultados antes/después y limitaciones explícitas.</span></div></article>
-</div><div class="notice"><strong>Estado de implementación</strong><p>La compresión y el empaquetado del servidor están implementados y probados localmente. Falta desplegar y comprobar la respuesta pública. Caché, Wompi, iconos y arranque de paleta siguen pendientes. Las correcciones previas del backend pertenecen a otro bloque.</p></div></section>
+</div><div class="notice"><strong>Estado de implementación</strong><p>La compresión está verificada en producción. La política de caché está implementada y probada localmente, pendiente de despliegue. Wompi, iconos y arranque de paleta siguen pendientes en este plan. Las correcciones previas del backend pertenecen a otro bloque.</p></div></section>
 
 <section id="metodo"><div class="eyebrow">06 / Método, fuentes y límites</div><h2>Un diagnóstico trazable, con límites explícitos.</h2>
   <div class="status-line"><span class="badge good">HTTP completado</span><span class="badge good">Código revisado</span><span class="badge pending">Traza pendiente</span><span class="badge pending">Accesibilidad pendiente</span></div>

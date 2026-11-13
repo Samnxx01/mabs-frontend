@@ -4,6 +4,55 @@ Fecha: 2026-11-12 (America/Bogota).
 URL: https://mabsbygabs.com/public/render/home
 Guia: https://github.com/cloudflare/skills/blob/main/skills/web-perf/SKILL.md
 
+## Segundo fix: cache y actualizaciones (2026-11-13)
+
+La consulta publica previa al cambio confirmo ausencia de Cache-Control, ETag
+y Last-Modified en home, version.json, assets JS/CSS y favicon.
+
+Implementado en scripts/azure-static-server.mjs:
+
+- Assets con hash bajo /assets/: public, max-age=31536000, immutable.
+- HTML, rutas SPA y recursos sin hash: no-cache, con ETag y Last-Modified.
+- version.json: no-store; no se responde 304 al consultar la version.
+- If-None-Match tiene prioridad sobre If-Modified-Since. Una coincidencia
+  devuelve 304 sin cuerpo; conserva Vary cuando hay variantes comprimidas.
+- Un asset inexistente devuelve 404 no-store, sin reemplazarlo por index.html.
+- La politica de archivos estaticos no se aplica al proxy de API o Socket.IO.
+
+Validacion: 14 pruebas aprobadas, 0 fallidas, incluyendo cambio de HTML entre
+despliegues, revalidacion GET/HEAD, version.json, chunks ausentes, compresion,
+proxy y empaquetado. El workflow de Azure incluye la nueva prueba de cache.
+
+Estado de este segundo fix: preparado y probado localmente. Falta desplegar
+y verificar las cabeceras publicas. La compresion ya estaba verificada en
+produccion; ese resultado se conserva en la siguiente seccion.
+
+## Verificacion publica completada: 2026-11-13
+
+La pagina publica responde HTTP 200. Se probaron las variantes identity,
+Brotli y gzip de los recursos referenciados por el HTML actual.
+
+| Recurso publicado | Original | Brotli recibido | gzip recibido |
+| --- | ---: | ---: | ---: |
+| index-JtJ5XB0Z.js | 1,029,935 | 308,864 | 313,361 |
+| index-B-vSK5HZ.css | 149,255 | 23,280 | 24,468 |
+
+Las respuestas comprimidas devolvieron Content-Encoding correcto y
+Vary: Accept-Encoding. Al descomprimir se obtuvo exactamente el contenido
+original, verificado byte a byte. HEAD devolvio HTTP 200, codificacion Brotli
+y cuerpo vacio para ambos recursos.
+
+Total publicado comprobado: 1,179,190 bytes originales frente a 332,144 bytes
+con Brotli (71.8% menos transferencia). No es una medicion de tiempo de carga.
+
+El build completo finalizo con codigo 0. Pasaron 10 pruebas locales de servidor,
+compresion, empaquetado, configuracion SEO y cache de logo. Se genero tambien
+el servidor empaquetado con npm run package:server tras el build.
+
+Estado actual: compresion verificada en produccion. La navegacion renderizada,
+el checkout y Core Web Vitals no se comprobaron mediante un navegador en esta
+validacion. No se realizaron pagos ni cambios sobre el sitio publico.
+
 ## Avance: compresion implementada en el repositorio
 
 El servidor Node usado por el workflow de Azure ahora negocia Brotli y gzip
@@ -30,8 +79,8 @@ Se descomprimieron las respuestas y se verifico su igualdad byte a byte con
 los originales. Estos recursos son del build local y no sustituyen la
 evidencia del despliegue publico que sigue debajo.
 
-Estado: implementado y probado localmente; pendiente de desplegar y comprobar
-Content-Encoding en la URL publica. No se modifico la configuracion de cache,
+Estado de esta primera fase: implementado y probado localmente. La verificacion
+publica posterior figura al inicio del informe. No se modifico la configuracion de cache,
 Wompi ni los iconos en este fix.
 
 ## Alcance y metodo
