@@ -42,7 +42,7 @@ jobs:
           VITE_API_URL: /api
           VITE_API_BASE_URL: /api
           VITE_SOCKET_URL: ""
-          SiteKey: ${{ vars.SiteKey }}
+          SiteKey: ${{ vars.SiteKey || secrets.SITEKEY }}
           # Solo para generar SEO durante el build (no entra al bundle del navegador).
           SEO_API_URL: https://api.mabsbygabs.com/api
 
