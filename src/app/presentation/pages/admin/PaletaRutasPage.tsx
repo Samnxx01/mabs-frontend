@@ -685,14 +685,8 @@ export default function PaletaRutasPage() {
                                         setHomeImagePickerOpen(true);
                                     }}
                                     aria-label={`Seleccionar imagen para ${item.title}`}
-                                    style={{
-                                        backgroundImage: item.url
-                                            ? `url("${normalizeImageRenderUrl(item.url)}")`
-                                            : undefined,
-                                        backgroundPosition: 'center',
-                                        backgroundSize: 'cover',
-                                    }}
-                                >
+
+                                >{item.url ? <ImagenDinamica src={normalizeImageRenderUrl(item.url)} alt="Vista previa del fondo" className="h-full w-full rounded-md object-cover" /> : null}
                                     {!item.url && (
                                         <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                                             <ImageIcon className="h-8 w-8" />
@@ -774,16 +768,14 @@ export default function PaletaRutasPage() {
                                         <button
                                             type="button"
                                             className="h-28 w-full rounded-md border border-border bg-muted bg-cover bg-center"
-                                            style={{
-                                                backgroundImage: `url("${normalizeImageRenderUrl(imagen.url)}")`,
-                                            }}
+
                                             onClick={() =>
                                                 seleccionarImagenFondo(
                                                     normalizeImageRenderUrl(imagen.url)
                                                 )
                                             }
                                             aria-label={`Seleccionar ${imagen.nombre}`}
-                                        />
+                                        >{imagen.url ? <ImagenDinamica src={normalizeImageRenderUrl(imagen.url)} alt="Vista previa del fondo" className="h-full w-full rounded-md object-cover" /> : null}</button>
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-medium">{imagen.nombre}</p>
                                             <p className="text-xs text-muted-foreground">{Math.round((imagen.size || 0) / 1024)} KB</p>
@@ -926,8 +918,8 @@ export default function PaletaRutasPage() {
                                 >
                                     <span
                                         className="block h-36 w-full rounded-md border border-border bg-muted bg-cover bg-center"
-                                        style={{ backgroundImage: `url("${normalizeImageRenderUrl(imagen.url)}")` }}
-                                    />
+
+                                    >{imagen.url ? <ImagenDinamica src={normalizeImageRenderUrl(imagen.url)} alt="Vista previa del fondo" className="h-full w-full rounded-md object-cover" /> : null}</span>
                                     <span className="block truncate text-sm font-medium">{imagen.nombre}</span>
                                     <span className="block text-xs text-muted-foreground">
                                         {Math.round((imagen.size || 0) / 1024)} KB

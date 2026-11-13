@@ -1,3 +1,5 @@
+import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
+import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState, useRef } from 'react';
 import { apiFetch } from '@/app/services/api';
@@ -185,6 +187,9 @@ export default function DocumentosCorporativos() {
           {/* Formulario de Subida */}
           <div className="pt-6 border-t bg-muted/10 -mx-6 px-6 pb-2">
             <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><Upload className="h-4 w-4" /> Subir nuevo documento</h3>
+            <VistaPreviaMedia label="Archivo seleccionado">
+              {file ? <ArchivoVistaPrevia file={file} alt={file.name} /> : null}
+            </VistaPreviaMedia>
             <div className="flex flex-col sm:flex-row gap-3 items-end">
               <div className="w-full">
                 <input ref={fileInputRef} type="file" accept=".png,.jpg,.jpeg,.pdf" onChange={handleFileChange} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm cursor-pointer" />

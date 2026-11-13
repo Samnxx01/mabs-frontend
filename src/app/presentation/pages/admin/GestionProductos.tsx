@@ -1,3 +1,5 @@
+import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
+import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -2697,20 +2699,9 @@ export default function GestionProductos(): React.ReactElement {
             </div>
             <div className="space-y-2">
               <Label htmlFor="categoria-edit-media">Imagen o video (máx. 10 s)</Label>
-              {categoriaEdit?.media?.url && !categoriaEditMediaFile ? (
-                <div className="flex items-center gap-3 rounded-md border p-2">
-                  {String(categoriaEdit.media.mimetype || '').startsWith('image/') ? (
-                    <ImagenDinamica
-                      src={categoriaEdit.media.url}
-                      alt={`Media de ${categoriaEdit.nombre}`}
-                      className="h-12 w-12 rounded object-cover"
-                    />
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Video actual</span>
-                  )}
-                  <span className="text-xs text-muted-foreground">Media actual — sube un archivo para reemplazarla.</span>
-                </div>
-              ) : null}
+              <VistaPreviaMedia label="Media de la categoria">
+                {(categoriaEditMediaFile || categoriaEdit?.media?.url) ? <ArchivoVistaPrevia file={categoriaEditMediaFile} url={categoriaEdit?.media?.url} /> : null}
+              </VistaPreviaMedia>
               <Input
                 id="categoria-edit-media"
                 type="file"
@@ -2940,6 +2931,9 @@ export default function GestionProductos(): React.ReactElement {
                               })();
                             }}
                           />
+                          <VistaPreviaMedia label="Media de subcategoria" height={128}>
+                            {subcategoria.mediaFile ? <ArchivoVistaPrevia file={subcategoria.mediaFile} /> : null}
+                          </VistaPreviaMedia>
                           {subcategoria.mediaFile && (
                             <p className="text-xs text-muted-foreground">
                               {subcategoria.mediaFile.name}
@@ -2969,6 +2963,9 @@ export default function GestionProductos(): React.ReactElement {
                 accept="image/*,video/mp4,video/webm,video/quicktime"
                 onChange={(e) => { void onCategoryMediaFileChange(e.target.files?.[0]); }}
               />
+              <VistaPreviaMedia label="Media seleccionada">
+                {categoryMediaFile ? <ArchivoVistaPrevia file={categoryMediaFile} /> : null}
+              </VistaPreviaMedia>
               {categoryMediaFile && (
                 <p className="text-xs text-muted-foreground">
                   {categoryMediaFile.name}

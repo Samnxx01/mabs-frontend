@@ -1,3 +1,5 @@
+import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
+import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '@/app/services/api';
@@ -679,6 +681,9 @@ export default function LogosCorporativos() {
                 </select>
               </div>
             )}
+            <VistaPreviaMedia label="Archivo seleccionado">
+              {file ? <ArchivoVistaPrevia file={file} alt={file.name} /> : null}
+            </VistaPreviaMedia>
             <div className="flex flex-col sm:flex-row gap-3 items-end">
               <div className="w-full">
                 <input

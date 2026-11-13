@@ -1,3 +1,5 @@
+import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
+import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
@@ -1331,45 +1333,18 @@ export default function PublicidadPanel(): React.ReactElement {
                   Imagenes {editandoId ? '' : '*'} (maximo {MAX_IMAGENES_PUBLICIDAD})
                 </Label>
 
-                {editandoId && imagenesActuales.length ? (
-                  <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2">
-                    <div className="flex flex-wrap gap-2">
-                      {imagenesActuales.map((url, indice) => (
-                        <ImagenDinamica
-                          key={url}
-                          src={url}
-                          alt={`Imagen ${indice + 1} del registro`}
-                          className="h-16 w-16 rounded border border-border object-contain"
-                        />
-                      ))}
+                <VistaPreviaMedia label="Imagen de publicidad">
+                  {form.imgs.length ? form.imgs.map((archivo, indice) => (
+                    <div key={archivo.name + '-' + indice} className="relative">
+                      <ArchivoVistaPrevia file={archivo} alt={archivo.name} />
+                      <button type="button" onClick={() => quitarImagenSeleccionada(indice)} aria-label={'Quitar ' + archivo.name} className="absolute right-1 top-1 rounded bg-destructive p-2 text-destructive-foreground">
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {imagenesActuales.length === 1 ? 'Imagen actual.' : `${imagenesActuales.length} imagenes actuales.`}
-                      {' '}Se conservan si no eliges otras.
-                    </p>
-                  </div>
-                ) : null}
-
-                {form.imgs.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {form.imgs.map((archivo, indice) => (
-                      <span
-                        key={`${archivo.name}-${indice}`}
-                        className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs"
-                      >
-                        <span className="max-w-[10rem] truncate">{archivo.name}</span>
-                        <button
-                          type="button"
-                          onClick={() => quitarImagenSeleccionada(indice)}
-                          className="text-muted-foreground hover:text-destructive"
-                          aria-label={`Quitar ${archivo.name}`}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
+                  )) : imagenesActuales.map((url, indice) => (
+                    <ImagenDinamica key={url} src={url} alt={'Imagen ' + (indice + 1)} className="h-full w-full object-contain" />
+                  ))}
+                </VistaPreviaMedia>
 
                 <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-sm text-muted-foreground transition hover:border-primary/50">
                   <ImageUp className="h-5 w-5" />
@@ -1735,13 +1710,9 @@ export default function PublicidadPanel(): React.ReactElement {
                       </Select>
 
                       <div className="flex items-center gap-2">
-                        {diapo.imgUrl && !diapo.archivo ? (
-                          <ImagenDinamica
-                            src={diapo.imgUrl}
-                            alt={`Imagen de la diapositiva ${indice + 1}`}
-                            className="h-12 w-12 rounded border border-border object-contain"
-                          />
-                        ) : null}
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded border border-border">
+                          <ArchivoVistaPrevia file={diapo.archivo} url={diapo.imgUrl} alt={'Diapositiva ' + (indice + 1)} />
+                        </div>
                         <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground hover:border-primary/50">
                           <ImageUp className="h-4 w-4" />
                           {diapo.archivo ? diapo.archivo.name : diapo.imgUrl ? 'Cambiar imagen' : 'Imagen de la diapositiva'}

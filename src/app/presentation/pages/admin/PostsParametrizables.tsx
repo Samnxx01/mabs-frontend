@@ -1,4 +1,5 @@
-import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
+import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
+import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 
 
 import React, { useEffect, useState } from 'react';
@@ -167,15 +168,9 @@ export default function PostsParametrizables() {
                   <div>
                     <label className="block font-semibold mb-1">Imagen o video *</label>
                     <input type="file" accept="image/*,video/*" onChange={handleFileChange} />
-                    {form.filePreview && (
-                      <div className="mt-2">
-                        {form.file && typeof form.file.type === 'string' && form.file.type.startsWith('video/') ? (
-                          <video src={form.filePreview} className="w-32 h-32 object-cover" controls />
-                        ) : (
-                          <ImagenDinamica src={form.filePreview} alt="Preview" className="w-32 h-32 object-cover" />
-                        )}
-                      </div>
-                    )}
+                    <VistaPreviaMedia label="Archivo del post">
+                      {(form.file || form.filePreview) ? <ArchivoVistaPrevia file={form.file} url={form.filePreview} /> : null}
+                    </VistaPreviaMedia>
                   </div>
                   <DialogFooter className="pt-2">
                     <Button type="button" variant="outline" onClick={() => setOpenModal(false)} disabled={submitting}>

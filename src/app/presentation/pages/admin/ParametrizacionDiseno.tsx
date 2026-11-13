@@ -1,3 +1,4 @@
+import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -508,14 +509,8 @@ export default function ParametrizacionDiseno({
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
                 <div
                   className="flex h-40 items-center justify-center overflow-hidden rounded-md border bg-muted"
-                  style={{
-                    backgroundImage: form.loginBackgroundUrl
-                      ? `url("${normalizeImageRenderUrl(form.loginBackgroundUrl)}")`
-                      : undefined,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center'
-                  }}
                 >
+                  {form.loginBackgroundUrl ? <ImagenDinamica src={normalizeImageRenderUrl(form.loginBackgroundUrl)} alt="Fondo del login" className="h-full w-full object-contain" /> : null}
                   {!form.loginBackgroundUrl && (
                     <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                       <ImageIcon className="h-8 w-8" />
