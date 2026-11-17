@@ -32,39 +32,54 @@ function loadTurnstile(): Promise<TurnstileApi> {
   return loader;
 }
 
-function TurnstileWidget({ action, onToken, onRetry }: {
+/** Estados de la verificación Cloudflare. `pendiente` = aún no se montó el widget o se reinició. */
+export type TurnstileStatus = 'deshabilitada' | 'pendiente' | 'cargando' | 'verificada' | 'expirada' | 'error';
+
+const MENSAJES: Record<Exclude<TurnstileStatus, 'deshabilitada'>, string> = {
+  pendiente: 'Completa la verificación de seguridad.',
+  cargando: 'Preparando verificación de seguridad…',
+  verificada: 'Verificación completada.',
+  expirada: 'La verificación expiró. Complétala de nuevo.',
+  error: 'No pudimos cargar la verificación. Revisa tu conexión y vuelve a intentar.',
+};
+
+function TurnstileWidget({ action, onToken, onRetry, onStatus, compact = false }: {
   action: string; onToken: (token: string) => void; onRetry: () => void;
+  onStatus?: (status: TurnstileStatus) => void;
+  /** Sin mensaje ni botón de reintento: los muestra quien lo contiene (p. ej. el modal). */
+  compact?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const [message, setMessage] = useState('Preparando verificación de seguridad…');
-  const [failed, setFailed] = useState(false);
+  const [status, setStatusLocal] = useState<TurnstileStatus>('cargando');
+  const setStatus = useCallback((next: TurnstileStatus) => { setStatusLocal(next); onStatus?.(next); }, [onStatus]);
   useEffect(() => {
     let cancelled = false;
     let api: TurnstileApi | undefined;
     let widgetId: string | undefined;
     const unavailable = () => {
       if (cancelled) return;
-      onToken(''); setFailed(true);
-      setMessage('No pudimos cargar la verificación. Revisa tu conexión y vuelve a intentar.');
+      onToken(''); setStatus('error');
     };
+    setStatus('cargando');
     if (!sitekey) { unavailable(); return; }
     void loadTurnstile().then(instance => {
       if (cancelled || !container.current) return;
       api = instance;
       widgetId = api.render(container.current, {
         sitekey, action, theme: 'auto', size: 'flexible', 'response-field': false,
-        callback: (token: string) => { if (!cancelled) { onToken(token); setMessage('Verificación completada.'); setFailed(false); } },
-        'expired-callback': () => { if (!cancelled) { onToken(''); setMessage('La verificación expiró. Complétala de nuevo.'); } },
+        callback: (token: string) => { if (!cancelled) { onToken(token); setStatus('verificada'); } },
+        'expired-callback': () => { if (!cancelled) { onToken(''); setStatus('expirada'); } },
         'timeout-callback': unavailable,
         'error-callback': unavailable,
       });
+      setStatus('pendiente');
     }).catch(unavailable);
     return () => { cancelled = true; if (api && widgetId !== undefined) api.remove(widgetId); };
-  }, [action, onToken]);
+  }, [action, onToken, setStatus]);
   return <div className="space-y-2" aria-label="Verificación de seguridad">
     <div ref={container} />
-    <p className="text-xs text-muted-foreground" role="status" aria-live="polite">{message}</p>
-    {failed && <button type="button" onClick={onRetry} className="text-xs text-primary underline">Reintentar verificación</button>}
+    {!compact && <p className="text-xs text-muted-foreground" role="status" aria-live="polite">{MENSAJES[status as Exclude<TurnstileStatus, 'deshabilitada'>]}</p>}
+    {!compact && status === 'error' && <button type="button" onClick={onRetry} className="text-xs text-primary underline">Reintentar verificación</button>}
   </div>;
 }
 
@@ -73,9 +88,19 @@ export type TurnstileAction = 'login' | 'register' | 'password-recovery' | 'memb
 export function useTurnstile(action: TurnstileAction) {
   const [token, setToken] = useState('');
   const [revision, setRevision] = useState(0);
-  const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); }, []);
+  const [status, setStatus] = useState<TurnstileStatus>(required ? 'pendiente' : 'deshabilitada');
+  // El widget puede estar desmontado (modal cerrado): al reiniciar se vuelve a «pendiente» sin esperarlo.
+  const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); setStatus(required ? 'pendiente' : 'deshabilitada'); }, []);
   return {
     token, reset, ready: !required || Boolean(token),
-    widget: required ? <TurnstileWidget key={revision} action={action} onToken={setToken} onRetry={reset} /> : null,
+    /** `false` cuando no hay SiteKey: no se pide verificación. */
+    enabled: required,
+    status,
+    message: required ? MENSAJES[status as Exclude<TurnstileStatus, 'deshabilitada'>] : '',
+    widget: required ? <TurnstileWidget key={revision} action={action} onToken={setToken} onRetry={reset} onStatus={setStatus} /> : null,
+    /** Widget sin textos propios, para mostrarlo dentro de CloudflareVerificacionModal. */
+    modalWidget: required ? <TurnstileWidget key={revision} action={action} onToken={setToken} onRetry={reset} onStatus={setStatus} compact /> : null,
   };
 }
+
+export type TurnstileGate = ReturnType<typeof useTurnstile>;

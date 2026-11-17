@@ -1,5 +1,5 @@
 import AccionesRolEditor from './AccionesRolEditor';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -75,7 +75,9 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
         }
     };
 
+    const ultimaCargaRef = useRef(0);
     const cargarRoles = async () => {
+        ultimaCargaRef.current = Date.now();
         setLoading(true);
         try {
             const res: any = await apiFetch('/api/config/permisos/corporativo/listar/roles/tenant/corporativo', { method: 'GET' });
@@ -91,7 +93,9 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
     };
 
     useEffect(() => {
+        // Reutiliza los datos si se cargaron hace menos de 60 s (evita recargar al reabrir el modal).
         if (open) {
+            if (Date.now() - ultimaCargaRef.current < 60_000) return;
             void cargarRoles();
             void cargarTenantGlobales();
         } else {

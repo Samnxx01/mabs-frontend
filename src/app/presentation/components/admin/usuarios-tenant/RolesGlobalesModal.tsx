@@ -1,5 +1,5 @@
 import AccionesRolEditor from './AccionesRolEditor';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -151,7 +151,9 @@ export const RolesGlobalesModal = ({
     const [rolParaEliminar, setRolParaEliminar] = useState<RolGlobal | null>(null);
     const [procesando, setProcesando] = useState(false);
 
+    const ultimaCargaRef = useRef(0);
     const cargarRoles = async () => {
+        ultimaCargaRef.current = Date.now();
         setLoading(true);
         try {
             const res: any = await apiFetchWithTimeout('/api/seguridad/roles/admin', { method: 'GET' });
@@ -164,7 +166,8 @@ export const RolesGlobalesModal = ({
     };
 
     useEffect(() => {
-        if (open) cargarRoles();
+        // Reutiliza los datos si se cargaron hace menos de 60 s (evita recargar al reabrir el modal).
+        if (open) { if (Date.now() - ultimaCargaRef.current >= 60_000) cargarRoles(); }
         else { setNuevoRol(''); setRolParaEliminar(null); }
     }, [open]);
 

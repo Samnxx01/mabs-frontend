@@ -33,6 +33,7 @@ import LoadingScreen from '@/app/presentation/components/common/LoadingScreen';
 
 // Carga diferida para rutas especiales fuera del componentMap dinámico
 const CambiarContrasenaProvisional = lazy(() => import('@/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional'));
+const CuentaVerificadaMembresia = lazy(() => import('../presentation/pages/membership/CuentaVerificadaMembresia'));
 const ActivacionCuenta = lazy(() => import('../presentation/pages/activar-cuenta/ActivaciónCuenta'));
 const Perfil = lazy(() => import('@/app/presentation/pages/perfil/Perfil'));
 const RecuperarContrasenaEntry = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaEntry'));
@@ -687,6 +688,7 @@ export default function LayoutRoutes(): ReactElement {
                     <Route path="public/render/finalizar-compra" element={<Checkout />} />
                     {authorizedRoutes.publicRoutes && renderRoutes(authorizedRoutes.publicRoutes)}
                     {renderRoutes(hybridStorefrontRoutes)}
+                    <Route path="membresia/cuenta-verificada" element={<CuentaVerificadaMembresia />} />
                     <Route path="membresia/*" element={<MembershipRoutes />} />
                     <Route path="cambiar-contrasena-provisional" element={<CambiarContrasenaProvisional />} />
                     <Route path="activar-cuenta" element={<ActivacionCuenta />} />

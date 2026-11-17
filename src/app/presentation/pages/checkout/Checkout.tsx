@@ -26,6 +26,8 @@ import {
 import { beginCheckoutLoginFlow } from '@/app/services/checkoutLoginFlowService';
 import MembershipStepContent from '@/components/membership/MembershipStepContent';
 import { useCartCheckoutPayment } from '@/app/hooks/useCartCheckoutPayment';
+import { useCloudflareGate } from '@/app/hooks/useCloudflareGate';
+import CloudflareVerificacionModal, { CloudflareEstadoBadge } from '@/app/presentation/components/common/CloudflareVerificacionModal';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
@@ -286,6 +288,7 @@ export default function Checkout(): React.ReactElement {
     onPagoResultado,
     { monitoreoActivo: activeStep === 1 && pagoPreparado && carritoPagoHidratado && !carritoCancelado },
   );
+  const cloudflareGate = useCloudflareGate(captcha, handlePayment);
 
   const pagoRechazadoRef = useRef(pagoRechazado);
   const carritoIdPagoRef = useRef(carritoIdPago);
@@ -1190,7 +1193,13 @@ export default function Checkout(): React.ReactElement {
                 </div>
               )}
 
-              <div className="mt-6">{captcha.widget}</div>
+              <CloudflareEstadoBadge captcha={captcha} />
+              <CloudflareVerificacionModal
+                open={cloudflareGate.abierto}
+                onOpenChange={cloudflareGate.onOpenChange}
+                captcha={captcha}
+                contexto="el pago de tu pedido"
+              />
 
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-between mt-8 pt-4 border-t">
                 <Button
@@ -1208,8 +1217,8 @@ export default function Checkout(): React.ReactElement {
                 </Button>
                 <Button
                   className="font-semibold min-w-[160px]"
-                  onClick={handlePayment}
-                  disabled={paying || cancelandoPedido || !captcha.ready || (monitoreandoPago && pagoEnviadoAWompi && !pagoRechazado)}
+                  onClick={cloudflareGate.solicitar}
+                  disabled={paying || cancelandoPedido || (monitoreandoPago && pagoEnviadoAWompi && !pagoRechazado)}
                 >
                   {paying ? (
                     <>

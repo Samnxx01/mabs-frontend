@@ -1,5 +1,5 @@
 import { apiFetch } from '@/app/services/api';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Building2, Globe, ListTree, Loader2, Pencil, Route, Shield, Trash2, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
@@ -60,6 +60,7 @@ export function TenantGobernanzaCentroModal({
   const [tenantGlobales, setTenantGlobales] = useState<GobernanzaFiltroTenantGlobalOpcion[]>([]);
   const [usuarios, setUsuarios] = useState<GobernanzaFiltroUsuarioOpcion[]>([]);
   const [buttonScope, setButtonScope] = useState<GobernanzaModuloFiltrosVistaApi>({ tenantSuperAdminIds: [], tenantGlobalIds: [], usuarioIds: [] });
+  const opcionesCargadasRef = useRef(false);
   const parametrizar = useGobernanzaModuloParametrizar({
     moduloSlug: 'tenant-governance',
     open: open && tab === 'rutas',
@@ -100,12 +101,15 @@ export function TenantGobernanzaCentroModal({
 
   useEffect(() => {
     if (!open || tab !== 'rutas') return;
+    // Catálogos estáticos: se piden una sola vez y se reutilizan al cambiar de pestaña o volver de otro modal.
+    if (opcionesCargadasRef.current) return;
+    opcionesCargadasRef.current = true;
     void apiFetch('/api/config/global/gobernanza/botones/roles').then(response => setRoleOptions(response.data)).catch(() => setRoleOptions({ roles: [], rolesGlobales: [] }));
     let active = true;
     setScopeLoading(true);
     void fetchGobernanzaModuloFiltrosOpciones()
       .then((data) => { if (active) setTenantSuperAdmins(data?.tenantSuperAdmins ?? []); })
-      .catch((error) => toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tenants'))
+      .catch((error) => { opcionesCargadasRef.current = false; toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tenants'); })
       .finally(() => { if (active) setScopeLoading(false); });
     return () => { active = false; };
   }, [open, tab]);

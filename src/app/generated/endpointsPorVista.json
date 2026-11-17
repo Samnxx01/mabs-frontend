@@ -43,6 +43,18 @@
       {
         "method": "POST",
         "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/reenviar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
       }
     ],
     "AuditoriaCrudPage": [
@@ -279,6 +291,20 @@
         "path": "/api/membresia/seguridad/listar/membresia/usuario"
       }
     ],
+    "ConfigWebhookBrevoPanel": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
+      }
+    ],
     "Configuracionmembresia": [
       {
         "method": "GET",
@@ -411,6 +437,12 @@
       {
         "method": "PUT",
         "path": "/api/tenant-db/cron-sync-hijos/settings"
+      }
+    ],
+    "CuentaVerificadaMembresia": [
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/coporativo/perfil/publico"
       }
     ],
     "Dashboard": [
@@ -10499,6 +10531,18 @@
       {
         "method": "PUT",
         "path": "/api/membresia/seguridad/parametrizacion/tipos-pago/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
       },
       {
         "method": "POST",
@@ -21159,6 +21203,16 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
+      }
+    ],
+    "generadorenlaceReferidos": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution"
       }
     ],
     "generadorenlaceVentas": [

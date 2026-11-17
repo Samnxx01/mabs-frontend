@@ -7,9 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertTriangle, Copy, Link2, Loader2, Orbit, RefreshCw, ShoppingBag, Sparkles } from 'lucide-react';
-import { useMiMembresia } from '@/app/hooks/useMiMembresia';
+import { Link2, Loader2, ShoppingBag, Sparkles } from 'lucide-react';
 import GeneradorEnlaceVentasModals from './components/GeneradorEnlaceVentasModals';
+import {
+    GeneradorEnlaceAccesoMembresia,
+    GeneradorEnlaceMarco,
+    GeneradorEnlaceResultadoCard,
+} from './components/GeneradorEnlaceComun';
 import {
     generarEnlaceConAttribution,
     buildShortAttributionUrl,
@@ -24,46 +28,13 @@ type GeneradorEnlaceVentasProps = {
 
 type LinkDestination = 'home' | 'productos' | 'referidos';
 
-async function copyValue(value: string, label: string): Promise<void> {
-    try {
-        await navigator.clipboard.writeText(value);
-        toast.success(`${label} copiado correctamente.`);
-    } catch {
-        toast.error(`No fue posible copiar ${label.toLowerCase()}.`);
-    }
-}
-
 /** Acceso al generador: con la membresía inactiva o vencida no se muestra y se ofrece renovarla. */
 export default function GeneradorEnlaceVentas(props: GeneradorEnlaceVentasProps): React.ReactElement {
-    const { cargando, inactiva, datos } = useMiMembresia();
-
-    if (cargando) {
-        return (
-            <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Verificando tu membresía…
-            </div>
-        );
-    }
-
-    if (inactiva) {
-        const enlace = datos?.renovacion?.disponible ? datos.renovacion.enlace : null;
-        return (
-            <div className="flex-1 p-4 md:p-6 lg:p-8">
-                <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Membresía inactiva</AlertTitle>
-                    <AlertDescription className="space-y-3">
-                        <p>No puedes usar el generador de enlaces de ventas mientras tu membresía esté inactiva. Renuévala para volver a generar enlaces.</p>
-                        {enlace
-                            ? <Button size="sm" className="gap-2" onClick={() => window.location.assign(enlace)}><RefreshCw className="h-4 w-4" /> Renovar ahora</Button>
-                            : <p className="text-xs">{datos?.renovacion?.motivo || 'La renovación no está disponible por ahora. Contacta a soporte.'}</p>}
-                    </AlertDescription>
-                </Alert>
-            </div>
-        );
-    }
-
-    return <GeneradorEnlaceVentasContenido {...props} />;
+    return (
+        <GeneradorEnlaceAccesoMembresia nombre="generador de enlaces de ventas">
+            <GeneradorEnlaceVentasContenido {...props} />
+        </GeneradorEnlaceAccesoMembresia>
+    );
 }
 
 function GeneradorEnlaceVentasContenido({
@@ -192,50 +163,15 @@ function GeneradorEnlaceVentasContenido({
                 </CardContent>
             </Card>
 
-            <Card className="border-slate-200 shadow-sm">
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Orbit className="h-5 w-5 text-primary" />
-                        <CardTitle>Resultado de attribution</CardTitle>
-                    </div>
-                    <CardDescription>
-                        Usa estos datos para compartir el enlace, probar checkout y rastrear la sesion capturada.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <Label>Enlace generado</Label>
-                        <div className="flex gap-2">
-                            <Input
-                                value={generatedLink || 'Aun no has generado ningun enlace.'}
-                                readOnly
-                                className="font-mono text-xs"
-                            />
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                disabled={!generatedLink}
-                                onClick={() => void copyValue(generatedLink, 'Enlace')}
-                            >
-                                <Copy className="h-4 w-4" />
-                            </Button>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            Enlace corto con código de atribución (`?at=MABS-…`). Al abrirlo el sistema carga guestSessionId, ref y origen automáticamente.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-3 md:grid-cols-2">
-                        <ResultBox label="Attribution ID" value={result?.attributionId || 'Sin generar'} />
-                        <ResultBox label="Guest Session ID" value={result?.guestSessionId || 'Sin generar'} />
-                        <ResultBox label="Codigo" value={result?.codigoReferido || 'Sin generar'} />
-                        <ResultBox
-                            label="Relacion"
-                            value={result?.relacionId || (originId ? 'Se creara al aprobar el pago' : 'Sin generar')}
-                        />
-                    </div>
-                </CardContent>
-            </Card>
+            <GeneradorEnlaceResultadoCard
+                enlace={generatedLink}
+                cajas={[
+                    { label: 'Attribution ID', value: result?.attributionId || 'Sin generar' },
+                    { label: 'Guest Session ID', value: result?.guestSessionId || 'Sin generar' },
+                    { label: 'Codigo', value: result?.codigoReferido || 'Sin generar' },
+                    { label: 'Relacion', value: result?.relacionId || (originId ? 'Se creara al aprobar el pago' : 'Sin generar') },
+                ]}
+            />
         </div>
     );
 
@@ -251,30 +187,12 @@ function GeneradorEnlaceVentasContenido({
     }
 
     return (
-        <div className="flex-1 space-y-8 bg-gradient-to-b from-slate-50 via-background to-slate-100 p-4 md:p-6 lg:p-8">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                <div className="space-y-2">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-info/20 bg-info/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-info-foreground">
-                        <Orbit className="h-3.5 w-3.5" />
-                        Attribution
-                    </div>
-                    <h1 className="text-3xl font-semibold tracking-tight text-foreground">generadorenlaceVentas</h1>
-                    <p className="max-w-3xl text-sm text-muted-foreground">
-                        Generador independiente para enlaces de venta con attribution session y trazabilidad del sponsor.
-                    </p>
-                </div>
-                <GeneradorEnlaceVentasModals />
-            </div>
+        <GeneradorEnlaceMarco
+            titulo="generadorenlaceVentas"
+            descripcion="Generador independiente para enlaces de venta con attribution session y trazabilidad del sponsor."
+            acciones={<GeneradorEnlaceVentasModals />}
+        >
             {content}
-        </div>
-    );
-}
-
-function ResultBox({ label, value }: { label: string; value: string }): React.ReactElement {
-    return (
-        <div className="rounded-2xl border border-slate-200 bg-muted p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
-            <p className="mt-2 break-all text-sm font-medium text-foreground">{value}</p>
-        </div>
+        </GeneradorEnlaceMarco>
     );
 }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, MailCheck, Pencil, RefreshCw, Send } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { apiFetch } from '@/app/services/api';
+import { getSocket } from '@/app/socket/socketService';
+import ConfigWebhookBrevoPanel from './ConfigWebhookBrevoPanel';
 import { encodePublicIdForPath, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
@@ -33,6 +35,11 @@ type FilaAuditoria = {
   emailActivacionEnviadoAt?: string | null;
   emailActivacionError?: string | null;
   emailActivacionOrigen?: string | null;
+  emailActivacionEstadoEntrega?: string | null;
+  emailActivacionEntregadoAt?: string | null;
+  emailActivacionAbiertoAt?: string | null;
+  emailActivacionMotivoEntrega?: string | null;
+  emailActivacionEventos?: Array<{ evento: string; fecha: string; motivo?: string | null }>;
   membresia?: { fechaActivacion?: string | null; fechaVencimiento?: string | null };
   usuario?: { correo?: string; nombre_cliente?: string; verificado?: boolean };
 };
@@ -49,6 +56,27 @@ const CLASE_ESTADO: Record<EstadoCorreo, string> = {
   PENDIENTE: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
   ERROR: 'bg-destructive/15 text-destructive border-destructive/30',
 };
+
+// Estado de entrega reportado por el webhook de Brevo; sin él, la fila muestra solo el estado del envío.
+const ETIQUETA_ENTREGA: Record<string, string> = {
+  ENVIADO: 'Enviado',
+  DIFERIDO: 'Diferido',
+  ENTREGADO: 'Entregado',
+  ABIERTO: 'Abierto',
+  REBOTE_SUAVE: 'Rebote temporal',
+  REBOTE: 'Rebotado',
+  BLOQUEADO: 'Bloqueado',
+  INVALIDO: 'Correo inválido',
+  SPAM: 'Marcado spam',
+  ERROR: 'Error',
+};
+const CLASE_ENTREGA: Record<string, string> = {
+  DIFERIDO: CLASE_ESTADO.PENDIENTE,
+  ENTREGADO: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+  ABIERTO: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
+  REBOTE_SUAVE: CLASE_ESTADO.PENDIENTE,
+};
+const ESTADOS_ENTREGA_CON_ERROR = ['REBOTE', 'BLOQUEADO', 'INVALIDO', 'SPAM', 'ERROR'];
 
 const ORIGEN: Record<string, string> = {
   LEGADO_VERIFICADO: 'dato anterior (cuenta verificada)',
@@ -153,6 +181,23 @@ export default function AuditoriaCorreoActivacionDialog({ open, onClose }: Props
     return () => { vigente = false; };
   }, [open, pagina, filtro, busquedaAplicada, recarga]);
 
+  // Traza en tiempo real: el backend avisa por socket cuando Brevo reporta un evento de entrega y se recarga en silencio.
+  useEffect(() => {
+    if (!open) return undefined;
+    const alEvento = (): void => setRecarga((n) => n + 1);
+    let detach: (() => void) | undefined;
+    const tick = (): void => {
+      const s = getSocket();
+      if (s && !detach) {
+        s.on('correo-activacion-actualizado', alEvento);
+        detach = () => { s.off('correo-activacion-actualizado', alEvento); detach = undefined; };
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => { window.clearInterval(id); detach?.(); };
+  }, [open]);
+
   const cambiarFiltro = useCallback((valor: FiltroEstado) => { setFiltro(valor); setPagina(1); }, []);
   const totalPaginas = Math.max(1, Math.ceil((data?.total || 0) / POR_PAGINA));
   const totales = data?.totales;
@@ -172,6 +217,8 @@ export default function AuditoriaCorreoActivacionDialog({ open, onClose }: Props
             Pagos aprobados con membresía activa y el estado del correo «Tu membresía fue activada».
           </DialogDescription>
         </DialogHeader>
+
+        <ConfigWebhookBrevoPanel open={open} />
 
         <div className="flex flex-wrap items-center gap-2">
           {resumen.map(({ valor, texto, cantidad }) => (
@@ -235,10 +282,19 @@ export default function AuditoriaCorreoActivacionDialog({ open, onClose }: Props
                     <td className="px-3 py-2 whitespace-nowrap">{monto(fila)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{fecha(fila.membresia?.fechaActivacion)}</td>
                     <td className="px-3 py-2">
-                      <Badge variant="outline" className={CLASE_ESTADO[fila.estadoCorreo]}>{ETIQUETA[fila.estadoCorreo]}</Badge>
+                      {(() => {
+                        const entrega = fila.emailActivacionEstadoEntrega || '';
+                        const conError = fila.estadoCorreo === 'ERROR' && ESTADOS_ENTREGA_CON_ERROR.includes(entrega);
+                        const texto = entrega && ETIQUETA_ENTREGA[entrega] ? ETIQUETA_ENTREGA[entrega] : ETIQUETA[fila.estadoCorreo];
+                        const clase = conError ? CLASE_ESTADO.ERROR : (CLASE_ENTREGA[entrega] || CLASE_ESTADO[fila.estadoCorreo]);
+                        return <Badge variant="outline" className={clase}>{texto}</Badge>;
+                      })()}
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">
                       {fila.estadoCorreo === 'ENVIADO' && <div>Enviado: {fecha(fila.emailActivacionEnviadoAt)}</div>}
+                      {fila.emailActivacionEntregadoAt && <div>Entregado: {fecha(fila.emailActivacionEntregadoAt)}</div>}
+                      {fila.emailActivacionAbiertoAt && <div>Abierto: {fecha(fila.emailActivacionAbiertoAt)}</div>}
+                      {fila.emailActivacionMotivoEntrega && <div className="text-destructive break-words">{fila.emailActivacionMotivoEntrega}</div>}
                       {fila.estadoCorreo === 'ERROR' && <div className="text-destructive break-words">{fila.emailActivacionError}</div>}
                       {fila.estadoCorreo === 'PENDIENTE' && <div>Sin envío registrado</div>}
                       {fila.emailActivacionOrigen && <div>Origen: {ORIGEN[fila.emailActivacionOrigen] || fila.emailActivacionOrigen}</div>}

@@ -766,7 +766,7 @@ export function useCartCheckoutPayment(
     reintentarPago,
     resetTrasCancelarPedido,
     mostrarPagoRechazado: marcarPagoRechazado,
-    captcha: { widget: captcha.widget, ready: captcha.ready },
+    captcha,
   };
 }
 

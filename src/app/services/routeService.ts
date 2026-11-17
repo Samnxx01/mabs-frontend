@@ -913,11 +913,11 @@ export const normalizeAdminRouteComponent = (component: string, path = ''): stri
         return 'VouchersRedMembresia';
     }
 
-    // El generador de enlace bajo dashboard-de-referidos debe verse igual que el de enlaces de venta (con su bloqueo
-    // por membresía inactiva). En BD suele apuntar a GestionReferidos, que consulta /referido/listarSaldoRefere:
-    // una API fuera del marco afiliado (403) y una pantalla distinta a la parametrizada.
+    // El generador de enlace bajo dashboard-de-referidos es el de REFERIDOS (generadorenlaceReferidos): componente
+    // propio, independiente del de ventas, con el mismo diseño y su bloqueo por membresía inactiva. En BD suele
+    // apuntar a GestionReferidos/MembershipDashboard, que no es el generador y consulta APIs fuera del marco afiliado.
     if (/(?:^|\/)dashboard-de-referidos\/generador-enlace(?:\/|$)/i.test(pathNorm)) {
-        return 'generadorenlaceVentas';
+        return 'generadorenlaceReferidos';
     }
 
     // Página autónoma del Tenant Global autenticado. Debe conservar su componente

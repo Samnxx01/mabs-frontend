@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -190,7 +190,9 @@ export function UsuariosTenantJerarquiaListadoModal({
   } | null>(null);
   const [jerarquiaEvaluacion, setJerarquiaEvaluacion] = useState<JerarquiaEvaluacionUsuarios | null>(null);
 
+  const ultimaCargaRef = useRef(0);
   const cargar = useCallback(async () => {
+    ultimaCargaRef.current = Date.now();
     setLoading(true);
     try {
       const jerarquia = await getJerarquiaUsuarios({ useAuth: true });
@@ -220,6 +222,9 @@ export function UsuariosTenantJerarquiaListadoModal({
       setTab('todos');
       return;
     }
+    // Evita recargar al reabrir el modal: reutiliza los datos si se cargaron hace menos de 60 s.
+    if (Date.now() - ultimaCargaRef.current < 60_000) return;
+    ultimaCargaRef.current = Date.now();
     void cargar();
   }, [open, cargar]);
 

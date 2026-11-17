@@ -1,5 +1,5 @@
 import AccionesRolEditor from './AccionesRolEditor';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { apiFetch } from '@/app/services/api';
@@ -29,7 +29,9 @@ export function RolesTgModal({ open, onClose }: { open: boolean; onClose: () => 
   const rolesTg = useMemo(() => roles.filter((r) => r.tipoAlcance === 'TENANT_GLOBAL'), [roles]);
   const padres = useMemo(() => tenantsSuperAdmin.filter((r) => r.tenantSuperAdminId), [tenantsSuperAdmin]);
 
+  const ultimaCargaRef = useRef(0);
   const cargar = useCallback(async () => {
+    ultimaCargaRef.current = Date.now();
     setLoading(true);
     try {
       const [res, padresSa]: any[] = await Promise.all([
@@ -41,7 +43,8 @@ export function RolesTgModal({ open, onClose }: { open: boolean; onClose: () => 
     } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudieron cargar los roles TG'); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { if (open) void cargar(); else setForm(EMPTY); }, [open, cargar]);
+  // Reutiliza los datos si se cargaron hace menos de 60 s (evita recargar al reabrir el modal).
+  useEffect(() => { if (open) { if (Date.now() - ultimaCargaRef.current >= 60_000) void cargar(); } else setForm(EMPTY); }, [open, cargar]);
 
   const editar = (r: RolGlobal) => setForm({ id: idOf(r), codigo: r.codigo, nombre: r.nombre, descripcion: r.descripcion || '', rolPadre: idOf(r.tenantSuperAdminPadre), asignable: r.asignable, estado: r.estado });
   const guardar = async () => {

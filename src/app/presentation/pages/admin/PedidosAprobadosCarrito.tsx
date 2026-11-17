@@ -1243,7 +1243,15 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
             <Input type="date" value={auditoriaFiltros.fechaHasta} onChange={(e) => setAuditoriaFiltros((prev) => ({ ...prev, fechaHasta: e.target.value }))} />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">{auditoriaTotal} registro(s) encontrados</p>
+            <p className="text-sm text-muted-foreground">
+              {auditoriaTotal} registro(s) encontrados
+              {(() => {
+                const sinSincronizar = auditorias.filter((audit) => audit.estado === 'APPROVED' && !audit.procesado).length;
+                return sinSincronizar > 0
+                  ? <span className="ml-2 font-medium text-destructive">· {sinSincronizar} aprobada(s) sin sincronizar en esta página</span>
+                  : null;
+              })()}
+            </p>
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <Button type="button" variant="outline" onClick={() => {
                 setAuditoriaFiltros({ q: '', estado: '', fechaDesde: '', fechaHasta: '' });
@@ -1287,10 +1295,27 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
                       {audit.referencia && audit.referencia !== audit.referenciaPersonalizada &&
                         <div className="break-all text-xs text-muted-foreground">Referencia adicional: {audit.referencia}</div>}
                     </TableCell>
-                    <TableCell className="max-w-40 truncate font-mono text-xs" title={audit.transactionId || ''}>{audit.transactionId || '—'}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <span className="break-all font-mono text-xs" title={audit.transactionId || ''}>{audit.transactionId || '—'}</span>
+                        {audit.transactionId && <Button
+                          type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0"
+                          aria-label="Copiar código de la transacción" title="Copiar código de la transacción"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(String(audit.transactionId))
+                              .then(() => toast.success('Transacción copiada'))
+                              .catch(() => toast.error('No se pudo copiar la transacción'));
+                          }}
+                        ><Copy className="h-3.5 w-3.5" /></Button>}
+                      </div>
+                    </TableCell>
                     <TableCell><div>{audit.clienteNombre || '—'}</div><div className="text-xs text-muted-foreground">{audit.emailCliente}</div><div className="text-xs text-muted-foreground">{audit.clienteDocumento || ''}</div></TableCell>
                     <TableCell><Badge variant={audit.estado === 'APPROVED' ? 'default' : 'outline'}>{audit.estado}</Badge></TableCell>
-                    <TableCell>{audit.procesado ? 'Sí' : 'No'}</TableCell>
+                    <TableCell>
+                      {audit.estado === 'APPROVED' && !audit.procesado
+                        ? <Badge variant="destructive" title="Aprobada en Wompi pero aún no aplicada al pedido">Sin sincronizar</Badge>
+                        : (audit.procesado ? 'Sí' : 'No')}
+                    </TableCell>
                     <TableCell className="text-right whitespace-nowrap">{formatCOP(audit.monto || 0)}</TableCell>
                   </TableRow>
                 ))}

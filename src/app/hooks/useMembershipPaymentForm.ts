@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
-import { useTurnstile } from '@/app/hooks/useTurnstile';
+import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
 import { axiosClient } from '@/app/services/api';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
@@ -76,7 +76,7 @@ interface UseMembershipPaymentFormReturn {
   handleBack: () => void;
   qrPago: { id: string | null; image: string; externalIdentifier: string | null } | null;
   /** Verificación Cloudflare Turnstile del pago: `widget` se muestra en el último paso; `ready` habilita pagar. */
-  captcha: { widget: ReactNode; ready: boolean };
+  captcha: TurnstileGate;
 }
 
 // Mapea status de Wompi → EstadoTx del modal
@@ -459,6 +459,6 @@ export function useMembershipPaymentForm({
     validateStep, handlePayment,
     handleNext, handleBack,
     qrPago,
-    captcha: { widget: captcha.widget, ready: captcha.ready },
+    captcha,
   };
 }

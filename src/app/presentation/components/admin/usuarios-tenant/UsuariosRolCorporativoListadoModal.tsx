@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -53,7 +53,9 @@ export const UsuariosRolCorporativoListadoModal = ({
     const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<string | null>(null);
     const [eliminando, setEliminando] = useState(false);
 
+    const ultimaCargaRef = useRef(0);
     const cargar = useCallback(async () => {
+        ultimaCargaRef.current = Date.now();
         setLoading(true);
         try {
             const res = await apiFetch<ListadoUsuariosRolCorporativoResponse>(
@@ -76,6 +78,8 @@ export const UsuariosRolCorporativoListadoModal = ({
             setUsuarioSeleccionadoId(null);
             return;
         }
+        // Evita recargar al reabrir el modal: reutiliza los datos si se cargaron hace menos de 60 s.
+        if (Date.now() - ultimaCargaRef.current < 60_000) return;
         void cargar();
     }, [open, cargar]);
 

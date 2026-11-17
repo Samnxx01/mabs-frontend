@@ -21,6 +21,8 @@ import {
 } from '@/app/utils/membershipPlanUtils';
 import MembershipStepContent from '@/components/membership/MembershipStepContent';
 import { useMembershipPaymentForm } from '@/app/hooks/useMembershipPaymentForm';
+import { useCloudflareGate } from '@/app/hooks/useCloudflareGate';
+import CloudflareVerificacionModal, { CloudflareEstadoBadge } from '@/app/presentation/components/common/CloudflareVerificacionModal';
 import { Button } from '@/components/ui/button';
 import {
     AlertDialog,
@@ -528,6 +530,7 @@ export default function MembershipPayment(): React.ReactElement {
         resolveGuestSessionId,
         onPagoTerminado: handlePagoTerminado,
     });
+    const cloudflareGate = useCloudflareGate(captcha, handlePayment);
 
     useEffect(() => {
         if (compraConSesion) return;
@@ -785,7 +788,17 @@ export default function MembershipPayment(): React.ReactElement {
                                 )}
 
                             {/* Navegación */}
-                            {isLastStep && <div className="pt-6">{captcha.widget}</div>}
+                            {isLastStep && (
+                                <>
+                                    <CloudflareEstadoBadge captcha={captcha} />
+                                    <CloudflareVerificacionModal
+                                        open={cloudflareGate.abierto}
+                                        onOpenChange={cloudflareGate.onOpenChange}
+                                        captcha={captcha}
+                                        contexto="el pago de tu membresía"
+                                    />
+                                </>
+                            )}
                             <div className="flex flex-col items-stretch gap-3 pt-6 border-t border-border/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                 {activeStep !== 0 ? (
                                     <Button
@@ -838,10 +851,9 @@ export default function MembershipPayment(): React.ReactElement {
                                 )}
 
                                 <Button
-                                    onClick={isLastStep ? handlePayment : handleNext}
+                                    onClick={isLastStep ? cloudflareGate.solicitar : handleNext}
                                     disabled={
-                                        (isLastStep && !captcha.ready)
-                                        || loading
+                                        loading
                                         || cargandoSesion
                                         || (compraConSesion && !correoSesion)
                                         // La validez del enlace se comprueba al abrir la pantalla: hasta que termina, o si falló
