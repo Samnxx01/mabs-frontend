@@ -34,7 +34,6 @@ export default function GeneradorEnlaceReferidos(): React.ReactElement {
 
 function GeneradorEnlaceReferidosContenido(): React.ReactElement {
     const [emailCliente, setEmailCliente] = useState('');
-    const [guestSessionId, setGuestSessionId] = useState('');
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<ReferralAttributionResult | null>(null);
 
@@ -45,7 +44,6 @@ function GeneradorEnlaceReferidosContenido(): React.ReactElement {
         try {
             const response = await generarEnlaceConAttribution({
                 emailCliente: emailCliente.trim() || undefined,
-                guestSessionId: guestSessionId.trim() || undefined,
                 originType: 'membresia',
                 redirectTo: 'referidos',
             });
@@ -88,21 +86,13 @@ function GeneradorEnlaceReferidosContenido(): React.ReactElement {
                             </p>
                         </div>
 
-                        <div className="grid gap-4 md:grid-cols-2">
+                        <div className="grid gap-4">
                             <div className="space-y-2">
                                 <Label>Email del cliente</Label>
                                 <Input
                                     value={emailCliente}
                                     onChange={(e) => setEmailCliente(e.target.value)}
                                     placeholder="cliente@correo.com"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Guest session manual</Label>
-                                <Input
-                                    value={guestSessionId}
-                                    onChange={(e) => setGuestSessionId(e.target.value)}
-                                    placeholder="Opcional. Si lo dejas vacio se genera automatico."
                                 />
                             </div>
                         </div>
