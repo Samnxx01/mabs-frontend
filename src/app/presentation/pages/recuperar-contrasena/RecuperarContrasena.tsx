@@ -1,5 +1,6 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import { useTurnstile } from '@/app/hooks/useTurnstile';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -11,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
-const LOGO_URL = '/assets/logo.png';
 
 const schema = z.object({
     correo: z.string().email('Ingresa un correo electrónico válido'),
@@ -25,6 +25,22 @@ export default function RecuperarContrasena() {
     const [loading, setLoading] = useState(false);
     const [errorApi, setErrorApi] = useState<string | null>(null);
     const [correoEnviado, setCorreoEnviado] = useState('');
+    const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        let cancelado = false;
+        (async () => {
+            try {
+                const logoRes = await fetchSplashLogo(false);
+                const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
+                if (!cancelado && nextLogoUrl) setLogoUrl(nextLogoUrl);
+            } catch (error) {
+                console.warn('No se pudo cargar el logo publico para recuperar contraseña:', error);
+                if (!cancelado) setLogoUrl(null);
+            }
+        })();
+        return () => { cancelado = true; };
+    }, []);
 
     const form = useForm<FormData>({
         resolver: zodResolver(schema),
@@ -97,11 +113,18 @@ export default function RecuperarContrasena() {
                 <div className="text-center space-y-3">
                     <div className="flex justify-center">
                         <div className="mb-4 p-4 rounded-full bg-primary/10 dark:bg-primary/20">
-                            <ImagenDinamica
-                                src={LOGO_URL}
-                                alt="Mabs Logo"
-                                className="h-12 w-auto filter dark:brightness-110"
-                            />
+                            {logoUrl ? (
+                                <ImagenDinamica
+                                    src={logoUrl}
+                                    alt="Logo"
+                                    className="h-12 w-auto filter dark:brightness-110"
+                                    onError={() => setLogoUrl(null)}
+                                />
+                            ) : (
+                                <span className="inline-flex h-12 items-center text-sm text-muted-foreground italic">
+                                    Sin logo
+                                </span>
+                            )}
                         </div>
                     </div>
                     <div>
