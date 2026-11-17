@@ -303,6 +303,11 @@ export function useMembershipPaymentForm({
         'Content-Type': 'application/json',
         referidos: token,
       };
+      if (!compraConSesion) {
+        // El pago invitado se autentica con la invitación. Una cookie vieja del
+        // mismo dominio no debe convertirlo en un intento de sesión privada.
+        paymentHeaders['x-sin-sesion'] = '1';
+      }
       if (compraConSesion) {
         const sesionToken = getAuthToken();
         if (!sesionToken) throw new Error('Tu sesión expiró. Inicia sesión para completar la compra.');

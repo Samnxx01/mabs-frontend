@@ -22,6 +22,7 @@ function hook({ session = 'sesion', loggedIn = true, email = 'cuenta@ejemplo.com
     },
     toast: { error: (message) => errors.push(message), success() {} },
     getAuthToken: () => session,
+    useTurnstile: () => ({ token: 'captcha-test', ready: true, reset() {} }),
     persistMembershipPaymentReturn: () => {},
     TOKEN_CENTINELA: 'cookie',
     sessionStorage: { getItem: () => '' },
@@ -55,6 +56,7 @@ test('usa el correo de la sesion aunque el formulario inicial o un cambio indiqu
   assert.equal(config.headers.metasploit, 'sesion');
   assert.equal(config.headers.Authorization, 'Bearer sesion');
   assert.equal(config.headers.referidos, 'referido');
+  assert.equal(config.headers['x-sin-sesion'], undefined);
 });
 
 test('la compra publica conserva su correo editable y endpoint original', async () => {
@@ -67,6 +69,7 @@ test('la compra publica conserva su correo editable y endpoint original', async 
   assert.equal(api.requests.length, 1);
   assert.match(api.requests[0][0], /crear\/crearmembresia\/referido$/);
   assert.equal(api.requests[0][1].emailInvitado, 'visitante@ejemplo.com');
+  assert.equal(api.requests[0][2].headers['x-sin-sesion'], '1');
 });
 
 test('si la sesion expira no degrada la compra a invitado ni inicia pagos', async () => {
@@ -86,4 +89,17 @@ test('modo cookie no envia el token centinela como credencial', async () => {
   assert.equal(api.requests[0][2].headers.Authorization, undefined);
   assert.equal(api.requests[0][2].headers.referidos, 'referido');
   assert.match(api.requests[0][0], /mi-membresia/);
+  assert.equal(api.requests[0][2].headers['x-sin-sesion'], undefined);
+});
+
+test('el checkout invitado ignora una sesión anterior y conserva únicamente la invitación', async () => {
+  const api = hook({ loggedIn: false, session: 'sesion-anterior' });
+  const form = api.render();
+  await form.handlePayment();
+  assert.equal(api.requests.length, 1);
+  const config = api.requests[0][2];
+  assert.equal(config.headers['x-sin-sesion'], '1');
+  assert.equal(config.headers.referidos, 'referido');
+  assert.equal(config.headers.Authorization, undefined);
+  assert.equal(config.headers.metasploit, undefined);
 });

@@ -88,6 +88,19 @@ export function buildMembresiaReferidosPath(
     return full.replace(window.location.origin, '');
 }
 
+/**
+ * Ruta corta del checkout para la barra del navegador: `/membresia/pago` sin el token (~300 caracteres).
+ * Solo se usa cuando el token ya quedó guardado en la sesión de la pestaña (persistAttributionForReferidosFlow) y el
+ * checkout lo recupera de ahí; si no se puede leer de vuelta, conserva la ruta larga para no perder la invitación.
+ */
+export function buildMembresiaPagoPathCorto(
+    data: Pick<ReferralAttributionResult, 'jwtReferido' | 'guestSessionId' | 'originType' | 'originId'>,
+): string {
+    const guardado = resolvePublicAttributionContext('').ref;
+    if (guardado && guardado === String(data.jwtReferido || '').trim()) return getUnirmeBasePath();
+    return buildMembresiaReferidosPath(data);
+}
+
 /** Valida el token de referido contra el API de membresía (mismo header que el checkout). */
 export async function validarTokenReferidoMembresia(
     jwtReferido: string,
@@ -334,7 +347,7 @@ export async function resolverAccesoUnirmePipelineA(
 
             return {
                 ok: true,
-                path: buildMembresiaReferidosPath({
+                path: buildMembresiaPagoPathCorto({
                     jwtReferido: ref,
                     guestSessionId,
                     originType: ctx.originType || 'membresia',
@@ -361,7 +374,7 @@ export async function resolverAccesoUnirmePipelineA(
 
         return {
             ok: true,
-            path: buildMembresiaReferidosPath({
+            path: buildMembresiaPagoPathCorto({
                 jwtReferido: enlace.jwtReferido,
                 guestSessionId: enlace.guestSessionId,
                 originType: enlace.originType || 'membresia',
