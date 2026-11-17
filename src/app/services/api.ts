@@ -215,7 +215,7 @@ const toResponseHeaders = (headers: AxiosResponse['headers']): Headers => {
 /** Statuses donde Response no admite body (evita TypeError al construirlo). */
 const NULL_BODY_STATUSES = [101, 204, 205, 304];
 
-export const apiFetch = async (
+const apiFetchDirecto = async (
     endpoint: string,
     options: ApiOptions = {}
 ): Promise<any | Response | null> => {
@@ -391,6 +391,36 @@ export const apiFetch = async (
             });
         }
     }
+};
+
+/** GET idénticos en vuelo: comparten una sola petición (no hay TTL; al resolverse, la siguiente llamada va al servidor). */
+const getsEnVuelo = new Map<string, Promise<any>>();
+
+/**
+ * Misma firma y resultado que antes. Si varios componentes piden a la vez el mismo GET (mismo endpoint, sesión y
+ * pantalla), solo sale una petición y todos reciben el resultado; cada llamador obtiene su propia copia del JSON
+ * para que mutar la respuesta no afecte a los demás. Quedan fuera las peticiones con body, `signal` o `raw`.
+ */
+export const apiFetch = (
+    endpoint: string,
+    options: ApiOptions = {}
+): Promise<any | Response | null> => {
+    const metodo = String(options.method ?? 'GET').toUpperCase();
+    const compartible = metodo === 'GET' && !options.body && !options.signal && options.responseType !== 'raw';
+    if (!compartible) return apiFetchDirecto(endpoint, options);
+
+    const clave = [
+        metodo, endpoint, getAuthToken() ?? '', options.useAuth ?? true, options.logoutOn401 ?? '',
+        typeof window !== 'undefined' ? window.location.pathname : '',
+        JSON.stringify(options.headers ?? {}),
+    ].join('|');
+    let enVuelo = getsEnVuelo.get(clave);
+    if (!enVuelo) {
+        enVuelo = apiFetchDirecto(endpoint, options).finally(() => { getsEnVuelo.delete(clave); });
+        getsEnVuelo.set(clave, enVuelo);
+    }
+    return enVuelo.then((data) => (data && typeof data === 'object' && typeof structuredClone === 'function'
+        ? structuredClone(data) : data));
 };
 
 export const apiFetchPublic = async (

@@ -23,6 +23,7 @@ import {
   Timer,
   Search,
   Bell,
+  Filter,
 } from 'lucide-react';
 
 import {
@@ -311,6 +312,8 @@ export default function TenantDbManager() {
   const [syncMasivoItems, setSyncMasivoItems] = useState<SyncMasivoItem[]>([]);
   const [syncMasivoBusqueda, setSyncMasivoBusqueda] = useState('');
   const [syncMasivoSeleccionadas, setSyncMasivoSeleccionadas] = useState<Set<string>>(new Set());
+  // Aviso (en lugar de window.confirm) cuando hay colecciones seleccionadas que el filtro de búsqueda oculta.
+  const [avisoSyncOcultas, setAvisoSyncOcultas] = useState<{ ocultas: string[]; visibles: string[]; filtro: string } | null>(null);
   const [syncMasivoRunning, setSyncMasivoRunning] = useState(false);
   const syncMasivoCancelRef = useRef(false);
 
@@ -1132,27 +1135,28 @@ export default function TenantDbManager() {
   // no detiene el resto: cada una es independiente (su propia transacción en el backend).
   // Sigue corriendo aunque el usuario cierre el modal (cerrar no cancela, solo oculta) —
   // el progreso se ve igual via el toast con contador en vivo.
-  const iniciarSyncMasivo = async () => {
+  // `coleccionesElegidas` permite ejecutar solo un subconjunto (p. ej. únicamente las visibles con el filtro).
+  // `confirmado` omite el aviso de colecciones ocultas porque el usuario ya decidió en el diálogo.
+  const iniciarSyncMasivo = async (opciones: { coleccionesElegidas?: Set<string>; confirmado?: boolean } = {}) => {
     if (!syncMasivoTarget || syncMasivoRunning) return;
-    if (syncMasivoSeleccionadas.size === 0) {
+    const aEjecutar = opciones.coleccionesElegidas ?? syncMasivoSeleccionadas;
+    if (aEjecutar.size === 0) {
       toast.warning('Selecciona al menos una colección para sincronizar');
       return;
     }
     // Si hay un filtro activo, evita sorpresas: avisa cuando la corrida incluye
     // colecciones seleccionadas que quedaron fuera de lo que se ve ahora mismo.
-    if (syncMasivoBusqueda.trim()) {
-      const ocultasSeleccionadas = syncMasivoSeleccionadas.size
-        - syncMasivoItemsFiltrados.filter((it) => syncMasivoSeleccionadas.has(it.coleccion)).length;
-      if (ocultasSeleccionadas > 0) {
-        const continuar = window.confirm(
-          `Tienes ${syncMasivoSeleccionadas.size} colección(es) seleccionadas en total, pero ${ocultasSeleccionadas} `
-          + `no se ven con el filtro "${syncMasivoBusqueda.trim()}". Se sincronizarán todas las seleccionadas, incluidas las ocultas. ¿Continuar?`
-        );
-        if (!continuar) return;
+    if (!opciones.confirmado && syncMasivoBusqueda.trim()) {
+      const visibles = syncMasivoItemsFiltrados.map((it) => it.coleccion).filter((c) => syncMasivoSeleccionadas.has(c));
+      const ocultas = [...syncMasivoSeleccionadas].filter((c) => !visibles.includes(c)).sort();
+      if (ocultas.length > 0) {
+        setAvisoSyncOcultas({ ocultas, visibles, filtro: syncMasivoBusqueda.trim() });
+        return;
       }
     }
+    setAvisoSyncOcultas(null);
     const id = resolverConfigId(syncMasivoTarget);
-    const total = syncMasivoSeleccionadas.size;
+    const total = aEjecutar.size;
     syncMasivoCancelRef.current = false;
     setSyncMasivoRunning(true);
 
@@ -1163,7 +1167,7 @@ export default function TenantDbManager() {
     for (let i = 0; i < syncMasivoItems.length; i += 1) {
       if (syncMasivoCancelRef.current) break;
       const item = syncMasivoItems[i];
-      if (!syncMasivoSeleccionadas.has(item.coleccion)) continue;
+      if (!aEjecutar.has(item.coleccion)) continue;
       if (!item.sourceConfigId) {
         setSyncMasivoItems(prev => prev.map((it, idx) => idx === i
           ? { ...it, estado: 'error', error: 'Sin conexión padre/origen resuelta' }
@@ -3278,6 +3282,61 @@ export default function TenantDbManager() {
                 : <Play className="w-4 h-4 mr-2" />
               }
               Iniciar sincronización ({syncMasivoSeleccionadas.size})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={avisoSyncOcultas !== null} onOpenChange={(open) => { if (!open) setAvisoSyncOcultas(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <EyeOff className="h-5 w-5 text-amber-500" /> Hay colecciones fuera del filtro
+            </DialogTitle>
+          </DialogHeader>
+          {avisoSyncOcultas && (
+            <div className="space-y-3 text-sm">
+              <p className="text-muted-foreground">
+                Estás filtrando por{' '}
+                <Badge variant="secondary" className="gap-1 align-middle"><Filter className="h-3 w-3" />{avisoSyncOcultas.filtro}</Badge>
+                {' '}y hay selecciones que no se ven en la lista.
+              </p>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-lg border border-border bg-muted/30 p-2">
+                  <p className="text-lg font-semibold text-foreground">{avisoSyncOcultas.visibles.length + avisoSyncOcultas.ocultas.length}</p>
+                  <p className="text-xs text-muted-foreground">Seleccionadas</p>
+                </div>
+                <div className="rounded-lg border border-border bg-muted/30 p-2">
+                  <p className="text-lg font-semibold text-foreground">{avisoSyncOcultas.visibles.length}</p>
+                  <p className="text-xs text-muted-foreground">Visibles</p>
+                </div>
+                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2">
+                  <p className="text-lg font-semibold text-foreground">{avisoSyncOcultas.ocultas.length}</p>
+                  <p className="text-xs text-muted-foreground">Ocultas</p>
+                </div>
+              </div>
+              <div>
+                <p className="mb-1 text-xs font-medium text-foreground">Colecciones ocultas que también se sincronizarían:</p>
+                <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border bg-muted/20 p-2">
+                  {avisoSyncOcultas.ocultas.map((nombre) => (
+                    <li key={nombre} className="font-mono text-xs text-muted-foreground">{nombre}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setAvisoSyncOcultas(null)}>Cancelar</Button>
+            {avisoSyncOcultas && avisoSyncOcultas.visibles.length > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => void iniciarSyncMasivo({ coleccionesElegidas: new Set(avisoSyncOcultas.visibles), confirmado: true })}
+              >
+                Solo las visibles ({avisoSyncOcultas.visibles.length})
+              </Button>
+            )}
+            <Button onClick={() => void iniciarSyncMasivo({ confirmado: true })}>
+              Sincronizar las {avisoSyncOcultas ? avisoSyncOcultas.visibles.length + avisoSyncOcultas.ocultas.length : 0}
             </Button>
           </DialogFooter>
         </DialogContent>
