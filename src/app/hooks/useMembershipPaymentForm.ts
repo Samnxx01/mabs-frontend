@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
+import { useTurnstile } from '@/app/hooks/useTurnstile';
 import { axiosClient } from '@/app/services/api';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
@@ -74,6 +75,8 @@ interface UseMembershipPaymentFormReturn {
   handleNext: () => void;
   handleBack: () => void;
   qrPago: { id: string | null; image: string; externalIdentifier: string | null } | null;
+  /** Verificación Cloudflare Turnstile del pago: `widget` se muestra en el último paso; `ready` habilita pagar. */
+  captcha: { widget: ReactNode; ready: boolean };
 }
 
 // Mapea status de Wompi → EstadoTx del modal
@@ -98,6 +101,7 @@ export function useMembershipPaymentForm({
   resolveGuestSessionId,
   onPagoTerminado,
 }: UseMembershipPaymentFormParams): UseMembershipPaymentFormReturn {
+  const captcha = useTurnstile('membership-payment');
   const [activeStep, setActiveStep] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [formDataGuardado, setFormData] = useState<MembershipPaymentFormData>(initialFormData);
@@ -198,6 +202,11 @@ export function useMembershipPaymentForm({
     const planId = String(membresiaPlanId || '').trim();
     if (!planId) {
       toast.error('No hay un plan de membresía disponible. Recarga la página o contacta soporte.');
+      return;
+    }
+
+    if (!captcha.ready) {
+      toast.error('Completa la verificación de seguridad antes de pagar.');
       return;
     }
 
@@ -313,6 +322,7 @@ export function useMembershipPaymentForm({
         `${API_BASE_URL}/membresia/seguridad/crear/${compraConSesion ? 'mi-membresia' : 'crearmembresia'}/${token}`,
         {
           ...paymentData,
+          turnstileToken: captcha.token,
           membresiaId: planId,
           ...(membresiaOrigenId ? { membresiaOrigenId, cotizacionRenovacion } : {}),
           ...(guestSessionId ? { guestSessionId } : {}),
@@ -413,6 +423,8 @@ export function useMembershipPaymentForm({
       console.error('Error en el pago:', error);
       toast.error(error.message || 'Error al procesar el pago. Intenta nuevamente.');
     } finally {
+      // El token de Turnstile es de un solo uso: cualquier reintento exige una verificación nueva.
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -442,5 +454,6 @@ export function useMembershipPaymentForm({
     validateStep, handlePayment,
     handleNext, handleBack,
     qrPago,
+    captcha: { widget: captcha.widget, ready: captcha.ready },
   };
 }

@@ -99,10 +99,10 @@ export function enriquecerAccionesDesdeConfigs(
     const pathKey = normalizarGobernanzaMenuPath(accion.menuPath)?.toLowerCase();
     const slugKey = String(accion.configSlug || '').trim();
     const cfgMatch =
-      (pathKey && configs.find((c) => {
+      (pathKey ? configs.find((c) => {
         const cfgPath = normalizarGobernanzaMenuPath(c.menuPath || c.frontPath || c.rutaPath)?.toLowerCase();
         return cfgPath === pathKey;
-      }))
+      }) : null)
       ?? (slugKey ? configs.find((c) => c.slug === slugKey) : null)
       ?? cfgActiva;
 

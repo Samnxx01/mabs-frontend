@@ -24,11 +24,12 @@ export type GobernanzaModuloMenuAccion = {
   /** Validación GET operativo (config ↔ ruta). */
   validacion?: {
     ok: boolean;
-    mensajes: string[];
+    mensajes: string[] | string;
   };
 };
 
 export type GobernanzaModuloConfigApi = {
+  filtrosVista?: GobernanzaModuloFiltrosVistaApi | null;
   id?: string | null;
   slug: string;
   section: EndpointSection;

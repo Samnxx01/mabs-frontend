@@ -1,7 +1,8 @@
 import React from 'react';
 import { Loader2, Play, Settings2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
+import { governanceEndpointActionId, governanceEndpointConfigureActionId } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { METHOD_STYLE } from './parametrosGobernanzaSectionUi';
@@ -146,14 +147,14 @@ function TenantActionCardBase({
       </CardHeader>
       <CardContent className="p-5">
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button variant="outline" onClick={() => onConfigure(endpoint)}>
+          <GovernedButton actionId={governanceEndpointConfigureActionId(endpoint.id)} type="button" variant="outline" onClick={() => onConfigure(endpoint)}>
             <Settings2 className="mr-2 h-4 w-4" />
             Configurar
-          </Button>
-          <Button type="button" onClick={() => onExecute(endpoint)} disabled={running || !disponible}>
+          </GovernedButton>
+          <GovernedButton actionId={governanceEndpointActionId(endpoint.id)} type="button" onClick={() => onExecute(endpoint)} disabled={running || !disponible}>
             {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
             Ejecutar
-          </Button>
+          </GovernedButton>
         </div>
       </CardContent>
     </Card>

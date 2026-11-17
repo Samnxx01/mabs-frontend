@@ -68,7 +68,9 @@ function TurnstileWidget({ action, onToken, onRetry }: {
   </div>;
 }
 
-export function useTurnstile(action: 'login' | 'register' | 'password-recovery') {
+export type TurnstileAction = 'login' | 'register' | 'password-recovery' | 'membership-payment' | 'checkout-payment';
+
+export function useTurnstile(action: TurnstileAction) {
   const [token, setToken] = useState('');
   const [revision, setRevision] = useState(0);
   const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); }, []);

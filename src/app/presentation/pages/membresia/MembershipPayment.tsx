@@ -651,7 +651,7 @@ export default function MembershipPayment(): React.ReactElement {
 
     const {
         activeStep, loading, formData,
-        handleFormChange, handleNext, handleBack, handlePayment, qrPago,
+        handleFormChange, handleNext, handleBack, handlePayment, qrPago, captcha,
     } = useMembershipPaymentForm({
         initialFormData: {
             personalInfo: { email: emailReintento },
@@ -941,6 +941,7 @@ export default function MembershipPayment(): React.ReactElement {
                                 )}
 
                             {/* Navegación */}
+                            {isLastStep && <div className="pt-6">{captcha.widget}</div>}
                             <div className="flex flex-col items-stretch gap-3 pt-6 border-t border-border/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                 {activeStep !== 0 ? (
                                     <Button
@@ -995,7 +996,8 @@ export default function MembershipPayment(): React.ReactElement {
                                 <Button
                                     onClick={isLastStep ? handlePayment : handleNext}
                                     disabled={
-                                        loading
+                                        (isLastStep && !captcha.ready)
+                                        || loading
                                         || cargandoSesion
                                         || (compraConSesion && !correoSesion)
                                         // La validez del enlace se comprueba al abrir la pantalla: hasta que termina, o si falló

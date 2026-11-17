@@ -1,3 +1,4 @@
+import { resolverSeleccionAccionGobernanza } from './gobernanzaSeleccionAccion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { GobernanzaModuloConfig } from './gobernanzaModuloConfig';
@@ -335,45 +336,14 @@ export function useGobernanzaModuloMenu({
     const endpointFromComponent = resolverGobernanzaEndpointId({
       formularioComponent: menuConfigApi?.formularioComponent ?? config.formularioComponent,
     });
-    const preferCatalog = (id: string | null | undefined) =>
-      id && (ENDPOINTS_BY_ID[id] || endpoints.some((e) => e.id === id)) ? id : '';
-
-    if (menuPathNorm) {
-      const pathKey = menuPathNorm.toLowerCase();
-      const accionEnRuta = menuAcciones?.find(
-        (a) => normalizarGobernanzaMenuPath(a.menuPath).toLowerCase() === pathKey
-      );
-      if (accionEnRuta) {
-        const spec = accionMenuToEndpointSpec(accionEnRuta, config.section);
-        if (spec && endpoints.some((e) => e.id === spec.id)) return spec.id;
-        if (endpoints.some((e) => e.id === accionEnRuta.id)) return accionEnRuta.id;
-      }
-      const porRuta = endpoints.find(
-        (e) => normalizarGobernanzaMenuPath(e.id).toLowerCase() === pathKey
-      );
-      if (porRuta) return porRuta.id;
-    }
-
-    const q = searchParams.get(actionQueryParam)?.trim();
-    if (q && preferCatalog(q)) return q;
-    if (preferredActionNorm && preferCatalog(preferredActionNorm)) return preferredActionNorm;
-    if (endpointFromComponent && preferCatalog(endpointFromComponent)) return endpointFromComponent;
-
-    if (usaMenuPorRuta && menuPathNorm) {
-      const pathKey = menuPathNorm.toLowerCase();
-      const porRuta = endpoints.find(
-        (e) => normalizarGobernanzaMenuPath(e.id).toLowerCase() === pathKey
-      );
-      if (porRuta) return porRuta.id;
-    }
-
-    return (
-      preferCatalog(menuDefaultActionId) ||
-      preferCatalog(config.defaultActionId) ||
-      preferCatalog(menuConfigApi?.defaultActionId) ||
-      endpoints[0]?.id ||
-      ''
-    );
+    return resolverSeleccionAccionGobernanza({
+      acciones: menuAcciones ?? [],
+      endpointIds: endpoints.map((endpoint) => endpoint.id),
+      queryActionId: searchParams.get(actionQueryParam),
+      preferredActionId: preferredActionNorm,
+      menuPath: menuPathNorm,
+      defaultActionIds: [endpointFromComponent, menuDefaultActionId, config.defaultActionId, menuConfigApi?.defaultActionId],
+    });
   }, [
     menuPathNorm,
     menuAcciones,
@@ -544,7 +514,9 @@ export function useGobernanzaModuloMenu({
     if (destino && !inlineFormularios) {
       const destKey = normalizarGobernanzaMenuPath(destino).toLowerCase();
       if (destKey && destKey !== pathnameNorm.toLowerCase()) {
-        navigate(destino);
+        const next = new URLSearchParams();
+        next.set(actionQueryParam, id);
+        navigate(`${destino}?${next.toString()}`);
         return;
       }
     }

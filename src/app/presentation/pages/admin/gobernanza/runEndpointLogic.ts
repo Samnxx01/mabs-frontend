@@ -797,6 +797,9 @@ export async function runEndpointLogic(
       }
 
       payload = normalizeGobernanzaRequestPayloadIds(payload);
+      if (!resolvedPath.startsWith('/api/') || /(?:^|\/)\:[\w]+|\{[^}]+\}/.test(resolvedPath.split('?')[0])) {
+        throw new Error('La acción no tiene una API válida o faltan parámetros de la ruta. Completa el formulario.');
+      }
       const hasToken = typeof window !== 'undefined' && Boolean(getAuthToken());
       const optionalAuth = TENANT_SUPERADMIN_INSERT_OPTIONAL_AUTH_IDS.has(endpoint.id);
       const response = await apiFetch(resolvedPath, {

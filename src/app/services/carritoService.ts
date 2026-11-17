@@ -308,6 +308,8 @@ const carritoService = {
       payment_method?: Record<string, unknown>;
       customer_data?: Record<string, unknown>;
       customer_email?: string;
+      /** Token de Cloudflare Turnstile (un solo uso); el backend lo valida antes de procesar el pago. */
+      turnstileToken?: string;
     },
   ): Promise<{
     ok?: boolean;

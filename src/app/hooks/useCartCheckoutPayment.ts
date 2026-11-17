@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { axiosClient } from '@/app/services/api';
+import { useTurnstile } from '@/app/hooks/useTurnstile';
 import carritoService from '@/app/services/carritoService';
 import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
@@ -215,6 +216,8 @@ export function useCartCheckoutPayment(
     buildInitialPaymentFromFacturacion(datosFacturacion),
   );
   const [loading, setLoading] = useState(false);
+  /** Verificación Cloudflare Turnstile del pago; su token es de un solo uso. */
+  const captcha = useTurnstile('checkout-payment');
   const [monitoreandoPago, setMonitoreandoPago] = useState(false);
   /** true solo tras ejecutarPagoWompi (Nequi/tarjeta API); evita bloquear el botón al llegar al paso de pago. */
   const [pagoEnviadoAWompi, setPagoEnviadoAWompi] = useState(false);
@@ -530,6 +533,10 @@ export function useCartCheckoutPayment(
       toast.error('No se encontró el carrito activo.');
       return;
     }
+    if (!captcha.ready) {
+      toast.error('Completa la verificación de seguridad antes de pagar.');
+      return;
+    }
 
     setPagoRechazado(false);
     setMensajePagoRechazado('');
@@ -618,7 +625,7 @@ export function useCartCheckoutPayment(
           String(payload.payment_method.type);
       }
 
-      const data = (await carritoService.ejecutarPagoWompi(carritoId, payload)) as Record<
+      const data = (await carritoService.ejecutarPagoWompi(carritoId, { ...payload, turnstileToken: captcha.token })) as Record<
         string,
         unknown
       > & {
@@ -734,6 +741,7 @@ export function useCartCheckoutPayment(
         toast.error(clean);
       }
     } finally {
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -758,6 +766,7 @@ export function useCartCheckoutPayment(
     reintentarPago,
     resetTrasCancelarPedido,
     mostrarPagoRechazado: marcarPagoRechazado,
+    captcha: { widget: captcha.widget, ready: captcha.ready },
   };
 }
 

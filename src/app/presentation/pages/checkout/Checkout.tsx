@@ -275,6 +275,7 @@ export default function Checkout(): React.ReactElement {
     reintentarPago,
     resetTrasCancelarPedido,
     mostrarPagoRechazado,
+    captcha,
   } = useCartCheckoutPayment(
     carritoPagoHidratado ? (carritoIdPago || backendCartId) : null,
     emailComprador,
@@ -1180,6 +1181,8 @@ export default function Checkout(): React.ReactElement {
                 </div>
               )}
 
+              <div className="mt-6">{captcha.widget}</div>
+
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-between mt-8 pt-4 border-t">
                 <Button
                   variant="ghost"
@@ -1197,7 +1200,7 @@ export default function Checkout(): React.ReactElement {
                 <Button
                   className="font-semibold min-w-[160px]"
                   onClick={handlePayment}
-                  disabled={paying || cancelandoPedido || (monitoreandoPago && pagoEnviadoAWompi && !pagoRechazado)}
+                  disabled={paying || cancelandoPedido || !captcha.ready || (monitoreandoPago && pagoEnviadoAWompi && !pagoRechazado)}
                 >
                   {paying ? (
                     <>
