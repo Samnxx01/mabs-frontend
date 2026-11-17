@@ -3,6 +3,7 @@ import { getGovernedPath } from '@/app/services/governedNavigation';
 import {
     esTokenReferidoAtribucionValido,
     persistAttributionForReferidosFlow,
+    resolvePublicAttributionContext,
 } from '@/app/services/publicAttributionParams';
 
 export type AttributionLinkDestination = 'home' | 'productos' | 'referidos';
