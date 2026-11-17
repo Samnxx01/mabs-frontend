@@ -5,6 +5,7 @@ import {
   useMemo,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from 'react';
 import type { Product, CartItem, ProductId, CartSummary, ProductColor } from '../../types/common';
@@ -24,7 +25,8 @@ import carritoService, {
   type CartAlerta,
   getCarritoPublicId,
 } from '../services/carritoService';
-import { limpiarSesionCarritoObsoleto } from '@/app/utils/checkoutSessionCache';
+import { limpiarSesionCarritoObsoleto, clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
+import { toast } from 'react-toastify';
 import productosService from '../services/productosService';
 import {
   mapColoresPermitidos,
@@ -184,6 +186,7 @@ interface CartContextType {
   totalBackend: number;
   alertas: CartAlerta[];
   loading: boolean;
+  carritoCancelado: boolean;
   // Operaciones
   addToCart: (product: Product, quantity: number) => Promise<void>;
   removeFromCart: (productId: ProductId, colorPantone?: string, backendItemId?: string) => Promise<void>;
@@ -229,10 +232,19 @@ export default function CartProvider({ children }: CartProviderProps) {
   const [detalleImpuestos, setDetalleImpuestos] = useState<BackendCartTaxDetail[]>([]);
   const [totalBackend, setTotalBackend] = useState(0);
   const [alertas, setAlertas] = useState<CartAlerta[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [carritoCancelado, setCarritoCancelado] = useState(false);
+  const cantidadItemsAnterior = useRef(0);
 
   // Aplica el estado del backend al estado local
   const applyBackendCart = useCallback((cart: BackendCart) => {
+    const cancelado = cart.estado === 'CANCELADO' && cart.items.length === 0;
+    setCarritoCancelado(cancelado);
+    if (cancelado && cantidadItemsAnterior.current > 0) {
+      clearCheckoutSessionCompleta();
+      toast.info('Transacción cancelada', { toastId: 'carrito-transaccion-cancelada' });
+    }
+    cantidadItemsAnterior.current = cart.items.length;
     const cartId = getCarritoPublicId(cart);
     // Solo enlazar operaciones de ítems a carritos ACTIVO persistidos (sin id = carrito eliminado).
     setBackendCartId(cart.estado === 'ACTIVO' && cartId ? cartId : null);
@@ -430,6 +442,8 @@ export default function CartProvider({ children }: CartProviderProps) {
       const estado = String(cart.estado || '').toUpperCase();
       if (estado !== 'ACTIVO') {
         const updated = await carritoService.obtenerOCrear();
+        // Cerrar una compra completada no es cancelar una nueva transacción.
+        cantidadItemsAnterior.current = 0;
         applyBackendCart(updated);
         setCartItems([]);
         localStorage.removeItem(COLORS_KEY);
@@ -539,6 +553,7 @@ export default function CartProvider({ children }: CartProviderProps) {
     totalBackend,
     alertas,
     loading,
+    carritoCancelado,
     addToCart,
     removeFromCart,
     updateQuantity,

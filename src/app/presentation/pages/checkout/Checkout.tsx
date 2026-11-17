@@ -49,6 +49,7 @@ import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generado
 import { capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams';
 import terceroService from '@/app/services/terceroService';
 import CheckoutConfirmacionDetalle from '@/app/presentation/components/checkout/CheckoutConfirmacionDetalle';
+import CheckoutCarritoVacio from '@/app/presentation/components/checkout/CheckoutCarritoVacio';
 import {
   clearCheckoutConfirmacion,
   persistCheckoutConfirmacion,
@@ -133,6 +134,8 @@ export default function Checkout(): React.ReactElement {
     clearCart,
     ensureBackendCart,
     backendCartId,
+    loading: cargandoCarrito,
+    carritoCancelado,
   } = useCart();
   const datosFacturacionInicial =
     navigationState?.datosFacturacion || readCheckoutFacturacionHandoff();
@@ -166,7 +169,7 @@ export default function Checkout(): React.ReactElement {
     user?.email ||
     '';
 
-  const totalFinal = totalBackend > 0 ? totalBackend : cartSummary.total;
+  const totalFinal = cartItems.length === 0 ? 0 : totalBackend > 0 ? totalBackend : cartSummary.total;
   const subtotalFinal = cartSummary.subtotal > 0 ? cartSummary.subtotal : totalFinal;
   const subtotalBruto = cartItems.reduce(
     (total, item) => total + Number(item.grossSubtotal ?? item.price * item.quantity),
@@ -281,7 +284,7 @@ export default function Checkout(): React.ReactElement {
     emailComprador,
     datosFacturacion,
     onPagoResultado,
-    { monitoreoActivo: activeStep === 1 && pagoPreparado && carritoPagoHidratado },
+    { monitoreoActivo: activeStep === 1 && pagoPreparado && carritoPagoHidratado && !carritoCancelado },
   );
 
   const pagoRechazadoRef = useRef(pagoRechazado);
@@ -846,6 +849,12 @@ export default function Checkout(): React.ReactElement {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
+
+  const retornoPago = extraerParamsRetornoWompi(location.search);
+  if (!cargandoCarrito && cartItems.length === 0 && activeStep !== 2 && (carritoCancelado || (activeStep === 0 && !pagoPreparado))
+    && !pedidoConfirmado && !retornoPago.transactionId && !retornoPago.reference) {
+    return <CheckoutCarritoVacio onVerProductos={() => navigate('/productos')} />;
+  }
 
   return (
     <div className="container min-w-0 max-w-4xl max-h-[100dvh] overflow-y-auto overscroll-y-contain sm:max-h-none sm:overflow-visible mx-auto py-8 px-4">
