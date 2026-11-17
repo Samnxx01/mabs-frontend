@@ -1,5 +1,7 @@
+import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, UserCheck } from 'lucide-react';
+import { Loader2, ShoppingBag, UserCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getMiMembresia, type MiMembresiaData } from '@/app/services/membershipService';
@@ -49,6 +51,8 @@ export default function MembresiaPerfil(): React.ReactElement {
   }, []);
   useMembresiaRealtime(refrescar);
 
+  const { comprar, comprando, correoDisponible } = useComprarMembresia(datos);
+
   if (cargando) {
     return (
       <Card className="shadow-sm border-border bg-card p-6 flex items-center justify-center gap-2 text-muted-foreground">
@@ -64,7 +68,7 @@ export default function MembresiaPerfil(): React.ReactElement {
   return (
     <div className="space-y-4">
       <Card className="shadow-sm border-border bg-card">
-        <CardHeader>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
             Membresía
             {membresia ? (
@@ -73,6 +77,12 @@ export default function MembresiaPerfil(): React.ReactElement {
               <Badge variant="secondary">Sin membresía</Badge>
             )}
           </CardTitle>
+          {!membresia?.activa && (
+            <Button className="gap-2 self-start sm:self-auto" disabled={comprando || !correoDisponible} onClick={() => void comprar()}>
+              {comprando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
+              {comprando ? 'Preparando…' : 'Comprar'}
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {membresia ? (

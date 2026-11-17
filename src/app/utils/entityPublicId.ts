@@ -1,3 +1,4 @@
+const ENCRYPTED_PUBLIC_ID = /^pid2_[A-Za-z0-9_-]{38}$/;
 /** Documento o referencia con ID ofuscado (iud) o legacy (_id / id). */
 export type EntityRef = {
   iud?: string | null;
@@ -35,7 +36,7 @@ const PUBLIC_UUID =
 /** ObjectId legacy o UUID público (`iud`) — no es un correo ni nombre legible. */
 export function isOpaqueDocumentId(value: unknown): boolean {
   const v = String(value ?? '').trim();
-  return OBJECT_ID_HEX.test(v) || PUBLIC_UUID.test(v);
+  return ENCRYPTED_PUBLIC_ID.test(v) || OBJECT_ID_HEX.test(v) || PUBLIC_UUID.test(v);
 }
 
 /** Etiqueta corta para mostrar en UI sin exponer el identificador completo. */

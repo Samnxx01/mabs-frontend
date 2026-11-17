@@ -11,19 +11,21 @@ const required = Boolean(sitekey);
 let loader: Promise<TurnstileApi> | undefined;
 
 function loadTurnstile(): Promise<TurnstileApi> {
-  if (window.turnstile) return new Promise(resolve => window.turnstile!.ready(() => resolve(window.turnstile!)));
+  if (window.turnstile) return Promise.resolve(window.turnstile);
   if (loader) return loader;
   loader = new Promise<TurnstileApi>((resolve, reject) => {
     const script = document.createElement('script');
     const fail = () => { clearTimeout(timer); script.remove(); reject(new Error('Turnstile no disponible')); };
     const timer = window.setTimeout(fail, 15000);
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async = true;
-    script.defer = true;
+    // Sin async/defer: Cloudflare lanza error si se usa con turnstile.ready().
+    // Con render=explicit, tras onload la API ya está lista para render().
+    script.async = false;
     script.onerror = fail;
     script.onload = () => {
       if (!window.turnstile) return fail();
-      window.turnstile.ready(() => { clearTimeout(timer); resolve(window.turnstile!); });
+      clearTimeout(timer);
+      resolve(window.turnstile);
     };
     document.head.appendChild(script);
   }).catch(error => { loader = undefined; throw error; });

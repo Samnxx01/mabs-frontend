@@ -1,3 +1,4 @@
+import '../src/app/observability/instalarConsolaPrivada.js';
 /**
  * Genera public/robots.txt y public/sitemap.xml antes del build, con la configuración SEO que el admin
  * guarda en el backend (Dashboard Admin → SEO y buscadores).

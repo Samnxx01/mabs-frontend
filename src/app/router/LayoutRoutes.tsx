@@ -2,6 +2,8 @@ import { pageModules as _pageModules } from './pageModules';
 import { Routes, Route, useLocation, useNavigate, Navigate, Outlet } from 'react-router-dom';
 import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import MarcadorConsumoVista from './MarcadorConsumoVista';
+import { registeredComponentRoute } from './registeredComponentRoute';
 import {
     getAuthorizedRoutes,
     getPrivateHomeRoute,
@@ -420,7 +422,8 @@ export default function LayoutRoutes(): ReactElement {
             try {
                 const [routes, tagsRes] = await Promise.all([
                     getAuthorizedRoutes(),
-                    usuarioKey ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' }) : Promise.resolve({ data: [] }),
+                    usuarioKey ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' })
+                        .catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
                 ]);
 
                 (routes.warnings ?? []).forEach(({ code, message }) => {
@@ -595,6 +598,11 @@ export default function LayoutRoutes(): ReactElement {
     }
 
     const hybridStorefrontRoutes = authorizedRoutes.hybridStorefrontRoutes ?? [];
+    const detalleProductoRuta = registeredComponentRoute([
+        ...(authorizedRoutes.publicRoutes ?? []),
+        ...(authorizedRoutes.authRoutes ?? []),
+        ...hybridStorefrontRoutes,
+    ], 'DetalleProducto');
     const hybridAdminShellRoutes = authorizedRoutes.hybridAdminShellRoutes ?? [];
     const adminRoutesFlat = flattenRouteConfigs(authorizedRoutes.adminRoutes ?? []);
     const menuTagRoutesFlat = flattenRouteConfigs(menuTagRoutes);
@@ -633,7 +641,9 @@ export default function LayoutRoutes(): ReactElement {
             const leafElement = LazyComponent
                 ? (
                     <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
-                        <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
+                        <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={routeFullPath} enabled={!hasChildren}>
+                            <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
+                        </MarcadorConsumoVista>
                     </DynamicPageErrorBoundary>
                 )
                 : renderFallbackElement(route);
@@ -666,8 +676,8 @@ export default function LayoutRoutes(): ReactElement {
                     <Route path="public/render/home" element={<Home />} />
                     <Route path="productos" element={<Productos />} />
                     <Route path="public/render/productos" element={<Productos />} />
-                    <Route path="producto/:id" element={<DetalleProducto />} />
-                    <Route path="public/render/producto/:id" element={<DetalleProducto />} />
+                    <Route path="producto/:id" element={<MarcadorConsumoVista componente="DetalleProducto" ruta={detalleProductoRuta}><DetalleProducto /></MarcadorConsumoVista>} />
+                    <Route path="public/render/producto/:id" element={<MarcadorConsumoVista componente="DetalleProducto" ruta={detalleProductoRuta}><DetalleProducto /></MarcadorConsumoVista>} />
                     <Route path="carrito" element={<Carrito />} />
                     <Route path="public/render/carrito" element={<Carrito />} />
                     <Route path="public/render/carrito-compras" element={<Carrito />} />

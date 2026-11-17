@@ -64,11 +64,13 @@ import {
   Wand2,
 } from 'lucide-react';
 import { NvlGlobalCrearHelpButton } from './gobernanza/NvlGlobalCrearHelpButton';
+import DominiosRegistradosSelect from './components/dominios/DominiosRegistradosSelect';
+import { dominioAFormulario } from './components/dominios/dominioFormulario';
 
 // ─────────────────────────────────────────────────────────────────
 // TIPOS
 // ─────────────────────────────────────────────────────────────────
-type HttpMethod  = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type HttpMethod  = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 type FieldType   = 'text' | 'id' | 'json' | 'textarea' | 'boolean' | 'number';
 type EndpointSection =
   | 'catalogos'
@@ -162,12 +164,14 @@ const METHOD_STYLE: Record<HttpMethod, string> = {
   GET:    'bg-info/10 text-info border-info/20',
   POST:   'bg-success/10 text-success border-success/20',
   PUT:    'bg-warning/10 text-warning border-warning/20',
+  PATCH:  'bg-warning/10 text-warning border-warning/20',
   DELETE: 'bg-destructive/10 text-destructive border-destructive/20',
 };
 const METHOD_ICON: Record<HttpMethod, React.ReactNode> = {
   GET:    <List    className="h-3 w-3" />,
   POST:   <Plus    className="h-3 w-3" />,
   PUT:    <Pencil  className="h-3 w-3" />,
+  PATCH:  <Pencil  className="h-3 w-3" />,
   DELETE: <Trash2  className="h-3 w-3" />,
 };
 const SECTION_ICON: Record<EndpointSection, React.ReactNode> = {
@@ -812,12 +816,12 @@ const EP_DOMINIOS: EndpointSpec[] = [
     ],
   },
   {
-    id: 'dom-actualizar', section: 'dominios', method: 'PUT',
+    id: 'dom-actualizar', section: 'dominios', method: 'PATCH',
     path: '/api/seguridad/dominio/:id',
     title: 'Actualizar dominio',
-    description: 'Actualiza los datos de un dominio registrado o sincroniza su estado.',
+    description: 'Selecciona un dominio registrado para actualizar su etiqueta, URL, proveedor y estado.',
     fields: [
-      { name: 'id', label: 'ID del dominio', type: 'id', required: true, pathParam: true, placeholder: 'ObjectId del dominio', hint: 'Obtenlo desde Listar dominios.' },
+      { name: 'id', label: 'Dominio registrado', type: 'text', required: true, pathParam: true, hint: 'Selecciona un dominio para cargar su etiqueta, URL, proveedor y estado actuales.' },
       { name: 'etiquetas', label: 'Etiqueta', type: 'text', placeholder: 'Nueva etiqueta' },
       { name: 'dominio', label: 'URL del dominio', type: 'text', placeholder: 'Nueva URL' },
       { name: 'proovedor', label: 'Proveedor', type: 'text', placeholder: 'Ej: AWS' },
@@ -991,6 +995,7 @@ const ParametrizacionCatologTenant: React.FC = () => {
   const [pickerOpen, setPickerOpen]       = useState(false);
   const [pickerItems, setPickerItems]     = useState<Record<string, unknown>[]>([]);
   const [pickerLoading, setPickerLoading] = useState(false);
+  const [dominiosRevision, setDominiosRevision] = useState(0);
 
   const selectedEndpoint = ENDPOINTS.find((e) => e.id === selectedId) ?? ENDPOINTS[0];
   const tenantScope = user?.auth?.tenantScope || {};
@@ -1565,7 +1570,7 @@ const ParametrizacionCatologTenant: React.FC = () => {
       setLoading((prev) => ({ ...prev, [ep.id]: true }));
       const { path, body, headers } = buildRequest(ep);
       const hasBody = ep.method !== 'GET' && ep.method !== 'DELETE';
-      let response;
+      let response: Awaited<ReturnType<typeof apiFetch>>;
 
       if (ep.id === 'nvlg-crear') {
         if (getField('nvlg-crear', '__nvlModalReady') !== 'true') {
@@ -1634,6 +1639,10 @@ const ParametrizacionCatologTenant: React.FC = () => {
             }
           );
         }
+      } else if (ep.id === 'dom-actualizar') {
+        response = await apiFetch(`/api/seguridad/dominio/${encodeURIComponent(getField(ep.id, 'id'))}`, { method: 'PATCH', body });
+        if (response?.data) setFieldValues((prev) => ({ ...prev, [ep.id]: dominioAFormulario(response.data) }));
+        setDominiosRevision((value) => value + 1);
       } else {
         response = await apiFetch(path, { method: ep.method, headers, ...(hasBody ? { body } : {}) });
       }
@@ -1673,6 +1682,13 @@ const ParametrizacionCatologTenant: React.FC = () => {
   // ── Render campo ──────────────────────────────────────────────
   const renderField = (field: FieldSpec, eid: string): React.ReactNode => {
     const value = getField(eid, field.name);
+    if (eid === 'dom-actualizar' && field.name === 'id') {
+      return <DominiosRegistradosSelect value={value} disabled={Boolean(loading[eid])} revision={dominiosRevision}
+        onSelect={(dominio) => {
+          setFieldValues((prev) => ({ ...prev, [eid]: dominioAFormulario(dominio) }));
+          setResult((prev) => ({ ...prev, [eid]: '' }));
+        }} />;
+    }
     const isGlobalNvlStateField =
       field.name === 'securityPlatform' &&
       (eid === 'nvlg-crear' || eid === 'nvlg-param-modificar');
@@ -2487,7 +2503,7 @@ const ParametrizacionCatologTenant: React.FC = () => {
           <div className="flex items-center gap-3">
             <Button onClick={() => void handleRun(selectedEndpoint)} disabled={isRunning || isSelectedEndpointBlocked} className="gap-2">
               {isRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              {isRunning ? 'Ejecutando...' : 'Ejecutar'}
+              {isRunning ? 'Ejecutando...' : selectedEndpoint.id === 'dom-actualizar' ? 'Guardar cambios' : 'Ejecutar'}
             </Button>
             <Button variant="outline" onClick={() => handleClean(selectedEndpoint.id)} disabled={isRunning} className="gap-2">
               <RotateCcw className="h-4 w-4" />

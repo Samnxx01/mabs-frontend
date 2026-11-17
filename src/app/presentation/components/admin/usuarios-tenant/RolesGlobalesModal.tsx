@@ -1,3 +1,4 @@
+import AccionesRolEditor from './AccionesRolEditor';
 import React, { useState, useEffect } from 'react';
 import {
     Dialog,
@@ -290,7 +291,7 @@ export const RolesGlobalesModal = ({
                                             key={resolveEntityPublicId(r)}
                                             className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
                                         >
-                                            <span className="font-mono font-medium">{r.nombreRol}</span>
+                                            <span className="font-mono font-medium">{r.nombreRol}</span><AccionesRolEditor tipo="roles" rolId={resolveEntityPublicId(r)} />
                                             <div className="flex items-center gap-2">
                                                 <Badge
                                                     variant={r.estado ? 'default' : 'secondary'}

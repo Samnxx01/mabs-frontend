@@ -123,6 +123,7 @@ export interface RouteMenuTagResponse {
 
 export interface CreateRouteDto {
   name: string;
+  order?: number;
   path: string;
   component?: string;
   layout: string;

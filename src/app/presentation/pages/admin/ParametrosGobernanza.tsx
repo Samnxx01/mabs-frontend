@@ -1,3 +1,4 @@
+import { isOpaqueDocumentId } from '@/app/utils/entityPublicId';
 import { getGobernanzaAuditoriaSpec } from './gobernanza/gobernanzaAuditoriaSpec';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -208,7 +209,6 @@ import {
   normalizePermisoRefId,
   collectGobernanzaRefIds,
   idsPermisoRefsCoinciden,
-  vistaIdEnCounterFormularioSubformulario,
   extractPermisoRefIds,
   resolveContextoIdFromRegla,
   alignSelectionToCatalogIds,
@@ -477,7 +477,6 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
   });
   const hydrateBundlesLoadedRef = useRef<Set<HydrateBundle>>(new Set());
   const hydrateDeferredRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reglasDiosAutoSyncRef = useRef<Set<string>>(new Set());
   const [catalogSeedRunning, setCatalogSeedRunning] = useState(false);
   const [catalogItems, setCatalogItems] = useState<{ iud: string; tipo_comprador: string; sigla: string; esDefault: boolean }[]>([]);
   const [catalogItemsLoaded, setCatalogItemsLoaded] = useState(false);
@@ -1862,7 +1861,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       tenantActualizarLoadedIdRef.current = '';
       return;
     }
-    if (!/^[0-9a-fA-F]{24}$/.test(selectedId)) return;
+    if (!isOpaqueDocumentId(selectedId)) return;
     if (selectedId === tenantActualizarLoadedIdRef.current) return;
 
     let cancelled = false;
@@ -3511,7 +3510,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
       const picked = raw.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length).trim();
       if (picked) return picked;
     }
-    if (raw && /^[a-f0-9]{24}$/i.test(raw)) {
+    if (raw && isOpaqueDocumentId(raw)) {
       const row = tenantGlobales.find((t) => String(t.id || '').trim() === raw);
       const sa = String(row?.tenantSuperAdmin || '').trim();
       if (sa) return sa;
@@ -4382,7 +4381,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
     const saQueries = [
       ...variantes,
       saCanon,
-      ...variantes.filter((id) => /^[a-f0-9]{24}$/i.test(id)),
+      ...variantes.filter((id) => isOpaqueDocumentId(id)),
     ].filter((id, idx, arr) => id && arr.indexOf(id) === idx);
     const fetchRows = async (): Promise<any[]> => {
       for (const saQuery of saQueries) {
@@ -4980,36 +4979,15 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
             alignSelectionToCatalogIds(rawSel, vistasCatalogo, accionesCatalogo),
           );
         }
-        const counterFormIds = new Set(
-          diosRecursosJerarquiaFlat.map((r) => String(r._id || '').trim()).filter(Boolean),
-        );
-        const vistasFaltantesRaw = Array.isArray(deltaPayload.vistasFaltantes)
-          ? deltaPayload.vistasFaltantes
-          : [];
-        const vistasNuevasCounter = vistasFaltantesRaw.filter((v: any) => {
-          const id = normalizePermisoRefId(v);
-          return id && vistaIdEnCounterFormularioSubformulario(id, counterFormIds);
-        });
-        const origenTecho =
-          deltaPayload?.techoJerarquia?.origen === 'saPadre' ? 'SA padre' : 'techo DIOS/plataforma';
-        if (vistasNuevasCounter.length > 0) {
-          toast.success(
-            `Sincronización con regla del ${origenTecho}: ${vistasNuevasCounter.length} vista(s) formulario/subformulario nuevas (countertiponodorutas) disponibles para elegir.`,
-          );
-        } else {
-          toast.success(
-            `Sincronización con regla del ${origenTecho} completada. Sin vistas formulario/subformulario nuevas por agregar.`,
-          );
-        }
       } else {
-        toast.error('No se pudo sincronizar con la regla del SA padre (respuesta inválida).');
+        toast.error('No se pudo verificar la regla del SA padre.', { toastId: 'verificacion-regla-sa' });
       }
     } catch (err: unknown) {
       const message =
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message?: string }).message || '')
-          : 'No se pudo sincronizar con la regla del SA padre';
-      toast.error(message);
+          : 'No se pudo verificar la regla del SA padre';
+      toast.error(message, { toastId: 'verificacion-regla-sa' });
     } finally {
       setLoadingDeltaByEndpoint((prev) => ({ ...prev, [endpointId]: false }));
     }
@@ -5345,45 +5323,7 @@ const ParametrosGobernanza: React.FC<ParametrosGobernanzaProps> = ({
 
     let cancelled = false;
     const cargarReglaSeleccionada = async () => {
-      const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-      const actorCounter = jerarquiaSaCounters.find((row) =>
-        idsPermisoRefsCoinciden(String(row?.tenantSuperAdminId || ''), jwtSa)
-      );
-      const debeSincronizarDiosRaiz =
-        String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' &&
-        Boolean(actorCounter) &&
-        !String(actorCounter?.codigoPadre || '').trim() &&
-        idsPermisoRefsCoinciden(saSel, jwtSa);
-      const syncKey = `${ep}:${saSel}`;
-
-      if (debeSincronizarDiosRaiz && !reglasDiosAutoSyncRef.current.has(syncKey)) {
-        reglasDiosAutoSyncRef.current.add(syncKey);
-        try {
-          const syncPayload: any = await apiFetch(
-            '/api/config/tenant/tipo/actualizar/dios/reglas/jerarquia/roles',
-            {
-              method: 'PUT',
-              body: {
-                tenantSuperAdmin: toMongoIdQueryParam(saSel),
-                _diosAlcanceUnico: true,
-                _sincronizarDesdeSeleccion: true,
-              },
-            },
-          );
-          const detalle = syncPayload?.data?.sincronizacion || syncPayload?.data?.regla?.sincronizacion || {};
-          const nuevas = Number(detalle?.vistasFaltantesTotal || 0);
-          toast.success(
-            nuevas > 0
-              ? `Regla DIOS sincronizada: ${nuevas} ruta(s) nueva(s) asociada(s) desde rutasSeguridad.`
-              : 'Regla DIOS validada: ya coincide con todas las rutas activas de rutasSeguridad.',
-          );
-          invalidarReglasCache();
-        } catch (error: any) {
-          reglasDiosAutoSyncRef.current.delete(syncKey);
-          toast.error(String(error?.message || 'No se pudo sincronizar la regla DIOS con rutasSeguridad.'));
-        }
-      }
-
+      // Solo consultar al seleccionar; escribir requiere Guardar o Sincronizar.
       const { rulesMap } = await refreshReglasCatalogoPorSaActualizar(ep, saSel);
       if (cancelled) return;
       // Usar ref para evitar que ruleCatalog en deps cause el loop delta.

@@ -1,3 +1,4 @@
+const ENCRYPTED_PUBLIC_ID = /^pid2_[A-Za-z0-9_-]{38}$/;
 type MongoIdLike =
   | string
   | number
@@ -30,7 +31,7 @@ export const extractMongoIdRaw = (value: unknown): string => {
 export const normalizeMongoId = (value: unknown): string => {
   const raw = extractMongoIdRaw(value);
   if (OBJECT_ID_REGEX.test(raw)) return raw;
-  if (PUBLIC_UUID_REGEX.test(raw)) return raw;
+  if (ENCRYPTED_PUBLIC_ID.test(raw) || PUBLIC_UUID_REGEX.test(raw)) return raw;
   return '';
 };
 

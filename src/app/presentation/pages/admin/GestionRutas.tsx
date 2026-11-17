@@ -1,3 +1,4 @@
+import EditarRutaModal, { CrearRutaModal } from './components/EditarRutaModal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { invalidateSidebarCache } from '@/app/services/routeService';
@@ -15,8 +16,6 @@ import {
   getCatalogoCodigos,
   createCatalogoCodigo,
   getAccessTypes,
-  getAccionesCatalogo,
-  getRouteById,
   createAccessType,
   updateAccessType,
   deactivateAccessType,
@@ -43,6 +42,7 @@ import {
 import { normalizeMongoId, resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 import { swalFire } from '@/lib/sweetalert';
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
+import { getAvailableComponents, getComponentLabel } from '@/app/router/componentRegistry';
 
 import { Button } from '@/components/ui/button';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
@@ -175,7 +175,6 @@ export default function GestionRutas(): React.ReactElement {
   const [nodeTypes, setNodeTypes] = useState<TipoNodoRuta[]>([]);
   const [subFormCodeOptions, setSubFormCodeOptions] = useState<TipoNodoRuta[]>([]);
   const [accessTypes, setAccessTypes] = useState<AccessTypeOption[]>([]);
-  const [accionesCatalogo, setAccionesCatalogo] = useState<AccionOption[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [toolbarPolicy, setToolbarPolicy] = useState<GestionRutasToolbarPolicy | null>(null);
   const [toolbarDraft, setToolbarDraft] = useState<GestionRutasToolbarDraft | null>(null);
@@ -185,7 +184,6 @@ export default function GestionRutas(): React.ReactElement {
   const [isNodeTypeCodeModalOpen, setIsNodeTypeCodeModalOpen] = useState<boolean>(false);
   const [isAccessTypeModalOpen, setIsAccessTypeModalOpen] = useState<boolean>(false);
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
-  const [submitting, setSubmitting] = useState<boolean>(false);
   const [nodeTypeSubmitting, setNodeTypeSubmitting] = useState<boolean>(false);
   const [savingNodeTypeCode, setSavingNodeTypeCode] = useState<boolean>(false);
   const [accessTypeSubmitting, setAccessTypeSubmitting] = useState<boolean>(false);
@@ -198,13 +196,12 @@ export default function GestionRutas(): React.ReactElement {
   const [nameFilter, setNameFilter] = useState<string>('');
   const [nodeTypeFilter, setNodeTypeFilter] = useState<string>('ALL');
   const [parentSelectSearch, setParentSelectSearch] = useState<string>('');
-  const [suiteSelectSearch, setSuiteSelectSearch] = useState<string>('');
+  const [, setSuiteSelectSearch] = useState<string>('');
   const [subFormParentSearch, setSubFormParentSearch] = useState<string>('');
   const [routesActorTipo, setRoutesActorTipo] = useState<string>('UNKNOWN');
   const [routesSourceCollection, setRoutesSourceCollection] = useState<string>('');
   const [formularioPadreId, setFormularioPadreId] = useState<string>('');
   const [editHierarchyTouched, setEditHierarchyTouched] = useState<boolean>(false);
-  const [editActionsTouched, setEditActionsTouched] = useState<boolean>(false);
   const initialEditHierarchyRef = useRef<{ suiteId: string; padreId: string }>({ suiteId: '', padreId: '' });
   const [counterJerarquiaSuites, setCounterJerarquiaSuites] = useState<Route[]>([]);
   const [counterJerarquiaModulos, setCounterJerarquiaModulos] = useState<Route[]>([]);
@@ -287,7 +284,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
         loadNodeTypes(),
         loadSubFormCodeOptions(),
         loadAccessTypes(),
-        loadAccionesCatalogo(),
       ]);
     };
 
@@ -453,7 +449,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
   const suiteOrder = Number(suiteType?.order ?? 1);
 
   const formularioOrder = Number(formularioType?.order ?? 3);
-  const isSuiteType = selectedTypeOrder === Number(suiteType?.order ?? 1);
   const isModuloType = selectedTypeOrder === Number(moduloType?.order ?? 2);
   const isFormularioType = selectedTypeOrder === Number(formularioType?.order ?? 3);
   const isSubFormularioType = selectedTypeOrder === Number(subFormularioType?.order ?? 4);
@@ -530,15 +525,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
       }
     })();
   }, [isModalOpen, isSubFormularioType, selectedModuloIdForSubForm, selectedSuiteIdForSubForm]);
-
-  const getCreateDialogTitle = (): string => {
-    if (!selectedTypeDoc) return 'Nueva Ruta';
-    if (isSuiteType) return 'Nueva Suite';
-    if (isModuloType) return 'Nuevo Modulo';
-    if (isFormularioType) return 'Nuevo Formulario';
-    if (isSubFormularioType) return 'Nuevo SubFormulario';
-    return `Nuevo ${String(selectedTypeDoc.nombre || selectedTypeDoc.codigo || 'Nodo')}`;
-  };
 
   const slugify = (value: string): string =>
     String(value || '')
@@ -735,17 +721,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     return getTypeOrderByCode(String(route?.tipoNodo || ''));
   };
 
-  const nodeTypesForEditSelect = useMemo(() => {
-    const active = nodeTypes.filter((t) => t.estado !== false);
-    if (!editingRoute) return active;
-    const currentId = resolveTypeIdForRoute(editingRoute);
-    if (!currentId) return active;
-    const current = getTypeById(currentId);
-    if (!current) return active;
-    const exists = active.some((t) => resolveNodeTypeId(t) === currentId);
-    return exists ? active : [...active, current];
-  }, [nodeTypes, editingRoute]);
-
   const getRouteType = (route: Route): string => {
     const effective = resolveEffectiveRouteTypeDoc(route);
     if (effective?.nombre) return String(effective.nombre);
@@ -754,12 +729,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     if (typeof populatedTipo === 'object' && populatedTipo?.nombre) return String(populatedTipo.nombre);
     if (typeof populatedTipo === 'object' && populatedTipo?.codigo) return String(populatedTipo.codigo);
     return String(route?.tipoNodo || '-');
-  };
-
-  const getRouteTypeOrder = (route: Route): number => {
-    const effective = resolveEffectiveRouteTypeDoc(route);
-    if (effective) return Number(effective.order ?? 0);
-    return resolveRouteTypeOrderLikeBackend(route);
   };
 
   const routeMatchesTypeFilter = (route: Route, filterValue: string): boolean => {
@@ -884,48 +853,8 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
   const isSuiteTypeRoute = (route: Route): boolean =>
     routeMatchesNodeType(route, suiteType, 'SUITE');
 
-  const isModuloTypeRoute = (route: Route): boolean =>
-    routeMatchesNodeType(route, moduloType, 'MODULO');
-
   const isFormularioTypeRoute = (route: Route): boolean =>
     routeMatchesNodeType(route, formularioType, 'FORMULARIO');
-
-  const routeBelongsToSelectedSuite = (route: Route, suite: Route): boolean => {
-    const suiteIds = getRouteIdentitySet(suite);
-
-    const counterSuiteId = normalizeMongoId((route as any)?.suiteRutaSeguridadId);
-    if (counterSuiteId && suiteIds.has(counterSuiteId)) return true;
-
-    const counterPadreId = normalizeMongoId((route as any)?.padreRutaSeguridadId);
-    if (counterPadreId && suiteIds.has(counterPadreId)) return true;
-
-    const parentId = normalizeMongoId(resolveTableParentId(route) || resolveParentId(route));
-    if (parentId && suiteIds.has(parentId)) return true;
-
-    const rootId = normalizeMongoId((route as any)?.root);
-    if (rootId && suiteIds.has(rootId)) return true;
-
-    const ancestors = (route as any)?.ancestors;
-    if (Array.isArray(ancestors)) {
-      if (ancestors.some((ancestor) => suiteIds.has(normalizeMongoId(ancestor)))) return true;
-    }
-
-    return routeBelongsToSuiteBranch(route, suite);
-  };
-
-  const routeBelongsToSuiteBranch = (route: Route, suite: Route): boolean => {
-    const suiteIds = getRouteIdentitySet(suite);
-    let current: Route | undefined = route;
-    const visited = new Set<string>();
-    while (current) {
-      if (suiteIds.has(resolveRouteId(current))) return true;
-      const parentId = resolveParentId(current);
-      if (!parentId || visited.has(parentId)) break;
-      visited.add(parentId);
-      current = findRouteByAnyId(parentId);
-    }
-    return false;
-  };
 
   const resolveRouteTypeOrderLikeBackend = (route: Route): number => {
     const effective = resolveEffectiveRouteTypeDoc(route);
@@ -1014,9 +943,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
   const getSuiteLabel = (route: Route): string =>
     String(route.name || '').trim() || 'Sin nombre';
 
-  const getModuloLabel = (route: Route): string =>
-    String(route.name || '').trim() || 'Sin nombre';
-
   const matchesNodeOptionSearch = (route: Route, search: string, label: string): boolean => {
     const normalizedSearch = String(search || '').trim().toLowerCase();
     if (!normalizedSearch) return true;
@@ -1033,6 +959,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
       route.name,
       route.path,
       route.component,
+      getComponentLabel(route.component),
       route.layout,
     ]
       .filter(Boolean)
@@ -1120,19 +1047,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     return String(method || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
   };
 
-  const getActionLabelsByIds = (ids: string[] = []): string[] => {
-    if (!Array.isArray(ids) || ids.length === 0) return [];
-    return ids
-      .map((id) => {
-        const normalized = String(id || '').trim();
-        const found = accionesCatalogo.find((a) => normalizeMongoId(a) === normalized);
-        if (!found) return '';
-        const method = normalizeActionMethodLabel(String(found.method || ''), String(found.etiquetas || ''));
-        const etiqueta = String(found.etiquetas || '').trim().replace(/^(GET|POST|PUT|PATCH|DELETE)\s*,?\s*$/i, '').trim();
-        return etiqueta ? `${method} | ${etiqueta}` : method;
-      })
-      .filter(Boolean);
-  };
 
   const resolveCanManageBaja = (route: Route): boolean => {
     if (toolbarPolicy && toolbarPolicy.canDelete === false) return false;
@@ -1196,52 +1110,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     return true;
   };
 
-  const resolveFormAccessTypeCodes = (): string[] => {
-    const selectedIds = Array.isArray(formData.accessType)
-      ? formData.accessType.filter(Boolean)
-      : (formData.accessType ? [String(formData.accessType)] : []);
-    return getAccessTypeCodesByIds(selectedIds);
-  };
-
-  const resolveFormIsHybridAccess = (): boolean => {
-    const codes = resolveFormAccessTypeCodes();
-    return codes.includes('PUBLIC') && codes.includes('PRIVATE');
-  };
-
-  const syncFormVisibilityFlags = (
-    accessTypeIds: string[],
-    prev: CreateRouteDto,
-    toggledCode?: string,
-    toggledChecked?: boolean,
-  ): Pick<CreateRouteDto, 'mostrarEnNavbarPublico' | 'mostrarEnSidebar'> => {
-    const codes = getAccessTypeCodesByIds(accessTypeIds);
-    let navbar = codes.includes('PUBLIC') && prev.mostrarEnNavbarPublico === true;
-    let sidebar = codes.includes('PRIVATE') && prev.mostrarEnSidebar === true;
-
-    if (toggledCode === 'PUBLIC') {
-      navbar = toggledChecked === true;
-      if (navbar && !codes.includes('PRIVATE')) sidebar = false;
-    }
-    if (toggledCode === 'PRIVATE') {
-      sidebar = toggledChecked === true;
-      if (sidebar && !codes.includes('PUBLIC')) navbar = false;
-    }
-
-    if (navbar && sidebar && !(codes.includes('PUBLIC') && codes.includes('PRIVATE'))) {
-      if (toggledCode === 'PUBLIC') sidebar = false;
-      else if (toggledCode === 'PRIVATE') navbar = false;
-      else {
-        navbar = false;
-        sidebar = false;
-      }
-    }
-
-    return {
-      mostrarEnNavbarPublico: navbar,
-      mostrarEnSidebar: sidebar,
-    };
-  };
-
   const routesScopeSummary = useMemo(() => {
     const actor = String(routesActorTipo || '').trim().toUpperCase();
     const source = String(routesSourceCollection || '').trim();
@@ -1267,44 +1135,11 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
       return String(item.perfilCorporativoId || '') === String(selectedPerfilCorporativoId || '');
     });
   }, [catalogoCodigoOptions, selectedPerfilCorporativoId]);
-
-  const getParentOptions = (typeId: string): Route[] => {
-    const currentLevel = Number(getTypeById(typeId)?.order ?? 0);
-    if (currentLevel <= 1) return [];
-    const parentLevel = currentLevel - 1;
-    const editingId = editingRoute ? resolveRouteId(editingRoute) : '';
-    return routes.filter((route) => {
-      if (getRouteTypeOrder(route) !== parentLevel) return false;
-      if (!editingId) return true;
-      return resolveRouteId(route) !== editingId;
-    });
-  };
   /** Suites desde countertiponodorutas (nivel 1). */
   const suiteOptionsFromCounter = useMemo(
     () => counterJerarquiaSuites,
     [counterJerarquiaSuites]
   );
-
-  const suiteOptionsForFormulario = useMemo(() => {
-    const base = [...suiteOptionsFromCounter];
-    if (!editingRoute || !(isFormularioType || isSubFormularioType)) return base;
-    const suiteId = isFormularioType ? selectedSuiteIdForForm : selectedSuiteIdForSubForm;
-    if (!suiteId) return base;
-    const suite = findRouteByAnyId(suiteId);
-    if (!suite) return base;
-    const suiteKey = resolveRouteId(suite);
-    if (base.some((row) => resolveRouteId(row) === suiteKey)) return base;
-    return [suite, ...base];
-  }, [
-    suiteOptionsFromCounter,
-    editingRoute,
-    isFormularioType,
-    isSubFormularioType,
-    selectedSuiteIdForForm,
-    selectedSuiteIdForSubForm,
-    routes,
-    counterJerarquiaSuites,
-  ]);
 
   const filteredSuiteOptions = useMemo(
     () => suiteOptionsFromCounter.filter((route) =>
@@ -1313,170 +1148,9 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     [suiteOptionsFromCounter, parentSelectSearch]
   );
 
-  const filteredSuiteOptionsForFormulario = useMemo(
-    () => suiteOptionsForFormulario.filter((route) =>
-      matchesNodeOptionSearch(route, suiteSelectSearch, getSuiteLabel(route))
-    ),
-    [suiteOptionsForFormulario, suiteSelectSearch]
-  );
-
-  const moduloOptionsBySuite = useMemo(
-    () => {
-      if (!selectedSuiteIdForForm) return [];
-      const suite = findRouteByAnyId(selectedSuiteIdForForm);
-      if (!suite) return [];
-
-      const editingId = editingRoute ? resolveRouteId(editingRoute) : '';
-      let options = counterJerarquiaModulos.filter((route) => {
-        if (editingId && resolveRouteId(route) === editingId) return false;
-        return routeBelongsToSelectedSuite(route, suite);
-      });
-      if (editingRoute && isFormularioType) {
-        const padreId = String(formularioPadreId || formData.padreId || '').trim();
-        if (padreId) {
-          const modulo = findRouteByAnyId(padreId);
-          if (modulo && routeBelongsToSelectedSuite(modulo, suite)) {
-            const moduloKey = resolveRouteId(modulo);
-            if (!options.some((row) => resolveRouteId(row) === moduloKey)) {
-              options = [modulo, ...options];
-            }
-          }
-        }
-      }
-      return options;
-    },
-    [selectedSuiteIdForForm, counterJerarquiaModulos, editingRoute, isFormularioType, formularioPadreId, formData.padreId, routes, counterRouteIndex]
-  );
-
-  const moduloOptionsForSubForm = useMemo(
-    () => {
-      if (!selectedSuiteIdForSubForm) return [];
-      const editingId = editingRoute ? resolveRouteId(editingRoute) : '';
-      return counterJerarquiaModulos.filter((route) => {
-        if (editingId && resolveRouteId(route) === editingId) return false;
-        return true;
-      });
-    },
-    [selectedSuiteIdForSubForm, counterJerarquiaModulos, editingRoute]
-  );
-
-  const filteredModuloOptionsForSubForm = useMemo(
-    () => moduloOptionsForSubForm.filter((route) =>
-      matchesNodeOptionSearch(route, parentSelectSearch, getModuloLabel(route))
-    ),
-    [moduloOptionsForSubForm, parentSelectSearch]
-  );
-
-  const filteredModuloOptionsBySuite = useMemo(
-    () => moduloOptionsBySuite.filter((route) =>
-      matchesNodeOptionSearch(route, parentSelectSearch, getModuloLabel(route))
-    ),
-    [moduloOptionsBySuite, parentSelectSearch]
-  );
-
-  const parentOptionsForSelectedType = useMemo(() => {
-    let options: Route[] = [];
-    if (isFormularioType) options = moduloOptionsBySuite;
-    else if (isSubFormularioType) options = subFormParentOptions;
-    else if (isModuloType) {
-      options = suiteOptionsFromCounter.length > 0
-        ? suiteOptionsFromCounter
-        : routes.filter((route) => isSuiteTypeRoute(route));
-    }
-    else options = getParentOptions(String(formData.tipoNodoId || ''));
-
-    const padreId = String(
-      (isFormularioType && formularioPadreId) ? formularioPadreId : (formData.padreId || '')
-    ).trim();
-    if (editingRoute && padreId) {
-      const currentParent = findRouteByAnyId(padreId);
-      if (currentParent) {
-        const parentValid = isModuloType
-          ? isSuiteTypeRoute(currentParent)
-          : isFormularioType
-            ? isModuloTypeRoute(currentParent)
-              && (() => {
-                const suiteId = String(selectedSuiteIdForForm || '').trim();
-                if (!suiteId) return true;
-                const suite = findRouteByAnyId(suiteId);
-                return suite ? routeBelongsToSelectedSuite(currentParent, suite) : true;
-              })()
-          : isSubFormularioType
-            ? isFormularioTypeRoute(currentParent)
-            : true;
-        if (parentValid) {
-          const currentParentKey = resolveRouteId(currentParent);
-          const exists = options.some((r) => resolveRouteId(r) === currentParentKey);
-          if (!exists) options = [currentParent, ...options];
-        }
-      }
-    }
-    return options;
-  }, [
-    formData.tipoNodoId,
-    formData.padreId,
-    isFormularioType,
-    isModuloType,
-    isSubFormularioType,
-    suiteOptionsFromCounter,
-    suiteOptionsForFormulario,
-    moduloOptionsBySuite,
-    subFormParentOptions,
-    routes,
-    nodeTypes,
-    editingRoute,
-    selectedSuiteIdForForm,
-    formularioPadreId,
-  ]);
-
-  const tipoNodoSelectValue = useMemo(() => {
-    const fromForm = String(formData.tipoNodoId || '').trim();
-    if (fromForm) return fromForm;
-    if (editingRoute) {
-      const inferred = resolveTypeIdForRoute(editingRoute);
-      return inferred || '';
-    }
-    return '';
-  }, [formData.tipoNodoId, editingRoute, nodeTypes]);
-
-  const padreSelectValue = useMemo(() => {
-    const padreId = String(
-      (isFormularioType && formularioPadreId) ? formularioPadreId : (formData.padreId || '')
-    ).trim();
-    if (!padreId) return '';
-    const found = findRouteByAnyId(padreId);
-    return found ? resolveRouteId(found) : padreId;
-  }, [formData.padreId, formularioPadreId, isFormularioType, routes, counterJerarquiaSuites]);
-
-  const subFormSuiteSelectValue = useMemo(() => {
-    const suiteId = String(selectedSuiteIdForSubForm || '').trim();
-    if (!suiteId) return '';
-    const found = findRouteByAnyId(suiteId);
-    return found ? resolveRouteId(found) : suiteId;
-  }, [selectedSuiteIdForSubForm, routes, counterJerarquiaSuites]);
-
-  const subFormModuloSelectValue = useMemo(() => {
-    const moduloId = String(selectedModuloIdForSubForm || '').trim();
-    if (!moduloId) return '';
-    const found = findRouteByAnyId(moduloId);
-    return found ? resolveRouteId(found) : moduloId;
-  }, [selectedModuloIdForSubForm, routes, counterJerarquiaModulos]);
-
-  const suiteSelectValue = useMemo(() => {
-    const suiteId = String(selectedSuiteIdForForm || '').trim();
-    if (!suiteId) return '';
-    const found = findRouteByAnyId(suiteId);
-    return found ? resolveRouteId(found) : suiteId;
-  }, [selectedSuiteIdForForm, routes, counterJerarquiaSuites]);
-
   const filteredSubFormParentOptions = useMemo(
     () => subFormParentOptions.filter((route) => matchesRouteSearch(route, parentSelectSearch)),
     [subFormParentOptions, parentSelectSearch]
-  );
-
-  const filteredParentOptionsForSelectedType = useMemo(
-    () => parentOptionsForSelectedType.filter((route) => matchesRouteSearch(route, parentSelectSearch)),
-    [parentOptionsForSelectedType, parentSelectSearch]
   );
 
   const treeNodes = useMemo(() => {
@@ -1580,6 +1254,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
           node.name,
           (node as any).path,
           (node as any).component,
+          getComponentLabel((node as any).component),
         ].some((v) => String(v || '').toLowerCase().includes(normalizedFilter));
         const matchesType = !isTypeFiltering || routeMatchesTypeFilter(node as Route, normalizedTypeFilter);
         const selfMatches = matchesName && matchesType;
@@ -1626,6 +1301,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
           node.name,
           (node as any).path,
           (node as any).component,
+          getComponentLabel((node as any).component),
         ].some((v) => String(v || '').toLowerCase().includes(normalizedFilter));
         const matchesType = !isTypeFiltering || routeMatchesTypeFilter(node as Route, normalizedTypeFilter);
         const selfMatches = matchesName && matchesType;
@@ -1886,17 +1562,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     }
   };
 
-  const loadAccionesCatalogo = async (): Promise<void> => {
-    try {
-      const response = await getAccionesCatalogo();
-      if (response.success) {
-        const items = Array.isArray(response.data) ? response.data : [];
-        setAccionesCatalogo(items.filter((item) => item?.estadoAccion !== false));
-      }
-    } catch (error) {
-      console.error('Error loading acciones catalogo:', error);
-    }
-  };
 
   const resetRouteForm = (typeId?: string): void => {
     const resolvedTypeId = String(typeId || creationType || resolveNodeTypeId(formularioType) || '');
@@ -2020,34 +1685,15 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     setParentSelectSearch('');
     setSuiteSelectSearch('');
     setEditHierarchyTouched(false);
-    setEditActionsTouched(false);
     initialEditHierarchyRef.current = { suiteId: '', padreId: '' };
     if (route) {
       setIsModalOpen(true);
       setEditingRoute(route);
-      applyRouteToForm(route);
-      const routeId = normalizeMongoId(route._id) || normalizeMongoId(route.iud) || resolveRouteId(route);
-      if (routeId) {
-        try {
-          const detail = await getRouteById(routeId);
-          if (detail?.success && detail?.data) {
-            const merged = { ...route, ...detail.data } as Route;
-            setEditingRoute(merged);
-            applyRouteToForm(merged);
-          } else if (detail && detail.success === false) {
-            toast.error(detail.message || 'No se pudo cargar el detalle de la ruta');
-          }
-        } catch (error) {
-          console.error('Error loading route detail:', error);
-          toast.error('No se pudo cargar el detalle completo de la ruta');
-        }
-      }
       return;
     }
     const typeId = String(forceTypeId || resolveNodeTypeId(formularioType) || '');
     setCreationType(typeId);
     setEditingRoute(null);
-    setEditActionsTouched(false);
     setSelectedSuiteIdForForm('');
     setSelectedSuiteIdForSubForm('');
     setSelectedModuloIdForSubForm('');
@@ -2088,7 +1734,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     setIsModalOpen(false);
     setEditingRoute(null);
     setEditHierarchyTouched(false);
-    setEditActionsTouched(false);
     initialEditHierarchyRef.current = { suiteId: '', padreId: '' };
     setSelectedSuiteIdForForm('');
     setSelectedSuiteIdForSubForm('');
@@ -2099,205 +1744,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     resetRouteForm();
   };
 
-  const handleSubmitRoute = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
-
-    // 🔹 Resolver tipo seleccionado de forma segura
-    const selectedTypeDoc =
-      getTypeById(String(formData.tipoNodoId || '')) ??
-      getTypeByCode(String(formData.tipoNodo || ''));
-
-    // 🔒 Validación fuerte
-    if (!selectedTypeDoc) {
-      toast.error('No existe tipo de nodo activo');
-      return;
-    }
-
-    if (!formData.name || !formData.path) {
-      toast.error('Complete all required fields');
-      return;
-    }
-
-    const selectedTypeOrder = Number(selectedTypeDoc.order ?? 0);
-
-    if (selectedTypeOrder > 1 && !formData.padreId) {
-      toast.error('You must select a parent for this node type');
-      return;
-    }
-
-    if (isModuloType) {
-      const parentForModulo = findRouteByAnyId(String(formData.padreId || ''));
-      if (!parentForModulo || !isSuiteTypeRoute(parentForModulo)) {
-        toast.error('Selecciona una suite valida como padre del modulo');
-        return;
-      }
-    }
-
-    if (isSubFormularioType) {
-      if (!String(selectedSuiteIdForSubForm || '').trim()) {
-        toast.error('Selecciona una suite (tipo SUITE)');
-        return;
-      }
-      if (!String(selectedModuloIdForSubForm || '').trim()) {
-        toast.error('Selecciona un modulo padre');
-        return;
-      }
-      const formPadreId = String(formData.padreId || '').trim();
-      const formParent = findRouteByAnyId(formPadreId);
-      if (!formParent || !isFormularioTypeRoute(formParent)) {
-        toast.error('Selecciona un formulario padre valido');
-        return;
-      }
-    }
-
-    if (isFormularioType) {
-      if (!String(selectedSuiteIdForForm || '').trim()) {
-        toast.error('Selecciona una suite (tipo SUITE)');
-        return;
-      }
-      const suiteForForm = findRouteByAnyId(selectedSuiteIdForForm);
-      if (!suiteForForm || !isSuiteTypeRoute(suiteForForm)) {
-        toast.error('La suite seleccionada no es válida (debe ser tipo SUITE)');
-        return;
-      }
-      const moduloPadreId = String(formularioPadreId || formData.padreId || '').trim();
-      const moduloParent = findRouteByAnyId(moduloPadreId);
-      if (!moduloParent || !isModuloTypeRoute(moduloParent)) {
-        toast.error('Selecciona un módulo padre válido (tipo MODULO)');
-        return;
-      }
-      const suiteChangedOnEdit = Boolean(editingRoute)
-        && String(selectedSuiteIdForForm || '').trim() !== String(initialEditHierarchyRef.current.suiteId || '').trim();
-      if (suiteChangedOnEdit && moduloPadreId === String(initialEditHierarchyRef.current.padreId || '').trim()) {
-        toast.error('Al cambiar la suite debes seleccionar un módulo de la nueva suite');
-        return;
-      }
-      const moduloInSuiteOptions = moduloOptionsBySuite.some(
-        (row) => getRouteIdentitySet(row).has(moduloPadreId) || resolveRouteId(row) === moduloPadreId
-      );
-      if (!moduloInSuiteOptions && !routeBelongsToSelectedSuite(moduloParent, suiteForForm)) {
-        toast.error('El módulo seleccionado no pertenece a la suite elegida');
-        return;
-      }
-    }
-
-    const selectedAccessTypeIds = Array.isArray(formData.accessType)
-      ? formData.accessType.filter(Boolean)
-      : (formData.accessType ? [String(formData.accessType)] : []);
-    const selectedAccionesIds = Array.isArray(formData.acciones)
-      ? formData.acciones.filter(Boolean)
-      : (formData.acciones ? [String(formData.acciones)] : []);
-    const normalizedComponent = String(formData.component || '').trim();
-
-    if (isFormularioType && selectedAccessTypeIds.length === 0) {
-      toast.error('Selecciona al menos un tipo de acceso para el formulario');
-      return;
-    }
-
-    const debeValidarAcciones = !editingRoute || editActionsTouched;
-    if ((isFormularioType || isSubFormularioType) && debeValidarAcciones && selectedAccionesIds.length === 0) {
-      toast.error('Selecciona al menos una acción HTTP para este tipo de nodo');
-      return;
-    }
-    if ((isFormularioType || isSubFormularioType) && !normalizedComponent) {
-      toast.error('El componente es obligatorio para formulario y subformulario');
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      const parentRoute = findRouteByAnyId(String(formData.padreId || ''));
-
-      const resolvedLayout = (() => {
-        const selectedAtIds = Array.isArray(formData.accessType) ? formData.accessType : [];
-        const firstAt = accessTypes.find((a) => selectedAtIds.includes(normalizeMongoId(a)));
-        if (firstAt?.layout) return firstAt.layout;
-        return parentRoute?.layout || formData.layout || editingRoute?.layout || '';
-      })();
-
-      const payload: CreateRouteDto = {
-        ...formData,
-        path: normalizePath(formData.path || ''),
-        component: (isFormularioType || isSubFormularioType) ? normalizedComponent : undefined,
-        layout: resolvedLayout,
-        tipoNodo: String(selectedTypeDoc.codigo || ''),
-        tipoNodoId: resolveNodeTypeId(selectedTypeDoc),
-        padreId: selectedTypeOrder <= 1
-          ? null
-          : (isFormularioType && formularioPadreId ? formularioPadreId : formData.padreId || null),
-        heredaDeRuta: formData.heredaDeRuta || null,
-        mostrarEnNavbarPublico: (isFormularioType || isSubFormularioType)
-          ? formData.mostrarEnNavbarPublico === true
-          : false,
-        mostrarEnSidebar: (isFormularioType || isSubFormularioType)
-          ? formData.mostrarEnSidebar === true
-          : false,
-        mostrarEnMenuUsuario: formData.mostrarEnMenuUsuario === true,
-        tiquetaNavb: formData.mostrarEnMenuUsuario === true ? (formData.tiquetaNavb || null) : null,
-        menuUsuarioLabel: formData.mostrarEnMenuUsuario === true
-          ? String(formData.menuUsuarioLabel || '').trim()
-          : null,
-        menuUsuarioOrder: formData.mostrarEnMenuUsuario === true
-          ? Number(formData.menuUsuarioOrder ?? 0)
-          : 0,
-      };
-
-      const editingId = editingRoute ? resolveRouteId(editingRoute) : '';
-      const payloadParentId = String((payload as any).padreId || '').trim();
-      if (editingId && payloadParentId && payloadParentId === editingId) {
-        toast.error('No puedes asignar la misma ruta como padre');
-        return;
-      }
-      const payloadInheritedId = String((payload as any).heredaDeRuta || '').trim();
-      if (editingId && payloadInheritedId && payloadInheritedId === editingId) {
-        toast.error('No puedes heredar de la misma ruta');
-        return;
-      }
-
-      if (isSuiteType) {
-        // Suite: sin acciones ni accessType
-        delete (payload as any).accessType;
-        delete (payload as any).acciones;
-      }
-      if (isModuloType) {
-        // Modulo: sin acciones ni accessType (hereda de Suite en render)
-        delete (payload as any).accessType;
-        delete (payload as any).acciones;
-      }
-      if (isFormularioType) {
-        // Formulario: accessType + acciones requeridos
-        payload.accessType = selectedAccessTypeIds;
-        if (!editingRoute || editActionsTouched) payload.acciones = selectedAccionesIds;
-        else delete (payload as any).acciones;
-      }
-      if (isSubFormularioType) {
-        // SubFormulario: acciones requeridas y accessType opcional/multiple
-        payload.accessType = selectedAccessTypeIds;
-        if (!editingRoute || editActionsTouched) payload.acciones = selectedAccionesIds;
-        else delete (payload as any).acciones;
-      }
-
-      iniciarGraciaRedireccion();
-      if (editingRoute) {
-        await updateRoute(resolveRouteId(editingRoute), payload);
-        toast.success('Route updated');
-      } else {
-        await createRoute(payload);
-        toast.success('Route created');
-      }
-
-      closeRouteModal();
-      notifyRoutesUpdated();
-      await loadRoutes();
-
-    } catch (error: any) {
-      console.error('Error saving route:', error);
-      toast.error(error?.message || 'Error saving route');
-    } finally {
-      setSubmitting(false);
-    }
-  };
   const handleDeleteRoute = async (route: Route): Promise<void> => {
     const actorTipo = String(routesActorTipo || '').trim().toUpperCase();
     const esSuperAdminActor = actorTipo === 'SUPERADMIN'
@@ -2911,7 +2357,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
     }
     if (!subFormData.name.trim()) { toast.error('El nombre es obligatorio'); return; }
     if (!subFormData.padreId) { toast.error('Selecciona el formulario padre'); return; }
-    if (!subFormData.acciones.length) { toast.error('Selecciona al menos una acción HTTP para el subformulario'); return; }
     if (!subFormData.component.trim()) { toast.error('El componente es obligatorio para el subformulario'); return; }
     if (!subFormData.path.trim()) { toast.error('La ruta es obligatoria'); return; }
 
@@ -2937,7 +2382,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
         menuUsuarioLabel: '',
         menuUsuarioOrder: 0,
         accessType: subFormData.accessType,
-        acciones: subFormData.acciones,
       });
       toast.success('SubFormulario creado correctamente');
       closeSubFormModal();
@@ -3046,7 +2490,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
           ) : !canNavigateList ? (
             <div className="text-center py-12 text-muted-foreground space-y-2">
               <p>Este formulario no tiene accion GET parametrizada.</p>
-              <p className="text-sm">Agrega GET en las acciones del formulario para habilitar consulta y navegacion.</p>
+              <p className="text-sm">Solicita permiso de consulta para tu rol y tenant.</p>
             </div>
           ) : routes.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
@@ -3060,7 +2504,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                     <TableHead>Nombre</TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Acceso</TableHead>
-                    <TableHead>Acciones HTTP</TableHead>
                     <TableHead>Padre</TableHead>
                     <TableHead>Ruta</TableHead>
                     <TableHead>Componente Efectivo</TableHead>
@@ -3122,19 +2565,7 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                             })()}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {getActionLabelsByIds(resolveActionIds(route)).length > 0 ? (
-                              getActionLabelsByIds(resolveActionIds(route)).map((label) => (
-                                <Badge key={`${resolveRouteId(route)}-accion-${label}`} variant="outline">
-                                  {label}
-                                </Badge>
-                              ))
-                            ) : (
-                              <Badge variant="outline">-</Badge>
-                            )}
-                          </div>
-                        </TableCell>
+
                         <TableCell>{getRouteNameById(resolveTableParentId(route))}</TableCell>
                         <TableCell>
                           <code className="px-2 py-1 bg-muted rounded text-xs">{route.path}</code>
@@ -3215,619 +2646,8 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
         </CardContent>
       </Card>
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="flex max-h-[90vh] w-[min(980px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[980px]">
-          <form onSubmit={(e) => void handleSubmitRoute(e)} className="flex min-h-0 flex-1 flex-col">
-            <DialogHeader className="shrink-0 space-y-1.5 border-b px-6 py-4 pr-12">
-              <DialogTitle>{editingRoute ? 'Editar Ruta' : getCreateDialogTitle()}</DialogTitle>
-              <DialogDescription>
-                Parametriza nodos jerarquicos (suite, modulo, formulario y subformulario)
-              </DialogDescription>
-            </DialogHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              {editingRoute ? (
-                <div className="space-y-2">
-                  <Label htmlFor="tipoNodo">Tipo de nodo *</Label>
-                  <Select
-                    value={tipoNodoSelectValue}
-                    onValueChange={(value) => {
-                      setParentSelectSearch('');
-                      const nextType = getTypeById(value);
-                      const nextOrder = Number(nextType?.order ?? 0);
-                      const formularioOrderValue = Number(formularioType?.order ?? 3);
-                      const nextPadreId = nextOrder <= 1 ? null : formData.padreId;
-                      if (nextOrder === formularioOrderValue && nextPadreId) {
-                        const modulo = findRouteByAnyId(String(nextPadreId));
-                        const suiteId = modulo ? resolveParentId(modulo) : '';
-                        if (suiteId) {
-                          const suiteRoute = findRouteByAnyId(suiteId);
-                          setSelectedSuiteIdForForm(suiteRoute ? resolveRouteId(suiteRoute) : suiteId);
-                        }
-                      } else if (nextOrder !== formularioOrderValue) {
-                        setSelectedSuiteIdForForm('');
-                        setFormularioPadreId('');
-                      }
-                      setFormData((prev) => ({
-                        ...prev,
-                        tipoNodo: String(nextType?.codigo || ''),
-                        tipoNodoId: String(nextType ? resolveNodeTypeId(nextType) : ''),
-                        padreId: nextPadreId,
-                        path: nextOrder <= 1
-                          ? prev.path
-                          : resolveHierarchyPathForDraft(prev.name, nextPadreId, nextOrder, prev.path),
-                      }));
-                    }}
-                  >
-                    <SelectTrigger id="tipoNodo">
-                      <SelectValue placeholder="Selecciona tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {nodeTypesForEditSelect.map((tipo) => (
-                        <SelectItem key={resolveNodeTypeId(tipo)} value={resolveNodeTypeId(tipo)}>
-                          {String(tipo.nombre || tipo.codigo)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <Label>Tipo de nodo *</Label>
-                  <Input
-                    value={String(selectedTypeDoc?.nombre || selectedTypeDoc?.codigo || '')}
-                    disabled
-                  />
-                </div>
-              )}
-
-              {(isFormularioType || isSubFormularioType) && (
-                <div className="space-y-2">
-                  <Label htmlFor="suiteSelector">Suite asociada *</Label>
-                  <Select
-                    value={isFormularioType ? suiteSelectValue : subFormSuiteSelectValue}
-                    onValueChange={(value) => {
-                      setSuiteSelectSearch('');
-                      setParentSelectSearch('');
-                      if (isFormularioType) {
-                        setEditHierarchyTouched(true);
-                        setSelectedSuiteIdForForm(value);
-                        setFormularioPadreId('');
-                        setFormData((prev) => ({
-                          ...prev,
-                          padreId: null,
-                          path: resolveHierarchyPathForDraft(prev.name, null, selectedTypeOrder, ''),
-                        }));
-                      } else {
-                        setEditHierarchyTouched(true);
-                        setSelectedSuiteIdForSubForm(value);
-                        setSelectedModuloIdForSubForm('');
-                        setFormData((prev) => ({
-                          ...prev,
-                          padreId: null,
-                          path: resolveHierarchyPathForDraft(prev.name, null, selectedTypeOrder, ''),
-                        }));
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="suiteSelector">
-                      <SelectValue placeholder="Selecciona suite" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72 border-border bg-popover text-popover-foreground">
-                      <div className="sticky top-0 z-10 border-b border-border bg-popover p-2">
-                        <Input
-                          value={suiteSelectSearch}
-                          onChange={(e) => setSuiteSelectSearch(e.target.value)}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          placeholder="Buscar suite..."
-                          className="h-9 border-input bg-background text-foreground placeholder:text-muted-foreground"
-                        />
-                      </div>
-                      {filteredSuiteOptionsForFormulario.length > 0 ? (
-                        filteredSuiteOptionsForFormulario.map((suite) => (
-                          <SelectItem key={resolveRouteId(suite)} value={resolveRouteId(suite)}>
-                            {getSuiteLabel(suite)}
-                          </SelectItem>
-                        ))
-                      ) : (
-                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                          {suiteOptionsForFormulario.length === 0
-                            ? 'No hay suites en countertiponodorutas. Sincroniza counter o crea una suite.'
-                            : 'No hay resultados para la busqueda.'}
-                        </div>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              {isSubFormularioType && (
-                <div className="space-y-2">
-                  <Label htmlFor="moduloSubFormSelector">Modulo *</Label>
-                  <Select
-                    value={subFormModuloSelectValue}
-                    onValueChange={(value) => {
-                      setParentSelectSearch('');
-                      setSelectedModuloIdForSubForm(value);
-                      setFormData((prev) => ({
-                        ...prev,
-                        padreId: null,
-                        path: resolveHierarchyPathForDraft(prev.name, null, selectedTypeOrder, ''),
-                      }));
-                    }}
-                    disabled={!selectedSuiteIdForSubForm}
-                  >
-                    <SelectTrigger id="moduloSubFormSelector">
-                      <SelectValue placeholder="Selecciona modulo" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72 border-border bg-popover text-popover-foreground">
-                      <div className="sticky top-0 z-10 border-b border-border bg-popover p-2">
-                        <Input
-                          value={parentSelectSearch}
-                          onChange={(e) => setParentSelectSearch(e.target.value)}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          placeholder="Buscar modulo..."
-                          className="h-9 border-input bg-background text-foreground placeholder:text-muted-foreground"
-                        />
-                      </div>
-                      {filteredModuloOptionsForSubForm.length > 0 ? (
-                        filteredModuloOptionsForSubForm.map((modulo) => (
-                          <SelectItem key={resolveRouteId(modulo)} value={resolveRouteId(modulo)}>
-                            {getModuloLabel(modulo)}
-                          </SelectItem>
-                        ))
-                      ) : (
-                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                          {!selectedSuiteIdForSubForm
-                            ? 'Primero selecciona la suite.'
-                            : moduloOptionsForSubForm.length === 0
-                              ? 'No hay modulos en la suite seleccionada (countertiponodorutas).'
-                              : 'No hay resultados para la busqueda.'}
-                        </div>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              {!isSuiteType && (
-                <div className="space-y-2">
-                  <Label htmlFor="padreId">
-                    {isModuloType
-                      ? 'Suite asociada *'
-                      : isSubFormularioType
-                        ? 'Formulario padre *'
-                        : 'Modulo padre *'}
-                  </Label>
-                  <Select
-                    value={padreSelectValue}
-                    onValueChange={(value) => {
-                      setParentSelectSearch('');
-                      if (isFormularioType) {
-                        setEditHierarchyTouched(true);
-                        setFormularioPadreId(value);
-                      }
-                      setFormData((prev) => ({
-                        ...prev,
-                        padreId: value,
-                        path: resolveHierarchyPathForDraft(prev.name, value, selectedTypeOrder, prev.path),
-                      }));
-                    }}
-                    disabled={
-                      (isFormularioType && !selectedSuiteIdForForm)
-                      || (isSubFormularioType && !selectedModuloIdForSubForm)
-                    }
-                  >
-                    <SelectTrigger id="padreId">
-                      <SelectValue placeholder={
-                        isModuloType
-                          ? 'Selecciona suite'
-                          : isSubFormularioType
-                            ? 'Selecciona formulario'
-                          : 'Selecciona modulo'
-                      } />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72 border-border bg-popover text-popover-foreground">
-                      <div className="sticky top-0 z-10 border-b border-border bg-popover p-2">
-                        <Input
-                          value={parentSelectSearch}
-                          onChange={(e) => setParentSelectSearch(e.target.value)}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          placeholder={
-                            isModuloType
-                              ? 'Buscar suite...'
-                              : isSubFormularioType
-                                ? 'Buscar formulario...'
-                                : 'Buscar modulo...'
-                          }
-                          className="h-9 border-input bg-background text-foreground placeholder:text-muted-foreground"
-                        />
-                      </div>
-                      {isModuloType ? (
-                        filteredParentOptionsForSelectedType.length > 0 ? (
-                          filteredParentOptionsForSelectedType.map((parent) => (
-                            <SelectItem key={resolveRouteId(parent)} value={resolveRouteId(parent)}>
-                              {getSuiteLabel(parent)}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <div className="px-3 py-2 text-sm text-muted-foreground">
-                            {parentOptionsForSelectedType.length === 0
-                              ? 'No hay suites disponibles. Sincroniza counter o crea una suite.'
-                              : 'No hay resultados para la busqueda.'}
-                          </div>
-                        )
-                      ) : isFormularioType ? (
-                        filteredModuloOptionsBySuite.length > 0 ? (
-                          filteredModuloOptionsBySuite.map((parent) => (
-                            <SelectItem key={resolveRouteId(parent)} value={resolveRouteId(parent)}>
-                              {getModuloLabel(parent)}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <div className="px-3 py-2 text-sm text-muted-foreground">
-                            {!selectedSuiteIdForForm
-                              ? 'Primero selecciona la suite.'
-                              : moduloOptionsBySuite.length === 0
-                                ? 'No hay modulos en la suite seleccionada (countertiponodorutas).'
-                                : 'No hay resultados para la busqueda.'}
-                          </div>
-                        )
-                      ) : isSubFormularioType ? (
-                        filteredSubFormParentOptions.length > 0 ? (
-                          filteredSubFormParentOptions.map((parent) => (
-                            <SelectItem key={resolveRouteId(parent)} value={resolveRouteId(parent)}>
-                              {getRouteHierarchyLabel(parent)}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <div className="px-3 py-2 text-sm text-muted-foreground">
-                            {!selectedSuiteIdForSubForm
-                              ? 'Primero selecciona la suite.'
-                              : !selectedModuloIdForSubForm
-                                ? 'Primero selecciona el modulo.'
-                                : subFormParentOptions.length === 0
-                                  ? 'No hay formularios en el modulo seleccionado (countertiponodorutas).'
-                                  : 'No hay resultados para la busqueda.'}
-                          </div>
-                        )
-                      ) : filteredParentOptionsForSelectedType.length > 0 ? (
-                        filteredParentOptionsForSelectedType.map((parent) => (
-                          <SelectItem key={resolveRouteId(parent)} value={resolveRouteId(parent)}>
-                            {getRouteHierarchyLabel(parent)}
-                          </SelectItem>
-                        ))
-                      ) : (
-                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                          No hay resultados para la busqueda.
-                        </div>
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {!editingRoute && isModuloType && suiteOptionsFromCounter.length === 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        No hay suites en countertiponodorutas. Sincroniza desde rutaseguridads existentes.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={syncingCounterJerarquia}
-                        onClick={() => void handleSincronizarCounterJerarquia()}
-                      >
-                        {syncingCounterJerarquia ? 'Sincronizando...' : 'Sincronizar counter con rutas existentes'}
-                      </Button>
-                    </div>
-                  )}
-                  {!editingRoute && (isFormularioType || isSubFormularioType) && !selectedSuiteIdForForm && !selectedSuiteIdForSubForm && (
-                    <p className="text-xs text-muted-foreground">
-                      Primero selecciona la suite para habilitar los selectores jerarquicos.
-                    </p>
-                  )}
-                  {!editingRoute && isFormularioType && selectedSuiteIdForForm && moduloOptionsBySuite.length === 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        No hay modulos en la suite seleccionada en countertiponodorutas.
-                        Puedes sincronizar desde rutaseguridads existentes sin borrar ni recrear rutas.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={syncingCounterJerarquia}
-                        onClick={() => void handleSincronizarCounterJerarquia()}
-                      >
-                        {syncingCounterJerarquia ? 'Sincronizando...' : 'Sincronizar counter con rutas existentes'}
-                      </Button>
-                    </div>
-                  )}
-                  {!editingRoute && isSubFormularioType && selectedModuloIdForSubForm && subFormParentOptions.length === 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        No hay formularios en el modulo seleccionado en countertiponodorutas.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={syncingCounterJerarquia}
-                        onClick={() => void handleSincronizarCounterJerarquia()}
-                      >
-                        {syncingCounterJerarquia ? 'Sincronizando...' : 'Sincronizar counter con rutas existentes'}
-                      </Button>
-                    </div>
-                  )}
-                  {!editingRoute && isSubFormularioType && !selectedModuloIdForSubForm && selectedSuiteIdForSubForm && (
-                    <p className="text-xs text-muted-foreground">
-                      Selecciona el modulo para habilitar los formularios padre.
-                    </p>
-                  )}
-                </div>
-              )}
-
-
-              <div className="space-y-2">
-                <Label htmlFor="name">Nombre *</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => {
-                    const nextName = e.target.value;
-                    const efectivePadre = (isFormularioType && formularioPadreId) ? formularioPadreId : null;
-                    setFormData((prev) => ({
-                      ...prev,
-                      name: nextName,
-                      path: isSuiteType
-                        ? prev.path
-                        : resolveHierarchyPathForDraft(nextName, efectivePadre || prev.padreId || null, selectedTypeOrder, prev.path),
-                    }));
-                  }}
-                  placeholder="Ej: Gobernanza"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="path">Ruta *</Label>
-                <Input
-                  id="path"
-                  value={formData.path}
-                  onChange={(e) => setFormData({ ...formData, path: e.target.value })}
-                  readOnly={!isSuiteType}
-                  placeholder={
-                    isSuiteType
-                      ? 'Ej: /gobernanza'
-                      : isModuloType
-                        ? 'Ej: /gobernanza/modulo'
-                        : 'Ej: /gobernanza/modulo/formulario'
-                  }
-                  required
-                />
-                {!editingRoute && (
-                  <p className="text-xs text-muted-foreground">
-                    La ruta se genera automaticamente segun la jerarquia.
-                  </p>
-                )}
-              </div>
-              {!isSuiteType && !isModuloType && (
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="component">Componente *</Label>
-                  <Input
-                    id="component"
-                    value={String(formData.component || '')}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, component: e.target.value }))}
-                    placeholder="Ej: ParametrosGobernanza"
-                    required={isFormularioType || isSubFormularioType}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Obligatorio para formulario y subformulario. Debe coincidir con el componente que el frontend puede resolver.
-                  </p>
-                </div>
-              )}
-              <div className="space-y-2 md:col-span-2">
-                <Label>Layout</Label>
-                <Input
-                  value={(() => {
-                    const selectedAtIds = Array.isArray(formData.accessType) ? formData.accessType : [];
-                    const layouts = accessTypes
-                      .filter((a) => selectedAtIds.includes(normalizeMongoId(a)) && a.layout)
-                      .map((a) => String(a.layout));
-                    if (layouts.length > 0) return layouts.join(', ');
-                    return 'Se derivara de los tipos de acceso seleccionados';
-                  })()}
-                  disabled
-                />
-                <p className="text-xs text-muted-foreground">
-                  El layout se resuelve automaticamente desde los tipos de acceso seleccionados.
-                </p>
-              </div>
-
-              {(
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Tipo de acceso {(isFormularioType || isSubFormularioType) ? '*' : ''}</Label>
-                  <div className="rounded-md border p-4 flex flex-wrap gap-x-6 gap-y-3">
-                    {accessTypes
-                      .filter((item) => item.estadoAcces !== false)
-                      .map((item) => {
-                      const id = normalizeMongoId(item);
-                      if (!id) return null;
-                      const selected = Array.isArray(formData.accessType) && formData.accessType.includes(id);
-                      return (
-                        <label key={id} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              const itemCode = String(item.accessType || '').trim().toUpperCase();
-                              setFormData((prev) => {
-                                const current = Array.isArray(prev.accessType)
-                                  ? [...prev.accessType]
-                                  : (prev.accessType ? [String(prev.accessType)] : []);
-                                const next = checked
-                                  ? [...new Set([...current, id])]
-                                  : current.filter((value) => value !== id);
-                                const visibility = syncFormVisibilityFlags(
-                                  next,
-                                  prev,
-                                  itemCode === 'PUBLIC' || itemCode === 'PRIVATE' ? itemCode : undefined,
-                                  checked,
-                                );
-                                return {
-                                  ...prev,
-                                  accessType: next,
-                                  ...visibility,
-                                };
-                              });
-                            }}
-                          />
-                          <span>
-                            {String(item.accessType || 'N/A')}
-                            {item.layout ? ` (${String(item.layout)})` : ''}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Puedes seleccionar uno o varios tipos de acceso. El layout efectivo se resolvera desde la seleccion.
-                  </p>
-                </div>
-              )}
-              {(isFormularioType || isSubFormularioType) && (() => {
-                const formAccessCodes = resolveFormAccessTypeCodes();
-                const canNavbar = formAccessCodes.includes('PUBLIC');
-                const canSidebar = formAccessCodes.includes('PRIVATE');
-                const navbarChecked = canNavbar && formData.mostrarEnNavbarPublico === true;
-                const sidebarChecked = canSidebar && formData.mostrarEnSidebar === true;
-
-                return (
-                <div className="space-y-3 md:col-span-2 rounded-md border p-4">
-                  <p className="text-sm font-medium">Visibilidad en menus</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className={`flex min-w-0 items-center justify-between gap-4 rounded-md border px-4 py-3 ${!canNavbar ? 'opacity-70' : ''}`}>
-                      <div className="min-w-0 space-y-1">
-                        <Label>Navbar publico</Label>
-                        <p className="text-xs text-muted-foreground">
-                          {canNavbar
-                            ? 'Expone la ruta en el catalogo publico.'
-                            : 'Marca un tipo de acceso PUBLIC para habilitarlo.'}
-                        </p>
-                      </div>
-                      <Switch
-                        className="shrink-0"
-                        checked={navbarChecked}
-                        onCheckedChange={(checked) => {
-                          if (checked && !canNavbar) {
-                            toast.info('Marca un tipo de acceso PUBLIC antes de activar el navbar publico.');
-                            return;
-                          }
-                          if (checked && sidebarChecked && !resolveFormIsHybridAccess()) {
-                            toast.error('Solo las rutas HYBRID pueden quedar activas a la vez en navbar publico y sidebar.');
-                            return;
-                          }
-                          setFormData((prev) => ({ ...prev, mostrarEnNavbarPublico: checked }));
-                        }}
-                      />
-                    </div>
-                    <div className={`flex min-w-0 items-center justify-between gap-4 rounded-md border px-4 py-3 ${!canSidebar ? 'opacity-70' : ''}`}>
-                      <div className="min-w-0 space-y-1">
-                        <Label>Sidebar privado</Label>
-                        <p className="text-xs text-muted-foreground">
-                          {canSidebar
-                            ? 'Visible en el panel administrativo.'
-                            : 'Marca un tipo de acceso PRIVATE para habilitarlo.'}
-                        </p>
-                      </div>
-                      <Switch
-                        className="shrink-0"
-                        checked={sidebarChecked}
-                        onCheckedChange={(checked) => {
-                          if (checked && !canSidebar) {
-                            toast.info('Marca un tipo de acceso PRIVATE antes de activar el sidebar privado.');
-                            return;
-                          }
-                          if (checked && navbarChecked && !resolveFormIsHybridAccess()) {
-                            toast.error('Solo las rutas HYBRID pueden quedar activas a la vez en navbar publico y sidebar.');
-                            return;
-                          }
-                          setFormData((prev) => ({ ...prev, mostrarEnSidebar: checked }));
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                );
-              })()}
-              {(isFormularioType || isSubFormularioType) && (
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="acciones">Acciones HTTP *</Label>
-                  <div className="rounded-md border p-4 flex flex-wrap gap-x-6 gap-y-3">
-                    {accionesCatalogo.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No hay acciones disponibles.</p>
-                    ) : (
-                      accionesCatalogo.map((accion) => {
-                        const id = normalizeMongoId(accion);
-                        const method = String(accion?.method || '').trim().toUpperCase();
-                        const etiqueta = String(accion?.etiquetas || '').trim();
-                        const label = etiqueta ? `${method} | ${etiqueta}` : method;
-                        const selected = Array.isArray(formData.acciones)
-                          ? formData.acciones.map((v) => String(v)).includes(id)
-                          : String(formData.acciones || '') === id;
-                        if (!id) return null;
-                        return (
-                          <label key={id} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={selected}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
-                                setEditActionsTouched(true);
-                                setFormData((prev) => {
-                                  const current = Array.isArray(prev.acciones)
-                                    ? [...prev.acciones.map((v) => String(v))]
-                                    : (prev.acciones ? [String(prev.acciones)] : []);
-                                  const next = checked
-                                    ? [...new Set([...current, id])]
-                                    : current.filter((value) => value !== id);
-                                  return { ...prev, acciones: next };
-                                });
-                              }}
-                            />
-                            <span>{label}</span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Selecciona una o varias acciones. Se enviara como array de ObjectId.
-                  </p>
-                </div>
-              )}
-            </div>
-            </div>
-
-            <DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t px-4 py-4 sm:flex-row sm:justify-end sm:px-6 [&>button]:w-full sm:[&>button]:w-auto">
-              <Button type="button" variant="outline" onClick={closeRouteModal} disabled={submitting}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Guardando...
-                  </>
-                ) : editingRoute ? (
-                  'Actualizar'
-                ) : (
-                  'Crear'
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {isModalOpen && editingRoute && <EditarRutaModal ruta={editingRoute} rutas={routes} onClose={closeRouteModal} onUpdated={() => { closeRouteModal(); void loadRoutes(); }} />}
+      {isModalOpen && !editingRoute && <CrearRutaModal rutas={routes} tipoNodoId={String(creationType || '')} onClose={closeRouteModal} onCreated={() => { closeRouteModal(); void loadRoutes(); }} />}
 
       <Dialog open={isTreeModalOpen} onOpenChange={setIsTreeModalOpen}>
         <DialogContent className="sm:max-w-[620px]">
@@ -4080,11 +2900,15 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                 <Label htmlFor="sf-component">Componente *</Label>
                 <Input
                   id="sf-component"
+                  list="componentes-subformulario-ruta"
                   value={subFormData.component}
                   onChange={(e) => setSubFormData((prev) => ({ ...prev, component: e.target.value }))}
                   placeholder="Ej: DetalleComisiones"
                   required
                 />
+                <datalist id="componentes-subformulario-ruta">
+                  {getAvailableComponents().map((name) => <option key={name} value={name} label={getComponentLabel(name)} />)}
+                </datalist>
                 <p className="text-xs text-muted-foreground">
                   Obligatorio para el subformulario y debe existir en el frontend.
                 </p>
@@ -4135,42 +2959,6 @@ const [loadingCatalogoCodigo, setLoadingCatalogoCodigo] = useState<boolean>(fals
                 </div>
               </div>
 
-              {/* Acciones */}
-              <div className="space-y-2 md:col-span-2">
-                <Label>Acciones HTTP *</Label>
-                <div className="rounded-md border p-3 space-y-2 max-h-[160px] overflow-auto">
-                  {accionesCatalogo.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No hay acciones disponibles.</p>
-                  ) : (
-                    accionesCatalogo.map((accion) => {
-                      const id = String(accion?._id || accion?.iud || '').trim();
-                      const method = String(accion?.method || '').toUpperCase();
-                      const etiqueta = String(accion?.etiquetas || '').trim();
-                      const label = etiqueta ? `${method} | ${etiqueta}` : method;
-                      const selected = subFormData.acciones.includes(id);
-                      if (!id) return null;
-                      return (
-                        <label key={id} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              setSubFormData((prev) => ({
-                                ...prev,
-                                acciones: checked
-                                  ? [...new Set([...prev.acciones, id])]
-                                  : prev.acciones.filter((v) => v !== id),
-                              }));
-                            }}
-                          />
-                          <span>{label}</span>
-                        </label>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
 
             </div>
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end [&>button]:w-full sm:[&>button]:w-auto">

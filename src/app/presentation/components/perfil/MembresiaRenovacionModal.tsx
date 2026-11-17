@@ -4,6 +4,7 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useMiMembresia } from '@/app/hooks/useMiMembresia';
+import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 
 const CLAVE_APLAZADO = 'mabs.renovacionMembresiaAplazada';
 const RUTAS_COMPRA = /(^|\/)(checkout|carrito|carrito-compras|finalizar-compra|productos?)(\/|$)/i;
@@ -27,6 +28,7 @@ const formatearDuracion = (horas: number): string => {
 /** Aviso de membresía inactiva con la oferta de renovación parametrizada (tarifa y tipo de pago del plan). */
 export default function MembresiaRenovacionModal(): React.ReactElement | null {
   const { datos, inactiva } = useMiMembresia();
+  const { comprar, comprando, correoDisponible } = useComprarMembresia(datos);
   const { pathname } = useLocation();
   const [abierto, setAbierto] = useState(false);
 
@@ -58,9 +60,9 @@ export default function MembresiaRenovacionModal(): React.ReactElement | null {
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-destructive" /> Tu membresía está inactiva
           </DialogTitle>
-          <DialogDescription>
-            Renueva tu membresía para recuperar el acceso a las funciones de venta, como el generador de enlaces.
-          </DialogDescription>
+          <DialogDescription>{renovacion?.requiereCompra
+            ? 'Completa la compra de tu membresía con el correo de tu sesión para acceder a las funciones de venta.'
+            : 'Renueva tu membresía para recuperar el acceso a las funciones de venta, como el generador de enlaces.'}</DialogDescription>
         </DialogHeader>
 
         {renovacion?.disponible && tarifa ? (
@@ -78,9 +80,10 @@ export default function MembresiaRenovacionModal(): React.ReactElement | null {
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={aplazar}>Más tarde</Button>
+          {renovacion?.requiereCompra && <Button disabled={comprando || !correoDisponible} onClick={() => void comprar()}>{comprando ? 'Preparando…' : 'Comprar membresía'}</Button>}
           {renovacion?.disponible && renovacion.enlace && (
-            <Button className="gap-2" onClick={() => window.location.assign(renovacion.enlace as string)}>
-              <RefreshCw className="h-4 w-4" /> Renovar ahora
+            <Button className="gap-2" disabled={comprando || !correoDisponible} onClick={() => void comprar()}>
+              <RefreshCw className="h-4 w-4" /> {comprando ? 'Preparando…' : 'Renovar ahora'}
             </Button>
           )}
         </DialogFooter>

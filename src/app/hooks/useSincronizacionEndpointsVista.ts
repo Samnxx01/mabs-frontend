@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
 
-import { getComponenteActual, obtenerGrabados, suscribirGrabacion } from '@/app/services/grabadoraEndpoints';
+import { getComponenteActual, getVistaConsumidoraActual, obtenerGrabados, suscribirGrabacion, suscribirConsumidor } from '@/app/services/grabadoraEndpoints';
 import { obtenerEndpointsEstaticos } from '@/app/services/manifiestoEndpoints';
 import vinculacionesAutomaticasService, {
   type EndpointASincronizar,
@@ -59,6 +59,8 @@ export function useSincronizacionEndpointsVista(): void {
   const location = useLocation();
 
   const [autoActivo, setAutoActivo] = useState(autoVinculoHabilitado);
+  const [revisionConsumidor, setRevisionConsumidor] = useState(0);
+  useEffect(() => suscribirConsumidor(() => setRevisionConsumidor((value) => value + 1)), []);
   useEffect(() => suscribirEstadoAutoVinculo(setAutoActivo), []);
   const ejecutandoRef = useRef(false);
 
@@ -67,10 +69,12 @@ export function useSincronizacionEndpointsVista(): void {
     const estado = leerEstado();
     if (!manual && !autoVinculoHabilitado()) return;
 
-    const vista = window.location.pathname;
+    const vista = getVistaConsumidoraActual();
+    const componente = getComponenteActual();
     ejecutandoRef.current = true;
     try {
-      const estaticos = await obtenerEndpointsEstaticos(getComponenteActual());
+      const estaticos = await obtenerEndpointsEstaticos(componente);
+      if (getVistaConsumidoraActual() !== vista || getComponenteActual() !== componente) return;
       const unicos = new Map<string, EndpointASincronizar>();
       for (const e of [...estaticos, ...obtenerGrabados(vista).map((g) => ({ ...g, origen: 'runtime' as const }))]) {
         // Si el mismo endpoint llegó de ambos orígenes, cuenta como visto en ejecución.
@@ -90,7 +94,7 @@ export function useSincronizacionEndpointsVista(): void {
         return;
       }
 
-      if (window.location.pathname !== vista) return;
+      if (getVistaConsumidoraActual() !== vista || getComponenteActual() !== componente) return;
       const resultado = await vinculacionesAutomaticasService.sincronizarVista(vista, pendientes);
       for (const fila of resultado?.detalle ?? []) {
         const k = clave(vista, { method: fila.method, path: fila.apiPath });
@@ -141,16 +145,15 @@ export function useSincronizacionEndpointsVista(): void {
       }, ESPERA_MS);
     };
 
-    const vista = window.location.pathname;
     const desuscribir = suscribirGrabacion((vistaGrabada) => {
-      if (vistaGrabada === vista) programar();
+      if (vistaGrabada === getVistaConsumidoraActual()) programar();
     });
     programar();
     return () => {
       if (temporizador) clearTimeout(temporizador);
       desuscribir();
     };
-  }, [autoActivo, location.pathname, sincronizar]);
+  }, [autoActivo, location.pathname, revisionConsumidor, sincronizar]);
 
   // Manual: botón "Sincronizar esta vista" de la campana.
   useEffect(() => {

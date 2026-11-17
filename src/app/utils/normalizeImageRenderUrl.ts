@@ -1,3 +1,4 @@
+const ENCRYPTED_PUBLIC_ID = /^pid2_[A-Za-z0-9_-]{38}$/;
 import {
   encodePublicIdForPath,
   normalizePublicIdForApi,
@@ -103,7 +104,7 @@ export function normalizeImageRenderUrl(urlOrId: unknown): string {
   const rebuilt = rebuildApiImagePath(path);
   if (rebuilt !== path) return rebuilt;
 
-  if (OBJECT_ID_REGEX.test(raw) || PUBLIC_UUID_REGEX.test(raw)) {
+  if (ENCRYPTED_PUBLIC_ID.test(raw) || OBJECT_ID_REGEX.test(raw) || PUBLIC_UUID_REGEX.test(raw)) {
     return buildImgFondoVerUrl(raw);
   }
 

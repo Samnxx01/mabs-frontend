@@ -931,12 +931,10 @@ export default function Dashboard(): React.ReactElement {
                                 <CalendarClock className='h-4 w-4' />
                                 Parametrizar caducidad
                             </Button>
-                            {String(userRol || '').toUpperCase() === 'DIOS' && (
-                                <Button type='button' size='sm' variant='outline' className='gap-2' onClick={() => setPerfilesOpen(true)} disabled={soloConsulta} title={tituloSoloConsulta}>
+                                <Button type='button' size='sm' variant='outline' className='gap-2' onClick={() => setPerfilesOpen(true)}>
                                     <Users className='h-4 w-4' />
                                     Parametrizar perfiles
                                 </Button>
-                            )}
                         </div>
                     </div>
                     <p className="text-sm text-muted-foreground">Busca y edita cualquier usuario del sistema.</p>

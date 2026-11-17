@@ -119,6 +119,7 @@ export interface MiMembresiaData {
         activa: boolean;
         /** true solo para usuarios con rol global o corporativo; con el rol base no se pide renovar. */
         requiereRenovacion?: boolean;
+          pagoOpcional?: boolean;
         tipo: string | null;
         referencia: string | null;
         fechaActivacion: string | null;
@@ -127,6 +128,7 @@ export interface MiMembresiaData {
     /** Solo viene con membresía inactiva: oferta de renovación según la parametrización de tipos de pago del plan. */
     renovacion?: {
         disponible: boolean;
+        requiereCompra?: boolean;
         motivo: string | null;
         enlace: string | null;
         tarifa: {

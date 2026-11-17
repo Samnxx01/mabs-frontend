@@ -1,3 +1,4 @@
+const ENCRYPTED_PUBLIC_ID = /^pid2_[A-Za-z0-9_-]{38}$/;
 import {
   encodePublicIdForPath,
   normalizePublicIdForApi,
@@ -18,7 +19,7 @@ export function gobernanzaEntityId(ref: EntityRef | unknown): string {
 /** ObjectId legacy o UUID público (iud) para refs persistidas en gobernanza. */
 export function esGobernanzaRefIdPersistido(id: string): boolean {
   const norm = String(id || '').trim();
-  return OBJECT_ID_REGEX.test(norm) || PUBLIC_UUID_REGEX.test(norm);
+  return ENCRYPTED_PUBLIC_ID.test(norm) || OBJECT_ID_REGEX.test(norm) || PUBLIC_UUID_REGEX.test(norm);
 }
 
 export function normalizarGobernanzaRefId(value: unknown): string {

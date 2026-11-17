@@ -16,15 +16,38 @@ export type PerfilUsuarioFila = {
   activo: boolean;
   editable: string[];
   puedeDesactivar: boolean;
+  puedeEditar: boolean;
+  puedeEliminar: boolean;
+  motivoEliminar?: string;
   creadoEl: string | null;
 };
 
-export type PerfilesAgrupados = Record<TipoPerfil, PerfilUsuarioFila[]>;
+export type PerfilesAgrupados = Record<TipoPerfil, PerfilUsuarioFila[]> & { puedeParametrizarEliminacion?: boolean };
+
+export type TenantEliminacion = { id: string; tipo: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO'; codigo: string; nombre: string };
+export type RolEliminacion = { id: string; fuente: 'roles' | 'rolesGlobales' | 'rolesCorporativos'; nombre: string; habilitado: boolean; bloqueado: boolean };
 
 const ALIAS: Record<TipoPerfil, string> = { SUPER_ADMIN: 'sa', TENANT_GLOBAL: 'tg', CLIENTE: 'cliente' };
 const URL_BASE = '/api/seguridad/perfiles-usuarios';
 
 export const perfilesUsuariosService = {
+  async tenantsEliminacion(): Promise<TenantEliminacion[]> {
+    const resp = await apiFetch(`${URL_BASE}/parametrizacion-eliminacion`);
+    return resp.data;
+  },
+  async rolesEliminacion(tenant: TenantEliminacion): Promise<RolEliminacion[]> {
+    const resp = await apiFetch(`${URL_BASE}/parametrizacion-eliminacion/${tenant.tipo}/${encodeURIComponent(tenant.id)}`);
+    return resp.data.roles;
+  },
+  async guardarEliminacion(tenant: TenantEliminacion, seleccionados: Array<Pick<RolEliminacion, 'id' | 'fuente'>>): Promise<RolEliminacion[]> {
+    const resp = await apiFetch(`${URL_BASE}/parametrizacion-eliminacion/${tenant.tipo}/${encodeURIComponent(tenant.id)}`, {
+      method: 'PUT', body: { seleccionados },
+    });
+    return resp.data.roles;
+  },
+  async eliminar(tipo: TipoPerfil, id: string): Promise<void> {
+    await apiFetch(`${URL_BASE}/${ALIAS[tipo]}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
   async listar(): Promise<PerfilesAgrupados> {
     const resp = await apiFetch(URL_BASE, { method: 'GET' });
     return resp?.data as PerfilesAgrupados;

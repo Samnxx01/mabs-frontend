@@ -98,7 +98,6 @@ export async function validarTokenReferidoMembresia(
 
     const headers: Record<string, string> = {
         referidos: token,
-        Authorization: `Bearer ${token}`,
     };
     if (guestSessionId) {
         headers['x-guest-session-id'] = guestSessionId;
@@ -107,7 +106,7 @@ export async function validarTokenReferidoMembresia(
     try {
         await apiFetch('/api/membresia/seguridad/listar/parametrizacion/membresia/referido', {
             method: 'GET',
-            useAuth: false,
+            useAuth: true,
             logoutOn401: false,
             headers,
         });

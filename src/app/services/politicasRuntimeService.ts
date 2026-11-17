@@ -1,10 +1,12 @@
 import { apiFetch } from './api';
 import { encodePublicIdForPath } from '@/app/utils/entityPublicId';
+import { normalizarPoliticasJson } from '@/app/utils/normalizarPoliticasJson';
 
 export type PoliticaRuntime = {
   iud?: string;
   _id?: string;
   codigo: string;
+  caPoliticaId?: string;
   dominio: string;
   tipo: 'BYPASS' | 'ROL_CORPORATIVO' | 'ACCION' | 'MENU' | 'TECHO_GUARD' | string;
   efecto: 'ALLOW' | 'DENY' | 'BYPASS_RUNTIME' | 'REQUIRE_TECHO' | string;
@@ -21,6 +23,7 @@ export type PoliticaRuntime = {
 };
 
 export type ActualizarPoliticaRuntimePayload = Partial<PoliticaRuntime> & {
+  crearNueva?: boolean;
   scope?: {
     tipo?: string;
     tenantSuperAdmin?: string;
@@ -66,6 +69,7 @@ export type PoliticaRuntimeComportamientoCatalogoItem = {
   label: string;
   motorSemantica?: string | null;
   activo: boolean;
+  pagoMembresiaOpcional?: boolean;
   protegido: boolean;
 };
 
@@ -81,7 +85,7 @@ export type PoliticaRuntimeCatalogoItem = {
   protegido: boolean;
 };
 
-export type PoliticaRuntimeCatalogoCategoria = 'TIPO' | 'EFECTO' | 'REFERENCIA' | 'COMPORTAMIENTO' | 'SEMANTICA_MOTOR';
+export type PoliticaRuntimeCatalogoCategoria = 'CODIGO' | 'TIPO' | 'EFECTO' | 'REFERENCIA' | 'COMPORTAMIENTO' | 'SEMANTICA_MOTOR';
 
 export type PoliticaRuntimeAccionOpcion = {
   id: string;
@@ -139,6 +143,7 @@ export type PoliticaRuntimeTenantsScopeOpciones = {
 export type PoliticaRuntimeOpciones = {
   tipos: string[];
   efectos: string[];
+  catalogoCodigos?: PoliticaRuntimeCatalogoItem[];
   catalogoTipos: PoliticaRuntimeCatalogoItem[];
   catalogoEfectos: PoliticaRuntimeCatalogoItem[];
   catalogoReferencias: PoliticaRuntimeCatalogoItem[];
@@ -164,6 +169,7 @@ export type PoliticaRuntimeOpciones = {
 };
 
 export type GuardarCatalogoItemPayload = {
+  pagoMembresiaOpcional?: boolean;
   categoria: PoliticaRuntimeCatalogoCategoria;
   valor?: string;
   nombre?: string;
@@ -187,6 +193,7 @@ export type PoliticaRuntimeDecision = {
 };
 
 export type SimularPoliticaRuntimePayload = {
+  caPoliticaId?: string;
   codigo?: string;
   dominio?: string;
   tipo?: string;
@@ -201,6 +208,21 @@ export type SimularPoliticaRuntimePayload = {
 };
 
 const BASE = '/api/seguridad/politicas-runtime';
+
+export interface VistaPreviaPoliticasJson {
+  coleccion: string; actuales: number; recibidas: number; nuevas: number; actualizadas: number;
+  eliminadas: number; revision: string; codigos: string[]; aplicada?: boolean;
+}
+
+export async function validarPoliticasJson(datos: unknown): Promise<VistaPreviaPoliticasJson> {
+  const response = await apiFetch(`${BASE}/importacion/preview`, { method: 'POST', body: { archivoJson: JSON.stringify(normalizarPoliticasJson(datos)) } });
+  return response.data;
+}
+
+export async function reemplazarPoliticasJson(datos: unknown, revision: string): Promise<VistaPreviaPoliticasJson> {
+  const response = await apiFetch(`${BASE}/importacion/reemplazar`, { method: 'POST', body: { archivoJson: JSON.stringify(normalizarPoliticasJson(datos)), revision } });
+  return response.data;
+}
 
 // ─── Cache de promesas para /catalogo (TTL 30 s) ────────────────────────────
 const CATALOGO_TTL_MS = 30_000;

@@ -1,3 +1,4 @@
+import AccionesRolEditor from './AccionesRolEditor';
 import React, { useState, useEffect } from 'react';
 import {
     Dialog,
@@ -217,7 +218,7 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
                                         key={resolveEntityPublicId(r) || `${r.rol}-${i}`}
                                         className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
                                     >
-                                        <span className="font-mono font-medium">{r.rol}</span>
+                                        <span className="font-mono font-medium">{r.rol}</span><AccionesRolEditor tipo="rolesCorporativos" rolId={resolveEntityPublicId(r)} />
                                         <Badge variant="outline" className="text-xs">
                                             {r.tenantCorporativo ? 'Corporativo' : 'Global'}
                                         </Badge>

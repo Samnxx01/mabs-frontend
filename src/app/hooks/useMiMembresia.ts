@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getMiMembresia, type MiMembresiaData } from '@/app/services/membershipService';
 import { useMembresiaRealtime } from '@/app/realtime/useMembresiaRealtime';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 
 export interface EstadoMiMembresia {
   cargando: boolean;
@@ -38,9 +39,10 @@ export function useMiMembresia(): EstadoMiMembresia {
   }, [isAuthenticated, refrescar]);
 
   useMembresiaRealtime(refrescar);
+  useGobernanzaRealtime(refrescar);
 
   const membresia = datos?.membresia;
-  return { cargando, datos, inactiva: Boolean(membresia) && membresia?.activa === false && membresia?.requiereRenovacion === true };
+  return { cargando, datos, inactiva: Boolean(membresia) && membresia?.activa === false && membresia?.requiereRenovacion === true && membresia?.pagoOpcional !== true };
 }
 
 export default useMiMembresia;

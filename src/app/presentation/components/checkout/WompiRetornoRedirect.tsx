@@ -4,6 +4,9 @@ import {
   buildRutaCheckoutRetornoWompi,
   esRetornoWompiEnSearch,
   esRutaCheckoutConfirmacion,
+  esRetornoMembresiaWompi,
+  esRutaMembresiaWompi,
+  buildRutaMembresiaRetornoWompi,
 } from '@/app/utils/wompiRetornoRedirect';
 
 /**
@@ -16,6 +19,10 @@ export default function WompiRetornoRedirect(): null {
 
   useEffect(() => {
     if (!esRetornoWompiEnSearch(location.search)) return;
+    if (esRetornoMembresiaWompi(location.search) || esRutaMembresiaWompi(location.pathname)) {
+      if (!esRutaMembresiaWompi(location.pathname)) navigate(buildRutaMembresiaRetornoWompi(location.search), { replace: true });
+      return;
+    }
     if (esRutaCheckoutConfirmacion(location.pathname)) return;
 
     navigate(buildRutaCheckoutRetornoWompi(location.search), { replace: true });

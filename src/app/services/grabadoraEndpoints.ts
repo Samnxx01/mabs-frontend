@@ -17,9 +17,11 @@ const MAX_POR_VISTA = 300;
 /** Endpoints del propio mecanismo: nunca se vinculan a las vistas que los usan. */
 const PREFIJOS_EXCLUIDOS = ['/api/seguridad/vinculaciones-automaticas'];
 
+const ENCRYPTED_ID = /\/pid2_[A-Za-z0-9_-]{38}(?=\/|$)/g;
 const UUID = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi;
 const OBJECT_ID = /\/[0-9a-f]{24}(?=\/|$)/gi;
 const NUMERICO = /\/\d+(?=\/|$)/g;
+const REFERIDO_TOKEN = /\/[a-f\d]{32}(?::|%3a)[a-f\d]{32,}(?=\/|$)/gi;
 
 /**
  * Path de la API propia en su forma canónica (sin origen, query ni hash; identificadores → `:id`), o null si la URL
@@ -38,7 +40,7 @@ export const normalizarEndpoint = (url: string | undefined | null): string | nul
   }
   ruta = ruta.split(/[?#]/, 1)[0].replace(/\/+$/, '');
   if (!ruta.startsWith('/api/')) return null;
-  ruta = ruta.replace(UUID, '/:id').replace(OBJECT_ID, '/:id').replace(NUMERICO, '/:id');
+  ruta = ruta.replace(REFERIDO_TOKEN, '/:id').replace(ENCRYPTED_ID, '/:id').replace(UUID, '/:id').replace(OBJECT_ID, '/:id').replace(NUMERICO, '/:id');
   if (PREFIJOS_EXCLUIDOS.some((p) => ruta === p || ruta.startsWith(`${p}/`))) return null;
   return ruta;
 };
@@ -50,10 +52,11 @@ const vistaDeLaVentana = (): string =>
   (typeof window !== 'undefined' ? window.location.pathname : '').split('?')[0];
 
 /** Registra un consumo de API de la vista abierta en este momento. */
-export const grabarConsumo = (method: string | undefined, url: string | undefined | null): void => {
+export const grabarConsumo = (method: string | undefined, url: string | undefined | null, vistaConsumidora = getVistaConsumidoraActual()): void => {
   const path = normalizarEndpoint(url);
   if (!path) return;
-  const vista = vistaDeLaVentana();
+  // La cabecera de la petición conserva el consumidor aun si se navega antes del interceptor.
+  const vista = vistaConsumidora;
   if (!vista) return;
   const metodo = String(method || 'GET').toUpperCase();
 
@@ -80,7 +83,28 @@ export const suscribirGrabacion = (fn: (vista: string) => void): (() => void) =>
 
 // ── Componente (página) que se está mostrando: lo publica el DynamicRouter ───────────────────────────────
 let componenteActual: string | null = null;
-export const setComponenteActual = (nombre: string | null): void => {
+let rutaRegistradaActual: string | null = null;
+const consumidores: Array<{ token: symbol; componente: string; ruta: string | null }> = [];
+const oyentesConsumidor = new Set<() => void>();
+const avisarConsumidor = () => oyentesConsumidor.forEach((fn) => fn());
+export const setComponenteActual = (nombre: string | null, ruta: string | null = null): void => {
   componenteActual = nombre;
+  rutaRegistradaActual = ruta;
+  avisarConsumidor();
 };
-export const getComponenteActual = (): string | null => componenteActual;
+/** El último consumidor montado tiene prioridad; cerrar un modal restaura la página. */
+export const registrarConsumidor = (componente: string, ruta: string | null = null): (() => void) => {
+  const token = Symbol(componente);
+  consumidores.push({ token, componente, ruta });
+  avisarConsumidor();
+  return () => {
+    const indice = consumidores.findIndex((item) => item.token === token);
+    if (indice >= 0) { consumidores.splice(indice, 1); avisarConsumidor(); }
+  };
+};
+export const suscribirConsumidor = (fn: () => void): (() => void) => {
+  oyentesConsumidor.add(fn);
+  return () => { oyentesConsumidor.delete(fn); };
+};
+export const getComponenteActual = (): string | null => consumidores[consumidores.length - 1]?.componente ?? componenteActual;
+export const getVistaConsumidoraActual = (): string => consumidores[consumidores.length - 1]?.ruta || rutaRegistradaActual || vistaDeLaVentana();

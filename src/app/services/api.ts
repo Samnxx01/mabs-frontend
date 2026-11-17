@@ -4,7 +4,7 @@ import axios, { type AxiosResponse, type Method } from 'axios';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
-import { grabarConsumo } from '@/app/services/grabadoraEndpoints';
+import { grabarConsumo, getVistaConsumidoraActual } from '@/app/services/grabadoraEndpoints';
 import {
     AUTH_COOKIE_MODE,
     TOKEN_CENTINELA,
@@ -135,13 +135,10 @@ const buildSafeHeaders = (
     const referidosHeader = String(headers?.referidos || '').trim();
     if (referidosHeader) {
         safeHeaders.referidos = referidosHeader;
-        if (!safeHeaders.Authorization) {
-            safeHeaders.Authorization = `Bearer ${referidosHeader}`;
-        }
     }
 
     // Vista desde la que se consume la API: el backend la usa para registrar APIs nuevas (el Referer cross-site llega sin ruta).
-    if (typeof window !== 'undefined') safeHeaders['x-mabs-vista'] = window.location.pathname;
+    if (typeof window !== 'undefined') safeHeaders['x-mabs-vista'] = getVistaConsumidoraActual();
 
     if (spaFrontendPath) {
         safeHeaders['x-mabs-frontend-path'] = spaFrontendPath;
@@ -183,7 +180,12 @@ const esUrlApiPropia = (url?: string): boolean => {
 // envío CSRF cuando modifican datos. Las APIs externas no reciben credenciales.
 axiosClient.interceptors.request.use((config) => {
     // Grabadora de endpoints por vista (alimenta la sincronización DIOS de todos los endpoints de la vista).
-    if (esUrlApiPropia(config.url)) grabarConsumo(config.method, config.url);
+    if (esUrlApiPropia(config.url)) {
+        if (typeof window !== 'undefined' && !config.headers.has('x-mabs-vista')) {
+            config.headers.set('x-mabs-vista', getVistaConsumidoraActual());
+        }
+        grabarConsumo(config.method, config.url, String(config.headers.get('x-mabs-vista') || getVistaConsumidoraActual()));
+    }
     if (AUTH_COOKIE_MODE && esUrlApiPropia(config.url)) {
         config.withCredentials = true;
         const metodo = String(config.method || 'get').toUpperCase();

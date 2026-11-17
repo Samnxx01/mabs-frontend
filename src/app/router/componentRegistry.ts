@@ -24,3 +24,11 @@ export function getLazyComponent(componentName: string): React.LazyExoticCompone
 export function getAvailableComponents(): string[] {
     return Object.keys(modules).map(p => p.split('/').pop()?.replace('.tsx', '') || '').filter(Boolean);
 }
+
+/** Etiquetas que distinguen los dos flujos al buscar o parametrizar formularios. */
+export function getComponentLabel(componentName: unknown): string {
+    const name = String(componentName || '').replace(/\.(tsx?|jsx?)$/i, '');
+    if (name === 'MembershipPayment') return 'Checkout de membresía · MembershipPayment';
+    if (name === 'Checkout') return 'Checkout de productos';
+    return name;
+}

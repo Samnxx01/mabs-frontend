@@ -263,7 +263,18 @@ export function generarManifiesto({ silencioso = false, depurarPagina = process.
     }
 
     if (ts.isIdentifier(nodo)) {
-      const inicializador = info.constantes.get(nodo.text);
+      // Una URL también puede depender de const declaradas dentro del hook/callback.
+      // Se respeta el alcance léxico; no se toman valores de funciones hermanas.
+      let inicializador;
+      for (let scope = nodo.parent; scope; scope = scope.parent) {
+        if (ts.isBlock(scope) || ts.isSourceFile(scope)) {
+          const declaracion = scope.statements.flatMap((statement) => ts.isVariableStatement(statement)
+            ? [...statement.declarationList.declarations] : []).find((decl) => ts.isIdentifier(decl.name) && decl.name.text === nodo.text);
+          if (declaracion) { inicializador = declaracion.initializer; break; }
+        }
+        if (esFuncion(scope) && scope.parameters.some((param) => ts.isIdentifier(param.name) && param.name.text === nodo.text)) return null;
+      }
+      inicializador ??= info.constantes.get(nodo.text);
       if (inicializador && !ts.isFunctionDeclaration(inicializador)) return resolverTexto(inicializador, info, profundidad + 1);
       return null;
     }
@@ -321,6 +332,31 @@ export function generarManifiesto({ silencioso = false, depurarPagina = process.
       && ['axiosClient', 'axios'].includes(callee.expression.text) && METODO_DE_AXIOS[callee.name.text]) {
       urlExpr = llamada.arguments[0];
       metodos = [METODO_DE_AXIOS[callee.name.text]];
+    } else if (ts.isIdentifier(callee)) {
+      // Transporte local simple: fetchSeguridadRutas(url) => apiFetch(endpoint, { method: 'GET', ... }).
+      // Solo se infiere cuando no hay opciones del llamador que puedan cambiar el método.
+      const wrapper = desenvolver(info.constantes.get(callee.text));
+      const bloque = esFuncion(wrapper) ? desenvolver(wrapper.body) : null;
+      const body = bloque && ts.isBlock(bloque)
+        ? desenvolver(bloque.statements.find((statement) => ts.isReturnStatement(statement))?.expression)
+        : bloque;
+      const parametro = wrapper?.parameters?.[0]?.name;
+      if (!body || !ts.isCallExpression(body) || !ts.isIdentifier(body.expression)
+        || !['apiFetch', 'apiFetchPublic', 'fetch'].includes(body.expression.text)
+        || !parametro || !ts.isIdentifier(parametro) || !body.arguments[0]
+        || !ts.isIdentifier(body.arguments[0]) || body.arguments[0].text !== parametro.text) return;
+      urlExpr = llamada.arguments[0];
+      if (!llamada.arguments[1]) metodos = resolverMetodos(body.arguments[1], info);
+      else {
+        // cartFetch(endpoint, options) conserva method mediante ...options.
+        const opciones = desenvolver(body.arguments[1]);
+        const parametroOpciones = wrapper.parameters[1]?.name;
+        if (!opciones || !ts.isObjectLiteralExpression(opciones) || !parametroOpciones || !ts.isIdentifier(parametroOpciones)) return;
+        const spreads = opciones.properties.filter(ts.isSpreadAssignment);
+        if (spreads.length !== 1 || !ts.isIdentifier(spreads[0].expression) || spreads[0].expression.text !== parametroOpciones.text
+          || opciones.properties.some((property) => nombreDePropiedad(property.name) === 'method')) return;
+        metodos = resolverMetodos(llamada.arguments[1], info);
+      }
     } else return;
 
     if (!urlExpr) return;
@@ -433,9 +469,16 @@ export function generarManifiesto({ silencioso = false, depurarPagina = process.
 
   const endpointsDePagina = (archivoPagina) => {
     const info = analizarArchivo(archivoPagina);
-    return info.exportaciones.has('default')
+    const resultado = info.exportaciones.has('default')
       ? endpointsDeExport(archivoPagina, 'default')
       : endpointsDeArchivoCompleto(archivoPagina);
+    // Contrato explícito para operaciones delegadas a contextos/providers.
+    // Se siguen referencias a servicios reales: no se duplican URLs ni métodos.
+    const contrato = info.exportaciones.get('consumidoresApi');
+    if (contrato?.tipo === 'obj') {
+      for (const miembro of contrato.miembros.keys()) fusionar(resultado, endpointsDeExport(archivoPagina, 'consumidoresApi', miembro));
+    }
+    return resultado;
   };
 
   // ── Ejecución ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -3,6 +3,8 @@ import { toast } from 'react-toastify';
 import { axiosClient } from '@/app/services/api';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
+import { getAuthToken, TOKEN_CENTINELA } from '@/app/services/sesionService';
+import { persistMembershipPaymentReturn } from '@/app/utils/membershipPaymentReturn';
 
 interface PersonalInfo {
   email: string;
@@ -51,6 +53,8 @@ interface UseMembershipPaymentFormParams {
   membresiaPlanId?: string | null;
   membresiaOrigenId?: string | null;
   cotizacionRenovacion?: string | null;
+  compraConSesion?: boolean;
+  correoSesion?: string;
   resolveGuestSessionId?: () => string;
   /** Callback que recibe el resultado del pago para mostrar el modal */
   onPagoTerminado?: (resultado: ResultadoPago) => void;
@@ -89,15 +93,22 @@ export function useMembershipPaymentForm({
   membresiaPlanId = null,
   membresiaOrigenId = null,
   cotizacionRenovacion = null,
+  compraConSesion = false,
+  correoSesion = '',
   resolveGuestSessionId,
   onPagoTerminado,
 }: UseMembershipPaymentFormParams): UseMembershipPaymentFormReturn {
   const [activeStep, setActiveStep] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
-  const [formData, setFormData] = useState<MembershipPaymentFormData>(initialFormData);
+  const [formDataGuardado, setFormData] = useState<MembershipPaymentFormData>(initialFormData);
+  const formData = compraConSesion ? {
+    ...formDataGuardado,
+    personalInfo: { ...formDataGuardado.personalInfo, email: correoSesion },
+  } : formDataGuardado;
   const [qrPago, setQrPago] = useState<{ id: string | null; image: string; externalIdentifier: string | null } | null>(null);
 
   const handleFormChange: HandleFormChange = (step, field, value) => {
+    if (compraConSesion && step === 'personalInfo' && field === 'email') return;
     setFormData(prev => ({
       ...prev,
       [step]: { ...prev[step], [field]: value },
@@ -172,6 +183,10 @@ export function useMembershipPaymentForm({
   };
 
   const handlePayment = async (): Promise<void> => {
+    if (compraConSesion && (!correoSesion || !getAuthToken())) {
+      toast.error('Tu sesión no está disponible. Inicia sesión para comprar tu membresía.');
+      return;
+    }
     if (!validateStep(activeStep)) {
       toast.error(getValidationErrorMessage(activeStep));
       return;
@@ -278,14 +293,24 @@ export function useMembershipPaymentForm({
       const paymentHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
         referidos: token,
-        Authorization: `Bearer ${token}`,
       };
+      if (compraConSesion) {
+        const sesionToken = getAuthToken();
+        if (!sesionToken) throw new Error('Tu sesión expiró. Inicia sesión para completar la compra.');
+        if (sesionToken !== TOKEN_CENTINELA) {
+          paymentHeaders.metasploit = sesionToken;
+          paymentHeaders.Authorization = `Bearer ${sesionToken}`;
+        } else {
+          // La cookie solo se resuelve si no hay Authorization; el referido viaja en su cabecera propia.
+          delete paymentHeaders.Authorization;
+        }
+      }
       if (guestSessionId) {
         paymentHeaders['x-guest-session-id'] = guestSessionId;
       }
 
       const response = await axiosClient.post(
-        `${API_BASE_URL}/membresia/seguridad/crear/crearmembresia/${token}`,
+        `${API_BASE_URL}/membresia/seguridad/crear/${compraConSesion ? 'mi-membresia' : 'crearmembresia'}/${token}`,
         {
           ...paymentData,
           membresiaId: planId,
@@ -305,6 +330,10 @@ export function useMembershipPaymentForm({
       if (!responseOk || data.success === false) {
         throw new Error(data.msg || data.message || `Error ${response.status}`);
       }
+      persistMembershipPaymentReturn({
+        token, email: formData.personalInfo.email, metodoPago: formData.paymentInfo.paymentMethod, compraConSesion,
+        reference: String(data?.transaccion?.reference || data?.data?.reference || data?.referencia || data?.reference || ''),
+      });
 
       // PSE: redirigir al portal del banco (Wompi maneja el retorno)
       // El botón "Regresar al comercio" de Wompi usa el redirect_url

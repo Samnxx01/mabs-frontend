@@ -3,11 +3,12 @@
  * un registro de otro) y el resto se oculta. Detecta ObjectId (24 hex) y UUID por su valor, no por el nombre
  * del campo, así no depende de cómo se llame la propiedad.
  */
+const ENCRYPTED_PUBLIC_ID = /^pid2_[A-Za-z0-9_-]{38}$/;
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 export const esIdOfuscable = (valor: unknown): valor is string =>
-  typeof valor === 'string' && (OBJECT_ID.test(valor) || UUID.test(valor));
+  typeof valor === 'string' && (ENCRYPTED_PUBLIC_ID.test(valor) || OBJECT_ID.test(valor) || UUID.test(valor));
 
 export const ofuscarId = (valor: string): string => `${valor.slice(0, 3)}…${valor.slice(-3)}`;
 

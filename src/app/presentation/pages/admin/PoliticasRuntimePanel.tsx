@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import ImportarPoliticasJsonDialog from './components/ImportarPoliticasJsonDialog';
 import { BookOpen, Loader2, Pencil, Play, Plus, RefreshCw, Save, ShieldCheck, Trash2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
@@ -188,8 +189,8 @@ type PipelineDraft = {
 
 const esPoliticaBypassLike = (tipoValor: string, codigoValor: string): boolean => {
   const tipoNorm = tipoValor.trim().toUpperCase();
-  const codigoNorm = codigoValor.trim().toUpperCase();
-  return tipoNorm === TIPO_BYPASS || tipoNorm.includes('BYPASS') || codigoNorm.startsWith('BYPASS_');
+  void codigoValor;
+  return tipoNorm === TIPO_BYPASS || tipoNorm.includes('BYPASS');
 };
 
 /** Misma heurística que el backend para COMPORTAMIENTO legacy sin motorSemantica persistida. */
@@ -213,6 +214,7 @@ const resolverMotorSemanticaComportamientoUi = (
 };
 
 type CatalogoItemDraft = {
+  pagoMembresiaOpcional?: boolean;
   categoria: PoliticaRuntimeCatalogoCategoria;
   valor: string;
   label: string;
@@ -256,7 +258,8 @@ const siguienteOrdenCatalogo = (
 
 const tabDeCategoria = (
   categoria: PoliticaRuntimeCatalogoCategoria,
-): 'TIPOS' | 'EFECTOS' | 'REFERENCIA' | 'COMPORTAMIENTO' | 'SEMANTICA_MOTOR' => {
+): 'CODIGO' | 'TIPOS' | 'EFECTOS' | 'REFERENCIA' | 'COMPORTAMIENTO' | 'SEMANTICA_MOTOR' => {
+  if (categoria === 'CODIGO') return 'CODIGO';
   if (categoria === 'TIPO') return 'TIPOS';
   if (categoria === 'EFECTO') return 'EFECTOS';
   if (categoria === 'REFERENCIA') return 'REFERENCIA';
@@ -265,6 +268,7 @@ const tabDeCategoria = (
 };
 
 const labelCategoriaCatalogo = (categoria: PoliticaRuntimeCatalogoCategoria): string => {
+  if (categoria === 'CODIGO') return 'codigo de politica';
   if (categoria === 'TIPO') return 'tipo';
   if (categoria === 'EFECTO') return 'efecto';
   if (categoria === 'REFERENCIA') return 'referencia / dominio';
@@ -279,6 +283,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
   const [simulando, setSimulando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [codigo, setCodigo] = useState('');
+  const [caPoliticaId, setCaPoliticaId] = useState('');
   const [tipo, setTipo] = useState('');
   const [efecto, setEfecto] = useState('');
   const [dominio, setDominio] = useState('');
@@ -294,7 +299,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
   const [scopeDraftUsuarios, setScopeDraftUsuarios] = useState<Record<string, boolean>>({});
   const [catalogoTipoEfectoOpen, setCatalogoTipoEfectoOpen] = useState(false);
   const [catalogoTipoEfectoTab, setCatalogoTipoEfectoTab] = useState<
-    'TIPOS' | 'EFECTOS' | 'REFERENCIA' | 'COMPORTAMIENTO' | 'MOTOR_EVENTO' | 'PIPELINES' | 'SEMANTICA_MOTOR'
+    'CODIGO' | 'TIPOS' | 'EFECTOS' | 'REFERENCIA' | 'COMPORTAMIENTO' | 'MOTOR_EVENTO' | 'PIPELINES' | 'SEMANTICA_MOTOR'
   >('TIPOS');
   const [catalogoMotorEventosSg, setCatalogoMotorEventosSg] = useState<CatalogoMotorEventoSgItem[]>([]);
   const [catalogoPipelineItems, setCatalogoPipelineItems] = useState<PoliticaBypassPipelineItem[]>([]);
@@ -380,21 +385,9 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
     [politicas, codigo, politicaEditId]
   );
 
-  const politicaOriginalEdicion = useMemo(
-    () => politicas.find((p) => politicaId(p) === politicaEditId) ?? null,
-    [politicas, politicaEditId]
-  );
 
-  const creandoPorCambioCodigo = Boolean(
-    politicaEditId
-    && politicaOriginalEdicion?.codigo
-    && String(politicaOriginalEdicion.codigo).trim().toUpperCase() !== codigo.trim().toUpperCase()
-  );
+  const creandoPorCambioCodigo = false;
 
-  const codigosOptions = useMemo(
-    () => [...new Set(politicas.map((p) => p.codigo).filter(Boolean))].sort(),
-    [politicas]
-  );
 
   const catalogoTiposBD = useMemo(
     () => opcionesRuntime?.catalogoTipos ?? [],
@@ -857,6 +850,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
     if (creandoNueva || !politicaSeleccionada || codigo === NUEVA_POLITICA_VALUE) return;
     setPoliticaEditId(politicaId(politicaSeleccionada));
     setCodigo(politicaSeleccionada.codigo || codigo);
+    setCaPoliticaId(politicaSeleccionada.caPoliticaId || '');
     setTipo(politicaSeleccionada.tipo || tipo);
     setEfecto(politicaSeleccionada.efecto || efecto);
     const refsSel = referenciaDePolitica(politicaSeleccionada);
@@ -872,6 +866,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
 
   const iniciarNuevaPolitica = () => {
     setCreandoNueva(true);
+    setCaPoliticaId('');
     setPoliticaEditId('');
     setCodigo('');
     setTipo('');
@@ -918,6 +913,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
     setCreandoNueva(false);
     setPoliticaEditId(politicaId(politica));
     setCodigo(politica.codigo || '');
+    setCaPoliticaId(politica.caPoliticaId || '');
     setTipo(politica.tipo || '');
     setEfecto(politica.efecto || '');
     const refs = referenciaDePolitica(politica);
@@ -950,7 +946,6 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
   };
 
   const aplicarReferenciaDesdeCatalogo = (value: string) => {
-    if (!codigo.trim()) setCodigo(`POLITICA_${value}`);
     agregarReferencia(value);
     setCatalogosOpen(false);
   };
@@ -978,7 +973,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
               usuarioId: simUsuario,
             }
           : {
-              codigo,
+              caPoliticaId: normalizarIdApiOpcional(caPoliticaId),
               tipo,
               dominio: dominioNorm || undefined,
               tenantSuperAdminId: simSa,
@@ -999,7 +994,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
     setGuardando(true);
     try {
       const codigoNormalizado = codigo.trim().toUpperCase();
-      if (!codigoNormalizado) throw new Error('Código requerido para crear o editar la política');
+      if (!normalizarIdApiOpcional(caPoliticaId)) throw new Error('Vincula un registro desde Parametrizar catalogo de bypass.');
       if (!tipo) throw new Error('Selecciona un tipo de política');
       if (!efecto) throw new Error('Selecciona un efecto');
       const dominioNorm = dominio.trim().toUpperCase();
@@ -1056,7 +1051,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
       const tgScope = scopeTgNorm[0] || '';
       const tcScope = scopeTcNorm[0] || '';
       const usuarioScope = scopeUsuariosNorm[0] || '';
-      const metaPrev = (politicaSeleccionada?.condiciones?.metadata ?? {}) as Record<string, unknown>;
+      const metaPrev = (creandoNueva ? {} : politicaSeleccionada?.condiciones?.metadata ?? {}) as Record<string, unknown>;
       const alcanceMeta = {
         tenantSuperAdminIds: scopeSaNorm,
         tenantGlobalIds: scopeTgNorm,
@@ -1094,6 +1089,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
         condiciones.metadata = sanitizarMetadata({ ...metaPrev, ...alcanceMeta });
       }
       const payload = {
+        caPoliticaId: normalizarIdApiOpcional(caPoliticaId),
         codigo: codigoNormalizado,
         tipo,
         efecto,
@@ -1109,15 +1105,9 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
           apisDominios: apisDominiosNorm[0] || undefined,
         },
       };
-      const codigoOriginal = String(politicaOriginalEdicion?.codigo || '').trim().toUpperCase();
-      const esCreacion = creandoNueva
-        || !politicaEditId
-        || (Boolean(codigoOriginal) && codigoOriginal !== codigoNormalizado);
-      if (esCreacion && politicas.some((p) => String(p.codigo || '').toUpperCase() === codigoNormalizado)) {
-        throw new Error('Ya existe una política con ese código. Usa Editar o elige otro código.');
-      }
+      const esCreacion = creandoNueva || !politicaEditId;
       if (esCreacion) {
-        await actualizarPoliticaRuntime(codigoNormalizado, payload);
+        await actualizarPoliticaRuntime(codigoNormalizado, { ...payload, crearNueva: true });
       } else {
         await actualizarPoliticaRuntimePorId(politicaEditId, payload);
       }
@@ -1180,6 +1170,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
       valor: 'nombre' in item ? item.nombre : item.valor,
       label: 'etiqueta' in item ? item.etiqueta : (item.label || ''),
       descripcion: 'descripcion' in item ? (item.descripcion || '') : '',
+      pagoMembresiaOpcional: 'pagoMembresiaOpcional' in item && item.pagoMembresiaOpcional === true,
       ...('comportamiento' in item && item.comportamiento ? { comportamiento: item.comportamiento } : {}),
       ...(motorResuelto ? { motorSemantica: motorResuelto } : {}),
       ...('orden' in item && item.orden != null ? { orden: item.orden } : {}),
@@ -1195,6 +1186,9 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
     items: PoliticaRuntimeCatalogoItem[] | PoliticaRuntimeComportamientoCatalogoItem[];
     label: string;
   } | null => {
+    if (catalogoTipoEfectoTab === 'CODIGO') {
+      return { categoria: 'CODIGO', items: opcionesRuntime?.catalogoCodigos ?? [], label: 'c?digo' };
+    }
     if (catalogoTipoEfectoTab === 'TIPOS') {
       return { categoria: 'TIPO', items: catalogoTiposBD, label: 'tipo' };
     }
@@ -1224,7 +1218,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
           <code className="rounded bg-muted px-1 text-xs">
             {categoria === 'TIPO' ? 'catalogotipos'
               : categoria === 'EFECTO' ? 'catalogoefectos'
-                : categoria === 'REFERENCIA' ? 'catalogoreferencias'
+                : categoria === 'CODIGO' ? 'capoliticas' : categoria === 'REFERENCIA' ? 'catalogoreferencias'
                   : categoria === 'COMPORTAMIENTO' ? 'catalogocomportamientos'
                     : 'politicasruntimecatalogo'}
           </code>
@@ -1300,6 +1294,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
                   ) : null}
                 </div>
                 <div className="flex items-center gap-1">
+                  {categoria === 'CODIGO' && formOpen && catalogItem?.activo !== false ? <Button type="button" size="sm" onClick={() => { setCodigo(itemKey); setCaPoliticaId(catalogItem?.id || ''); setCatalogoTipoEfectoOpen(false); setItemDraft(null); }}>Vincular</Button> : null}
                   <Button type="button" size="sm" variant="outline" onClick={() => editarItem(categoria, item)}>
                     <Pencil className="mr-1 h-3 w-3" />
                     Editar
@@ -1358,6 +1353,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
         categoria: itemDraft.categoria,
         valor: nombreNormalizado,
       };
+      if (itemDraft.categoria === 'CODIGO') payload.pagoMembresiaOpcional = itemDraft.pagoMembresiaOpcional === true;
       if (itemDraft.label.trim()) payload.label = itemDraft.label.trim();
       if (itemDraft.descripcion.trim()) payload.descripcion = itemDraft.descripcion.trim();
       if (itemDraft.esNuevo) {
@@ -2096,6 +2092,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
       );
     }
 
+    const esCodigo = itemDraft.categoria === 'CODIGO';
     const esEfecto = itemDraft.categoria === 'EFECTO';
     const esReferencia = itemDraft.categoria === 'REFERENCIA';
     const esSemanticaMotor = itemDraft.categoria === 'SEMANTICA_MOTOR';
@@ -2118,6 +2115,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
           para eso usa «Crear en scope JWT» en el formulario principal.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
+          {esCodigo ? <div className="flex items-center gap-2"><Checkbox checked={itemDraft.pagoMembresiaOpcional === true} onCheckedChange={value => setItemDraft({ ...itemDraft, pagoMembresiaOpcional: value === true })} /><Label>Pago de membresia opcional cuando su estado sea false</Label></div> : null}
           <div className="space-y-1">
             <Label className="text-xs">Valor (código)</Label>
             <Input
@@ -2256,6 +2254,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ImportarPoliticasJsonDialog onImported={() => void cargar()} />
           <Button type="button" variant="outline" size="sm" onClick={() => setCatalogosOpen(true)}>
             <BookOpen className="mr-2 h-4 w-4" />
             Catálogos
@@ -2446,45 +2445,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
           </DialogHeader>
           <div className="grid gap-4 md:grid-cols-3">
           <div className="space-y-2">
-            <Label>Código</Label>
-            <Select
-              value={creandoNueva ? NUEVA_POLITICA_VALUE : (codigo || NUEVA_POLITICA_VALUE)}
-              onValueChange={(value) => {
-                if (value === NUEVA_POLITICA_VALUE) {
-                  iniciarNuevaPolitica();
-                  return;
-                }
-                const existente = politicas.find((p) => p.codigo === value);
-                if (existente) {
-                  editarPolitica(existente);
-                  return;
-                }
-                setCreandoNueva(true);
-                setPoliticaEditId('');
-                setCodigo(value);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona política" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NUEVA_POLITICA_VALUE}>Nueva política</SelectItem>
-                {codigosOptions.map((option) => (
-                  <SelectItem key={option} value={option}>{option}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              className="mt-2"
-              value={codigo}
-              placeholder="Código, ej: BYPASS_COMISIONES_PADRE o MI_POLITICA_ACCION"
-              onChange={(event) => setCodigo(event.target.value.toUpperCase())}
-            />
-            {creandoNueva ? (
-              <p className="text-[11px] text-muted-foreground">
-                Escribe un código único. Para BYPASS del sistema usa el patrón <code>BYPASS_&#123;ALCANCE&#125;</code> (ej. <code>BYPASS_COMISIONES_PADRE</code>).
-              </p>
-            ) : null}
+            <Button type="button" variant="outline" className="w-full" onClick={() => { setCatalogoTipoEfectoTab('CODIGO'); setCatalogoTipoEfectoOpen(true); setItemDraft(null); }}>Parametrizar catálogo de bypass</Button>
           </div>
           <div className="space-y-2">
             <Label>Tipo</Label>
@@ -3108,12 +3069,13 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Catálogo tipos y efectos</DialogTitle>
+            <DialogTitle>{catalogoTipoEfectoTab === 'CODIGO' ? 'Parametrizar catálogo de bypass' : 'Catálogo tipos y efectos'}</DialogTitle>
             <DialogDescription>
               Administra tipos, efectos, comportamientos, motor eventos y referencias para las políticas runtime.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant={catalogoTipoEfectoTab === 'CODIGO' ? 'default' : 'outline'} onClick={() => { setCatalogoTipoEfectoTab('CODIGO'); setItemDraft(null); }}>Bypass</Button>
             <Button
               type="button"
               size="sm"
@@ -3175,7 +3137,7 @@ export function PoliticasRuntimePanel({ className }: PoliticasRuntimePanelProps)
             ? renderPipelinesLista()
             : catalogoTipoEfectoTab === 'MOTOR_EVENTO'
               ? (motorEventoDraft ? renderMotorEventoForm() : renderMotorEventoLista())
-              : (catalogoTipoEfectoTab === 'TIPOS' || catalogoTipoEfectoTab === 'EFECTOS' || catalogoTipoEfectoTab === 'REFERENCIA' || catalogoTipoEfectoTab === 'COMPORTAMIENTO' || catalogoTipoEfectoTab === 'SEMANTICA_MOTOR')
+              : (catalogoTipoEfectoTab === 'CODIGO' || catalogoTipoEfectoTab === 'TIPOS' || catalogoTipoEfectoTab === 'EFECTOS' || catalogoTipoEfectoTab === 'REFERENCIA' || catalogoTipoEfectoTab === 'COMPORTAMIENTO' || catalogoTipoEfectoTab === 'SEMANTICA_MOTOR')
                 ? (itemDraft ? renderItemForm() : renderCatalogoLista())
                 : null}
           {renderPipelineDialog()}

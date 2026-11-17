@@ -29,3 +29,16 @@ export function buildRutaCheckoutRetornoWompi(search: string): string {
   const qs = search.startsWith('?') ? search : (search ? `?${search}` : '');
   return `${CHECKOUT_PAYMENT_PATH}${qs}`;
 }
+
+export function esRetornoMembresiaWompi(search: string): boolean {
+  return new URLSearchParams(search).get('flow') === 'membresia';
+}
+
+export function esRutaMembresiaWompi(pathname: string): boolean {
+  return /^\/membresia\/pago(?:\/|$)/i.test(pathname);
+}
+
+export function buildRutaMembresiaRetornoWompi(search: string): string {
+  const qs = search.startsWith('?') ? search : search ? `?${search}` : '';
+  return `/membresia/pago${qs}`;
+}
