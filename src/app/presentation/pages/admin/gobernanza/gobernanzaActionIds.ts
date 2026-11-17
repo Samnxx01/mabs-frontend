@@ -220,7 +220,7 @@ export function normalizarGobernanzaMenuAccion(
     endpointId: catalogId || normalizarGobernanzaTextId(accion.endpointId) || null,
     formularioComponent: formularioComponent || undefined,
     menuPath,
-    path: menuPath || normalizarGobernanzaTextId(accion.path) || undefined,
+    path: normalizarGobernanzaTextId(accion.path) || menuPath || undefined,
     title: normalizarGobernanzaTextId(accion.title) || nombre,
     shortLabel: normalizarGobernanzaTextId(accion.shortLabel) || normalizarGobernanzaTextId(accion.title) || nombre,
     tipo: catalogId ? 'endpoint' : accion.tipo,

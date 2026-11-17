@@ -23,7 +23,12 @@ export interface MetodoPagoCatalogo {
   metodoPagoId?: string | { iud?: string; _id?: string; codigo?: string; nombreMetodoPago?: string };
   auditoriaResumen?: { ultimaAccion?: string; usuarioCorreo?: string; fecha?: string; usuarioId?: { correo?: string; email?: string; nombreUsuario?: string; nombre_cliente?: string } };
 }
+/** Flujos de checkout donde se ofrece un método de pago. */
+export type UsoMetodoPago = 'MEMBRESIA' | 'PRODUCTOS';
+
 export interface MetodoPagoPadre {
+  /** Ausente en datos anteriores: equivale a ambos usos. */
+  aplicaA?: UsoMetodoPago[];
   tenantId?: string;
   tenantIds?: string[];
   puedeEditar?: boolean;
@@ -118,6 +123,7 @@ const metodoPagoService = {
     catalogoMetodoCodigo: string;
     pasarelaPago: string;
     descripcion?: string;
+    aplicaA?: UsoMetodoPago[];
     estado?: boolean;
   }): Promise<MetodoPagoApiResult<MetodoPagoPadre>> {
     const resp = await apiFetch('/api/inventario/config/metodos-pago/padres', {
@@ -129,7 +135,7 @@ const metodoPagoService = {
 
   async actualizarPadre(
     id: string,
-    payload: { tenantIds?: string[]; nombreMetodoPago?: string; descripcion?: string; catalogoMetodoCodigo?: string; pasarelaPago?: string; estado?: boolean }
+    payload: { tenantIds?: string[]; nombreMetodoPago?: string; descripcion?: string; aplicaA?: UsoMetodoPago[]; catalogoMetodoCodigo?: string; pasarelaPago?: string; estado?: boolean }
   ): Promise<MetodoPagoApiResult<MetodoPagoPadre>> {
     const resp = await apiFetch(`/api/inventario/config/metodos-pago/padres/${encodeURIComponent(id)}`, {
       method: 'PUT',

@@ -3,7 +3,8 @@ import AlcanceMetodosPagoModal from '../components/metodos-pago/AlcanceMetodosPa
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Eye, Landmark, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import metodoPagoService, { type MetodoPagoCatalogo, type MetodoPagoPadre } from '@/app/services/metodoPagoService';
+import metodoPagoService, { type MetodoPagoCatalogo, type MetodoPagoPadre, type UsoMetodoPago } from '@/app/services/metodoPagoService';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +24,22 @@ export type MetodosPagoParametrizacionProps = {
   onMetodosActualizados?: () => void;
 };
 
+const USOS_METODO: { valor: UsoMetodoPago; etiqueta: string }[] = [
+  { valor: 'MEMBRESIA', etiqueta: 'Membresía' },
+  { valor: 'PRODUCTOS', etiqueta: 'Productos' },
+];
+type PadreDraft = {
+  codigo: string; nombreMetodoPago: string; descripcion: string;
+  catalogoMetodoCodigo: string; pasarelaPago: string; aplicaA: UsoMetodoPago[];
+};
+const PADRE_DRAFT_INICIAL: PadreDraft = {
+  codigo: '', nombreMetodoPago: '', descripcion: '', catalogoMetodoCodigo: '', pasarelaPago: '',
+  aplicaA: ['MEMBRESIA', 'PRODUCTOS'],
+};
+/** Datos anteriores sin `aplicaA` equivalen a ambos usos. */
+const usosDe = (metodo: MetodoPagoPadre): UsoMetodoPago[] =>
+  metodo.aplicaA?.length ? metodo.aplicaA : ['MEMBRESIA', 'PRODUCTOS'];
+
 const errorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
 
@@ -39,13 +56,7 @@ export default function MetodosPagoParametrizacion({
   const [modalPadreOpen, setModalPadreOpen] = useState(false);
   const [guardandoPadre, setGuardandoPadre] = useState(false);
   const [padreEditandoId, setPadreEditandoId] = useState<string | null>(null);
-  const [padreDraft, setPadreDraft] = useState({
-    codigo: '',
-    nombreMetodoPago: '',
-    descripcion: '',
-    catalogoMetodoCodigo: '',
-    pasarelaPago: '',
-  });
+  const [padreDraft, setPadreDraft] = useState<PadreDraft>(PADRE_DRAFT_INICIAL);
   const [loading, setLoading] = useState(false);
   const [submodalOpen, setSubmodalOpen] = useState(false);
   const [registroEditar, setRegistroEditar] = useState<MetodoPagoCatalogo | null>(null);
@@ -87,9 +98,14 @@ export default function MetodosPagoParametrizacion({
       toast.error('El alcance de la pasarela de pago es obligatorio.');
       return;
     }
+    if (padreDraft.aplicaA.length === 0) {
+      toast.error('Seleccione al menos un uso: membresía o productos.');
+      return;
+    }
     try {
       setGuardandoPadre(true);
       const payload = {
+        aplicaA: padreDraft.aplicaA,
         codigo: padreDraft.codigo.trim() || undefined,
         nombreMetodoPago: padreDraft.nombreMetodoPago.trim(),
         descripcion: padreDraft.descripcion.trim(),
@@ -102,13 +118,7 @@ export default function MetodosPagoParametrizacion({
         : await metodoPagoService.crearPadre(payload);
       toast.success(msg || (padreEditandoId ? 'Método de pago actualizado.' : 'Método de pago creado.'));
       setModalPadreOpen(false);
-      setPadreDraft({
-        codigo: '',
-        nombreMetodoPago: '',
-        descripcion: '',
-        catalogoMetodoCodigo: '',
-        pasarelaPago: '',
-      });
+      setPadreDraft(PADRE_DRAFT_INICIAL);
       setPadreEditandoId(null);
       await cargar();
     } catch (error) {
@@ -266,7 +276,13 @@ export default function MetodosPagoParametrizacion({
               <TableCell>
                 <Badge variant="secondary">{metodo.catalogoMetodoCodigo || '—'}</Badge>
               </TableCell>
-              <TableCell>{metodo.pasarelaPago || '—'}</TableCell>
+              <TableCell>
+                {metodo.pasarelaPago || '—'}
+                <br />
+                <span className="text-xs text-muted-foreground">
+                  Aplica a: {usosDe(metodo).map(u => USOS_METODO.find(x => x.valor === u)?.etiqueta ?? u).join(', ')}
+                </span>
+              </TableCell>
               <TableCell>{metodo.estado ? 'Activo' : 'Inactivo'}</TableCell>
               <TableCell className="text-xs">
                 {metodo.auditoriaResumen ? <>{metodo.auditoriaResumen.ultimaAccion}<br />{metodo.auditoriaResumen.usuarioCorreo || metodo.auditoriaResumen.usuarioId?.correo || metodo.auditoriaResumen.usuarioId?.email || 'Usuario autenticado'}<br />{metodo.auditoriaResumen.fecha ? new Date(metodo.auditoriaResumen.fecha).toLocaleString('es-CO') : ''}</> : 'Sin auditoría histórica'}
@@ -274,7 +290,7 @@ export default function MetodosPagoParametrizacion({
               <TableCell className="text-right">
                 <Button variant="ghost" size="icon" title="Editar" disabled={metodo.puedeEditar === false} onClick={() => {
                   setPadreEditandoId(metodo.iud || metodo._id || null);
-                  setPadreDraft({ codigo: metodo.codigo, nombreMetodoPago: metodo.nombreMetodoPago, descripcion: metodo.descripcion || '', catalogoMetodoCodigo: metodo.catalogoMetodoCodigo || '', pasarelaPago: metodo.pasarelaPago || '' });
+                  setPadreDraft({ codigo: metodo.codigo, nombreMetodoPago: metodo.nombreMetodoPago, descripcion: metodo.descripcion || '', catalogoMetodoCodigo: metodo.catalogoMetodoCodigo || '', pasarelaPago: metodo.pasarelaPago || '', aplicaA: usosDe(metodo) });
                   setModalPadreOpen(true);
                 }}><Pencil className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" title="Desactivar" disabled={!metodo.estado || metodo.puedeEditar === false} onClick={() => void desactivarPadre(metodo)}><Trash2 className="h-4 w-4" /></Button>
@@ -321,6 +337,26 @@ export default function MetodosPagoParametrizacion({
           <div className="space-y-2">
             <Label>Descripción</Label>
             <Input value={padreDraft.descripcion} onChange={e => setPadreDraft(p => ({ ...p, descripcion: e.target.value }))} />
+          </div>
+          <div className="space-y-2">
+            <Label>Aplica a</Label>
+            <div className="flex gap-4">
+              {USOS_METODO.map(uso => (
+                <label key={uso.valor} className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={padreDraft.aplicaA.includes(uso.valor)}
+                    onCheckedChange={(c) => setPadreDraft(p => ({
+                      ...p,
+                      aplicaA: c === true ? [...new Set([...p.aplicaA, uso.valor])] : p.aplicaA.filter(x => x !== uso.valor),
+                    }))}
+                  />
+                  {uso.etiqueta}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              El checkout de membresía solo ofrece los métodos marcados «Membresía»; el de productos, los marcados «Productos».
+            </p>
           </div>
           <div className="space-y-2">
             <Label>Registro del catálogo</Label>

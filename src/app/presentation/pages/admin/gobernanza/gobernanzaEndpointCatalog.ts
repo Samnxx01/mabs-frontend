@@ -105,7 +105,7 @@ export function accionApiToEndpointSpec(
   accion: GobernanzaModuloMenuAccion,
   sectionFallback: EndpointSection
 ): EndpointSpec | null {
-  const base = ENDPOINTS_BY_ID[accion.id];
+  const base = ENDPOINTS_BY_ID[accion.endpointId || accion.id];
   const actor = (accion.actor as EndpointActor) || base?.actor || 'ambos';
   const section = accion.section || base?.section || sectionFallback;
 

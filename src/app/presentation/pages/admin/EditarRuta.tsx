@@ -58,6 +58,7 @@ export default function EditarRuta({ initialRutaId, onUpdated }: { initialRutaId
     getRouteById(rutaId).then((response) => {
       if (!activo) return;
       if (!response.success || !response.data) throw new Error(response.message || 'Ruta no disponible.');
+      if (!response.data.name || !response.data.path) console.warn('[EditarRuta] Detalle incompleto', { rutaId, claves: Object.keys(response.data), respuesta: response });
       if (!response.data.name || !response.data.path) throw new Error('El detalle de la ruta llegó incompleto. Recarga el backend antes de editar.');
       const actual = rutaAFormulario(response.data, tipos);
       setRuta(response.data); setForm(actual); setOriginal(actual);

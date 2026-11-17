@@ -244,7 +244,7 @@ export function buildAccionesFromConfigsClient(
         defaultActionId: cfg.defaultActionId,
       });
       const id =
-        String(cfg.slug || '').trim()
+        (catalogo.length > 1 ? `${cfg.slug || 'accion'}:${String(item.id || '').trim()}` : String(cfg.slug || '').trim())
         || resolverGobernanzaActionTabId({
           endpointId: catalogId,
           formularioComponent,
@@ -332,8 +332,8 @@ export function accionToEndpointSpecMinimo(
     id: tabId,
     section: (accion.section as EndpointSection) || base?.section || sectionFallback,
     actor: (accion.actor as EndpointSpec['actor']) || base?.actor || 'ambos',
-    method: (accion.method as EndpointSpec['method']) || base?.method || 'GET',
-    path: String(accion.path || base?.path || '').trim(),
+    method: base?.method || (accion.method as EndpointSpec['method']) || 'GET',
+    path: String(base?.path || accion.path || '').trim(),
     title: String(accion.title || accion.shortLabel || base?.title || tabId).trim(),
     description: String(accion.description || base?.description || '').trim(),
     fields: fieldsParaMenuSpec(),
