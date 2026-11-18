@@ -1,3 +1,4 @@
+import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
@@ -109,7 +110,7 @@ export default function AffiliateBanner({
         }
 
         const ctx = resolvePublicAttributionContext(
-            searchParams.toString() ? `?${searchParams.toString()}` : window.location.search,
+            searchParams.toString() ? `?${searchParams.toString()}` : getNavigationSearch(),
         );
 
         setLoading(true);

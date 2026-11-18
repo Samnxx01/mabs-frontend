@@ -1,3 +1,5 @@
+import { getNavigationHash } from '@/app/router/navegacionPrivada';
+import CheckoutDesglosePrecio from '@/app/presentation/components/checkout/CheckoutDesglosePrecio';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { themeColor } from '@/app/utils/themeColors';
@@ -14,7 +16,10 @@ import {
   CreditCard,
   ArrowLeft,
   UserRound,
+  Minus,
+  Plus,
 } from 'lucide-react';
+import type { CartItem } from '@/types/common';
 import { useCart } from '../../../providers/CartProvider';
 import { useAuth } from '../../../providers/AuthProvider';
 import carritoService, { getCarritoPublicId } from '../../../services/carritoService';
@@ -75,8 +80,8 @@ function extraerParamsRetornoWompi(search: string): {
 } {
   const params = new URLSearchParams(search);
   const hashParams = new URLSearchParams(
-    typeof window !== 'undefined' && window.location.hash.startsWith('#')
-      ? window.location.hash.slice(1)
+    typeof window !== 'undefined' && getNavigationHash().startsWith('#')
+      ? getNavigationHash().slice(1)
       : '',
   );
   const pick = (key: string): string =>
@@ -135,6 +140,8 @@ export default function Checkout(): React.ReactElement {
     totalBackend,
     clearCart,
     ensureBackendCart,
+    updateQuantity,
+    sincronizar,
     backendCartId,
     loading: cargandoCarrito,
     carritoCancelado,
@@ -163,6 +170,46 @@ export default function Checkout(): React.ReactElement {
   const [pedidoConfirmado, setPedidoConfirmado] = useState<CheckoutConfirmacionPedido | null>(
     () => readCheckoutConfirmacion(),
   );
+
+  /** Línea del carrito con cambio de cantidad en curso (evita doble clic y desincronización). */
+  const [lineaActualizando, setLineaActualizando] = useState<string | null>(null);
+
+  const cambiarCantidadLinea = useCallback(
+    async (item: CartItem, nuevaCantidad: number): Promise<void> => {
+      if (lineaActualizando || nuevaCantidad === item.quantity) return;
+      if (nuevaCantidad < 1) return;
+      const key = String(item.backendItemId || item.id);
+      setLineaActualizando(key);
+      try {
+        await updateQuantity(item.id, item.color?.pantone, nuevaCantidad, item.backendItemId);
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'No se pudo actualizar la cantidad');
+        // Re-alinear la pantalla con el estado real del carrito en el backend.
+        try { await sincronizar(); } catch { /* sin conexión */ }
+      } finally {
+        setLineaActualizando(null);
+      }
+    },
+    [lineaActualizando, sincronizar, updateQuantity],
+  );
+
+  /**
+   * Mantiene la revisión sincronizada con el carrito real: cambios hechos desde el
+   * ícono del carrito (navbar) u otra pestaña se reflejan al volver el foco.
+   */
+  useEffect(() => {
+    if (activeStep !== 0) return undefined;
+    const resync = (): void => {
+      if (document.visibilityState === 'hidden' || !backendCartId) return;
+      void sincronizar().catch(() => { /* sin conexión */ });
+    };
+    window.addEventListener('focus', resync);
+    document.addEventListener('visibilitychange', resync);
+    return () => {
+      window.removeEventListener('focus', resync);
+      document.removeEventListener('visibilitychange', resync);
+    };
+  }, [activeStep, backendCartId, sincronizar]);
 
   const datosFacturacion = datosFacturacionSesion;
   const emailComprador =
@@ -915,19 +962,48 @@ export default function Checkout(): React.ReactElement {
                     key={String(item.id) + (item.color?.pantone || '')}
                     className="rounded-md border border-border p-3 text-sm"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
                       <ImagenDinamica
                         src={item.image}
                         alt={item.name}
                         className="w-12 h-12 object-cover rounded-md flex-shrink-0"
                       />
-                      <div className="flex-1">
-                        <p className="font-medium">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          ${item.price.toLocaleString('es-CO')} × {item.quantity}
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium">{item.name}</p>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span>${item.price.toLocaleString('es-CO')} ×</span>
+                          <div className="inline-flex items-center rounded-md border border-border">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              aria-label="Disminuir cantidad"
+                              disabled={item.quantity <= 1 || lineaActualizando !== null || preparing}
+                              onClick={() => void cambiarCantidadLinea(item, item.quantity - 1)}
+                            >
+                              <Minus className="h-3 w-3" />
+                            </Button>
+                            <span className="min-w-6 text-center font-medium tabular-nums text-foreground">
+                              {lineaActualizando === String(item.backendItemId || item.id)
+                                ? <Loader2 className="mx-auto h-3 w-3 animate-spin" />
+                                : item.quantity}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              aria-label="Aumentar cantidad"
+                              disabled={lineaActualizando !== null || preparing}
+                              onClick={() => void cambiarCantidadLinea(item, item.quantity + 1)}
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
                       </div>
-                      <p className="font-semibold">
+                      <p className="ml-auto whitespace-nowrap font-semibold tabular-nums">
                         ${Number(item.totalConImpuestos ?? item.netSubtotal ?? item.price * item.quantity).toLocaleString('es-CO')}
                       </p>
                     </div>
@@ -957,25 +1033,7 @@ export default function Checkout(): React.ReactElement {
 
               <Separator className="mb-4" />
 
-              <div className="space-y-2 text-sm mb-6">
-                <div className="flex justify-between">
-                  <span>{subtotalSinIvaDirecto ? 'Subtotal (sin IVA)' : ivaIncluido ? 'Subtotal bruto (IVA incluido)' : 'Subtotal bruto'}</span>
-                  <span>${(subtotalSinIvaDirecto ? baseGravable : subtotalBruto).toLocaleString('es-CO')}</span>
-                </div>
-                {descuentoProductos > 0 && <div className="flex justify-between"><span>Descuentos de productos</span><span>- ${descuentoProductos.toLocaleString('es-CO')}</span></div>}
-                {totalDescuentoCodigo > 0 && <div className="flex justify-between"><span>Descuento por código</span><span>- ${totalDescuentoCodigo.toLocaleString('es-CO')}</span></div>}
-                {!subtotalSinIvaDirecto && <div className="flex justify-between"><span>Base gravable</span><span>${baseGravable.toLocaleString('es-CO')}</span></div>}
-                {detalleImpuestos.length > 0 ? detalleImpuestos.map((impuesto) => (
-                  <div key={impuesto.codigo} className="flex justify-between">
-                    <span>{impuesto.nombre || impuesto.codigo} ({Number(impuesto.tarifa || 0).toLocaleString('es-CO')}%)</span>
-                    <span>+ ${Number(impuesto.valor || 0).toLocaleString('es-CO')}</span>
-                  </div>
-                )) : <div className="flex justify-between"><span>IVA</span><span>No aplica ($0)</span></div>}
-                <div className="flex justify-between font-bold text-base pt-1">
-                  <span>Total</span>
-                  <span className="text-primary">${totalFinal.toLocaleString('es-CO')}</span>
-                </div>
-              </div>
+              <div className="mb-6"><CheckoutDesglosePrecio subtotalSinIvaDirecto={subtotalSinIvaDirecto} ivaIncluido={ivaIncluido} baseGravable={baseGravable} subtotalBruto={subtotalBruto} descuentoProductos={descuentoProductos} totalDescuentoCodigo={totalDescuentoCodigo} detalleImpuestos={detalleImpuestos} totalFinal={totalFinal} /></div>
 
               <div className="mb-6 rounded-md border border-border bg-muted/30 p-4 text-sm">
                 <div className="flex items-center gap-2 font-semibold">
@@ -1009,6 +1067,10 @@ export default function Checkout(): React.ReactElement {
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row">
+                <Button type="button" variant="outline" className="min-h-12 flex-1 text-destructive"
+                  disabled={preparing || cancelandoPedido} onClick={() => void cancelarPedidoActivo()}>
+                  {cancelandoPedido ? 'Cancelando...' : 'Cancelar compra'}
+                </Button>
                 <Button
                   variant="outline"
                   className="flex-1 h-12"
@@ -1026,7 +1088,7 @@ export default function Checkout(): React.ReactElement {
                 <Button
                   className="flex-1 h-12 font-semibold"
                   onClick={() => { void solicitarTerceroParaPago(); }}
-                  disabled={preparing || cartItems.length === 0}
+                  disabled={preparing || cartItems.length === 0 || lineaActualizando !== null}
                 >
                   {preparing ? (
                     <>
@@ -1064,6 +1126,10 @@ export default function Checkout(): React.ReactElement {
                   <p className="text-xs text-muted-foreground">COP</p>
                 </div>
               </div>
+              <details className="mb-5 rounded-md border border-border p-4">
+                <summary className="cursor-pointer text-sm font-semibold">Ver desglose del precio</summary>
+                <div className="mt-3"><CheckoutDesglosePrecio subtotalSinIvaDirecto={subtotalSinIvaDirecto} ivaIncluido={ivaIncluido} baseGravable={baseGravable} subtotalBruto={subtotalBruto} descuentoProductos={descuentoProductos} totalDescuentoCodigo={totalDescuentoCodigo} detalleImpuestos={detalleImpuestos} totalFinal={totalFinal} /></div>
+              </details>
               <MembershipStepContent
                 step={2}
                 formData={formDataForMembershipUi}

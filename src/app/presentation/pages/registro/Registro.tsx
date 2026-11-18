@@ -1,6 +1,8 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { resolverRolRegistro, prepararRegistroSinParametros } from '@/app/utils/registroNavigation';
+import { capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -68,21 +70,17 @@ const registerSchema = z.object({
     });
 
 
-const REGISTRO_ROL_INVITADO = 'INVITADO';
-const REGISTRO_ROL_CLIENTE = 'CLIENTE';
-
-const resolverRolCorporativoRegistro = (valor: string | null): string =>
-    String(valor || '').trim().toUpperCase() === REGISTRO_ROL_INVITADO
-        ? REGISTRO_ROL_INVITADO
-        : REGISTRO_ROL_CLIENTE;
-
 export default function Registro(): React.ReactElement {
     const captcha = useTurnstile('register');
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const rolCorporativoRegistro = resolverRolCorporativoRegistro(
-        searchParams.get('rolCorporativo')
-    );
+    const location = useLocation();
+    const rolCorporativoRegistro = resolverRolRegistro(location.search, location.state);
+    useLayoutEffect(() => {
+        if (!location.search) return;
+        capturePublicAttributionFromSearch(location.search);
+        const limpio = prepararRegistroSinParametros(location.pathname, location.search, location.state);
+        navigate({ pathname: limpio.pathname, search: '', hash: location.hash }, { replace: true, state: limpio.state });
+    }, [location.pathname, location.search, location.hash, location.state, navigate]);
 
     // --- ESTADO DE CONTROL DE LA UI ---
     const [showPassword, setShowPassword] = useState(false);

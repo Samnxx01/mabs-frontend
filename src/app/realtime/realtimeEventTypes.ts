@@ -46,6 +46,16 @@ export interface MembresiaInvalidadaEvent {
   changedBy: string | null;
 }
 
+export interface ComisionesInvalidadasEvent {
+  eventId?: string;
+  occurredAt?: string;
+  /** 'comisiones' = se creó, activó o pagó una comisión del usuario · 'referidos' = puede haber cambiado su red. */
+  scopes: Array<'comisiones' | 'referidos' | string>;
+  method: string;
+  resource: string;
+  changedBy: string | null;
+}
+
 export interface PagosMembresiaInvalidadoEvent {
   eventId: string;
   occurredAt: string;

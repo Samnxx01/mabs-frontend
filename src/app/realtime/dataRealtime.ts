@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import type { CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, MembresiaInvalidadaEvent, NivelesReferidoInvalidadoEvent, PagosMembresiaInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
+import type { ComisionesInvalidadasEvent, CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, MembresiaInvalidadaEvent, NivelesReferidoInvalidadoEvent, PagosMembresiaInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
 
 export const PARAMETRIZACION_SOCKET_EVENT = 'parametrizacion:invalidada';
 export const PARAMETRIZACION_BROWSER_EVENT = 'mabs:parametrizacion-invalidada';
@@ -19,6 +19,8 @@ export const PAGOS_MEMBRESIA_SOCKET_EVENT = 'pagos-membresia:invalidado';
 export const PAGOS_MEMBRESIA_BROWSER_EVENT = 'mabs:pagos-membresia-invalidado';
 export const MEMBRESIA_SOCKET_EVENT = 'membresia:invalidada';
 export const MEMBRESIA_BROWSER_EVENT = 'mabs:membresia-invalidada';
+export const COMISIONES_SOCKET_EVENT = 'comisiones:invalidado';
+export const COMISIONES_BROWSER_EVENT = 'mabs:comisiones-invalidado';
 export const AUDITORIA_CRUD_SOCKET_EVENT = 'auditoria-crud:invalidada';
 export const AUDITORIA_CRUD_BROWSER_EVENT = 'mabs:auditoria-crud-invalidada';
 const DEPLOYMENT_SOCKET_EVENT = 'deployment-version';
@@ -53,8 +55,15 @@ export const observarDatosRealtime = (socket: Socket): void => {
       window.dispatchEvent(new CustomEvent<MembresiaInvalidadaEvent>(MEMBRESIA_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['mi-membresia'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
+      // Tras una reconexión pudo perderse un cambio de comisiones: el dashboard de referidos vuelve a consultar.
+      window.dispatchEvent(new CustomEvent<ComisionesInvalidadasEvent>(COMISIONES_BROWSER_EVENT, {
+        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['comisiones', 'referidos'], method: 'RECONNECT', resource: 'socket', changedBy: null },
+      }));
     }
     conectadoUnaVez = true;
+  });
+  socket.on(COMISIONES_SOCKET_EVENT, (evento: ComisionesInvalidadasEvent) => {
+    window.dispatchEvent(new CustomEvent<ComisionesInvalidadasEvent>(COMISIONES_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(PARAMETRIZACION_SOCKET_EVENT, (evento: { scopes?: string[] }) => {
     window.dispatchEvent(new CustomEvent(PARAMETRIZACION_BROWSER_EVENT, { detail: evento }));

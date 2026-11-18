@@ -447,7 +447,7 @@ export default function DatosFacturacionInvitadoModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Datos para facturacion</DialogTitle>
           <DialogDescription>
@@ -537,6 +537,9 @@ export default function DatosFacturacionInvitadoModal({
                       </Button>
                       <Button type="button" size="sm" variant="outline" disabled={verificandoCodigo} onClick={() => void solicitarCodigo()}>
                         Reenviar
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" disabled={submitting} onClick={() => onOpenChange(false)}>
+                        Cancelar
                       </Button>
                     </div>
                   ) : (
@@ -650,11 +653,11 @@ export default function DatosFacturacionInvitadoModal({
 
           {catalogosError || formError ? <p className="text-sm text-destructive">{catalogosError || formError}</p> : null}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-              Cerrar
+          <DialogFooter className="sticky bottom-0 z-10 flex-col gap-2 border-t bg-background py-3 sm:flex-row">
+            <Button className="min-h-11 w-full sm:w-auto" type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+              Cancelar
             </Button>
-            <Button type="submit" disabled={submitting || loadingCatalogos || Boolean(catalogosError)}>
+            <Button className="min-h-11 w-full sm:w-auto" type="submit" disabled={submitting || loadingCatalogos || Boolean(catalogosError)}>
               {submitting ? 'Guardando...' : 'Continuar al pago'}
             </Button>
           </DialogFooter>

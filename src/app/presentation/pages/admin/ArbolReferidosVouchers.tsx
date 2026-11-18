@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Clock, Loader2, Network, RefreshCcw, Users } from 'lucide-react';
 import { apiFetch } from '@/app/services/api';
+import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -101,20 +102,33 @@ export default function ArbolReferidosVouchers() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError('');
+  const [actualizando, setActualizando] = useState(false);
+  const tieneDatos = useRef(false);
+
+  // Solo la primera carga reemplaza el árbol por el spinner. Las siguientes (botón Actualizar o aviso en vivo)
+  // refrescan los datos en su sitio: no se pierden los nodos abiertos/cerrados ni se vuelve a mostrar «Consultando…».
+  const cargar = useCallback(async (silencioso = false) => {
+    const enSitio = silencioso || tieneDatos.current;
+    if (enSitio) setActualizando(true); else setCargando(true);
+    if (!silencioso) setError('');
     try {
       const response = await apiFetch('/api/membresia/seguridad/referidos/mi-red', { method: 'GET' });
       setData(response?.data || null);
+      tieneDatos.current = true;
+      setError('');
     } catch (err: any) {
-      setError(err?.message || 'No fue posible consultar tu árbol de referidos.');
+      // Un fallo en una actualización en vivo no debe tapar los datos que ya se están viendo.
+      if (!silencioso) setError(err?.message || 'No fue posible consultar tu árbol de referidos.');
     } finally {
       setCargando(false);
+      setActualizando(false);
     }
   }, []);
 
   useEffect(() => { void cargar(); }, [cargar]);
+
+  // Comisiones y red en tiempo real: cada cambio del servidor actualiza el árbol sin recargar la página.
+  useComisionesRealtime(() => cargar(true));
 
   const totalNodos = useMemo(() => data?.resumen?.totalReferidos || 0, [data]);
 
@@ -129,8 +143,8 @@ export default function ArbolReferidosVouchers() {
             Tus referidos directos y todos los niveles de su subárbol.
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={cargando}>
-          <RefreshCcw className={`mr-1.5 h-3.5 w-3.5 ${cargando ? 'animate-spin' : ''}`} /> Actualizar
+        <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={cargando || actualizando}>
+          <RefreshCcw className={`mr-1.5 h-3.5 w-3.5 ${cargando || actualizando ? 'animate-spin' : ''}`} /> Actualizar
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">

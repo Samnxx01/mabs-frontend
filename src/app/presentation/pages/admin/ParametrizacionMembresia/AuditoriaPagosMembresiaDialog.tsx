@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, ClipboardList, Loader2, RefreshCw, Search } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ClipboardList, Loader2, RefreshCw } from 'lucide-react';
 import { apiFetch } from '@/app/services/api';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
@@ -74,8 +74,19 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
   const [data, setData] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
+  const ultimaConsulta = useRef(0);
+
+  useEffect(() => {
+    if (!open || JSON.stringify(borrador) === JSON.stringify(aplicados)) return;
+    const timer = window.setTimeout(() => {
+      setPagina(1);
+      setAplicados({ ...borrador });
+    }, borrador.q !== aplicados.q ? 350 : 0);
+    return () => window.clearTimeout(timer);
+  }, [open, borrador, aplicados]);
 
   const consultar = useCallback(async (silencioso = false) => {
+    const consultaId = ++ultimaConsulta.current;
     if (!silencioso) setCargando(true);
     setError('');
     try {
@@ -86,6 +97,7 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
       if (aplicados.desde) params.set('desde', aplicados.desde);
       if (aplicados.hasta) params.set('hasta', aplicados.hasta);
       const json = await apiFetch(`${AUDITORIA_PAGOS_URL}?${params.toString()}`, { method: 'GET' });
+      if (consultaId !== ultimaConsulta.current) return;
       setData({
         filas: Array.isArray(json?.filas) ? json.filas : [],
         total: Number(json?.total) || 0,
@@ -93,18 +105,21 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
         porOrigen: json?.porOrigen || {},
       });
     } catch (err) {
+      if (consultaId !== ultimaConsulta.current) return;
       if (!silencioso) setError(err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo cargar la auditoría.');
     } finally {
-      if (!silencioso) setCargando(false);
+      if (consultaId === ultimaConsulta.current) setCargando(false);
     }
   }, [pagina, aplicados]);
 
-  useEffect(() => { if (open) void consultar(); }, [open, consultar]);
+  useEffect(() => {
+    if (open) void consultar();
+    return () => { ultimaConsulta.current += 1; };
+  }, [open, consultar]);
 
   // Tiempo real: si cambia una auditoría de pago (webhook de Wompi, aprobación manual, nuevo checkout) se refresca en silencio.
   usePagosMembresiaRealtime(() => consultar(true), open);
 
-  const aplicar = () => { setPagina(1); setAplicados({ ...borrador }); };
   const limpiar = () => { setBorrador(FILTROS_VACIOS); setPagina(1); setAplicados(FILTROS_VACIOS); };
 
   const totalPaginas = Math.max(1, Math.ceil((data?.total || 0) / POR_PAGINA));
@@ -120,9 +135,8 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
           </DialogDescription>
         </DialogHeader>
 
-        <form
+        <div
           className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6"
-          onSubmit={(event) => { event.preventDefault(); aplicar(); }}
         >
           <Input
             className="sm:col-span-2 lg:col-span-2"
@@ -161,15 +175,12 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
               <GovernedButton actionId={MEMBERSHIP_ACTION_IDS.OPEN_PAYMENT_AUDIT} type="button" variant="outline" size="sm" onClick={limpiar} disabled={!hayFiltros && JSON.stringify(borrador) === JSON.stringify(FILTROS_VACIOS)}>
                 Limpiar
               </GovernedButton>
-              <GovernedButton actionId={MEMBERSHIP_ACTION_IDS.OPEN_PAYMENT_AUDIT} type="submit" size="sm" className="gap-1.5">
-                <Search className="h-3.5 w-3.5" />Filtrar
-              </GovernedButton>
               <GovernedButton actionId={MEMBERSHIP_ACTION_IDS.OPEN_PAYMENT_AUDIT} type="button" variant="outline" size="icon" aria-label="Actualizar" title="Actualizar" onClick={() => void consultar()}>
                 <RefreshCw className={`h-4 w-4 ${cargando ? 'animate-spin' : ''}`} />
               </GovernedButton>
             </div>
           </div>
-        </form>
+        </div>
 
         {error ? (
           <p role="alert" className="text-sm text-destructive">{error}</p>

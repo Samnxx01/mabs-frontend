@@ -420,7 +420,8 @@ export default function Login(): React.ReactElement {
                             <p className="text-sm text-center text-muted-foreground pt-2">
                                 ¿Aún no tienes cuenta?{' '}
                                 <Link
-                                    to={`${getGovernedRegisterPath()}?rolCorporativo=INVITADO`}
+                                    to={getGovernedRegisterPath()}
+                                    state={{ registro: { rolCorporativo: 'INVITADO' } }}
                                     className="text-primary font-semibold hover:underline transition-colors"
                                 >
                                     Regístrate aquí

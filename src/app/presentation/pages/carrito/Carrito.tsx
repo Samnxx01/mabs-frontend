@@ -1,3 +1,4 @@
+import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
 import { themeColor } from '@/app/utils/themeColors';
@@ -178,7 +179,7 @@ export default function Carrito(): React.ReactElement {
 
   const handleProceedToCheckout = async (): Promise<void> => {
     if (!user) {
-      const esGenerador = await hydrateGeneradorEnlaceVentasAttribution(window.location.search);
+      const esGenerador = await hydrateGeneradorEnlaceVentasAttribution(getNavigationSearch());
       if (esGenerador) {
         setBillingGuestOpen(true);
         return;

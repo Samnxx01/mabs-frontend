@@ -18,6 +18,7 @@ import { Menu, ShoppingCart, User, X, ShieldCheck, LogOut, LogIn, ChevronRight, 
 // Theme Toggle
 import ThemeToggle from "@/app/presentation/components/common/ThemeToggle";
 import PublicToastNotifications from './PublicToastNotifications';
+import LimpiarCacheButton from '@/app/presentation/components/common/LimpiarCacheButton';
 const MiniCartContent = lazy(() => import("@/app/presentation/components/carrito/MiniCartContent"));
 import { useMiniCartConfig } from "@/app/hooks/useMiniCartConfig";
 import { groupCartItemsByProduct } from "@/app/presentation/components/carrito/cartColorQtyCache";
@@ -437,6 +438,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
 
     const renderAuthSection = (
         <div className="flex items-center gap-2">
+            <LimpiarCacheButton />
             <PublicToastNotifications key={user?.iud || user?._id || 'visitante'} owner={String(user?.iud || user?._id || 'visitante')} />
             <div className="hidden md:block"><ThemeToggle /></div>
             <div className="relative">{renderCartDropdown}</div>

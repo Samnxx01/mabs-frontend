@@ -1,3 +1,4 @@
+import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { axiosClient } from '@/app/services/api';
@@ -75,7 +76,7 @@ const POLL_INTERVALO_MS = 4000;
 /** transactionId/reference de la URL de retorno Wompi o de la caché de sesión. */
 function resolveWompiQueryContext(): { transactionId?: string; reference?: string } {
   if (typeof window === 'undefined') return {};
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(getNavigationSearch());
   const transactionId =
     String(
       params.get('id') || params.get('transactionId') || params.get('transaction_id') || '',

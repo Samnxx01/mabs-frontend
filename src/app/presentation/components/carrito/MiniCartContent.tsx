@@ -1,3 +1,4 @@
+import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -51,8 +52,8 @@ export default function MiniCartContent({
   };
 
   const finalizarCompra = async (): Promise<void> => {
-    capturePublicAttributionFromSearch(window.location.search);
-    await hydrateGeneradorEnlaceVentasAttribution(window.location.search);
+    capturePublicAttributionFromSearch(getNavigationSearch());
+    await hydrateGeneradorEnlaceVentasAttribution(getNavigationSearch());
     if (!getAuthToken()) {
       continuarCheckout();
       return;

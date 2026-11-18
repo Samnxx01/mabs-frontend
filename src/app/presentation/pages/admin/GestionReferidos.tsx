@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/app/services/api';
+import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import {
     formatOpaqueIdShort,
     formatUserDisplayLabel,
@@ -338,23 +339,29 @@ function GestionReferidos(): React.ReactElement {
         fetchReferidos();
     }, []);
 
-    const fetchReferidos = async (): Promise<void> => {
+    // `silencioso`: actualización en vivo (socket). No muestra el spinner de página completa ni un error si falla:
+    // se conservan los datos visibles hasta el siguiente aviso.
+    const fetchReferidos = async (silencioso = false): Promise<void> => {
         try {
-            setLoading(true);
-            setError(null);
+            if (!silencioso) { setLoading(true); setError(null); }
             const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
             const response = await apiFetch(`${API_BASE_URL}/referido/listarSaldoRefere`, {
                 method: 'GET'
             });
             setData(sanitizeReferidosResponse(response));
+            if (silencioso) setError(null);
         } catch (err) {
+            if (silencioso) return;
             const errorMessage = err instanceof Error ? err.message : 'Error al cargar datos de referidos';
             setError(errorMessage);
             toast.error(errorMessage);
         } finally {
-            setLoading(false);
+            if (!silencioso) setLoading(false);
         }
     };
+
+    // Comisiones y red en tiempo real: cada cambio del servidor actualiza las tarjetas sin recargar la página.
+    useComisionesRealtime(() => fetchReferidos(true));
 
     const formatCurrency = (amount: number): string => {
         return new Intl.NumberFormat('es-CO', {

@@ -1,4 +1,5 @@
 import './app/observability/instalarConsolaPrivada.js';
+import { instalarNavegacionPrivada } from '@/app/router/navegacionPrivada';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -33,6 +34,7 @@ if (!rootElement) {
   throw new Error('Failed to find the root element');
 }
 
+instalarNavegacionPrivada(window);
 registrarEntornoNewRelic();
 
 void (async (): Promise<void> => {

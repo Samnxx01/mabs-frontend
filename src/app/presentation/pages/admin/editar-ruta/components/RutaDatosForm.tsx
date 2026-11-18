@@ -7,6 +7,7 @@ import type { Route, TipoNodoRuta, AccessTypeOption } from '@/app/services/route
 import { normalizeMongoId, resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 import { getAvailableComponents } from '@/app/router/componentRegistry';
 import ComponenteSelect from './ComponenteSelect';
+import IconoRutaSelect from './IconoRutaSelect';
 import { cadenaRuta, esPadrePermitido, tipoDeRuta, type RutaForm } from '../editarRutaForm';
 
 interface Props {
@@ -89,7 +90,7 @@ export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, r
               </div>
               <div className="space-y-2 sm:col-span-2"><Label htmlFor="editar-ruta-componente">Componente</Label><ComponenteSelect id="editar-ruta-componente" value={form.component} onChange={(name) => cambiar('component', name)} componentes={componentes} disabled={bloqueado} /></div>
               {!ocultarHerencia && <div className="space-y-2 sm:col-span-2"><Label htmlFor="editar-ruta-herencia">Heredar de otra ruta</Label><Select value={form.heredaDeRuta || 'ninguna'} onValueChange={(id) => cambiar('heredaDeRuta', id === 'ninguna' ? '' : id)} disabled={bloqueado}><SelectTrigger id="editar-ruta-herencia"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ninguna">Sin herencia adicional</SelectItem>{rutas.filter((item) => resolveRouteApiId(item) !== rutaId).map((item) => <SelectItem key={resolveRouteApiId(item)} value={resolveRouteApiId(item)}>{item.name} · {item.path}</SelectItem>)}</SelectContent></Select></div>}
-              <div className="space-y-2"><Label htmlFor="editar-ruta-icono">Icono</Label><Input id="editar-ruta-icono" value={form.icon} onChange={(e) => cambiar('icon', e.target.value)} /></div>
+              <div className="min-w-0 space-y-2"><Label htmlFor="editar-ruta-icono">Icono</Label><IconoRutaSelect value={form.icon} onChange={(clase) => cambiar('icon', clase)} disabled={bloqueado} /></div>
               <div className="space-y-2"><Label htmlFor="editar-ruta-orden">Orden</Label><Input id="editar-ruta-orden" type="number" min={0} step={1} value={form.order} onChange={(e) => cambiar('order', Number(e.target.value))} /></div>
               {anteriores.length >= 2 && <div className="space-y-3 rounded-xl border p-4 sm:col-span-2"><Label>Tipos de acceso</Label><div className="flex flex-wrap gap-4">{accesos.filter((item) => item.estadoAcces !== false || form.accessType.includes(normalizeMongoId(item))).map((item) => <label key={normalizeMongoId(item)} className="flex items-center gap-2 text-sm"><Checkbox checked={form.accessType.includes(normalizeMongoId(item))} disabled={bloqueado || item.estadoAcces === false} onCheckedChange={(checked) => cambiar('accessType', checked === true ? [...form.accessType, normalizeMongoId(item)] : form.accessType.filter((id) => id !== normalizeMongoId(item)))} />{item.accessType} · {item.layout}</label>)}</div><p className="text-xs text-muted-foreground">Layout: {seleccionAccesos.map((item) => item.layout).filter(Boolean).join(', ') || 'Resuelto por la configuración de la ruta'}</p></div>}
               <div className="space-y-3 sm:col-span-2">{([

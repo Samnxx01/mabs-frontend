@@ -1,3 +1,4 @@
+import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ModalResultado from '@/app/presentation/components/membership/ModalResultadoPagoMembresia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState, useEffect, useRef } from 'react';
@@ -125,9 +126,9 @@ export default function MembershipPayment(): React.ReactElement {
         setShortLinkState('waiting');
         const timeout = window.setTimeout(() => setShortLinkState('error'), 15000);
         const poll = window.setInterval(() => {
-            const stillHasCode = getAttributionLinkCodeFromSearch(window.location.search);
+            const stillHasCode = getAttributionLinkCodeFromSearch(getNavigationSearch());
             const nextToken = resolveReferidoToken(
-                resolvePublicAttributionContext(window.location.search).ref,
+                resolvePublicAttributionContext(getNavigationSearch()).ref,
                 tokenFromPath,
             );
             if (nextToken && isReferidoTokenComplete(nextToken)) {
