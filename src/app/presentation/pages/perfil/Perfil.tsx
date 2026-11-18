@@ -20,6 +20,7 @@ import CuentaBancariaForm from '../../components/perfil/CuentaBancariaForm';
 import BancosCatalogoAdmin from '../../components/perfil/BancosCatalogoAdmin';
 import HistorialPedidosCliente from '../../components/perfil/HistorialPedidosCliente';
 import MembresiaPerfil from '../../components/perfil/MembresiaPerfil';
+import GeneradorEnlaceSeccion from '../../components/perfil/GeneradorEnlaceSeccion';
 
 // Shadcn UI components
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,7 +39,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 // Lucide icons
-import { Camera, MapPin, User as UserIcon, Edit, Save, X, Trash2, ArrowLeft, LogOut, AlertTriangle, Loader2, Building, Calendar, Landmark } from 'lucide-react';
+import { Camera, MapPin, User as UserIcon, Edit, Save, X, Trash2, ArrowLeft, LogOut, AlertTriangle, Loader2, Building, Calendar, Landmark, Link2, Users } from 'lucide-react';
 import { getAuthToken } from '@/app/services/sesionService';
 
 // --- INTERFACES ---
@@ -101,6 +102,23 @@ export default function Perfil(): React.ReactElement {
     const [addressLoading, setAddressLoading] = useState(false);
     const [addressSaving, setAddressSaving] = useState(false);
     const addressAlertShownRef = useRef(false);
+    // Vistas del techo del rol (donde está parametrizado el marco afiliado); no depende de los menu tags.
+    const [vistasMenuUsuario, setVistasMenuUsuario] = useState<string[]>([]);
+
+    useEffect(() => {
+        let activo = true;
+        const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '/api';
+        apiFetch(`${apiBaseUrl}/seguridad/rutas/mis-vistas-marco`, { method: 'GET', useAuth: true, logoutOn401: false })
+            .then((res: { data?: Array<{ path?: string }> } | null) => {
+                if (!activo) return;
+                const paths = (Array.isArray(res?.data) ? res.data : [])
+                    .map((v) => String(v?.path || '').trim().replace(/\/+$/, '').toLowerCase())
+                    .filter(Boolean);
+                setVistasMenuUsuario(paths);
+            })
+            .catch(() => { if (activo) setVistasMenuUsuario([]); });
+        return () => { activo = false; };
+    }, [user]);
 
     // Refs para inputs no controlados (solo dirección)
     const direccionRef = useRef<HTMLInputElement>(null);
@@ -365,11 +383,17 @@ export default function Perfil(): React.ReactElement {
         </div>
     );
 
+    // Los generadores de enlace se muestran si el techo del rol incluye su vista (parametrizable en «Permisos del techo»).
+    const generadorVentasVisible = vistasMenuUsuario.some((p) => p.endsWith('/parametros-ventas/generador-enlace'));
+    const generadorReferidosVisible = vistasMenuUsuario.some((p) => p.endsWith('/parametros-referidos/dashboard-de-referidos/generador-enlace'));
+
     const sections: ProfileSection[] = [
         { key: 'personal', label: 'Información Personal', icon: UserIcon, isVisible: true },
         { key: 'address', label: 'Direcciones de Envío', icon: MapPin, isVisible: true },
         { key: 'photo', label: 'Foto de Perfil', icon: Camera, isVisible: true },
         { key: 'membership', label: 'Membresía', icon: Building, isVisible: true },
+        { key: 'linkVentas', label: 'Generador enlace ventas', icon: Link2, isVisible: generadorVentasVisible },
+        { key: 'linkReferidos', label: 'Generador enlace referidos', icon: Users, isVisible: generadorReferidosVisible },
         { key: 'banking', label: 'Cuenta Bancaria', icon: Landmark, isVisible: true },
         { key: 'bankCatalog', label: 'Bancos Wompi', icon: Landmark, isVisible: isTenantSuperAdmin },
         { key: 'history', label: 'Historial de Pedidos', icon: Calendar, isVisible: true },
@@ -609,7 +633,9 @@ export default function Perfil(): React.ReactElement {
                         {activeNavItem === 'membership' && (
                             <MembresiaPerfil />
                         )}
-                        {activeNavItem !== 'personal' && activeNavItem !== 'address' && activeNavItem !== 'photo' && activeNavItem !== 'banking' && activeNavItem !== 'bankCatalog' && activeNavItem !== 'history' && activeNavItem !== 'membership' && (
+                        {activeNavItem === 'linkVentas' && <GeneradorEnlaceSeccion tipo="ventas" />}
+                        {activeNavItem === 'linkReferidos' && <GeneradorEnlaceSeccion tipo="referidos" />}
+                        {!['personal', 'address', 'photo', 'banking', 'bankCatalog', 'history', 'membership', 'linkVentas', 'linkReferidos'].includes(activeNavItem) && (
                             <Card className="shadow-sm border-border bg-card p-6 text-center">
                                 <p className="text-base md:text-lg font-semibold text-muted-foreground">
                                     {localUser.nombre} - Contenido de {activeNavItem.charAt(0).toUpperCase() + activeNavItem.slice(1)}.

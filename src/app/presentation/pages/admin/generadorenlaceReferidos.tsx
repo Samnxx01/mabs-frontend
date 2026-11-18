@@ -24,15 +24,15 @@ import {
  * siempre `membresia` y el destino siempre el checkout de referidos. Comparte con ventas solo el diseño
  * (./components/GeneradorEnlaceComun).
  */
-export default function GeneradorEnlaceReferidos(): React.ReactElement {
+export default function GeneradorEnlaceReferidos({ embebido = false }: { embebido?: boolean }): React.ReactElement {
     return (
         <GeneradorEnlaceAccesoMembresia nombre="generador de enlaces de referidos">
-            <GeneradorEnlaceReferidosContenido />
+            <GeneradorEnlaceReferidosContenido embebido={embebido} />
         </GeneradorEnlaceAccesoMembresia>
     );
 }
 
-function GeneradorEnlaceReferidosContenido(): React.ReactElement {
+function GeneradorEnlaceReferidosContenido({ embebido }: { embebido: boolean }): React.ReactElement {
     const [emailCliente, setEmailCliente] = useState('');
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<ReferralAttributionResult | null>(null);
@@ -60,6 +60,7 @@ function GeneradorEnlaceReferidosContenido(): React.ReactElement {
         <GeneradorEnlaceMarco
             titulo="generadorenlaceReferidos"
             descripcion="Generador independiente para enlaces de referidos (membresía) con attribution session y trazabilidad del sponsor."
+            embebido={embebido}
         >
             <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
                 <Card className="border-slate-200 shadow-sm">

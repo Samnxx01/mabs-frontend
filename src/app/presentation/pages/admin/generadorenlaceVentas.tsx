@@ -24,6 +24,8 @@ type GeneradorEnlaceVentasProps = {
     originId?: string | null;
     originName?: string | null;
     compact?: boolean;
+    /** Vista de cliente (Perfil): sin marco de página ni botones de parametrización de administración. */
+    embebido?: boolean;
 };
 
 type LinkDestination = 'home' | 'productos' | 'referidos';
@@ -41,6 +43,7 @@ function GeneradorEnlaceVentasContenido({
     originId = null,
     originName = null,
     compact = false,
+    embebido = false,
 }: GeneradorEnlaceVentasProps): React.ReactElement {
     const [emailCliente, setEmailCliente] = useState('');
     const [guestSessionId, setGuestSessionId] = useState('');
@@ -111,7 +114,7 @@ function GeneradorEnlaceVentasContenido({
                         </p>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className={`grid gap-4 ${embebido ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
                         <div className="space-y-2">
                             <Label>Email del cliente</Label>
                             <Input
@@ -120,14 +123,16 @@ function GeneradorEnlaceVentasContenido({
                                 placeholder="cliente@correo.com"
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label>Guest session manual</Label>
-                            <Input
-                                value={guestSessionId}
-                                onChange={(e) => setGuestSessionId(e.target.value)}
-                                placeholder="Opcional. Si lo dejas vacio se genera automatico."
-                            />
-                        </div>
+                        {!embebido && (
+                            <div className="space-y-2">
+                                <Label>Guest session manual</Label>
+                                <Input
+                                    value={guestSessionId}
+                                    onChange={(e) => setGuestSessionId(e.target.value)}
+                                    placeholder="Opcional. Si lo dejas vacio se genera automatico."
+                                />
+                            </div>
+                        )}
                         <div className="space-y-2">
                             <Label>Destino del enlace</Label>
                             <Select
@@ -190,7 +195,8 @@ function GeneradorEnlaceVentasContenido({
         <GeneradorEnlaceMarco
             titulo="generadorenlaceVentas"
             descripcion="Generador independiente para enlaces de venta con attribution session y trazabilidad del sponsor."
-            acciones={<GeneradorEnlaceVentasModals />}
+            acciones={embebido ? undefined : <GeneradorEnlaceVentasModals />}
+            embebido={embebido}
         >
             {content}
         </GeneradorEnlaceMarco>

@@ -1782,7 +1782,8 @@ export const getMenuUsuarioRoutes = async (): Promise<MenuUsuarioItem[]> => {
         if (!result?.success || !Array.isArray(result?.data)) return [];
 
         const items = result.data
-            .filter((t: any) => t?.estado !== false)
+            // `ocultoEnMenu`: vistas de afiliado que se usan desde el Perfil (generadores de enlace), no desde el menú.
+            .filter((t: any) => t?.estado !== false && t?.ocultoEnMenu !== true)
             .map((t: any) => {
                 const rawPath = String(t.routePath || t.ruta?.path || '/');
                 return {

@@ -11398,7 +11398,63 @@
       },
       {
         "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturacion-soporte-documento"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/billing/facturacion-soporte-documento/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturacion-soporte-documento/:id/recalcular"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturacion-soporte-documento/:id/resetear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/clasificaciones-emision"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturacion-soporte-documento/clasificaciones-emision"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturacion-soporte-documento/recalcular-todos"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturacion-soporte-documento/resetear-todos"
+      },
+      {
+        "method": "GET",
         "path": "/api/carrito/mis-pedidos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/comisiones-origen/alcance-generaciones/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/comisiones-origen/alcance-generaciones/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/comisiones-origen/arbol-venta-referido"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/comisiones-origen/niveles"
       },
       {
         "method": "GET",
@@ -11506,7 +11562,23 @@
       },
       {
         "method": "POST",
+        "path": "/api/referido/enlace/attribution"
+      },
+      {
+        "method": "POST",
         "path": "/api/referido/enlace/attribution/padre-defecto"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/parametrizacion/enlace-ventas"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/referido/parametrizacion/enlace-ventas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/mis-vistas-marco"
       }
     ],
     "PerfilCorporativo": [

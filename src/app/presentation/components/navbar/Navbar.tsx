@@ -50,7 +50,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     const navigate = useNavigate();
     const location = useLocation();
     const { user, logout } = useAuth();
-    const { cartItems, removeFromCart, updateVariantQuantity } = useCart();
+    const { cartItems, removeFromCart, updateVariantQuantity, updateQuantity } = useCart();
     const cartGroups = groupCartItemsByProduct(cartItems as CartItemType[]);
     const { config: miniCartConfig } = useMiniCartConfig();
     const useSidePanel = cartGroups.length > miniCartConfig.sidePanelThreshold;
@@ -206,11 +206,15 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
         color: CartItemType['color'],
         newQuantity: number,
     ): Promise<void> => {
-        if (!color) return;
         try {
-            await updateVariantQuantity(line, color, newQuantity);
+            if (color) {
+                await updateVariantQuantity(line, color, newQuantity);
+            } else {
+                // Línea sin tono asociado: se actualiza directo por su id de ítem en backend.
+                await updateQuantity(line.id, undefined, newQuantity, line.backendItemId);
+            }
             if (newQuantity < 1) {
-                toast.success('Tono eliminado del carrito', { autoClose: 1000 });
+                toast.success(color ? 'Tono eliminado del carrito' : 'Producto eliminado del carrito', { autoClose: 1000 });
             }
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'No se pudo actualizar la cantidad');

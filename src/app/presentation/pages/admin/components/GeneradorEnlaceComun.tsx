@@ -129,13 +129,17 @@ export function GeneradorEnlaceMarco({
     titulo,
     descripcion,
     acciones,
+    embebido = false,
     children,
 }: {
     titulo: string;
     descripcion: string;
     acciones?: React.ReactNode;
+    /** Dentro de otra pantalla (p. ej. Perfil): sin encabezado ni fondo de página; la pantalla anfitriona pone el suyo. */
+    embebido?: boolean;
     children: React.ReactNode;
 }): React.ReactElement {
+    if (embebido) return <div className="space-y-6">{children}</div>;
     return (
         <div className="flex-1 space-y-8 bg-gradient-to-b from-slate-50 via-background to-slate-100 p-4 md:p-6 lg:p-8">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
