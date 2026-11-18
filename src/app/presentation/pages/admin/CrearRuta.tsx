@@ -10,9 +10,40 @@ import { validarRutaForm, type RutaForm } from './editar-ruta/editarRutaForm';
 
 const vacio = (): RutaForm => ({ name: '', path: '', component: '', icon: '', order: 0, tipoNodoId: '', padreId: '', heredaDeRuta: '', accessType: [], estadoRuta: true, mostrarEnNavbarPublico: false, mostrarEnSidebar: false, mostrarEnMenuUsuario: false });
 
+interface Borrador { form: RutaForm; pathManual: boolean }
+
+// Borrador por tipo de nodo: al cerrar el modal (X, Esc o clic fuera) lo escrito se conserva hasta crear la ruta.
+// Vive en memoria y en sessionStorage, así que también sobrevive a recargar la página en la misma pestaña.
+const borradores = new Map<string, Borrador>();
+const claveBorrador = (tipoNodoId: string): string => `crear-ruta-borrador:${tipoNodoId || 'sin-tipo'}`;
+
+const leerBorrador = (tipoNodoId: string): Borrador | null => {
+  const clave = claveBorrador(tipoNodoId);
+  const enMemoria = borradores.get(clave);
+  if (enMemoria) return enMemoria;
+  try {
+    const crudo = window.sessionStorage.getItem(clave);
+    const parseado = crudo ? JSON.parse(crudo) as Borrador : null;
+    if (parseado?.form && typeof parseado.form === 'object') { borradores.set(clave, parseado); return parseado; }
+  } catch { /* sin sessionStorage: solo memoria */ }
+  return null;
+};
+
+const guardarBorrador = (tipoNodoId: string, borrador: Borrador | null): void => {
+  const clave = claveBorrador(tipoNodoId);
+  if (borrador) borradores.set(clave, borrador); else borradores.delete(clave);
+  try {
+    if (borrador) window.sessionStorage.setItem(clave, JSON.stringify(borrador)); else window.sessionStorage.removeItem(clave);
+  } catch { /* cuota o modo privado: el borrador queda en memoria */ }
+};
+
+const formularioSinCambios = (form: RutaForm): boolean =>
+  !form.name && !form.path && !form.component && !form.icon && !form.padreId && form.accessType.length === 0 && form.order === 0;
+
 /** Acción independiente: no importa los servicios de edición ni eliminación. */
 export default function CrearRuta({ initialTipoNodoId = '', onCreated }: { initialTipoNodoId?: string; onCreated?: () => void } = {}) {
-  const [form, setForm] = useState(() => ({ ...vacio(), tipoNodoId: initialTipoNodoId }));
+  const [form, setForm] = useState<RutaForm>(() => leerBorrador(initialTipoNodoId)?.form ?? { ...vacio(), tipoNodoId: initialTipoNodoId });
+  const [pathManual, setPathManual] = useState<boolean>(() => leerBorrador(initialTipoNodoId)?.pathManual ?? false);
   const [rutas, setRutas] = useState<Route[]>([]);
   const [tipos, setTipos] = useState<TipoNodoRuta[]>([]);
   const [accesos, setAccesos] = useState<AccessTypeOption[]>([]);
@@ -21,6 +52,11 @@ export default function CrearRuta({ initialTipoNodoId = '', onCreated }: { initi
   const [permitido, setPermitido] = useState(false);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+
+  // Cada cambio actualiza el borrador; un formulario vacío (recién creado o sin tocar) no deja borrador.
+  useEffect(() => {
+    guardarBorrador(initialTipoNodoId, formularioSinCambios(form) ? null : { form, pathManual });
+  }, [form, pathManual, initialTipoNodoId]);
 
   useEffect(() => {
     let activo = true;
@@ -54,7 +90,7 @@ export default function CrearRuta({ initialTipoNodoId = '', onCreated }: { initi
       });
       if (!response.success) throw new Error(response.message || 'No se pudo crear la ruta.');
       invalidateSidebarCache(); window.dispatchEvent(new CustomEvent('admin-routes-updated'));
-      setForm(vacio()); setRevision((value) => value + 1); toast.success('Ruta creada.');
+      setPathManual(false); setForm({ ...vacio(), tipoNodoId: initialTipoNodoId }); setRevision((value) => value + 1); toast.success('Ruta creada.');
       onCreated?.();
     } catch (err) { toast.error((err as Error).message); }
     finally { setGuardando(false); }
@@ -67,7 +103,7 @@ export default function CrearRuta({ initialTipoNodoId = '', onCreated }: { initi
       {error && <div role="alert">{error} <Button variant="outline" onClick={() => setRevision((value) => value + 1)}>Reintentar</Button></div>}
       {!cargando && !error && !permitido && <p role="alert">Tu rol no tiene permiso para crear rutas.</p>}
       <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); void crear(); }}>
-        <RutaDatosForm form={form} onChange={setForm} rutas={rutas} tipos={tipos} accesos={accesos} bloqueado={cargando || guardando || !permitido || Boolean(error)} />
+        <RutaDatosForm form={form} onChange={setForm} rutas={rutas} tipos={tipos} accesos={accesos} pathAutomatico pathManual={pathManual} onPathManualChange={setPathManual} ocultarHerencia bloqueado={cargando || guardando || !permitido || Boolean(error)} />
         <div className="flex justify-end"><Button type="submit" disabled={cargando || guardando || !permitido || Boolean(error)}>{guardando ? 'Creando…' : 'Crear ruta'}</Button></div>
       </form>
     </CardContent>

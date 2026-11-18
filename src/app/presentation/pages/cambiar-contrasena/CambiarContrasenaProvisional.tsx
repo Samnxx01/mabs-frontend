@@ -20,7 +20,7 @@ import {
 import { Input } from '@/components/ui/input';
 
 // Lucide icons
-import { Loader2, Lock } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import { getAuthToken } from '@/app/services/sesionService';
 
 interface ChangePasswordFormData {
@@ -39,6 +39,8 @@ const changePasswordSchema = z.object({
 export default function CambiarContrasenaProvisional(): React.ReactElement {
     const navigate = useNavigate();
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const [showPassword, setShowPassword] = useState<boolean>(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
     const form = useForm<ChangePasswordFormData>({
         resolver: zodResolver(changePasswordSchema),
@@ -113,6 +115,28 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
         }
     };
 
+    /** Activa la cuenta conservando la contraseña actual: mismo flujo (provisional=false, Pipeline A y comisiones). */
+    const onMantenerPassword = async (): Promise<void> => {
+        setIsSubmitting(true);
+        try {
+            const response = await apiFetch('/api/terceros/cuenta-cliente/activar-password', {
+                method: 'PATCH',
+                body: { mantenerPassword: true },
+            });
+            if (response) {
+                toast.success('Cuenta activada. Conservaste tu contraseña actual.');
+                const creadas = Number(response?.comisiones?.created || 0);
+                if (creadas > 0) toast.info(`Comisiones Pipeline B procesadas (${creadas} registro(s)).`);
+                setTimeout(() => navigate('/perfil'), 1000);
+            }
+        } catch (error) {
+            console.error('Error al activar la cuenta sin cambiar contraseña:', error);
+            toast.error(error instanceof Error ? error.message : 'No se pudo activar la cuenta');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     const onFormInvalid = (): void => {
         toast.warning('Por favor, completa todos los campos correctamente');
     };
@@ -147,14 +171,20 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="text-foreground">Nueva Contraseña</FormLabel>
-                                        <FormControl>
-                                            <Input 
-                                                type="password" 
-                                                placeholder="Mínimo 6 caracteres" 
-                                                className="bg-background border-input focus:border-primary focus:ring-primary" 
-                                                {...field} 
-                                            />
-                                        </FormControl>
+                                        <div className="relative">
+                                            <FormControl>
+                                                <Input
+                                                    type={showPassword ? 'text' : 'password'}
+                                                    placeholder="Mínimo 6 caracteres"
+                                                    autoComplete="new-password"
+                                                    className="bg-background border-input pr-11 focus:border-primary focus:ring-primary"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <button type="button" className="absolute inset-y-0 right-0 px-3 text-muted-foreground hover:text-foreground" aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+                                                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                                            </button>
+                                        </div>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -167,14 +197,20 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="text-foreground">Confirmar Contraseña</FormLabel>
-                                        <FormControl>
-                                            <Input 
-                                                type="password" 
-                                                placeholder="Repite tu contraseña" 
-                                                className="bg-background border-input focus:border-primary focus:ring-primary" 
-                                                {...field} 
-                                            />
-                                        </FormControl>
+                                        <div className="relative">
+                                            <FormControl>
+                                                <Input
+                                                    type={showConfirmPassword ? 'text' : 'password'}
+                                                    placeholder="Repite tu contraseña"
+                                                    autoComplete="new-password"
+                                                    className="bg-background border-input pr-11 focus:border-primary focus:ring-primary"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <button type="button" className="absolute inset-y-0 right-0 px-3 text-muted-foreground hover:text-foreground" aria-label={showConfirmPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword((v) => !v)}>
+                                                {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                                            </button>
+                                        </div>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -195,6 +231,19 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
                                     'Actualizar Contraseña'
                                 )}
                             </Button>
+
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="w-full text-sm text-muted-foreground"
+                                disabled={isSubmitting}
+                                onClick={() => void onMantenerPassword()}
+                            >
+                                No cambiar contraseña
+                            </Button>
+                            <p className="text-center text-[11px] text-muted-foreground">
+                                Activarás tu cuenta con la contraseña actual. Puedes cambiarla después desde tu perfil.
+                            </p>
                         </form>
                     </Form>
                 </CardContent>
