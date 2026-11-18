@@ -13,6 +13,10 @@ type Config = {
   eventosActivos: string[];
   eventosDisponibles: string[];
   maxEventosTraza: number;
+  remitenteNombre: string;
+  remitenteForzar: boolean;
+  replyToEmail: string | null;
+  replyToNombre: string | null;
   limitesTraza: { minimo: number; maximo: number };
   tokenConfigurado: boolean;
   tokenOrigen: 'BD' | 'ENV' | null;
@@ -32,6 +36,10 @@ export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
   const [habilitado, setHabilitado] = useState(true);
   const [eventos, setEventos] = useState<string[]>([]);
   const [maxTraza, setMaxTraza] = useState('30');
+  const [remitenteNombre, setRemitenteNombre] = useState('');
+  const [remitenteForzar, setRemitenteForzar] = useState(true);
+  const [replyToEmail, setReplyToEmail] = useState('');
+  const [replyToNombre, setReplyToNombre] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [regenerando, setRegenerando] = useState(false);
   const [urlNueva, setUrlNueva] = useState('');
@@ -41,6 +49,10 @@ export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
     setHabilitado(data.habilitado);
     setEventos(data.eventosActivos);
     setMaxTraza(String(data.maxEventosTraza));
+    setRemitenteNombre(data.remitenteNombre || '');
+    setRemitenteForzar(data.remitenteForzar !== false);
+    setReplyToEmail(data.replyToEmail || '');
+    setReplyToNombre(data.replyToNombre || '');
   }, []);
 
   useEffect(() => {
@@ -61,7 +73,15 @@ export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
     try {
       const json = await apiFetch(CONFIG_URL, {
         method: 'PUT',
-        body: { habilitado, eventosActivos: eventos, maxEventosTraza: Number(maxTraza) },
+        body: {
+          habilitado,
+          eventosActivos: eventos,
+          maxEventosTraza: Number(maxTraza),
+          remitenteNombre,
+          remitenteForzar,
+          replyToEmail,
+          replyToNombre,
+        },
       });
       if (json?.data) aplicar(json.data);
       toast.success('Parametrización del webhook guardada.');
@@ -70,7 +90,7 @@ export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
     } finally {
       setGuardando(false);
     }
-  }, [guardando, habilitado, eventos, maxTraza, aplicar]);
+  }, [guardando, habilitado, eventos, maxTraza, remitenteNombre, remitenteForzar, replyToEmail, replyToNombre, aplicar]);
 
   const regenerar = useCallback(async () => {
     if (regenerando) return;
@@ -151,6 +171,38 @@ export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
             />
             <span className="text-xs text-muted-foreground">eventos ({config.limitesTraza.minimo}–{config.limitesTraza.maximo})</span>
           </div>
+
+          <fieldset className="space-y-2">
+            <legend className="mb-1 font-medium">Remitente de los correos</legend>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="brevo-remitente-nombre" className="w-40">Nombre del remitente</label>
+              <Input
+                id="brevo-remitente-nombre" maxLength={70} value={remitenteNombre} placeholder="MABS BY GABS"
+                onChange={(e) => setRemitenteNombre(e.target.value)} disabled={guardando} className="h-8 max-w-xs"
+              />
+            </div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={remitenteForzar} onChange={(e) => setRemitenteForzar(e.target.checked)} disabled={guardando} />
+              Usar este nombre en todos los envíos (ignora el nombre de cada empresa)
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="brevo-reply-email" className="w-40">Responder a (opcional)</label>
+              <Input
+                id="brevo-reply-email" type="email" maxLength={254} value={replyToEmail} placeholder="soporte@mabsbygabs.com"
+                onChange={(e) => setReplyToEmail(e.target.value)} disabled={guardando} className="h-8 max-w-xs"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="brevo-reply-nombre" className="w-40">Nombre de respuesta</label>
+              <Input
+                id="brevo-reply-nombre" maxLength={70} value={replyToNombre} placeholder="Soporte MABS"
+                onChange={(e) => setReplyToNombre(e.target.value)} disabled={guardando} className="h-8 max-w-xs"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              La dirección de envío la define MAIL_USER del servidor y debe ser del dominio autenticado en Brevo.
+            </p>
+          </fieldset>
 
           <div className="space-y-1.5">
             <div className="font-medium">Token del webhook</div>
