@@ -1,5 +1,7 @@
 "use client"
 
+import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
+
 import * as React from "react"
 import * as AvatarPrimitive from "@radix-ui/react-avatar"
 
@@ -26,13 +28,17 @@ interface AvatarImageProps
 const AvatarImage = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Image>,
   AvatarImageProps
->(({ className, ...props }, ref) => (
+>(({ className, src, ...props }, ref) => {
+  const lista = useImagenPrecargada(src);
+  return (
   <AvatarPrimitive.Image
     ref={ref}
+    src={lista || undefined}
     className={cn("aspect-square h-full w-full", className)}
     {...props}
   />
-))
+);
+})
 AvatarImage.displayName = AvatarPrimitive.Image.displayName
 
 interface AvatarFallbackProps

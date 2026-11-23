@@ -1,3 +1,4 @@
+import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import { Outlet, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
@@ -6,6 +7,7 @@ const BACKGROUND_IMAGE_URL = '/assets/images/banner.jpg';
 
 export default function AuthLayout() {
     const navigate = useNavigate();
+    const fondoListo = useImagenPrecargada(BACKGROUND_IMAGE_URL);
 
     return (
         <div className="relative flex items-center justify-center min-h-screen overflow-hidden">
@@ -20,7 +22,7 @@ export default function AuthLayout() {
 
             <div
                 className="absolute inset-0 w-full h-full bg-cover bg-center blur-md scale-110 z-10"
-                style={{ backgroundImage: `url(${BACKGROUND_IMAGE_URL})` }}
+                style={{ backgroundImage: fondoListo ? `url(${fondoListo})` : undefined }}
             />
 
             <div

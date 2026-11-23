@@ -1,3 +1,4 @@
+import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import React from 'react';
 import type { PaletaRutaColores, ImgFondoConfig, BotonesConfig } from '@/app/services/paletaRutaService';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
@@ -95,7 +96,7 @@ export default function PaletaPreview({
     border: `1px solid ${colores.colorBorde}`,
   };
 
-  const fondoUrl = normalizeImageRenderUrl(imgFondo.url);
+  const fondoUrl = useImagenPrecargada(normalizeImageRenderUrl(imgFondo.url));
 
   const bgImageStyle: React.CSSProperties =
     fondoUrl

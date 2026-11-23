@@ -1,3 +1,5 @@
+import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
+import AboutUsWidget from '@/app/presentation/components/about/AboutUsWidget';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Dialog,
@@ -33,7 +35,7 @@ interface PublicidadPreviewDialogProps {
 
 /** Réplica del modal publicitario para registros sin sección asociada. */
 const ModalPreview = ({ publicidad }: { publicidad: PublicidadModal }): React.ReactElement => {
-  const imagen = getPublicidadImageUrl(publicidad);
+  const imagen = useImagenPrecargada(getPublicidadImageUrl(publicidad));
 
   return (
     <div className="overflow-hidden rounded-lg border border-border">
@@ -177,6 +179,9 @@ export default function PublicidadPreviewDialog({
             El endpoint público no devolvió contenido para {etiqueta ? `la etiqueta "${etiqueta}"` : `la ruta ${seccionPath}`}.
             Revisa que el registro esté activo y que la ruta asociada coincida con la ruta donde se muestra la sección.
           </div>
+        ) : (publicidad.imagenModo === 'FONDO' || publicidad.imagenModo === 'TEXTO' || publicidad.bannerResponsive) && esSeccion ? (
+          <AboutUsWidget key={String(publicidad.iud || publicidad._id)} contenido={mapPublicidadToAboutUs(publicidad)}
+            visual={{ render: 'TARJETA', flotante: false, cerrable: false, ancho: '100%' }} />
         ) : esSeccion ? (
           <div className="overflow-hidden rounded-lg border border-border">
             <AboutUsView contenido={mapPublicidadToAboutUs(publicidad)} />

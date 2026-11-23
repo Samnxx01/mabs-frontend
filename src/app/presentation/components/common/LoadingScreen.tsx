@@ -1,3 +1,4 @@
+import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useEffect, useState } from 'react';
 import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
@@ -13,6 +14,7 @@ const isPublicPath = (): boolean => {
 
 export default function LoadingScreen(): React.ReactElement {
     const [backgroundUrl, setBackgroundUrl] = useState<string>('');
+    const fondoListo = useImagenPrecargada(backgroundUrl);
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
     const [logoFetchDone, setLogoFetchDone] = useState(false);
     const [logoImageError, setLogoImageError] = useState(false);
@@ -55,8 +57,8 @@ export default function LoadingScreen(): React.ReactElement {
         <div
             className="fixed inset-0 z-[1301] flex items-center justify-center overflow-hidden bg-background bg-center bg-cover px-5 text-center"
             style={{
-                backgroundImage: backgroundUrl
-                    ? `linear-gradient(135deg, hsl(var(--background) / .92), hsl(var(--background) / .72)), url("${backgroundUrl}")`
+                backgroundImage: fondoListo
+                    ? `linear-gradient(135deg, hsl(var(--background) / .92), hsl(var(--background) / .72)), url("${fondoListo}")`
                     : undefined
             }}
         >

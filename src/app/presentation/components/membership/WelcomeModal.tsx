@@ -1,3 +1,4 @@
+import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import { useEffect, useRef, useState } from 'react';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -52,6 +53,7 @@ export default function WelcomeModal({
     const location = useLocation();
     const [internalOpen, setInternalOpen] = useState<boolean>(false);
     const [modalContent, setModalContent] = useState<ModalContent | null>(null);
+    const fondoListo = useImagenPrecargada(modalContent?.imageUrl);
 
     const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
@@ -164,7 +166,7 @@ export default function WelcomeModal({
                     <div
                         className="h-[200px] w-full bg-muted bg-contain bg-center bg-no-repeat md:h-[400px]"
                         style={{
-                            backgroundImage: modalContent.imageUrl ? `url(${modalContent.imageUrl})` : undefined,
+                            backgroundImage: fondoListo ? `url(${fondoListo})` : undefined,
                         }}
                     />
 

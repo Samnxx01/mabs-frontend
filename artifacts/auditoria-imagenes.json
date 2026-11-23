@@ -1,0 +1,296 @@
+{
+  "archivosRevisados": 1282,
+  "imagenes": 44,
+  "avatares": 2,
+  "fondos": 7,
+  "pendientes": [],
+  "archivos": [
+    {
+      "archivo": "src/app/presentation/components/about/AboutUsModal.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/about/AboutUsView.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/about/AboutUsWidget.tsx",
+      "imagenes": 2,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/admin/AdminNavbar.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/admin/AdminSidebar.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/admin/paleta-rutas/PaletaPreview.tsx",
+      "imagenes": 0,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/admin/PublicidadPreviewDialog.tsx",
+      "imagenes": 0,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/affiliate/AffiliateBanner.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/carrito/MiniCartContent.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/checkout/CheckoutConfirmacionDetalle.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/common/ArchivoVistaPrevia.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/common/CategoryCard.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/common/ImagenDinamica.tsx",
+      "imagenes": 0,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 1
+    },
+    {
+      "archivo": "src/app/presentation/components/common/LoadingScreen.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/common/ProductCard.tsx",
+      "imagenes": 2,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/hero/HeroBanner.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/membership/ModalResultadoPagoMembresia.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/membership/WelcomeModal.tsx",
+      "imagenes": 0,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/navbar/Navbar.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/components/posts/PostCard.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/layouts/AuthLayout.jsx",
+      "imagenes": 0,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/components/ProductoDetalleEscaneoModal.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/components/publicidad-panel/PublicidadFormularioDialog.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/DocumentosCorporativos.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/GestionCategorias.tsx",
+      "imagenes": 2,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/GestionProductos.tsx",
+      "imagenes": 3,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/ModalInicio.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/PaletaRutasPage.tsx",
+      "imagenes": 4,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/admin/ParametrizacionDiseno.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/carrito/Carrito.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/checkout/Checkout.tsx",
+      "imagenes": 2,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/login/Login.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/membresia/MembershipPayment.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/perfil/Perfil.tsx",
+      "imagenes": 0,
+      "avatares": 2,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/producto/DetalleProducto.tsx",
+      "imagenes": 2,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/recuperar-contrasena/RecuperarContrasena.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/registro/Registro.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 1,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/app/presentation/pages/sobre-nosotros/SobreNosotros.tsx",
+      "imagenes": 1,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 0
+    },
+    {
+      "archivo": "src/components/ui/avatar.tsx",
+      "imagenes": 0,
+      "avatares": 0,
+      "fondos": 0,
+      "primitivas": 1
+    }
+  ]
+}
