@@ -6,8 +6,8 @@ const load = async path => {
   const result = buildSync({ entryPoints: [resolve(path)], bundle: true, write: false, platform: 'node', format: 'esm', alias: { '@': resolve('src') }, logLevel: 'silent' });
   return import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 };
-const { formularioMembresia, cambiosMembresia, opcionesConValorGuardado } = await load('src/app/presentation/pages/admin/ParametrizacionMembresia/membresiaEdicion.ts');
-const { normalizeMembresiaPrecioFromApi } = await load('src/app/presentation/pages/admin/ParametrizacionMembresia/parametrizacionMembresiaApi.ts');
+const { formularioMembresia, cambiosMembresia, opcionesConValorGuardado } = await load('src/app/services/admin/membresiaEdicionService.ts');
+const { normalizeMembresiaPrecioFromApi } = await load('src/app/services/admin/parametrizacionMembresiaApi.ts');
 const raw = {
   iud: 'plan-publico', nombreMembresia: 'Plan completo', descripcion: 'Descripcion existente', beneficios: ['Beneficio propio'],
   precioMembresia: 200000, tipoPagos: 'Mensual', tipoProducto: 'MEMBRESIA', metodoPagoCodigo: 'CARD', metodosPagoCodigos: [],

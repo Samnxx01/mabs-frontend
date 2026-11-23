@@ -1,29 +1,31 @@
-import React, { useMemo, useState } from 'react';
-import { Ban, CheckCircle2, FileText, Loader2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService from '@/app/services/inventarioService';
-import type { InventarioOrdenCompra, RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
-import { mensajeErrorComprasInventario } from '../inventario/inventarioComprasMensajes';
 import {
-  estadoComprobanteEntradaBadgeClass,
-  labelEstadoComprobanteEntrada,
+estadoComprobanteEntradaBadgeClass,
+labelEstadoComprobanteEntrada,
 } from '@/app/presentation/pages/admin/utils/estadoComprobanteEntradaUi';
-import { getRecepcionCompraId, textoUsuarioAuditoria } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
+import { getRecepcionCompraId,textoUsuarioAuditoria } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
+import {
+subtotalLineaComprobanteEntrada,
+subtotalLineaRecepcion,
+} from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
+import type { InventarioOrdenCompra,RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
+import inventarioService from '@/app/services/inventarioService';
+import type { DocumentoSoporte } from '@/app/types/inventarioProductosPresentacion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle } from '@/components/ui/dialog';
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from '@/components/ui/table';
 import {
-  escapePrintHtml,
-  openPrintDocument,
-  resolveCorporateNameFromSession,
-  type PrintDocumentFooterConfig,
+escapePrintHtml,
+openPrintDocument,
+resolveCorporateNameFromSession,
+type PrintDocumentFooterConfig,
 } from '@/lib/print/printDocument';
+import { Ban,CheckCircle2,FileText,Loader2 } from 'lucide-react';
+import React,{ useMemo,useState } from 'react';
+import { toast } from 'react-toastify';
+import { mensajeErrorComprasInventario } from '../inventario/inventarioComprasMensajes';
 import InventarioReporteKardexEntrada from './InventarioReporteKardexEntrada';
-import {
-  subtotalLineaComprobanteEntrada,
-  subtotalLineaRecepcion,
-} from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
+export type { DocumentoSoporte } from '@/app/types/inventarioProductosPresentacion';
 
 const moneyCo = (n: number): string =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
@@ -35,7 +37,7 @@ const formatDateTimeCo = (value?: string): string => {
   return date.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-export type DocumentoSoporte = { tipo: string; numero: string };
+
 
 export type ComprobanteEntradaPrintFooterConfig = PrintDocumentFooterConfig;
 

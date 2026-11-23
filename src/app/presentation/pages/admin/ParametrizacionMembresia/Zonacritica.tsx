@@ -1,149 +1,19 @@
+/**
+ * @module
+ * Vista de acciones criticas de membresias y monedas.
+ * Renderiza selectores y confirmaciones; delega las acciones confirmadas a useZonaCriticaMembresia.
+ */
+import { useZonaCriticaMembresia } from '@/app/hooks/useZonaCriticaMembresia';
+import { normalizarPrecioDesdeCentavos } from '@/app/services/admin/membresiaEdicionService';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
-import { useState, useEffect, useCallback } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Loader2, ShieldAlert, PowerOff, Trash2, AlertCircle, CheckCircle, RefreshCcw, Coins } from 'lucide-react';
-import {
-    MEMBRESIA_PRECIO_LIST_URL,
-    MONEDAS_LIST_URL,
-    findEntityByPublicId,
-    membresiaPrecioDesactivarPath,
-    membresiaPrecioEliminarPath,
-    monedaEliminarPath,
-    normalizeMembresiaPrecioFromApi,
-    normalizeMonedaFromApi,
-    type MembresiaPrecioApiRow,
-    type MembresiaPrecioRow,
-    type MonedaApiRow,
-    type MonedaRow,
-} from './parametrizacionMembresiaApi';
 import MembresiaHelpButton from './MembresiaHelpButton';
 
-type MensajeTipo = 'success' | 'error';
-interface Mensaje { tipo: MensajeTipo; texto: string }
-
-const normalizarPrecioDesdeCentavos = (valor: number | string | null | undefined) =>
-    Number(valor || 0) / 100;
-
 export default function ZonaCritica() {
-    // Precios de membresía
-    const [precios, setPrecios] = useState<MembresiaPrecioRow[]>([]);
-    const [loadingPrecios, setLoadingPrecios] = useState(false);
-    const [idDesactivar, setIdDesactivar] = useState('');
-    const [idEliminar, setIdEliminar] = useState('');
-    const [loadingDesactivar, setLoadingDesactivar] = useState(false);
-    const [loadingEliminar, setLoadingEliminar] = useState(false);
-
-    // Monedas
-    const [monedas, setMonedas] = useState<MonedaRow[]>([]);
-    const [loadingMonedas, setLoadingMonedas] = useState(false);
-    const [idMonedaEliminar, setIdMonedaEliminar] = useState('');
-    const [loadingEliminarMoneda, setLoadingEliminarMoneda] = useState(false);
-
-    const [mensaje, setMensaje] = useState<Mensaje | null>(null);
-
-    const mostrarMensaje = (tipo: MensajeTipo, texto: string) => {
-        setMensaje({ tipo, texto });
-        setTimeout(() => setMensaje(null), 5000);
-    };
-
-    const cargarPrecios = useCallback(async () => {
-        setLoadingPrecios(true);
-        try {
-            const res = await apiFetch(MEMBRESIA_PRECIO_LIST_URL, { method: 'GET' });
-            const raw = Array.isArray(res?.data) ? res.data as MembresiaPrecioApiRow[] : [];
-            setPrecios(raw.map(normalizeMembresiaPrecioFromApi).filter((p): p is MembresiaPrecioRow => p !== null));
-        } catch { /* silencioso */ }
-        finally { setLoadingPrecios(false); }
-    }, []);
-
-    const cargarMonedas = useCallback(async () => {
-        setLoadingMonedas(true);
-        try {
-            const res = await apiFetch(MONEDAS_LIST_URL, { method: 'GET' });
-            if (res?.monedas) {
-                const rows = (res.monedas as MonedaApiRow[])
-                    .map(normalizeMonedaFromApi)
-                    .filter((m): m is MonedaRow => m !== null);
-                setMonedas(rows);
-            }
-        } catch { /* silencioso */ }
-        finally { setLoadingMonedas(false); }
-    }, []);
-
-    useEffect(() => {
-        cargarPrecios();
-        cargarMonedas();
-    }, [cargarPrecios, cargarMonedas]);
-
-    const handleDesactivar = async () => {
-        if (!idDesactivar) return;
-        setLoadingDesactivar(true);
-        try {
-            await apiFetch(membresiaPrecioDesactivarPath(idDesactivar), { method: 'DELETE' });
-            mostrarMensaje('success', 'Precio desactivado correctamente.');
-            setIdDesactivar('');
-            await cargarPrecios();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al desactivar el precio.');
-        } finally {
-            setLoadingDesactivar(false);
-        }
-    };
-
-    const handleEliminar = async () => {
-        if (!idEliminar) return;
-        setLoadingEliminar(true);
-        try {
-            await apiFetch(membresiaPrecioEliminarPath(idEliminar), { method: 'DELETE' });
-            mostrarMensaje('success', 'Precio eliminado permanentemente.');
-            setIdEliminar('');
-            await cargarPrecios();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al eliminar el precio.');
-        } finally {
-            setLoadingEliminar(false);
-        }
-    };
-
-    const handleEliminarMoneda = async () => {
-        if (!idMonedaEliminar) return;
-        setLoadingEliminarMoneda(true);
-        try {
-            await apiFetch(monedaEliminarPath(idMonedaEliminar), { method: 'DELETE' });
-            mostrarMensaje('success', 'Moneda eliminada correctamente.');
-            setIdMonedaEliminar('');
-            await cargarMonedas();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al eliminar la moneda.');
-        } finally {
-            setLoadingEliminarMoneda(false);
-        }
-    };
-
-    const labelPrecio = (id: string) => {
-        const p = findEntityByPublicId(precios, id);
-        if (!p) return id;
-        const precio = normalizarPrecioDesdeCentavos(p.precioMembresia);
-        return `${p.nombreMembresia} — $${precio.toLocaleString('es-CO')}`;
-    };
-    const labelMoneda = (id: string) => {
-        const m = findEntityByPublicId(monedas, id);
-        return m ? m.monedas : id;
-    };
-
+    const { precios, loadingPrecios, idDesactivar, setIdDesactivar, idEliminar, setIdEliminar, loadingDesactivar, loadingEliminar, monedas, loadingMonedas, idMonedaEliminar, setIdMonedaEliminar, loadingEliminarMoneda, mensaje, cargarPrecios, cargarMonedas, handleDesactivar, handleEliminar, handleEliminarMoneda, labelPrecio, labelMoneda } = useZonaCriticaMembresia();
     return (
         <Card id="widget-zona-critica-membresias" className="border border-border/50 bg-card text-card-foreground shadow-sm">
             <CardHeader className="pb-4 px-6 pt-5 border-b border-border/40">
@@ -465,6 +335,7 @@ export default function ZonaCritica() {
         </Card>
     );
 }
+
 
 function AccionCritica({
     id, helpButtonId, reloadButtonId, icono, titulo, descripcion, variante, ayuda, onRecargar, loadingRecargar, children,

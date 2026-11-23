@@ -1,30 +1,27 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
-import { Loader2, Ruler } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { refreshImagenCategoriasGlobal,useImagenCategoriasGlobal } from '@/app/hooks/useImagenCategoriasGlobal';
 import productosService from '@/app/services/productosService';
-import { refreshImagenCategoriasGlobal, useImagenCategoriasGlobal } from '@/app/hooks/useImagenCategoriasGlobal';
+import type { CategoriaImagenTarget } from '@/app/types/inventarioProductosPresentacion';
 import {
-  LIMITES,
-  normalizeImagen,
-  resolveImagen,
-  validateImagen,
-  type ImagenCircularConfig,
-  type ImagenConfig,
-  type ImagenEntidad,
+LIMITES,
+normalizeImagen,
+resolveImagen,
+validateImagen,
+type ImagenCircularConfig,
+type ImagenConfig,
+type ImagenEntidad,
 } from '@/app/utils/imagenCategoria';
+import { Button } from '@/components/ui/button';
+import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from '@/components/ui/dialog';
+import { Loader2,Ruler } from 'lucide-react';
+import React,{ useEffect,useMemo,useState } from 'react';
+import { toast } from 'react-toastify';
+export type { CategoriaImagenTarget } from '@/app/types/inventarioProductosPresentacion';
 
 /** 'completo' = todas las categorías padre Y todas las subcategorías (solo en el modal). */
 type ModalScope = 'item' | 'todos' | 'completo';
 export type ImagenCategoriaScope = 'item' | 'todos';
 
-export interface CategoriaImagenTarget {
-  entidad: ImagenEntidad;
-  itemId: string;
-  nombre: string;
-  imagenCard?: Partial<ImagenCircularConfig> | null;
-}
+
 
 interface Props {
   target: CategoriaImagenTarget | null;

@@ -1,57 +1,53 @@
 import { pageModules as _pageModules } from './pageModules';
-import { Routes, Route, useLocation, useNavigate, Navigate, Outlet } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
 import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import MarcadorConsumoVista from './MarcadorConsumoVista';
 import { registeredComponentRoute } from './registeredComponentRoute';
-import {
-    getAuthorizedRoutes,
-    getPrivateHomeRoute,
-    normalizeAdminRouteComponent,
-    readCachedPrivateHomeRoute,
-    clearSessionCaches,
-} from '@/app/services/routeService';
-import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
-import { registrarRedireccion, reportarRedireccionPrevia } from '@/app/router/redireccionDiagnostico';
-import {
-    iniciarGraciaRedireccion,
-    redireccionRutasSuprimida,
-    REVERIFICACION_TRAS_GRACIA_MS,
-} from '@/app/router/redireccionRutasGuard';
-import { resolveCurrentRouteMenuTags } from '@/app/services/routesService';
-import { useLoading } from '@/app/providers/LoadingProvider';
+import { getPrivateHomeRoute, normalizeAdminRouteComponent, readCachedPrivateHomeRoute } from '@/app/services/routeService';
+import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 import { persistHybridSpaPath } from '@/app/services/api';
 import { toast } from 'react-toastify';
-import { consumirAvisoRedireccion } from '@/app/services/avisoRedireccion';
-
 import PublicLayout from '@/app/presentation/layouts/PublicLayout';
 import AuthLayout from '@/app/presentation/layouts/AuthLayout';
-const AdminLayout = lazy(() => import('@/app/presentation/layouts/AdminLayout'));
-const MembershipRoutes = lazy(() => import('./MembershipRoutes').then((m) => ({ default: m.MembershipRoutes })));
 import LoadingScreen from '@/app/presentation/components/common/LoadingScreen';
-
-// Carga diferida para rutas especiales fuera del componentMap dinámico
-const CambiarContrasenaProvisional = lazy(() => import('@/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional'));
-const CuentaVerificadaMembresia = lazy(() => import('../presentation/pages/membership/CuentaVerificadaMembresia'));
-const ActivacionCuenta = lazy(() => import('../presentation/pages/activar-cuenta/ActivaciónCuenta'));
-const Perfil = lazy(() => import('@/app/presentation/pages/perfil/Perfil'));
-const RecuperarContrasenaEntry = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaEntry'));
-const RecuperarContrasenaToken = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken'));
-const Home = lazy(() => import('@/app/presentation/pages/home/Home'));
-const Productos = lazy(() => import('@/app/presentation/pages/productos/Productos'));
-const Carrito = lazy(() => import('@/app/presentation/pages/carrito/Carrito'));
-const Checkout = lazy(() => import('@/app/presentation/pages/checkout/Checkout'));
-const DetalleProducto = lazy(() => import('@/app/presentation/pages/producto/DetalleProducto'));
-const DynamicRouteFallback = lazy(() => import('@/app/presentation/pages/admin/DynamicRouteFallback'));
-const EstadoSistema = lazy(() => import('@/app/presentation/pages/admin/EstadoSistema'));
-const AuditoriaCrudPage = lazy(() => import('@/app/presentation/pages/admin/AuditoriaCrudPage'));
 import { reportarErrorFrontend } from '@/app/observability/newRelicBrowser';
+import { useLayoutRoutes } from './hooks/useLayoutRoutes';
+import { ComponentMapType, RouteConfig, flattenRouteConfigs } from './hooks/layoutRoutesTipos';
 
-// —— Dynamic component map via Vite glob —————————————————————
-// Escanea TODOS los .tsx de pages/ y components/admin/ automáticamente.
-// Al agregar un nuevo componente, se registra solo con el nombre del archivo.
-type ComponentMapType = Record<string, React.LazyExoticComponent<any>>;
+const AdminLayout = lazy(() => import('@/app/presentation/layouts/AdminLayout'));
+
+const MembershipRoutes = lazy(() => import('./MembershipRoutes').then((m) => ({ default: m.MembershipRoutes })));
+
+const CambiarContrasenaProvisional = lazy(() => import('@/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional'));
+
+const CuentaVerificadaMembresia = lazy(() => import('../presentation/pages/membership/CuentaVerificadaMembresia'));
+
+const ActivacionCuenta = lazy(() => import('../presentation/pages/activar-cuenta/ActivaciónCuenta'));
+
+const Perfil = lazy(() => import('@/app/presentation/pages/perfil/Perfil'));
+
+const RecuperarContrasenaEntry = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaEntry'));
+
+const RecuperarContrasenaToken = lazy(() => import('@/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken'));
+
+const Home = lazy(() => import('@/app/presentation/pages/home/Home'));
+
+const Productos = lazy(() => import('@/app/presentation/pages/productos/Productos'));
+
+const Carrito = lazy(() => import('@/app/presentation/pages/carrito/Carrito'));
+
+const Checkout = lazy(() => import('@/app/presentation/pages/checkout/Checkout'));
+
+const DetalleProducto = lazy(() => import('@/app/presentation/pages/producto/DetalleProducto'));
+
+const DynamicRouteFallback = lazy(() => import('@/app/presentation/pages/admin/DynamicRouteFallback'));
+
+const EstadoSistema = lazy(() => import('@/app/presentation/pages/admin/EstadoSistema'));
+
+const AuditoriaCrudPage = lazy(() => import('@/app/presentation/pages/admin/AuditoriaCrudPage'));
+
 
 const buildComponentMap = (): ComponentMapType => {
     const map: ComponentMapType = {};
@@ -184,7 +180,6 @@ const buildComponentMap = (): ComponentMapType => {
     return map;
 };
 
-const componentMap = buildComponentMap();
 
 class DynamicPageErrorBoundary extends Component<
     { children: ReactNode; routePath: string; componentName: string },
@@ -229,55 +224,6 @@ class DynamicPageErrorBoundary extends Component<
 
 // —— Types ———————————————————————————————————————————————————————————————————————
 
-interface RouteConfig {
-    path: string;
-    component: string;
-    children?: RouteConfig[];
-}
-
-interface AuthorizedRoutes {
-    publicRoutes?: RouteConfig[];
-    adminRoutes?: RouteConfig[];
-    authRoutes?: RouteConfig[];
-    hybridStorefrontRoutes?: RouteConfig[];
-    hybridAdminShellRoutes?: RouteConfig[];
-    warnings?: Array<{ code: string; message: string }>;
-    loadFailed?: boolean;
-}
-
-// ── Hybrid layout ──────────────────────────────────────────────────────────────
-// Rutas híbridas de panel (/admin/* sin flag de tienda): AdminLayout con sesión.
-const flattenRouteConfigs = (routes: RouteConfig[] = []): Array<{ path: string; component: string }> => {
-    const flat: Array<{ path: string; component: string }> = [];
-    const walk = (items: RouteConfig[] = [], parentPath = ''): void => {
-        items.forEach((route) => {
-            const rawPath = String(route.path || '').trim();
-            // Igual que renderRoutes: el catálogo suele entregar los hijos con la ruta completa (ya incluye al
-            // padre). Concatenar de nuevo duplicaba el prefijo (/admin/parametros/parametros/...) y la ruta real
-            // nunca figuraba como autorizada.
-            const relativo = (valor: string): string => valor.replace(/^\/admin\/?/i, '').replace(/^\/+|\/+$/g, '');
-            const padreRel = relativo(parentPath);
-            const hijoRel = relativo(rawPath);
-            const yaIncluyePadre = Boolean(padreRel) && (hijoRel === padreRel || hijoRel.startsWith(`${padreRel}/`));
-            const fullPath = parentPath && !yaIncluyePadre
-                ? `${parentPath.replace(/\/$/, '')}/${rawPath.replace(/^\//, '')}`
-                : rawPath;
-            if (fullPath) {
-                flat.push({
-                    path: fullPath.startsWith('/admin/')
-                        ? fullPath
-                        : `/admin/${fullPath.replace(/^\/admin\/?/i, '').replace(/^\//, '')}`,
-                    component: String(route.component || ''),
-                });
-            }
-            if (Array.isArray(route.children) && route.children.length > 0) {
-                walk(route.children, fullPath);
-            }
-        });
-    };
-    walk(routes);
-    return flat;
-};
 
 function HybridLayout(): ReactElement {
     const { isAuthenticated, loading } = useAuth();
@@ -292,6 +238,7 @@ function HybridLayout(): ReactElement {
 }
 
 // ── Root redirect ──────────────────────────────────────────────────────────────
+
 
 function RootRedirect({ user }: { user: any }): ReactElement {
     const [targetPath, setTargetPath] = useState<string | null>(user ? null : getGovernedPublicHomePath());
@@ -327,23 +274,6 @@ function RootRedirect({ user }: { user: any }): ReactElement {
 
 // —— Comparación de rutas ————————————————————————————————————————————————————————————
 
-/** Normaliza una ruta para comparar: sin barras finales, decodificada y en minúsculas (React Router no distingue mayúsculas). */
-const normalizarRutaComparable = (ruta: string): string => {
-    let valor = String(ruta || '').trim();
-    try { valor = decodeURIComponent(valor); } catch { /* se compara tal cual */ }
-    return (valor.replace(/\/+$/, '') || '/').toLowerCase();
-};
-
-/** true si `actual` coincide con alguna ruta autorizada; los segmentos `:param` aceptan cualquier valor. */
-const rutaCoincideConAutorizadas = (actual: string, autorizadas: Iterable<string>): boolean => {
-    const segmentosActual = normalizarRutaComparable(actual).split('/');
-    for (const candidata of autorizadas) {
-        const segmentos = normalizarRutaComparable(candidata).split('/');
-        if (segmentos.length !== segmentosActual.length) continue;
-        if (segmentos.every((seg, i) => seg.startsWith(':') || seg === segmentosActual[i])) return true;
-    }
-    return false;
-};
 
 /** <Navigate> que deja registrado por qué redirige. */
 function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: string; detalle?: Record<string, unknown> }): ReactElement {
@@ -358,6 +288,7 @@ function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: st
 
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
+
 function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
     useEffect(() => {
         // La entrada normal a /admin no es un error; solo se avisa cuando la pantalla no existe o no esta autorizada.
@@ -371,365 +302,174 @@ function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactE
 
 // —— Layout routes ————————————————————————————————————————————————————————————————
 
-interface RouteLoadError {
-    status?: number;
-    message: string;
-}
 
-const MAX_REINTENTOS_CARGA_FALLIDA = 6;
-const REINTENTO_CARGA_FALLIDA_MS = 5_000;
+const componentMap = buildComponentMap();
+
 
 export default function LayoutRoutes(): ReactElement {
-    const [authorizedRoutes, setAuthorizedRoutes] = useState<AuthorizedRoutes | null>(null);
-    const [menuTagRoutes, setMenuTagRoutes] = useState<RouteConfig[]>([]);
-    const [routeLoadError, setRouteLoadError] = useState<RouteLoadError | null>(null);
-    const { user, isAuthenticated } = useAuth();
-    const { showLoading, hideLoading } = useLoading();
-    const location = useLocation();
-    const navigate = useNavigate();
-    const rutaAusenteConsecutivaRef = useRef<{ path: string; intentos: number; primeraDeteccion: number }>({ path: '', intentos: 0, primeraDeteccion: 0 });
-    const fallosSilenciososRef = useRef(0);
-    const rutasCargadasParaRef = useRef<string | null>(null);
-    // Rutas del menú de usuario de la última carga buena (pantallas autorizadas solo por etiqueta de menú).
-    const menuTagRoutesPrevRef = useRef<RouteConfig[]>([]);
-    // Identidad estable del usuario: un nuevo objeto `user` (refresco de perfil/token) no debe reiniciar las rutas.
-    const usuarioKey = String((user as any)?._id ?? (user as any)?.iud ?? (user as any)?.id ?? (user as any)?.correo ?? (user ? 'sesion' : ''));
-    const shownRouteWarningCodesRef = useRef<Set<string>>(new Set());
+  const {
+    location,
+    authorizedRoutes,
+    menuTagRoutes,
+    routeLoadError,
+    user,
+    isAuthenticated,
+  } = useLayoutRoutes();
 
-    useEffect(() => { reportarRedireccionPrevia(); }, []);
-
-    // Aviso pendiente de una redireccion que recargo la pagina (p. ej. sesion expirada o revocada).
-    useEffect(() => {
-        const aviso = consumirAvisoRedireccion();
-        if (aviso) toast.warning(aviso, { toastId: 'aviso-redireccion-sesion' });
-    }, []);
-
-    useEffect(() => {
-        showLoading();
-        const timer = setTimeout(() => hideLoading(), 500);
-        return () => clearTimeout(timer);
-    }, [location.pathname, showLoading, hideLoading]);
-
-    useEffect(() => {
-        // Mismo usuario con rutas ya cargadas: el refresco es silencioso. Reiniciar el árbol de rutas
-        // (LoadingScreen) desmontaría la pantalla del usuario y perdería su trabajo en curso.
-        const yaCargado = rutasCargadasParaRef.current !== null && rutasCargadasParaRef.current === usuarioKey;
-        if (!yaCargado) {
-            setRouteLoadError(null);
-            setAuthorizedRoutes(null);
-        }
-
-        const loadRoutes = async (silent = false, permitirRedireccion = true): Promise<void> => {
-            try {
-                const [routes, tagsRes] = await Promise.all([
-                    getAuthorizedRoutes(),
-                    usuarioKey ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' })
-                        .catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
-                ]);
-
-                (routes.warnings ?? []).forEach(({ code, message }) => {
-                    if (shownRouteWarningCodesRef.current.has(code)) return;
-                    shownRouteWarningCodesRef.current.add(code);
-                    toast.warning(message, { toastId: 'route-warning-' + code });
-                });
-
-                // Extraer rutas únicas de los menu tags que tengan componente definido
-                const tagRoutes: RouteConfig[] = (tagsRes?.data ?? [])
-                    .filter(tag => tag.routePath || tag.ruta?.path)
-                    .map(tag => {
-                        const path = `/admin/${(tag.routePath || tag.ruta?.path || '')
-                            .replace(/^\/admin\//, '')
-                            .replace(/^\//, '')}`;
-                        return {
-                            path,
-                            component: normalizeAdminRouteComponent(tag.ruta?.component || '', path),
-                        };
-                    })
-                    .filter((route) => Boolean(route.component));
-
-                // Pantallas como Dashboard Admin se autorizan solo por la etiqueta del menú de usuario. Si en una
-                // recarga silenciosa esa lista llega vacía habiendo tenido rutas, es una respuesta incompleta:
-                // se conserva la lista anterior en vez de tratar esas pantallas como revocadas.
-                if (silent && tagRoutes.length === 0 && menuTagRoutesPrevRef.current.length > 0) {
-                    tagRoutes.push(...menuTagRoutesPrevRef.current);
-                }
-
-                if (silent && (routes as AuthorizedRoutes).loadFailed) {
-                    // Una carga fallida (API caída o catálogo vacío transitorio) no significa "sin acceso":
-                    // se conserva la pantalla y las rutas actuales, y se reintenta más tarde.
-                    if (fallosSilenciososRef.current < MAX_REINTENTOS_CARGA_FALLIDA) {
-                        fallosSilenciososRef.current += 1;
-                        window.setTimeout(() => { void loadRoutes(true); }, REINTENTO_CARGA_FALLIDA_MS);
-                    }
-                    return;
-                }
-                fallosSilenciososRef.current = 0;
-
-                if (silent) {
-                    const authorizedAdminPaths = new Set(
-                        flattenRouteConfigs((routes as AuthorizedRoutes).adminRoutes ?? [])
-                            .map((route) => {
-                                const relativePath = String(route.path || '').replace(/^\/admin\/?/i, '').replace(/^\/+|\/+$/g, '');
-                                return relativePath ? `/admin/${relativePath}` : '/admin';
-                            }),
-                    );
-                    tagRoutes.forEach((route) => authorizedAdminPaths.add(route.path.replace(/\/+$/, '') || '/'));
-                    // Las rutas híbridas de panel también se sirven bajo /admin y son rutas autorizadas.
-                    flattenRouteConfigs((routes as AuthorizedRoutes).hybridAdminShellRoutes ?? [])
-                        .forEach((route) => authorizedAdminPaths.add(route.path));
-                    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-                    const currentAdminAuthorized = normalizarRutaComparable(currentPath) === '/admin'
-                        || rutaCoincideConAutorizadas(currentPath, authorizedAdminPaths);
-
-                    // Una lista sin ninguna ruta admin no prueba que el usuario perdió el acceso: es una carga
-                    // incompleta. Se conserva la pantalla y se reintenta, igual que ante un fallo de carga.
-                    if (authorizedAdminPaths.size === 0 && normalizarRutaComparable(currentPath).startsWith('/admin/')) {
-                        if (fallosSilenciososRef.current < MAX_REINTENTOS_CARGA_FALLIDA) {
-                            fallosSilenciososRef.current += 1;
-                            window.setTimeout(() => { void loadRoutes(true); }, REINTENTO_CARGA_FALLIDA_MS);
-                        }
-                        return;
-                    }
-
-                    if (normalizarRutaComparable(currentPath).startsWith('/admin/') && !currentAdminAuthorized) {
-                        // Un aviso que solo toca reglas (p. ej. guardar una regla TG) no debe sacar al usuario de su pantalla.
-                        if (!permitirRedireccion) return;
-                        // Una operación de sincronización en curso (o recién terminada) puede dejar la ruta
-                        // fuera de la lista un instante: no se expulsa al usuario ni se pierde su formulario.
-                        if (redireccionRutasSuprimida()) {
-                            rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
-                            // La pantalla se conserva mientras el servidor recalcula; al terminar la gracia se
-                            // verifica de nuevo, y solo si la ruta sigue sin identificarse se redirige.
-                            window.setTimeout(() => { void loadRoutes(true); }, REVERIFICACION_TRAS_GRACIA_MS);
-                            return;
-                        }
-                        const anterior = rutaAusenteConsecutivaRef.current;
-                        const intentos = anterior.path === currentPath ? anterior.intentos + 1 : 1;
-                        const primeraDeteccion = anterior.path === currentPath ? anterior.primeraDeteccion : Date.now();
-                        const transcurridoMs = Date.now() - primeraDeteccion;
-                        const rechazoConfirmado = intentos >= 3 && transcurridoMs >= 3_000;
-                        rutaAusenteConsecutivaRef.current = { path: currentPath, intentos, primeraDeteccion };
-                        if (!rechazoConfirmado) {
-                            window.setTimeout(() => { void loadRoutes(true); }, 1_500);
-                            return;
-                        }
-                        rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
-                        toast.warning('Ya no tienes acceso a esta pantalla o su configuración cambió. Te redirigimos al inicio.', {
-                            toastId: 'redireccion-ruta-no-autorizada',
-                        });
-                        registrarRedireccion('ruta-no-autorizada-confirmada', {
-                            rutaActual: currentPath,
-                            intentos,
-                            rutasAdminAutorizadas: Array.from(authorizedAdminPaths).slice(0, 80),
-                            totalAutorizadas: authorizedAdminPaths.size,
-                        }, '/public/render/home');
-                        navigate('/public/render/home', { replace: true });
-                        return;
-                    }
-                }
-                rutaAusenteConsecutivaRef.current = { path: '', intentos: 0, primeraDeteccion: 0 };
-                rutasCargadasParaRef.current = usuarioKey;
-                setAuthorizedRoutes(routes as AuthorizedRoutes);
-                menuTagRoutesPrevRef.current = tagRoutes;
-                setMenuTagRoutes(tagRoutes);
-            } catch (error: any) {
-                console.error('Error cargando rutas:', error);
-                if (silent) return;
-                const status = error?.status ?? error?.response?.status ?? null;
-                setRouteLoadError({
-                    status,
-                    message: error?.message || 'Error al cargar las rutas de la aplicacion',
-                });
-                setAuthorizedRoutes({ publicRoutes: [], adminRoutes: [], authRoutes: [], hybridStorefrontRoutes: [], hybridAdminShellRoutes: [] });
-            }
-        };
-
-        let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-        const handleRoutesUpdated = (evento?: Event): void => {
-            const scopes = (evento as CustomEvent<{ scopes?: string[] }> | undefined)?.detail?.scopes;
-            const soloReglas = Array.isArray(scopes) && scopes.length > 0 && scopes.every((sc) => sc === 'reglas' || sc === 'menuTags');
-            // Cualquier cambio de rutas/gobernanza (desde cualquier módulo) deja al usuario en su pantalla
-            // mientras se recalculan las rutas autorizadas, en lugar de expulsarlo al inicio.
-            iniciarGraciaRedireccion();
-            clearSessionCaches();
-            if (refreshTimer) clearTimeout(refreshTimer);
-            refreshTimer = setTimeout(() => {
-                refreshTimer = null;
-                void loadRoutes(true, !soloReglas);
-            }, 100);
-        };
-
-        void loadRoutes(yaCargado);
-        window.addEventListener('admin-routes-updated', handleRoutesUpdated);
-        window.addEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
-
-        return () => {
-            if (refreshTimer) clearTimeout(refreshTimer);
-            window.removeEventListener('admin-routes-updated', handleRoutesUpdated);
-            window.removeEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
-        };
-    }, [navigate, usuarioKey]);
-
-    useEffect(() => {
-        if (!routeLoadError || location.pathname.includes('estado-sistema')) return;
-        toast.error('No se pudieron cargar tus pantallas autorizadas. Te redirigimos al inicio.', {
-            toastId: 'redireccion-error-rutas',
-        });
-    }, [routeLoadError, location.pathname]);
-
-    if (routeLoadError) {
-        // Estado-sistema siempre debe ser accesible aunque el backend esté caído
-        if (location.pathname.includes('estado-sistema')) {
-            return (
-                <Suspense fallback={<LoadingScreen />}>
-                    <Routes>
-                        <Route element={<PublicLayout />}>
-                            <Route path="public/render/estado-sistema" element={<EstadoSistema />} />
-                        </Route>
-                        <Route path="*" element={<Navigate to="/public/render/estado-sistema" replace />} />
-                    </Routes>
-                </Suspense>
-            );
-        }
-        return <RedireccionRegistrada to="/public/render/home" origen="error-carga-rutas" detalle={{ status: routeLoadError.status, mensaje: routeLoadError.message }} />;
-    }
-
-    if (!authorizedRoutes) {
-        return <LoadingScreen />;
-    }
-
-    const hybridStorefrontRoutes = authorizedRoutes.hybridStorefrontRoutes ?? [];
-    const detalleProductoRuta = registeredComponentRoute([
-        ...(authorizedRoutes.publicRoutes ?? []),
-        ...(authorizedRoutes.authRoutes ?? []),
-        ...hybridStorefrontRoutes,
-    ], 'DetalleProducto');
-    const hybridAdminShellRoutes = authorizedRoutes.hybridAdminShellRoutes ?? [];
-    const adminRoutesFlat = flattenRouteConfigs(authorizedRoutes.adminRoutes ?? []);
-    const menuTagRoutesFlat = flattenRouteConfigs(menuTagRoutes);
-    const currentAdminPath = location.pathname.replace(/\/+$/, '') || '/';
-    const currentAdminRouteRegistrada = [...adminRoutesFlat, ...menuTagRoutesFlat].some((route) => {
-        const routePath = route.path.replace(/\/+$/, '') || '/';
-        return routePath === currentAdminPath;
-    });
-
-    const renderFallbackElement = (route: RouteConfig): ReactElement => (
-        <DynamicRouteFallback routePath={route.path} componentName={route.component} />
-    );
-
-    const renderRoutes = (routes: RouteConfig[], parentPath = ''): ReactElement[] => {
-        return routes.map(route => {
-            const normalizedParentPath = String(parentPath || '').replace(/^\/+|\/+$/g, '');
-            const normalizedRoutePath = String(route.path || '').replace(/^\/+|\/+$/g, '');
-            const routeAlreadyIncludesParent = Boolean(
-                normalizedParentPath
-                && (
-                    normalizedRoutePath === normalizedParentPath
-                    || normalizedRoutePath.startsWith(`${normalizedParentPath}/`)
-                )
-            );
-            const routeFullPath = normalizedParentPath && !routeAlreadyIncludesParent
-                ? `${normalizedParentPath}/${normalizedRoutePath}`
-                : normalizedRoutePath;
-            const resolvedComponent = normalizeAdminRouteComponent(route.component, routeFullPath);
-            const LazyComponent = componentMap[resolvedComponent] || componentMap[route.component];
-            const hasChildren = Array.isArray(route.children) && route.children.length > 0;
-            // Ruta relativa al padre: quitar el prefijo del padre si viene con path completo
-            const relativePath = normalizedParentPath && routeAlreadyIncludesParent
-                ? routeFullPath.slice(normalizedParentPath.length).replace(/^\/+/, '')
-                : normalizedRoutePath;
-
-            const leafElement = LazyComponent
-                ? (
-                    <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
-                        <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={routeFullPath} enabled={!hasChildren}>
-                            <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
-                        </MarcadorConsumoVista>
-                    </DynamicPageErrorBoundary>
-                )
-                : renderFallbackElement(route);
-
-            if (!hasChildren) {
-                return (
-                    <Route key={route.path} path={relativePath} element={leafElement} />
-                );
-            }
-
-            // Ruta padre: usa <Outlet /> como contenedor para que los hijos
-            // no se apilen sobre el componente padre. El componente del padre
-            // se monta como index route, respetando la sincronización con componentMap.
-            return (
-                <Route key={route.path} path={relativePath} element={<Outlet />}>
-                    <Route index element={leafElement} />
-                    {renderRoutes(route.children!, routeFullPath)}
-                </Route>
-            );
-        }).filter(Boolean) as ReactElement[];
-    };
-
-    return (
+  if (routeLoadError) {
+    // Estado-sistema siempre debe ser accesible aunque el backend esté caído
+    if (location.pathname.includes('estado-sistema')) {
+      return (
         <Suspense fallback={<LoadingScreen />}>
-            <Routes>
-                <Route path="/" element={<RootRedirect user={user} />} />
-
-                <Route element={<PublicLayout />}>
-                    <Route path="public/render" element={<Navigate to={getGovernedPublicHomePath()} replace />} />
-                    <Route path="public/render/home" element={<Home />} />
-                    <Route path="productos" element={<Productos />} />
-                    <Route path="public/render/productos" element={<Productos />} />
-                    <Route path="producto/:id" element={<MarcadorConsumoVista componente="DetalleProducto" ruta={detalleProductoRuta}><DetalleProducto /></MarcadorConsumoVista>} />
-                    <Route path="public/render/producto/:id" element={<MarcadorConsumoVista componente="DetalleProducto" ruta={detalleProductoRuta}><DetalleProducto /></MarcadorConsumoVista>} />
-                    <Route path="carrito" element={<Carrito />} />
-                    <Route path="public/render/carrito" element={<Carrito />} />
-                    <Route path="public/render/carrito-compras" element={<Carrito />} />
-                    <Route path="public/render/carrrto-compras" element={<Carrito />} />
-                    <Route path="checkout" element={<Checkout />} />
-                    <Route path="public/render/checkout" element={<Checkout />} />
-                    <Route path="public/render/finalizar-compra" element={<Checkout />} />
-                    {authorizedRoutes.publicRoutes && renderRoutes(authorizedRoutes.publicRoutes)}
-                    {renderRoutes(hybridStorefrontRoutes)}
-                    <Route path="membresia/cuenta-verificada" element={<CuentaVerificadaMembresia />} />
-                    <Route path="membresia/*" element={<MembershipRoutes />} />
-                    <Route path="cambiar-contrasena-provisional" element={<CambiarContrasenaProvisional />} />
-                    <Route path="activar-cuenta" element={<ActivacionCuenta />} />
-                    <Route path="recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
-                    <Route path="public/render/recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
-                    <Route path="recuperar/:token" element={<RecuperarContrasenaToken />} />
-                    {user && <Route path="perfil" element={<Perfil />} />}
-                </Route>
-
-                <Route element={<AuthLayout />}>
-                    {authorizedRoutes.authRoutes && renderRoutes(authorizedRoutes.authRoutes)}
-                </Route>
-
-                {hybridAdminShellRoutes.length > 0 && (
-                    <Route element={<HybridLayout />}>
-                        {renderRoutes(hybridAdminShellRoutes)}
-                    </Route>
-                )}
-
-                {isAuthenticated && ((authorizedRoutes?.adminRoutes?.length ?? 0) > 0 || menuTagRoutes.length > 0) && (
-                    <Route path="/admin" element={<AdminLayout />}>
-                        <Route index element={<AdminEntryRedirect />} />
-                        {/*
-                          Ruta estable del visor de auditorías. También puede existir en el
-                          catálogo dinámico, pero no debe caer en el wildcard mientras ese
-                          catálogo se refresca o el árbol de sidebar omite nodos no visibles.
-                        */}
-                        <Route path="dinamic/rutas/auditoria-vistas" element={<AuditoriaCrudPage />} />
-                        {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
-                        {renderRoutes(menuTagRoutes.map((route) => ({
-                            ...route,
-                            path: route.path.replace(/^\/admin\/?/, ''),
-                        })))}
-                        <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
-                    </Route>
-                )}
-
-                <Route path="*" element={<RedireccionRegistrada to="/public/render/home" origen="ruta-no-registrada-global" detalle={{ autenticado: isAuthenticated, rutasAdmin: authorizedRoutes?.adminRoutes?.length ?? 0, rutasMenuTag: menuTagRoutes.length }} />} />
-            </Routes>
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route path="public/render/estado-sistema" element={<EstadoSistema />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/public/render/estado-sistema" replace />} />
+          </Routes>
         </Suspense>
-    );
+      );
+    }
+    return <RedireccionRegistrada to="/public/render/home" origen="error-carga-rutas" detalle={{ status: routeLoadError.status, mensaje: routeLoadError.message }} />;
+  }
+
+  if (!authorizedRoutes) {
+    return <LoadingScreen />;
+  }
+
+  const hybridStorefrontRoutes = authorizedRoutes.hybridStorefrontRoutes ?? [];
+  const detalleProductoRuta = registeredComponentRoute([
+    ...(authorizedRoutes.publicRoutes ?? []),
+    ...(authorizedRoutes.authRoutes ?? []),
+    ...hybridStorefrontRoutes,
+  ], 'DetalleProducto');
+  const hybridAdminShellRoutes = authorizedRoutes.hybridAdminShellRoutes ?? [];
+  const adminRoutesFlat = flattenRouteConfigs(authorizedRoutes.adminRoutes ?? []);
+  const menuTagRoutesFlat = flattenRouteConfigs(menuTagRoutes);
+  const currentAdminPath = location.pathname.replace(/\/+$/, '') || '/';
+  const currentAdminRouteRegistrada = [...adminRoutesFlat, ...menuTagRoutesFlat].some((route) => {
+    const routePath = route.path.replace(/\/+$/, '') || '/';
+    return routePath === currentAdminPath;
+  });
+
+  const renderFallbackElement = (route: RouteConfig): ReactElement => (
+    <DynamicRouteFallback routePath={route.path} componentName={route.component} />
+  );
+
+  const renderRoutes = (routes: RouteConfig[], parentPath = ''): ReactElement[] => {
+    return routes.map(route => {
+      const normalizedParentPath = String(parentPath || '').replace(/^\/+|\/+$/g, '');
+      const normalizedRoutePath = String(route.path || '').replace(/^\/+|\/+$/g, '');
+      const routeAlreadyIncludesParent = Boolean(
+        normalizedParentPath
+        && (
+          normalizedRoutePath === normalizedParentPath
+          || normalizedRoutePath.startsWith(`${normalizedParentPath}/`)
+        )
+      );
+      const routeFullPath = normalizedParentPath && !routeAlreadyIncludesParent
+        ? `${normalizedParentPath}/${normalizedRoutePath}`
+        : normalizedRoutePath;
+      const resolvedComponent = normalizeAdminRouteComponent(route.component, routeFullPath);
+      const LazyComponent = componentMap[resolvedComponent] || componentMap[route.component];
+      const hasChildren = Array.isArray(route.children) && route.children.length > 0;
+      // Ruta relativa al padre: quitar el prefijo del padre si viene con path completo
+      const relativePath = normalizedParentPath && routeAlreadyIncludesParent
+        ? routeFullPath.slice(normalizedParentPath.length).replace(/^\/+/, '')
+        : normalizedRoutePath;
+
+      const leafElement = LazyComponent
+        ? (
+          <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
+            <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={routeFullPath} enabled={!hasChildren}>
+              <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
+            </MarcadorConsumoVista>
+          </DynamicPageErrorBoundary>
+        )
+        : renderFallbackElement(route);
+
+      if (!hasChildren) {
+        return (
+          <Route key={route.path} path={relativePath} element={leafElement} />
+        );
+      }
+
+      // Ruta padre: usa <Outlet /> como contenedor para que los hijos
+      // no se apilen sobre el componente padre. El componente del padre
+      // se monta como index route, respetando la sincronización con componentMap.
+      return (
+        <Route key={route.path} path={relativePath} element={<Outlet />}>
+          <Route index element={leafElement} />
+          {renderRoutes(route.children!, routeFullPath)}
+        </Route>
+      );
+    }).filter(Boolean) as ReactElement[];
+  };
+
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
+        <Route path="/" element={<RootRedirect user={user} />} />
+
+        <Route element={<PublicLayout />}>
+          <Route path="public/render" element={<Navigate to={getGovernedPublicHomePath()} replace />} />
+          <Route path="public/render/home" element={<Home />} />
+          <Route path="productos" element={<Productos />} />
+          <Route path="public/render/productos" element={<Productos />} />
+          <Route path="producto/:id" element={<MarcadorConsumoVista componente="DetalleProducto" ruta={detalleProductoRuta}><DetalleProducto /></MarcadorConsumoVista>} />
+          <Route path="public/render/producto/:id" element={<MarcadorConsumoVista componente="DetalleProducto" ruta={detalleProductoRuta}><DetalleProducto /></MarcadorConsumoVista>} />
+          <Route path="carrito" element={<Carrito />} />
+          <Route path="public/render/carrito" element={<Carrito />} />
+          <Route path="public/render/carrito-compras" element={<Carrito />} />
+          <Route path="public/render/carrrto-compras" element={<Carrito />} />
+          <Route path="checkout" element={<Checkout />} />
+          <Route path="public/render/checkout" element={<Checkout />} />
+          <Route path="public/render/finalizar-compra" element={<Checkout />} />
+          {authorizedRoutes.publicRoutes && renderRoutes(authorizedRoutes.publicRoutes)}
+          {renderRoutes(hybridStorefrontRoutes)}
+          <Route path="membresia/cuenta-verificada" element={<CuentaVerificadaMembresia />} />
+          <Route path="membresia/*" element={<MembershipRoutes />} />
+          <Route path="cambiar-contrasena-provisional" element={<CambiarContrasenaProvisional />} />
+          <Route path="activar-cuenta" element={<ActivacionCuenta />} />
+          <Route path="recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
+          <Route path="public/render/recuperar-contrasena" element={<RecuperarContrasenaEntry />} />
+          <Route path="recuperar/:token" element={<RecuperarContrasenaToken />} />
+          {user && <Route path="perfil" element={<Perfil />} />}
+        </Route>
+
+        <Route element={<AuthLayout />}>
+          {authorizedRoutes.authRoutes && renderRoutes(authorizedRoutes.authRoutes)}
+        </Route>
+
+        {hybridAdminShellRoutes.length > 0 && (
+          <Route element={<HybridLayout />}>
+            {renderRoutes(hybridAdminShellRoutes)}
+          </Route>
+        )}
+
+        {isAuthenticated && ((authorizedRoutes?.adminRoutes?.length ?? 0) > 0 || menuTagRoutes.length > 0) && (
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminEntryRedirect />} />
+            {/*
+              Ruta estable del visor de auditorías. También puede existir en el
+              catálogo dinámico, pero no debe caer en el wildcard mientras ese
+              catálogo se refresca o el árbol de sidebar omite nodos no visibles.
+            */}
+            <Route path="dinamic/rutas/auditoria-vistas" element={<AuditoriaCrudPage />} />
+            {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
+            {renderRoutes(menuTagRoutes.map((route) => ({
+              ...route,
+              path: route.path.replace(/^\/admin\/?/, ''),
+            })))}
+            <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
+          </Route>
+        )}
+
+        <Route path="*" element={<RedireccionRegistrada to="/public/render/home" origen="ruta-no-registrada-global" detalle={{ autenticado: isAuthenticated, rutasAdmin: authorizedRoutes?.adminRoutes?.length ?? 0, rutasMenuTag: menuTagRoutes.length }} />} />
+      </Routes>
+    </Suspense>
+  );
+
 }
 
 // PR hecho por Gustavo Pereira el 13-02-2026

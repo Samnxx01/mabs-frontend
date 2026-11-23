@@ -11,32 +11,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Globe, Plus, RefreshCw, Trash2, AlertTriangle } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
+import { Loader2, Globe, Plus, RefreshCw, Trash2, AlertTriangle, Check, Pencil, RotateCcw, X } from 'lucide-react';
+import {
+    crearRolAdmin,
+    desactivarRolAdmin,
+    eliminarRolAdminDefinitivo,
+    listarRolesAdminConTimeout,
+    reactivarRolAdmin,
+    renombrarRolAdmin,
+} from '@/app/services/rolesTenantService';
 import { toast } from 'react-toastify';
-import { encodePublicIdForPath, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 const BOOTSTRAP_DIOS_TOAST_ID = 'bootstrap-dios-rol';
-const API_TIMEOUT_MS = 120_000;
-
-async function apiFetchWithTimeout<T>(
-    endpoint: string,
-    options: Parameters<typeof apiFetch>[1] = {},
-    timeoutMs = API_TIMEOUT_MS,
-): Promise<T> {
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(
-            () => reject(new Error('Tiempo de espera agotado. Verifica que server-mabs esté en marcha y MongoDB responda.')),
-            timeoutMs,
-        );
-    });
-    try {
-        return await Promise.race([apiFetch(endpoint, options), timeoutPromise]) as T;
-    } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-    }
-}
 
 interface RolGlobal {
     iud?: string;
@@ -151,13 +138,17 @@ export const RolesGlobalesModal = ({
     const [rolParaEliminar, setRolParaEliminar] = useState<RolGlobal | null>(null);
     const [procesando, setProcesando] = useState(false);
 
+    // Edición (renombrar) y reactivación de un rol existente.
+    const [editandoId, setEditandoId] = useState<string | null>(null);
+    const [nombreEditado, setNombreEditado] = useState('');
+    const [procesandoId, setProcesandoId] = useState<string | null>(null);
+
     const ultimaCargaRef = useRef(0);
     const cargarRoles = async () => {
         ultimaCargaRef.current = Date.now();
         setLoading(true);
         try {
-            const res: any = await apiFetchWithTimeout('/api/seguridad/roles/admin', { method: 'GET' });
-            setRoles(Array.isArray(res?.roles) ? res.roles : []);
+            setRoles(await listarRolesAdminConTimeout());
         } catch (err: unknown) {
             toast.error(String((err as Error)?.message || 'Error al cargar roles globales'));
         } finally {
@@ -183,7 +174,7 @@ export const RolesGlobalesModal = ({
             });
         }
         try {
-            await apiFetchWithTimeout('/api/seguridad/roles/admin', { method: 'POST', body: { rol: nombre } });
+            await crearRolAdmin(nombre);
             if (esBootstrapDios) toast.dismiss(BOOTSTRAP_DIOS_TOAST_ID);
             toast.success(`Rol "${nombre}" creado`);
             setNuevoRol('');
@@ -196,11 +187,45 @@ export const RolesGlobalesModal = ({
         }
     };
 
+    const handleGuardarEdicion = async (rol: RolGlobal) => {
+        const id = resolveEntityPublicId(rol);
+        const nombre = nombreEditado.trim().toUpperCase();
+        if (!id) return;
+        if (!nombre) { toast.error('El nombre del rol es obligatorio'); return; }
+        if (nombre === rol.nombreRol) { setEditandoId(null); return; }
+        setProcesandoId(id);
+        try {
+            await renombrarRolAdmin(id, nombre);
+            toast.success(`Rol renombrado a "${nombre}"`);
+            setEditandoId(null);
+            await cargarRoles();
+        } catch (err: any) {
+            toast.error(String(err?.message || 'Error al actualizar rol'));
+        } finally {
+            setProcesandoId(null);
+        }
+    };
+
+    const handleReactivar = async (rol: RolGlobal) => {
+        const id = resolveEntityPublicId(rol);
+        if (!id) return;
+        setProcesandoId(id);
+        try {
+            await reactivarRolAdmin(id);
+            toast.success(`Rol "${rol.nombreRol}" reactivado`);
+            await cargarRoles();
+        } catch (err: any) {
+            toast.error(String(err?.message || 'Error al reactivar rol'));
+        } finally {
+            setProcesandoId(null);
+        }
+    };
+
     const handleDesactivar = async () => {
         if (!rolParaEliminar) return;
         setProcesando(true);
         try {
-            await apiFetch(`/api/seguridad/roles/admin/${encodePublicIdForPath(rolParaEliminar)}`, { method: 'DELETE' });
+            await desactivarRolAdmin(rolParaEliminar);
             toast.success(`Rol "${rolParaEliminar.nombreRol}" desactivado`);
             setRolParaEliminar(null);
             await cargarRoles();
@@ -215,7 +240,7 @@ export const RolesGlobalesModal = ({
         if (!rolParaEliminar) return;
         setProcesando(true);
         try {
-            await apiFetch(`/api/seguridad/roles/admin/eliminar/${encodePublicIdForPath(rolParaEliminar)}`, { method: 'DELETE' });
+            await eliminarRolAdminDefinitivo(rolParaEliminar);
             toast.success(`Rol "${rolParaEliminar.nombreRol}" eliminado definitivamente`);
             setRolParaEliminar(null);
             await cargarRoles();
@@ -289,32 +314,92 @@ export const RolesGlobalesModal = ({
                                 <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                                     {roles
                                         .filter(r => scope !== 'TENANT_GLOBAL' || r.nombreRol !== 'DIOS')
-                                        .map(r => (
+                                        .map(r => {
+                                        const id = resolveEntityPublicId(r);
+                                        const enEdicion = id !== '' && editandoId === id;
+                                        const ocupado = procesandoId === id;
+                                        // Solo evita el intento en pantalla; el backend protege a DIOS de todas formas.
+                                        const esSuper = String(r.nombreRol).toUpperCase() === 'DIOS';
+                                        return (
                                         <div
-                                            key={resolveEntityPublicId(r)}
-                                            className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                                            key={id}
+                                            className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
                                         >
-                                            <span className="font-mono font-medium">{r.nombreRol}</span><AccionesRolEditor tipo="roles" rolId={resolveEntityPublicId(r)} />
-                                            <div className="flex items-center gap-2">
-                                                <Badge
-                                                    variant={r.estado ? 'default' : 'secondary'}
-                                                    className="text-xs"
-                                                >
-                                                    {r.estado ? 'Activo' : 'Inactivo'}
-                                                </Badge>
-                                                {r.estado && (
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                                        onClick={() => setRolParaEliminar(r)}
-                                                    >
-                                                        <Trash2 className="h-3.5 w-3.5" />
-                                                    </Button>
+                                            {enEdicion ? (
+                                                <Input
+                                                    autoFocus
+                                                    value={nombreEditado}
+                                                    onChange={(e) => setNombreEditado(e.target.value.toUpperCase())}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') void handleGuardarEdicion(r);
+                                                        if (e.key === 'Escape') setEditandoId(null);
+                                                    }}
+                                                    disabled={ocupado}
+                                                    className="h-8"
+                                                />
+                                            ) : (
+                                                <span className="font-mono font-medium">{r.nombreRol}</span>
+                                            )}
+                                            {!enEdicion && <AccionesRolEditor tipo="roles" rolId={id} />}
+                                            <div className="flex items-center gap-1">
+                                                {enEdicion ? (
+                                                    <>
+                                                        <Button size="icon" variant="ghost" className="h-7 w-7" disabled={ocupado || !nombreEditado.trim()} onClick={() => void handleGuardarEdicion(r)} aria-label="Guardar nombre">
+                                                            {ocupado ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                                                        </Button>
+                                                        <Button size="icon" variant="ghost" className="h-7 w-7" disabled={ocupado} onClick={() => setEditandoId(null)} aria-label="Cancelar edición">
+                                                            <X className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Badge
+                                                            variant={r.estado ? 'default' : 'secondary'}
+                                                            className="text-xs"
+                                                        >
+                                                            {r.estado ? 'Activo' : 'Inactivo'}
+                                                        </Badge>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7"
+                                                            disabled={esSuper || !id}
+                                                            title={esSuper ? 'El rol DIOS no se puede modificar' : 'Editar nombre'}
+                                                            onClick={() => { setEditandoId(id); setNombreEditado(r.nombreRol); }}
+                                                            aria-label="Editar rol"
+                                                        >
+                                                            <Pencil className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                        {!r.estado && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-7 w-7"
+                                                                disabled={ocupado || esSuper}
+                                                                title="Reactivar rol"
+                                                                onClick={() => void handleReactivar(r)}
+                                                                aria-label="Reactivar rol"
+                                                            >
+                                                                {ocupado ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
+                                                            </Button>
+                                                        )}
+                                                        {r.estado && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                                                onClick={() => setRolParaEliminar(r)}
+                                                                aria-label="Desactivar o eliminar rol"
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                            </Button>
+                                                        )}
+                                                    </>
                                                 )}
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>

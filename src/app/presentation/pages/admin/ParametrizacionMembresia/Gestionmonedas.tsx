@@ -1,103 +1,18 @@
+/**
+ * @module
+ * Vista de administracion de monedas.
+ * Renderiza catalogo, contadores e interruptores; delega cargas y acciones a useGestionMonedas.
+ */
+import { useGestionMonedas } from '@/app/hooks/useGestionMonedas';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
-import { useState, useEffect, useCallback } from 'react';
-import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
-import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import {
-    Loader2, Coins, RefreshCcw, CheckCircle2, XCircle, AlertCircle, CheckCircle,
-} from 'lucide-react';
-import {
-    MONEDAS_LIST_URL,
-    monedaActualizarPath,
-    normalizeMonedaFromApi,
-    type MonedaApiRow,
-    type MonedaRow,
-} from './parametrizacionMembresiaApi';
+import { Loader2, Coins, RefreshCcw, CheckCircle2, XCircle, AlertCircle, CheckCircle } from 'lucide-react';
 import MembresiaHelpButton from './MembresiaHelpButton';
 
-type MensajeTipo = 'success' | 'error';
-interface Mensaje { tipo: MensajeTipo; texto: string }
-
 export default function GestionMonedas() {
-    const [monedas, setMonedas] = useState<MonedaRow[]>([]);
-    const [loadingLista, setLoadingLista] = useState(false);
-    const [loadingCrear, setLoadingCrear] = useState(false);
-    const [loadingToggle, setLoadingToggle] = useState<string | null>(null);
-    const [mensaje, setMensaje] = useState<Mensaje | null>(null);
-
-    const mostrarMensaje = (tipo: MensajeTipo, texto: string) => {
-        setMensaje({ tipo, texto });
-        if (tipo === 'success') toast.success(texto);
-        else toast.error(texto);
-        setTimeout(() => setMensaje(null), 4500);
-    };
-
-    const listarMonedas = useCallback(async () => {
-        setLoadingLista(true);
-        try {
-            const data = await apiFetch(MONEDAS_LIST_URL, { method: 'GET' });
-            if (data?.monedas) {
-                const rows = (data.monedas as MonedaApiRow[])
-                    .map(normalizeMonedaFromApi)
-                    .filter((m): m is MonedaRow => m !== null);
-                setMonedas(rows);
-            }
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al listar monedas.');
-        } finally {
-            setLoadingLista(false);
-        }
-    }, []);
-
-    const crearMonedas = async () => {
-        setLoadingCrear(true);
-        try {
-            const data = await apiFetch('/api/monedas/seguridad/crear/moneda', { method: 'POST' });
-            const detalle = Array.isArray(data?.detalle)
-                ? data.detalle.map((d: any) => `${d.moneda}: ${d.estado}`).join('  ·  ')
-                : '';
-            mostrarMensaje('success', [data?.msg || 'Proceso completado.', detalle].filter(Boolean).join(' — '));
-            await listarMonedas();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al crear monedas base.');
-        } finally {
-            setLoadingCrear(false);
-        }
-    };
-
-    const toggleEstado = async (
-        id: string,
-        campo: 'estadoMoneda' | 'activosInventory' | 'activoWompi',
-        estadoActual: boolean
-    ) => {
-        setLoadingToggle(`${id}-${campo}`);
-        try {
-            await apiFetch(monedaActualizarPath(id), {
-                method: 'PUT',
-                body: { [campo]: !estadoActual },
-            });
-            setMonedas(prev =>
-                prev.map(m => m.id === id ? { ...m, [campo]: !estadoActual } : m)
-            );
-            mostrarMensaje('success', `Moneda ${!estadoActual ? 'activada' : 'desactivada'} correctamente.`);
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al actualizar estado.');
-        } finally {
-            setLoadingToggle(null);
-        }
-    };
-
-    useEffect(() => { listarMonedas(); }, [listarMonedas]);
-    // Tiempo real: si las monedas cambian en otra sesión, la lista se actualiza sola.
-    useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], listarMonedas);
-
-    const activas = monedas.filter(m => m.estadoMoneda).length;
-    const activasInventory = monedas.filter(m => m.activosInventory === true).length;
-    const activasWompi = monedas.filter(m => m.activoWompi === true).length;
-
+    const { monedas, loadingLista, loadingCrear, loadingToggle, mensaje, listarMonedas, crearMonedas, toggleEstado, activas, activasInventory, activasWompi } = useGestionMonedas();
     return (
         <Card id="widget-administracion-monedas" className="border border-border/50 shadow-sm">
             <CardHeader className="pb-4 px-6 pt-5 border-b border-border/40">
@@ -316,3 +231,4 @@ export default function GestionMonedas() {
         </Card>
     );
 }
+

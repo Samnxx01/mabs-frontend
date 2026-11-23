@@ -143,8 +143,48 @@ export interface MiMembresiaData {
     referidor: { nombre: string; correo: string } | null;
 }
 
-/** Membresía propia del usuario autenticado y quién lo refirió (pestaña Membresía del perfil). */
-export const getMiMembresia = async (): Promise<MiMembresiaData> => {
-    const resp = await apiFetch('/api/membresia/seguridad/mi-membresia', { method: 'GET' });
-    return (resp?.data ?? { membresia: null, referidor: null }) as MiMembresiaData;
+/** Vigencia de la copia reciente de la membresía propia (varios componentes la piden a la vez al montar). */
+const MI_MEMBRESIA_TTL_MS = 4_000;
+/** Las recargas forzadas por evento en tiempo real que llegan juntas comparten una sola petición. */
+const MI_MEMBRESIA_FORZADA_COMPARTIDA_MS = 500;
+let miMembresiaCache: { at: number; data: MiMembresiaData } | null = null;
+let miMembresiaEnCurso: { promesa: Promise<MiMembresiaData>; forzada: boolean; inicio: number } | null = null;
+
+/** Descarta la copia y la petición en curso (cambio de sesión o cambio conocido de la membresía). */
+export const invalidarMiMembresiaCache = (): void => {
+    miMembresiaCache = null;
+    miMembresiaEnCurso = null;
+};
+
+if (typeof window !== 'undefined') {
+    // Otra sesión no debe ver la membresía de la anterior.
+    window.addEventListener('mabs-auth-changed', invalidarMiMembresiaCache);
+}
+
+/**
+ * Membresía propia del usuario autenticado y quién lo refirió (pestaña Membresía del perfil, modal de renovación y
+ * generador de enlaces). Las lecturas simultáneas comparten una sola petición y se reutiliza una copia de 4 s;
+ * `forzar` (eventos en tiempo real) ignora la copia para traer el estado actual.
+ */
+export const getMiMembresia = async (forzar = false): Promise<MiMembresiaData> => {
+    const ahora = Date.now();
+    if (!forzar && miMembresiaCache && ahora - miMembresiaCache.at < MI_MEMBRESIA_TTL_MS) return miMembresiaCache.data;
+    const enCurso = miMembresiaEnCurso;
+    if (enCurso && (!forzar || (enCurso.forzada && ahora - enCurso.inicio < MI_MEMBRESIA_FORZADA_COMPARTIDA_MS))) {
+        return enCurso.promesa;
+    }
+    const promesa = (async () => {
+        const resp = await apiFetch('/api/membresia/seguridad/mi-membresia', { method: 'GET' });
+        return (resp?.data ?? { membresia: null, referidor: null }) as MiMembresiaData;
+    })();
+    const entrada = { promesa, forzada: forzar, inicio: ahora };
+    miMembresiaEnCurso = entrada;
+    try {
+        const data = await promesa;
+        // Solo guarda si no se invalidó ni la reemplazó una petición más nueva mientras tanto.
+        if (miMembresiaEnCurso === entrada) miMembresiaCache = { at: Date.now(), data };
+        return data;
+    } finally {
+        if (miMembresiaEnCurso === entrada) miMembresiaEnCurso = null;
+    }
 };

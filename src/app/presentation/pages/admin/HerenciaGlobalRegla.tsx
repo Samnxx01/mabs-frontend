@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2, ShieldCheck, Trash2 } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { GOBERNANZA_BROWSER_EVENT, HERENCIA_GLOBAL_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
@@ -10,8 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getCatalogo, getTenants, postApi, deleteApi } from '@/app/services/admin/herenciaGlobalReglaService';
 
-const API = '/api/config/permisos/herencia-global';
 
 interface TenantGlobalOpcion {
   id: string;
@@ -97,7 +96,7 @@ const HerenciaGlobalRegla: React.FC = () => {
     }
     setLoadingCatalogo(true);
     try {
-      const res = await apiFetch(`${API}/catalogo?tenantGlobal=${encodeURIComponent(id)}`, { method: 'GET', useAuth: true });
+      const res = await getCatalogo(id);
       const data = (res?.data ?? null) as CatalogoHerenciaGlobal | null;
       setCatalogo(data);
       return data;
@@ -114,7 +113,7 @@ const HerenciaGlobalRegla: React.FC = () => {
     const cargar = async (): Promise<void> => {
       setLoadingTenants(true);
       try {
-        const res = await apiFetch(`${API}/tenants`, { method: 'GET', useAuth: true });
+        const res = await getTenants();
         const lista = Array.isArray(res?.data) ? (res.data as TenantGlobalOpcion[]) : [];
         setTenants(lista);
         if (lista.length === 1) setTenantId(lista[0].id);
@@ -193,17 +192,7 @@ const HerenciaGlobalRegla: React.FC = () => {
     }
     setSaving(true);
     try {
-      await apiFetch(API, {
-        method: 'POST',
-        useAuth: true,
-        body: {
-          tenantGlobal: tenantId,
-          alcance: modo,
-          ...(modo === 'USUARIO' ? { usuarioId } : {}),
-          vistas: [...vistasSel],
-          acciones: [...accionesSel],
-        },
-      });
+      await postApi(tenantId, modo, usuarioId, vistasSel, accionesSel);
       toast.success(modo === 'TENANT'
         ? 'Herencia global del tenant guardada correctamente.'
         : 'Herencia global guardada correctamente.');
@@ -226,7 +215,7 @@ const HerenciaGlobalRegla: React.FC = () => {
       : '¿Desactivar la herencia global de este usuario?')) return;
     setDeleting(true);
     try {
-      await apiFetch(`${API}/${encodeURIComponent(asignacion.id)}`, { method: 'DELETE', useAuth: true });
+      await deleteApi(asignacion);
       toast.success('Herencia global desactivada correctamente.');
       const data = await cargarCatalogo(tenantId);
       aplicarSeleccionDe(modo === 'TENANT'

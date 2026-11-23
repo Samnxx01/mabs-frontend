@@ -43,7 +43,7 @@ export default function MembresiaPerfil(): React.ReactElement {
   // silencio, sin spinner, y se conserva lo ya mostrado si la consulta falla.
   const refrescar = useCallback(async () => {
     try {
-      setDatos(await getMiMembresia());
+      setDatos(await getMiMembresia(true));
       setError('');
     } catch {
       /* se deja lo que ya se ve */

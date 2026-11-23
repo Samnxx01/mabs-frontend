@@ -1,9 +1,5 @@
-import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import AlcanceMetodosPagoModal from '../components/metodos-pago/AlcanceMetodosPagoModal';
-import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Eye, Landmark, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import metodoPagoService, { type MetodoPagoCatalogo, type MetodoPagoPadre, type UsoMetodoPago } from '@/app/services/metodoPagoService';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,154 +13,45 @@ import CatalogoMediosPagoDianModal from '../components/metodos-pago/CatalogoMedi
 import { reglasContablesUi } from '../components/reglas-contables/reglasContablesUi';
 import BancosCatalogoAdmin from '@/app/presentation/components/perfil/BancosCatalogoAdmin';
 import { GovernedButton, PAYMENT_METHOD_ACTION_IDS } from '@/app/presentation/actions';
+import { useMetodosPagoParametrizacion } from './hooks/useMetodosPagoParametrizacion';
+import { MetodosPagoParametrizacionProps, USOS_METODO, usosDe } from './hooks/metodosPagoParametrizacionTipos';
+export type { MetodosPagoParametrizacionProps } from './hooks/metodosPagoParametrizacionTipos';
 
-export type MetodosPagoParametrizacionProps = {
-  embedded?: boolean;
-  saving?: boolean;
-  onMetodosActualizados?: () => void;
-};
-
-const USOS_METODO: { valor: UsoMetodoPago; etiqueta: string }[] = [
-  { valor: 'MEMBRESIA', etiqueta: 'Membresía' },
-  { valor: 'PRODUCTOS', etiqueta: 'Productos' },
-];
-type PadreDraft = {
-  codigo: string; nombreMetodoPago: string; descripcion: string;
-  catalogoMetodoCodigo: string; pasarelaPago: string; aplicaA: UsoMetodoPago[];
-};
-const PADRE_DRAFT_INICIAL: PadreDraft = {
-  codigo: '', nombreMetodoPago: '', descripcion: '', catalogoMetodoCodigo: '', pasarelaPago: '',
-  aplicaA: ['MEMBRESIA', 'PRODUCTOS'],
-};
-/** Datos anteriores sin `aplicaA` equivalen a ambos usos. */
-const usosDe = (metodo: MetodoPagoPadre): UsoMetodoPago[] =>
-  metodo.aplicaA?.length ? metodo.aplicaA : ['MEMBRESIA', 'PRODUCTOS'];
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
-
-export default function MetodosPagoParametrizacion({
-  embedded = false,
-  saving = false,
-  onMetodosActualizados,
-}: MetodosPagoParametrizacionProps): React.ReactElement {
-  useParametrizacionRealtime(['metodos-pago'], () => cargar());
-  const [alcanceOpen, setAlcanceOpen] = useState(false);
-  const [metodos, setMetodos] = useState<MetodoPagoCatalogo[]>([]);
-  const [padres, setPadres] = useState<MetodoPagoPadre[]>([]);
-  const [padreSeleccionado, setPadreSeleccionado] = useState<MetodoPagoPadre | null>(null);
-  const [modalPadreOpen, setModalPadreOpen] = useState(false);
-  const [guardandoPadre, setGuardandoPadre] = useState(false);
-  const [padreEditandoId, setPadreEditandoId] = useState<string | null>(null);
-  const [padreDraft, setPadreDraft] = useState<PadreDraft>(PADRE_DRAFT_INICIAL);
-  const [loading, setLoading] = useState(false);
-  const [submodalOpen, setSubmodalOpen] = useState(false);
-  const [registroEditar, setRegistroEditar] = useState<MetodoPagoCatalogo | null>(null);
-  const [registroVer, setRegistroVer] = useState<MetodoPagoCatalogo | null>(null);
-  const [listadoCatalogosOpen, setListadoCatalogosOpen] = useState(false);
-  const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
-  const [catalogoDianOpen, setCatalogoDianOpen] = useState(false);
-  const [catalogoBancosOpen, setCatalogoBancosOpen] = useState(false);
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const dataPadres = await metodoPagoService.listarPadres();
-      setPadres(dataPadres);
-      const padreActual = dataPadres[0];
-      setPadreSeleccionado(padreActual || null);
-      setMetodos(await metodoPagoService.listarAdmin());
-    } catch (error) {
-      console.error('Error cargando métodos de pago:', error);
-      toast.error(errorMessage(error, 'No se pudieron cargar los métodos de pago.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const seleccionarPadre = async (padre: MetodoPagoPadre): Promise<void> => {
-    setPadreSeleccionado(padre);
-  };
-
-  const guardarPadre = async (): Promise<void> => {
-    if (!padreDraft.nombreMetodoPago.trim()) {
-      toast.error('El nombre del método de pago es obligatorio.');
-      return;
-    }
-    if (!padreDraft.catalogoMetodoCodigo) {
-      toast.error('Primero seleccione un registro del catálogo de métodos.');
-      return;
-    }
-    if (!padreDraft.pasarelaPago.trim()) {
-      toast.error('El alcance de la pasarela de pago es obligatorio.');
-      return;
-    }
-    if (padreDraft.aplicaA.length === 0) {
-      toast.error('Seleccione al menos un uso: membresía o productos.');
-      return;
-    }
-    try {
-      setGuardandoPadre(true);
-      const payload = {
-        aplicaA: padreDraft.aplicaA,
-        codigo: padreDraft.codigo.trim() || undefined,
-        nombreMetodoPago: padreDraft.nombreMetodoPago.trim(),
-        descripcion: padreDraft.descripcion.trim(),
-        catalogoMetodoCodigo: padreDraft.catalogoMetodoCodigo,
-        pasarelaPago: padreDraft.pasarelaPago.trim(),
-        estado: true,
-      };
-      const { msg } = padreEditandoId
-        ? await metodoPagoService.actualizarPadre(padreEditandoId, payload)
-        : await metodoPagoService.crearPadre(payload);
-      toast.success(msg || (padreEditandoId ? 'Método de pago actualizado.' : 'Método de pago creado.'));
-      setModalPadreOpen(false);
-      setPadreDraft(PADRE_DRAFT_INICIAL);
-      setPadreEditandoId(null);
-      await cargar();
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo crear el método de pago.'));
-    } finally {
-      setGuardandoPadre(false);
-    }
-  };
-
-  const desactivarPadre = async (padre: MetodoPagoPadre): Promise<void> => {
-    const id = padre.iud || padre._id;
-    if (!id || !window.confirm(`¿Desactivar el método "${padre.nombreMetodoPago}"?`)) return;
-    try {
-      const { msg } = await metodoPagoService.eliminarPadre(id);
-      toast.success(msg || 'Método desactivado.');
-      await cargar();
-    } catch (error) { toast.error(errorMessage(error, 'No se pudo desactivar el método.')); }
-  };
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
-
-  const handleGuardada = (): void => {
-    void cargar();
-    onMetodosActualizados?.();
-  };
-
-  const eliminarMetodo = async (metodo: MetodoPagoCatalogo): Promise<void> => {
-    if (metodo.esSistema) {
-      toast.error(`El método "${metodo.codigo}" es del sistema. Desactívelo en lugar de eliminarlo.`);
-      return;
-    }
-    if (!window.confirm(`¿Eliminar el método "${metodo.codigo}"?`)) return;
-
-    try {
-      setEliminandoCodigo(metodo.codigo);
-      const { msg } = await metodoPagoService.eliminar(metodo.codigo);
-      toast.success(msg || `Método "${metodo.codigo}" eliminado.`);
-      handleGuardada();
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo eliminar el método de pago.'));
-    } finally {
-      setEliminandoCodigo(null);
-    }
-  };
+export default function MetodosPagoParametrizacion(props: MetodosPagoParametrizacionProps): React.ReactElement {
+  const { embedded = false, saving = false, onMetodosActualizados } = props;
+  const {
+    cargar,
+    seleccionarPadre,
+    guardarPadre,
+    desactivarPadre,
+    handleGuardada,
+    eliminarMetodo,
+    alcanceOpen,
+    setAlcanceOpen,
+    metodos,
+    padres,
+    padreSeleccionado,
+    modalPadreOpen,
+    setModalPadreOpen,
+    guardandoPadre,
+    padreEditandoId,
+    setPadreEditandoId,
+    padreDraft,
+    setPadreDraft,
+    loading,
+    submodalOpen,
+    setSubmodalOpen,
+    registroEditar,
+    setRegistroEditar,
+    registroVer,
+    setRegistroVer,
+    listadoCatalogosOpen,
+    setListadoCatalogosOpen,
+    catalogoDianOpen,
+    setCatalogoDianOpen,
+    catalogoBancosOpen,
+    setCatalogoBancosOpen,
+  } = useMetodosPagoParametrizacion(props);
 
   const barraSuperior = (
     <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -238,6 +125,7 @@ export default function MetodosPagoParametrizacion({
     </div>
   );
 
+
   const tabla = (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -310,6 +198,7 @@ export default function MetodosPagoParametrizacion({
     </div>
   );
 
+
   const modal = (
     <MetodoPagoFormSubmodal
       open={submodalOpen}
@@ -322,6 +211,7 @@ export default function MetodosPagoParametrizacion({
       onGuardada={handleGuardada}
     />
   );
+
 
   const modalPadre = (
     <Dialog open={modalPadreOpen} onOpenChange={(open) => { setModalPadreOpen(open); if (!open) setPadreEditandoId(null); }}>
@@ -400,6 +290,7 @@ export default function MetodosPagoParametrizacion({
       </DialogContent>
     </Dialog>
   );
+
 
   const contenido = (
     <div className="space-y-4">
@@ -536,6 +427,7 @@ export default function MetodosPagoParametrizacion({
     </div>
   );
 
+
   if (embedded) {
     return contenido;
   }
@@ -554,4 +446,5 @@ export default function MetodosPagoParametrizacion({
       <CardContent>{contenido}</CardContent>
     </Card>
   );
+
 }

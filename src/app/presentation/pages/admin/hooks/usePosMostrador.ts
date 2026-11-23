@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { posService, nuevaIdempotencyKey, type PosCaja, type PosPagoInput, type PosTurno, type PosVenta } from '@/app/services/posService';
+import { cop, errMsg, Linea } from './posMostradorTipos';
+
+/**
+ * Estado, efectos y acciones de PosMostrador. Las llamadas HTTP van por los servicios;
+ * el componente solo pinta con lo que devuelve este hook.
+ */
+export function usePosMostrador() {
+  const [cargando, setCargando] = useState(true);
+
+  const [cajas, setCajas] = useState<PosCaja[]>([]);
+
+  const [turno, setTurno] = useState<PosTurno | null>(null);
+
+  const [cajaSel, setCajaSel] = useState('');
+
+  const [base, setBase] = useState('0');
+
+
+  const [scan, setScan] = useState('');
+
+  const [buscando, setBuscando] = useState(false);
+
+  const [lineas, setLineas] = useState<Linea[]>([]);
+
+  const [pagos, setPagos] = useState<PosPagoInput[]>([{ medio: 'EFECTIVO', valor: 0 }]);
+
+  const [cobrando, setCobrando] = useState(false);
+
+  const [ultima, setUltima] = useState<{ venta: PosVenta; duplicada: boolean } | null>(null);
+
+  const [ventas, setVentas] = useState<PosVenta[]>([]);
+
+
+  const [cierreOpen, setCierreOpen] = useState(false);
+
+  const [contado, setContado] = useState('');
+
+  const [cerrando, setCerrando] = useState(false);
+
+
+  const scanRef = useRef<HTMLInputElement>(null);
+
+  // Una clave por intento de cobro: se reutiliza en reintentos y se renueva si cambia el contenido.
+  const [idemKey, setIdemKey] = useState(nuevaIdempotencyKey);
+
+
+  const cajaDelTurno = useMemo(() => cajas.find((c) => c._id === turno?.cajaId) ?? null, [cajas, turno]);
+
+  const total = useMemo(() => lineas.reduce((a, l) => a + l.cantidad * l.precioUnitario, 0), [lineas]);
+
+  const recibido = useMemo(() => pagos.reduce((a, p) => a + (Number(p.valor) || 0), 0), [pagos]);
+
+  const efectivoEsperado = (turno?.apertura.baseEfectivo ?? 0) + (turno?.totales.efectivo ?? 0);
+
+
+  useEffect(() => { setIdemKey(nuevaIdempotencyKey()); }, [lineas, pagos]);
+
+
+  const refrescarTurno = useCallback(async (id: string) => {
+    const [t, v] = await Promise.all([posService.obtenerTurno(id), posService.listarVentas(id)]);
+    setTurno(t);
+    setVentas(v);
+  }, []);
+
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    try {
+      const [cs, t] = await Promise.all([posService.listarCajas(), posService.miTurno()]);
+      setCajas(cs);
+      setTurno(t);
+      if (t) setVentas(await posService.listarVentas(t._id));
+    } catch (e) {
+      toast.error(errMsg(e, 'No se pudo cargar el POS'));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+
+  useEffect(() => { void cargar(); }, [cargar]);
+
+
+  const abrirTurno = async () => {
+    try {
+      const t = await posService.abrirTurno({ cajaId: cajaSel, baseEfectivo: Number(base) || 0 });
+      setTurno(t);
+      setVentas([]);
+      toast.success('Turno abierto');
+      setTimeout(() => scanRef.current?.focus(), 50);
+    } catch (e) {
+      toast.error(errMsg(e, 'No se pudo abrir el turno'));
+    }
+  };
+
+
+  const agregarProducto = async () => {
+    const q = scan.trim();
+    if (!q || !cajaDelTurno) return;
+    setBuscando(true);
+    try {
+      const p = await posService.buscarProducto(q, cajaDelTurno._id);
+      setLineas((prev) => {
+        const i = prev.findIndex((l) => l.sku === p.sku);
+        if (i >= 0) return prev.map((l, j) => (j === i ? { ...l, cantidad: l.cantidad + 1 } : l));
+        return [...prev, {
+          sku: p.sku, nombre: p.nombre, cantidad: 1, precioUnitario: p.precio, stockDisponible: p.stockDisponible,
+        }];
+      });
+      if (p.stockDisponible <= 0) toast.warning(`${p.nombre}: sin stock en ${p.bodega}`);
+      setScan('');
+    } catch (e) {
+      toast.error(errMsg(e, 'Producto no encontrado'));
+    } finally {
+      setBuscando(false);
+      scanRef.current?.focus();
+    }
+  };
+
+
+  const cambiarLinea = (sku: string, patch: Partial<Linea>) =>
+    setLineas((prev) => prev.map((l) => (l.sku === sku ? { ...l, ...patch } : l)));
+
+
+  const cobrar = async () => {
+    if (!turno) return;
+    setCobrando(true);
+    try {
+      const res = await posService.registrarVenta({
+        turnoId: turno._id,
+        items: lineas.map((l) => ({ sku: l.sku, cantidad: l.cantidad, precioUnitario: l.precioUnitario })),
+        pagos: pagos.filter((p) => Number(p.valor) > 0).map((p) => ({ ...p, valor: Number(p.valor) })),
+      }, idemKey);
+      setUltima(res);
+      toast.success(res.duplicada ? 'Venta ya registrada (reintento)' : `Venta ${res.venta.invoiceNumber} registrada`);
+      setLineas([]);
+      setPagos([{ medio: 'EFECTIVO', valor: 0 }]);
+      await refrescarTurno(turno._id);
+    } catch (e) {
+      // La clave se conserva: si fue un corte de red, reintentar no duplica la venta.
+      toast.error(errMsg(e, 'No se pudo registrar la venta'));
+    } finally {
+      setCobrando(false);
+      scanRef.current?.focus();
+    }
+  };
+
+
+  const cerrarTurno = async () => {
+    if (!turno) return;
+    setCerrando(true);
+    try {
+      const t = await posService.cerrarTurno(turno._id, { efectivoContado: Number(contado) || 0 });
+      toast.success(`Turno cerrado. Diferencia: ${cop(t.cierre?.diferencia)}`);
+      setCierreOpen(false);
+      setTurno(null);
+      setLineas([]);
+      setUltima(null);
+      await cargar();
+    } catch (e) {
+      toast.error(errMsg(e, 'No se pudo cerrar el turno'));
+    } finally {
+      setCerrando(false);
+    }
+  };
+
+  return {
+    scanRef,
+    cajaDelTurno,
+    total,
+    recibido,
+    efectivoEsperado,
+    abrirTurno,
+    agregarProducto,
+    cambiarLinea,
+    cobrar,
+    cerrarTurno,
+    cargando,
+    cajas,
+    turno,
+    cajaSel,
+    setCajaSel,
+    base,
+    setBase,
+    scan,
+    setScan,
+    buscando,
+    lineas,
+    setLineas,
+    pagos,
+    setPagos,
+    cobrando,
+    ultima,
+    ventas,
+    cierreOpen,
+    setCierreOpen,
+    contado,
+    setContado,
+    cerrando,
+  };
+}

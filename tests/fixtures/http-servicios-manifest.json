@@ -1,0 +1,3042 @@
+[
+ {
+  "service": "src/app/services/admin/adminNavbarService.ts",
+  "component": "src/app/presentation/components/admin/AdminNavbar.tsx",
+  "fn": "getParametrizacionListarLogosCoporativoAdmin",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/listar/logos/coporativo/admin', {\n                    method: 'GET',\n                    useAuth: true,\n                    logoutOn401: false\n                }"
+ },
+ {
+  "service": "src/app/services/comun/corporateFaviconService.ts",
+  "component": "src/app/presentation/components/common/CorporateFavicon.tsx",
+  "fn": "getSeoConfiguracionPublico",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/seo/configuracion/publico', { method: 'GET', useAuth: false, logoutOn401: false }"
+ },
+ {
+  "service": "src/app/services/comun/deploymentUpdateNoticeService.ts",
+  "component": "src/app/presentation/components/common/DeploymentUpdateNotice.tsx",
+  "fn": "getVersionJson",
+  "callee": "fetch",
+  "params": [],
+  "originalArgs": "`/version.json?t=${Date.now()}`, {\n        cache: 'no-store',\n        headers: { Accept: 'application/json' },\n      }"
+ },
+ {
+  "service": "src/app/services/comun/footerService.ts",
+  "component": "src/app/presentation/components/footer/Footer.tsx",
+  "fn": "postPublicidadSuscribir",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "newsletterEmail",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/publicidad/suscribir', { method: 'POST', body: { correo: newsletterEmail.trim().toLowerCase() }, logoutOn401: false }"
+ },
+ {
+  "service": "src/app/services/comun/footerService.ts",
+  "component": "src/app/presentation/components/footer/Footer.tsx",
+  "fn": "getListarUserCoporativoPerfilPublico",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/user/coporativo/perfil/publico', {\n                        method: 'GET',\n                        useAuth: true,\n                        logoutOn401: false,\n                    }"
+ },
+ {
+  "service": "src/app/services/perfil/bancosCatalogoAdminService.ts",
+  "component": "src/app/presentation/components/perfil/BancosCatalogoAdmin.tsx",
+  "fn": "getPerfilSeguridadListarBancosColombia",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, {\n                method: 'GET',\n            }"
+ },
+ {
+  "service": "src/app/services/perfil/bancosCatalogoAdminService.ts",
+  "component": "src/app/presentation/components/perfil/BancosCatalogoAdmin.tsx",
+  "fn": "postPerfilSeguridadSincronizacionBancosColombia",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/sincronizacion/bancos-colombia`, {\n                method: 'POST',\n            }"
+ },
+ {
+  "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
+  "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
+  "fn": "getPerfilSeguridadTipoDocumentos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/tipo/documentos`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
+  "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
+  "fn": "getPerfilSeguridadListarTipoCuentaBancaria",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/cuenta-bancaria`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
+  "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
+  "fn": "getPerfilSeguridadListarBancosWompi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/bancos-wompi`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
+  "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
+  "fn": "getPerfilSeguridadCuentaBancaria",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/cuenta-bancaria`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
+  "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "endpoint",
+    "type": "string"
+   },
+   {
+    "name": "editingId",
+    "type": "null | string"
+   },
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "endpoint, {\n                method: editingId ? 'PUT' : 'POST',\n                body: payload,\n            }"
+ },
+ {
+  "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
+  "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
+  "fn": "deletePerfilSeguridadCuentaBancaria",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   },
+   {
+    "name": "deleteId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/cuenta-bancaria/${deleteId}`, {\n                method: 'DELETE',\n            }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilClienteFormService.ts",
+  "component": "src/app/presentation/components/perfil/PerfilClienteForm.tsx",
+  "fn": "getPerfilSeguridadTipoDocumentos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/tipo/documentos`, {\n                    method: 'GET'\n                }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilClienteFormService.ts",
+  "component": "src/app/presentation/components/perfil/PerfilClienteForm.tsx",
+  "fn": "getPerfilSeguridadListarTipoGenero",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/genero`, {\n                    method: 'GET'\n                }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilClienteFormService.ts",
+  "component": "src/app/presentation/components/perfil/PerfilClienteForm.tsx",
+  "fn": "getPerfilSeguridadListarTipoNacionalidad",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/nacionalidad`, {\n                    method: 'GET'\n                }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilClienteFormService.ts",
+  "component": "src/app/presentation/components/perfil/PerfilClienteForm.tsx",
+  "fn": "getPerfilSeguridadListarTipoPrefijo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/prefijo`, {\n                    method: 'GET'\n                }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilClienteFormService.ts",
+  "component": "src/app/presentation/components/perfil/PerfilClienteForm.tsx",
+  "fn": "getSeguridadListarPaisesDepartamentosCiudades",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1`, {\n                    method: 'GET'\n                }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilClienteFormService.ts",
+  "component": "src/app/presentation/components/perfil/PerfilClienteForm.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "endpoint",
+    "type": "string"
+   },
+   {
+    "name": "isCreating",
+    "type": "boolean"
+   },
+   {
+    "name": "profileData",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "endpoint, {\n                method: isCreating ? 'POST' : 'PUT',\n                body: profileData\n            }"
+ },
+ {
+  "service": "src/app/services/admin/arbolReferidosVouchersService.ts",
+  "component": "src/app/presentation/pages/admin/ArbolReferidosVouchers.tsx",
+  "fn": "getMembresiaSeguridadReferidosMiRed",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/membresia/seguridad/referidos/mi-red', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/alcanceGeneracionesButtonService.ts",
+  "component": "src/app/presentation/pages/admin/components/AlcanceGeneracionesButton.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "endpoint",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "endpoint"
+ },
+ {
+  "service": "src/app/services/admin/alcanceGeneracionesButtonService.ts",
+  "component": "src/app/presentation/pages/admin/components/AlcanceGeneracionesButton.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "endpoint",
+    "type": "string"
+   },
+   {
+    "name": "config",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "endpoint, { method: 'PUT', body: { roles: config.roles } }"
+ },
+ {
+  "service": "src/app/services/admin/alcancePedidosModalService.ts",
+  "component": "src/app/presentation/pages/admin/components/AlcancePedidosModal.tsx",
+  "fn": "getCarritoAdminAlcanceVisualizacion",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/carrito/admin/alcance-visualizacion'"
+ },
+ {
+  "service": "src/app/services/admin/alcancePedidosModalService.ts",
+  "component": "src/app/presentation/pages/admin/components/AlcancePedidosModal.tsx",
+  "fn": "putCarritoAdminAlcanceVisualizacion",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "seleccionados",
+    "type": "string[]"
+   }
+  ],
+  "originalArgs": "'/api/carrito/admin/alcance-visualizacion', { method: 'PUT', body: { tenantIds: seleccionados } }"
+ },
+ {
+  "service": "src/app/services/admin/inventarioProveedorModalService.ts",
+  "component": "src/app/presentation/pages/admin/components/InventarioProveedorModal.tsx",
+  "fn": "getSeguridadListarPaisesDepartamentosCiudades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCierreSesionDialogService.ts",
+  "component": "src/app/presentation/pages/admin/components/ParametrizacionCierreSesionDialog.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "ENDPOINT"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCierreSesionDialogService.ts",
+  "component": "src/app/presentation/pages/admin/components/ParametrizacionCierreSesionDialog.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "alcance",
+    "type": "any"
+   },
+   {
+    "name": "selectedRoles",
+    "type": "string[]"
+   },
+   {
+    "name": "activo",
+    "type": "boolean"
+   }
+  ],
+  "originalArgs": "ENDPOINT, { method: 'PUT', body: {\n        scopeTipo: alcance.tipo, tenantId: alcance.tenantId, roles: selectedRoles, activo,\n      } }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "getGovernanceParametrizacionGlobal",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "activeTenantGlobalId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/governance/parametrizacion/global/${adminEntityIdForPath(activeTenantGlobalId)}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "getRegistroListarRegistro",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/registro/listarRegistro', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "putSeguridadPruebasActualizarRegistro",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/seguridad/pruebas/actualizar/registro/${adminEntityIdForPath(id)}`, { method: 'PUT', body }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "getRegistroAdminUsuariosHistorialCorreo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/registro/admin/usuarios/${adminEntityIdForPath(id)}/historial-correo`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "postRegistroAdminUsuariosEnviarCambioPassword",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/registro/admin/usuarios/${adminEntityIdForPath(id)}/enviar-cambio-password`,\n                { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "getRegistroAdminPasswordCaducidadTipos",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/registro/admin/password-caducidad/tipos', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "putRegistroAdminPasswordCaducidadTipos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "codigo",
+    "type": "string"
+   },
+   {
+    "name": "caducidadForm",
+    "type": "any"
+   },
+   {
+    "name": "dias",
+    "type": "number"
+   }
+  ],
+  "originalArgs": "`/api/registro/admin/password-caducidad/tipos/${encodeURIComponent(codigo)}`, {\n                method: 'PUT',\n                body: { ...caducidadForm, codigo, duracionDias: dias },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "postRegistroAdminPasswordCaducidadAsignar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "caducidadUsuarios",
+    "type": "string[]"
+   },
+   {
+    "name": "tipoCaducidadCodigo",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/registro/admin/password-caducidad/asignar', {\n                method: 'POST', body: { usuarioIds: caducidadUsuarios, tipoCodigo: tipoCaducidadCodigo || null },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "deleteRegistroAdminUsuariosDefinitivo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/registro/admin/usuarios/${adminEntityIdForPath(id)}/definitivo`,\n                { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "postRegistroAdminUsuariosCerrarSesion",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/registro/admin/usuarios/${adminEntityIdForPath(id)}/cerrar-sesion`,\n                { method: 'POST', body: { motivo: 'Cierre manual desde Gestión de Usuarios' } }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "putGovernanceParametrizacionGlobal",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "activeTenantGlobalId",
+    "type": "string"
+   },
+   {
+    "name": "modo",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/governance/parametrizacion/global/${adminEntityIdForPath(activeTenantGlobalId)}`, {\n                method: 'PUT',\n                body: { canCreateCorporativos: true, modoReferir: modo },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/dashboardService.ts",
+  "component": "src/app/presentation/pages/admin/Dashboard.tsx",
+  "fn": "putGovernanceParametrizacionGlobal2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "activeTenantGlobalId",
+    "type": "string"
+   },
+   {
+    "name": "alcanceDraft",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/governance/parametrizacion/global/${adminEntityIdForPath(activeTenantGlobalId)}`, {\n                method: 'PUT',\n                body: { alcanceMultinivel: alcanceDraft },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/desactivarPerfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/DesactivarPerfilCorporativo.tsx",
+  "fn": "getConfigParametrizacionListarPerfil",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/listarPerfil', {\n        method: 'GET',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/desactivarPerfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/DesactivarPerfilCorporativo.tsx",
+  "fn": "getConfigListarRepresenteEmpresarial",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/listar/represente/empresarial', {\n        method: 'GET',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/desactivarPerfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/DesactivarPerfilCorporativo.tsx",
+  "fn": "deleteConfigParametrizacionDesactivarPerfilCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedPerfilId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/desactivar/perfil/coporativa/${selectedPerfilId}`, {\n        method: 'DELETE',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/desactivarRepresentanteService.ts",
+  "component": "src/app/presentation/pages/admin/DesactivarRepresentante.tsx",
+  "fn": "deleteConfigParametrizacionDesactivarRepreCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedRepresentativeId",
+    "type": "string"
+   },
+   {
+    "name": "selectedAction",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/desactivar/repre/coporativa/${selectedRepresentativeId}`, {\n                method: 'DELETE',\n                body: {\n                    id: selectedRepresentativeId,\n                    accion: selectedAction,\n                },\n                useAuth: true,\n            }"
+ },
+ {
+  "service": "src/app/services/admin/direccionCorporativaService.ts",
+  "component": "src/app/presentation/pages/admin/DireccionCorporativa.tsx",
+  "fn": "getConfigParametrizacionDireccionCoporativa",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/direccion/coporativa', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/direccionCorporativaService.ts",
+  "component": "src/app/presentation/pages/admin/DireccionCorporativa.tsx",
+  "fn": "getSeguridadListarPaisesDepartamentosCiudades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/direccionCorporativaService.ts",
+  "component": "src/app/presentation/pages/admin/DireccionCorporativa.tsx",
+  "fn": "getPerfilSeguridadListarTipoPrefijo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/listar/tipo/prefijo', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/direccionCorporativaService.ts",
+  "component": "src/app/presentation/pages/admin/DireccionCorporativa.tsx",
+  "fn": "postConfiguracionParametrizacionDireccionPublica",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "form",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/configuracion/parametrizacion/direccion-publica', {\n        method: 'POST',\n        body: form,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/direccionCorporativaService.ts",
+  "component": "src/app/presentation/pages/admin/DireccionCorporativa.tsx",
+  "fn": "putConfiguracionParametrizacionActualizarDireccionPublica",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "any"
+   },
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/actualizar/direccion-publica/${id}`, {\n        method: 'PUT',\n        body: payload,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/documentosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/DocumentosCorporativos.tsx",
+  "fn": "getConfigParametrizacionListarDocumentosCoporativa",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/listar/documentos/coporativa', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/documentosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/DocumentosCorporativos.tsx",
+  "fn": "getConfigParametrizacionListarDocumentosCoporativa2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/listar/documentos/coporativa/${id}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/documentosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/DocumentosCorporativos.tsx",
+  "fn": "postConfigParametrizacionGuardarCerficadosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "formData",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/config/parametrizacion/guardar/cerficados/coporativa', {\n        method: 'POST',\n        body: formData,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/envioCorreosService.ts",
+  "component": "src/app/presentation/pages/admin/EnvioCorreos.tsx",
+  "fn": "getEmailPaletaVigencia",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/email-paleta/vigencia', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/envioCorreosService.ts",
+  "component": "src/app/presentation/pages/admin/EnvioCorreos.tsx",
+  "fn": "putEmailPaletaVigencia",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "minutos",
+    "type": "number"
+   }
+  ],
+  "originalArgs": "'/api/email-paleta/vigencia', { method: 'PUT', body: { recuperacionMinutos: minutos } }"
+ },
+ {
+  "service": "src/app/services/admin/estadoUsuariosService.ts",
+  "component": "src/app/presentation/pages/admin/EstadoUsuarios.tsx",
+  "fn": "deleteHttpsServerMabsXo9sOnrenderComUsuariosInactivousuario",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "userId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`https://server-mabs-xo9s.onrender.com/api/usuarios/inactivousuario/${userId}`,\n        {\n          method: 'DELETE',\n        }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getPerfilSeguridadTipoDocumentos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/perfil/seguridad/tipo/documentos`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getPerfilSeguridadListarTipoGenero",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/perfil/seguridad/listar/tipo/genero`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getPerfilSeguridadListarTipoNacionalidad",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/perfil/seguridad/listar/tipo/nacionalidad`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getPerfilSeguridadListarTipoPrefijo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/perfil/seguridad/listar/tipo/prefijo`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getCreacionUsuTenantGlobalSelects",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/config/global/creacion/usu/tenant/global/selects`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getTipoListarGlobalesContextoRoles",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/config/tenant/tipo/listar/globales/contexto/roles`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getPermisosCreacionAdminTenantCorporativos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/config/permisos/creacion/admin/tenant/corporativos`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "getRegistroListarRegistro",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/registro/listarRegistro`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionPersonasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionPersonas.tsx",
+  "fn": "postRegistroClient",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API",
+    "type": "string"
+   },
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`${API}/registro/client`, { method: 'POST', body: payload }"
+ },
+ {
+  "service": "src/app/services/admin/gestionReferidosService.ts",
+  "component": "src/app/presentation/pages/admin/GestionReferidos.tsx",
+  "fn": "getReferidoListarSaldoRefere",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/referido/listarSaldoRefere`, {\n                method: 'GET'\n            }"
+ },
+ {
+  "service": "src/app/services/admin/gestionReferidosService.ts",
+  "component": "src/app/presentation/pages/admin/GestionReferidos.tsx",
+  "fn": "getRegistroListarRegistro",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/registro/listarRegistro`, {\n                method: 'GET'\n            }"
+ },
+ {
+  "service": "src/app/services/admin/gestionRutasService.ts",
+  "component": "src/app/presentation/pages/admin/GestionRutas.tsx",
+  "fn": "putSeguridadPruebasActualizarRegistro",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/seguridad/pruebas/actualizar/registro/${id}`, { method: 'PUT', body: JSON.stringify(body) }"
+ },
+ {
+  "service": "src/app/services/admin/usuarioHerenciaEstadoService.ts",
+  "component": "src/app/presentation/pages/admin/gobernanza/UsuarioHerenciaEstado.tsx",
+  "fn": "postCreacionAdminTenantGlobalSincronizarUsuario",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "usuarioId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario', {\n        method: 'POST',\n        body: { usuarioId: normalizePublicIdForApi(usuarioId) },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/usuarioHerenciaEstadoService.ts",
+  "component": "src/app/presentation/pages/admin/gobernanza/UsuarioHerenciaEstado.tsx",
+  "fn": "getPermisosCreacionAdminTenantGlobal",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "qs",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/herenciaGlobalReglaService.ts",
+  "component": "src/app/presentation/pages/admin/HerenciaGlobalRegla.tsx",
+  "fn": "getCatalogo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API}/catalogo?tenantGlobal=${encodeURIComponent(id)}`, { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/herenciaGlobalReglaService.ts",
+  "component": "src/app/presentation/pages/admin/HerenciaGlobalRegla.tsx",
+  "fn": "getTenants",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "`${API}/tenants`, { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/herenciaGlobalReglaService.ts",
+  "component": "src/app/presentation/pages/admin/HerenciaGlobalRegla.tsx",
+  "fn": "postApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "tenantId",
+    "type": "string"
+   },
+   {
+    "name": "modo",
+    "type": "string"
+   },
+   {
+    "name": "usuarioId",
+    "type": "string"
+   },
+   {
+    "name": "vistasSel",
+    "type": "any"
+   },
+   {
+    "name": "accionesSel",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "API, {\n        method: 'POST',\n        useAuth: true,\n        body: {\n          tenantGlobal: tenantId,\n          alcance: modo,\n          ...(modo === 'USUARIO' ? { usuarioId } : {}),\n          vistas: [...vistasSel],\n          acciones: [...accionesSel],\n        },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/herenciaGlobalReglaService.ts",
+  "component": "src/app/presentation/pages/admin/HerenciaGlobalRegla.tsx",
+  "fn": "deleteApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "asignacion",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`${API}/${encodeURIComponent(asignacion.id)}`, { method: 'DELETE', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/inventarioService.ts",
+  "component": "src/app/presentation/pages/admin/Inventario.tsx",
+  "fn": "getSeguridadListarPaisesDepartamentosCiudades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "getConfigParametrizacionListarLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "query",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/listar/logos/coporativa${query}`, {\n        method: 'GET',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "getParametrizacionListarTenantglobalLogosDestino",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/listar/tenantglobal/logos/destino', {\n          method: 'GET',\n          useAuth: true,\n          logoutOn401: false\n        }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "getConfigParametrizacionListarLogosCoporativa2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/listar/logos/coporativa/${id}`, {\n        method: 'GET'\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "putConfigParametrizacionActivarLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedLogo",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/activar/logos/coporativa/${selectedLogo.id}`, {\n        method: 'PUT',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "deleteConfigParametrizacionEliminarLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedLogo",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/eliminar/logos/coporativa/${selectedLogo.id}`, {\n        method: 'DELETE',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "deleteConfigParametrizacionEliminarLogosCoporativa2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "logoId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/eliminar/logos/coporativa/${logoId}`, {\n        method: 'DELETE',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "putConfigParametrizacionDesactivarLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedLogo",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/desactivar/logos/coporativa/${selectedLogo.id}`, {\n        method: 'PUT',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "putConfigParametrizacionDesactivarLogosCoporativa2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "logoId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/desactivar/logos/coporativa/${logoId}`, {\n        method: 'PUT',\n        useAuth: true\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "putConfigParametrizacionPublicoLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "logoId",
+    "type": "string"
+   },
+   {
+    "name": "nextValue",
+    "type": "boolean"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/publico/logos/coporativa/${logoId}`, {\n        method: 'PUT',\n        useAuth: true,\n        body: { estadoPublico: nextValue }\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "putConfigParametrizacionDimensionesLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "dimsLogo",
+    "type": "any"
+   },
+   {
+    "name": "dimsDraft",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/parametrizacion/dimensiones/logos/coporativa/${dimsLogo.id}`, {\n        method: 'PUT',\n        useAuth: true,\n        body: { dimensiones: dimsDraft }\n      }"
+ },
+ {
+  "service": "src/app/services/admin/logosCorporativosService.ts",
+  "component": "src/app/presentation/pages/admin/LogosCorporativos.tsx",
+  "fn": "postConfigParametrizacionGuardarLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "formData",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/config/parametrizacion/guardar/logos/coporativa', {\n        method: 'POST',\n        body: formData\n      }"
+ },
+ {
+  "service": "src/app/services/admin/modalInicioService.ts",
+  "component": "src/app/presentation/pages/admin/ModalInicio.tsx",
+  "fn": "getParametrizableListarTodasPost",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/parametrizable/listar/todas/post', {\n                method: 'GET'\n            }"
+ },
+ {
+  "service": "src/app/services/admin/modalInicioService.ts",
+  "component": "src/app/presentation/pages/admin/ModalInicio.tsx",
+  "fn": "deleteParametrizableEliminarContenido",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "publicidad",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/parametrizable/eliminar/contenido/${publicidad.id}`, {\n                method: 'DELETE'\n            }"
+ },
+ {
+  "service": "src/app/services/admin/modalInicioService.ts",
+  "component": "src/app/presentation/pages/admin/ModalInicio.tsx",
+  "fn": "putParametrizableActualizarContenidoPost",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedPublicidad",
+    "type": "any"
+   },
+   {
+    "name": "formDataToSend",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/parametrizable/actualizar/contenido/post/${selectedPublicidad.id}`, {\n                    method: 'PUT',\n                    body: formDataToSend\n                }"
+ },
+ {
+  "service": "src/app/services/admin/modalInicioService.ts",
+  "component": "src/app/presentation/pages/admin/ModalInicio.tsx",
+  "fn": "postParametrizableGuardarContenidoPost",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "formDataToSend",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/parametrizable/guardar/contenido/post', {\n                    method: 'POST',\n                    body: formDataToSend\n                }"
+ },
+ {
+  "service": "src/app/services/admin/paletaRutasPageService.ts",
+  "component": "src/app/presentation/pages/admin/PaletaRutasPage.tsx",
+  "fn": "postConfigParametrizacionGuardarLogosCoporativa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "formData",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/config/parametrizacion/guardar/logos/coporativa', {\n                method: 'POST',\n                body: formData\n            }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionService.ts",
+  "component": "src/app/presentation/pages/admin/Parametrizacion.tsx",
+  "fn": "getPerfilSeguridadTipoDocumentos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/tipo/documentos`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionService.ts",
+  "component": "src/app/presentation/pages/admin/Parametrizacion.tsx",
+  "fn": "getPerfilSeguridadListarTipoGenero",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/genero`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionService.ts",
+  "component": "src/app/presentation/pages/admin/Parametrizacion.tsx",
+  "fn": "getPerfilSeguridadListarTipoNacionalidad",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/nacionalidad`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionService.ts",
+  "component": "src/app/presentation/pages/admin/Parametrizacion.tsx",
+  "fn": "getPerfilSeguridadListarTipoPrefijo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/tipo/prefijo`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionService.ts",
+  "component": "src/app/presentation/pages/admin/Parametrizacion.tsx",
+  "fn": "getSeguridadListarPaisesDepartamentosCiudades",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getGlobalesJerarquiaRolesParametrizacionSecuencia",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/secuencia', {\n      method: 'GET',\n    }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getTipoAccesoGlobalesJerarquiaRoles",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles?todos=true', {\n        method: 'GET',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getTipoAccesoGlobalesJerarquiaRoles2",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getAccesoGlobalesJerarquiaRolesParametrizacion",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getAccesoGlobalesJerarquiaRolesParametrizacion2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "pid",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion?nvlGeneracionGlobalId=${encodeURIComponent(pid)}`,\n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "putAccesoGlobalesJerarquiaRolesParametrizacion",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "item",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/${id}`, {\n        method: 'PUT',\n        body: {\n          securityPlatform: !item?.securityPlatform,\n        },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "putTipoAccesoGlobalesJerarquiaRoles",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "nvlListEditState",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/${nvlListEditState.id}`, {\n        method: 'PUT',\n        body: {\n          nombre: nvlListEditState.nombre.trim(),\n          descripcion: nvlListEditState.descripcion.trim(),\n          generation_tenant: nvlListEditState.generation_tenant.trim(),\n        },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "deleteTipoAccesoGlobalesJerarquiaRoles",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/${id}`, {\n        method: 'DELETE',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "deleteAccesoGlobalesJerarquiaRolesEliminar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/eliminar/${id}`, {\n        method: 'DELETE',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "deleteGlobalesJerarquiaRolesParametrizacionDesactivar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/desactivar/${id}`, {\n        method: 'DELETE',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "deleteGlobalesJerarquiaRolesParametrizacionEliminar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/eliminar/${id}`, {\n        method: 'DELETE',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getGlobalesJerarquiaRolesParametrizacionReintentos",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/reintentos', {\n        method: 'GET',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "putGlobalesJerarquiaRolesParametrizacionReintentos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "parsed",
+    "type": "number"
+   }
+  ],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/reintentos', {\n        method: 'PUT',\n        body: { retryLimit: parsed },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getTipoAccesoGlobalesJerarquiaRoles3",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles?nvl=${encodeURIComponent(payload.nvl)}&generation_tenant=${encodeURIComponent(payload.generation_tenant)}`,\n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "postTipoAccesoGlobalesJerarquiaRoles",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles', {\n            method: 'POST',\n            body: payload,\n          }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getAccesoGlobalesJerarquiaRolesParametrizacion3",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "parentId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion?nvlGeneracionGlobalId=${encodeURIComponent(parentId)}`,\n          { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "postAccesoGlobalesJerarquiaRolesParametrizacion",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "parentId",
+    "type": "string"
+   },
+   {
+    "name": "securityPlatform",
+    "type": "boolean"
+   }
+  ],
+  "originalArgs": "'/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion', {\n            method: 'POST',\n            body: {\n              nvlGeneracionGlobalId: parentId,\n              securityPlatform,\n            },\n          }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getTipoAccesoGlobalesJerarquiaRoles4",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "catalogBody",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles?nvl=${encodeURIComponent(String(catalogBody.nvl ?? ''))}&generation_tenant=${encodeURIComponent(String(catalogBody.generation_tenant ?? ''))}`,\n          { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "path",
+    "type": "string"
+   },
+   {
+    "name": "ep",
+    "type": "any"
+   },
+   {
+    "name": "headers",
+    "type": "any"
+   },
+   {
+    "name": "hasBody",
+    "type": "boolean"
+   },
+   {
+    "name": "catalogBody",
+    "type": "any"
+   },
+   {
+    "name": "securityPlatform",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "path, {\n              method: ep.method,\n              headers,\n              ...(hasBody\n                ? {\n                    body: {\n                      ...catalogBody,\n                      securityPlatform: Boolean(securityPlatform === true || securityPlatform === 'true'),\n                    },\n                  }\n                : {}),\n            }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getAccesoGlobalesJerarquiaRolesParametrizacion4",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "parentId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion?nvlGeneracionGlobalId=${encodeURIComponent(parentId)}`,\n            { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getAccesoGlobalesJerarquiaRolesParametrizacion5",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "existingConfig",
+    "type": "any"
+   },
+   {
+    "name": "securityPlatform",
+    "type": "any"
+   },
+   {
+    "name": "parentId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "existingConfig?._id || existingConfig?.iud\n              ? `/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/${existingConfig?._id || existingConfig?.iud}`\n              : '/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion',\n            {\n              method: existingConfig?._id || existingConfig?.iud ? 'PUT' : 'POST',\n              body: existingConfig?._id || existingConfig?.iud\n                ? {\n                    securityPlatform: securityPlatform === true,\n                  }\n                : {\n                    nvlGeneracionGlobalId: parentId,\n                    securityPlatform: securityPlatform === true,\n                  },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "patchSeguridadDominio",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "getField",
+    "type": "any"
+   },
+   {
+    "name": "ep",
+    "type": "any"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/seguridad/dominio/${encodeURIComponent(getField(ep.id, 'id'))}`, { method: 'PATCH', body }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionCatologTenantService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx",
+  "fn": "getApi2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "path",
+    "type": "string"
+   },
+   {
+    "name": "ep",
+    "type": "any"
+   },
+   {
+    "name": "headers",
+    "type": "any"
+   },
+   {
+    "name": "hasBody",
+    "type": "boolean"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "path, { method: ep.method, headers, ...(hasBody ? { body } : {}) }"
+ },
+ {
+  "service": "src/app/services/admin/alcanceTenantsMultinivelDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/AlcanceTenantsMultinivelDialog.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "rutaAlcance",
+    "type": "any"
+   },
+   {
+    "name": "fila",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "rutaAlcance(fila), { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/alcanceTenantsMultinivelDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/AlcanceTenantsMultinivelDialog.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "rutaAlcance",
+    "type": "any"
+   },
+   {
+    "name": "f",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "rutaAlcance(f), {\n            method: 'PUT',\n            body: { alcanceMultinivel: f.nuevo },\n        }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionGenyProcentService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/ParametrizacionGenyProcent.tsx",
+  "fn": "getReferidoListarComisiones",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "qs",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/referido/listar/comisiones${qs.toString() ? `?${qs}` : ''}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionGenyProcentService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/ParametrizacionGenyProcent.tsx",
+  "fn": "postReferidoComisiones",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "niveles",
+    "type": "any"
+   },
+   {
+    "name": "esRaiz",
+    "type": "boolean"
+   },
+   {
+    "name": "pct",
+    "type": "number"
+   },
+   {
+    "name": "alcanceBody",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/referido/comisiones', {\n                method: 'POST',\n                body: {\n                    NombreLevel: `Gen${niveles.length}`,\n                    ...(esRaiz ? {} : { porcentaje: pct / 100 }), // al backend va como decimal: 0.25 = 25%\n                    ...alcanceBody,\n                },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionGenyProcentService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/ParametrizacionGenyProcent.tsx",
+  "fn": "postReferidoComisionesPersonalizar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "alcanceBody",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/referido/comisiones/personalizar', { method: 'POST', body: alcanceBody }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionGenyProcentService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/ParametrizacionGenyProcent.tsx",
+  "fn": "postReferidoComisionesImportar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "importPendiente",
+    "type": "any"
+   },
+   {
+    "name": "destinoBody",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/referido/comisiones/importar', {\n                method: 'POST',\n                body: { niveles: importPendiente.filas, ...destinoBody },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionGenyProcentService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/ParametrizacionGenyProcent.tsx",
+  "fn": "putReferidoComisiones",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "editandoId",
+    "type": "string"
+   },
+   {
+    "name": "formEditar",
+    "type": "any"
+   },
+   {
+    "name": "pct",
+    "type": "number"
+   }
+  ],
+  "originalArgs": "`/api/referido/comisiones/${adminEntityIdForPath(editandoId)}`, {\n                method: 'PUT',\n                body: {\n                    NombreLevel: formEditar.NombreLevel.trim(),\n                    porcentaje: pct / 100, // back to decimal for backend\n                },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionGenyProcentService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionGenyProcent/ParametrizacionGenyProcent.tsx",
+  "fn": "deleteReferidoComisiones",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/referido/comisiones/${adminEntityIdForPath(id)}`, { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/auditoriaCorreoActivacionDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/AuditoriaCorreoActivacionDialog.tsx",
+  "fn": "patchCorreo",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "correo",
+    "type": "string"
+   },
+   {
+    "name": "reenviarAlGuardar",
+    "type": "boolean"
+   }
+  ],
+  "originalArgs": "`${AUDITORIA_CORREO_URL}/${encodePublicIdForPath(id)}/correo`, {\n        method: 'PATCH',\n        body: { correo, reenviar: reenviarAlGuardar },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/auditoriaCorreoActivacionDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/AuditoriaCorreoActivacionDialog.tsx",
+  "fn": "postReenviar",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${AUDITORIA_CORREO_URL}/${encodePublicIdForPath(id)}/reenviar`, { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/auditoriaCorreoActivacionDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/AuditoriaCorreoActivacionDialog.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "params",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`${AUDITORIA_CORREO_URL}?${params.toString()}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/auditoriaPagosMembresiaDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/AuditoriaPagosMembresiaDialog.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "params",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`${AUDITORIA_PAGOS_URL}?${params.toString()}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/comisionesService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/comisiones/Comisiones.tsx",
+  "fn": "getCreacionUsuTenantGlobalSelects",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/global/creacion/usu/tenant/global/selects', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/kPIGlobalService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/comisiones/KPIGlobal.tsx",
+  "fn": "getMembresiaSeguridadListarMembresiaUsuario",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/membresia/seguridad/listar/membresia/usuario', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/kPIUsuarioMembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/comisiones/KPIUsuarioMembresia.tsx",
+  "fn": "getMembresiaSeguridadListarMembresia",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/membresia/seguridad/listar/membresia', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/vouchersRedMembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/comisiones/VouchersRedMembresia.tsx",
+  "fn": "getMembresiaSeguridadFacturasMiRed",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/membresia/seguridad/facturas/mi-red?pagina=1&limite=100', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "MONEDAS_LIST_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getApi2",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "MEMBRESIA_PRECIO_LIST_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getApi3",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "MEMBRESIA_OPCIONES_PAGO_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getApi4",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "`${MEMBRESIA_VIGENCIAS_URL}?soloActivas=true`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getApi5",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "editando",
+    "type": "boolean"
+   },
+   {
+    "name": "vigenciaEditandoId",
+    "type": "null | string"
+   },
+   {
+    "name": "vigenciaDraft",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "editando ? `${MEMBRESIA_VIGENCIAS_URL}/${vigenciaEditandoId}` : MEMBRESIA_VIGENCIAS_URL, { method: editando ? 'PUT' : 'POST', body: {\n            nombre: vigenciaDraft.nombre,\n            tipo: vigenciaDraft.tipo,\n            valor: vigenciaDraft.tipo === 'CON_LIMITE' ? Number(vigenciaDraft.valor) : null,\n            unidad: vigenciaDraft.tipo === 'CON_LIMITE' ? vigenciaDraft.unidad : null,\n        }}"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "deleteApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "v",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`${MEMBRESIA_VIGENCIAS_URL}/${v.id}`, { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getMembresiaSeguridadAprobacionEfectivoOpciones",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/membresia/seguridad/aprobacion-efectivo/opciones', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getMembresiaSeguridadParametrizacionTiposPago",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "codigo",
+    "type": "string"
+   },
+   {
+    "name": "tipoPagoDraft",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "codigo\n                    ? `/api/membresia/seguridad/parametrizacion/tipos-pago/${encodeURIComponent(codigo)}`\n                    : '/api/membresia/seguridad/parametrizacion/tipos-pago',\n                {\n                    method: codigo ? 'PUT' : 'POST',\n                    body: {\n                        codigo: codigo || undefined,\n                        nombre: tipoPagoDraft.nombre.trim(),\n                        descripcion: tipoPagoDraft.descripcion?.trim() || '',\n                        duracionHoras: tipoPagoDraft.duracionHoras || null,\n                        estado: tipoPagoDraft.estado !== false,\n                    },\n                }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "deleteMembresiaSeguridadParametrizacionTiposPago",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "tipo",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/membresia/seguridad/parametrizacion/tipos-pago/${encodeURIComponent(tipo.codigo)}`, {\n                method: 'DELETE',\n            }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "deleteApi2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "m",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "membresiaPrecioEliminarPath(m.id), { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "m",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "membresiaPrecioUpdatePath(m.id), {\n                method: 'PUT', body: { esPrecioDefault: !m.esPrecioDefault },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "getApi6",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "m",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "membresiaPrecioUpdatePath(m.id), { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "postMembresiaSeguridadCrearCrearmembresia",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "token",
+    "type": "string"
+   },
+   {
+    "name": "formCrear",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/membresia/seguridad/crear/crearmembresia/${token}`, {\n                method: 'POST',\n                body: {\n                    emailInvitado: formCrear.emailInvitado.trim(),\n                    pagoEfectivoRecibido: formCrear.pagoEfectivoRecibido,\n                },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "postApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "MEMBRESIA_PRECIO_CREATE_URL, {\n                method: 'POST',\n                body,\n            }"
+ },
+ {
+  "service": "src/app/services/admin/configuracionmembresiaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Configuracionmembresia.tsx",
+  "fn": "putApi2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "editandoId",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "membresiaPrecioUpdatePath(editandoId), {\n                method: 'PUT',\n                body,\n            }"
+ },
+ {
+  "service": "src/app/services/admin/configWebhookBrevoPanelService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/ConfigWebhookBrevoPanel.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "CONFIG_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/configWebhookBrevoPanelService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/ConfigWebhookBrevoPanel.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "habilitado",
+    "type": "boolean"
+   },
+   {
+    "name": "eventos",
+    "type": "string[]"
+   },
+   {
+    "name": "maxTraza",
+    "type": "string"
+   },
+   {
+    "name": "remitenteNombre",
+    "type": "string"
+   },
+   {
+    "name": "remitenteForzar",
+    "type": "boolean"
+   },
+   {
+    "name": "replyToEmail",
+    "type": "string"
+   },
+   {
+    "name": "replyToNombre",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "CONFIG_URL, {\n        method: 'PUT',\n        body: {\n          habilitado,\n          eventosActivos: eventos,\n          maxEventosTraza: Number(maxTraza),\n          remitenteNombre,\n          remitenteForzar,\n          replyToEmail,\n          replyToNombre,\n        },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/configWebhookBrevoPanelService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/ConfigWebhookBrevoPanel.tsx",
+  "fn": "postRegenerarToken",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "`${CONFIG_URL}/regenerar-token`, { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionmonedasService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Gestionmonedas.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "MONEDAS_LIST_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionmonedasService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Gestionmonedas.tsx",
+  "fn": "postMonedasSeguridadCrearMoneda",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/monedas/seguridad/crear/moneda', { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/gestionmonedasService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Gestionmonedas.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "campo",
+    "type": "string"
+   },
+   {
+    "name": "estadoActual",
+    "type": "boolean"
+   }
+  ],
+  "originalArgs": "monedaActualizarPath(id), {\n                method: 'PUT',\n                body: { [campo]: !estadoActual },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/membresiaDetalleDialogService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/MembresiaDetalleDialog.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "membresiaPrecioUpdatePath(id), { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/zonacriticaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Zonacritica.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "MEMBRESIA_PRECIO_LIST_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/zonacriticaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Zonacritica.tsx",
+  "fn": "getApi2",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "MONEDAS_LIST_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/zonacriticaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Zonacritica.tsx",
+  "fn": "deleteApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "idDesactivar",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "membresiaPrecioDesactivarPath(idDesactivar), { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/zonacriticaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Zonacritica.tsx",
+  "fn": "deleteApi2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "idEliminar",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "membresiaPrecioEliminarPath(idEliminar), { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/zonacriticaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMembresia/Zonacritica.tsx",
+  "fn": "deleteApi3",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "idMonedaEliminar",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "monedaEliminarPath(idMonedaEliminar), { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionMenuService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMenu.tsx",
+  "fn": "getSeguridadRolesGlobales",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/seguridad/roles-globales?tipoAlcance=TENANT_GLOBAL&incluirInactivos=false', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionMenuService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMenu.tsx",
+  "fn": "getSeguridadRutasMenuTags",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "`${import.meta.env.VITE_API_BASE_URL ?? '/api'}/seguridad/rutas/menu-tags?menuTipo=${ofuscarMenuTipo('USER_DROPDOWN')}&_t=${Date.now()}`,\n        { method: 'GET', cache: 'no-store' as RequestCache }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionMenuService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMenu.tsx",
+  "fn": "postSeguridadRutasMenuTagsSincronizarContadores",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "`${import.meta.env.VITE_API_BASE_URL ?? '/api'}/seguridad/rutas/menu-tags/sincronizar-contadores`,\n        { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrizacionMenuService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrizacionMenu.tsx",
+  "fn": "getSeguridadRutasFormulariosOpciones",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "`${import.meta.env.VITE_API_BASE_URL ?? '/api'}/seguridad/rutas/formularios/opciones`, {\n          method: 'GET',\n        }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getCorporativoListarCatalogoTenantCorporativo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "postConfigPermisosCorporativoInicializarCatalogo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/inicializar/catalogo', { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getTenantTipoSincronizarJerarquiaDiffPadre",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "saIdSeleccionadoActualizar",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/tenant/tipo/sincronizar/jerarquia/diff-padre?saId=${encodeURIComponent(saIdSeleccionadoActualizar)}`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosCreacionAdminTenantGlobal",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "qsSync",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/creacion/admin/tenant/global?${qsSync.toString()}`,\n          { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getSeguridadRutasListarRutasAdmin",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/seguridad/rutas/listarRutas/admin', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getParametrizacionWidgetBrandingAccionesPublico",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/widget/branding/acciones/publico', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getCreacionUsuTenantSuperadminFormulario",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "selectedId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/global/creacion/usu/tenant/superadmin/${selectedId}/formulario`,\n          { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getCreacionUsuTenantGlobalFormulario",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "tenantGlobalId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/global/creacion/usu/tenant/global/${encodeURIComponent(tenantGlobalId)}/formulario`,\n          { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getRegistroJerarquiaUsuarios",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "controller",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/registro/jerarquia/usuarios', {\n        method: 'GET',\n        signal: controller.signal,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosListarUsuTenantLibres",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "tgId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/listar/usu/tenant/libres?soloMios=false&tenantGlobal=${tgId}`,\n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosListarUsuTenantLibres2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "usuarioId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/config/permisos/listar/usu/tenant/libres?usuarioId=' + usuarioId + '&soloMios=false',\n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosCreacionAdminTenantGlobal2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "qs",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`, {\n        method: 'GET',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosCreacionAdminTenantGlobal3",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "qs",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`,\n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosCreacionAdminTenantGlobal4",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "syncQs",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/creacion/admin/tenant/global?${syncQs.toString()}`,\n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosCreacionAdminTenantGlobal5",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/creacion/admin/tenant/global?soloActivos=true', {\n        method: 'GET',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getPermisosCreacionAdminTenantCorporativos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "tg",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/config/permisos/creacion/admin/tenant/corporativos?tenantGlobal=${encodeURIComponent(tg)}`, {\n        method: 'GET'\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getConfigTenantReglasGlobalesDelta",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "ruleId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/config/tenant/reglas/globales/delta', {\n        method: 'GET',\n        headers: { 'x-regla-id': ruleId },\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "getTenantTipoSincronizarJerarquiaDiffPadre2",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/sincronizar/jerarquia/diff-padre', {\n          method: 'GET',\n        }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "postTenantTipoSincronizarJerarquiaCountersGlobales",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales', {\n        method: 'POST',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/parametrosGobernanzaService.ts",
+  "component": "src/app/presentation/pages/admin/ParametrosGobernanza.tsx",
+  "fn": "postTenantTipoSincronizarJerarquiaAplicarDiffPadre",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "diffPoliticasSel",
+    "type": "any"
+   },
+   {
+    "name": "diffVistasSel",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre', {\n        method: 'POST',\n        body: JSON.stringify({\n          politicasRuntimeIds: [...diffPoliticasSel],\n          recursosIds: [...diffVistasSel],\n        }),\n      }"
+ },
+ {
+  "service": "src/app/services/admin/perfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/PerfilCorporativo.tsx",
+  "fn": "getConfigListarRepresenteEmpresarial",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/listar/represente/empresarial', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/perfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/PerfilCorporativo.tsx",
+  "fn": "getConfiguracionListarUsuarioSociedades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/usuario/sociedades', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/perfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/PerfilCorporativo.tsx",
+  "fn": "getConfigParametrizacionDireccionCoporativa",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/parametrizacion/direccion/coporativa', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/perfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/PerfilCorporativo.tsx",
+  "fn": "getListarUserCoporativoPerfilPublico",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/user/coporativo/perfil/publico', {\n            method: 'GET',\n            logoutOn401: false,\n        }"
+ },
+ {
+  "service": "src/app/services/admin/perfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/PerfilCorporativo.tsx",
+  "fn": "postConfiguracionParametrizacionCorporativoPerfil",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/configuracion/parametrizacion/corporativo/perfil', {\n                method: 'POST',\n                body: payload,\n            }"
+ },
+ {
+  "service": "src/app/services/admin/perfilCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/PerfilCorporativo.tsx",
+  "fn": "putConfiguracionParametrizacionActualizarCorporativoPerfil",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "perfilId",
+    "type": "string"
+   },
+   {
+    "name": "updateForm",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/actualizar/corporativo/perfil/${perfilId}`, {\n                method: 'PUT',\n                body: {\n                    ...updateForm,\n                    represeLegaEmpresa: resolveApiEntityId(updateForm.represeLegaEmpresa),\n                    tipo_sociedad: resolveApiEntityId(updateForm.tipo_sociedad),\n                    direccion_empresa_relacion: resolveApiEntityId(updateForm.direccion_empresa_relacion),\n                },\n            }"
+ },
+ {
+  "service": "src/app/services/admin/postsParametrizablesService.ts",
+  "component": "src/app/presentation/pages/admin/PostsParametrizables.tsx",
+  "fn": "getParametrizableListarTodasPost",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/parametrizable/listar/todas/post', \n        { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/postsParametrizablesService.ts",
+  "component": "src/app/presentation/pages/admin/PostsParametrizables.tsx",
+  "fn": "postParametrizableGuardarContenidoPost",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "formDataToSend",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/parametrizable/guardar/contenido/post', {\n        method: 'POST',\n        body: formDataToSend,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/publicidadPanelService.ts",
+  "component": "src/app/presentation/pages/admin/PublicidadPanel.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "LIST_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "LIST_URL, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/publicidadPanelService.ts",
+  "component": "src/app/presentation/pages/admin/PublicidadPanel.tsx",
+  "fn": "getSeguridadRutasListarRutasPublic",
+  "callee": "apiFetchPublic",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/seguridad/rutas/listarRutas/public`, { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/publicidadPanelService.ts",
+  "component": "src/app/presentation/pages/admin/PublicidadPanel.tsx",
+  "fn": "deleteApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "DELETE_URL",
+    "type": "any"
+   },
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "DELETE_URL(id), { method: 'DELETE' }"
+ },
+ {
+  "service": "src/app/services/admin/publicidadPanelService.ts",
+  "component": "src/app/presentation/pages/admin/PublicidadPanel.tsx",
+  "fn": "putApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "UPDATE_URL",
+    "type": "any"
+   },
+   {
+    "name": "editandoId",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "UPDATE_URL(editandoId), { method: 'PUT', body }"
+ },
+ {
+  "service": "src/app/services/admin/publicidadPanelService.ts",
+  "component": "src/app/presentation/pages/admin/PublicidadPanel.tsx",
+  "fn": "postApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "SAVE_URL",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "SAVE_URL, { method: 'POST', body }"
+ },
+ {
+  "service": "src/app/services/admin/publicidadPanelService.ts",
+  "component": "src/app/presentation/pages/admin/PublicidadPanel.tsx",
+  "fn": "putApi2",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "UPDATE_URL",
+    "type": "any"
+   },
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "UPDATE_URL(id), {\n        method: 'PUT',\n        body,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/reglasTenantGlobalService.ts",
+  "component": "src/app/presentation/pages/admin/ReglasTenantGlobal.tsx",
+  "fn": "getTipoListarGlobalesContextoRoles",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/tenant/tipo/listar/globales/contexto/roles', {\n        method: 'GET',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "getConfigListarRepresenteEmpresarial",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/listar/represente/empresarial', {\n      method: 'GET',\n      useAuth: true,\n    }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "getPerfilSeguridadTipoDocumentos",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/tipo/documentos', { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "getPerfilSeguridadListarTipoNacionalidad",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/listar/tipo/nacionalidad', { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "getPerfilSeguridadListarTipoPrefijo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/perfil/seguridad/listar/tipo/prefijo', { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "postConfiguracionParametrizacionRepresentante",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "form",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/configuracion/parametrizacion/representante', {\n        method: 'POST',\n        body: form,\n        useAuth: true,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "putConfiguracionParametrizacionRepresentante",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "representanteSeleccionadoId",
+    "type": "string"
+   },
+   {
+    "name": "updateForm",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/representante/${representanteSeleccionadoId}`, {\n        method: 'PUT',\n        body: updateForm,\n        useAuth: true,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/representanteEmpresarialService.ts",
+  "component": "src/app/presentation/pages/admin/RepresentanteEmpresarial.tsx",
+  "fn": "deleteConfiguracionParametrizacionRepresentante",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "representanteSeleccionadoId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/representante/${representanteSeleccionadoId}`, {\n        method: 'DELETE',\n        useAuth: true,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/sectorIndustriaEmpresaService.ts",
+  "component": "src/app/presentation/pages/admin/SectorIndustriaEmpresa.tsx",
+  "fn": "getConfiguracionListarSectoresSociedades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/sectores/sociedades', {\n        method: 'GET'\n      }"
+ },
+ {
+  "service": "src/app/services/admin/sectorIndustriaEmpresaService.ts",
+  "component": "src/app/presentation/pages/admin/SectorIndustriaEmpresa.tsx",
+  "fn": "putConfiguracionParametrizacionSectorIndustriaEmpresa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "sectorId",
+    "type": "string"
+   },
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {\n          method: 'PUT',\n          body: payload,\n        }"
+ },
+ {
+  "service": "src/app/services/admin/sectorIndustriaEmpresaService.ts",
+  "component": "src/app/presentation/pages/admin/SectorIndustriaEmpresa.tsx",
+  "fn": "postConfiguracionParametrizacionSectorIndustriaEmpresa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "payload",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/configuracion/parametrizacion/sector-industria-empresa', {\n          method: 'POST',\n          body: payload,\n        }"
+ },
+ {
+  "service": "src/app/services/admin/sectorIndustriaEmpresaService.ts",
+  "component": "src/app/presentation/pages/admin/SectorIndustriaEmpresa.tsx",
+  "fn": "deleteConfiguracionParametrizacionSectorIndustriaEmpresa",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "sectorId",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {\n        method: 'DELETE',\n      }"
+ },
+ {
+  "service": "src/app/services/admin/sociedadesCorporativasService.ts",
+  "component": "src/app/presentation/pages/admin/SociedadesCorporativas.tsx",
+  "fn": "getConfiguracionListarCoporativoSociedades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/coporativo/sociedades', { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/sociedadesCorporativasService.ts",
+  "component": "src/app/presentation/pages/admin/SociedadesCorporativas.tsx",
+  "fn": "getConfiguracionListarUsuarioSociedades",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/usuario/sociedades', { method: 'GET', useAuth: true }"
+ },
+ {
+  "service": "src/app/services/admin/sociedadesCorporativasService.ts",
+  "component": "src/app/presentation/pages/admin/SociedadesCorporativas.tsx",
+  "fn": "getConfiguracionParametrizacionUsuTiposociedad",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "editingId",
+    "type": "string"
+   },
+   {
+    "name": "form",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "editingId\n          ? `/api/configuracion/parametrizacion/usu/tiposociedad/${editingId}`\n          : '/api/configuracion/parametrizacion/usu/tiposociedad',\n        {\n          method: editingId ? 'PUT' : 'POST',\n          body: {\n            nombre_sociedad: form.nombre_sociedad.trim(),\n            tipo_sociedad: form.tipo_sociedad,\n          },\n          useAuth: true,\n        }"
+ },
+ {
+  "service": "src/app/services/admin/sociedadesCorporativasService.ts",
+  "component": "src/app/presentation/pages/admin/SociedadesCorporativas.tsx",
+  "fn": "deleteConfiguracionParametrizacionUsuTiposociedad",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "id",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`/api/configuracion/parametrizacion/usu/tiposociedad/${id}`, {\n        method: 'DELETE',\n        useAuth: true,\n      }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getCorporativoListarCatalogoTenantCorporativo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "postConfigPermisosCorporativoInicializarCatalogo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/inicializar/catalogo', { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getCreacionUsuTenantGlobalSelects",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/global/creacion/usu/tenant/global/selects', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getPermisosCorporativoListarNvlGlobal",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/listar/nvl/global', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getPermisosCorporativoListarNvlCorporativo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/listar/nvl/corporativo', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getCorporativoListarRolesTenantCorporativo",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/listar/roles/tenant/corporativo', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getConfiguracionListarCoporativoPerfilPublico",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/configuracion/listar/coporativo/perfil/publico', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getConfigPermisosCorporativoListarTenant",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/config/permisos/corporativo/listar/tenant', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tenantCorporativoService.ts",
+  "component": "src/app/presentation/pages/admin/TenantCorporativo.tsx",
+  "fn": "getApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "path",
+    "type": "string"
+   },
+   {
+    "name": "endpoint",
+    "type": "any"
+   },
+   {
+    "name": "headers",
+    "type": "any"
+   },
+   {
+    "name": "hasBody",
+    "type": "boolean"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "path, {\n        method: endpoint.method,\n        headers,\n        ...(hasBody ? { body } : {}),\n      }"
+ },
+ {
+  "service": "src/app/services/acceso/cambiarContrasenaProvisionalService.ts",
+  "component": "src/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional.tsx",
+  "fn": "patchApi",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "endpoint",
+    "type": "string"
+   },
+   {
+    "name": "body",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "endpoint, {\n                method: 'PATCH',\n                body,\n            }"
+ },
+ {
+  "service": "src/app/services/acceso/cambiarContrasenaProvisionalService.ts",
+  "component": "src/app/presentation/pages/cambiar-contrasena/CambiarContrasenaProvisional.tsx",
+  "fn": "patchTercerosCuentaClienteActivarPassword",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/terceros/cuenta-cliente/activar-password', {\n                method: 'PATCH',\n                body: { mantenerPassword: true },\n            }"
+ },
+ {
+  "service": "src/app/services/membresia/membershipDashboardService.ts",
+  "component": "src/app/presentation/pages/membresia/MembershipDashboard.tsx",
+  "fn": "getReferidoListarMiMembresia",
+  "callee": "apiFetch",
+  "params": [],
+  "originalArgs": "'/api/referido/listarMiMembresia', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/membresia/membershipDashboardService.ts",
+  "component": "src/app/presentation/pages/membresia/MembershipDashboard.tsx",
+  "fn": "postReferidoMembresiasEnviarRenovacion",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "referido",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/referido/membresias/${encodeURIComponent(referido.relacionId)}/enviar-renovacion`,\n                { method: 'POST' }"
+ },
+ {
+  "service": "src/app/services/membresia/membershipPaymentService.ts",
+  "component": "src/app/presentation/pages/membresia/MembershipPayment.tsx",
+  "fn": "postMembresiaSeguridadCancelarEnlacePago",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "headers",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/membresia/seguridad/cancelar/enlace-pago', {\n                method: 'POST',\n                useAuth: true,\n                logoutOn401: false,\n                headers,\n                body: {},\n            }"
+ },
+ {
+  "service": "src/app/services/membresia/membershipPaymentService.ts",
+  "component": "src/app/presentation/pages/membresia/MembershipPayment.tsx",
+  "fn": "getSeguridadListarParametrizacionMembresiaReferido",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "token",
+    "type": "string"
+   },
+   {
+    "name": "searchParams",
+    "type": "any"
+   },
+   {
+    "name": "headers",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "`/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,\n                    {\n                        method: 'GET',\n                        useAuth: true,\n                        logoutOn401: false,\n                        headers,\n                    }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilService.ts",
+  "component": "src/app/presentation/pages/perfil/Perfil.tsx",
+  "fn": "getSeguridadRutasMisVistasMarco",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "apiBaseUrl",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${apiBaseUrl}/seguridad/rutas/mis-vistas-marco`, { method: 'GET', useAuth: true, logoutOn401: false }"
+ },
+ {
+  "service": "src/app/services/perfil/perfilService.ts",
+  "component": "src/app/presentation/pages/perfil/Perfil.tsx",
+  "fn": "getPerfilSeguridadVisualizandoUsuario",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "API_BASE_URL",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/visualizando/usuario`, {\n                method: 'GET',\n                // Un perfil aún no creado/no autorizado se maneja en esta pantalla;\n                // no debe convertir una consulta de recurso en cierre de sesión global.\n                logoutOn401: false,\n            }"
+ },
+ {
+  "service": "src/app/services/acceso/recuperarContrasenaService.ts",
+  "component": "src/app/presentation/pages/recuperar-contrasena/RecuperarContrasena.tsx",
+  "fn": "postRecuperacionSeguridadPasswordTodos",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "correo",
+    "type": "string"
+   },
+   {
+    "name": "captcha",
+    "type": "any"
+   }
+  ],
+  "originalArgs": "'/api/recuperacion/seguridad/password/todos', {\n                method: 'POST',\n                body: { correo, turnstileToken: captcha.token },\n            }"
+ },
+ {
+  "service": "src/app/services/acceso/registroService.ts",
+  "component": "src/app/presentation/pages/registro/Registro.tsx",
+  "fn": "getRegistroCorreoDisponible",
+  "callee": "apiFetch",
+  "params": [
+   {
+    "name": "correo",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/registro/correo-disponible?correo=' + encodeURIComponent(correo), { method: 'GET', logoutOn401: false }"
+ },
+ {
+  "service": "src/app/services/comun/datosFacturacionInvitadoModalService.ts",
+  "component": "src/app/presentation/components/carrito/DatosFacturacionInvitadoModal.tsx",
+  "fn": "getCarritoCatalogosFacturacion",
+  "callee": "apiFetchPublic",
+  "params": [],
+  "originalArgs": "'/api/carrito/catalogos/facturacion', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/tercerosCrudModalService.ts",
+  "component": "src/app/presentation/pages/admin/components/TercerosCrudModal.tsx",
+  "fn": "getCarritoCatalogosFacturacion",
+  "callee": "apiFetchPublic",
+  "params": [],
+  "originalArgs": "'/api/carrito/catalogos/facturacion', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/admin/ventaManualModalService.ts",
+  "component": "src/app/presentation/pages/admin/components/VentaManualModal.tsx",
+  "fn": "getCarritoCatalogosFacturacion",
+  "callee": "apiFetchPublic",
+  "params": [],
+  "originalArgs": "'/api/carrito/catalogos/facturacion', { method: 'GET' }"
+ },
+ {
+  "service": "src/app/services/acceso/recuperarContrasenaTokenService.ts",
+  "component": "src/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken.tsx",
+  "fn": "getRecuperacionSeguridadPasswordValidar",
+  "callee": "apiFetchPublic",
+  "params": [
+   {
+    "name": "tokenUrl",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/recuperacion/seguridad/password/validar', {\n                    method: 'GET',\n                    headers: { fantasma: tokenUrl },\n                }"
+ },
+ {
+  "service": "src/app/services/acceso/recuperarContrasenaTokenService.ts",
+  "component": "src/app/presentation/pages/recuperar-contrasena/RecuperarContrasenaToken.tsx",
+  "fn": "postRecuperacionSeguridadCambioPasswordTodos",
+  "callee": "apiFetchPublic",
+  "params": [
+   {
+    "name": "tokenUrl",
+    "type": "string"
+   },
+   {
+    "name": "correoRegistrado",
+    "type": "string"
+   },
+   {
+    "name": "password",
+    "type": "string"
+   }
+  ],
+  "originalArgs": "'/api/recuperacion/seguridad/cambio/password/todos', {\n                method: 'POST',\n                headers: { fantasma: tokenUrl },\n                body: { correo: correoRegistrado, password },\n            }"
+ }
+]

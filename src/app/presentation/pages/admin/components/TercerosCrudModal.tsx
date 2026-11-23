@@ -1,14 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { Loader2, Pencil, Plus, RefreshCw, Search, Settings2, UserRoundCog } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { apiFetchPublic } from '@/app/services/api';
-import terceroService, { type TerceroAdmin } from '@/app/services/terceroService';
-import tipoPersonaService, { type TipoPersonaAdmin } from '@/app/services/tipoPersonaService';
-import TipoPersonaCrudSubModal, { type TipoPersonaSeleccionado } from './TipoPersonaCrudSubModal';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import TipoPersonaCrudSubModal from './TipoPersonaCrudSubModal';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -16,132 +9,51 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { useTercerosCrudModal } from './hooks/useTercerosCrudModal';
+import { Props, idTercero, esEmpresa } from './hooks/tercerosCrudModalTipos';
 
-type Ciudad = { ciudadId: string; nombre: string };
-type Departamento = { departamentoId: string; nombre: string; ciudades: Ciudad[] };
-type TipoDocumento = { id: string; codigo: string; nombre: string };
-type Catalogos = { tiposDocumento: TipoDocumento[]; departamentos: Departamento[] };
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; renderMode?: 'modal' | 'page' };
-type Draft = Omit<TerceroAdmin, 'iud' | '_id' | 'estado' | 'createdAt' | 'updatedAt'>;
-
-const vacio: Draft = {
-  tipoPersona: 'NATURAL', tipoDocumento: '', numeroDocumento: '', nombreCompleto: '', razonSocial: '', dv: '',
-  email: '', telefono: '', direccion: '', ciudad: '', departamento: '', ciudadId: '', departamentoId: '', pais: 'CO',
-};
-const idTercero = (item: TerceroAdmin): string => String(item.iud || item._id || '');
-const esEmpresa = (tipo: TipoDocumento): boolean => `${tipo.codigo} ${tipo.nombre}`.toUpperCase().includes('NIT') || tipo.codigo === '31';
-
-export default function TercerosCrudModal({ open, onOpenChange, renderMode = 'modal' }: Props): React.ReactElement {
-  const [rows, setRows] = useState<TerceroAdmin[]>([]);
-  const [total, setTotal] = useState(0);
-  const [q, setQ] = useState('');
-  const [estado, setEstado] = useState('true');
-  const [tipoPersonaFiltro, setTipoPersonaFiltro] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editando, setEditando] = useState<TerceroAdmin | null>(null);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('TERCERO', editando ? idTercero(editando) : '', editorOpen && Boolean(editando));
-  const [draft, setDraft] = useState<Draft>(vacio);
-  const [catalogos, setCatalogos] = useState<Catalogos>({ tiposDocumento: [], departamentos: [] });
-  const [tiposPersona, setTiposPersona] = useState<TipoPersonaAdmin[]>([]);
-  const [tipoPersonaModalOpen, setTipoPersonaModalOpen] = useState(false);
-  const [confirmarDesactivar, setConfirmarDesactivar] = useState<TerceroAdmin | null>(null);
-
-  const cargarTiposPersona = useCallback(async (): Promise<void> => {
-    try {
-      const tipos = await tipoPersonaService.listarActivos();
-      setTiposPersona(tipos);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tipos de persona.'); }
-  }, []);
-
-  const cargar = useCallback(async (): Promise<void> => {
-    setLoading(true);
-    try {
-      const response = await terceroService.listarAdmin({ q: q.trim(), estado, tipoPersona: tipoPersonaFiltro || undefined, limit: 100 });
-      setRows(response.data || []);
-      setTotal(response.total || 0);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los terceros.'); }
-    finally { setLoading(false); }
-  }, [q, estado, tipoPersonaFiltro]);
-
-  useEffect(() => {
-    if (!open) return;
-    void cargarTiposPersona();
-    void apiFetchPublic('/api/carrito/catalogos/facturacion', { method: 'GET' })
-      .then((response) => setCatalogos(response.data as Catalogos))
-      .catch(() => toast.error('No se pudieron cargar los catálogos de facturación.'));
-  }, [open, cargarTiposPersona]);
-
-  useEffect(() => {
-    if (!open) return;
-    void cargar();
-    // Recarga automáticamente al cambiar estado/tipoPersona (no al escribir en el buscador: eso solo aplica con Enter/Buscar).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, estado, tipoPersonaFiltro]);
-
-  const seleccionarTipoPersona = (tipo: TipoPersonaSeleccionado): void => {
-    const codigo = tipo.codigo as Draft['tipoPersona'];
-    const disponibles = catalogos.tiposDocumento.filter((item) => codigo === 'JURIDICA' ? esEmpresa(item) : !esEmpresa(item));
-    setDraft((prev) => ({ ...prev, tipoPersona: codigo, tipoDocumento: disponibles[0]?.codigo || '', nombreCompleto: '', razonSocial: '' }));
-    void cargarTiposPersona();
-  };
-
-  const tiposDisponibles = useMemo(() => {
-    const filtrados = catalogos.tiposDocumento.filter((tipo) => draft.tipoPersona === 'JURIDICA' ? esEmpresa(tipo) : !esEmpresa(tipo));
-    return filtrados.length ? filtrados : catalogos.tiposDocumento;
-  }, [catalogos.tiposDocumento, draft.tipoPersona]);
-  const ciudades = useMemo(() => catalogos.departamentos.find((item) => item.departamentoId === draft.departamentoId)?.ciudades || [], [catalogos.departamentos, draft.departamentoId]);
-
-  const abrirCrear = (): void => {
-    const naturales = catalogos.tiposDocumento.filter((tipo) => !esEmpresa(tipo));
-    setEditando(null);
-    setDraft({ ...vacio, tipoDocumento: naturales[0]?.codigo || '' });
-    setEditorOpen(true);
-  };
-  const abrirEditar = (item: TerceroAdmin): void => {
-    setEditando(item);
-    setDraft({
-      tipoPersona: item.tipoPersona, tipoDocumento: item.tipoDocumento, numeroDocumento: item.numeroDocumento,
-      nombreCompleto: item.nombreCompleto || '', razonSocial: item.razonSocial || '', dv: item.dv || '', email: item.email,
-      telefono: item.telefono, direccion: item.direccion, ciudad: item.ciudad, departamento: item.departamento,
-      ciudadId: item.ciudadId, departamentoId: item.departamentoId, pais: item.pais || 'CO',
-    });
-    setEditorOpen(true);
-  };
-  const guardar = async (): Promise<void> => {
-    if (!draft.tipoDocumento || !draft.numeroDocumento || !draft.email || !draft.telefono || !draft.direccion || !draft.departamentoId || !draft.ciudadId) {
-      toast.error('Completa todos los campos obligatorios.'); return;
-    }
-    if (draft.tipoPersona === 'NATURAL' ? !draft.nombreCompleto : !draft.razonSocial) {
-      toast.error('Completa el nombre o razón social.'); return;
-    }
-    setSaving(true);
-    try {
-      if (editando) await terceroService.actualizarAdmin(idTercero(editando), draft);
-      else await terceroService.crearAdmin(draft);
-      toast.success(editando ? 'Tercero actualizado.' : 'Tercero creado.');
-      setEditorOpen(false);
-      await cargar();
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.'); }
-    finally { setSaving(false); }
-  };
-  const cambiarEstado = async (item: TerceroAdmin): Promise<void> => {
-    try {
-      await terceroService.cambiarEstadoAdmin(idTercero(item), !item.estado);
-      toast.success(item.estado ? 'Tercero desactivado.' : 'Tercero reactivado.');
-      await cargar();
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el estado.'); }
-  };
+export default function TercerosCrudModal(props: Props): React.ReactElement {
+  const { open, onOpenChange, renderMode = 'modal' } = props;
+  const {
+    bloqueo,
+    cargar,
+    seleccionarTipoPersona,
+    tiposDisponibles,
+    ciudades,
+    abrirCrear,
+    abrirEditar,
+    guardar,
+    cambiarEstado,
+    rows,
+    total,
+    q,
+    setQ,
+    estado,
+    setEstado,
+    tipoPersonaFiltro,
+    setTipoPersonaFiltro,
+    loading,
+    saving,
+    editorOpen,
+    setEditorOpen,
+    editando,
+    draft,
+    setDraft,
+    catalogos,
+    tiposPersona,
+    tipoPersonaModalOpen,
+    setTipoPersonaModalOpen,
+    confirmarDesactivar,
+    setConfirmarDesactivar,
+  } = useTercerosCrudModal(props);
 
   const listaContenido = <>
     <div className="flex flex-col gap-2 sm:flex-row"><div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void cargar()} placeholder="Documento, nombre, correo, teléfono o ciudad" /></div><Select value={estado} onValueChange={setEstado}><SelectTrigger className="sm:w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="true">Activos</SelectItem><SelectItem value="false">Inactivos</SelectItem><SelectItem value="todos">Todos</SelectItem></SelectContent></Select><Select value={tipoPersonaFiltro || 'todos'} onValueChange={(value) => setTipoPersonaFiltro(value === 'todos' ? '' : value)}><SelectTrigger className="sm:w-44"><SelectValue placeholder="Tipo persona" /></SelectTrigger><SelectContent><SelectItem value="todos">Tipo persona: todos</SelectItem>{tiposPersona.map((tipo) => <SelectItem key={tipo.codigo} value={tipo.codigo}>{tipo.nombre}</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={() => void cargar()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}</Button><Button onClick={abrirCrear}><Plus className="mr-2 h-4 w-4" />Nuevo tercero</Button></div>
     <p className="text-sm text-muted-foreground">{total} registro(s)</p>
     <div className="overflow-x-auto rounded border"><Table className="min-w-[900px]"><TableHeader><TableRow><TableHead>Documento</TableHead><TableHead>Nombre / razón social</TableHead><TableHead>Contacto</TableHead><TableHead>Ubicación</TableHead><TableHead>Estado</TableHead><TableHead className="text-right">Acciones</TableHead></TableRow></TableHeader><TableBody>{rows.map((item) => <TableRow key={idTercero(item)}><TableCell><strong>{item.tipoDocumento}</strong><br />{item.numeroDocumento}</TableCell><TableCell>{item.razonSocial || item.nombreCompleto || '—'}</TableCell><TableCell>{item.email}<br />{item.telefono}</TableCell><TableCell>{item.ciudad}, {item.departamento}</TableCell><TableCell><Badge variant={item.estado ? 'secondary' : 'destructive'}>{item.estado ? 'Activo' : 'Inactivo'}</Badge></TableCell><TableCell className="text-right"><Button size="icon" variant="ghost" onClick={() => abrirEditar(item)}><Pencil className="h-4 w-4" /></Button><Button size="sm" variant="outline" onClick={() => item.estado ? setConfirmarDesactivar(item) : void cambiarEstado(item)}>{item.estado ? 'Desactivar' : 'Reactivar'}</Button></TableCell></TableRow>)}{!loading && rows.length === 0 && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No hay terceros para mostrar.</TableCell></TableRow>}</TableBody></Table></div>
   </>;
+
 
   return <>
     {renderMode === 'page' ? (
@@ -204,4 +116,5 @@ export default function TercerosCrudModal({ open, onOpenChange, renderMode = 'mo
       </AlertDialogContent>
     </AlertDialog>
   </>;
+
 }

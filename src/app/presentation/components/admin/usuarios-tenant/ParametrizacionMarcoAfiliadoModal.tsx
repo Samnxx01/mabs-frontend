@@ -8,14 +8,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, RefreshCw, Save, Settings2, Shield, Sparkles, Zap } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
+import { contarUsuariosPermisosClientePendientes } from '@/app/services/tenantUsuariosService';
 import { useMarcoPermisosParametrizacion } from '@/app/modules/afiliado-permisos/hooks/useMarcoPermisosParametrizacion';
 import { MarcoPermisosStatsCards } from '@/app/modules/afiliado-permisos/components/MarcoPermisosStatsCards';
 import { MarcoPermisosCatalogCard } from '@/app/modules/afiliado-permisos/components/MarcoPermisosCatalogCard';
 import { MarcoRolSelector } from '@/app/modules/afiliado-permisos/components/MarcoRolSelector';
 import { PoliticasMarcoModal } from '@/app/modules/afiliado-permisos/components/PoliticasMarcoModal';
 import { MARCO_AFILIADO_CODIGO } from '@/app/modules/afiliado-permisos/constants/catalog-filters';
-import type { ListadoUsuariosRolCorporativoResponse } from '@/app/presentation/components/admin/usuarios-tenant/usuariosRolCorporativoTypes';
 
 interface ParametrizacionMarcoAfiliadoModalProps {
     open: boolean;
@@ -31,17 +30,7 @@ export const ParametrizacionMarcoAfiliadoModal = ({
     const [politicasModalOpen, setPoliticasModalOpen] = useState(false);
 
     const cargarPendientes = useCallback(async () => {
-        try {
-            const res = await apiFetch<ListadoUsuariosRolCorporativoResponse>(
-                '/api/registro/jerarquia/usuarios-rol-corporativo',
-                { method: 'GET' }
-            );
-            setPendientesCount(
-                (res?.usuarios ?? []).filter((u) => u.permisosClientePendiente).length
-            );
-        } catch {
-            setPendientesCount(0);
-        }
+        setPendientesCount(await contarUsuariosPermisosClientePendientes());
     }, []);
 
     useEffect(() => {

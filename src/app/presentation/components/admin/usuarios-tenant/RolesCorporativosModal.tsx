@@ -1,5 +1,6 @@
+import { ModosAutorizacionModal } from '@/app/modules/afiliado-permisos/components/ModosAutorizacionModal';
 import AccionesRolEditor from './AccionesRolEditor';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -11,8 +12,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Building2, Globe, Plus, RefreshCw } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
+import { Loader2, Building2, Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import {
+    crearRolCorporativo,
+    desactivarRolCorporativo,
+    listarRolesCorporativos,
+    renombrarRolCorporativo,
+    listarCorporativosParaRol,
+    actualizarRelacionRolCorporativo,
+} from '@/app/services/rolesTenantService';
 import { toast } from 'react-toastify';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
@@ -21,11 +29,6 @@ interface RolCorporativo {
     iud?: string;
     rol: string;
     tenantCorporativo?: string | { _id?: string; iud?: string } | null;
-}
-
-interface TenantGlobalOpcion {
-    id: string;
-    label: string;
 }
 
 interface RolesCorporativosModalProps {
@@ -37,54 +40,21 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
     const [roles, setRoles] = useState<RolCorporativo[]>([]);
     const [loading, setLoading] = useState(false);
     const [nuevoRol, setNuevoRol] = useState('');
+    const [corporativos, setCorporativos] = useState<any[]>([]);
+    const [corporativoId, setCorporativoId] = useState('');
+    const [corporativoEditado, setCorporativoEditado] = useState('');
     const [creando, setCreando] = useState(false);
-    const [tenantGlobales, setTenantGlobales] = useState<TenantGlobalOpcion[]>([]);
-    const [cargandoTg, setCargandoTg] = useState(false);
-    const [tenantGlobalId, setTenantGlobalId] = useState('');
+    // Edición (renombrar) y desactivación de un rol existente.
+    const [editandoId, setEditandoId] = useState<string | null>(null);
+    const [nombreEditado, setNombreEditado] = useState('');
+    const [confirmarDesactivarId, setConfirmarDesactivarId] = useState<string | null>(null);
+    const [procesandoId, setProcesandoId] = useState<string | null>(null);
 
-    const mapTenantGlobalesRes = (res: any): TenantGlobalOpcion[] => {
-        const raw = Array.isArray(res?.tenantsGlobales) ? res.tenantsGlobales : [];
-        return raw
-            .map((t: any) => {
-                const id = resolveEntityPublicId(t);
-                if (!id) return null;
-                const corp = String(t?.coporativo?.razon_social ?? t?.coporativo?.titulo ?? '').trim();
-                const codigo = String(t?.codigoJerarquia ?? '').trim();
-                const label = corp || codigo || id.slice(-8);
-                return { id, label };
-            })
-            .filter(Boolean) as TenantGlobalOpcion[];
-    };
-
-    const cargarTenantGlobales = async () => {
-        setCargandoTg(true);
-        try {
-            const res: any = await apiFetch('/api/registro/tenants/global/registro', { method: 'GET' });
-            const opts = mapTenantGlobalesRes(res);
-            setTenantGlobales(opts);
-            setTenantGlobalId((prev) => {
-                if (prev && opts.some((o) => o.id === prev)) return prev;
-                if (opts.length === 1) return opts[0].id;
-                return '';
-            });
-        } catch {
-            toast.error('Error al cargar tenant globales');
-            setTenantGlobales([]);
-        } finally {
-            setCargandoTg(false);
-        }
-    };
-
-    const ultimaCargaRef = useRef(0);
     const cargarRoles = async () => {
-        ultimaCargaRef.current = Date.now();
         setLoading(true);
         try {
-            const res: any = await apiFetch('/api/config/permisos/corporativo/listar/roles/tenant/corporativo', { method: 'GET' });
-            const lista: RolCorporativo[] = Array.isArray(res?.data) ? res.data : [];
-            // Deduplicar por nombre
-            const unicos = lista.filter((r, i, arr) => arr.findIndex(x => x.rol === r.rol) === i);
-            setRoles(unicos);
+            const lista: RolCorporativo[] = await listarRolesCorporativos();
+            setRoles(lista);
         } catch {
             toast.error('Error al cargar roles corporativos');
         } finally {
@@ -93,33 +63,31 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
     };
 
     useEffect(() => {
-        // Reutiliza los datos si se cargaron hace menos de 60 s (evita recargar al reabrir el modal).
+        // Releer el alcance del servidor cada vez que se abre el formulario.
         if (open) {
-            if (Date.now() - ultimaCargaRef.current < 60_000) return;
+
             void cargarRoles();
-            void cargarTenantGlobales();
+            void listarCorporativosParaRol().then((lista) => {
+                setCorporativos(lista);
+                setCorporativoId(lista.length === 1 ? resolveEntityPublicId(lista[0]) : '');
+            }).catch((e) => toast.error(e.message));
         } else {
             setNuevoRol('');
-            setTenantGlobalId('');
+            setEditandoId(null);
+            setConfirmarDesactivarId(null);
         }
     }, [open]);
 
     const handleCrear = async () => {
         const nombre = nuevoRol.trim().toUpperCase();
         if (!nombre) { toast.error('El nombre del rol es obligatorio'); return; }
-        const tg = normalizePublicIdForApi(tenantGlobalId);
-        if (tenantGlobales.length > 0 && !tg) {
-            toast.error('Selecciona el tenant global al que asociar el rol');
-            return;
-        }
+        if (!corporativoId) { toast.error('Selecciona el corporativo del rol'); return; }
         setCreando(true);
         try {
             const body: Record<string, string> = { rol: nombre };
-            if (tg) body.tenantGlobalId = tg;
-            await apiFetch('/api/config/permisos/corporativo/guardar/roles/tenant/corporativo', {
-                method: 'POST',
-                body,
-            });
+            if (corporativoId) body.tenantCorporativoId = corporativoId;
+
+            await crearRolCorporativo(body);
             toast.success(`Rol corporativo "${nombre}" creado`);
             setNuevoRol('');
             await cargarRoles();
@@ -130,9 +98,45 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
         }
     };
 
+    const handleGuardarEdicion = async (rol: RolCorporativo) => {
+        const id = resolveEntityPublicId(rol);
+        const nombre = nombreEditado.trim().toUpperCase();
+        if (!id) return;
+        if (!nombre) { toast.error('El nombre del rol es obligatorio'); return; }
+
+        setProcesandoId(id);
+        try {
+            if (corporativoEditado) await actualizarRelacionRolCorporativo(id, nombre, corporativoEditado);
+            else await renombrarRolCorporativo(id, nombre);
+            toast.success(`Rol "${nombre}" actualizado`);
+            setEditandoId(null);
+            await cargarRoles();
+        } catch (err: any) {
+            toast.error(String(err?.message || 'Error al actualizar rol corporativo'));
+        } finally {
+            setProcesandoId(null);
+        }
+    };
+
+    const handleDesactivar = async (rol: RolCorporativo) => {
+        const id = resolveEntityPublicId(rol);
+        if (!id) return;
+        setProcesandoId(id);
+        try {
+            await desactivarRolCorporativo(id);
+            toast.success(`Rol "${rol.rol}" desactivado`);
+            setConfirmarDesactivarId(null);
+            await cargarRoles();
+        } catch (err: any) {
+            toast.error(String(err?.message || 'Error al desactivar rol corporativo'));
+        } finally {
+            setProcesandoId(null);
+        }
+    };
+
     return (
         <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-md p-6">
+            <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building2 className="h-5 w-5 text-primary" />
@@ -140,46 +144,16 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
                     </DialogTitle>
                 </DialogHeader>
 
-                <div className="space-y-5 py-2">
+                <div className="min-w-0 space-y-5 py-2">
+                    <ModosAutorizacionModal onCambio={() => void cargarRoles()} />
+                    <Label>Corporativo del nuevo rol</Label>
+                    <Select value={corporativoId || undefined} onValueChange={setCorporativoId} disabled={creando}>
+                        <SelectTrigger><SelectValue placeholder="Selecciona corporativo" /></SelectTrigger>
+                        <SelectContent>{corporativos.map(c => <SelectItem key={resolveEntityPublicId(c)} value={resolveEntityPublicId(c)}>{c.coporativo?.razon_social || c.coporativo?.titulo || c.codigoJerarquia || resolveEntityPublicId(c)}</SelectItem>)}</SelectContent>
+                    </Select>
                     {/* Crear nuevo rol */}
                     <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
                         <p className="text-sm font-semibold">Nuevo rol corporativo</p>
-                        <div className="space-y-2">
-                            <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
-                                <Globe className="h-3.5 w-3.5" /> Tenant global
-                            </Label>
-                            {cargandoTg ? (
-                                <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
-                                    <Loader2 className="h-4 w-4 animate-spin" /> Cargando tenant globales…
-                                </div>
-                            ) : tenantGlobales.length === 0 ? (
-                                <p className="text-xs text-warning dark:text-warning rounded-md border border-dashed border-warning/20 bg-warning/50 dark:bg-warning/20 px-2 py-2">
-                                    No hay tenant globales en tu alcance, o el servidor usará el corporativo de tu sesión si aplica.
-                                </p>
-                            ) : (
-                                <>
-                                    <Select
-                                        value={tenantGlobalId || undefined}
-                                        onValueChange={setTenantGlobalId}
-                                        disabled={creando}
-                                    >
-                                        <SelectTrigger className="w-full">
-                                            <SelectValue placeholder="Selecciona tenant global" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {tenantGlobales.map((c) => (
-                                                <SelectItem key={c.id} value={c.id}>
-                                                    {c.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <p className="text-[11px] text-muted-foreground leading-snug">
-                                        El rol se guarda sobre el tenant corporativo raíz (o el primero activo) de ese global.
-                                    </p>
-                                </>
-                            )}
-                        </div>
                         <div className="flex gap-2">
                             <Input
                                 placeholder="Ej: SUPERVISOR"
@@ -217,17 +191,95 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
                             </p>
                         ) : (
                             <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                                {roles.map((r, i) => (
-                                    <div
-                                        key={resolveEntityPublicId(r) || `${r.rol}-${i}`}
-                                        className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
-                                    >
-                                        <span className="font-mono font-medium">{r.rol}</span><AccionesRolEditor tipo="rolesCorporativos" rolId={resolveEntityPublicId(r)} />
-                                        <Badge variant="outline" className="text-xs">
-                                            {r.tenantCorporativo ? 'Corporativo' : 'Global'}
-                                        </Badge>
-                                    </div>
-                                ))}
+                                {roles.map((r, i) => {
+                                    const id = resolveEntityPublicId(r);
+                                    const enEdicion = id !== '' && editandoId === id;
+                                    const confirmando = id !== '' && confirmarDesactivarId === id;
+                                    const ocupado = procesandoId === id;
+                                    // CLIENTE / INVITADO de plataforma: se pueden editar, pero el login y el checkout los buscan por nombre.
+                                    const plataforma = !r.tenantCorporativo && ['CLIENTE', 'INVITADO'].includes(String(r.rol).toUpperCase());
+                                    return (
+                                        <div
+                                            key={id || `${r.rol}-${i}`}
+                                            className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                                        >
+                                            {enEdicion ? (
+                                                <Input
+                                                    autoFocus
+                                                    value={nombreEditado}
+                                                    onChange={(e) => setNombreEditado(e.target.value.toUpperCase())}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') void handleGuardarEdicion(r);
+                                                        if (e.key === 'Escape') setEditandoId(null);
+                                                    }}
+                                                    disabled={ocupado}
+                                                    className="h-9 min-w-0 w-full flex-none"
+                                                />
+                                            ) : (
+                                                <div className="min-w-0 flex-1 basis-40">
+                                                    <span className="break-words font-mono font-medium">{r.rol}</span>
+                                                    <p className="break-words text-xs text-muted-foreground">{corporativos.find(c => resolveEntityPublicId(c) === normalizePublicIdForApi(r.tenantCorporativo))?.coporativo?.razon_social || (r.tenantCorporativo ? 'Corporativo asignado' : 'Sin corporativo: puedes asignarlo al editar')}</p>
+                                                </div>
+                                            )}
+                                            {enEdicion && <Select value={corporativoEditado || undefined} onValueChange={setCorporativoEditado} disabled={ocupado}>
+                                                <SelectTrigger className="w-full min-w-0" aria-label="Corporativo del rol"><SelectValue placeholder="Selecciona corporativo" /></SelectTrigger>
+                                                <SelectContent>{corporativos.map(c => <SelectItem key={resolveEntityPublicId(c)} value={resolveEntityPublicId(c)}>{c.coporativo?.razon_social || c.coporativo?.titulo || c.codigoJerarquia || resolveEntityPublicId(c)}</SelectItem>)}</SelectContent>
+                                            </Select>}
+                                            {enEdicion && <ModosAutorizacionModal rolId={id} onCambio={() => void cargarRoles()} />}
+                                            {!enEdicion && <AccionesRolEditor tipo="rolesCorporativos" rolId={id} />}
+                                            <div className="flex flex-wrap items-center gap-1 ml-auto">
+                                                {!enEdicion && !confirmando && (
+                                                    <Badge variant="outline" className="text-xs">
+                                                        {r.tenantCorporativo ? 'Corporativo asignado' : 'Sin corporativo'}
+                                                    </Badge>
+                                                )}
+                                                {enEdicion ? (
+                                                    <>
+                                                        <Button size="icon" variant="ghost" className="h-7 w-7" disabled={ocupado || !nombreEditado.trim()} onClick={() => void handleGuardarEdicion(r)} aria-label="Guardar rol y corporativo">
+                                                            {ocupado ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                                                        </Button>
+                                                        <Button size="icon" variant="ghost" className="h-7 w-7" disabled={ocupado} onClick={() => setEditandoId(null)} aria-label="Cancelar edición">
+                                                            <X className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </>
+                                                ) : confirmando ? (
+                                                    <>
+                                                        <span className="text-xs text-destructive">{plataforma ? '¿Desactivar rol de plataforma?' : '¿Desactivar?'}</span>
+                                                        <Button size="sm" variant="destructive" className="h-7 px-2" disabled={ocupado} onClick={() => void handleDesactivar(r)}>
+                                                            {ocupado ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Sí'}
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" className="h-7 px-2" disabled={ocupado} onClick={() => setConfirmarDesactivarId(null)}>No</Button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-7 w-7"
+                                                            disabled={!id}
+                                                            title={plataforma ? 'Rol de plataforma: renombrarlo puede afectar el login y la membresía' : 'Editar nombre'}
+                                                            onClick={() => { setEditandoId(id); setNombreEditado(r.rol); setCorporativoEditado(normalizePublicIdForApi(r.tenantCorporativo) || (corporativos.length === 1 ? resolveEntityPublicId(corporativos[0]) : '')); setConfirmarDesactivarId(null); }}
+                                                            aria-label="Editar rol"
+                                                        >
+                                                            <Pencil className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                                            disabled={!id}
+                                                            title={plataforma ? 'Rol de plataforma: desactivarlo puede afectar el registro de clientes' : 'Desactivar rol'}
+                                                            onClick={() => { setConfirmarDesactivarId(id); setEditandoId(null); }}
+                                                            aria-label="Desactivar rol"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>

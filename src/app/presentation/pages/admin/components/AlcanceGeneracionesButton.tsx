@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ShieldCheck } from 'lucide-react';
+import { getApi, putApi } from '@/app/services/admin/alcanceGeneracionesButtonService';
 
 type Props = { modulo: 'referidos' | 'ventas'; onSaved: () => void | Promise<void> };
 type Config = { roles: string[]; rolesDisponibles: string[] };
@@ -15,14 +15,14 @@ export default function AlcanceGeneracionesButton({ modulo, onSaved }: Props) {
   const endpoint = '/api/comisiones-origen/alcance-generaciones/' + modulo;
   const abrir = async () => {
     setOpen(true); setConfig(null); setError('');
-    try { const response = await apiFetch(endpoint); setConfig(response.data); }
+    try { const response = await getApi(endpoint); setConfig(response.data); }
     catch { setError('No se pudo cargar el alcance.'); }
   };
   const guardar = async () => {
     if (!config) return;
     setSaving(true); setError('');
     try {
-      await apiFetch(endpoint, { method: 'PUT', body: { roles: config.roles } });
+      await putApi(endpoint, config);
       await onSaved(); setOpen(false);
     } catch { setError('No se pudo guardar el alcance.'); }
     finally { setSaving(false); }

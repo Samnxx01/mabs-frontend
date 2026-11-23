@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { apiFetch } from '@/app/services/api';
-import { encodePublicIdForPath, resolveEntityPublicId } from '@/app/utils/entityPublicId';
-
-type TipoRol = 'roles' | 'rolesCorporativos' | 'rolesGlobales';
-type Accion = { iud?: string; _id?: string; method: string; etiquetas?: string };
+import {
+  guardarAccionesRol,
+  obtenerAccionesRol,
+  type AccionRolCatalogo as Accion,
+  type TipoRolAcciones as TipoRol,
+} from '@/app/services/rolesTenantService';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 /** Un mismo editor para las tres colecciones; el servidor valida alcance y techo. */
 export default function AccionesRolEditor({ tipo, rolId }: { tipo: TipoRol; rolId: string }) {
@@ -14,22 +16,21 @@ export default function AccionesRolEditor({ tipo, rolId }: { tipo: TipoRol; rolI
   const [seleccion, setSeleccion] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const endpoint = `/api/seguridad/roles/${tipo}/${encodePublicIdForPath(rolId)}/acciones`;
   useEffect(() => {
     if (!open) return;
     let vigente = true;
     setLoading(true); setError('');
-    apiFetch(endpoint, { method: 'GET' }).then((res: any) => {
+    obtenerAccionesRol(tipo, rolId).then((res) => {
       if (!vigente) return;
-      setCatalogo(res.data.catalogo); setSeleccion(res.data.acciones);
+      setCatalogo(res.catalogo); setSeleccion(res.acciones);
     }).catch((err: Error) => { if (vigente) setError(err.message); })
       .finally(() => { if (vigente) setLoading(false); });
     return () => { vigente = false; };
-  }, [open, endpoint]);
+  }, [open, tipo, rolId]);
   async function guardar() {
     setLoading(true); setError('');
     try {
-      await apiFetch(endpoint, { method: 'PUT', body: { acciones: seleccion } });
+      await guardarAccionesRol(tipo, rolId, seleccion);
       setOpen(false);
       window.dispatchEvent(new Event('mabs:permisos-actualizados'));
     } catch (err) { setError(err instanceof Error ? err.message : 'No se pudieron guardar las acciones.'); }

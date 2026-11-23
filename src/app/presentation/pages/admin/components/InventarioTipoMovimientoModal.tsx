@@ -1,29 +1,24 @@
-import React from 'react';
-import { Pencil, Save, Trash2 } from 'lucide-react';
-import type { InventarioTipoMovimiento } from '@/app/services/inventarioService';
 import { idTipoMovimiento } from '@/app/presentation/pages/admin/inventario/inventarioTipoMovimientoKardex';
+import type { InventarioTipoMovimiento } from '@/app/services/inventarioService';
+import type { TipoMovimientoDraft } from '@/app/types/inventarioProductosPresentacion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { Pencil,Save,Trash2 } from 'lucide-react';
+import React from 'react';
+export type { TipoMovimientoDraft } from '@/app/types/inventarioProductosPresentacion';
 
-export type TipoMovimientoDraft = {
-  _id?: string;
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  naturaleza: 'ENTRADA' | 'SALIDA';
-  estado: boolean;
-};
+
 
 type InventarioTipoMovimientoModalProps = {
   open: boolean;

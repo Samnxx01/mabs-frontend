@@ -1,212 +1,41 @@
-import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, MailCheck, Pencil, RefreshCw, Send } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
-import { getSocket } from '@/app/socket/socketService';
 import ConfigWebhookBrevoPanel from './ConfigWebhookBrevoPanel';
-import { encodePublicIdForPath, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { useAuditoriaCorreoActivacionDialog } from './hooks/useAuditoriaCorreoActivacionDialog';
+import { ETIQUETA, CLASE_ESTADO, ETIQUETA_ENTREGA, CLASE_ENTREGA, ESTADOS_ENTREGA_CON_ERROR, ORIGEN, fecha, monto, Props } from './hooks/auditoriaCorreoActivacionDialogTipos';
 
-const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const AUDITORIA_CORREO_URL = '/api/membresia/seguridad/auditoria/correo-activacion';
-const POR_PAGINA = 10;
-
-type EstadoCorreo = 'ENVIADO' | 'PENDIENTE' | 'ERROR';
-type FiltroEstado = '' | EstadoCorreo;
-
-type FilaAuditoria = {
-  iud?: string | null;
-  _id?: string | null;
-  emailActivacionReenvios?: number;
-  emailActivacionIntentos?: number;
-  emailActivacionFinalizadoAt?: string | null;
-  registroCompleto?: boolean;
-  referenciaPersonalizada: string;
-  emailCliente: string;
-  monto?: number;
-  moneda?: string;
-  fechaActualizacion?: string;
-  estadoCorreo: EstadoCorreo;
-  emailActivacionEnviadoAt?: string | null;
-  emailActivacionError?: string | null;
-  emailActivacionOrigen?: string | null;
-  emailActivacionEstadoEntrega?: string | null;
-  emailActivacionEntregadoAt?: string | null;
-  emailActivacionAbiertoAt?: string | null;
-  emailActivacionMotivoEntrega?: string | null;
-  emailActivacionEventos?: Array<{ evento: string; fecha: string; motivo?: string | null }>;
-  membresia?: { fechaActivacion?: string | null; fechaVencimiento?: string | null };
-  usuario?: { correo?: string; nombre_cliente?: string; verificado?: boolean };
-};
-
-type Respuesta = {
-  filas: FilaAuditoria[];
-  total: number;
-  totales: Record<EstadoCorreo, number>;
-};
-
-const ETIQUETA: Record<EstadoCorreo, string> = { ENVIADO: 'Enviado', PENDIENTE: 'Pendiente', ERROR: 'Error' };
-const CLASE_ESTADO: Record<EstadoCorreo, string> = {
-  ENVIADO: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-  PENDIENTE: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-  ERROR: 'bg-destructive/15 text-destructive border-destructive/30',
-};
-
-// Estado de entrega reportado por el webhook de Brevo; sin él, la fila muestra solo el estado del envío.
-const ETIQUETA_ENTREGA: Record<string, string> = {
-  ENVIADO: 'Enviado',
-  DIFERIDO: 'Diferido',
-  ENTREGADO: 'Entregado',
-  ABIERTO: 'Abierto',
-  REBOTE_SUAVE: 'Rebote temporal',
-  REBOTE: 'Rebotado',
-  BLOQUEADO: 'Bloqueado',
-  INVALIDO: 'Correo inválido',
-  SPAM: 'Marcado spam',
-  ERROR: 'Error',
-};
-const CLASE_ENTREGA: Record<string, string> = {
-  DIFERIDO: CLASE_ESTADO.PENDIENTE,
-  ENTREGADO: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
-  ABIERTO: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
-  REBOTE_SUAVE: CLASE_ESTADO.PENDIENTE,
-};
-const ESTADOS_ENTREGA_CON_ERROR = ['REBOTE', 'BLOQUEADO', 'INVALIDO', 'SPAM', 'ERROR'];
-
-const ORIGEN: Record<string, string> = {
-  LEGADO_VERIFICADO: 'dato anterior (cuenta verificada)',
-  LEGADO_PENDIENTE: 'dato anterior (pendiente)',
-  VERIFICADO_SIN_ENVIO: 'cuenta verificada antes del envío',
-  REGISTRO_COMPLETADO_SIN_ENVIO: 'registro completado antes del envío',
-};
-
-const fecha = (valor?: string | null) => {
-  const date = valor ? new Date(valor) : null;
-  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('es-CO', { timeZone: 'America/Bogota' }) : '—';
-};
-
-const monto = (fila: FilaAuditoria) => {
-  if (typeof fila.monto !== 'number') return '—';
-  return `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(fila.monto / 100)} ${fila.moneda || ''}`.trim();
-};
-
-type Props = { open: boolean; onClose: () => void };
-
-export default function AuditoriaCorreoActivacionDialog({ open, onClose }: Props) {
-  const [filtro, setFiltro] = useState<FiltroEstado>('');
-  const [busqueda, setBusqueda] = useState('');
-  const [busquedaAplicada, setBusquedaAplicada] = useState('');
-  const [pagina, setPagina] = useState(1);
-  const [data, setData] = useState<Respuesta | null>(null);
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState('');
-  const [recarga, setRecarga] = useState(0);
-  const [reenviando, setReenviando] = useState<string | null>(null);
-  const [editando, setEditando] = useState<FilaAuditoria | null>(null);
-  const [correoNuevo, setCorreoNuevo] = useState('');
-  const [reenviarAlGuardar, setReenviarAlGuardar] = useState(true);
-  const [guardando, setGuardando] = useState(false);
-
-  const abrirEdicion = useCallback((fila: FilaAuditoria) => {
-    setEditando(fila);
-    setCorreoNuevo(fila.usuario?.correo || fila.emailCliente || '');
-    setReenviarAlGuardar(true);
-  }, []);
-
-  const guardarCorreo = useCallback(async () => {
-    const id = editando ? resolveEntityPublicId(editando) : '';
-    const correo = correoNuevo.trim().toLowerCase();
-    if (!id || guardando) return;
-    if (!REGEX_CORREO.test(correo)) { toast.error('Indica un correo electrónico válido.'); return; }
-    setGuardando(true);
-    try {
-      const json = await apiFetch(`${AUDITORIA_CORREO_URL}/${encodePublicIdForPath(id)}/correo`, {
-        method: 'PATCH',
-        body: { correo, reenviar: reenviarAlGuardar },
-      });
-      toast.success(json?.msg || 'Correo actualizado.');
-      setEditando(null);
-      setRecarga((n) => n + 1);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo actualizar el correo.');
-    } finally {
-      setGuardando(false);
-    }
-  }, [editando, correoNuevo, reenviarAlGuardar, guardando]);
-
-  const reenviar = useCallback(async (fila: FilaAuditoria) => {
-    const id = resolveEntityPublicId(fila);
-    if (!id || reenviando) return;
-    setReenviando(id);
-    try {
-      const json = await apiFetch(`${AUDITORIA_CORREO_URL}/${encodePublicIdForPath(id)}/reenviar`, { method: 'POST' });
-      toast.success(json?.msg || 'Correo de activación reenviado.');
-      setRecarga((n) => n + 1);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo reenviar el correo.');
-    } finally {
-      setReenviando(null);
-    }
-  }, [reenviando]);
-
-  useEffect(() => {
-    const id = setTimeout(() => { setBusquedaAplicada(busqueda.trim()); setPagina(1); }, 350);
-    return () => clearTimeout(id);
-  }, [busqueda]);
-
-  useEffect(() => {
-    if (!open) return;
-    let vigente = true;
-    setCargando(true);
-    setError('');
-    const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
-    if (filtro) params.set('estado', filtro);
-    if (busquedaAplicada) params.set('q', busquedaAplicada);
-    apiFetch(`${AUDITORIA_CORREO_URL}?${params.toString()}`, { method: 'GET' })
-      .then((json) => {
-        if (!vigente) return;
-        setData({
-          filas: Array.isArray(json?.filas) ? json.filas : [],
-          total: Number(json?.total) || 0,
-          totales: { ENVIADO: 0, PENDIENTE: 0, ERROR: 0, ...(json?.totales || {}) },
-        });
-      })
-      .catch((err) => { if (vigente) setError(err instanceof Error ? err.message : 'No se pudo cargar la auditoría.'); })
-      .finally(() => { if (vigente) setCargando(false); });
-    return () => { vigente = false; };
-  }, [open, pagina, filtro, busquedaAplicada, recarga]);
-
-  // Traza en tiempo real: el backend avisa por socket cuando Brevo reporta un evento de entrega y se recarga en silencio.
-  useEffect(() => {
-    if (!open) return undefined;
-    const alEvento = (): void => setRecarga((n) => n + 1);
-    let detach: (() => void) | undefined;
-    const tick = (): void => {
-      const s = getSocket();
-      if (s && !detach) {
-        s.on('correo-activacion-actualizado', alEvento);
-        detach = () => { s.off('correo-activacion-actualizado', alEvento); detach = undefined; };
-      }
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => { window.clearInterval(id); detach?.(); };
-  }, [open]);
-
-  const cambiarFiltro = useCallback((valor: FiltroEstado) => { setFiltro(valor); setPagina(1); }, []);
-  const totalPaginas = Math.max(1, Math.ceil((data?.total || 0) / POR_PAGINA));
-  const totales = data?.totales;
-  const resumen: Array<{ valor: FiltroEstado; texto: string; cantidad?: number }> = [
-    { valor: '', texto: 'Todos', cantidad: totales ? totales.ENVIADO + totales.PENDIENTE + totales.ERROR : undefined },
-    { valor: 'ENVIADO', texto: 'Enviados', cantidad: totales?.ENVIADO },
-    { valor: 'PENDIENTE', texto: 'Pendientes', cantidad: totales?.PENDIENTE },
-    { valor: 'ERROR', texto: 'Con error', cantidad: totales?.ERROR },
-  ];
+export default function AuditoriaCorreoActivacionDialog(props: Props) {
+  const { open, onClose } = props;
+  const {
+    abrirEdicion,
+    guardarCorreo,
+    reenviar,
+    cambiarFiltro,
+    totalPaginas,
+    resumen,
+    filtro,
+    busqueda,
+    setBusqueda,
+    pagina,
+    setPagina,
+    data,
+    cargando,
+    error,
+    setRecarga,
+    reenviando,
+    editando,
+    setEditando,
+    correoNuevo,
+    setCorreoNuevo,
+    reenviarAlGuardar,
+    setReenviarAlGuardar,
+    guardando,
+  } = useAuditoriaCorreoActivacionDialog(props);
 
   return (
     <Dialog open={open} onOpenChange={(abierto) => { if (!abierto) onClose(); }}>
@@ -404,4 +233,5 @@ export default function AuditoriaCorreoActivacionDialog({ open, onClose }: Props
       </Dialog>
     </Dialog>
   );
+
 }

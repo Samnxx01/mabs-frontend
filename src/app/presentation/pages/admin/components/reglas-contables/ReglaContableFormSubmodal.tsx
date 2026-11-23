@@ -1,32 +1,11 @@
-import { useEffect, useState } from 'react';
 import { CircleHelp, Pencil, Plus } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasContablesService, {
-  type AplicaEnRegla,
-  type BaseCalculoRegla,
-  type ReglaContable,
-  type TipoReglaContable,
-} from '@/app/services/reglasContablesService';
-import productosService, { type BackendCategoria } from '@/app/services/productosService';
+import { type BaseCalculoRegla, type ReglaContable } from '@/app/services/reglasContablesService';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import InventarioCodigoPresetField from '../inventario-ajuste/InventarioCodigoPresetField';
 import ReglaProductosMatriz from './ReglaProductosMatriz';
 import AmbitoReglaContableModal from './AmbitoReglaContableModal';
@@ -37,237 +16,41 @@ import TarifaReglaContableModal from './TarifaReglaContableModal';
 import TarifaReglaContableSelect from './TarifaReglaContableSelect';
 import { BASES_CALCULO_REGLA } from './reglasContablesConstants';
 import { reglasContablesUi } from './reglasContablesUi';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useReglaContableFormSubmodal } from './hooks/useReglaContableFormSubmodal';
+import { ReglaContableFormSubmodalProps, backendId, categoriaLabel } from './hooks/reglaContableFormSubmodalTipos';
 
-type TenantOption = { value: string; label: string };
-
-type ReglaContableFormSubmodalProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  saving?: boolean;
-  registro?: ReglaContable | null;
-  onGuardada?: () => void;
-  tiposRefreshKey?: number;
-  ambitosRefreshKey?: number;
-  tarifasRefreshKey?: number;
-  onAbrirParametrizacionTipos?: () => void;
-  onAbrirParametrizacionAmbitos?: () => void;
-  onAbrirParametrizacionTarifas?: () => void;
-};
-
-type DraftRegla = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  tipo: TipoReglaContable;
-  tarifaCodigo: string;
-  tarifa: string;
-  montoFijo: string;
-  baseCalculo: BaseCalculoRegla;
-  aplicaEn: AplicaEnRegla;
-  aplicaEnCarrito: boolean;
-  categoriasAplicacion: string[];
-  productosAplicacion: string[];
-  orden: string;
-  estado: boolean;
-};
-
-const draftInicial: DraftRegla = {
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  tipo: 'IVA',
-  tarifaCodigo: '',
-  tarifa: '0',
-  montoFijo: '0',
-  baseCalculo: 'SUBTOTAL_COMERCIAL',
-  aplicaEn: 'VENTA',
-  aplicaEnCarrito: false,
-  categoriasAplicacion: [],
-  productosAplicacion: [],
-  orden: '0',
-  estado: true,
-};
-
-const draftDesdeRegistro = (registro: ReglaContable): DraftRegla => ({
-  codigo: registro.codigo,
-  nombre: registro.nombre,
-  descripcion: registro.descripcion ?? '',
-  tipo: registro.tipo,
-  tarifaCodigo: registro.tarifaCodigo ?? '',
-  tarifa: String(registro.tarifa ?? 0),
-  montoFijo: String(registro.montoFijo ?? 0),
-  baseCalculo: registro.baseCalculo,
-  aplicaEn: registro.aplicaEn,
-  aplicaEnCarrito: registro.aplicaEnCarrito === true,
-  // Se completan aparte desde `listarAplicacionesRegla` (colección ReglaContableAplicacion) en el
-  // useEffect de abajo; ya no vienen embebidos en el registro de ReglaContable.
-  categoriasAplicacion: [],
-  productosAplicacion: [],
-  orden: String(registro.orden ?? 0),
-  estado: registro.estado !== false,
-});
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
-
-const backendId = (row: { _id?: string; iud?: string; id?: string } | null | undefined): string =>
-  String(row?.iud || row?._id || row?.id || '');
-
-const categoriaLabel = (categoria: BackendCategoria): string => {
-  const padre = typeof categoria.padre === 'object' && categoria.padre !== null ? categoria.padre.nombre : '';
-  return padre ? `${padre} / ${categoria.nombre}` : categoria.nombre;
-};
-
-export default function ReglaContableFormSubmodal({
-  open,
-  onOpenChange,
-  saving = false,
-  registro = null,
-  onGuardada,
-  tiposRefreshKey = 0,
-  ambitosRefreshKey = 0,
-  tarifasRefreshKey = 0,
-  onAbrirParametrizacionTipos,
-  onAbrirParametrizacionAmbitos,
-  onAbrirParametrizacionTarifas,
-}: ReglaContableFormSubmodalProps): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<DraftRegla>(draftInicial);
-  const [submitting, setSubmitting] = useState(false);
-  const [ayudaBasesVisible, setAyudaBasesVisible] = useState(false);
-  const [tipoModalLocalOpen, setTipoModalLocalOpen] = useState(false);
-  const [ambitoModalLocalOpen, setAmbitoModalLocalOpen] = useState(false);
-  const [tarifaModalLocalOpen, setTarifaModalLocalOpen] = useState(false);
-  const [tiposKeyLocal, setTiposKeyLocal] = useState(0);
-  const [ambitosKeyLocal, setAmbitosKeyLocal] = useState(0);
-  const [tarifasKeyLocal, setTarifasKeyLocal] = useState(0);
-  const [categorias, setCategorias] = useState<BackendCategoria[]>([]);
-  const [presetsDinamicos, setPresetsDinamicos] = useState<ReglaContable[]>([]);
-  const [tenantOptions, setTenantOptions] = useState<TenantOption[]>([]);
-  const [tenantsSel, setTenantsSel] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
-    setTenantsSel([]);
-    setAyudaBasesVisible(false);
-    if (!registro) {
-      // Tenants de la rama del JWT (tenantjerarquiacounters). Sin selección aplica al tenant actual.
-      reglasContablesService.listarTenantsAutorizables()
-        .then((data) => setTenantOptions(data.map((t) => ({ value: t.tenantId, label: t.label }))))
-        .catch(() => setTenantOptions([]));
-    }
-  }, [open, registro]);
-
-  const toggleTenant = (id: string): void => {
-    setTenantsSel((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
-  };
-
-  useEffect(() => {
-    if (!open || !registro?.codigo) return;
-    reglasContablesService.listarAplicacionesRegla(registro.codigo)
-      .then(({ categoriasAplicacion, productosAplicacion }) => {
-        setDraft((prev) => ({ ...prev, categoriasAplicacion, productosAplicacion }));
-      })
-      .catch(() => {
-        // Sin aplicaciones parametrizadas aún; el draft queda con los arrays vacíos del estado inicial.
-      });
-  }, [open, registro?.codigo]);
-
-  useEffect(() => {
-    if (!open) return;
-    productosService.listarCategorias()
-      .then((data) => setCategorias(data))
-      .catch((error) => {
-        console.error('Error cargando categorias:', error);
-        setCategorias([]);
-      });
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || esEdicion) return;
-    reglasContablesService.listarAdmin()
-      .then((data) => setPresetsDinamicos(data))
-      .catch(() => setPresetsDinamicos([]));
-  }, [open, esEdicion]);
-
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toast.error('Código y nombre son obligatorios.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      const mostrarSelectorProductos = draft.aplicaEnCarrito || draft.aplicaEn === 'COMPRA';
-      const categoriasAplicacion = mostrarSelectorProductos ? draft.categoriasAplicacion : [];
-      // PUT/POST normal de la regla: sin categoriasAplicacion/productosAplicacion (esos campos ya no
-      // se persisten en ReglaContable, viven en ReglaContableAplicacion). `categoriasAplicacion` es la
-      // única excepción: se sigue enviando aquí de forma transitoria para que el backend sincronice
-      // ProductoVentaRelacion (venta masiva) cuando aplicaEnCarrito está activo.
-      const payloadBase = {
-        nombre: draft.nombre.trim(),
-        descripcion: draft.descripcion.trim(),
-        tipo: draft.tipo,
-        tarifaCodigo: draft.tarifaCodigo,
-        tarifa: Number(draft.tarifa) || 0,
-        montoFijo: Number(draft.montoFijo) || 0,
-        baseCalculo: draft.baseCalculo,
-        aplicaEn: draft.aplicaEn,
-        aplicaEnCarrito: draft.aplicaEnCarrito,
-        categoriasAplicacion,
-        // Mecanismo de venta/carrito (ProductoVentaRelacion); solo aplica cuando aplicaEnCarrito.
-        productosEspecificos: draft.aplicaEnCarrito ? draft.productosAplicacion : [],
-        estado: draft.estado,
-      };
-      if (esEdicion && registro) {
-        const { msg } = await reglasContablesService.actualizar(registro.codigo, payloadBase);
-        toast.success(msg || `Regla "${registro.codigo}" actualizada.`);
-      } else {
-        const { msg } = await reglasContablesService.crear({
-          codigo: draft.codigo.trim(),
-          ...payloadBase,
-          ...(tenantsSel.length > 0 ? { tenantIds: tenantsSel } : {}),
-        });
-        toast.success(msg || `Regla "${draft.codigo}" registrada.`);
-      }
-      // Segunda llamada: reemplaza el set de categorías/productos en ReglaContableAplicacion (fuente
-      // de verdad que consume resolverTarifaAplicable, principalmente en ámbito COMPRA).
-      // En creación sin selección no hay nada que reemplazar (y evita fallar si el tenant actual
-      // no quedó incluido en los tenants autorizados).
-      // Las aplicaciones por proveedor y sus responsabilidades DIAN se administran
-      // en su panel independiente. Editar una tarifa no debe reemplazarlas.
-      setDraft(draftInicial);
-      onGuardada?.();
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Error guardando regla contable:', error);
-      toast.error(
-        errorMessage(error, esEdicion ? 'No se pudo actualizar la regla.' : 'No se pudo registrar la regla.')
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleOpenChange = (next: boolean): void => {
-    if (!next) setDraft(draftInicial);
-    onOpenChange(next);
-  };
-
-  const toggleCategoria = (categoriaId: string, checked: boolean): void => {
-    setDraft((prev) => {
-      const actual = new Set(prev.categoriasAplicacion);
-      if (checked) actual.add(categoriaId);
-      else actual.delete(categoriaId);
-      return { ...prev, categoriasAplicacion: Array.from(actual), productosAplicacion: [] };
-    });
-  };
+export default function ReglaContableFormSubmodal(props: ReglaContableFormSubmodalProps): React.ReactElement {
+  const { open, saving = false, registro = null, tiposRefreshKey = 0, ambitosRefreshKey = 0, tarifasRefreshKey = 0, onAbrirParametrizacionTipos, onAbrirParametrizacionAmbitos, onAbrirParametrizacionTarifas } = props;
+  const {
+    esEdicion,
+    bloqueo,
+    toggleTenant,
+    guardar,
+    handleOpenChange,
+    toggleCategoria,
+    draft,
+    setDraft,
+    submitting,
+    ayudaBasesVisible,
+    setAyudaBasesVisible,
+    tipoModalLocalOpen,
+    setTipoModalLocalOpen,
+    ambitoModalLocalOpen,
+    setAmbitoModalLocalOpen,
+    tarifaModalLocalOpen,
+    setTarifaModalLocalOpen,
+    tiposKeyLocal,
+    setTiposKeyLocal,
+    ambitosKeyLocal,
+    setAmbitosKeyLocal,
+    tarifasKeyLocal,
+    setTarifasKeyLocal,
+    categorias,
+    presetsDinamicos,
+    tenantOptions,
+    tenantsSel,
+  } = useReglaContableFormSubmodal(props);
 
   return (
     <>
@@ -615,4 +398,5 @@ export default function ReglaContableFormSubmodal({
     ) : null}
     </>
   );
+
 }

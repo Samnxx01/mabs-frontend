@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -22,6 +21,7 @@ import { Input } from '@/components/ui/input';
 // Lucide icons
 import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import { getAuthToken } from '@/app/services/sesionService';
+import { patchApi, patchTercerosCuentaClienteActivarPassword } from '@/app/services/acceso/cambiarContrasenaProvisionalService';
 
 interface ChangePasswordFormData {
     password: string;
@@ -82,10 +82,7 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
                 ? { correo: user.correo, password: data.password }
                 : { password: data.password };
 
-            const response = await apiFetch(endpoint, {
-                method: 'PATCH',
-                body,
-            });
+            const response = await patchApi(endpoint, body);
 
             if (response) {
                 toast.success('Contraseña actualizada exitosamente');
@@ -119,10 +116,7 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
     const onMantenerPassword = async (): Promise<void> => {
         setIsSubmitting(true);
         try {
-            const response = await apiFetch('/api/terceros/cuenta-cliente/activar-password', {
-                method: 'PATCH',
-                body: { mantenerPassword: true },
-            });
+            const response = await patchTercerosCuentaClienteActivarPassword();
             if (response) {
                 toast.success('Cuenta activada. Conservaste tu contraseña actual.');
                 const creadas = Number(response?.comisiones?.created || 0);

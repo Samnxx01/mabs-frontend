@@ -1,29 +1,15 @@
-import { useEffect, useState } from 'react';
+/**
+ * @module
+ * Vista contenedora del panel de comisiones.
+ * Compone widgets y conecta el filtro y la visibilidad del buscador con useComisionesMembresia.
+ */
+import { useComisionesMembresia } from '@/app/hooks/useComisionesMembresia';
 import { BarChart3 } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import KPIGlobal from './KPIGlobal';
 import KPIUsuarioMembresia from './KPIUsuarioMembresia';
 
 export default function Comisiones() {
-    const [filtro, setFiltro] = useState('');
-    const [puedeBuscar, setPuedeBuscar] = useState(false);
-
-    useEffect(() => {
-        const cargarScopeActor = async () => {
-            try {
-                const response = await apiFetch('/api/config/global/creacion/usu/tenant/global/selects', { method: 'GET' });
-                const actor = response?.data?.actor ?? {};
-                const esTenantSuperAdmin = Boolean(actor?.tenantSuperAdminId);
-                const esTenantGlobal = Boolean(actor?.tenantGlobalId) && !actor?.tenantCorporativoId;
-                setPuedeBuscar(esTenantSuperAdmin || esTenantGlobal);
-            } catch {
-                setPuedeBuscar(false);
-            }
-        };
-
-        void cargarScopeActor();
-    }, []);
-
+    const { filtro, setFiltro, puedeBuscar } = useComisionesMembresia();
     return (
         <div className="min-h-screen bg-background">
             <div className="border-b border-border/50 bg-card/60 backdrop-blur-sm sticky top-0 z-10">
@@ -56,3 +42,4 @@ export default function Comisiones() {
         </div>
     );
 }
+

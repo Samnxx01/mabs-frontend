@@ -1,7 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { Loader2, Pencil, Plus, RefreshCw, Search, UserCog2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import tipoPersonaService, { type TipoPersonaAdmin } from '@/app/services/tipoPersonaService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,115 +7,35 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { useTipoPersonaCrudSubModal } from './hooks/useTipoPersonaCrudSubModal';
+import { Props, idTipoPersona } from './hooks/tipoPersonaCrudSubModalTipos';
+export type { TipoPersonaSeleccionado } from './hooks/tipoPersonaCrudSubModalTipos';
 
-export type TipoPersonaSeleccionado = { id: string; codigo: string; nombre: string };
-
-type Props = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSelect?: (tipo: TipoPersonaSeleccionado) => void;
-};
-
-type Draft = { codigo: string; nombre: string; descripcion: string; codigoDian: string };
-
-const vacio: Draft = { codigo: '', nombre: '', descripcion: '', codigoDian: '' };
-
-const idTipoPersona = (item: TipoPersonaAdmin): string => String(item.iud || item._id || '');
-
-const aSeleccion = (item: TipoPersonaAdmin): TipoPersonaSeleccionado => ({
-  id: idTipoPersona(item),
-  codigo: item.codigo,
-  nombre: item.nombre,
-});
-
-export default function TipoPersonaCrudSubModal({ open, onOpenChange, onSelect }: Props): React.ReactElement {
-  const [rows, setRows] = useState<TipoPersonaAdmin[]>([]);
-  const [total, setTotal] = useState(0);
-  const [q, setQ] = useState('');
-  const [estado, setEstado] = useState('true');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editando, setEditando] = useState<TipoPersonaAdmin | null>(null);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('TIPO_PERSONA', editando ? idTipoPersona(editando) : '', editorOpen && Boolean(editando));
-  const [draft, setDraft] = useState<Draft>(vacio);
-
-  const cargar = useCallback(async (): Promise<void> => {
-    setLoading(true);
-    try {
-      const response = await tipoPersonaService.listarAdmin({ q: q.trim(), estado, limit: 100 });
-      setRows(response.data || []);
-      setTotal(response.total || 0);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tipos de persona.');
-    } finally {
-      setLoading(false);
-    }
-  }, [q, estado]);
-
-  useEffect(() => {
-    if (!open) return;
-    void cargar();
-  }, [open, cargar]);
-
-  const abrirCrear = (): void => {
-    setEditando(null);
-    setDraft(vacio);
-    setEditorOpen(true);
-  };
-
-  const abrirEditar = (item: TipoPersonaAdmin): void => {
-    setEditando(item);
-    setDraft({ codigo: item.codigo, nombre: item.nombre, descripcion: item.descripcion || '', codigoDian: item.codigoDian || '' });
-    setEditorOpen(true);
-  };
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toast.error('Completa código y nombre.');
-      return;
-    }
-    setSaving(true);
-    try {
-      let resultado: TipoPersonaAdmin;
-      if (editando) {
-        resultado = await tipoPersonaService.actualizar(idTipoPersona(editando), draft);
-        toast.success('Tipo de persona actualizado.');
-      } else {
-        resultado = await tipoPersonaService.crear(draft);
-        toast.success('Tipo de persona creado.');
-      }
-      setEditorOpen(false);
-      await cargar();
-      if (!editando && onSelect) {
-        onSelect(aSeleccion(resultado));
-        onOpenChange(false);
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tipo de persona.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const cambiarEstado = async (item: TipoPersonaAdmin): Promise<void> => {
-    try {
-      await tipoPersonaService.cambiarEstado(idTipoPersona(item), !item.estado);
-      toast.success(item.estado ? 'Tipo de persona desactivado.' : 'Tipo de persona reactivado.');
-      await cargar();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el estado.');
-    }
-  };
-
-  const usar = (item: TipoPersonaAdmin): void => {
-    if (!onSelect) return;
-    onSelect(aSeleccion(item));
-    onOpenChange(false);
-  };
+export default function TipoPersonaCrudSubModal(props: Props): React.ReactElement {
+  const { open, onOpenChange, onSelect } = props;
+  const {
+    bloqueo,
+    cargar,
+    abrirCrear,
+    abrirEditar,
+    guardar,
+    cambiarEstado,
+    usar,
+    rows,
+    total,
+    q,
+    setQ,
+    estado,
+    setEstado,
+    loading,
+    saving,
+    editorOpen,
+    setEditorOpen,
+    editando,
+    draft,
+    setDraft,
+  } = useTipoPersonaCrudSubModal(props);
 
   return (
     <>
@@ -275,4 +193,5 @@ export default function TipoPersonaCrudSubModal({ open, onOpenChange, onSelect }
       </Dialog>
     </>
   );
+
 }

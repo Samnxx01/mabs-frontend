@@ -7,24 +7,6 @@
         "path": "/api/configuracion/listar/coporativo/perfil/publico"
       }
     ],
-    "AlcanceTenantsMultinivelDialog": [
-      {
-        "method": "GET",
-        "path": "/api/governance/parametrizacion/global/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/governance/parametrizacion/global/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/governance/parametrizacion/superadmin/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/governance/parametrizacion/superadmin/:id"
-      }
-    ],
     "ArbolReferidosVouchers": [
       {
         "method": "GET",
@@ -84,10 +66,6 @@
       }
     ],
     "CambiarContrasenaProvisional": [
-      {
-        "method": "PATCH",
-        "path": "/api/referido/enlaceVer/:id"
-      },
       {
         "method": "PATCH",
         "path": "/api/terceros/cuenta-cliente/activar-password"
@@ -432,11 +410,21 @@
     "CronosSyncHijosTab": [
       {
         "method": "GET",
+        "path": "/api/tenant-db/config"
+      },
+      {
+        "method": "GET",
         "path": "/api/tenant-db/cron-sync-hijos/settings"
       },
       {
         "method": "PUT",
         "path": "/api/tenant-db/cron-sync-hijos/settings"
+      }
+    ],
+    "CronosSyncJerarquiaDestinosSection": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config"
       }
     ],
     "CuentaVerificadaMembresia": [
@@ -456,14 +444,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "GET",
         "path": "/api/config/parametrizacion/widget/branding"
       },
       {
@@ -477,14 +457,6 @@
       {
         "method": "PUT",
         "path": "/api/governance/parametrizacion/global/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/governance/parametrizacion/superadmin/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/governance/parametrizacion/superadmin/:id"
       },
       {
         "method": "GET",
@@ -696,14 +668,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "GET",
         "path": "/api/comisiones-origen/arbol-venta-referido"
       },
       {
@@ -835,6 +799,36 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/tipo/prefijo"
+      }
+    ],
+    "DocsModels": [
+      {
+        "method": "GET",
+        "path": "/api/docs-models"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/docs-models/:id/uso"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/campos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/modulos"
+      },
+      {
+        "method": "POST",
+        "path": "/api/docs-models/sincronizar"
       }
     ],
     "DocumentosCorporativos": [
@@ -979,44 +973,6 @@
       {
         "method": "PATCH",
         "path": "/api/modelo-negocio/:id/activar"
-      }
-    ],
-    "GestionPersonas": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/creacion/usu/tenant/global/selects"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/genero"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/nacionalidad"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/prefijo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/tipo/documentos"
-      },
-      {
-        "method": "POST",
-        "path": "/api/registro/client"
-      },
-      {
-        "method": "GET",
-        "path": "/api/registro/listarRegistro"
       }
     ],
     "GestionProductos": [
@@ -1405,14 +1361,6 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/referidos/mi-red"
-      },
-      {
-        "method": "GET",
-        "path": "/api/referido/listarSaldoRefere"
-      },
-      {
-        "method": "GET",
-        "path": "/api/registro/listarRegistro"
       }
     ],
     "GestionRutas": [
@@ -1601,24 +1549,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -1627,38 +1559,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -1835,10 +1735,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -1867,24 +1763,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -1893,38 +1773,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -2101,10 +1949,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -2133,24 +1977,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -2159,38 +1987,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -2367,10 +2163,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -2399,24 +2191,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -2425,38 +2201,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -2633,10 +2377,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -2665,24 +2405,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -2691,38 +2415,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -2899,10 +2591,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -2925,150 +2613,22 @@
     ],
     "GobernanzaModuloConfigView": [
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       }
     ],
     "GobernanzaModuloDinamico": [
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       }
     ],
     "GobernanzaModuloInlinePanel": [
@@ -3079,102 +2639,6 @@
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      }
-    ],
-    "GobernanzaModuloParametrizarButton": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      }
-    ],
-    "GobernanzaModuloParametrizarFields": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       }
     ],
     "GobernanzaModuloPorRuta": [
@@ -3191,24 +2655,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -3217,38 +2665,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -3428,10 +2844,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -3441,16 +2853,6 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
-      }
-    ],
-    "GobernanzaModuloTipoCrearDialog": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
       }
     ],
     "GobernanzaPermisosRoutePage": [
@@ -3467,24 +2869,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -3493,38 +2879,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -3701,10 +3055,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -3733,24 +3083,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -3759,38 +3093,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -3967,10 +3269,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -3999,24 +3297,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -4025,38 +3307,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -4233,10 +3483,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -4265,24 +3511,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -4291,38 +3521,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -4499,10 +3697,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -4531,24 +3725,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -4557,38 +3735,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -4765,10 +3911,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -4823,24 +3965,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -4849,38 +3975,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -5057,10 +4151,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -5379,10 +4469,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -5579,10 +4665,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -5641,10 +4723,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -5981,10 +5059,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -6181,10 +5255,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -6243,10 +5313,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -6583,10 +5649,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -6783,10 +5845,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -6845,10 +5903,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -7185,10 +6239,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -7385,10 +6435,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -7447,10 +6493,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -7787,10 +6829,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -7987,10 +7025,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -8049,10 +7083,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -8389,10 +7419,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -8589,10 +7615,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -8651,10 +7673,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -8991,10 +8009,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -9191,10 +8205,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -9253,10 +8263,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -9593,10 +8599,6 @@
         "path": "/api/inventario/config/kardex"
       },
       {
-        "method": "PUT",
-        "path": "/api/inventario/config/metodo-valuacion"
-      },
-      {
         "method": "POST",
         "path": "/api/inventario/config/metodos-pago"
       },
@@ -9793,10 +8795,6 @@
         "path": "/api/inventario/movimientos/traslado"
       },
       {
-        "method": "POST",
-        "path": "/api/inventario/periodos/cerrar"
-      },
-      {
         "method": "GET",
         "path": "/api/inventario/reportes/exportar/kardex"
       },
@@ -9855,10 +8853,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       },
       {
         "method": "PUT",
@@ -10017,6 +9011,22 @@
       {
         "method": "GET",
         "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/modos-autorizacion-rol"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/modos-autorizacion-rol"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/modos-autorizacion-rol/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/modos-autorizacion-rol/rol/:id"
       },
       {
         "method": "GET",
@@ -10191,10 +9201,6 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/listar/bancos-colombia"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
       }
     ],
     "ModalInicio": [
@@ -10297,26 +9303,6 @@
       {
         "method": "GET",
         "path": "/api/config/parametrizacion/widget/branding"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/genero"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/nacionalidad"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/prefijo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/tipo/documentos"
       }
     ],
     "ParametrizacionCatologTenant": [
@@ -10389,12 +9375,6 @@
         "path": "/api/seguridad/listar/dominios"
       }
     ],
-    "ParametrizacionCorporativa": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      }
-    ],
     "ParametrizacionDiseno": [
       {
         "method": "GET",
@@ -10422,30 +9402,6 @@
       }
     ],
     "ParametrizacionGenyProcent": [
-      {
-        "method": "GET",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/governance/parametrizacion/global/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/governance/parametrizacion/global/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/governance/parametrizacion/superadmin/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/governance/parametrizacion/superadmin/:id"
-      },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud"
@@ -10683,24 +9639,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -10709,38 +9649,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -10917,10 +9825,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -10949,24 +9853,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -10975,38 +9863,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -11186,10 +10042,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -11199,6 +10051,12 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "PatrocinadoresPublicidad": [
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/patrocinadores"
       }
     ],
     "PedidosAprobadosCarrito": [
@@ -11442,14 +10300,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "GET",
         "path": "/api/comisiones-origen/arbol-venta-referido"
       },
       {
@@ -11473,88 +10323,8 @@
         "path": "/api/perfil/seguridad/actualizar/direccion/PerfilUsuario"
       },
       {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/actualizar/PerfilUsuario"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/perfil/seguridad/actualizar/PerfilUsuario"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/cuenta-bancaria"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/cuenta-bancaria"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/perfil/seguridad/cuenta-bancaria"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/perfil/seguridad/cuenta-bancaria/:id"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/cuenta-bancaria/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/perfil/seguridad/cuenta-bancaria/:id"
-      },
-      {
         "method": "GET",
         "path": "/api/perfil/seguridad/direccion/PerfilUsuario"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/bancos-colombia"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/bancos-wompi"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/cuenta-bancaria"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/genero"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/nacionalidad"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/listar/tipo/prefijo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/sincronizacion/bancos-colombia"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/tipo/documentos"
-      },
-      {
-        "method": "POST",
-        "path": "/api/perfil/seguridad/usuario"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/perfil/seguridad/usuario"
-      },
-      {
-        "method": "GET",
-        "path": "/api/perfil/seguridad/visualizando/usuario"
       },
       {
         "method": "GET",
@@ -11575,10 +10345,6 @@
       {
         "method": "PUT",
         "path": "/api/referido/parametrizacion/enlace-ventas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-vistas-marco"
       }
     ],
     "PerfilCorporativo": [
@@ -11645,24 +10411,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -11671,38 +10421,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -11879,10 +10597,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -11911,24 +10625,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -11937,38 +10635,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -12145,10 +10811,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -12177,24 +10839,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -12203,38 +10849,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -12411,10 +11025,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -12443,24 +11053,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -12469,38 +11063,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -12677,10 +11239,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -12709,24 +11267,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -12735,38 +11277,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -12943,10 +11453,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -12975,24 +11481,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -13001,38 +11491,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -13212,10 +11670,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -13225,6 +11679,24 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "PermisosSubaccionesRol": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/subacciones/roles"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/subacciones/roles/:id/bloqueos"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/subacciones/roles/:id/bloqueos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/subacciones/roles/:id/matriz"
       }
     ],
     "PermisosTenant": [
@@ -13241,24 +11713,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -13267,38 +11723,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -13475,10 +11899,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -14143,10 +12563,6 @@
         "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
       },
       {
-        "method": "PUT",
-        "path": "/api/configuration/actualizar/contenido/publicitario/:id"
-      },
-      {
         "method": "GET",
         "path": "/api/configuration/contenido/destacado/activo"
       },
@@ -14161,6 +12577,10 @@
       {
         "method": "PUT",
         "path": "/api/configuration/contenido/etiquetas/renombrar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/patrocinadores"
       },
       {
         "method": "GET",
@@ -14181,18 +12601,6 @@
       {
         "method": "GET",
         "path": "/api/configuration/contenido/tipos/activos"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/configuration/eliminar/contenido/:id"
-      },
-      {
-        "method": "POST",
-        "path": "/api/configuration/guardar/publicidad/modal"
-      },
-      {
-        "method": "GET",
-        "path": "/api/configuration/listar/todas/publicidad"
       },
       {
         "method": "GET",
@@ -14293,24 +12701,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -14319,38 +12711,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -14527,10 +12887,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -14597,24 +12953,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -14623,38 +12963,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -14831,10 +13139,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -15029,24 +13333,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -15055,38 +13343,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -15266,10 +13522,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -15385,24 +13637,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -15411,38 +13647,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -15650,10 +13854,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -15717,24 +13917,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -15743,38 +13927,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -15962,10 +14114,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -15991,24 +14139,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -16017,38 +14149,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -16225,10 +14325,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -16257,24 +14353,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -16283,38 +14363,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -16491,10 +14539,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -16523,24 +14567,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -16549,38 +14577,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -16757,10 +14753,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -16789,24 +14781,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -16815,38 +14791,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -17023,10 +14967,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -17055,24 +14995,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -17081,38 +15005,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -17289,10 +15181,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -17471,24 +15359,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -17497,38 +15369,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -17705,10 +15545,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -17771,24 +15607,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -17797,38 +15617,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -18005,10 +15793,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -18037,24 +15821,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -18063,38 +15831,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -18271,10 +16007,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -18397,24 +16129,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -18423,38 +16139,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -18631,10 +16315,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -18663,24 +16343,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -18689,38 +16353,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -18897,10 +16529,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -18929,24 +16557,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -18955,38 +16567,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -19163,10 +16743,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -19195,24 +16771,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -19221,38 +16781,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -19429,10 +16957,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -19461,24 +16985,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -19487,38 +16995,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -19698,10 +17174,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -19719,52 +17191,12 @@
         "path": "/api/config/global/gobernanza/botones/catalogo"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/botones/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/botones/roles"
       },
       {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+        "method": "DELETE",
+        "path": "/api/config/permisos/corporativo/desactivar/roles/tenant/corporativo/:id"
       },
       {
         "method": "POST",
@@ -19773,6 +17205,14 @@
       {
         "method": "GET",
         "path": "/api/config/permisos/corporativo/listar/roles/tenant/corporativo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/permisos/corporativo/modificar/roles/tenant/corporativo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/roles/corporativos-disponibles"
       },
       {
         "method": "GET",
@@ -19795,10 +17235,6 @@
         "path": "/api/registro/sincronizar/canReferir"
       },
       {
-        "method": "GET",
-        "path": "/api/registro/tenants/global/registro"
-      },
-      {
         "method": "POST",
         "path": "/api/registro/usuario/corporativo"
       },
@@ -19809,6 +17245,22 @@
       {
         "method": "POST",
         "path": "/api/registro/usuario/superadmin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/modos-autorizacion-rol"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/modos-autorizacion-rol"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/modos-autorizacion-rol/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/modos-autorizacion-rol/rol/:id"
       },
       {
         "method": "GET",
@@ -19847,16 +17299,24 @@
         "path": "/api/seguridad/roles/:id/:id/acciones"
       },
       {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/roles/admin"
+      },
+      {
         "method": "DELETE",
+        "path": "/api/seguridad/roles/admin/:id"
+      },
+      {
+        "method": "PUT",
         "path": "/api/seguridad/roles/admin/:id"
       },
       {
         "method": "DELETE",
         "path": "/api/seguridad/roles/admin/eliminar/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "DELETE",
@@ -19877,24 +17337,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -19903,38 +17347,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -20111,10 +17523,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -20143,24 +17551,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -20169,38 +17561,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -20377,10 +17737,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -20409,24 +17765,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -20435,38 +17775,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -20643,10 +17951,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -20675,24 +17979,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -20701,38 +17989,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -20909,10 +18165,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -21077,44 +18329,8 @@
         "path": "/api/config/global/gobernanza/botones/catalogo"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/botones/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/botones/roles"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
       },
       {
         "method": "GET",
@@ -21125,12 +18341,24 @@
         "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
       },
       {
+        "method": "DELETE",
+        "path": "/api/config/permisos/corporativo/desactivar/roles/tenant/corporativo/:id"
+      },
+      {
         "method": "POST",
         "path": "/api/config/permisos/corporativo/guardar/roles/tenant/corporativo"
       },
       {
         "method": "GET",
         "path": "/api/config/permisos/corporativo/listar/roles/tenant/corporativo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/permisos/corporativo/modificar/roles/tenant/corporativo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/roles/corporativos-disponibles"
       },
       {
         "method": "GET",
@@ -21151,10 +18379,6 @@
       {
         "method": "PUT",
         "path": "/api/registro/sincronizar/canReferir"
-      },
-      {
-        "method": "GET",
-        "path": "/api/registro/tenants/global/registro"
       },
       {
         "method": "POST",
@@ -21195,6 +18419,22 @@
       {
         "method": "GET",
         "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/modos-autorizacion-rol"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/modos-autorizacion-rol"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/modos-autorizacion-rol/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/modos-autorizacion-rol/rol/:id"
       },
       {
         "method": "PUT",
@@ -21241,7 +18481,15 @@
         "path": "/api/seguridad/roles/admin"
       },
       {
+        "method": "POST",
+        "path": "/api/seguridad/roles/admin"
+      },
+      {
         "method": "DELETE",
+        "path": "/api/seguridad/roles/admin/:id"
+      },
+      {
+        "method": "PUT",
         "path": "/api/seguridad/roles/admin/:id"
       },
       {
@@ -21269,12 +18517,6 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/facturas/mi-red"
-      }
-    ],
-    "diosReglaRecursosJerarquia": [
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/jerarquia/opciones"
       }
     ],
     "generadorenlaceReferidos": [
@@ -21330,14 +18572,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/comisiones-origen/alcance-generaciones/:id"
-      },
-      {
-        "method": "GET",
         "path": "/api/comisiones-origen/arbol-venta-referido"
       },
       {
@@ -21361,82 +18595,10 @@
         "path": "/api/referido/parametrizacion/enlace-ventas"
       }
     ],
-    "gobernanzaModuloService": [
+    "gestionRutasResolvers": [
       {
         "method": "GET",
-        "path": "/api/config/global/gobernanza/botones/catalogo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/botones/catalogo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
+        "path": "/api/seguridad/rutas/preview/:id"
       }
     ],
     "gobernanzaPermisoFormRoute": [
@@ -21453,24 +18615,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -21479,38 +18625,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -21687,10 +18801,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -21719,24 +18829,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -21745,38 +18839,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -21956,10 +19018,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -21985,24 +19043,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -22011,38 +19053,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -22270,10 +19280,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -22303,24 +19309,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -22329,38 +19319,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -22537,10 +19495,6 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
       },
       {
         "method": "GET",
@@ -22569,24 +19523,8 @@
         "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
       },
       {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      },
-      {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/configs"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/desactivar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/filtros-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
       },
       {
         "method": "GET",
@@ -22595,38 +19533,6 @@
       {
         "method": "GET",
         "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sembrar"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/sincronizar-api-consumo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/tipos/upsert"
-      },
-      {
-        "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
       },
       {
         "method": "GET",
@@ -22806,10 +19712,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
-      },
-      {
-        "method": "GET",
         "path": "/api/seguridad/rutas/jerarquia/opciones"
       },
       {
@@ -22821,46 +19723,182 @@
         "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
-    "parametrosGobernanzaHydrate": [
+    "parametrizacionCorporativaTipos": [
       {
         "method": "GET",
-        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+        "path": "/api/config/listar/represente/empresarial"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/activar/logos/coporativa/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/desactivar/logos/coporativa/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/parametrizacion/desactivar/perfil/coporativa/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/parametrizacion/desactivar/repre/coporativa/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/dimensiones/logos/coporativa/:id"
       },
       {
         "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones"
+        "path": "/api/config/parametrizacion/direccion/coporativa"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/parametrizacion/eliminar/logos/coporativa/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/parametrizacion/guardar/cerficados/coporativa"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/parametrizacion/guardar/logos/coporativa"
       },
       {
         "method": "GET",
-        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+        "path": "/api/config/parametrizacion/listar/documentos/coporativa"
       },
       {
         "method": "GET",
-        "path": "/api/config/permisos/listar/usu/tenant/libres"
+        "path": "/api/config/parametrizacion/listar/documentos/coporativa/:id"
       },
       {
         "method": "GET",
-        "path": "/api/config/tenant/listar/reglas"
+        "path": "/api/config/parametrizacion/listar/logos/coporativa"
       },
       {
         "method": "GET",
-        "path": "/api/config/tenant/tipo/api/contexto"
+        "path": "/api/config/parametrizacion/listar/logos/coporativa/:id"
       },
       {
         "method": "GET",
-        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+        "path": "/api/config/parametrizacion/listar/tenantglobal/logos/destino"
       },
       {
         "method": "GET",
-        "path": "/api/config/tenant/tipo/listar/vistas/contexto/roles"
+        "path": "/api/config/parametrizacion/listarPerfil"
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/admin"
+        "path": "/api/config/parametrizacion/perfil/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/publico/logos/coporativa/:id"
       },
       {
         "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/public"
+        "path": "/api/configuracion/listar/coporativo/sociedades"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/sectores/sociedades"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/user/coporativo/perfil/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/usuario/sociedades"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/actualizar/corporativo/perfil/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/actualizar/direccion-publica/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/corporativo/perfil"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/direccion-publica"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/representante"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/configuracion/parametrizacion/representante/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/representante/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/sector-industria-empresa"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/configuracion/parametrizacion/sector-industria-empresa/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/sector-industria-empresa/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/usu/tiposociedad"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/usu/tiposociedad"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/configuracion/parametrizacion/usu/tiposociedad/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/usu/tiposociedad/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/usu/tiposociedad/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud/:id/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/listar/tipo/nacionalidad"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/listar/tipo/prefijo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/tipo/documentos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
       }
     ],
     "reglasTgApi": [
@@ -22885,94 +19923,652 @@
         "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
       }
     ],
-    "tenantGlobalSelectHelpers": [
-      {
-        "method": "GET",
-        "path": "/api/seguridad/listar/dominios"
-      }
-    ],
     "useAccionesVista": [
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
-    "useGobernanzaModuloMenu": [
+    "useAuditoriaCorreoActivacionDialog": [
       {
         "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion"
       },
       {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
-      }
-    ],
-    "useGobernanzaModuloParametrizar": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
+        "method": "PATCH",
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/correo"
       },
       {
         "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/formulario-detalle"
+        "path": "/api/membresia/seguridad/auditoria/correo-activacion/:id/reenviar"
+      }
+    ],
+    "useAuditoriaCrudPage": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
+        "path": "/api/inventario/auditorias/crud/catalogo-formularios"
+      }
+    ],
+    "useCatalogosCorporativos": [
+      {
+        "method": "DELETE",
+        "path": "/api/config/permisos/corporativo/desactivar/catalogo/tenant/corporativo/:id"
       },
       {
         "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos"
+        "path": "/api/config/permisos/corporativo/guardar/catologo/tenant/corporativo"
       },
       {
         "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/upsert"
+        "path": "/api/config/permisos/corporativo/inicializar/catalogo"
       },
       {
         "method": "GET",
-        "path": "/api/config/marco-permisos-afiliado/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/acciones"
+        "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
       }
     ],
-    "useGobernanzaModuloRutasOpciones": [
+    "useCheckout": [
+      {
+        "method": "GET",
+        "path": "/api/carrito"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/:id"
+      },
       {
         "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/rutas-opciones"
-      }
-    ],
-    "useGobernanzaModuloTiposSections": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/tipos/sections"
-      }
-    ],
-    "useGobernanzaModulosCatalogo": [
+        "path": "/api/carrito/:id/abandonar-pago-declinado"
+      },
       {
         "method": "POST",
-        "path": "/api/config/global/gobernanza/modulos/catalogo"
-      }
-    ],
-    "useGobernanzaParametrizacionUi": [
+        "path": "/api/carrito/:id/cancelar-pedido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/checkout"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/facturacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/pago/wompi"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/reabrir-checkout"
+      },
       {
         "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
-      }
-    ],
-    "useInventarioTarjetasDinamicas": [
+        "path": "/api/carrito/0/pago/estado"
+      },
       {
         "method": "GET",
-        "path": "/api/inventario/config/tarjetas"
+        "path": "/api/referido/attribution/resolve/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/session/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/terceros/mi-contexto-facturacion"
+      }
+    ],
+    "useConfigWebhookBrevoPanel": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
+      }
+    ],
+    "useContenedorParametrizacion": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/config"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config/id/:id/editable"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/config/id/:id/migrar"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/contenedores/:id/activar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/listar-bases"
+      }
+    ],
+    "useCrearRuta": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/permisos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      }
+    ],
+    "useDashboard": [
+      {
+        "method": "PUT",
+        "path": "/api/colores-app"
+      },
+      {
+        "method": "GET",
+        "path": "/api/colores-app/publica"
+      },
+      {
+        "method": "GET",
+        "path": "/api/governance/parametrizacion/global/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/governance/parametrizacion/global/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/admin/password-caducidad/asignar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/admin/password-caducidad/tipos"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/registro/admin/password-caducidad/tipos/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/admin/usuarios/:id/cerrar-sesion"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/registro/admin/usuarios/:id/definitivo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/admin/usuarios/:id/enviar-cambio-password"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/admin/usuarios/:id/historial-correo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/listarRegistro"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/pruebas/actualizar/registro/:id"
+      }
+    ],
+    "useDashboardPipelineBComision": [
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/:id/aprobar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/comisiones-pipeline-b/dashboard"
+      },
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/reencolar"
+      }
+    ],
+    "useEditarRuta": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listar/especifico/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      }
+    ],
+    "useEliminarRuta": [
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/inactivo/sistema/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listar/especifico/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "useEnvioCorreos": [
+      {
+        "method": "GET",
+        "path": "/api/email-paleta"
+      },
+      {
+        "method": "POST",
+        "path": "/api/email-paleta"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/email-paleta/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/email-paleta/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/email-paleta/:id/activar"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/email-paleta/:id/tipos"
+      },
+      {
+        "method": "POST",
+        "path": "/api/email-paleta/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/email-paleta/vigencia"
+      }
+    ],
+    "useGestionRutas": [
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/pruebas/actualizar/registro/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/catalogo-codigo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/catalogo-codigo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/catalogo-codigo/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/inactivo/sistema/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/jerarquia/counter/sincronizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/estados/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/parametrizacion/permisos"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/parametrizacion/permisos/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/parametrizacion/permisos/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/permisos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/tipos-nodo/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/tipos-nodo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo/migrar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/opciones"
+      }
+    ],
+    "useGestionRutasContadorJerarquia": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/jerarquia/counter/sincronizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo/migrar"
+      }
+    ],
+    "useGestionRutasSubFormulario": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/permisos"
+      }
+    ],
+    "useGestionRutasTiposAcceso": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/parametrizacion/permisos"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/parametrizacion/permisos/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/parametrizacion/permisos/:id"
+      }
+    ],
+    "useGestionRutasTiposNodo": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/catalogo-codigo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/catalogo-codigo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/catalogo-codigo/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/tipos-nodo/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/tipos-nodo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
+      }
+    ],
+    "useGestionRutasUsuarios": [
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/pruebas/actualizar/registro/:id"
+      }
+    ],
+    "useHome": [
+      {
+        "method": "GET",
+        "path": "/api/productos/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/categorias"
+      }
+    ],
+    "useLogin": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "useLogosCorporativos": [
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/activar/logos/coporativa/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/desactivar/logos/coporativa/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/dimensiones/logos/coporativa/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/parametrizacion/eliminar/logos/coporativa/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/parametrizacion/guardar/logos/coporativa"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativa"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativa/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/tenantglobal/logos/destino"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/publico/logos/coporativa/:id"
+      }
+    ],
+    "useMembershipPayment": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/membresia-pago/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/cancelar/enlace-pago"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/consultar/estado/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/crear/crearmembresia/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/crear/mi-membresia/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "useMetodosPagoParametrizacion": [
+      {
+        "method": "DELETE",
+        "path": "/api/inventario/config/metodos-pago/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/metodos-pago/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/metodos-pago/padres"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/config/metodos-pago/padres"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/inventario/config/metodos-pago/padres/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/config/metodos-pago/padres/:id"
       }
     ],
     "useMetodosValuacionOpciones": [
@@ -22981,14 +20577,540 @@
         "path": "/api/inventario/config/metodo-valuacion/opciones"
       }
     ],
-    "useParametrosGobernanzaModuloMenu": [
+    "usePaletaRutasPage": [
       {
-        "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/configs"
+        "method": "PUT",
+        "path": "/api/colores-app"
       },
       {
         "method": "GET",
-        "path": "/api/config/global/gobernanza/modulos/operativo"
+        "path": "/api/colores-app/publica"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/parametrizacion/guardar/logos/coporativa"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "GET",
+        "path": "/api/front/imgFondo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/front/imgFondo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/front/imgFondo/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/front/imgFondo/:id"
+      }
+    ],
+    "useParametrizacionCatologTenant": [
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/eliminar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/desactivar/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/eliminar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/reintentos"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/reintentos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/secuencia"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      }
+    ],
+    "useParametrizacionDiseno": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/front/imgFondo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "useParametrizacionGenyProcent": [
+      {
+        "method": "POST",
+        "path": "/api/referido/comisiones"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/referido/comisiones/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/referido/comisiones/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/comisiones/importar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/comisiones/personalizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/listar/comisiones"
+      }
+    ],
+    "useParametrizacionMenu": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles-globales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/formularios/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/menu-tags"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/menu-tags"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/menu-tags/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/menu-tags/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/menu-tags/sincronizar-contadores"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      }
+    ],
+    "useParametrizacionSeguridadAlertas": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/config-limitadores-alertas"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/config-limitadores-alertas"
+      }
+    ],
+    "usePedidosAprobadosCarrito": [
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/auditorias-productos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/estados-pedido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/admin/estados-pedido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/pedidos-aprobados"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/carrito/admin/pedidos-aprobados/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/admin/pedidos-aprobados/:id/factura-electronica"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/admin/pedidos-aprobados/:id/reaplicar-kardex"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/admin/pedidos-aprobados/:id/reenviar-correo-factura"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/procesos-en-curso"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/ventas-referencias"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/comprobantes-pedido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/comprobantes-pedido/:id/pdf"
+      },
+      {
+        "method": "POST",
+        "path": "/api/invoices/:id/transmit"
+      }
+    ],
+    "usePerfilCorporativo": [
+      {
+        "method": "GET",
+        "path": "/api/config/listar/represente/empresarial"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/direccion/coporativa"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/tenantglobal/logos/destino"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listarPerfil"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/perfil/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/user/coporativo/perfil/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/usuario/sociedades"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/actualizar/corporativo/perfil/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/corporativo/perfil"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
+      }
+    ],
+    "usePoliticasRuntimePanel": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/catalogo-pipeline"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/catalogo-pipeline"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/catalogo-pipeline/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/catalogo-pipeline/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politica-bypass/motor-evento"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politica-bypass/motor-evento/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politicas-runtime/catalogo-item"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politicas-runtime/catalogo-item/:id/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/opciones"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politicas-runtime/politica-id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/politicas-runtime/politica-id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/politicas-runtime/politica/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politicas-runtime/simular"
+      }
+    ],
+    "usePosMostrador": [
+      {
+        "method": "GET",
+        "path": "/api/pos/cajas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/productos/buscar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/turnos/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/turnos/:id/cerrar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/turnos/abrir"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/turnos/mi-turno"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/ventas"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/ventas"
+      }
+    ],
+    "usePublicidadPanel": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/etiquetas"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuration/contenido/etiquetas/renombrar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/tipos/activos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/formularios-autorizacion/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "useRecuperarContrasenaToken": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/recuperacion/seguridad/cambio/password/todos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/recuperacion/seguridad/password/validar"
+      }
+    ],
+    "useRegistro": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/publico"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/client"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/correo-disponible"
+      }
+    ],
+    "useReglasContablesParametrizacion": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/proveedores"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/catalogo-codigos"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/inventario/config/reglas-contables/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/config/reglas-contables/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables/:id/aplicaciones"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/config/reglas-contables/:id/aplicaciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables/ambitos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables/ambitos/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables/tipos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables/tipos/admin"
       }
     ],
     "useReglasTg": [
@@ -23015,6 +21137,176 @@
       {
         "method": "GET",
         "path": "/api/seguridad/politicas-runtime/catalogo"
+      }
+    ],
+    "useRepresentanteEmpresarial": [
+      {
+        "method": "GET",
+        "path": "/api/config/listar/represente/empresarial"
+      },
+      {
+        "method": "POST",
+        "path": "/api/configuracion/parametrizacion/representante"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/configuracion/parametrizacion/representante/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuracion/parametrizacion/representante/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/listar/tipo/nacionalidad"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/listar/tipo/prefijo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/tipo/documentos"
+      }
+    ],
+    "useTenantDbManager": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/config"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/tenant-db/config/id/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config/id/:id/editable"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/config/id/:id/migrar"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/tenant-db/config/id/:id/url-base"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores-visibles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/contenedores/corporativo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/corporativo/:id/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/tenant/:id/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/pool"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/coleccion"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/tenant-db/sync/id/:id/coleccion/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/sync/id/:id/colecciones-disponibles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/ejecutar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/sync/id/:id/novedades/revisar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/tenants-disponibles"
+      }
+    ],
+    "useUsuariosTenant": [
+      {
+        "method": "PUT",
+        "path": "/api/config/global/actualizar/tenant/global/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/sincronizar/canReferir"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/registro/sincronizar/canReferir"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/usuario/corporativo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/usuario/global"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/usuario/superadmin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/pruebas/actualizar/registro/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/usuarios/inactivousuario/:id"
       }
     ]
   }

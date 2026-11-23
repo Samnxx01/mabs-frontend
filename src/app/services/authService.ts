@@ -46,12 +46,17 @@ export const logout = async (): Promise<void> => {
     });
 };
 
-export const getCurrentClientProfile = async (): Promise<CurrentClientProfileResponse> => {
-    return apiFetch('/api/perfil/seguridad/visualizando/usuario', {
+export const getCurrentSession = async (): Promise<CurrentClientProfileResponse> => {
+    return apiFetch('/api/registro/sesion/actual', {
         method: 'GET',
-        logoutOn401: true,
+        logoutOn401: false,
+        useAuth: true,
+        proposito: 'sesion',
     });
 };
+
+/** Compatibilidad para consumidores anteriores; ya no consulta el formulario Perfil. */
+export const getCurrentClientProfile = getCurrentSession;
 
 interface RegisterClienteData {
     [key: string]: any;

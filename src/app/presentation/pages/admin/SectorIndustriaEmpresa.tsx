@@ -1,216 +1,30 @@
-import React, { useEffect, useState } from 'react';
-import { apiFetch } from '@/app/services/api';
+/** @module Vista de SectorIndustriaEmpresa. Renderiza datos del hook y delega sus acciones; no coordina HTTP. */
+import { useSectorIndustriaEmpresa } from '@/app/hooks/useSectorIndustriaEmpresa';
+import { permisosSector } from '@/app/services/admin/sectorIndustriaDominioService';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
-import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Building2, Users, CheckCircle2, XCircle, Pencil, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 
-interface SectorEmpresa {
-  _id?: string;
-  iud?: string;
-  sector_empresarial: string;
-  numero_empleados: number;
-  estado: boolean;
-  usuCreacion?: string;
-  fechaCreacion?: string;
-  createdAt?: string;
-  esPropio?: boolean;
-  perteneceJerarquia?: boolean;
-  puedeModificar?: boolean;
-  puedeEliminar?: boolean;
-}
-
-interface RepresentanteLegal {
-  nombre_representante_legal: string;
-  cargo_representante_legal: string;
-}
-
-interface TipoSociedad {
-  nombre: string;
-  descripcion: string;
-}
-
-interface RegisUsuario {
-  correo: string;
-  rol: string;
-}
-
-interface PerfilEmpresa {
-  _id: string;
-  razon_social: string;
-  estado: boolean;
-  represeLegaEmpresa: RepresentanteLegal;
-  tipo_sociedad: TipoSociedad;
-  direccion_empresa_relacion?: Record<string, any>;
-  regisUsuario: RegisUsuario;
-}
-
-const SectorIndustriaEmpresa = () => {
-  const [perfiles, setPerfiles] = useState<PerfilEmpresa[]>([]);
-  const [sectorExistente, setSectorExistente] = useState<SectorEmpresa | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ sector_empresarial: '', numero_empleados: '' });
-  const [formLoading, setFormLoading] = useState(false);
-  const [editando, setEditando] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-
-  // 🔍 CARGAR SECTOR EXISTENTE
-  const fetchSectorEmpresarial = async () => {
-    try {
-      const data = await apiFetch('/api/configuracion/listar/sectores/sociedades', {
-        method: 'GET'
-      });
-
-      if (data?.sector) {
-        setSectorExistente(data.sector);
-      } else if (data?.sectores && Array.isArray(data.sectores)) {
-        setSectorExistente(
-          data.sectores.find((sector: SectorEmpresa) => sector.perteneceJerarquia)
-            || data.sectores.find((sector: SectorEmpresa) => sector.esPropio)
-            || null
-        );
-      } else {
-        setSectorExistente(null);
-      }
-    } catch {
-      setSectorExistente(null);
-    }
-  };
-
-  // 🔍 CARGAR PERFILES CORPORATIVOS (Tipos de Sociedad)
-  const fetchPerfiles = async () => {
-    setLoading(true);
-    try {
-      const data = await apiFetch('/api/configuracion/listar/sectores/sociedades', {
-        method: 'GET'
-      });
-
-      if (data?.sectores && Array.isArray(data.sectores)) {
-        setPerfiles(data.sectores);
-      } else if (data?.data && Array.isArray(data.data)) {
-        setPerfiles(data.data);
-      } else if (Array.isArray(data)) {
-        setPerfiles(data);
-      } else {
-        setPerfiles([]);
-      }
-    } catch {
-      toast.error('Error al cargar información corporativa');
-      setPerfiles([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSectorEmpresarial();
-    fetchPerfiles();
-  }, []);
-
-  useCorporativoRealtime(() => fetchSectorEmpresarial(), ['sectores']);
-
-  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    setFormLoading(true);
-    try {
-      const payload = {
-        sector_empresarial: form.sector_empresarial.trim(),
-        numero_empleados: Number(form.numero_empleados),
-      };
-
-      if (editando && sectorExistente) {
-        if (!(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false)) {
-          throw new Error('No tienes permiso para modificar este sector');
-        }
-        const sectorId = resolveApiEntityId(sectorExistente);
-        if (!sectorId) throw new Error('No se encontró el ID del sector');
-        await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {
-          method: 'PUT',
-          body: payload,
-        });
-        toast.success('Sector empresarial actualizado correctamente');
-      } else {
-        await apiFetch('/api/configuracion/parametrizacion/sector-industria-empresa', {
-          method: 'POST',
-          body: payload,
-        });
-        toast.success('Sector empresarial registrado correctamente');
-      }
-
-      setForm({ sector_empresarial: '', numero_empleados: '' });
-      setEditando(false);
-
-      await fetchSectorEmpresarial();
-      await fetchPerfiles();
-    } catch (err: any) {
-      if (err.message?.includes('Ya tienes registrado')) {
-        toast.error('Ya tienes un sector empresarial registrado');
-        await fetchSectorEmpresarial();
-      } else {
-        toast.error(err.message || 'Error al guardar sector empresarial');
-      }
-    } finally {
-      setFormLoading(false);
-    }
-  };
-
-  const iniciarEdicion = () => {
-    if (!sectorExistente) return;
-    if (!(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false)) {
-      toast.error('No tienes permiso para modificar este sector');
-      return;
-    }
-    setForm({
-      sector_empresarial: sectorExistente.sector_empresarial,
-      numero_empleados: String(sectorExistente.numero_empleados),
-    });
-    setEditando(true);
-  };
-
-  const cancelarEdicion = () => {
-    setForm({ sector_empresarial: '', numero_empleados: '' });
-    setEditando(false);
-  };
-
-  const handleEliminar = async () => {
-    if (!sectorExistente) return;
-    if (!(sectorExistente.puedeEliminar ?? sectorExistente.esPropio !== false)) {
-      toast.error('No tienes permiso para eliminar este sector');
-      return;
-    }
-    if (!window.confirm(`¿Eliminar el sector "${sectorExistente.sector_empresarial}"? Esta acción lo desactiva de forma lógica.`)) return;
-
-    setDeleteLoading(true);
-    try {
-      const sectorId = resolveApiEntityId(sectorExistente);
-      if (!sectorId) throw new Error('No se encontró el ID del sector');
-      await apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {
-        method: 'DELETE',
-      });
-      toast.success('Sector empresarial eliminado correctamente');
-      setSectorExistente(null);
-      setForm({ sector_empresarial: '', numero_empleados: '' });
-      setEditando(false);
-      await fetchPerfiles();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al eliminar el sector empresarial');
-    } finally {
-      setDeleteLoading(false);
-    }
-  };
-
-  const yaExisteSector = !!sectorExistente;
-
+export default function SectorIndustriaEmpresa() {
+  const {
+    perfiles,
+    sectorExistente,
+    loading,
+    form,
+    formLoading,
+    editando,
+    deleteLoading,
+    handleFormChange,
+    handleFormSubmit,
+    iniciarEdicion,
+    cancelarEdicion,
+    handleEliminar,
+    yaExisteSector,
+  } = useSectorIndustriaEmpresa();
   return (
     <div className="container mx-auto p-4 max-w-6xl space-y-6">
       {/* SECCIÓN DE REGISTRO/VISUALIZACIÓN DE SECTOR */}
@@ -263,7 +77,7 @@ const SectorIndustriaEmpresa = () => {
 
               <div className="flex justify-end gap-2">
                 <AuditoriaCrudButton compact={false} entidad="SECTOR_EMPRESARIAL" entidadId={resolveApiEntityId(sectorExistente)} titulo="Auditoría del sector empresarial" />
-                {(sectorExistente.puedeModificar ?? sectorExistente.esPropio !== false) && (
+                {permisosSector(sectorExistente).modificar && (
                   <Button
                     type="button"
                     variant="outline"
@@ -274,7 +88,7 @@ const SectorIndustriaEmpresa = () => {
                     Modificar
                   </Button>
                 )}
-                {(sectorExistente.puedeEliminar ?? sectorExistente.esPropio !== false) && (
+                {permisosSector(sectorExistente).eliminar && (
                   <Button
                     type="button"
                     variant="destructive"
@@ -430,8 +244,9 @@ const SectorIndustriaEmpresa = () => {
       </Card>
     </div>
   );
-};
+}
+;
 
-export default SectorIndustriaEmpresa;
+
 
 // PR hecho por Gustavo Pereira el 13-02-2026

@@ -196,6 +196,8 @@ export interface CronSyncHijosSettings {
   cronExpresionSubidaJerarquia: string;
   modoSubidaJerarquia: 'full' | 'incremental';
   soloColeccionesSyncGuardadas: boolean;
+  /** Zona horaria IANA con la que se interpreta el cron (por defecto America/Bogota). */
+  zonaHoraria: string;
   actualizadoEl: string | null;
 }
 
@@ -209,6 +211,7 @@ export type CronSyncHijosSettingsPayload = Partial<
     | 'cronExpresionSubidaJerarquia'
     | 'modoSubidaJerarquia'
     | 'soloColeccionesSyncGuardadas'
+    | 'zonaHoraria'
     | 'limiteOperacionSegundos'
     | 'limiteCorridaMinutos'
     | 'limiteLatenciaNodeMs'

@@ -2,7 +2,6 @@ import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMe
 import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState, useRef } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,7 @@ import { Loader2, FileText, Upload, ChevronLeft, ChevronRight, Eye, X } from 'lu
 import { toast } from 'react-toastify';
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { getConfigParametrizacionListarDocumentosCoporativa, getConfigParametrizacionListarDocumentosCoporativa2, postConfigParametrizacionGuardarCerficadosCoporativa } from '@/app/services/admin/documentosCorporativosService';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -29,7 +29,7 @@ export default function DocumentosCorporativos() {
   const fetchDocuments = async () => {
     setLoading(true);
     try {
-      const res = await apiFetch('/api/config/parametrizacion/listar/documentos/coporativa', { method: 'GET' });
+      const res = await getConfigParametrizacionListarDocumentosCoporativa();
       setData(res);
     } catch (err: any) {
       console.error(err);
@@ -46,7 +46,7 @@ export default function DocumentosCorporativos() {
   const handleViewDocument = async (id: string) => {
     setViewLoading(id);
     try {
-      const res = await apiFetch(`/api/config/parametrizacion/listar/documentos/coporativa/${id}`, { method: 'GET' });
+      const res = await getConfigParametrizacionListarDocumentosCoporativa2(id);
 
       if (res?.ok && res.documento) {
         const { data, mimetype, nombre_documento } = res.documento;
@@ -82,10 +82,7 @@ export default function DocumentosCorporativos() {
       const formData = new FormData();
       formData.append('archivo', file);
 
-      await apiFetch('/api/config/parametrizacion/guardar/cerficados/coporativa', {
-        method: 'POST',
-        body: formData,
-      });
+      await postConfigParametrizacionGuardarCerficadosCoporativa(formData);
 
       toast.success('✅ Documento subido exitosamente');
       setFile(null);

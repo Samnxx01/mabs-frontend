@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { Button } from '@/components/ui/button';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'react-toastify';
 import DesactivarRepresentante from './DesactivarRepresentante';
+import { getConfigParametrizacionListarPerfil, getConfigListarRepresenteEmpresarial, deleteConfigParametrizacionDesactivarPerfilCoporativa } from '@/app/services/admin/desactivarPerfilCorporativoService';
 
 interface PerfilItem {
   _id?: string;
@@ -30,10 +30,7 @@ export default function DesactivarPerfilCorporativo(): React.ReactElement {
   const cargarPerfiles = async (): Promise<void> => {
     setLoading(true);
     try {
-      const res = await apiFetch('/api/config/parametrizacion/listarPerfil', {
-        method: 'GET',
-        useAuth: true
-      });
+      const res = await getConfigParametrizacionListarPerfil();
       const perfilesActivos = Array.isArray(res?.perfiles) ? res.perfiles : [];
       setPerfiles(perfilesActivos);
     } catch (error) {
@@ -51,10 +48,7 @@ export default function DesactivarPerfilCorporativo(): React.ReactElement {
   const cargarRepresentantes = async (): Promise<void> => {
     setLoadingRepresentantes(true);
     try {
-      const res = await apiFetch('/api/config/listar/represente/empresarial', {
-        method: 'GET',
-        useAuth: true
-      });
+      const res = await getConfigListarRepresenteEmpresarial();
       setRepresentantes(Array.isArray(res?.representantes) ? res.representantes : []);
     } catch (error) {
       console.error('Error cargando representantes:', error);
@@ -81,10 +75,7 @@ export default function DesactivarPerfilCorporativo(): React.ReactElement {
 
     setSubmitting(true);
     try {
-      const res = await apiFetch(`/api/config/parametrizacion/desactivar/perfil/coporativa/${selectedPerfilId}`, {
-        method: 'DELETE',
-        useAuth: true
-      });
+      const res = await deleteConfigParametrizacionDesactivarPerfilCoporativa(selectedPerfilId);
 
       if (!res?.ok) {
         toast.error(res?.msg || 'No se pudo desactivar el perfil corporativo');

@@ -1,39 +1,31 @@
-import React, { useState } from 'react';
-import { Ban, Eye, Pencil, Plus, Save, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import type { InventarioTipoUnidadMedida, InventarioUnidadMedida, TipoUnidadMedida } from '@/app/services/inventarioService';
+import type { InventarioTipoUnidadMedida,InventarioUnidadMedida,TipoUnidadMedida } from '@/app/services/inventarioService';
+import type { UnidadMedidaDraft } from '@/app/types/inventarioProductosPresentacion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card,CardContent,CardDescription,CardHeader,CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { Ban,Eye,Pencil,Plus,Save,Trash2 } from 'lucide-react';
+import React,{ useState } from 'react';
+import { toast } from 'react-toastify';
+export type { UnidadMedidaDraft } from '@/app/types/inventarioProductosPresentacion';
 
 export const getTipoUnidadLabel = (tipos: InventarioTipoUnidadMedida[], codigo?: string): string => {
   const value = String(codigo || 'UNIDAD').trim().toUpperCase();
   return tipos.find((tipo) => tipo.codigo === value)?.nombre || value;
 };
 
-export type UnidadMedidaDraft = {
-  _id?: string;
-  codigo: string;
-  nombre: string;
-  tipoUnidad: TipoUnidadMedida | '';
-  descripcion: string;
-  estado: boolean;
-  esUnidadBaseInventario: boolean;
-  unidadBaseRelacionadaId: string;
-  factorConversionHaciaBase: string;
-};
+
 
 type InventarioUnidadMedidaModalProps = {
   open: boolean;

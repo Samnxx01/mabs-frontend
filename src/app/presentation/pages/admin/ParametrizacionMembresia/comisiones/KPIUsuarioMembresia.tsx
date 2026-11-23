@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import ReactECharts from '@/app/presentation/components/charts/DeferredCommissionChart';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     Loader2, Users, AlertCircle, RefreshCcw,
     BarChart2, CheckCircle2, XCircle, Mail, Hash,
 } from 'lucide-react';
+import { getMembresiaSeguridadListarMembresia } from '@/app/services/admin/kPIUsuarioMembresiaService';
 
 interface UsuarioId {
     _id: string;
@@ -189,7 +189,7 @@ export default function KPIUsuarioMembresia({
         setLoading(true);
         setError(null);
         try {
-            const res = await apiFetch('/api/membresia/seguridad/listar/membresia', { method: 'GET' });
+            const res = await getMembresiaSeguridadListarMembresia();
             if (res?.success && res?.data) {
                 setData(res.data);
             } else {

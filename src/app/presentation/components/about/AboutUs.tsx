@@ -115,6 +115,8 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
     if (!bloques.length) return null;
 
     const esCtaInscripcionMembresia = (contenido: AboutUsContenido): boolean => {
+        if (contenido.buttonAction === 'REFERIDOS') return true;
+        if (contenido.buttonAction === 'NAVEGACION') return false;
         const textoBoton = contenido.botonTexto
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
@@ -139,7 +141,7 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
 
     const irAlDestino = async (contenido: AboutUsContenido): Promise<void> => {
         if (!esCtaInscripcionMembresia(contenido)) {
-            if (esCtaTienda(contenido)) {
+            if (contenido.buttonAction !== 'NAVEGACION' && esCtaTienda(contenido)) {
                 if (isGovernedPathDisabled('tienda')) {
                     toast.warning('El destino de la tienda está desactivado en la parametrización.');
                     return;
@@ -167,7 +169,7 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
         try {
             const query = searchParams.toString();
             const ctx = resolvePublicAttributionContext(query ? '?' + query : location.search);
-            const acceso = await resolverAccesoUnirmePipelineA(ctx);
+            const acceso = await resolverAccesoUnirmePipelineA(ctx, contenido.publicidadId);
 
             if (!acceso.ok || !acceso.path) {
                 toast.update(alertaId, {

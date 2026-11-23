@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { apiFetch } from '@/app/services/api';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,6 +16,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { AlertTriangle, Loader2, Trash2, UserX } from 'lucide-react';
+import { deleteConfigParametrizacionDesactivarRepreCoporativa } from '@/app/services/admin/desactivarRepresentanteService';
 
 interface RepresentanteItem {
     _id?: string;
@@ -114,14 +114,7 @@ export default function DesactivarRepresentante({
         setIsSubmitting(true);
 
         try {
-            const response = await apiFetch(`/api/config/parametrizacion/desactivar/repre/coporativa/${selectedRepresentativeId}`, {
-                method: 'DELETE',
-                body: {
-                    id: selectedRepresentativeId,
-                    accion: selectedAction,
-                },
-                useAuth: true,
-            });
+            const response = await deleteConfigParametrizacionDesactivarRepreCoporativa(selectedRepresentativeId, selectedAction);
 
             if (response?.ok) {
                 toast.success(

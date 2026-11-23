@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { deleteHttpsServerMabsXo9sOnrenderComUsuariosInactivousuario } from '@/app/services/admin/estadoUsuariosService';
 
 export default function EstadoUsuarios() {
   const [userId, setUserId] = useState('');
@@ -20,12 +20,7 @@ export default function EstadoUsuarios() {
     setError('');
     setSuccess('');
     try {
-      await apiFetch(
-        `https://server-mabs-xo9s.onrender.com/api/usuarios/inactivousuario/${userId}`,
-        {
-          method: 'DELETE',
-        }
-      );
+      await deleteHttpsServerMabsXo9sOnrenderComUsuariosInactivousuario(userId);
       setSuccess('Usuario inhabilitado correctamente');
       setUserId('');
     } catch (err: any) {

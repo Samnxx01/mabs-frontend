@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Database, RefreshCcw } from 'lucide-react';
 
-import { apiFetch } from '@/app/services/api';
 import type { ColombiaBankCatalogItem } from '@/types/common';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { getPerfilSeguridadListarBancosColombia, postPerfilSeguridadSincronizacionBancosColombia } from '@/app/services/perfil/bancosCatalogoAdminService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
@@ -29,9 +29,7 @@ export default function BancosCatalogoAdmin({ token }: BancosCatalogoAdminProps)
     const loadBancos = async () => {
         try {
             setLoading(true);
-            const res = await apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, {
-                method: 'GET',
-            });
+            const res = await getPerfilSeguridadListarBancosColombia(API_BASE_URL);
 
             if (res?.ok) {
                 setBancos(Array.isArray(res.bancos) ? res.bancos : []);
@@ -50,9 +48,7 @@ export default function BancosCatalogoAdmin({ token }: BancosCatalogoAdminProps)
     const handleSync = async () => {
         try {
             setSyncing(true);
-            const res = await apiFetch(`${API_BASE_URL}/perfil/seguridad/sincronizacion/bancos-colombia`, {
-                method: 'POST',
-            });
+            const res = await postPerfilSeguridadSincronizacionBancosColombia(API_BASE_URL);
 
             if (!res?.ok) {
                 toast.error(res?.msg || 'No se pudo sincronizar el catálogo');

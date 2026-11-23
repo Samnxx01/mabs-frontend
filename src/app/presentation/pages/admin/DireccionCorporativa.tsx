@@ -1,261 +1,34 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { apiFetch } from '@/app/services/api';
-import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
+import { etiquetaDepartamentoCatalogo } from '@/app/services/admin/direccionCorporativaDominioService';
+/** @module Vista de DireccionCorporativa. Renderiza datos del hook y delega sus acciones; no coordina HTTP. */
+import { useDireccionCorporativa } from '@/app/hooks/useDireccionCorporativa';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
-import { toast } from 'react-toastify';
-
-const DEPARTAMENTO_NOMBRES: Record<string, string> = {
-  '1': 'Amazonas', '2': 'Antioquia', '3': 'Arauca', '4': 'Atlántico', '5': 'Bogotá D.C.',
-  '6': 'Bolívar', '7': 'Boyacá', '8': 'Caldas', '9': 'Caquetá', '10': 'Casanare',
-  '11': 'Cauca', '12': 'Cesar', '13': 'Chocó', '14': 'Córdoba', '15': 'Cundinamarca',
-  '16': 'Guainía', '17': 'Guaviare', '18': 'Huila', '19': 'La Guajira', '20': 'Magdalena',
-  '21': 'Meta', '22': 'Nariño', '23': 'Norte de Santander', '24': 'Putumayo', '25': 'Quindío',
-  '26': 'Risaralda', '27': 'San Andrés y Providencia', '28': 'Santander', '29': 'Sucre',
-  '30': 'Tolima', '31': 'Valle del Cauca', '32': 'Vaupés', '33': 'Vichada'
-};
 
 export default function DireccionCorporativa() {
-  const [activeAddress, setActiveAddress] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  const [form, setForm] = useState({
-    paisId: '', depId: '', ciudadId: '', prefijoId: '',
-    telefono_empresa: '', correo_empresa: '', horario_atencion: '',
-  });
-
-  const [updateForm, setUpdateForm] = useState({
-    paisId: '', depId: '', ciudadId: '', prefijoId: '',
-    depObjectId: '', ciudadObjectId: '', prefijoObjectId: '',
-    telefono_empresa: '', correo_empresa: '', horario_atencion: '',
-  });
-
-  const [submitting, setSubmitting] = useState(false);
-  const [updating, setUpdating] = useState(false);
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const isUpdateModalOpenRef = useRef(false);
-  isUpdateModalOpenRef.current = isUpdateModalOpen;
-
-  const [paises, setPaises] = useState<any[]>([]);
-  const [departamentos, setDepartamentos] = useState<any[]>([]);
-  const [ciudades, setCiudades] = useState<any[]>([]);
-  const [ciudadesUpdate, setCiudadesUpdate] = useState<any[]>([]);
-  const [prefijos, setPrefijos] = useState<any[]>([]);
-  const [loadingParams, setLoadingParams] = useState(true);
-
-  // `silent`: recarga por aviso en tiempo real; no muestra el spinner ni pisa lo que se escribe en el modal.
-  const fetchDirecciones = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const res = await apiFetch('/api/config/parametrizacion/direccion/coporativa', { method: 'GET' });
-
-      let lista = [];
-      if (res?.direcciones && Array.isArray(res.direcciones)) lista = res.direcciones;
-      else if (Array.isArray(res)) lista = res;
-
-
-      if (lista.length > 0) {
-        const dir = lista[0];
-        setActiveAddress(dir);
-        if (!(silent && isUpdateModalOpenRef.current)) prepararUpdateForm(dir);
-      } else {
-        setActiveAddress(null);
-      }
-    } catch (err) {
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
-
-  const prepararUpdateForm = (dir: any) => {
-
-    const depId = dir.departamento_estado?.Id || dir.depId || '';
-    const ciudadId = dir.ciudad?.ciudadId || dir.ciudadId || '';
-    const prefijoId = dir.prefijo?.iud || dir.prefijo?._id || dir.prefijoId || '';
-
-    const depObjectId = dir.departamento_estado?._id || '';
-    const ciudadObjectId = dir.ciudad?._id || '';
-    const prefijoObjectId = dir.prefijo?.iud || dir.prefijo?._id || '';
-
-    const formData = {
-      paisId: '1',
-      depId: String(depId),
-      ciudadId: String(ciudadId),
-      prefijoId: String(prefijoId),
-      depObjectId: String(depObjectId),
-      ciudadObjectId: String(ciudadObjectId),
-      prefijoObjectId: String(prefijoObjectId),
-      telefono_empresa: dir.telefono_empresa || '',
-      correo_empresa: dir.correo_empresa || '',
-      horario_atencion: dir.horario_atencion || '',
-    };
-
-    setUpdateForm(formData as any);
-  };
-
-  useEffect(() => {
-    const fetchParams = async () => {
-      setLoadingParams(true);
-      try {
-        const [location, prefijosRes] = await Promise.all([
-          apiFetch('/api/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1', { method: 'GET' }),
-          apiFetch('/api/perfil/seguridad/listar/tipo/prefijo', { method: 'GET' })
-        ]);
-
-        setPaises(location?.pais ? [location.pais] : []);
-        setDepartamentos(location?.departamentos || []);
-        setPrefijos(prefijosRes?.prefijos || []);
-      } catch (err) {
-        console.error('❌ Error al cargar parámetros:', err);
-        toast.error('Error al cargar parámetros');
-      } finally {
-        setLoadingParams(false);
-        fetchDirecciones();
-      }
-    };
-    fetchParams();
-  }, []);
-
-  // Tiempo real: otra sesión guardó o actualizó la dirección (scope `perfil`) → se vuelve a consultar con este JWT.
-  useCorporativoRealtime(() => fetchDirecciones(true), ['perfil']);
-
-  useEffect(() => {
-    if (!form.depId) {
-      setCiudades([]);
-      return;
-    }
-    const dep = departamentos.find((d: any) => String(d.departamentoId) === String(form.depId));
-    setCiudades(dep ? dep.ciudades : []);
-  }, [form.depId, departamentos]);
-
-  useEffect(() => {
-    if (!updateForm.depId) {
-      setCiudadesUpdate([]);
-      return;
-    }
-    const dep = departamentos.find((d: any) => String(d.departamentoId) === String(updateForm.depId));
-    setCiudadesUpdate(dep ? dep.ciudades : []);
-  }, [updateForm.depId, departamentos]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      const res = await apiFetch('/api/configuracion/parametrizacion/direccion-publica', {
-        method: 'POST',
-        body: form,
-      });
-
-      if (res.ok || res.msg) {
-        toast.success('✅ Dirección guardada correctamente');
-
-        if (res.direccion) {
-
-          const direccionEnriquecida = {
-            ...res.direccion,
-            depId: form.depId,
-            ciudadId: form.ciudadId,
-            prefijoId: form.prefijoId,
-          };
-
-          setActiveAddress(direccionEnriquecida);
-          prepararUpdateForm(direccionEnriquecida);
-        }
-
-        setForm({
-          paisId: '',
-          depId: '',
-          ciudadId: '',
-          prefijoId: '',
-          telefono_empresa: '',
-          correo_empresa: '',
-          horario_atencion: '',
-        });
-
-        await fetchDirecciones();
-      }
-    } catch (err: any) {
-      console.error('❌ Error al guardar dirección:', err);
-      toast.error(err.message || 'Error al guardar');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleUpdateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = activeAddress?.iud || activeAddress?._id;
-
-    if (!id) {
-      toast.error('No se encontró el ID de la dirección');
-      return;
-    }
-
-    const payload = {
-      paisId: updateForm.paisId,
-      depId: updateForm.depId,
-      ciudadId: updateForm.ciudadId,
-      prefijoId: updateForm.prefijoId,
-      telefono_empresa: updateForm.telefono_empresa,
-      correo_empresa: updateForm.correo_empresa,
-      horario_atencion: updateForm.horario_atencion,
-    };
-
-    setUpdating(true);
-    try {
-      const res = await apiFetch(`/api/configuracion/parametrizacion/actualizar/direccion-publica/${id}`, {
-        method: 'PUT',
-        body: payload,
-      });
-
-      toast.success('✅ Dirección actualizada correctamente');
-      setIsUpdateModalOpen(false);
-
-      await fetchDirecciones();
-    } catch (err: any) {
-      console.error('❌ Error al actualizar dirección:', err);
-      toast.error(err.message || 'Error al actualizar');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const getLabelDepartamento = () => {
-    const depData = activeAddress?.departamento_estado;
-    const id = depData?.Id || depData?.departamentoId || activeAddress?.depId;
-
-    const dep = departamentos.find(d => String(d.departamentoId) === String(id));
-    const label = dep?.nombre_Departamento || depData?.nombre_Departamento || DEPARTAMENTO_NOMBRES[String(id)] || id;
-
-    return label;
-  };
-
-  const getLabelCiudad = () => {
-    const ciudadData = activeAddress?.ciudad;
-    const ciudadId = ciudadData?.ciudadId || activeAddress?.ciudadId;
-    const depId = activeAddress?.departamento_estado?.Id || activeAddress?.departamento_estado?.departamentoId || activeAddress?.depId;
-
-    const depObj = departamentos.find(d => String(d.departamentoId) === String(depId));
-    const ciudadObj = depObj?.ciudades?.find((c: any) => String(c.ciudadId) === String(ciudadId));
-    const label = ciudadObj?.nombre_ciudad || ciudadData?.nombre_ciudad || ciudadId;
-
-    return label;
-  };
-
-  const getLabelPrefijo = () => {
-    const prefijoData = activeAddress?.prefijo;
-    const id = prefijoData?.iud || prefijoData?._id || activeAddress?.prefijoId;
-
-    const pre = prefijos.find(p => p.iud === id || p._id === id);
-    const label = pre?.prefijoTelefonicoPais || prefijoData?.prefijoTelefonicoPais || id;
-
-    return label;
-  };
-
+  const {
+    activeAddress,
+    loading,
+    form,
+    setForm,
+    updateForm,
+    setUpdateForm,
+    submitting,
+    updating,
+    isUpdateModalOpen,
+    setIsUpdateModalOpen,
+    paises,
+    departamentos,
+    ciudades,
+    ciudadesUpdate,
+    prefijos,
+    handleSubmit,
+    handleUpdateSubmit,
+    etiquetas,
+  } = useDireccionCorporativa();
   return (
     <Card className="max-w-2xl mx-auto mt-8">
       <CardHeader>
@@ -276,15 +49,15 @@ export default function DireccionCorporativa() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-muted-foreground uppercase">Departamento</label>
-                <div className="p-2 bg-card border rounded">{getLabelDepartamento()}</div>
+                <div className="p-2 bg-card border rounded">{etiquetas.departamento}</div>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-muted-foreground uppercase">Ciudad</label>
-                <div className="p-2 bg-card border rounded">{getLabelCiudad()}</div>
+                <div className="p-2 bg-card border rounded">{etiquetas.ciudad}</div>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-muted-foreground uppercase">Teléfono</label>
-                <div className="p-2 bg-card border rounded">{getLabelPrefijo()} {activeAddress.telefono_empresa}</div>
+                <div className="p-2 bg-card border rounded">{etiquetas.prefijo} {activeAddress.telefono_empresa}</div>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-muted-foreground uppercase">Correo</label>
@@ -315,7 +88,7 @@ export default function DireccionCorporativa() {
                 <SelectContent>
                   {departamentos.map((d: any) => (
                     <SelectItem key={d.departamentoId} value={d.departamentoId}>
-                      {DEPARTAMENTO_NOMBRES[d.departamentoId] || d.nombre_Departamento}
+                      {etiquetaDepartamentoCatalogo(d)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -362,7 +135,7 @@ export default function DireccionCorporativa() {
                   <SelectContent>
                     {departamentos.map((d: any) => (
                       <SelectItem key={d.departamentoId} value={d.departamentoId}>
-                        {DEPARTAMENTO_NOMBRES[d.departamentoId] || d.nombre_Departamento}
+                        {etiquetaDepartamentoCatalogo(d)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -405,5 +178,6 @@ export default function DireccionCorporativa() {
     </Card>
   );
 }
+
 
 // PR hecho por Gustavo Pereira el 13-02-2026

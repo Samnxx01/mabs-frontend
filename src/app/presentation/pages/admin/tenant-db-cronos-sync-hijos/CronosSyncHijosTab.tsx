@@ -23,6 +23,7 @@ import { CronosSyncJerarquiaToggleSection } from './CronosSyncJerarquiaToggleSec
 import { CronosSyncJerarquiaScheduleSection } from './CronosSyncJerarquiaScheduleSection';
 import { CronosSyncJerarquiaModoSection } from './CronosSyncJerarquiaModoSection';
 import { CronosSyncJerarquiaAlcanceSection } from './CronosSyncJerarquiaAlcanceSection';
+import { CronosSyncJerarquiaDestinosSection } from './CronosSyncJerarquiaDestinosSection';
 
 const DEFAULT_FORM: CronSyncHijosSettings = {
   limiteOperacionSegundos: 30,
@@ -35,6 +36,7 @@ const DEFAULT_FORM: CronSyncHijosSettings = {
   cronExpresionSubidaJerarquia: '0 4 * * *',
   modoSubidaJerarquia: 'incremental',
   soloColeccionesSyncGuardadas: true,
+  zonaHoraria: 'America/Bogota',
   actualizadoEl: null,
 };
 
@@ -50,6 +52,7 @@ function mapApiToForm(d: CronSyncHijosSettings): CronSyncHijosSettings {
     cronExpresionSubidaJerarquia: d.cronExpresionSubidaJerarquia ?? '0 4 * * *',
     modoSubidaJerarquia: d.modoSubidaJerarquia === 'full' ? 'full' : 'incremental',
     soloColeccionesSyncGuardadas: d.soloColeccionesSyncGuardadas !== false,
+    zonaHoraria: d.zonaHoraria || 'America/Bogota',
     actualizadoEl: d.actualizadoEl ?? null,
   };
 }
@@ -109,6 +112,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
         cronExpresionSubidaJerarquia: form.cronExpresionSubidaJerarquia.trim(),
         modoSubidaJerarquia: form.modoSubidaJerarquia,
         soloColeccionesSyncGuardadas: form.soloColeccionesSyncGuardadas,
+        zonaHoraria: form.zonaHoraria,
       });
       toast.success(res.msg ?? 'Configuración guardada');
       setForm(mapApiToForm(res.data));
@@ -172,6 +176,8 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
 
           <CronosSyncJerarquiaIntro />
 
+          <CronosSyncJerarquiaDestinosSection />
+
           <CronosSyncJerarquiaToggleSection
             habilitadoSubidaJerarquia={form.habilitadoSubidaJerarquia}
             disabled={editDisabled}
@@ -180,6 +186,8 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
 
           <CronosSyncJerarquiaScheduleSection
             cronExpresionSubidaJerarquia={form.cronExpresionSubidaJerarquia}
+            zonaHoraria={form.zonaHoraria}
+            onZonaHorariaChange={(zonaHoraria) => setForm((f) => ({ ...f, zonaHoraria }))}
             disabled={editDisabled}
             onChange={(cronExpresionSubidaJerarquia) =>
               setForm((f) => ({ ...f, cronExpresionSubidaJerarquia }))

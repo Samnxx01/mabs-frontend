@@ -7,7 +7,7 @@ import { normalizarGobernanzaMenuAccion as normalizarBackend } from '../../serve
 
 const endpoint = { id: 'tenant-actualizar-global', method: 'PUT', path: '/api/tenant/:id' };
 function cargarFrontend(file, dependencies) {
-  const source = readFileSync(`src/app/presentation/pages/admin/gobernanza/${file}.ts`, 'utf8');
+  const source = readFileSync(`src/app/services/gobernanza/support/${file}.ts`, 'utf8');
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -19,12 +19,12 @@ function cargarFrontend(file, dependencies) {
   return context.exports;
 }
 const frontend = cargarFrontend('gobernanzaActionIds', {
-  './gobernanzaEntityId': { normalizarGobernanzaRefId: (value) => value },
-  './gobernanzaEndpointCatalog': { ENDPOINTS_BY_ID: { [endpoint.id]: endpoint } },
-  './permisos-forms/gobernanzaPermisosFormRegistry': { endpointIdDesdeComponente: () => '' },
-  './reglas-forms/gobernanzaReglasFormRegistry': { endpointIdDesdeComponenteReglas: () => '' },
-  './tenant-forms/gobernanzaTenantFormRegistry': { endpointIdDesdeComponenteTenant: () => '' },
-  './gobernanzaTipoSectionConstants': {},
+  '@/app/services/gobernanza/support/gobernanzaEntityId': { normalizarGobernanzaRefId: (value) => value },
+  '@/app/services/gobernanza/support/gobernanzaEndpointCatalog': { ENDPOINTS_BY_ID: { [endpoint.id]: endpoint } },
+  '@/app/config/gobernanza/support/permisos-forms/gobernanzaPermisosFormRegistry': { endpointIdDesdeComponente: () => '' },
+  '@/app/config/gobernanza/support/reglas-forms/gobernanzaReglasFormRegistry': { endpointIdDesdeComponenteReglas: () => '' },
+  '@/app/config/gobernanza/support/tenant-forms/gobernanzaTenantFormRegistry': { endpointIdDesdeComponenteTenant: () => '' },
+  '@/app/config/gobernanza/support/gobernanzaTipoSectionConstants': {},
 });
 
 for (const [name, normalizar] of [['backend', normalizarBackend], ['frontend', frontend.normalizarGobernanzaMenuAccion]]) {
@@ -42,8 +42,8 @@ for (const [name, normalizar] of [['backend', normalizarBackend], ['frontend', f
 
 test('el catálogo resuelve el endpoint de una acción con ID de pestaña propio', () => {
   const catalogo = cargarFrontend('gobernanzaEndpointCatalog', {
-    './parametrosGobernanzaEndpoints': { ENDPOINTS: [endpoint] },
-    './gobernanzaActionIds': { GOBERNANZA_GENERIC_ACTION_IDS: new Set() },
+    '@/app/services/gobernanza/support/parametrosGobernanzaEndpoints': { ENDPOINTS: [endpoint] },
+    '@/app/services/gobernanza/support/gobernanzaActionIds': { GOBERNANZA_GENERIC_ACTION_IDS: new Set() },
   });
   const spec = catalogo.accionApiToEndpointSpec({ id: 'tenant:editar', endpointId: endpoint.id }, 'tenant');
   assert.equal(spec.id, 'tenant:editar');

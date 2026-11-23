@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
 import { ArrowLeft, Loader2, Power, RefreshCw, Save, Search, ShieldCheck, SquarePen, Trash2, Users } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -10,136 +8,38 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ParametrizarEliminacionDialog from './ParametrizarEliminacionDialog';
-import {
-  perfilesUsuariosService,
-  type PerfilesAgrupados,
-  type PerfilUsuarioFila,
-  type TipoPerfil,
-} from '@/app/services/perfilesUsuariosService';
+import { type TipoPerfil } from '@/app/services/perfilesUsuariosService';
+import { usePerfilesUsuariosModal } from './hooks/usePerfilesUsuariosModal';
+import { Props, TIPOS } from './hooks/perfilesUsuariosModalTipos';
 
-type Props = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Se llama tras guardar o cambiar el estado, para que la lista de usuarios se actualice. */
-  onChanged?: () => void;
-};
-
-const TIPOS: Array<{ tipo: TipoPerfil; etiqueta: string }> = [
-  { tipo: 'SUPER_ADMIN', etiqueta: 'Super Admin (SA)' },
-  { tipo: 'TENANT_GLOBAL', etiqueta: 'Tenant Global (TG)' },
-  { tipo: 'CLIENTE', etiqueta: 'Clientes' },
-];
-
-type CampoForm = { clave: string; etiqueta: string; tipo?: 'text' | 'date' | 'tel' };
-const CAMPOS_PERSONAL: CampoForm[] = [
-  { clave: 'nombre', etiqueta: 'Nombre' },
-  { clave: 'apellido', etiqueta: 'Apellido' },
-  { clave: 'cc', etiqueta: 'Cédula' },
-  { clave: 'telefono', etiqueta: 'Teléfono', tipo: 'tel' },
-  { clave: 'direccion', etiqueta: 'Dirección' },
-  { clave: 'rh', etiqueta: 'RH (A+, O-, …)' },
-  { clave: 'fecha_nacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'date' },
-];
-const CAMPOS_CLIENTE: CampoForm[] = [
-  { clave: 'nombre_cliente', etiqueta: 'Nombre' },
-  { clave: 'apellido', etiqueta: 'Apellido' },
-  { clave: 'telefono', etiqueta: 'Teléfono', tipo: 'tel' },
-  { clave: 'fecha_nacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'date' },
-];
-
-const valoresIniciales = (fila: PerfilUsuarioFila): Record<string, string> => ({
-  nombre: fila.nombre,
-  nombre_cliente: fila.nombre,
-  apellido: fila.apellido,
-  cc: fila.documento,
-  telefono: fila.telefono,
-  direccion: fila.direccion,
-  rh: fila.rh,
-  fecha_nacimiento: fila.fechaNacimiento ? String(fila.fechaNacimiento).slice(0, 10) : '',
-});
-
-export default function PerfilesUsuariosModal({ open, onOpenChange, onChanged }: Props) {
-  const [datos, setDatos] = useState<PerfilesAgrupados | null>(null);
-  const [tipo, setTipo] = useState<TipoPerfil>('SUPER_ADMIN');
-  const [busqueda, setBusqueda] = useState('');
-  const [cargando, setCargando] = useState(false);
-  const [guardando, setGuardando] = useState(false);
-  const [editando, setEditando] = useState<PerfilUsuarioFila | null>(null);
-  const [confirmacion, setConfirmacion] = useState<{ fila: PerfilUsuarioFila; accion: 'estado' | 'eliminar' } | null>(null);
-  const [procesando, setProcesando] = useState(false);
-  const [parametrizarEliminacion, setParametrizarEliminacion] = useState(false);
-  const [form, setForm] = useState<Record<string, string>>({});
-
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    try {
-      setDatos(await perfilesUsuariosService.listar());
-    } catch (error) {
-      toast.error((error as Error)?.message || 'No se pudieron cargar los perfiles.');
-    } finally {
-      setCargando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    setEditando(null);
-    setConfirmacion(null);
-    setBusqueda('');
-    void cargar();
-  }, [open, cargar]);
-
-  const filas = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    const lista = datos?.[tipo] ?? [];
-    if (!q) return lista;
-    return lista.filter((f) => `${f.nombre} ${f.apellido} ${f.documento} ${f.usuario?.correo ?? ''}`.toLowerCase().includes(q));
-  }, [datos, tipo, busqueda]);
-
-  const abrirEdicion = (fila: PerfilUsuarioFila) => {
-    setEditando(fila);
-    setForm(valoresIniciales(fila));
-  };
-
-  const guardar = async () => {
-    if (!editando) return;
-    const campos = (editando.tipo === 'CLIENTE' ? CAMPOS_CLIENTE : CAMPOS_PERSONAL).map((c) => c.clave);
-    const cambios = Object.fromEntries(campos.map((c) => [c, form[c] ?? '']));
-    setGuardando(true);
-    try {
-      await perfilesUsuariosService.actualizar(editando.tipo, editando.iud, cambios);
-      toast.success('Perfil actualizado.');
-      setEditando(null);
-      await cargar();
-      onChanged?.();
-    } catch (error) {
-      toast.error((error as Error)?.message || 'No se pudo guardar el perfil.');
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const ejecutarAccion = async () => {
-    if (!confirmacion || procesando) return;
-    const { fila, accion } = confirmacion;
-    setProcesando(true);
-    try {
-      if (accion === 'eliminar') await perfilesUsuariosService.eliminar(fila.tipo, fila.iud);
-      else await perfilesUsuariosService.cambiarEstado(fila.tipo, fila.iud, !fila.activo);
-      toast.success(accion === 'eliminar' ? 'Perfil eliminado de la lista.' : fila.activo ? 'Perfil desactivado.' : 'Perfil reactivado.');
-      setConfirmacion(null);
-      await cargar();
-      onChanged?.();
-    } catch (error) {
-      toast.error((error as Error)?.message || 'No se pudo completar la acción.');
-    } finally {
-      setProcesando(false);
-    }
-  };
-  const esEliminar = confirmacion?.accion === 'eliminar';
-  const etiquetaAccion = esEliminar ? 'Eliminar perfil' : confirmacion?.fila.activo ? 'Desactivar perfil' : 'Reactivar perfil';
-
-  const camposForm = editando?.tipo === 'CLIENTE' ? CAMPOS_CLIENTE : CAMPOS_PERSONAL;
+export default function PerfilesUsuariosModal(props: Props) {
+  const { open, onOpenChange } = props;
+  const {
+    cargar,
+    filas,
+    abrirEdicion,
+    guardar,
+    ejecutarAccion,
+    esEliminar,
+    etiquetaAccion,
+    camposForm,
+    datos,
+    tipo,
+    setTipo,
+    busqueda,
+    setBusqueda,
+    cargando,
+    guardando,
+    editando,
+    setEditando,
+    confirmacion,
+    setConfirmacion,
+    procesando,
+    parametrizarEliminacion,
+    setParametrizarEliminacion,
+    form,
+    setForm,
+  } = usePerfilesUsuariosModal(props);
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!procesando && !guardando) onOpenChange(value); }}>
@@ -275,4 +175,5 @@ export default function PerfilesUsuariosModal({ open, onOpenChange, onChanged }:
       </AlertDialog>
     </Dialog>
   );
+
 }

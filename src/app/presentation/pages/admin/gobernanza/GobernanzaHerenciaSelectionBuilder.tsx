@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, RefreshCw, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
+import { postConfigTenantTipoSincronizarJerarquiaCountersGlobales } from '@/app/services/admin/gobernanzaHerenciaSelectionBuilderService';
 import type { EndpointSpec } from './parametrosGobernanzaTypes';
 import {
   getEntityId,
@@ -737,9 +738,7 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
   const sincronizarJerarquiaReglasGlobalesCrear = async () => {
     setCrearReglasJerarquiaSyncing(true);
     try {
-      const res: any = await apiFetch('/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales', {
-        method: 'POST',
-      });
+      const res: any = await postConfigTenantTipoSincronizarJerarquiaCountersGlobales();
       const ins = Number(res?.data?.insertadosEnCountersGlobal ?? 0);
       const rev = Number(res?.data?.filasCounterRevisadas ?? 0);
       toast.success(

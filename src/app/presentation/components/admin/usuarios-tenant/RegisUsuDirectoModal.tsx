@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, UserPlus } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
+import {
+  crearRegisUsuDirecto,
+  obtenerOpcionesRegisUsu,
+  type PerfilSuperAdminOption,
+  type RegisUsuRolOption as RolOption,
+} from '@/app/services/tenantUsuariosService';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -10,8 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 
-export type PerfilSuperAdminOption = { id: string; label: string; disponible?: boolean; usuarioVinculado?: string | null };
-type RolOption = { id: string; label: string };
+export type { PerfilSuperAdminOption };
 
 type Props = {
   open: boolean;
@@ -38,24 +42,16 @@ export function RegisUsuDirectoModal({ open, onClose, perfiles, onCreated }: Pro
   const cargarOpciones = useCallback(async () => {
     setLoadingOptions(true);
     try {
-      const response: any = await apiFetch('/api/registro/usuario/regisusu/opciones', { method: 'GET' });
-      const rows = Array.isArray(response?.data?.perfilesSuperAdmin) ? response.data.perfilesSuperAdmin : [];
-      const opcionesNuevas = rows.map((row: any) => ({
-          id: String(row.id || ''),
-          label: String(row.label || row.id || ''),
-          disponible: row.disponible !== false,
-          usuarioVinculado: row.usuarioVinculado || null,
-      })).filter((row: PerfilSuperAdminOption) => row.id);
+      const { perfilesSuperAdmin: opcionesNuevas, roles: rolesNuevos } = await obtenerOpcionesRegisUsu();
       setOptions((anteriores) => {
         const seleccionado = perfilSeleccionadoRef.current;
-        if (!seleccionado || opcionesNuevas.some((row: PerfilSuperAdminOption) => row.id === seleccionado)) {
+        if (!seleccionado || opcionesNuevas.some((row) => row.id === seleccionado)) {
           return opcionesNuevas;
         }
         const opcionSostenida = anteriores.find((row) => row.id === seleccionado);
         return opcionSostenida ? [opcionSostenida, ...opcionesNuevas] : opcionesNuevas;
       });
-      const rolesRows = Array.isArray(response?.data?.roles) ? response.data.roles : [];
-      setRoles(rolesRows.map((row: any) => ({ id: String(row.id || ''), label: String(row.label || row.id || '') })).filter((row: RolOption) => row.id));
+      setRoles(rolesNuevos);
     } catch {
       setOptions(perfiles);
     } finally {
@@ -80,11 +76,8 @@ export function RegisUsuDirectoModal({ open, onClose, perfiles, onCreated }: Pro
     event.preventDefault();
     setSaving(true);
     try {
-      const response = await apiFetch('/api/registro/usuario/regisusu', {
-        method: 'POST',
-        body: form,
-      });
-      toast.success(String((response as any)?.msg || 'Usuario RegisUsu creado correctamente.'));
+      const mensaje = await crearRegisUsuDirecto(form);
+      toast.success(mensaje);
       onCreated?.();
       onClose();
     } catch (error) {

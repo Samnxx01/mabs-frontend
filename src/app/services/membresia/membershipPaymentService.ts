@@ -1,0 +1,48 @@
+// Servicio HTTP de MembershipPayment.tsx (extraído del componente para centralizar las llamadas a la API).
+// Cada función conserva la URL, el método y el cuerpo originales; el componente solo la invoca.
+import { apiFetch, axiosClient } from '@/app/services/api';
+
+/**
+ * Ejecuta `POST /api/membresia/seguridad/cancelar/enlace-pago` (cliente apiFetch; con sesión, no cierra sesión en 401, cabeceras propias, envía cuerpo).
+ * Extraída de `MembershipPayment.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param headers - Cabeceras HTTP adicionales de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const postMembresiaSeguridadCancelarEnlacePago = (headers: any) =>
+    apiFetch('/api/membresia/seguridad/cancelar/enlace-pago', {
+                method: 'POST',
+                useAuth: true,
+                logoutOn401: false,
+                headers,
+                body: {},
+            });
+
+/**
+ * Ejecuta `GET /api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref={token}{searchParams.get('membresiaOrig…}` (cliente apiFetch; con sesión, no cierra sesión en 401, cabeceras propias).
+ * Extraída de `MembershipPayment.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param token - Valor que se inserta en la ruta o en la query de la URL. (string)
+ * @param searchParams - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param headers - Cabeceras HTTP adicionales de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getSeguridadListarParametrizacionMembresiaReferido = (token: string, searchParams: any, headers: any) =>
+    apiFetch(`/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,
+                    {
+                        method: 'GET',
+                        useAuth: true,
+                        logoutOn401: false,
+                        headers,
+                    });
+
+/** Consulta el estado actual del pago de una membresía por su referencia (no lanza por estado HTTP). */
+export const consultarEstadoPagoMembresia = (referencia: string | null | undefined, headers: any) => {
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+    return axiosClient.get(
+        `${API_BASE_URL}/membresia/seguridad/consultar/estado/${referencia}`,
+        { headers, validateStatus: () => true },
+    );
+};

@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Circle, Loader2, RefreshCw, Users, Search, Zap, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
+import { listarUsuariosRolCorporativo } from '@/app/services/tenantUsuariosService';
 import { deactivateUser } from '@/app/services/adminService';
 import { sincronizarLoteAfiliadosAdmin, sincronizarUsuarioAfiliadoAdmin } from '@/app/modules/afiliado-permisos/api/marco.api';
 import { HerenciaClienteRelacionCard } from '@/app/presentation/components/admin/usuarios-tenant/HerenciaClienteRelacionCard';
@@ -58,11 +58,7 @@ export const UsuariosRolCorporativoListadoModal = ({
         ultimaCargaRef.current = Date.now();
         setLoading(true);
         try {
-            const res = await apiFetch<ListadoUsuariosRolCorporativoResponse>(
-                '/api/registro/jerarquia/usuarios-rol-corporativo',
-                { method: 'GET' }
-            );
-            setData(res);
+            setData(await listarUsuariosRolCorporativo());
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Error al cargar usuarios');
             setData(null);

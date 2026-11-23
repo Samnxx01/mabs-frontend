@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { apiFetch } from '@/app/services/api';
 import {
     describeTenantSuperAdminOption,
     getJerarquiaUsuarios,
@@ -16,6 +15,7 @@ import {
 } from '@/app/services/tenantUsuariosService';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import type { AlcanceMultinivel } from './ParametrizacionGenyProcent';
+import { getApi, putApi } from '@/app/services/admin/alcanceTenantsMultinivelDialogService';
 
 const ALCANCES: { value: AlcanceMultinivel; label: string }[] = [
     { value: 'VER', label: 'Solo visualizar' },
@@ -139,7 +139,7 @@ export default function AlcanceTenantsMultinivelDialog({ open, onOpenChange, onS
             // Alcance vigente de cada tenant (una consulta por tenant).
             await Promise.all(lista.map(async (fila) => {
                 try {
-                    const r = await apiFetch(rutaAlcance(fila), { method: 'GET' });
+                    const r = await getApi(rutaAlcance, fila);
                     const valor = (r?.parametrizacion?.alcanceMultinivel as AlcanceMultinivel | undefined)
                         ?? (fila.tipo === 'SA' ? 'TOTAL' : 'VER');
                     fila.actual = valor;
@@ -191,10 +191,7 @@ export default function AlcanceTenantsMultinivelDialog({ open, onOpenChange, onS
 
     const guardar = async (): Promise<void> => {
         setSaving(true);
-        const resultados = await Promise.allSettled(cambios.map((f) => apiFetch(rutaAlcance(f), {
-            method: 'PUT',
-            body: { alcanceMultinivel: f.nuevo },
-        })));
+        const resultados = await Promise.allSettled(cambios.map((f) => putApi(rutaAlcance, f)));
         const fallidos = resultados.filter((r) => r.status === 'rejected').length;
         if (fallidos) toast.error(`${fallidos} de ${cambios.length} cambios no se pudieron guardar.`);
         else toast.success('Alcance actualizado.');

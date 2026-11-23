@@ -1,49 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, History, Loader2, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import AuditoriaCambiosTable from '@/app/presentation/components/auditoria/AuditoriaCambiosTable';
-import auditoriaCrudService, { type AuditoriaCatalogo, type AuditoriaCrudPagina } from '@/app/services/auditoriaCrudService';
-import { AUDITORIA_CRUD_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
-
-const VACIA: AuditoriaCrudPagina = { registros: [], total: 0, pagina: 1, limite: 10, totalPaginas: 1 };
+import { useAuditoriaCrudPage } from './hooks/useAuditoriaCrudPage';
 
 export default function AuditoriaCrudPage(): React.ReactElement {
-  const [catalogo, setCatalogo] = useState<AuditoriaCatalogo | null>(null);
-  const [cargandoCatalogo, setCargandoCatalogo] = useState(true);
-  const [cargandoResultados, setCargandoResultados] = useState(false);
-  const [rutaId, setRutaId] = useState('');
-  const [configId, setConfigId] = useState('');
-  const [accion, setAccion] = useState('TODAS');
-  const [pagina, setPagina] = useState(1);
-  const [consultado, setConsultado] = useState(false);
-  const [resultados, setResultados] = useState(VACIA);
-
-  const consultar = useCallback(async (paginaSolicitada = pagina, silencioso = false) => {
-    if (!rutaId) return;
-    if (!silencioso) setCargandoResultados(true);
-    try {
-      const data = await auditoriaCrudService.listarPorFormulario({ pagina: paginaSolicitada, limite: 10, accion: accion === 'TODAS' ? '' : accion });
-      setResultados(data); setPagina(data.pagina); setConsultado(true);
-    } finally { if (!silencioso) setCargandoResultados(false); }
-  }, [accion, pagina, rutaId]);
-
-  useEffect(() => {
-    let activo = true;
-    auditoriaCrudService.catalogoFormularios().then((data) => { if (activo) setCatalogo(data); }).finally(() => { if (activo) setCargandoCatalogo(false); });
-    return () => { activo = false; };
-  }, []);
-  useEffect(() => {
-    const listener = (): void => { if (consultado) void consultar(pagina, true); };
-    window.addEventListener(AUDITORIA_CRUD_BROWSER_EVENT, listener);
-    return () => window.removeEventListener(AUDITORIA_CRUD_BROWSER_EVENT, listener);
-  }, [consultado, consultar, pagina]);
-
-  const vista = useMemo(() => catalogo?.vistas.find((item) => item.rutaId === rutaId) || null, [catalogo, rutaId]);
-  const formulario = useMemo(() => vista?.formularios.find((item) => item.configId === configId) || null, [vista, configId]);
-  useEffect(() => { setConfigId(vista?.formularios[0]?.configId || ''); setPagina(1); setConsultado(false); }, [vista]);
-  const botones = [...(formulario?.botones || []), ...(vista?.botonesRuta || [])];
+  const {
+    consultar,
+    vista,
+    botones,
+    catalogo,
+    cargandoCatalogo,
+    cargandoResultados,
+    rutaId,
+    setRutaId,
+    configId,
+    setConfigId,
+    accion,
+    setAccion,
+    pagina,
+    setPagina,
+    consultado,
+    resultados,
+  } = useAuditoriaCrudPage();
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-5 p-3 text-foreground sm:p-6">
@@ -72,4 +52,5 @@ export default function AuditoriaCrudPage(): React.ReactElement {
       </CardContent></Card> : null}
     </main>
   );
+
 }

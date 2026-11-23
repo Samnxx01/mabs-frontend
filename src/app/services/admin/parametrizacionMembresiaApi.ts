@@ -1,3 +1,8 @@
+/**
+ * Contrato de API de la parametrización de membresías y monedas: URLs, helpers de ruta, tipos y normalizadores
+ * de las respuestas del backend. Vive en la capa de servicios (y no en `presentation/`) para que los servicios
+ * HTTP que lo usan no dependan de las pantallas; los componentes lo importan desde aquí.
+ */
 import { membershipBenefits } from '@/app/utils/membershipBenefits';
 import {
   encodePublicIdForPath,

@@ -684,6 +684,8 @@ const debeAplicarFiltroHerenciaSuperAdmin = async (
 };
 
 const SECURITY_ROUTES_CACHE_TTL_MS = 30_000;
+/** Vigencia de un resultado vacío o denegado del catálogo admin. */
+const SECURITY_ROUTES_NEGATIVE_TTL_MS = 10_000;
 const _securityRoutesCacheByAuth = new Map<
     boolean,
     { promise: Promise<RouteResponse | null>; at: number }
@@ -738,7 +740,12 @@ export const fetchAllSecurityRoutes = async (useAuth: boolean): Promise<RouteRes
 
     const promise = _fetchAllSecurityRoutesRaw(useAuth).then((result) => {
         if (useAuth && (!Array.isArray(result?.data) || result.data.length === 0)) {
-            _securityRoutesCacheByAuth.delete(useAuth);
+            // Un 403 o un catálogo vacío no se reintenta en cada llamada (el servidor tarda ~1 s en negarlo y varios
+            // componentes lo piden a la vez): se recuerda poco tiempo y luego se vuelve a consultar.
+            const entrada = _securityRoutesCacheByAuth.get(useAuth);
+            if (entrada?.promise === promise) {
+                entrada.at = Date.now() - (SECURITY_ROUTES_CACHE_TTL_MS - SECURITY_ROUTES_NEGATIVE_TTL_MS);
+            }
         }
         return result;
     }).catch((err) => {

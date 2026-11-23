@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import ReactECharts from '@/app/presentation/components/charts/DeferredCommissionChart';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     Loader2, TrendingUp, CheckCircle2, Clock,
     XCircle, DollarSign, AlertCircle, RefreshCcw,
 } from 'lucide-react';
+import { getMembresiaSeguridadListarMembresiaUsuario } from '@/app/services/admin/kPIGlobalService';
 
 
 interface Dataset { label: string; data: number[] }
@@ -207,7 +207,7 @@ export default function KPIGlobal() {
         setLoading(true);
         setError(null);
         try {
-            const res = await apiFetch('/api/membresia/seguridad/listar/membresia/usuario', { method: 'GET' });
+            const res = await getMembresiaSeguridadListarMembresiaUsuario();
             if (res?.success && res?.data) {
                 setData(res.data);
             } else {

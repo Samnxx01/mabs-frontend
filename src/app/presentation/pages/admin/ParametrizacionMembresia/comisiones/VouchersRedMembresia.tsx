@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Loader2, ReceiptText, RefreshCcw, Users } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getMembresiaSeguridadFacturasMiRed } from '@/app/services/admin/vouchersRedMembresiaService';
 
 interface Voucher {
   _id?: string;
@@ -144,7 +144,7 @@ export default function VouchersRedMembresia() {
     setLoading(true);
     setError('');
     try {
-      const response = await apiFetch('/api/membresia/seguridad/facturas/mi-red?pagina=1&limite=100', { method: 'GET' });
+      const response = await getMembresiaSeguridadFacturasMiRed();
       setData(response?.data || null);
     } catch (err: any) {
       setError(err?.message || 'No fue posible consultar los vouchers de tu red.');

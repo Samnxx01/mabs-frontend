@@ -6,12 +6,12 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { apiFetch } from '@/app/services/api';
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { postRecuperacionSeguridadPasswordTodos } from '@/app/services/acceso/recuperarContrasenaService';
 
 const schema = z.object({
     correo: z.string().email('Ingresa un correo electrónico válido'),
@@ -52,10 +52,7 @@ export default function RecuperarContrasena() {
         setLoading(true);
         setErrorApi(null);
         try {
-            await apiFetch('/api/recuperacion/seguridad/password/todos', {
-                method: 'POST',
-                body: { correo, turnstileToken: captcha.token },
-            });
+            await postRecuperacionSeguridadPasswordTodos(correo, captcha);
             setCorreoEnviado(correo);
             setEnviado(true);
         } catch (err: any) {

@@ -11,7 +11,6 @@ import {
     saveProfileShippingAddress,
     type ProfileShippingAddress,
 } from '../../../services/clientService';
-import { apiFetch } from '../../../services/api';
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import type { User, ClientProfile } from '../../../../types/common';
 import PerfilClienteForm from '../../components/perfil/PerfilClienteForm';
@@ -41,6 +40,7 @@ import { Badge } from '@/components/ui/badge';
 // Lucide icons
 import { Camera, MapPin, User as UserIcon, Edit, Save, X, Trash2, ArrowLeft, LogOut, AlertTriangle, Loader2, Building, Calendar, Landmark, Link2, Users } from 'lucide-react';
 import { getAuthToken } from '@/app/services/sesionService';
+import { getSeguridadRutasMisVistasMarco, getPerfilSeguridadVisualizandoUsuario } from '@/app/services/perfil/perfilService';
 
 // --- INTERFACES ---
 
@@ -108,7 +108,7 @@ export default function Perfil(): React.ReactElement {
     useEffect(() => {
         let activo = true;
         const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '/api';
-        apiFetch(`${apiBaseUrl}/seguridad/rutas/mis-vistas-marco`, { method: 'GET', useAuth: true, logoutOn401: false })
+        getSeguridadRutasMisVistasMarco(apiBaseUrl)
             .then((res: { data?: Array<{ path?: string }> } | null) => {
                 if (!activo) return;
                 const paths = (Array.isArray(res?.data) ? res.data : [])
@@ -188,12 +188,7 @@ export default function Perfil(): React.ReactElement {
         setProfileLoading(true);
         try {
             const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-            const data = await apiFetch(`${API_BASE_URL}/perfil/seguridad/visualizando/usuario`, {
-                method: 'GET',
-                // Un perfil aún no creado/no autorizado se maneja en esta pantalla;
-                // no debe convertir una consulta de recurso en cierre de sesión global.
-                logoutOn401: false,
-            });
+            const data = await getPerfilSeguridadVisualizandoUsuario(API_BASE_URL);
 
             if (data?.ok && data.perfil) {
                 const mapped = mapPerfilClienteFromApi(data.perfil);

@@ -1,418 +1,81 @@
-/**
- * Panel de la pestaña «Orden/compras» embebido en `Inventario.tsx` (./Inventario.tsx).
- * Rutas dinámicas deben usar la página `../InventarioOrdenComprasTab.tsx` (fuera de /components/),
- * que monta el módulo completo con `initialActiveTab="orden-compras"` y ejecuta `loadData`.
- *
- * Datos: props desde el padre (GET en `loadData` y refetch al entrar en la pestaña). Si las listas
- * llegan vacías (p. ej. ruta que monta solo este panel), se hace GET aquí:
- * - `GET /api/inventario/compras/ordenes?limit=` → `listarOrdenesCompra`
- * - `GET /api/inventario/compras/proveedores` → `listarProveedoresCompra`
- *
- * Otros GET de órdenes (servicio `inventarioService`): `siguiente-numero`, `ordenes/:id`, `ordenes/:id/conciliacion`.
- */
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { AlertTriangle, FileText, Pencil, Percent, Settings2, ShoppingCart, Trash2 } from 'lucide-react';
 import { getGovernedPath, isGovernedPathConfigured } from '@/app/services/governedNavigation';
-import {
-  GovernedButton,
-  INVENTORY_PURCHASE_ACTION_IDS,
-  ParameterizedActionBar,
-  buildOrdenCompraRowActionCatalog,
-  resolveOrdenCompraRowAllowedIds,
-} from '@/app/presentation/actions';
-import { toast } from 'react-toastify';
-import inventarioService, {
-  type BodegaInventario,
-  type EstadoOrdenCompraConfig,
-  type InventarioConfig,
-  type InventarioProveedor,
-} from '@/app/services/inventarioService';
-import type { BackendProducto } from '@/app/services/productosService';
-import type { InventarioOrdenCompra } from '@/app/services/inventarioService';
+import { GovernedButton, INVENTORY_PURCHASE_ACTION_IDS, ParameterizedActionBar, resolveOrdenCompraRowAllowedIds } from '@/app/presentation/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import type { RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
 import InventarioOrdenCompraModal from './InventarioOrdenCompraModal';
 import InventarioOrdenCompraDetallesModal from './InventarioOrdenCompraDetallesModal';
 import InventarioEstadoOrdenCompraConfigModal from './InventarioEstadoOrdenCompraConfigModal';
-import { codigosEstadoPermitenComprobanteEntrada, labelEstadoOrdenCompra, puedeEliminarOrdenCompra } from '@/app/presentation/pages/admin/utils/estadoOrdenCompraUi';
+import { labelEstadoOrdenCompra } from '@/app/presentation/pages/admin/utils/estadoOrdenCompraUi';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import InventarioComprobanteEntradaModal from './InventarioComprobanteEntradaModal';
 import InventarioComprobanteEntradaParamModal from './InventarioComprobanteEntradaParamModal';
-import InventarioProveedorModal, { type InventarioProveedorDraft } from './InventarioProveedorModal';
+import InventarioProveedorModal from './InventarioProveedorModal';
 import ReglasContablesModal from './ReglasContablesModal';
-import { totalLineaOrdenCompra } from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
-import { ordenCompraTienePendienteRecepcion } from './InventarioComprobanteEntradaParamModal';
+import { useInventarioOrdenComprasTab } from './hooks/useInventarioOrdenComprasTab';
+import { InventarioOrdenComprasTabProps } from './hooks/inventarioOrdenComprasTabTipos';
 
-const DEFAULT_MONEY = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  maximumFractionDigits: 0,
-});
-
-const sumSubtotalOrdenCompraDefault = (oc: InventarioOrdenCompra): number =>
-  (oc.items || []).reduce((acc, it) => acc + totalLineaOrdenCompra(it), 0);
-
-type InventarioOrdenComprasTabProps = {
-  proveedorModalOpen: boolean;
-  ordenCompraModalOpen: boolean;
-  saving: boolean;
-  proveedoresCompra: InventarioProveedor[];
-  ordenesCompra: InventarioOrdenCompra[];
-  bodegas: BodegaInventario[];
-  productosSku: BackendProducto[];
-  /** Si falta (panel sin padre), se usa formato COP por defecto. */
-  money?: Intl.NumberFormat;
-  ordenEdicion: InventarioOrdenCompra | null;
-  setProveedorModalOpen: (open: boolean) => void;
-  onOrdenCompraModalChange: (open: boolean) => void;
-  abrirNuevaOrdenCompra: () => void;
-  abrirEditarOrdenCompra: (oc: InventarioOrdenCompra) => void;
-  guardarProveedorCompra: (draft: InventarioProveedorDraft) => Promise<void>;
-  onProveedorActualizado?: (proveedor: InventarioProveedor) => void;
-  onProveedorEliminado?: (id: string) => void;
-  /** Opcional si el panel se monta sin `Inventario` (ruta mal resuelta); el listado se refresca con GET local. */
-  refreshOrdenesCompra?: () => Promise<void>;
-  /** Callbacks optimistas: actualizan el estado del padre sin hacer refetch. */
-  onOrdenCreada?: (orden: InventarioOrdenCompra) => void;
-  onOrdenEliminada?: (id: string) => void;
-  onOrdenActualizadaEnPadre?: (orden: InventarioOrdenCompra) => void;
-  /** Refresca solo stock y kardex (sin ordenes) después de un comprobante entrada. */
-  refreshStockYKardex?: () => Promise<void>;
-  /** Si falta, se calcula con `totalLineaOrdenCompra` (misma regla que `Inventario.tsx`). */
-  sumSubtotalOrdenCompra?: (oc: InventarioOrdenCompra) => number;
-  /** SuperAdmin de rama: habilita editar/eliminar OC fuera de VERIFICACION. */
-  esTenantSuperAdmin?: boolean;
-  /** Config inventario (recepcion automatica al guardar OC). */
-  config?: InventarioConfig | null;
-  nombreCorporativo?: string;
-  /** Cambia a la pestaña "Configuracion TRM" (donde vive la parametrización completa de reglas contables). */
-  onIrAParametrizacionReglas?: () => void;
-};
-
-export default function InventarioOrdenComprasTab({
-  proveedorModalOpen,
-  ordenCompraModalOpen,
-  saving,
-  proveedoresCompra = [],
-  ordenesCompra = [],
-  bodegas = [],
-  productosSku = [],
-  money,
-  ordenEdicion,
-  setProveedorModalOpen,
-  onOrdenCompraModalChange,
-  abrirNuevaOrdenCompra,
-  abrirEditarOrdenCompra,
-  guardarProveedorCompra,
-  onProveedorActualizado,
-  onProveedorEliminado,
-  refreshOrdenesCompra,
-  onOrdenCreada,
-  onOrdenEliminada,
-  onOrdenActualizadaEnPadre,
-  refreshStockYKardex,
-  sumSubtotalOrdenCompra: sumSubtotalProp,
-  esTenantSuperAdmin = false,
-  config = null,
-  nombreCorporativo,
-  onIrAParametrizacionReglas,
-}: InventarioOrdenComprasTabProps): React.ReactElement {
-  const moneyFmt = money ?? DEFAULT_MONEY;
-  const sumSubtotalOrdenCompra = sumSubtotalProp ?? sumSubtotalOrdenCompraDefault;
-  const recepcionAutomatica = config?.compras?.recepcionAutomatica === true;
-
-  const [ordenEliminar, setOrdenEliminar] = useState<InventarioOrdenCompra | null>(null);
-  const [motivoEliminar, setMotivoEliminar] = useState('');
-  const [eliminando, setEliminando] = useState(false);
-  const [ordenDetalles, setOrdenDetalles] = useState<InventarioOrdenCompra | null>(null);
-  const [detallesOpen, setDetallesOpen] = useState(false);
-  const [comprobanteOpen, setComprobanteOpen] = useState(false);
-  const [comprobanteData, setComprobanteData] = useState<RecepcionOrdenCompraResponse | null>(null);
-  const [comprobanteParamOpen, setComprobanteParamOpen] = useState(false);
-  const [comprobanteDoc, setComprobanteDoc] = useState<{ tipo: string; numero: string } | null>(null);
-  const [estadosOrdenOpen, setEstadosOrdenOpen] = useState(false);
-  const [reglasContablesOpen, setReglasContablesOpen] = useState(false);
-  const [estadosOrden, setEstadosOrden] = useState<EstadoOrdenCompraConfig[]>([]);
-  const [localOrdenes, setLocalOrdenes] = useState<InventarioOrdenCompra[]>([]);
-  const [localProveedores, setLocalProveedores] = useState<InventarioProveedor[]>([]);
-  const [proveedorEdicion, setProveedorEdicion] = useState<InventarioProveedor | null>(null);
-  const [proveedorEliminar, setProveedorEliminar] = useState<InventarioProveedor | null>(null);
-  const [procesandoProveedor, setProcesandoProveedor] = useState(false);
-
-  const ordenesUi = useMemo(
-    () => (ordenesCompra.length > 0 ? ordenesCompra : localOrdenes),
-    [ordenesCompra, localOrdenes],
-  );
-
-  // Búsqueda por SKU: consulta al backend las órdenes que contienen ese SKU en sus items.
-  const [skuBusqueda, setSkuBusqueda] = useState('');
-  const [resultadosSku, setResultadosSku] = useState<InventarioOrdenCompra[] | null>(null);
-  const [buscandoSku, setBuscandoSku] = useState(false);
-  const ordenesTabla = resultadosSku ?? ordenesUi;
-
-  useEffect(() => {
-    const sku = skuBusqueda.trim();
-    if (!sku) {
-      setResultadosSku(null);
-      setBuscandoSku(false);
-      return undefined;
-    }
-    let cancelled = false;
-    setBuscandoSku(true);
-    const timer = setTimeout(() => {
-      inventarioService.listarOrdenesCompra({ limit: 100, sku })
-        .then((data) => { if (!cancelled) setResultadosSku(data); })
-        .catch((error) => {
-          if (cancelled) return;
-          toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo buscar por SKU.');
-        })
-        .finally(() => { if (!cancelled) setBuscandoSku(false); });
-    }, 350);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [skuBusqueda]);
-
-  const ORDENES_PAGE_SIZE = 10;
-  const [paginaOrdenes, setPaginaOrdenes] = useState(1);
-  const totalPaginasOrdenes = Math.max(1, Math.ceil(ordenesTabla.length / ORDENES_PAGE_SIZE));
-  const paginaOrdenesActual = Math.min(paginaOrdenes, totalPaginasOrdenes);
-  const ordenesVisibles = useMemo(
-    () => ordenesTabla.slice((paginaOrdenesActual - 1) * ORDENES_PAGE_SIZE, paginaOrdenesActual * ORDENES_PAGE_SIZE),
-    [ordenesTabla, paginaOrdenesActual],
-  );
-
-  useEffect(() => {
-    setPaginaOrdenes(1);
-  }, [ordenesTabla.length]);
-  const proveedoresUi = useMemo(
-    () => (proveedoresCompra.length > 0 ? proveedoresCompra : localProveedores),
-    [proveedoresCompra, localProveedores],
-  );
-
-  const estadosPermitenComprobanteEntrada = useMemo(
-    () => codigosEstadoPermitenComprobanteEntrada(estadosOrden),
-    [estadosOrden],
-  );
-
-  const ordenesConPendiente = useMemo(
-    () => ordenesUi.filter(
-      (oc) => ordenCompraTienePendienteRecepcion(oc) && estadosPermitenComprobanteEntrada.has(oc.estado),
-    ),
-    [ordenesUi, estadosPermitenComprobanteEntrada],
-  );
-
-  const abrirComprobanteEntrada = (): void => {
-    if (!ordenesConPendiente.length) {
-      toast.info(
-        recepcionAutomatica
-          ? 'No hay órdenes con mercancía pendiente. Las OC en RECIBIDA_TOTAL ya ingresaron al inventario al guardarse.'
-          : 'No hay órdenes CONFIRMADAS con pendiente. Cree una OC, confírmela en Detalles y luego use Comprobante entrada.',
-        { autoClose: 9000 },
-      );
-      return;
-    }
-    setComprobanteParamOpen(true);
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    inventarioService.listarEstadosOrdenCompra()
-      .then((data) => {
-        if (!cancelled) setEstadosOrden(data);
-      })
-      .catch((error) => {
-        console.error('Error cargando estados OC:', error);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const needOrdenes = ordenesCompra.length === 0;
-    const needProv = proveedoresCompra.length === 0;
-    if (!needOrdenes && !needProv) return;
-
-    let cancelled = false;
-    const run = async (): Promise<void> => {
-      try {
-        const [o, p] = await Promise.all([
-          needOrdenes ? inventarioService.listarOrdenesCompra({ limit: 50 }) : Promise.resolve(null),
-          needProv ? inventarioService.listarProveedoresCompra() : Promise.resolve(null),
-        ]);
-        if (cancelled) return;
-        if (needOrdenes && o) setLocalOrdenes(o);
-        if (needProv && p) setLocalProveedores(p);
-      } catch (error) {
-        if (cancelled) return;
-        console.error('Error cargando catalogo de compras (panel):', error);
-        toast.error(
-          error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo cargar ordenes o proveedores.'
-        );
-      }
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [ordenesCompra.length, proveedoresCompra.length]);
-
-  /** Actualiza optimistamente una orden en el estado local y del padre. */
-  const actualizarOrdenEnEstado = (orden: InventarioOrdenCompra): void => {
-    const id = getOrdenCompraId(orden);
-    setLocalOrdenes((prev) => prev.map((oc) => (getOrdenCompraId(oc) === id ? orden : oc)));
-    onOrdenActualizadaEnPadre?.(orden);
-  };
-
-  const proveedorId = (proveedor: InventarioProveedor): string =>
-    String(proveedor._id || proveedor.iud || '');
-
-  const guardarProveedor = async (draft: InventarioProveedorDraft): Promise<void> => {
-    if (!proveedorEdicion) {
-      await guardarProveedorCompra(draft);
-      return;
-    }
-    const id = proveedorId(proveedorEdicion);
-    if (!id) {
-      toast.error('El proveedor no tiene un ID valido.');
-      return;
-    }
-    try {
-      setProcesandoProveedor(true);
-      const actualizado = await inventarioService.actualizarProveedorCompra(id, {
-        nombre: draft.nombre.trim(),
-        nit: draft.nit.trim(),
-        correo: draft.correo.trim(),
-        telefono: draft.telefono.trim(),
-        direccion: draft.direccion.trim(),
-        aplicaIva: draft.aplicaIva,
-        tipoProveedorId: draft.tipoProveedorId || undefined,
-        paisId: draft.paisId || undefined,
-        departamentoId: draft.departamentoId || undefined,
-        ciudadId: draft.ciudadId || undefined,
-        responsabilidadesFiscales: draft.responsabilidadesFiscales,
-      });
-      setLocalProveedores((prev) => prev.map((item) => proveedorId(item) === id ? actualizado : item));
-      onProveedorActualizado?.(actualizado);
-      setProveedorEdicion(null);
-      setProveedorModalOpen(false);
-      toast.success('Proveedor actualizado.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo actualizar el proveedor.');
-    } finally {
-      setProcesandoProveedor(false);
-    }
-  };
-
-  const confirmarEliminarProveedor = async (): Promise<void> => {
-    if (!proveedorEliminar) return;
-    const id = proveedorId(proveedorEliminar);
-    if (!id) return;
-    try {
-      setProcesandoProveedor(true);
-      await inventarioService.eliminarProveedorCompra(id);
-      setLocalProveedores((prev) => prev.filter((item) => proveedorId(item) !== id));
-      onProveedorEliminado?.(id);
-      setProveedorEliminar(null);
-      toast.success('Proveedor desactivado.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo desactivar el proveedor.');
-    } finally {
-      setProcesandoProveedor(false);
-    }
-  };
-
-  const eliminarOrden = async (oc: InventarioOrdenCompra): Promise<void> => {
-    const estaConfirmada = String(oc.estado || '').toUpperCase() !== 'VERIFICACION';
-    const tieneRecepciones = (oc.nRecepciones ?? 0) > 0;
-    const requiereCasoOmiso = estaConfirmada && tieneRecepciones;
-    if (requiereCasoOmiso && !esTenantSuperAdmin) {
-      toast.error('No se puede eliminar: la orden está confirmada y tiene comprobantes de entrada. Solo un SuperAdmin puede forzar la eliminación.');
-      return;
-    }
-    setOrdenEliminar(oc);
-    setMotivoEliminar('');
-  };
-
-  const cerrarEliminarOrden = (): void => {
-    if (eliminando) return;
-    setOrdenEliminar(null);
-    setMotivoEliminar('');
-  };
-
-  const confirmarEliminarOrden = async (): Promise<void> => {
-    if (!ordenEliminar) return;
-    const motivo = motivoEliminar.trim();
-    if (!motivo) {
-      toast.error('La justificación para eliminar es obligatoria.');
-      return;
-    }
-    try {
-      setEliminando(true);
-      const estaConfirmada = String(ordenEliminar.estado || '').toUpperCase() !== 'VERIFICACION';
-      const tieneRecepciones = (ordenEliminar.nRecepciones ?? 0) > 0;
-      const confirmarCasoOmiso = esTenantSuperAdmin && estaConfirmada && tieneRecepciones;
-      const result = await inventarioService.eliminarOrdenCompra(getOrdenCompraId(ordenEliminar), {
-        justificacion: motivo,
-        confirmarCasoOmiso,
-      });
-      toast.success(
-        result?.casoOmisoTenant
-          ? 'Orden eliminada por caso omiso del tenant. Auditoria registrada.'
-          : result?.reversionAutomatica
-          ? `Orden eliminada. Se reversaron y anularon ${result.recepcionesAnuladas ?? 0} recepcion(es).`
-          : 'Orden eliminada.'
-      );
-      const eliminadoId = getOrdenCompraId(ordenEliminar);
-      setOrdenEliminar(null);
-      setMotivoEliminar('');
-      // Actualización inmediata — no refetch
-      setLocalOrdenes((prev) => prev.filter((oc) => getOrdenCompraId(oc) !== eliminadoId));
-      onOrdenEliminada?.(eliminadoId);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo eliminar.');
-    } finally {
-      setEliminando(false);
-    }
-  };
-
-  const ordenCompraRowActionCatalog = useMemo(
-    () =>
-      buildOrdenCompraRowActionCatalog(
-        {
-          onVer: (oc) => {
-            setOrdenDetalles(oc);
-            setDetallesOpen(true);
-          },
-          onEditar: abrirEditarOrdenCompra,
-          onEliminar: (oc) => void eliminarOrden(oc),
-        },
-        { esTenantSuperAdmin, estadosOrden },
-      ),
-    [abrirEditarOrdenCompra, esTenantSuperAdmin, estadosOrden],
-  );
-  const eliminacionForzadaTenant = Boolean(
-    ordenEliminar &&
-    esTenantSuperAdmin &&
-    String(ordenEliminar.estado || '').toUpperCase() !== 'VERIFICACION' &&
-    (ordenEliminar.nRecepciones ?? 0) > 0
-  );
+export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasTabProps): React.ReactElement {
+  const { proveedorModalOpen, ordenCompraModalOpen, saving, ordenesCompra = [], bodegas = [], productosSku = [], ordenEdicion, setProveedorModalOpen, onOrdenCompraModalChange, abrirNuevaOrdenCompra, onOrdenCreada, refreshStockYKardex, esTenantSuperAdmin = false, config = null, nombreCorporativo, onIrAParametrizacionReglas } = props;
+  const {
+    moneyFmt,
+    sumSubtotalOrdenCompra,
+    recepcionAutomatica,
+    ordenesUi,
+    ordenesTabla,
+    totalPaginasOrdenes,
+    paginaOrdenesActual,
+    ordenesVisibles,
+    proveedoresUi,
+    abrirComprobanteEntrada,
+    actualizarOrdenEnEstado,
+    guardarProveedor,
+    confirmarEliminarProveedor,
+    cerrarEliminarOrden,
+    confirmarEliminarOrden,
+    ordenCompraRowActionCatalog,
+    eliminacionForzadaTenant,
+    ordenEliminar,
+    motivoEliminar,
+    setMotivoEliminar,
+    eliminando,
+    ordenDetalles,
+    setOrdenDetalles,
+    detallesOpen,
+    setDetallesOpen,
+    comprobanteOpen,
+    setComprobanteOpen,
+    comprobanteData,
+    setComprobanteData,
+    comprobanteParamOpen,
+    setComprobanteParamOpen,
+    comprobanteDoc,
+    setComprobanteDoc,
+    estadosOrdenOpen,
+    setEstadosOrdenOpen,
+    reglasContablesOpen,
+    setReglasContablesOpen,
+    estadosOrden,
+    setEstadosOrden,
+    localOrdenes,
+    setLocalOrdenes,
+    proveedorEdicion,
+    setProveedorEdicion,
+    proveedorEliminar,
+    setProveedorEliminar,
+    procesandoProveedor,
+    skuBusqueda,
+    setSkuBusqueda,
+    buscandoSku,
+    setPaginaOrdenes,
+  } = useInventarioOrdenComprasTab(props);
 
   return (
     <div className="space-y-4">
@@ -858,4 +521,5 @@ export default function InventarioOrdenComprasTab({
       />
     </div>
   );
+
 }

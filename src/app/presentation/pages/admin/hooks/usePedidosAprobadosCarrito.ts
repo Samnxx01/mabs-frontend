@@ -1,0 +1,511 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { toast } from 'react-toastify';
+import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
+import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
+import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
+import { reenviarTransmisionDian } from '@/app/services/dianService';
+import { EstadoPedidoForm, ESTADO_FORM_VACIO } from './pedidosAprobadosCarritoTipos';
+
+/**
+ * Estado, efectos y acciones de PedidosAprobadosCarrito. Las llamadas HTTP van por los servicios;
+ * el componente solo pinta con lo que devuelve este hook.
+ */
+export function usePedidosAprobadosCarrito() {
+  const [alcanceOpen, setAlcanceOpen] = useState(false);
+
+  const [pedidos, setPedidos] = useState<PedidoAprobado[]>([]);
+
+  const [total, setTotal] = useState(0);
+
+  const [totalVentasAprobadas, setTotalVentasAprobadas] = useState(0);
+
+  const [totalVentasSinImpuestos, setTotalVentasSinImpuestos] = useState(0);
+
+  const [totalImpuestosVentas, setTotalImpuestosVentas] = useState(0);
+
+  const [comisionWompi, setComisionWompi] = useState({
+    comisionBase: 0,
+    ivaComision: 0,
+    descuentoTotal: 0,
+    netoEstimado: 0,
+  });
+
+  const [monedaVentas, setMonedaVentas] = useState('COP');
+
+  const [loading, setLoading] = useState(true);
+
+  const [busqueda, setBusqueda] = useState('');
+
+  const [qAplicada, setQAplicada] = useState('');
+
+  const [pagina, setPagina] = useState(1);
+
+  const [tamanoPagina, setTamanoPagina] = useState(25);
+
+  const pedidosRequestId = useRef(0);
+
+  const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
+
+  const [reaplicandoId, setReaplicandoId] = useState<string | null>(null);
+
+  const [facturaElectronicaLoadingId, setFacturaElectronicaLoadingId] = useState<string | null>(null);
+
+  const [correoFacturaLoadingId, setCorreoFacturaLoadingId] = useState<string | null>(null);
+
+  const [facturaLoadingId, setFacturaLoadingId] = useState<string | null>(null);
+
+  const [facturaPreview, setFacturaPreview] = useState<{ url: string; nombre: string } | null>(null);
+
+  const [auditoriaOpen, setAuditoriaOpen] = useState(false);
+
+  const [auditorias, setAuditorias] = useState<AuditoriaProductoCheck[]>([]);
+
+  const [auditoriaTotal, setAuditoriaTotal] = useState(0);
+
+  const [auditoriaLoading, setAuditoriaLoading] = useState(false);
+
+  const [auditoriaFiltros, setAuditoriaFiltros] = useState({ q: '', estado: '', fechaDesde: '', fechaHasta: '' });
+
+  const [ventasOpen, setVentasOpen] = useState(false);
+
+  const [ventaDetalleId, setVentaDetalleId] = useState<string | null>(null);
+
+  const ventasRequestId = useRef(0);
+
+  const [ventasActualizadasEn, setVentasActualizadasEn] = useState<Date | null>(null);
+
+  const [ventas, setVentas] = useState<VentaReferenciaAdmin[]>([]);
+
+  const [ventasTotal, setVentasTotal] = useState(0);
+
+  const [ventasLoading, setVentasLoading] = useState(false);
+
+  const [ventasFiltros, setVentasFiltros] = useState({ q: '', estado: '' });
+
+  const [ventaManualOpen, setVentaManualOpen] = useState(false);
+
+  const [tercerosOpen, setTercerosOpen] = useState(false);
+
+  const [procesos, setProcesos] = useState<ProcesoCarrito[]>([]);
+
+  const [procesosResumen, setProcesosResumen] = useState({ publicos: 0, autenticados: 0, enPago: 0, abandonados: 0 });
+
+  const [procesosLoading, setProcesosLoading] = useState(true);
+
+  const [estadosPedido, setEstadosPedido] = useState<PedidoEstadoCatalogo[]>([]);
+
+  const [estadosOpen, setEstadosOpen] = useState(false);
+
+  const [estadosLoading, setEstadosLoading] = useState(false);
+
+  const [estadoSaving, setEstadoSaving] = useState(false);
+
+  const [actualizandoEstadoId, setActualizandoEstadoId] = useState<string | null>(null);
+
+  const [estadoForm, setEstadoForm] = useState<EstadoPedidoForm>({ ...ESTADO_FORM_VACIO });
+
+  const realtimeConnected = useRealtimeConnectionStatus();
+
+
+  const cargarProcesos = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!silencioso) setProcesosLoading(true);
+    try {
+      const resp = await carritoService.listarProcesosEnCurso({ minutos: 30, limit: 100 });
+      setProcesos(resp.data);
+      setProcesosResumen(resp.resumen);
+    } catch (error) {
+      if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los carritos en curso.');
+      setProcesos([]);
+    } finally {
+      if (!silencioso) setProcesosLoading(false);
+    }
+  }, []);
+
+
+  const cargarVentasReferencias = async (
+    filtros: { q: string; estado: string } = ventasFiltros,
+    { silencioso = false }: { silencioso?: boolean } = {},
+  ): Promise<void> => {
+    const requestId = ++ventasRequestId.current;
+    try {
+      if (!silencioso) setVentasLoading(true);
+      const resp = await carritoService.listarVentasReferencias({ ...filtros, limit: 200 });
+      if (requestId !== ventasRequestId.current) return;
+      setVentas(resp.data);
+      setVentasTotal(resp.total);
+      setVentasActualizadasEn(new Date());
+    } catch (error) {
+      if (!silencioso && requestId === ventasRequestId.current) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las ventas referenciadas.');
+    } finally {
+      if (requestId === ventasRequestId.current) setVentasLoading(false);
+    }
+  };
+
+
+  const cargarAuditorias = async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    try {
+      if (!silencioso) setAuditoriaLoading(true);
+      const resp = await carritoService.listarAuditoriasProducto({ ...auditoriaFiltros, limit: 200 });
+      setAuditorias(resp.data);
+      setAuditoriaTotal(resp.total);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las auditorías.');
+    } finally { if (!silencioso) setAuditoriaLoading(false); }
+  };
+
+
+  useEffect(() => {
+    if (!auditoriaOpen) return undefined;
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void cargarAuditorias({ silencioso: true });
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [auditoriaOpen, auditoriaFiltros]);
+
+
+  const obtenerFacturaPdf = async (pedido: PedidoAprobado): Promise<{ blob: Blob; fileName: string }> => {
+    if (!pedido.transactionId) throw new Error('El pedido no tiene ID de transacción para generar la factura.');
+    await carritoService.emitirComprobantePedidoPdf({
+      transactionId: pedido.transactionId,
+      facturaId: pedido.invoiceNumber || undefined,
+      ventaReferencia: pedido.ventaReferencia || undefined,
+      referenciaPago: pedido.referenciaPago || undefined,
+      carritoId: pedido.carritoId || undefined,
+      snapshot: {
+        estado: pedido.pagoEstado,
+        facturaId: pedido.invoiceNumber,
+        ventaReferencia: pedido.ventaReferencia,
+        transactionId: pedido.transactionId,
+        referenciaPago: pedido.referenciaPago,
+        monto: pedido.total,
+        total: pedido.total,
+        moneda: pedido.moneda,
+        email: pedido.facturacion.email,
+        fecha: pedido.emitidaEn || pedido.fechaPedido,
+        datosFacturacion: pedido.facturacion,
+        items: pedido.items.map((item) => ({
+          name: item.nombre,
+          sku: item.skuOrigen || item.sku,
+          quantity: item.cantidad,
+          price: item.precioVentaCobrado,
+        })),
+      },
+    });
+    return carritoService.descargarComprobantePedidoPdf(pedido.transactionId);
+  };
+
+
+  const visualizarFactura = async (pedido: PedidoAprobado): Promise<void> => {
+    setFacturaLoadingId(pedido.id);
+    try {
+      const { blob, fileName } = await obtenerFacturaPdf(pedido);
+      if (facturaPreview) URL.revokeObjectURL(facturaPreview.url);
+      setFacturaPreview({ url: URL.createObjectURL(blob), nombre: fileName });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo visualizar la factura');
+    } finally {
+      setFacturaLoadingId(null);
+    }
+  };
+
+
+  const descargarFactura = async (pedido: PedidoAprobado): Promise<void> => {
+    setFacturaLoadingId(pedido.id);
+    try {
+      const { blob, fileName } = await obtenerFacturaPdf(pedido);
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = fileName;
+      enlace.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo descargar la factura');
+    } finally {
+      setFacturaLoadingId(null);
+    }
+  };
+
+
+  const cargarEstadosPedido = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!silencioso) setEstadosLoading(true);
+    try {
+      const resp = await carritoService.listarEstadosPedido(true);
+      setEstadosPedido(resp.data.sort((a, b) => a.orden - b.orden));
+    } catch (error) {
+      if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los estados del pedido.');
+    } finally {
+      if (!silencioso) setEstadosLoading(false);
+    }
+  }, []);
+
+
+  const guardarEstadoCatalogo = async (): Promise<void> => {
+    if (!estadoForm.nombre.trim() || !estadoForm.codigo.trim()) {
+      toast.error('Código y nombre son obligatorios.');
+      return;
+    }
+    setEstadoSaving(true);
+    try {
+      await carritoService.guardarEstadoPedido(estadoForm);
+      toast.success('Estado de pedido guardado.');
+      setEstadoForm({ ...ESTADO_FORM_VACIO });
+      await cargarEstadosPedido({ silencioso: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el estado.');
+    } finally {
+      setEstadoSaving(false);
+    }
+  };
+
+
+  const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
+    if (!codigo || codigo === pedido.seguimiento?.estadoActual?.codigo) return;
+    setActualizandoEstadoId(pedido.id);
+    try {
+      await carritoService.actualizarEstadoPedido(pedido.id, { codigo });
+      toast.success('Seguimiento del pedido actualizado.');
+      await cargar(qAplicada, { silencioso: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el pedido.');
+    } finally {
+      setActualizandoEstadoId(null);
+    }
+  };
+
+
+  const cargar = useCallback(async (
+    q = qAplicada,
+    { silencioso = false }: { silencioso?: boolean } = {},
+  ): Promise<void> => {
+    const requestId = ++pedidosRequestId.current;
+    if (!silencioso) setLoading(true);
+    try {
+      const resp = await carritoService.listarPedidosAprobados({ limit: tamanoPagina, skip: (pagina - 1) * tamanoPagina, q: q || undefined });
+      if (requestId !== pedidosRequestId.current) return;
+      const ultimaPagina = Math.max(1, Math.ceil(resp.total / tamanoPagina));
+      if (pagina > ultimaPagina) {
+        setTotal(resp.total);
+        setPagina(ultimaPagina);
+        setExpandidos(new Set());
+        return;
+      }
+      setPedidos(resp.data);
+      setTotal(resp.total);
+      setTotalVentasAprobadas(resp.totalVentasAprobadas);
+      setTotalVentasSinImpuestos(resp.totalVentasSinImpuestos);
+      setTotalImpuestosVentas(resp.totalImpuestosVentas);
+      setComisionWompi(resp.comisionWompiEstimada);
+      setMonedaVentas(resp.moneda);
+    } catch (err) {
+      if (requestId !== pedidosRequestId.current) return;
+      toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
+      setPedidos([]);
+      setTotal(0);
+      setTotalVentasAprobadas(0);
+      setComisionWompi({ comisionBase: 0, ivaComision: 0, descuentoTotal: 0, netoEstimado: 0 });
+    } finally {
+      if (requestId === pedidosRequestId.current) setLoading(false);
+    }
+  }, [pagina, tamanoPagina, qAplicada]);
+
+
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  useEffect(() => {
+    void cargarProcesos();
+    void cargarEstadosPedido();
+  }, [cargarProcesos, cargarEstadosPedido]);
+
+
+  useParametrizacionRealtime(['alcance-pedidos'], () => Promise.all([cargar(qAplicada, { silencioso: true }), cargarProcesos({ silencioso: true })]));
+
+  usePedidosAprobadosRealtime(async (evento) => {
+    const scopes = new Set(evento?.scopes || []);
+    const tasks: Promise<void>[] = [];
+    if (scopes.has('procesos-carrito')) tasks.push(cargarProcesos({ silencioso: true }));
+    if (scopes.has('pedidos')) tasks.push(cargar(qAplicada, { silencioso: true }));
+    if (scopes.has('estados-pedido')) tasks.push(cargarEstadosPedido({ silencioso: true }));
+    if (auditoriaOpen && scopes.has('auditorias-pago')) tasks.push(cargarAuditorias({ silencioso: true }));
+    if (ventasOpen && scopes.has('ventas-referenciadas')) tasks.push(cargarVentasReferencias(ventasFiltros, { silencioso: true }));
+    await Promise.all(tasks);
+  });
+
+
+  const toggleExpand = (id: string): void => {
+    setExpandidos((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+
+  const reaplicarKardex = async (pedidoId: string): Promise<void> => {
+    setReaplicandoId(pedidoId);
+    try {
+      const result = await carritoService.reaplicarKardexPedido(pedidoId);
+      if (result?.ok) {
+        const esPendiente = String(result.msg || '').toLowerCase().includes('kardex pendiente')
+          || String(result.msg || '').toLowerCase().includes('kardex no aplicado');
+        if (esPendiente) {
+          toast.warning(result.msg || 'Kardex pendiente.');
+        } else {
+          toast.success(result.msg || 'Kardex actualizado correctamente.');
+        }
+        await cargar();
+        if (ventasOpen) await cargarVentasReferencias(ventasFiltros);
+      } else {
+        const detalle = (result as { kardexDetalleError?: { causa?: string } })?.kardexDetalleError?.causa;
+        toast.error(detalle || result.msg || 'No se pudo reaplicar el kardex.');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Error reaplicando kardex');
+    } finally {
+      setReaplicandoId(null);
+    }
+  };
+
+
+  const procesarFacturaElectronica = async (pedido: PedidoAprobado): Promise<void> => {
+    setFacturaElectronicaLoadingId(pedido.id);
+    try {
+      if (!pedido.facturaElectronica?.id) {
+        const result = await carritoService.generarFacturaElectronicaPedido(pedido.id);
+        toast.success(result.msg || 'Factura electronica construida. Ya puede transmitirla a la DIAN.');
+      } else {
+        await reenviarTransmisionDian(pedido.facturaElectronica.id);
+        toast.success('Transmision a la DIAN solicitada. Consulte nuevamente para ver el resultado.');
+      }
+      await cargar(qAplicada, { silencioso: true });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo procesar la factura electronica.');
+    } finally {
+      setFacturaElectronicaLoadingId(null);
+    }
+  };
+
+
+  const reenviarCorreoFactura = async (pedido: PedidoAprobado): Promise<void> => {
+    setCorreoFacturaLoadingId(pedido.id);
+    try {
+      const result = await carritoService.reenviarCorreoFacturaPedido(pedido.id);
+      toast.success(result.msg || 'Correo de factura reenviado correctamente.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo reenviar el correo de la factura.');
+    } finally {
+      setCorreoFacturaLoadingId(null);
+    }
+  };
+
+
+  const cambiarPagina = (nueva: number): void => {
+    if (nueva === pagina) return;
+    pedidosRequestId.current += 1;
+    setLoading(true);
+    setPedidos([]);
+    setExpandidos(new Set());
+    setPagina(nueva);
+  };
+
+  const cambiarTamanoPagina = (nuevo: number): void => {
+    pedidosRequestId.current += 1;
+    setLoading(true);
+    setPedidos([]);
+    setExpandidos(new Set());
+    setTamanoPagina(nuevo);
+    setPagina(1);
+  };
+
+  const onBuscar = (): void => {
+    const nuevaBusqueda = busqueda.trim();
+    if (pagina === 1 && nuevaBusqueda === qAplicada) {
+      void cargar();
+      return;
+    }
+    pedidosRequestId.current += 1;
+    setLoading(true);
+    setPedidos([]);
+    setExpandidos(new Set());
+    setQAplicada(nuevaBusqueda);
+    setPagina(1);
+  };
+
+  return {
+    realtimeConnected,
+    cargarVentasReferencias,
+    cargarAuditorias,
+    visualizarFactura,
+    descargarFactura,
+    cargarEstadosPedido,
+    guardarEstadoCatalogo,
+    actualizarEstadoPedido,
+    cargar,
+    toggleExpand,
+    reaplicarKardex,
+    procesarFacturaElectronica,
+    reenviarCorreoFactura,
+    cambiarPagina,
+    cambiarTamanoPagina,
+    onBuscar,
+    alcanceOpen,
+    setAlcanceOpen,
+    pedidos,
+    total,
+    totalVentasAprobadas,
+    totalVentasSinImpuestos,
+    totalImpuestosVentas,
+    comisionWompi,
+    monedaVentas,
+    loading,
+    busqueda,
+    setBusqueda,
+    qAplicada,
+    pagina,
+    tamanoPagina,
+    expandidos,
+    reaplicandoId,
+    facturaElectronicaLoadingId,
+    correoFacturaLoadingId,
+    facturaLoadingId,
+    facturaPreview,
+    setFacturaPreview,
+    auditoriaOpen,
+    setAuditoriaOpen,
+    auditorias,
+    auditoriaTotal,
+    auditoriaLoading,
+    auditoriaFiltros,
+    setAuditoriaFiltros,
+    ventasOpen,
+    setVentasOpen,
+    ventaDetalleId,
+    setVentaDetalleId,
+    ventasActualizadasEn,
+    ventas,
+    ventasTotal,
+    ventasLoading,
+    ventasFiltros,
+    setVentasFiltros,
+    ventaManualOpen,
+    setVentaManualOpen,
+    tercerosOpen,
+    setTercerosOpen,
+    procesos,
+    procesosResumen,
+    procesosLoading,
+    estadosPedido,
+    estadosOpen,
+    setEstadosOpen,
+    estadosLoading,
+    estadoSaving,
+    actualizandoEstadoId,
+    estadoForm,
+    setEstadoForm,
+  };
+}
+
+/** Forma del estado y acciones que devuelve `usePedidosAprobadosCarrito` (la usan los componentes de sección). */
+export type PedidosAprobadosCarritoEstado = ReturnType<typeof usePedidosAprobadosCarrito>;

@@ -5,6 +5,7 @@ import { MARCO_AFILIADO_CODIGO } from '../constants/catalog-filters';
 import { MarcoPermisosAyudaModal } from './MarcoPermisosAyudaModal';
 import { MarcoRolSelector } from './MarcoRolSelector';
 import { MarcoPermisosPorRolModal } from './MarcoPermisosPorRolModal';
+import { ModosAutorizacionModal } from './ModosAutorizacionModal';
 import type { AccionOption, Route } from '@/app/services/routesService';
 import type { MarcoPermisosAfiliado, RolMarcoParametrizable } from '../types/marco.types';
 
@@ -84,6 +85,7 @@ export function MarcoPermisosPageHeader({
           accionesCount={accionesCount}
         />
         <MarcoPermisosPorRolModal roles={roles} rutas={rutasCatalogo} acciones={accionesCatalogo} />
+        <ModosAutorizacionModal onCambio={onRecargar} />
         <Button
           type="button"
           variant="outline"

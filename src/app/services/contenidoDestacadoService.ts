@@ -118,6 +118,7 @@ export type PublicidadDiapositiva = {
   price?: string;
   buttonText?: string;
   buttonLink?: string;
+
   img?: { _id?: string; iud?: string; id?: string; nombre?: string; mimetype?: string } | string | null;
   orden?: number;
 };
@@ -152,6 +153,12 @@ export type PublicidadModal = {
   price?: string | number;
   buttonText?: string;
   buttonLink?: string;
+  patrocinadorCorporativoId?: string;
+  patrocinadorReferidos?: string;
+  bannerResponsive?: BannerResponsive | null;
+  imagenModo?: 'LATERAL' | 'FONDO' | 'TEXTO';
+  buttonAction?: 'AUTO' | 'REFERIDOS' | 'NAVEGACION';
+
   estado?: boolean;
   prioridad?: number;
   scope?: {
@@ -285,4 +292,21 @@ export const obtenerPublicidadModalActiva = async (params?: {
     if (String(error?.message || '').includes('[404]')) return null;
     throw error;
   }
+};
+
+export type PatrocinadoresPublicidad = {
+  corporativos: { id: string; nombre: string }[];
+  usuarios: { id: string; nombre: string; correo: string; corporativoId: string; esSeleccionado?: boolean }[];
+  siguiente: string | null;
+};
+export const obtenerPatrocinadoresPublicidad = (filtros: { corporativoId?: string; buscar?: string; despues?: string; seleccionado?: string } = {}): Promise<PatrocinadoresPublicidad> => {
+  const query = new URLSearchParams();
+  Object.entries(filtros).forEach(([key, value]) => { if (value) query.set(key, value); });
+  return apiFetch(API_BASE_URL + '/configuration/contenido/patrocinadores?' + query.toString());
+};
+
+export type BannerResponsive = {
+  movil?: { ancho?: number; alto?: number };
+  escritorio?: { ancho?: number; alto?: number };
+  mostrarTextos?: boolean;
 };

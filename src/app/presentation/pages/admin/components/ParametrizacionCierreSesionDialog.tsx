@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2, ShieldCheck } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getApi, putApi } from '@/app/services/admin/parametrizacionCierreSesionDialogService';
 
-const ENDPOINT = '/api/registro/admin/usuarios/cierre-sesion/parametrizacion';
 type Rol = { id: string; rol: string; label: string };
 type Alcance = { tipo: 'TENANT_SUPER_ADMIN' | 'TENANT_GLOBAL' | 'TENANT_CORPORATIVO'; tenantId: string; label: string };
 type Politica = { codigo: string; tipo: Alcance['tipo']; tenantId: string; roles: string[]; activo: boolean };
@@ -28,7 +27,7 @@ export default function ParametrizacionCierreSesionDialog({ open, onOpenChange }
   const cargar = async (preferred = ''): Promise<void> => {
     setLoading(true);
     try {
-      const response = await apiFetch(ENDPOINT);
+      const response = await getApi();
       const next = response?.parametrizacion as Data | undefined;
       if (!next) throw new Error(response?.msg || 'Respuesta de parametrizacion invalida.');
       setData(next);
@@ -63,9 +62,7 @@ export default function ParametrizacionCierreSesionDialog({ open, onOpenChange }
     if (!alcance) return;
     setSaving(true);
     try {
-      const response = await apiFetch(ENDPOINT, { method: 'PUT', body: {
-        scopeTipo: alcance.tipo, tenantId: alcance.tenantId, roles: selectedRoles, activo,
-      } });
+      const response = await putApi(alcance, selectedRoles, activo);
       if (response?.ok === false) throw new Error(response?.msg || 'No fue posible guardar la politica.');
       toast.success(response?.msg || 'Parametrizacion guardada.');
       await cargar(selectedScope);

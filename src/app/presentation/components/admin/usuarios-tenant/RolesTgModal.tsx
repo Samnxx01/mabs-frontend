@@ -2,7 +2,7 @@ import AccionesRolEditor from './AccionesRolEditor';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
+import { cargarRolesTg, eliminarRolTg, guardarRolTg } from '@/app/services/rolesTenantService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { encodePublicIdForPath, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type RolGlobal = { iud?: string; _id?: string; codigo: string; nombre: string; descripcion?: string; tipoAlcance: string; nivel: number; rolPadre?: RolGlobal | string | null; tenantSuperAdminPadre?: { iud?: string; _id?: string } | string | null; esSistema: boolean; asignable: boolean; estado: boolean };
 type TenantSuperAdminPadre = { id: string; tenantSuperAdminId: string; codigoJerarquia?: string | null; rolId?: string | null; rolNombre?: string | null; corporativoNombre?: string | null };
@@ -34,12 +34,9 @@ export function RolesTgModal({ open, onClose }: { open: boolean; onClose: () => 
     ultimaCargaRef.current = Date.now();
     setLoading(true);
     try {
-      const [res, padresSa]: any[] = await Promise.all([
-        apiFetch('/api/seguridad/roles-globales', { method: 'GET' }),
-        apiFetch('/api/seguridad/roles-globales/padres-sa', { method: 'GET' }),
-      ]);
-      setRoles(Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : []);
-      setTenantsSuperAdmin(Array.isArray(padresSa?.tenantSuperAdmins) ? padresSa.tenantSuperAdmins : []);
+      const { rolesGlobales, tenantSuperAdmins } = await cargarRolesTg();
+      setRoles(rolesGlobales as RolGlobal[]);
+      setTenantsSuperAdmin(tenantSuperAdmins as TenantSuperAdminPadre[]);
     } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudieron cargar los roles TG'); }
     finally { setLoading(false); }
   }, []);
@@ -52,7 +49,7 @@ export function RolesTgModal({ open, onClose }: { open: boolean; onClose: () => 
     setSaving(true);
     try {
       const body = { codigo: form.codigo, nombre: form.nombre, descripcion: form.descripcion, tipoAlcance: 'TENANT_GLOBAL', tenantSuperAdminPadre: form.rolPadre, esSistema: false, asignable: form.asignable, estado: form.estado };
-      await apiFetch(form.id ? `/api/seguridad/roles-globales/${encodePublicIdForPath(form.id)}` : '/api/seguridad/roles-globales', { method: form.id ? 'PUT' : 'POST', body });
+      await guardarRolTg(form.id, body);
       toast.success(form.id ? 'Rol TG actualizado' : 'Rol TG creado'); setForm(EMPTY); await cargar();
     } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo guardar el rol TG'); }
     finally { setSaving(false); }
@@ -60,7 +57,7 @@ export function RolesTgModal({ open, onClose }: { open: boolean; onClose: () => 
   const eliminar = async (r: RolGlobal) => {
     const id = idOf(r); if (!id || !window.confirm(`¿Eliminar ${r.nombre}?`)) return;
     setDeleting(id);
-    try { await apiFetch(`/api/seguridad/roles-globales/${encodePublicIdForPath(id)}`, { method: 'DELETE' }); toast.success('Rol TG eliminado'); await cargar(); }
+    try { await eliminarRolTg(id); toast.success('Rol TG eliminado'); await cargar(); }
     catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo eliminar'); }
     finally { setDeleting(''); }
   };

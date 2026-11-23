@@ -1,6 +1,7 @@
 import { actualizarAutoVinculoDesdeRespuesta } from '@/app/services/autoVinculoEstado';
 import { invalidateSplashLogoCache } from './splashLogoCache';
 import axios, { type AxiosResponse, type Method } from 'axios';
+import { emitirErrorApiReportable, esStatusReportable } from '@/app/services/reporteErrorBus';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
@@ -15,6 +16,10 @@ import {
     limpiarSesion,
 } from '@/app/services/sesionService';
 
+declare module 'axios' {
+    export interface AxiosRequestConfig<D = any> { mabsProposito?: 'pantalla' | 'sesion'; }
+}
+
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Umbral para reportar a New Relic una petición lenta (evento PeticionLentaFrontend). */
@@ -28,7 +33,43 @@ export type ApiOptions = Omit<RequestInit, 'body' | 'headers'> & {
     headers?: ApiHeaders;
     responseType?: ResponseType;
     useAuth?: boolean;
+    /** Revalidaciones globales: no pertenecen a una pantalla ni abren el modal de reporte. */
+    proposito?: 'pantalla' | 'sesion';
     logoutOn401?: boolean;
+    /** Módulo/componente afectado si la petición falla; se muestra en el modal de reporte de errores. */
+    modulo?: string;
+};
+
+/**
+ * Avisa al modal de reporte cuando una petición termina en 500+ o 409. Ignora el propio endpoint de reportes
+ * (evita bucles) y las peticiones anónimas, porque reportar exige sesión.
+ * EN: Notifies the error report modal for 5xx/409 responses.
+ */
+const notificarErrorReportable = (
+    endpoint: string,
+    metodo: string | undefined,
+    status: number,
+    mensajeServidor: string,
+    data: any,
+    headers: Record<string, unknown> | undefined,
+    modulo: string | undefined,
+    useAuth: boolean,
+    contexto: { proposito?: 'pantalla' | 'sesion'; sesionDisponible: boolean; ruta: string },
+): void => {
+    if (contexto.proposito === 'sesion' || !contexto.sesionDisponible || !esStatusReportable(status)) return;
+    const path = String(endpoint || '').split('?')[0];
+    if (path.includes('/reportes-error')) return;
+    const requestId = String(data?.requestId || headers?.['x-request-id'] || '');
+    emitirErrorApiReportable({
+        endpoint: path,
+        metodo: String(metodo || 'GET').toUpperCase(),
+        status,
+        mensajeServidor: String(mensajeServidor || '').slice(0, 500),
+        requestId,
+        modulo: String(modulo || ''),
+        ruta: contexto.ruta,
+        ambitoApi: useAuth ? 'PRIVADA' : 'PUBLICA',
+    });
 };
 
 /** Catálogos públicos: no requieren contexto de pantalla SPA. */
@@ -129,6 +170,9 @@ const buildSafeHeaders = (
         delete safeHeaders['metasploit'];
         delete safeHeaders['Authorization'];
         delete safeHeaders['x-token'];
+        for (const key of Object.keys(safeHeaders)) {
+            if (['authorization', 'metasploit', 'x-token', 'x-csrf-token'].includes(key.toLowerCase())) delete safeHeaders[key];
+        }
     }
 
     // Token de referido (checkout membresía): conservar aunque useAuth sea false.
@@ -180,13 +224,13 @@ const esUrlApiPropia = (url?: string): boolean => {
 // envío CSRF cuando modifican datos. Las APIs externas no reciben credenciales.
 axiosClient.interceptors.request.use((config) => {
     // Grabadora de endpoints por vista (alimenta la sincronización DIOS de todos los endpoints de la vista).
-    if (esUrlApiPropia(config.url)) {
+    if (esUrlApiPropia(config.url) && config.mabsProposito !== 'sesion') {
         if (typeof window !== 'undefined' && !config.headers.has('x-mabs-vista')) {
             config.headers.set('x-mabs-vista', getVistaConsumidoraActual());
         }
         grabarConsumo(config.method, config.url, String(config.headers.get('x-mabs-vista') || getVistaConsumidoraActual()));
     }
-    if (AUTH_COOKIE_MODE && esUrlApiPropia(config.url)) {
+    if (AUTH_COOKIE_MODE && esUrlApiPropia(config.url) && config.withCredentials !== false) {
         config.withCredentials = true;
         const metodo = String(config.method || 'get').toUpperCase();
         if (!METODOS_SEGUROS.has(metodo)) {
@@ -221,11 +265,17 @@ const apiFetchDirecto = async (
 ): Promise<any | Response | null> => {
     const token: string | null = getAuthToken();
     const useAuth: boolean = options.useAuth ?? true;
+    const contextoReporte = { proposito: options.proposito, sesionDisponible: haySesion(), ruta: getVistaConsumidoraActual() };
+
     const logoutOn401: boolean = options.logoutOn401 ?? Boolean(token);
     const requestOptions: ApiOptions = { ...options };
     const spaFrontendPath = resolveSpaContext(endpoint);
 
     requestOptions.headers = buildSafeHeaders(requestOptions.headers, useAuth, token, spaFrontendPath);
+    if (options.proposito === 'sesion') {
+        delete requestOptions.headers['x-mabs-vista'];
+        delete requestOptions.headers['x-mabs-frontend-path'];
+    }
 
     // Modo cookie: el login no devuelve el token en el cuerpo y las peticiones que modifican datos llevan el CSRF.
     if (AUTH_COOKIE_MODE) {
@@ -256,6 +306,7 @@ const apiFetchDirecto = async (
     try {
         const axiosResponse: AxiosResponse = await axiosClient.request({
             url: buildAbsoluteUrl(endpoint),
+            mabsProposito: options.proposito,
             method: (requestOptions.method ?? 'GET') as Method,
             headers: requestOptions.headers,
             data: requestOptions.body,
@@ -341,6 +392,9 @@ const apiFetchDirecto = async (
         const contentType: string | null = typeof contentTypeHeader === 'string' ? contentTypeHeader : null;
         if (!contentType || !contentType.includes('application/json')) {
             if (!responseOk) {
+                notificarErrorReportable(endpoint, requestOptions.method, status,
+                    axiosResponse.statusText || 'Error de red', null, axiosResponse.headers as any,
+                    requestOptions.modulo, useAuth, contextoReporte);
                 throw new Error(axiosResponse.statusText || 'Error de red');
             }
             return null;
@@ -367,9 +421,13 @@ const apiFetchDirecto = async (
                     : null) ||
                 (typeof data === 'object' ? JSON.stringify(data) : String(data));
             const err = new Error(`[${status}] ${backendMsg}`) as Error & {
+                status?: number;
                 tipoError?: string;
                 detalle?: string;
             };
+            notificarErrorReportable(endpoint, requestOptions.method, status, String(backendMsg),
+                data, axiosResponse.headers as any, requestOptions.modulo, useAuth, contextoReporte);
+            err.status = status;
             if (data?.tipoError) err.tipoError = String(data.tipoError);
             if (data?.detalle) err.detalle = String(data.detalle);
             throw err;
@@ -410,7 +468,7 @@ export const apiFetch = (
     if (!compartible) return apiFetchDirecto(endpoint, options);
 
     const clave = [
-        metodo, endpoint, getAuthToken() ?? '', options.useAuth ?? true, options.logoutOn401 ?? '',
+        metodo, endpoint, getAuthToken() ?? '', options.useAuth ?? true, options.logoutOn401 ?? '', options.proposito ?? 'pantalla',
         typeof window !== 'undefined' ? window.location.pathname : '',
         JSON.stringify(options.headers ?? {}),
     ].join('|');

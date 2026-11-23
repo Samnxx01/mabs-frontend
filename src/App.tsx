@@ -12,6 +12,7 @@ import CorporateFavicon from './app/presentation/components/common/CorporateFavi
 import DeploymentUpdateNotice from './app/presentation/components/common/DeploymentUpdateNotice';
 import NotificacionesEnlaceReferido from './app/presentation/components/common/NotificacionesEnlaceReferido';
 import ContenidoPublicoRealtimeBridge from './app/presentation/components/common/ContenidoPublicoRealtimeBridge';
+import ReporteErrorModal from './app/presentation/components/common/ReporteErrorModal';
 import SincronizadorEndpointsVista from './app/presentation/components/common/SincronizadorEndpointsVista';
 
 function App(): React.ReactElement {
@@ -46,6 +47,7 @@ function App(): React.ReactElement {
         theme="colored"
       />
       <Toaster position="top-right" richColors closeButton />
+      <ReporteErrorModal />
     </AuthProvider>
   );
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
 
 const code = ts.transpileModule(readFileSync('src/app/presentation/pages/admin/components/dominios/dominioFormulario.ts', 'utf8'), {
@@ -20,8 +20,13 @@ test('seleccionar otro dominio no conserva campos del anterior ni inventa un est
 });
 
 test('el formulario carga el catalogo y usa PATCH para editar, conservando PUT para sincronizar', () => {
-  const page = readFileSync('src/app/presentation/pages/admin/ParametrizacionCatologTenant.tsx', 'utf8');
-  assert.ok(page.includes("id: 'dom-actualizar', section: 'dominios', method: 'PATCH'"));
+  // La pantalla se separó: datos de endpoints, hook, secciones y vista.
+  const admin = 'src/app/presentation/pages/admin';
+  const datos = readFileSync(`${admin}/parametrizacionCatologTenantDatos.ts`, 'utf8');
+  assert.ok(datos.includes("id: 'dom-actualizar', section: 'dominios', method: 'PATCH'"));
+  const fuentes = [`${admin}/ParametrizacionCatologTenant.tsx`, `${admin}/ParametrizacionCatologTenantPartes.tsx`, `${admin}/hooks/useParametrizacionCatologTenant.ts`,
+    ...readdirSync(`${admin}/components/catalogo-tenant`).map((f) => `${admin}/components/catalogo-tenant/${f}`)];
+  const page = fuentes.map((f) => readFileSync(f, 'utf8')).join('\n');
   assert.ok(page.includes('<DominiosRegistradosSelect'));
   assert.ok(page.includes('[eid]: dominioAFormulario(dominio)'));
   const select = readFileSync('src/app/presentation/pages/admin/components/dominios/DominiosRegistradosSelect.tsx', 'utf8');

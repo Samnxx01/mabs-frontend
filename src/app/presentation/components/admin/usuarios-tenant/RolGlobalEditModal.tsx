@@ -28,7 +28,7 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Loader2, Globe, UserCog, UserX, Eye, EyeOff } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
+import { listarRolesAdmin, listarRolesGlobalesTenantGlobalActivos } from '@/app/services/rolesTenantService';
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import {
     describeTenantSuperAdminOption,
@@ -173,9 +173,8 @@ export const RolGlobalEditModal = ({
         });
 
         setLoadingRoles(true);
-        apiFetch('/api/seguridad/roles/admin', { method: 'GET' })
-            .then((res: any) => {
-                const lista: RolOpcion[] = Array.isArray(res?.roles) ? res.roles : [];
+        listarRolesAdmin()
+            .then((lista: RolOpcion[]) => {
                 setRoles(lista);
             })
             .catch(() => setRoles([]))
@@ -236,11 +235,10 @@ export const RolGlobalEditModal = ({
         if (!open || !usarRolesGlobales) return;
         let activo = true;
         setLoadingRolesGlobales(true);
-        apiFetch('/api/seguridad/roles-globales?tipoAlcance=TENANT_GLOBAL&incluirInactivos=false', { method: 'GET' })
-            .then((res: unknown) => {
+        listarRolesGlobalesTenantGlobalActivos()
+            .then((lista) => {
                 if (!activo) return;
-                const lista = (res as { rolesGlobales?: unknown })?.rolesGlobales;
-                setRolesGlobales(Array.isArray(lista) ? (lista as RolGlobalCatalogo[]) : []);
+                setRolesGlobales(lista as RolGlobalCatalogo[]);
             })
             .catch(() => { if (activo) setRolesGlobales([]); })
             .finally(() => { if (activo) setLoadingRolesGlobales(false); });

@@ -1,1477 +1,187 @@
-import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
-import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
-import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
-import { swalFire as Swal } from '@/lib/sweetalert';
-import productosService, {
-  type AdminProductoPayload,
-  type BackendCategoria,
-  type BackendProducto,
-  type BackendTipoProducto,
-  type CategoriaPayload,
-  type TipoProductoPayload,
-  esCategoriaPadre,
-  esSubcategoriaDe,
-  getProductoVentaRelacionId,
-} from '@/app/services/productosService';
-import inventarioService, { type InventarioUnidadMedida, type MonedaCopOption, type StockActualItem } from '@/app/services/inventarioService';
-import reglasContablesService, { type ReglaContable } from '@/app/services/reglasContablesService';
-import reglasVentasService, {
-  type ReglaVenta,
-  etiquetaCampoValorReglaVentaProducto,
-  normalizarValorReglaVentaProducto,
-  placeholderValorPorComportamiento,
-  reglaVentaPermiteValorEnProducto,
-  resolverComportamientoDesdeReglaVenta,
-  resumenValorReglaVenta,
-} from '@/app/services/reglasVentasService';
-import { useTiposReglaVenta } from '@/app/hooks/useTiposReglaVenta';
-import { useProductoCatalogoConfig } from '@/app/hooks/useProductoCatalogoConfig';
-import { BTN_GHOST_ACCENT } from '@/app/utils/buttonStyles';
-import ReglasVentasModal from '@/app/presentation/pages/admin/components/ReglasVentasModal';
-import ConfigCatalogoProductosModal, {
-  ConfigCatalogoProductosTrigger,
-} from '@/app/presentation/pages/admin/components/ConfigCatalogoProductosModal';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
-import { GovernedButton, PRODUCT_ACTION_IDS } from '@/app/presentation/actions';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
-import VentaWompiSecuenciaModal from '@/app/presentation/pages/admin/components/VentaWompiSecuenciaModal';
-import AlcanceReglasProductosModal from '@/app/presentation/pages/admin/components/reglas-contables/AlcanceReglasProductosModal';
-import ReglasContablesModal from '@/app/presentation/pages/admin/components/ReglasContablesModal';
-import pipelineBComisionService from '@/app/services/pipelineBComisionService';
-import { GobernanzaModuloSearchableSelect } from '@/app/presentation/pages/admin/gobernanza/GobernanzaModuloSearchableSelect';
-import { useInventarioRealtime } from './inventario/useInventarioRealtime';
-import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
-import { reconectarSocket } from '@/app/socket/socketService';
-import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
-import ProductoImagenesGaleria from './components/ProductoImagenesGaleria';
-import ProductoImagenCardModal, {
-  type ProductoImagenCardTarget,
-} from '@/app/presentation/pages/admin/components/ProductoImagenCardModal';
-import CategoriaImagenModal, {
-  type CategoriaImagenTarget,
-} from '@/app/presentation/pages/admin/components/CategoriaImagenModal';
-import type { ImagenCardConfig } from '@/app/utils/imagenCard';
-import { ChevronLeft, ChevronRight, CircleHelp, DollarSign, Eye, FolderTree, Hash, Pencil, Plus, Radio, RefreshCw, Ruler, Search, Settings2, Star, Trash2, X } from 'lucide-react';
-
-type DialogType = 'add' | 'edit' | 'view' | 'delete';
-
-interface ProductRow {
-  id: string;
-  sku: string;
-  nombre: string;
-  categoriaId: string;
-  categoria: string;
-  subcategoriaId: string;
-  subcategoria: string;
-  tipo: string;
-  moneda: string;
-  monedaId: string;
-  precio: number | string;
-  unidadMedida: string;
-  stockMinimo: number;
-  cantidadColoresRender: number;
-  coloresPermitidos: Array<{ nombre: string; valor: string }>;
-  reglasContables: Array<{ codigo: string; aplica?: boolean; reglaContableId?: string | null }>;
-  reglasVentas: Array<{ codigo: string; aplica?: boolean; reglaVentaId?: string | null; valor?: number }>;
-  productoVentaRelacionId: string;
-  /** Override del tamaño de imagen en la tarjeta (null/undefined = tamaño global). */
-  imagenCard?: ImagenCardConfig | null;
-  productoOrigenId: string;
-  manejaVentas: boolean;
-  descripcion: string;
-  descripcionCorta: string;
-  imagen: string;
-  media: NonNullable<BackendProducto['productoVentaRelacion']>['media'];
-  publicado: boolean;
-  destacado: boolean;
-  afectaInventario: boolean;
-  estadoCatalogo: string;
-}
-
-const PLACEHOLDER = 'https://placehold.co/80x80/f3f4f6/a3a3a3?text=IMG';
+/** @module Vista de GestionProductos. Renderiza el contrato del hook y conecta eventos visuales. */
+import { useGestionProductos } from '@/app/hooks/useGestionProductos';
+import { GovernedButton,PRODUCT_ACTION_IDS } from "@/app/presentation/actions";
+import AuditoriaCrudButton from "@/app/presentation/components/auditoria/AuditoriaCrudButton";
+import ArchivoVistaPrevia from "@/app/presentation/components/common/ArchivoVistaPrevia";
+import ImagenDinamica from "@/app/presentation/components/common/ImagenDinamica";
+import ModuleHelpButton from "@/app/presentation/components/common/ModuleHelpButton";
+import VistaPreviaMedia from "@/app/presentation/components/common/VistaPreviaMedia";
+import CategoriaImagenModal from "@/app/presentation/pages/admin/components/CategoriaImagenModal";
+import ConfigCatalogoProductosModal,{ ConfigCatalogoProductosTrigger } from "@/app/presentation/pages/admin/components/ConfigCatalogoProductosModal";
+import ProductoImagenCardModal from "@/app/presentation/pages/admin/components/ProductoImagenCardModal";
+import ProductoImagenesGaleria from "@/app/presentation/pages/admin/components/ProductoImagenesGaleria";
+import AlcanceReglasProductosModal from "@/app/presentation/pages/admin/components/reglas-contables/AlcanceReglasProductosModal";
+import ReglasContablesModal from "@/app/presentation/pages/admin/components/ReglasContablesModal";
+import ReglasVentasModal from "@/app/presentation/pages/admin/components/ReglasVentasModal";
+import VentaWompiSecuenciaModal from "@/app/presentation/pages/admin/components/VentaWompiSecuenciaModal";
+import { GobernanzaModuloSearchableSelect } from "@/app/presentation/pages/admin/gobernanza/GobernanzaModuloSearchableSelect";
+import { backendId,mediaSrc,monedaCopId,PLACEHOLDER,ProductRow } from "@/app/services/admin/gestionProductosDatosService";
+import { type BackendCategoria,esCategoriaPadre,esSubcategoriaDe } from "@/app/services/productosService";
+import { etiquetaCampoValorReglaVentaProducto,placeholderValorPorComportamiento,reglaVentaPermiteValorEnProducto,resolverComportamientoDesdeReglaVenta,resumenValorReglaVenta } from "@/app/services/reglasVentasService";
+import { reconectarSocket } from "@/app/socket/socketService";
+import { BTN_GHOST_ACCENT } from "@/app/utils/buttonStyles";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { ChevronLeft,ChevronRight,CircleHelp,DollarSign,Eye,FolderTree,Hash,Pencil,Plus,Radio,RefreshCw,Ruler,Search,Settings2,Star,Trash2,X } from "lucide-react";
+import { toast } from "react-toastify";
 const PRODUCTOS_POR_PAGINA_OPCIONES = [10, 25, 50] as const;
-const PRODUCTOS_POR_PAGINA_DEFAULT = PRODUCTOS_POR_PAGINA_OPCIONES[0];
-
-type PendingProductMedia = {
-  id: string;
-  file: File;
-  previewUrl: string;
-  kind: 'image' | 'video';
-  duration?: number;
-};
-
 const mediaRowId = (item: { iud?: string; _id?: string; url?: string }): string =>
   String(item.iud || item._id || item.url || '');
-const isDataImage = (value: string): boolean => /^data:image\//i.test(String(value || ''));
-const isBlobUrl = (value: string): boolean => /^blob:/i.test(String(value || ''));
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
-const mediaSrc = (url: string): string => {
-  const value = String(url || '').trim();
-  if (!value || value === PLACEHOLDER || value.startsWith('http') || value.startsWith('blob:') || value.startsWith('data:')) return value;
-  if (!value.startsWith('/api') || !API_BASE_URL.startsWith('http')) return value;
-  return `${API_BASE_URL.replace(/\/api\/?$/, '')}${value}`;
-};
 
-const backendId = (row: { _id?: string; iud?: string; id?: string } | null | undefined): string =>
-  String(row?.iud || row?._id || row?.id || '');
-
-const tiposPersistidosUnicos = (tipos: BackendTipoProducto[]): BackendTipoProducto[] => {
-  const vistos = new Set<string>();
-  return tipos
-    .filter((tipo) => backendId(tipo) && !tipo.base)
-    .filter((tipo) => {
-      const key = String(tipo.nombre || '').trim().toUpperCase();
-      if (!key || vistos.has(key)) return false;
-      vistos.add(key);
-      return true;
-    });
-};
-
-const resolverCodigoTipoProducto = (
-  valor: string,
-  tipos: BackendTipoProducto[],
-): string => {
-  const valorNorm = String(valor || '').trim().toUpperCase();
-  if (!valorNorm) return '';
-  const tipo = tipos.find((item) => (
-    String(item.codigo || '').trim().toUpperCase() === valorNorm
-    || String(item.nombre || '').trim().toUpperCase() === valorNorm
-  ));
-  return String(tipo?.codigo || tipo?.nombre || valorNorm).trim().toUpperCase();
-};
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
-
-const categoriaId = (categoria: BackendProducto['categoria']): string =>
-  typeof categoria === 'object' && categoria !== null ? backendId(categoria) : typeof categoria === 'string' ? categoria : '';
-
-const categoriaLabel = (categoria: BackendProducto['categoria']): string =>
-  typeof categoria === 'object' && categoria !== null ? String(categoria.nombre || '') : typeof categoria === 'string' ? categoria : 'Sin categoría';
-
-const productoRelacionId = (relacion: BackendProducto['productoVentaRelacion']): string => {
-  const origen = relacion?.productoOrigenId;
-  return typeof origen === 'object' && origen !== null ? backendId(origen) : String(origen || '');
-};
-
-const productoOrigenRelacion = (producto: BackendProducto): BackendProducto | null => {
-  const origen = producto.productoVentaRelacion?.productoOrigen;
-  if (typeof origen === 'object' && origen !== null) return origen;
-  const origenId = producto.productoVentaRelacion?.productoOrigenId;
-  if (typeof origenId === 'object' && origenId !== null) return origenId;
-  return null;
-};
-
-const imagenPrincipal = (producto: BackendProducto, fallback?: BackendProducto | null): string => {
-  const mediaImagen = producto.productoVentaRelacion?.media?.find((item) => item.tipo === 'image')?.url;
-  if (mediaImagen) return mediaSrc(mediaImagen);
-  if (Array.isArray(producto.imagenes) && producto.imagenes[0]) return producto.imagenes[0];
-  if (fallback && Array.isArray(fallback.imagenes) && fallback.imagenes[0]) return fallback.imagenes[0];
-  return PLACEHOLDER;
-};
-
-const monedaCopId = (moneda: MonedaCopOption): string => String(moneda._id || moneda.iud || '').trim();
-
-const resolverMonedaIdProducto = (producto: BackendProducto): string => {
-  const raw = producto.productoVentaRelacion?.monedaId ?? null;
-  if (!raw) return '';
-  if (typeof raw === 'object') {
-    const obj = raw as { _id?: string; iud?: string };
-    return String(obj._id || obj.iud || '').trim();
-  }
-  return String(raw).trim();
-};
-
-const mapProduct = (producto: BackendProducto): ProductRow => {
-  const origen = productoOrigenRelacion(producto);
-  return {
-    id: backendId(producto),
-    sku: String(origen?.sku || producto.sku || ''),
-    nombre: String(producto.nombre || origen?.nombre || ''),
-    categoriaId: categoriaId(producto.categoria || origen?.categoria),
-    categoria: categoriaLabel(producto.categoria || origen?.categoria),
-    subcategoriaId: categoriaId(producto.subcategoria || origen?.subcategoria),
-    subcategoria: categoriaLabel(producto.subcategoria || origen?.subcategoria),
-    tipo: String(producto.tipo || origen?.tipo || 'PRODUCTO'),
-    moneda: String(producto.moneda || origen?.moneda || 'COP'),
-    monedaId: resolverMonedaIdProducto(producto),
-    precio: Number(producto.productoVentaRelacion?.precio ?? producto.precio ?? origen?.precio ?? 0),
-    unidadMedida: String(producto.unidadMedida || origen?.unidadMedida || 'UNIDAD'),
-    stockMinimo: Number(producto.stockMinimo || origen?.stockMinimo || 0),
-    cantidadColoresRender: Number(producto.productoVentaRelacion?.cantidadColoresRender || 0),
-    coloresPermitidos: (producto.productoVentaRelacion?.coloresPermitidos || []).map((color, index) => ({
-      nombre: String(color.nombre || `Color ${index + 1}`),
-      valor: String(color.valor || '#000000'),
-    })),
-    reglasContables: (producto.productoVentaRelacion?.reglasContables || [])
-      .filter((regla) => regla?.aplica !== false && regla?.codigo)
-      .map((regla) => ({
-        codigo: String(regla.codigo || '').toUpperCase(),
-        aplica: regla.aplica !== false,
-        reglaContableId: regla.reglaContableId || null,
-      })),
-    reglasVentas: (producto.productoVentaRelacion?.reglasVentas || [])
-      .filter((regla) => regla?.aplica !== false && regla?.codigo)
-      .map((regla) => ({
-        codigo: String(regla.codigo || '').toUpperCase(),
-        aplica: regla.aplica !== false,
-        reglaVentaId: regla.reglaVentaId || null,
-        valor: Number.isFinite(Number(regla.valor)) ? Number(regla.valor) : undefined,
-      })),
-    productoVentaRelacionId: getProductoVentaRelacionId(producto),
-    imagenCard: producto.imagenCard ?? producto.productoVentaRelacion?.imagenCard ?? null,
-    productoOrigenId: productoRelacionId(producto.productoVentaRelacion),
-    manejaVentas: producto.productoVentaRelacion?.manejaVentas !== false,
-    descripcion: String(producto.descripcion || origen?.descripcion || ''),
-    descripcionCorta: String(producto.descripcionCorta || origen?.descripcionCorta || ''),
-    imagen: imagenPrincipal(producto, origen),
-    media: producto.productoVentaRelacion?.media || [],
-    publicado: producto.estadoProducto === true && String(producto.estadoCatalogo || '').toUpperCase() === 'ACTIVO',
-    destacado: producto.productoVentaRelacion?.destacado === true,
-    afectaInventario: producto.productoVentaRelacion?.afectaInventario !== false,
-    estadoCatalogo: String(producto.estadoCatalogo || 'INACTIVO'),
-  };
-};
-
-const toPayload = (product: ProductRow): AdminProductoPayload => ({
-  nombre: product.nombre,
-  sku: product.productoOrigenId ? undefined : product.sku || undefined,
-  descripcion: product.descripcion || '',
-  descripcionCorta: product.descripcionCorta || '',
-  precio: Number(product.precio),
-  moneda: product.moneda || 'COP',
-  monedaId: product.monedaId || null,
-  tipo: product.tipo,
-  unidadMedida: product.unidadMedida || 'UNIDAD',
-  stockMinimo: Math.max(0, Number(product.stockMinimo) || 0),
-  categoria: product.categoriaId || null,
-  subcategoria: product.subcategoriaId || null,
-  imagenes: product.imagen && product.imagen !== PLACEHOLDER && !isDataImage(product.imagen) && !isBlobUrl(product.imagen) ? [product.imagen] : [],
-  estadoCatalogo: product.publicado ? 'ACTIVO' : 'INACTIVO',
-  productoOrigenId: product.productoOrigenId || null,
-  manejaVentas: product.manejaVentas,
-  destacado: product.destacado,
-  afectaInventario: product.afectaInventario,
-  cantidadColoresRender: Math.max(0, Math.min(50, Number(product.cantidadColoresRender) || 0)),
-  coloresPermitidos: product.coloresPermitidos.slice(0, Math.max(0, Math.min(50, Number(product.cantidadColoresRender) || 0))),
-  reglasContables: product.reglasContables
-    .filter((regla) => regla.aplica !== false && regla.codigo)
-    .map((regla) => ({ codigo: regla.codigo, aplica: true, reglaContableId: regla.reglaContableId || null })),
-  reglasVentas: product.reglasVentas
-    .filter((regla) => regla.aplica !== false && regla.codigo)
-    .map((regla) => {
-      const valor = Number(regla.valor);
-      return {
-        codigo: regla.codigo,
-        aplica: true,
-        reglaVentaId: regla.reglaVentaId || null,
-        valor: Number.isFinite(valor) ? valor : 0,
-      };
-    }),
-});
-
-const EMPTY_PRODUCT: ProductRow = {
-  id: '',
-  sku: '',
-  nombre: '',
-  categoriaId: '',
-  categoria: '',
-  subcategoriaId: '',
-  subcategoria: '',
-  tipo: '',
-  moneda: 'COP',
-  monedaId: '',
-  precio: '',
-  unidadMedida: 'UNIDAD',
-  stockMinimo: 0,
-  cantidadColoresRender: 0,
-  coloresPermitidos: [],
-  reglasContables: [],
-  reglasVentas: [],
-  productoVentaRelacionId: '',
-  productoOrigenId: '',
-  manejaVentas: true,
-  descripcion: '',
-  descripcionCorta: '',
-  imagen: PLACEHOLDER,
-  media: [],
-  publicado: false,
-  destacado: false,
-  afectaInventario: true,
-  estadoCatalogo: 'INACTIVO',
-};
-
-const stockKardexPorSku = (stockActual: StockActualItem[]): Record<string, number> => stockActual.reduce((acc, item) => {
-  const sku = String(item.sku || '').trim().toUpperCase();
-  if (!sku) return acc;
-  acc[sku] = (acc[sku] || 0) + Number(item.cantidadDisponible || 0);
-  return acc;
-}, {} as Record<string, number>);
-
-export default function GestionProductos(): React.ReactElement {
-  const realtimeConnected = useRealtimeConnectionStatus();
-  const [query, setQuery] = useState('');
-  const [categoriaFiltro, setCategoriaFiltro] = useState('');
-  const [estadoFiltro, setEstadoFiltro] = useState<'' | 'ACTIVOS' | 'INACTIVOS'>('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(PRODUCTOS_POR_PAGINA_DEFAULT);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [dialogType, setDialogType] = useState<DialogType>('view');
-  const [openDialog, setOpenDialog] = useState(false);
-  const [openProductHelpDialog, setOpenProductHelpDialog] = useState(false);
-  const [openCategoriesListDialog, setOpenCategoriesListDialog] = useState(false);
-  const [openCategoryDialog, setOpenCategoryDialog] = useState(false);
-  const [openTypeDialog, setOpenTypeDialog] = useState(false);
-  const [categoryQuery, setCategoryQuery] = useState('');
-  const [productos, setProductos] = useState<ProductRow[]>([]);
-  const [productosCatalogo, setProductosCatalogo] = useState<ProductRow[]>([]);
-  const [categorias, setCategorias] = useState<BackendCategoria[]>([]);
-  const [tiposProducto, setTiposProducto] = useState<BackendTipoProducto[]>([]);
-  const [unidadesMedida, setUnidadesMedida] = useState<InventarioUnidadMedida[]>([]);
-  const [reglasContables, setReglasContables] = useState<ReglaContable[]>([]);
-  const [reglasVentas, setReglasVentas] = useState<ReglaVenta[]>([]);
-  const [monedasCop, setMonedasCop] = useState<MonedaCopOption[]>([]);
-  const [openReglasVentasModal, setOpenReglasVentasModal] = useState(false);
-  const [openCatalogoConfigModal, setOpenCatalogoConfigModal] = useState(false);
-  const [imagenCardTarget, setImagenCardTarget] = useState<ProductoImagenCardTarget | null>(null);
-  const [categoriaImagenTarget, setCategoriaImagenTarget] = useState<CategoriaImagenTarget | null>(null);
-  const [openVentaWompiSecuenciaModal, setOpenVentaWompiSecuenciaModal] = useState(false);
-  const [openAlcanceReglasModal, setOpenAlcanceReglasModal] = useState(false);
-  const [openReglasContablesModal, setOpenReglasContablesModal] = useState(false);
-  const [reencolandoPipelineB, setReencolandoPipelineB] = useState(false);
-  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
-  const [aplicandoMasivo, setAplicandoMasivo] = useState(false);
-  const [tiposReglaVentaRefreshKey, setTiposReglaVentaRefreshKey] = useState(0);
-  const { config: limitesCatalogo, load: reloadLimitesCatalogo } = useProductoCatalogoConfig();
-  // Tope de imágenes por producto: parametrizable en "Configuración del catálogo".
-  const MAX_PRODUCT_IMAGES = Math.max(1, Number(limitesCatalogo.imagenesMaxPorProducto) || 1);
-  const { tipos: tiposReglaVenta } = useTiposReglaVenta({
-    enabled: openDialog || openReglasVentasModal,
-    refreshKey: tiposReglaVentaRefreshKey,
-  });
-  const [stockKardex, setStockKardex] = useState<Record<string, number>>({});
-  const [selected, setSelected] = useState<ProductRow | null>(null);
-  const [form, setForm] = useState<ProductRow>(EMPTY_PRODUCT);
-  const [pendingMedia, setPendingMedia] = useState<PendingProductMedia[]>([]);
-  const [removedMediaIds, setRemovedMediaIds] = useState<string[]>([]);
-  const [categorySaving, setCategorySaving] = useState(false);
-  const [categoryMediaFile, setCategoryMediaFile] = useState<File | null>(null);
-  const [categoryMediaDuration, setCategoryMediaDuration] = useState<number | undefined>(undefined);
-  const [typeSaving, setTypeSaving] = useState(false);
-  const [tipoEditandoId, setTipoEditandoId] = useState<string | null>(null);
-  const [categoryForm, setCategoryForm] = useState<CategoriaPayload>({
-    nombre: '',
-    descripcion: '',
-    padre: null,
-  });
-  const [categoryCreateMode, setCategoryCreateMode] = useState<'parent' | 'subcategory'>('parent');
-  const [categoriaPadreSeleccionadaId, setCategoriaPadreSeleccionadaId] = useState('__new__');
-  const [subcategoriasDraft, setSubcategoriasDraft] = useState<Array<{
-    nombre: string;
-    descripcion: string;
-    mediaFile: File | null;
-    mediaDuration?: number;
-  }>>([]);
-  const [categoriaEdit, setCategoriaEdit] = useState<BackendCategoria | null>(null);
-  const [categoriaEditForm, setCategoriaEditForm] = useState({ nombre: '', descripcion: '', estado: true });
-  const [categoriaEditSaving, setCategoriaEditSaving] = useState(false);
-  const [categoriaEditMediaFile, setCategoriaEditMediaFile] = useState<File | null>(null);
-  const [categoriaEditMediaDuration, setCategoriaEditMediaDuration] = useState<number | undefined>(undefined);
-  const [categoriaEliminandoId, setCategoriaEliminandoId] = useState<string | null>(null);
-
-  const abrirEditarCategoria = (categoria: BackendCategoria): void => {
-    setCategoriaEdit(categoria);
-    setCategoriaEditForm({
-      nombre: categoria.nombre || '',
-      descripcion: categoria.descripcion || '',
-      estado: categoria.estado !== false,
-    });
-    setCategoriaEditMediaFile(null);
-    setCategoriaEditMediaDuration(undefined);
-  };
-
-  const guardarCategoriaEdit = async (): Promise<void> => {
-    if (!categoriaEdit) return;
-    if (!categoriaEditForm.nombre.trim()) {
-      toast.error('El nombre de la categoría es obligatorio.');
-      return;
-    }
-    try {
-      setCategoriaEditSaving(true);
-      const id = backendId(categoriaEdit);
-      await productosService.actualizarCategoria(id, {
-        nombre: categoriaEditForm.nombre.trim(),
-        descripcion: categoriaEditForm.descripcion.trim(),
-        estado: categoriaEditForm.estado,
-      });
-      // Subir nueva media reemplaza la anterior (el backend desactiva la activa en la misma transacción).
-      if (categoriaEditMediaFile) {
-        await productosService.subirMediaCategoria(id, categoriaEditMediaFile, categoriaEditMediaDuration);
-      }
-      toast.success(`Categoría "${categoriaEditForm.nombre.trim().toUpperCase()}" actualizada.`);
-      setCategoriaEdit(null);
-      await loadData();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo actualizar la categoría.');
-    } finally {
-      setCategoriaEditSaving(false);
-    }
-  };
-
-  const eliminarCategoria = async (categoria: BackendCategoria): Promise<void> => {
-    const id = backendId(categoria);
-    if (!window.confirm(`¿Eliminar la categoría "${categoria.nombre}"? Solo se permite si no tiene subcategorías, productos ni reglas contables asociadas.`)) return;
-    try {
-      setCategoriaEliminandoId(id);
-      const { msg } = await productosService.eliminarCategoria(id);
-      toast.success(msg || 'Categoría eliminada.');
-      await loadData();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo eliminar la categoría.');
-    } finally {
-      setCategoriaEliminandoId(null);
-    }
-  };
-  const [typeForm, setTypeForm] = useState<TipoProductoPayload>({
-    nombre: '',
-    codigo: '',
-    descripcion: '',
-  });
-
-  const loadData = async (): Promise<boolean> => {
-    try {
-      setLoading(true);
-      const [productosResp, productosCatalogoResp, categoriasResp, tiposResp, unidadesResp, stockActualResp, reglasResp, reglasVentasResult, monedasResp] = await Promise.all([
-        productosService.listarProductosVentasAdmin(),
-        productosService.listarProductosAdmin(),
-        productosService.listarCategorias(),
-        productosService.listarTiposProducto(),
-        inventarioService.listarUnidadesMedida(),
-        inventarioService.stockActual(),
-        reglasContablesService.listarActivas({ alcance: 'PRODUCTOS' }),
-        reglasVentasService.listarActivas().then((data) => ({ ok: true as const, data })).catch((error) => ({ ok: false as const, error })),
-        inventarioService.listarMonedasCop().catch(() => [] as MonedaCopOption[]),
-      ]);
-      setProductos(productosResp.map(mapProduct));
-      setProductosCatalogo(productosCatalogoResp.map(mapProduct));
-      // Los tamaños guardados con el formato antiguo (alto/ancho) ya no aplican: categorías y
-      // subcategorías son círculos con diámetro. Se descartan para no marcarlos como personalizados.
-      setCategorias(categoriasResp.map((categoria) => (
-        categoria.imagenCard?.diametroMovil != null && categoria.imagenCard?.diametroEscritorio != null
-          ? categoria
-          : { ...categoria, imagenCard: null }
-      )));
-      setTiposProducto(tiposPersistidosUnicos(tiposResp));
-      setUnidadesMedida(unidadesResp);
-      setReglasContables(reglasResp);
-      setMonedasCop(monedasResp);
-      if (reglasVentasResult.ok) {
-        setReglasVentas(reglasVentasResult.data);
-      } else {
-        setReglasVentas([]);
-      }
-      setStockKardex(stockKardexPorSku(stockActualResp));
-      return true;
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudieron cargar los productos.'));
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useInventarioRealtime(async (evento) => {
-    const scopes = new Set(evento.scopes || []);
-    if (
-      scopes.has('catalogos')
-      || scopes.has('configuracion')
-      || scopes.has('stock')
-      || scopes.has('compras')
-      || scopes.has('movimientos')
-    ) {
-      await loadData();
-    }
-  });
-
-  useEffect(() => {
-    void loadData();
-  }, []);
-
-  useEffect(() => () => {
-    pendingMedia.forEach((item) => {
-      if (isBlobUrl(item.previewUrl)) URL.revokeObjectURL(item.previewUrl);
-    });
-  }, [pendingMedia]);
-
-  const clearMediaSelection = (): void => {
-    pendingMedia.forEach((item) => {
-      if (isBlobUrl(item.previewUrl)) URL.revokeObjectURL(item.previewUrl);
-    });
-    setPendingMedia([]);
-    setRemovedMediaIds([]);
-  };
-
-  const activeExistingImages = (media: ProductRow['media'] = []): NonNullable<ProductRow['media']> =>
-    (media || []).filter(
-      (item) => item.tipo === 'image' && !removedMediaIds.includes(mediaRowId(item)),
-    );
-
-  const activeExistingVideos = (media: ProductRow['media'] = []): NonNullable<ProductRow['media']> =>
-    (media || []).filter(
-      (item) => item.tipo === 'video' && !removedMediaIds.includes(mediaRowId(item)),
-    );
-
-  const pendingImagesCount = pendingMedia.filter((item) => item.kind === 'image').length;
-  const pendingVideosCount = pendingMedia.filter((item) => item.kind === 'video').length;
-
-  const totalImagesCount = (media: ProductRow['media'] = []): number =>
-    activeExistingImages(media).length + pendingImagesCount;
-
-  const totalVideosCount = (media: ProductRow['media'] = []): number =>
-    activeExistingVideos(media).length + pendingVideosCount;
-
-  const remainingImageSlots = (media: ProductRow['media'] = []): number =>
-    Math.max(0, MAX_PRODUCT_IMAGES - totalImagesCount(media));
-
-  const markMediaForRemoval = (mediaId: string): void => {
-    if (!mediaId) return;
-    setRemovedMediaIds((prev) => (prev.includes(mediaId) ? prev : [...prev, mediaId]));
-  };
-
-  const removePendingMedia = (pendingId: string): void => {
-    setPendingMedia((prev) => {
-      const target = prev.find((item) => item.id === pendingId);
-      if (target && isBlobUrl(target.previewUrl)) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((item) => item.id !== pendingId);
-    });
-  };
-
-  const imagenUrlInputValue = (imagen: string): string => {
-    if (pendingImagesCount > 0) return '';
-    if (imagen === PLACEHOLDER || isBlobUrl(imagen)) return '';
-    return imagen;
-  };
-
-  const filtered = useMemo(() => productos.filter((producto) => {
-    const q = query.toLowerCase();
-    if (categoriaFiltro && producto.categoriaId !== categoriaFiltro && producto.subcategoriaId !== categoriaFiltro) {
-      return false;
-    }
-    if (estadoFiltro === 'ACTIVOS' && !producto.publicado) return false;
-    if (estadoFiltro === 'INACTIVOS' && producto.publicado) return false;
-    return (
-      producto.nombre.toLowerCase().includes(q)
-      || producto.categoria.toLowerCase().includes(q)
-      || producto.tipo.toLowerCase().includes(q)
-      || producto.sku.toLowerCase().includes(q)
-    );
-  }), [productos, query, categoriaFiltro, estadoFiltro]);
-
-  const totalPaginas = Math.max(1, Math.ceil(filtered.length / pageSize));
-  // Si el filtro o un borrado reduce la lista, la página actual no puede quedar fuera de rango.
-  const paginaActual = Math.min(page, totalPaginas);
-  const inicioPagina = (paginaActual - 1) * pageSize;
-  const productosPagina = useMemo(
-    () => filtered.slice(inicioPagina, inicioPagina + pageSize),
-    [filtered, inicioPagina, pageSize],
-  );
-
-  const obtenerStockKardexSku = (sku: string): number => stockKardex[String(sku || '').trim().toUpperCase()] || 0;
-  const reglaAplicaCategoria = (
-    regla: ReglaContable | ReglaVenta,
-    categoriaId: string,
-  ): boolean => {
-    const categorias = (regla.categoriasAplicacion || []).map((categoria) => String(categoria));
-    return categorias.length === 0 || (!!categoriaId && categorias.includes(categoriaId));
-  };
-
-  const reglasMasivasProducto = (categoriaId = ''): ProductRow['reglasContables'] =>
-    reglasContables
-      .filter((regla) => regla.aplicaEnCarrito === true && regla.estado !== false && reglaAplicaCategoria(regla, categoriaId))
-      .map((regla) => ({ codigo: String(regla.codigo || '').toUpperCase(), aplica: true }));
-
-  /** Las reglas de venta se eligen y parametrizan por producto, no por asignacion masiva del catalogo. */
-
-  const productosConSku = useMemo(
-    () => productosCatalogo
-      .filter((producto) => producto.sku.trim() && obtenerStockKardexSku(producto.sku) > 0)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre)),
-    [productosCatalogo, stockKardex],
-  );
-
-  const precioMinimoCatalogo = useMemo(() => {
-    if (!form.productoOrigenId) return 0;
-    const origen = productosCatalogo.find((producto) => producto.id === form.productoOrigenId);
-    return Number(origen?.precio ?? 0);
-  }, [form.productoOrigenId, productosCatalogo]);
-
-  const monedasCatalogoActivas = useMemo(
-    () => monedasCop.filter((moneda) => moneda.estadoMoneda !== false),
-    [monedasCop],
-  );
-
-  useEffect(() => {
-    if (!openDialog || dialogType === 'view') return;
-    if (form.monedaId) return;
-    const cop = monedasCatalogoActivas.find((moneda) => moneda.monedas === 'COP');
-    if (!cop) return;
-    setForm((prev) => ({
-      ...prev,
-      monedaId: monedaCopId(cop),
-      moneda: cop.monedas,
-    }));
-  }, [openDialog, dialogType, form.monedaId, monedasCatalogoActivas]);
-
-  const detalleUnidadMedida = (codigo: string): string => {
-    const unidad = unidadesMedida.find((item) => item.codigo === codigo || item.nombre === codigo);
-    if (!unidad) return 'Sin detalle de unidad parametrizado';
-    const tipo = String(unidad.tipoUnidad || '');
-    const conversion = unidad.unidadBaseRelacionada
-      ? ` | Base: ${unidad.unidadBaseRelacionada.codigo} x ${unidad.factorConversionHaciaBase || 1}`
-      : '';
-    return `${tipo || 'Sin tipo de unidad'}${conversion}`;
-  };
-
-  const syncColoresPermitidos = (
-    cantidad: number,
-    coloresActuales: ProductRow['coloresPermitidos'] = form.coloresPermitidos,
-  ): ProductRow['coloresPermitidos'] => {
-    const total = Math.max(0, Math.min(50, Number(cantidad) || 0));
-    return Array.from({ length: total }, (_, index) => coloresActuales[index] || {
-      nombre: `Color ${index + 1}`,
-      valor: '#000000',
-    });
-  };
-
-  const filteredCategorias = useMemo(() => {
-    const q = categoryQuery.trim().toLowerCase();
-    return categorias
-      .filter((categoria) => {
-        if (Number(categoria.nivel || 1) !== 1) return false;
-        if (!q) return true;
-        const hijas = categorias.filter((item) => {
-          const padre = typeof item.padre === 'object' && item.padre !== null
-            ? backendId(item.padre)
-            : String(item.padre || '');
-          return padre === backendId(categoria);
-        });
-        return (
-          String(categoria.nombre || '').toLowerCase().includes(q)
-          || String(categoria.descripcion || '').toLowerCase().includes(q)
-          || hijas.some((item) => String(item.nombre || '').toLowerCase().includes(q))
-        );
-      })
-      .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
-  }, [categorias, categoryQuery]);
-
-  const closeDialog = (): void => {
-    setOpenDialog(false);
-    setSelected(null);
-    setForm(EMPTY_PRODUCT);
-    clearMediaSelection();
-    setDialogType('view');
-  };
-
-  const closeCategoryDialog = (): void => {
-    setOpenCategoryDialog(false);
-    setCategoryCreateMode('parent');
-    setCategoriaPadreSeleccionadaId('__new__');
-    setCategoryForm({
-      nombre: '',
-      descripcion: '',
-      padre: null,
-    });
-    setCategoryMediaFile(null);
-    setCategoryMediaDuration(undefined);
-    setSubcategoriasDraft([]);
-  };
-
-  const abrirCrearCategoriaPadre = (): void => {
-    setCategoryCreateMode('parent');
-    setCategoriaPadreSeleccionadaId('__new__');
-    setCategoryForm({ nombre: '', descripcion: '', padre: null });
-    setSubcategoriasDraft([]);
-    setOpenCategoryDialog(true);
-  };
-
-  const abrirImagenCategoria = (item: BackendCategoria): void => {
-    setCategoriaImagenTarget({
-      entidad: Number(item.nivel) === 2 ? 'subcategoria' : 'categoria',
-      itemId: backendId(item),
-      nombre: item.nombre,
-      imagenCard: item.imagenCard ?? null,
-    });
-  };
-
-  const abrirCrearSubcategoria = (categoriaPadre: BackendCategoria): void => {
-    setCategoryCreateMode('subcategory');
-    setCategoriaPadreSeleccionadaId(backendId(categoriaPadre));
-    setCategoryForm({
-      nombre: '',
-      descripcion: '',
-      padre: backendId(categoriaPadre),
-    });
-    setOpenCategoryDialog(true);
-  };
-
-  /** Valida imagen/video (máx. 10 s) para media de categoría; retorna null si no pasa. */
-  const validarMediaCategoria = async (file?: File): Promise<{ file: File; duracion?: number } | null> => {
-    if (!file) return null;
-    const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
-    if (!isImage && !isVideo) {
-      toast.error('Selecciona una imagen o un video.');
-      return null;
-    }
-    if (isVideo) {
-      try {
-        const duration = await readVideoDuration(file);
-        if (duration > 10) {
-          toast.error('El video de la categoría debe durar máximo 10 segundos.');
-          return null;
-        }
-        return { file, duracion: duration };
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudo validar la duración del video.'));
-        return null;
-      }
-    }
-    return { file };
-  };
-
-  const onCategoryMediaFileChange = async (file?: File): Promise<void> => {
-    const valido = await validarMediaCategoria(file);
-    if (!valido) return;
-    setCategoryMediaDuration(valido.duracion);
-    setCategoryMediaFile(valido.file);
-  };
-
-  const onCategoriaEditMediaFileChange = async (file?: File): Promise<void> => {
-    const valido = await validarMediaCategoria(file);
-    if (!valido) return;
-    setCategoriaEditMediaDuration(valido.duracion);
-    setCategoriaEditMediaFile(valido.file);
-  };
-
-  const closeTypeDialog = (): void => {
-    setOpenTypeDialog(false);
-    setTypeForm({
-      nombre: '',
-      codigo: '',
-      descripcion: '',
-    });
-    setTipoEditandoId(null);
-  };
-
-  const onSelectProductSku = (value: string): void => {
-    const producto = productosCatalogo.find((item) => item.sku === value);
-    if (!producto) {
-      setForm((prev) => ({ ...prev, sku: value }));
-      return;
-    }
-
-    setForm((prev) => ({
-      ...prev,
-      sku: producto.sku,
-      productoOrigenId: producto.id,
-      manejaVentas: true,
-      nombre: producto.nombre,
-      categoriaId: producto.categoriaId,
-      categoria: producto.categoria,
-      subcategoriaId: producto.subcategoriaId,
-      subcategoria: producto.subcategoria,
-      tipo: resolverCodigoTipoProducto(producto.tipo, tiposProducto),
-      moneda: producto.moneda,
-      monedaId: producto.monedaId,
-      precio: producto.precio,
-      unidadMedida: producto.unidadMedida,
-      stockMinimo: producto.stockMinimo,
-      cantidadColoresRender: producto.cantidadColoresRender,
-      coloresPermitidos: syncColoresPermitidos(producto.cantidadColoresRender, producto.coloresPermitidos),
-      reglasContables: producto.reglasContables.length ? producto.reglasContables : reglasMasivasProducto(producto.categoriaId),
-      reglasVentas: producto.reglasVentas,
-      descripcion: producto.descripcion,
-      descripcionCorta: producto.descripcionCorta,
-      imagen: producto.imagen,
-      publicado: producto.publicado,
-      destacado: producto.destacado,
-      afectaInventario: producto.afectaInventario,
-      estadoCatalogo: producto.estadoCatalogo,
-    }));
-  };
-
-  const readVideoDuration = (file: File): Promise<number> => new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.onloadedmetadata = () => {
-      URL.revokeObjectURL(url);
-      resolve(video.duration || 0);
-    };
-    video.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('No se pudo leer la duracion del video.'));
-    };
-    video.src = url;
-  });
-
-  const onProductMediaFilesChange = async (files?: FileList | File[]): Promise<void> => {
-    const list = Array.from(files || []);
-    if (!list.length) return;
-
-    const slots = remainingImageSlots(form.media);
-    let videoSlots = totalVideosCount(form.media) >= 1 ? 0 : 1;
-    const accepted: PendingProductMedia[] = [];
-
-    for (const file of list) {
-      const isImage = file.type.startsWith('image/');
-      const isVideo = file.type.startsWith('video/');
-      if (!isImage && !isVideo) {
-        toast.error(`"${file.name}" no es imagen ni video válido.`);
-        continue;
-      }
-
-      if (isImage) {
-        if (slots - accepted.filter((item) => item.kind === 'image').length <= 0) {
-          toast.error(`Máximo ${MAX_PRODUCT_IMAGES} imágenes por producto.`);
-          break;
-        }
-        accepted.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          file,
-          previewUrl: URL.createObjectURL(file),
-          kind: 'image',
-        });
-        continue;
-      }
-
-      if (videoSlots <= 0 || accepted.some((item) => item.kind === 'video')) {
-        toast.error('Solo se permite un video corto por producto.');
-        continue;
-      }
-
-      try {
-        const duration = await readVideoDuration(file);
-        if (duration > 30) {
-          toast.error('El video debe durar máximo 30 segundos.');
-          continue;
-        }
-        accepted.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          file,
-          previewUrl: URL.createObjectURL(file),
-          kind: 'video',
-          duration,
-        });
-        videoSlots -= 1;
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudo validar la duración del video.'));
-      }
-    }
-
-    if (!accepted.length) return;
-    setPendingMedia((prev) => [...prev, ...accepted]);
-    toast.success(
-      accepted.length === 1
-        ? 'Archivo listo para subir al guardar.'
-        : `${accepted.length} archivos listos para subir al guardar.`,
-    );
-  };
-
-  const syncProductMediaAfterSave = async (relacionId: string, media: ProductRow['media'] = []): Promise<void> => {
-    for (const mediaId of removedMediaIds) {
-      await productosService.eliminarMediaProductoVenta(mediaId);
-    }
-
-    const existingImages = activeExistingImages(media);
-    let markPrincipal = existingImages.length === 0;
-
-    for (const item of pendingMedia) {
-      if (item.kind === 'video') {
-        await productosService.subirMediaProductoVenta(relacionId, item.file, {
-          duracionSegundos: item.duration,
-          principal: false,
-        });
-        continue;
-      }
-      await productosService.subirMediaProductoVenta(relacionId, item.file, {
-        principal: markPrincipal,
-      });
-      markPrincipal = false;
-    }
-  };
-
-  const onCantidadColoresChange = (cantidad: number): void => {
-    setForm((prev) => ({
-      ...prev,
-      cantidadColoresRender: cantidad,
-      coloresPermitidos: syncColoresPermitidos(cantidad, prev.coloresPermitidos),
-    }));
-  };
-
-  const onColorPermitidoChange = (
-    index: number,
-    field: 'nombre' | 'valor',
-    value: string,
-  ): void => {
-    setForm((prev) => ({
-      ...prev,
-      coloresPermitidos: prev.coloresPermitidos.map((color, colorIndex) => (
-        colorIndex === index ? { ...color, [field]: value } : color
-      )),
-    }));
-  };
-
-  const openAdd = (): void => {
-    setForm({
-      ...EMPTY_PRODUCT,
-      reglasContables: reglasMasivasProducto(),
-      reglasVentas: [],
-    });
-    clearMediaSelection();
-    setDialogType('add');
-    setOpenDialog(true);
-  };
-
-  const onReglaContableChange = (codigo: string, checked: boolean): void => {
-    setForm((prev) => {
-      const codigoNorm = codigo.trim().toUpperCase();
-      const sinRegla = prev.reglasContables.filter((regla) => regla.codigo !== codigoNorm);
-      return {
-        ...prev,
-        reglasContables: checked ? [...sinRegla, { codigo: codigoNorm, aplica: true }] : sinRegla,
-      };
-    });
-  };
-
-  const onReglaVentaChange = (codigo: string, checked: boolean): void => {
-    setForm((prev) => {
-      const codigoNorm = codigo.trim().toUpperCase();
-      const sinRegla = prev.reglasVentas.filter((regla) => regla.codigo !== codigoNorm);
-      if (!checked) {
-        return { ...prev, reglasVentas: sinRegla };
-      }
-      const catalogo = reglasVentas.find((regla) => String(regla.codigo || '').toUpperCase() === codigoNorm);
-      const existente = prev.reglasVentas.find((regla) => regla.codigo === codigoNorm);
-      return {
-        ...prev,
-        reglasVentas: [
-          ...sinRegla,
-          {
-            codigo: codigoNorm,
-            aplica: true,
-            reglaVentaId: catalogo?.iud || catalogo?._id || null,
-            valor: Number.isFinite(Number(existente?.valor)) ? Number(existente?.valor) : undefined,
-          },
-        ],
-      };
-    });
-  };
-
-  const onReglaVentaValorChange = (codigo: string, raw: string): void => {
-    const codigoNorm = codigo.trim().toUpperCase();
-    const parsed = Number(raw);
-    if (raw.trim() !== '' && !Number.isFinite(parsed)) return;
-    setForm((prev) => ({
-      ...prev,
-      reglasVentas: prev.reglasVentas.map((regla) => (
-        regla.codigo === codigoNorm
-          ? { ...regla, valor: raw.trim() === '' ? undefined : parsed }
-          : regla
-      )),
-    }));
-  };
-
-  const buildProductoPayload = (): AdminProductoPayload => {
-    const reglasVentasNormalizadas = form.reglasVentas
-      .filter((regla) => regla.aplica !== false && regla.codigo)
-      .map((asignada) => {
-        const catalogo = reglasVentas.find(
-          (regla) => String(regla.codigo || '').toUpperCase() === asignada.codigo,
-        );
-        const comportamiento = catalogo
-          ? resolverComportamientoDesdeReglaVenta(catalogo, tiposReglaVenta)
-          : null;
-        const valor = Number(asignada.valor);
-        if (!Number.isFinite(valor)) {
-          throw new Error(`Falta valor para la regla ${asignada.codigo}`);
-        }
-        let valorNorm = valor;
-        if (reglaVentaPermiteValorEnProducto(comportamiento)) {
-          const validado = normalizarValorReglaVentaProducto(comportamiento, valorNorm);
-          if (validado !== null) valorNorm = validado;
-        }
-        return {
-          codigo: asignada.codigo,
-          aplica: true,
-          reglaVentaId: asignada.reglaVentaId || catalogo?.iud || catalogo?._id || null,
-          valor: valorNorm,
-        };
-      });
-    return toPayload({ ...form, reglasVentas: reglasVentasNormalizadas });
-  };
-
-  const validarReglasVentasProducto = (): string | null => {
-    for (const asignada of form.reglasVentas.filter((regla) => regla.aplica !== false && regla.codigo)) {
-      const catalogo = reglasVentas.find((regla) => String(regla.codigo || '').toUpperCase() === asignada.codigo);
-      if (!catalogo) continue;
-      const comportamiento = resolverComportamientoDesdeReglaVenta(catalogo, tiposReglaVenta);
-      if (!reglaVentaPermiteValorEnProducto(comportamiento)) continue;
-      const valorBase = Number(asignada.valor);
-      if (!Number.isFinite(valorBase)) {
-        return `Parametrice el valor de la regla "${catalogo.nombre || asignada.codigo}" en este producto.`;
-      }
-      const valorNorm = normalizarValorReglaVentaProducto(comportamiento, valorBase);
-      if (valorNorm === null) {
-        return `Indique un valor valido para la regla "${catalogo.nombre || asignada.codigo}".`;
-      }
-      const precioComercial = Number(form.precio || 0);
-      if (comportamiento === 'DESCUENTO_FIJO' && valorNorm > precioComercial) {
-        return `El descuento de la regla "${catalogo.nombre || asignada.codigo}" no puede superar el precio comercial ($${precioComercial.toLocaleString('es-CO')}).`;
-      }
-    }
-    return null;
-  };
-
-  const openEdit = (producto: ProductRow): void => {
-    setForm({
-      ...producto,
-      tipo: resolverCodigoTipoProducto(producto.tipo, tiposProducto),
-      imagen: isBlobUrl(producto.imagen) ? PLACEHOLDER : producto.imagen,
-    });
-    clearMediaSelection();
-    setDialogType('edit');
-    setOpenDialog(true);
-  };
-
-  const openView = async (producto: ProductRow): Promise<void> => {
-    try {
-      const detalle = await productosService.obtenerProductoAdmin(producto.id);
-      setSelected(mapProduct(detalle));
-      setDialogType('view');
-      setOpenDialog(true);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo cargar el detalle del producto.'));
-    }
-  };
-
-  const openDelete = (producto: ProductRow): void => {
-    setSelected(producto);
-    setDialogType('delete');
-    setOpenDialog(true);
-  };
-
-  const onTogglePublished = async (producto: ProductRow): Promise<void> => {
-    try {
-      const updated = await productosService.actualizarProductoAdmin(producto.id, {
-        estadoCatalogo: producto.publicado ? 'INACTIVO' : 'ACTIVO',
-        soloRelacionVenta: true,
-      });
-      setProductos((prev) => prev.map((item) => item.id === producto.id ? mapProduct(updated) : item));
-      toast.success(`Producto ${producto.publicado ? 'despublicado' : 'publicado'} exitosamente`);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo actualizar el estado del producto.'));
-    }
-  };
-
-  const onToggleDestacado = async (producto: ProductRow): Promise<void> => {
-    try {
-      const updated = await productosService.actualizarProductoAdmin(producto.id, {
-        destacado: !producto.destacado,
-      });
-      setProductos((prev) => prev.map((item) => item.id === producto.id ? mapProduct(updated) : item));
-      toast.success(`Producto ${producto.destacado ? 'retirado de destacados' : 'marcado como destacado'}`);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo actualizar el destacado del producto.'));
-    }
-  };
-
-  const onToggleAfectaInventario = async (producto: ProductRow): Promise<void> => {
-    try {
-      const updated = await productosService.actualizarProductoAdmin(producto.id, {
-        afectaInventario: !producto.afectaInventario,
-      });
-      setProductos((prev) => prev.map((item) => item.id === producto.id ? mapProduct(updated) : item));
-      toast.success(`Afecta inventario ${producto.afectaInventario ? 'desactivado' : 'activado'}`);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo actualizar "afecta inventario" del producto.'));
-    }
-  };
-
-  const alternarSeleccion = (id: string): void => {
-    setSeleccionados((prev) => {
-      const siguiente = new Set(prev);
-      if (siguiente.has(id)) siguiente.delete(id); else siguiente.add(id);
-      return siguiente;
-    });
-  };
-
-  const aplicarAfectaInventarioMasivo = async (valor: boolean): Promise<void> => {
-    const ids = Array.from(seleccionados);
-    if (!ids.length) return;
-    setAplicandoMasivo(true);
-    try {
-      const resultado = await productosService.actualizarAfectaInventarioMasivo(ids, valor);
-      const idsSet = new Set(ids);
-      setProductos((prev) => prev.map((item) => (idsSet.has(item.id) ? { ...item, afectaInventario: valor } : item)));
-      setSeleccionados(new Set());
-      toast.success(`Afecta inventario ${valor ? 'activado' : 'desactivado'} en ${resultado?.actualizados ?? 0} producto(s).`);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo aplicar "afecta inventario" de forma masiva.'));
-    } finally {
-      setAplicandoMasivo(false);
-    }
-  };
-
-  const onSave = async (): Promise<void> => {
-    if (!form.productoOrigenId) {
-      toast.error('Selecciona un producto con stock disponible en Kardex.');
-      return;
-    }
-    if (obtenerStockKardexSku(form.sku) <= 0) {
-      toast.error('El producto seleccionado no tiene stock disponible en inventario.');
-      return;
-    }
-    const precioFormulario = Number(form.precio);
-    if (!form.nombre.trim() || String(form.precio).trim() === '' || !Number.isFinite(precioFormulario) || precioFormulario <= 0) {
-      toast.error('Nombre y precio son obligatorios.');
-      return;
-    }
-    if (form.nombre.length > limitesCatalogo.nombreMax) {
-      toast.error(`El nombre supera ${limitesCatalogo.nombreMax} caracteres.`);
-      return;
-    }
-    if ((form.descripcion || '').length > limitesCatalogo.descripcionMax) {
-      toast.error(`La descripcion supera ${limitesCatalogo.descripcionMax} caracteres.`);
-      return;
-    }
-    if (precioMinimoCatalogo > 0 && precioFormulario < precioMinimoCatalogo) {
-      toast.error(
-        `El precio no puede ser inferior al precio del producto en catálogo (${precioMinimoCatalogo.toLocaleString('es-CO')} ${form.moneda || 'COP'}).`,
-      );
-      return;
-    }
-    if (!form.tipo.trim()) {
-      toast.error('Selecciona o crea un tipo de producto.');
-      return;
-    }
-    const errorReglasVenta = validarReglasVentasProducto();
-    if (errorReglasVenta) {
-      toast.error(errorReglasVenta);
-      return;
-    }
-
-    try {
-      setSaving(true);
-      if (dialogType === 'add') {
-        const created = await productosService.crearProductoAdmin(buildProductoPayload());
-        const createdRow = mapProduct(created);
-        const relacionId = getProductoVentaRelacionId(created);
-        if (relacionId && (pendingMedia.length > 0 || removedMediaIds.length > 0)) {
-          await syncProductMediaAfterSave(relacionId, createdRow.media);
-        }
-        setProductos((prev) => [createdRow, ...prev]);
-        toast.success('Producto creado exitosamente');
-      } else {
-        const updated = await productosService.actualizarProductoAdmin(form.id, buildProductoPayload());
-        const updatedRow = mapProduct(updated);
-        const relacionId = getProductoVentaRelacionId(updated);
-        if (relacionId && (pendingMedia.length > 0 || removedMediaIds.length > 0)) {
-          await syncProductMediaAfterSave(relacionId, updatedRow.media);
-        }
-        setProductos((prev) => prev.map((item) => item.id === form.id ? updatedRow : item));
-        if (updated.cambiosReglasVentas?.length) {
-          const resumen = updated.cambiosReglasVentas
-            .map((c) => `${c.codigo}: ${c.valorAnterior ?? '—'}% → ${c.valorNuevo}%`)
-            .join(' · ');
-          toast.success(`Porcentajes actualizados: ${resumen}`);
-          if (updated.sincronizarCarritoRecomendado) {
-            toast.info('Los carritos activos deben sincronizarse para aplicar el nuevo porcentaje.');
-          }
-        } else {
-          toast.success('Producto actualizado exitosamente');
-        }
-      }
-      await loadData();
-      closeDialog();
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo guardar el producto.'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onEliminar = (): void => {
-    if (!selected?.id) {
-      toast.error('No se pudo identificar el producto.');
-      return;
-    }
-    Swal({
-      title: '¿Eliminar producto?',
-      text: 'Si el producto tiene movimientos de kardex no se eliminará: solo se desactivará. Sin movimientos se elimina de forma permanente.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, continuar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#dc2626',
-    }).then(async (result) => {
-      if (!result.isConfirmed) return;
-      try {
-        const { eliminadoFisicamente, msg } = await productosService.eliminarProductoAdmin(selected.id);
-        setProductos((prev) => prev.filter((item) => item.id !== selected.id));
-        toast.success(msg || (eliminadoFisicamente ? 'Producto eliminado correctamente' : 'Producto desactivado'));
-        closeDialog();
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudo eliminar el producto.'));
-      }
-    });
-  };
-
-  const onDelete = (): void => {
-    if (!selected?.id) {
-      toast.error('No se pudo identificar el producto.');
-      return;
-    }
-    if (!selected) return;
-    Swal({
-      title: '¿Estás seguro?',
-      text: 'El producto se desactivará del catálogo.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, desactivar',
-      cancelButtonText: 'Cancelar',
-    }).then(async (result) => {
-      if (!result.isConfirmed) return;
-      try {
-        await productosService.desactivarProductoAdmin(selected.id);
-        setProductos((prev) => prev.filter((item) => item.id !== selected.id));
-        toast.success('Producto desactivado correctamente');
-        closeDialog();
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudo desactivar el producto.'));
-      }
-    });
-  };
-
-  const onCreateCategory = async (): Promise<void> => {
-    if (categoryCreateMode === 'parent' && categoriaPadreSeleccionadaId !== '__new__') {
-      const subcategoriasValidas = subcategoriasDraft.filter((item) => item.nombre.trim());
-      if (!subcategoriasValidas.length) {
-        toast.error('Agrega al menos una subcategoría con nombre.');
-        return;
-      }
-      try {
-        setCategorySaving(true);
-        const creadas: BackendCategoria[] = [];
-        for (const subcategoria of subcategoriasValidas) {
-          const creada = await productosService.crearCategoria({
-            nombre: subcategoria.nombre.trim(),
-            descripcion: subcategoria.descripcion.trim(),
-            padre: categoriaPadreSeleccionadaId,
-          });
-          const subcategoriaId = backendId(creada);
-          if (subcategoria.mediaFile && subcategoriaId) {
-            const media = await productosService.subirMediaCategoria(
-              subcategoriaId,
-              subcategoria.mediaFile,
-              subcategoria.mediaDuration,
-            );
-            creadas.push({ ...creada, media });
-          } else {
-            creadas.push(creada);
-          }
-        }
-        if (categoryMediaFile) {
-          await productosService.subirMediaCategoria(
-            categoriaPadreSeleccionadaId,
-            categoryMediaFile,
-            categoryMediaDuration,
-          );
-        }
-        setCategorias((prev) => [...prev, ...creadas].sort((a, b) => (
-          String(a.nombre || '').localeCompare(String(b.nombre || ''))
-        )));
-        toast.success(`${creadas.length} subcategoría(s) parametrizadas correctamente`);
-        closeCategoryDialog();
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudieron crear las subcategorías.'));
-      } finally {
-        setCategorySaving(false);
-      }
-      return;
-    }
-
-    if (!categoryForm.nombre?.trim()) {
-      toast.error('El nombre de la categoría es obligatorio.');
-      return;
-    }
-
-    try {
-      setCategorySaving(true);
-      const created = await productosService.crearCategoria({
-        nombre: categoryForm.nombre,
-        descripcion: categoryForm.descripcion || '',
-        padre: categoryForm.padre || null,
-      });
-      const createdId = backendId(created);
-      let createdWithMedia = created;
-      if (categoryMediaFile && createdId) {
-        const media = await productosService.subirMediaCategoria(
-          createdId,
-          categoryMediaFile,
-          categoryMediaDuration
-        );
-        createdWithMedia = { ...created, media };
-      }
-      const subcategoriasCreadas: BackendCategoria[] = [];
-      if (categoryCreateMode === 'parent' && createdId) {
-        for (const subcategoria of subcategoriasDraft) {
-          const nombre = subcategoria.nombre.trim();
-          if (!nombre) continue;
-          const creada = await productosService.crearCategoria({
-            nombre,
-            descripcion: subcategoria.descripcion.trim(),
-            padre: createdId,
-          });
-          const subcategoriaId = backendId(creada);
-          if (subcategoria.mediaFile && subcategoriaId) {
-            const media = await productosService.subirMediaCategoria(
-              subcategoriaId,
-              subcategoria.mediaFile,
-              subcategoria.mediaDuration,
-            );
-            subcategoriasCreadas.push({ ...creada, media });
-          } else {
-            subcategoriasCreadas.push(creada);
-          }
-        }
-      }
-      const nextCategorias = [...categorias, createdWithMedia, ...subcategoriasCreadas].sort((a, b) =>
-        String(a.nombre || '').localeCompare(String(b.nombre || ''))
-      );
-      setCategorias(nextCategorias);
-      setForm((prev) => ({ ...prev, categoriaId: backendId(created), categoria: created.nombre }));
-      toast.success(
-        subcategoriasCreadas.length
-          ? `Categoría padre y ${subcategoriasCreadas.length} subcategoría(s) creadas correctamente`
-          : 'Categoría creada correctamente',
-      );
-      closeCategoryDialog();
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo crear la categoría.'));
-    } finally {
-      setCategorySaving(false);
-    }
-  };
-
-  const onCreateType = async (): Promise<void> => {
-    if (typeof typeForm.afectaInventario !== 'boolean') {
-      toast.error('Selecciona si el tipo afecta inventario.');
-      return;
-    }
-    if (!typeForm.nombre?.trim()) {
-      toast.error('El nombre del tipo es obligatorio.');
-      return;
-    }
-
-    try {
-      setTypeSaving(true);
-      const payload = {
-        afectaInventario: typeForm.afectaInventario,
-        nombre: typeForm.nombre,
-        codigo: typeForm.codigo || undefined,
-        descripcion: typeForm.descripcion || '',
-      };
-      const saved = tipoEditandoId
-        ? await productosService.actualizarTipoProducto(tipoEditandoId, payload)
-        : await productosService.crearTipoProducto(payload);
-      const nextTipos = tiposPersistidosUnicos([
-        ...tiposProducto.filter((tipo) => backendId(tipo) !== tipoEditandoId),
-        saved,
-      ])
-        .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
-      setTiposProducto(nextTipos);
-      setForm((prev) => ({
-        ...prev,
-        tipo: resolverCodigoTipoProducto(saved.codigo || saved.nombre || '', nextTipos),
-      }));
-      toast.success(tipoEditandoId ? 'Tipo actualizado correctamente' : 'Tipo creado correctamente');
-      setTypeForm({ nombre: '', codigo: '', descripcion: '' });
-      setTipoEditandoId(null);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo crear el tipo de producto.'));
-    } finally {
-      setTypeSaving(false);
-    }
-  };
-
-  const editarTipoProducto = (tipo: BackendTipoProducto): void => {
-    setTipoEditandoId(backendId(tipo));
-    setTypeForm({
-      nombre: tipo.nombre || '',
-      codigo: tipo.codigo || '',
-      afectaInventario: tipo.afectaInventario,
-      descripcion: tipo.descripcion || '',
-    });
-  };
-
-  const eliminarTipoProducto = async (tipo: BackendTipoProducto): Promise<void> => {
-    const id = backendId(tipo);
-    if (!id) return;
-    const confirmacion = await Swal({
-      title: '¿Desactivar tipo de producto?',
-      text: tipo.nombre,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Desactivar',
-      cancelButtonText: 'Cancelar',
-    });
-    if (!confirmacion.isConfirmed) return;
-    try {
-      setTypeSaving(true);
-      await productosService.eliminarTipoProducto(id);
-      setTiposProducto((prev) => prev.filter((item) => backendId(item) !== id));
-      if (tipoEditandoId === id) {
-        setTipoEditandoId(null);
-        setTypeForm({ nombre: '', codigo: '', descripcion: '' });
-      }
-      toast.success('Tipo desactivado correctamente');
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo desactivar el tipo.'));
-    } finally {
-      setTypeSaving(false);
-    }
-  };
-
-  const current = dialogType === 'view' ? selected : form;
-
-  const onSyncCollection = async (): Promise<void> => {
-    const ok = await loadData();
-    if (ok) toast.success('Productos sincronizados desde la coleccion.');
-  };
-
-  const reencolarPipelineB = async (): Promise<void> => {
-    setReencolandoPipelineB(true);
-    try {
-      const resultado = await pipelineBComisionService.reencolar({ scan: true, limit: 50, fixOrigen: true });
-      toast.success(resultado.msg || `Reencolado completado: ${resultado.evaluadas} venta(s) evaluada(s).`);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo reencolar Pipeline B.'));
-    } finally {
-      setReencolandoPipelineB(false);
-    }
-  };
-
+export default function GestionProductos() {
+  const {
+    onMediaSubcategoriaChange,
+    realtimeConnected,
+    query,
+    setQuery,
+    categoriaFiltro,
+    setCategoriaFiltro,
+    estadoFiltro,
+    setEstadoFiltro,
+    setPage,
+    pageSize,
+    setPageSize,
+    loading,
+    saving,
+    dialogType,
+    openDialog,
+    setOpenDialog,
+    openProductHelpDialog,
+    setOpenProductHelpDialog,
+    openCategoriesListDialog,
+    setOpenCategoriesListDialog,
+    openCategoryDialog,
+    setOpenCategoryDialog,
+    openTypeDialog,
+    setOpenTypeDialog,
+    categoryQuery,
+    setCategoryQuery,
+    productos,
+    setProductos,
+    setProductosCatalogo,
+    categorias,
+    setCategorias,
+    tiposProducto,
+    unidadesMedida,
+    reglasContables,
+    reglasVentas,
+    openReglasVentasModal,
+    setOpenReglasVentasModal,
+    openCatalogoConfigModal,
+    setOpenCatalogoConfigModal,
+    imagenCardTarget,
+    setImagenCardTarget,
+    categoriaImagenTarget,
+    setCategoriaImagenTarget,
+    openVentaWompiSecuenciaModal,
+    setOpenVentaWompiSecuenciaModal,
+    openAlcanceReglasModal,
+    setOpenAlcanceReglasModal,
+    openReglasContablesModal,
+    setOpenReglasContablesModal,
+    reencolandoPipelineB,
+    seleccionados,
+    setSeleccionados,
+    aplicandoMasivo,
+    setTiposReglaVentaRefreshKey,
+    limitesCatalogo,
+    reloadLimitesCatalogo,
+    MAX_PRODUCT_IMAGES,
+    tiposReglaVenta,
+    selected,
+    form,
+    setForm,
+    pendingMedia,
+    categorySaving,
+    categoryMediaFile,
+    categoryMediaDuration,
+    typeSaving,
+    tipoEditandoId,
+    setTipoEditandoId,
+    categoryForm,
+    setCategoryForm,
+    categoryCreateMode,
+    categoriaPadreSeleccionadaId,
+    setCategoriaPadreSeleccionadaId,
+    subcategoriasDraft,
+    setSubcategoriasDraft,
+    categoriaEdit,
+    setCategoriaEdit,
+    categoriaEditForm,
+    setCategoriaEditForm,
+    categoriaEditSaving,
+    categoriaEditMediaFile,
+    categoriaEditMediaDuration,
+    categoriaEliminandoId,
+    abrirEditarCategoria,
+    guardarCategoriaEdit,
+    eliminarCategoria,
+    typeForm,
+    setTypeForm,
+    loadData,
+    clearMediaSelection,
+    activeExistingImages,
+    activeExistingVideos,
+    pendingVideosCount,
+    totalImagesCount,
+    totalVideosCount,
+    remainingImageSlots,
+    markMediaForRemoval,
+    removePendingMedia,
+    imagenUrlInputValue,
+    filtered,
+    totalPaginas,
+    paginaActual,
+    inicioPagina,
+    productosPagina,
+    obtenerStockKardexSku,
+    productosConSku,
+    precioMinimoCatalogo,
+    monedasCatalogoActivas,
+    detalleUnidadMedida,
+    syncColoresPermitidos,
+    filteredCategorias,
+    closeDialog,
+    closeCategoryDialog,
+    abrirCrearCategoriaPadre,
+    abrirImagenCategoria,
+    abrirCrearSubcategoria,
+    onCategoryMediaFileChange,
+    onCategoriaEditMediaFileChange,
+    closeTypeDialog,
+    onSelectProductSku,
+    onProductMediaFilesChange,
+    onCantidadColoresChange,
+    onColorPermitidoChange,
+    openAdd,
+    onReglaContableChange,
+    onReglaVentaChange,
+    onReglaVentaValorChange,
+    openEdit,
+    openView,
+    openDelete,
+    onTogglePublished,
+    onToggleDestacado,
+    onToggleAfectaInventario,
+    alternarSeleccion,
+    aplicarAfectaInventarioMasivo,
+    onSave,
+    onEliminar,
+    onDelete,
+    onCreateCategory,
+    onCreateType,
+    editarTipoProducto,
+    eliminarTipoProducto,
+    current,
+    onSyncCollection,
+    reencolarPipelineB,
+  } = useGestionProductos();
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8">
       <div className="mb-5 flex flex-col gap-4 border-b pb-4 sm:mb-6">
@@ -2910,26 +1620,7 @@ export default function GestionProductos(): React.ReactElement {
                             id={`subcategoria-media-${index}`}
                             type="file"
                             accept="image/*,video/mp4,video/webm,video/quicktime"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              void (async () => {
-                                if (!file) return;
-                                const media = await validarMediaCategoria(file);
-                                if (!media) {
-                                  e.target.value = '';
-                                  return;
-                                }
-                                setSubcategoriasDraft((prev) => prev.map(
-                                  (item, itemIndex) => itemIndex === index
-                                    ? {
-                                        ...item,
-                                        mediaFile: media.file,
-                                        mediaDuration: media.duracion,
-                                      }
-                                    : item,
-                                ));
-                              })();
-                            }}
+                            onChange={(e) => onMediaSubcategoriaChange(index, e)}
                           />
                           <VistaPreviaMedia label="Media de subcategoria" height={128}>
                             {subcategoria.mediaFile ? <ArchivoVistaPrevia file={subcategoria.mediaFile} /> : null}
@@ -3153,3 +1844,4 @@ export default function GestionProductos(): React.ReactElement {
     </div>
   );
 }
+

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DEPLOYMENT_UPDATE_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
+import { getVersionJson } from '@/app/services/comun/deploymentUpdateNoticeService';
 
 declare const __APP_BUILD_ID__: string;
 
@@ -13,10 +14,7 @@ export default function DeploymentUpdateNotice(): React.ReactElement | null {
   const checkVersion = useCallback(async (): Promise<void> => {
     if (import.meta.env.DEV || updateAvailable) return;
     try {
-      const response = await fetch(`/version.json?t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-      });
+      const response = await getVersionJson();
       if (!response.ok) return;
       const manifest = await response.json() as { buildId?: string };
       const deployedBuildId = String(manifest?.buildId || '').trim();

@@ -3,7 +3,7 @@ import { Building2, Calendar as CalendarIcon, FileText, Globe, Loader2, Save } f
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
+import { cargarCatalogosPerfilCorporativo, crearPerfilCorporativo } from '@/app/services/perfilCorporativoService';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -94,15 +94,11 @@ export function PerfilCorporativoCreateModal({
     const fetchCatalogos = async (): Promise<void> => {
       try {
         setLoadingCatalogos(true);
-        const [repsRes, socRes, dirRes] = await Promise.all([
-          apiFetch('/api/config/listar/represente/empresarial', { method: 'GET' }),
-          apiFetch('/api/configuracion/listar/usuario/sociedades', { method: 'GET' }),
-          apiFetch('/api/config/parametrizacion/direccion/coporativa', { method: 'GET' }),
-        ]);
+        const catalogos = await cargarCatalogosPerfilCorporativo();
 
-        setRepresentantes(repsRes?.representantes || []);
-        setTiposSociedad(Array.isArray(socRes?.sociedades) ? socRes.sociedades : []);
-        setDirecciones(dirRes?.direcciones || []);
+        setRepresentantes(catalogos.representantes);
+        setTiposSociedad(catalogos.tiposSociedad);
+        setDirecciones(catalogos.direcciones);
       } catch (error) {
         console.error('Error cargando catalogos corporativos:', error);
         toast.error('No se pudieron cargar los catálogos del perfil corporativo');
@@ -123,16 +119,13 @@ export function PerfilCorporativoCreateModal({
     setSubmitting(true);
 
     try {
-      const res = await apiFetch('/api/configuracion/parametrizacion/corporativo/perfil', {
-        method: 'POST',
-        body: form,
-      });
+      const res = await crearPerfilCorporativo({ ...form });
 
-      if (res?.ok) {
-        toast.success(res?.msg || 'Perfil corporativo creado correctamente');
+      if (res.ok) {
+        toast.success(res.msg || 'Perfil corporativo creado correctamente');
         onClose();
       } else {
-        toast.error(res?.msg || 'No se pudo crear el perfil corporativo');
+        toast.error(res.msg || 'No se pudo crear el perfil corporativo');
       }
     } catch (error: any) {
       console.error('Error creando perfil corporativo:', error);

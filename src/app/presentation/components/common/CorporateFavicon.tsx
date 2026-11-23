@@ -5,8 +5,8 @@ import {
   fetchPerfilCorporativoPublico,
   PERFIL_CORPORATIVO_UPDATED_EVENT,
 } from '@/app/services/perfilCorporativoPublicoService';
-import { apiFetch } from '@/app/services/api';
 import { getAuthToken } from '@/app/services/sesionService';
+import { getSeoConfiguracionPublico } from '@/app/services/comun/corporateFaviconService';
 
 export const CORPORATE_LOGO_UPDATED_EVENT = 'mabs-corporate-logo-updated';
 
@@ -92,7 +92,7 @@ export default function CorporateFavicon(): null {
       const [logoResult, perfilResult, seoResult] = await Promise.allSettled([
         fetchSplashLogo(useAuth),
         fetchPerfilCorporativoPublico(),
-        apiFetch('/api/seo/configuracion/publico', { method: 'GET', useAuth: false, logoutOn401: false }),
+        getSeoConfiguracionPublico(),
       ]);
       if (!active) return;
       const logoResponse = logoResult.status === 'fulfilled' ? logoResult.value : null;

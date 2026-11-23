@@ -1,216 +1,41 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { FileText } from 'lucide-react';
 import { toast } from 'react-toastify';
 import inventarioService from '@/app/services/inventarioService';
-import type { InventarioOrdenCompra, RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-  FLUJO_COMPRAS_PASOS,
-  mensajeErrorComprasInventario,
-  TIPO_DOCUMENTO_ENTRADA_FISICA,
-} from '../inventario/inventarioComprasMensajes';
+import { mensajeErrorComprasInventario, TIPO_DOCUMENTO_ENTRADA_FISICA } from '../inventario/inventarioComprasMensajes';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
-import InventarioDocumentoSoporteConfigModal, {
-  labelDocumentoSoporte,
-  nextDocNumero,
-  type DocumentoSoporteTipoConfig,
-} from './InventarioDocumentoSoporteConfigModal';
+import InventarioDocumentoSoporteConfigModal, { labelDocumentoSoporte, nextDocNumero } from './InventarioDocumentoSoporteConfigModal';
+import { useInventarioComprobanteEntradaParamModal } from './hooks/useInventarioComprobanteEntradaParamModal';
+import { InventarioComprobanteEntradaParamModalProps, buildRecepcionItems, tiposCatalogoActivos, numeroRecepcionParaOrden, USO_TIPO_CATALOGO } from './hooks/inventarioComprobanteEntradaParamModalTipos';
+export { buildRecepcionItems, ordenCompraTienePendienteRecepcion } from './hooks/inventarioComprobanteEntradaParamModalTipos';
+export type { InventarioComprobanteEntradaParamValues, InventarioComprobanteEntradaParamModalProps } from './hooks/inventarioComprobanteEntradaParamModalTipos';
 
-export type InventarioComprobanteEntradaParamValues = {
-  ordenId: string;
-  documentoTipo: string;
-  documentoNumero: string;
-};
-
-export type InventarioComprobanteEntradaParamModalProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  ordenesCompra: InventarioOrdenCompra[];
-  saving?: boolean;
-  onPreview: (payload: {
-    data: RecepcionOrdenCompraResponse;
-    documentoSoporte: { tipo: string; numero: string };
-  }) => void;
-  /** false = solo subproceso manual (comprobante); no mezclar con OC ya recibidas en automatico. */
-  recepcionAutomatica?: boolean;
-};
-
-export const buildRecepcionItems = (oc: InventarioOrdenCompra) =>
-  (oc.items || [])
-    .map((it, index) => {
-      const cantidadOrdenada = Number(it.cantidadOrdenada || 0);
-      const cantidadRecibida = Number((it as any).cantidadRecibida || 0);
-      const pendiente = Math.max(0, cantidadOrdenada - cantidadRecibida);
-      return {
-        ordenItemIndex: index,
-        sku: String(it.sku || '').trim(),
-        cantidadRecibida: pendiente,
-      };
-    })
-    .filter((it) => it.sku && it.cantidadRecibida > 0);
-
-export const ordenCompraTienePendienteRecepcion = (oc: InventarioOrdenCompra): boolean =>
-  buildRecepcionItems(oc).length > 0;
-
-const ordenCompraEstaConfirmada = (oc: InventarioOrdenCompra): boolean =>
-  String(oc?.estado || '').trim().toUpperCase() === 'CONFIRMADO';
-
-const tiposCatalogoActivos = (rows: DocumentoSoporteTipoConfig[]): DocumentoSoporteTipoConfig[] =>
-  rows.filter((t) => t.activo).sort((a, b) => a.codigo.localeCompare(b.codigo));
-
-const resolverTipoDocumentoDefault = (rows: DocumentoSoporteTipoConfig[]): string => {
-  const activos = tiposCatalogoActivos(rows);
-  if (activos.some((t) => t.codigo === TIPO_DOCUMENTO_ENTRADA_FISICA)) return TIPO_DOCUMENTO_ENTRADA_FISICA;
-  return activos[0]?.codigo || TIPO_DOCUMENTO_ENTRADA_FISICA;
-};
-
-const numeroRecepcionParaOrden = (
-  orden: InventarioOrdenCompra | null,
-  config: DocumentoSoporteTipoConfig | null,
-): string => {
-  if (!orden || !config) return '';
-  const consecutivo = Number(String(orden.numeroOrden || '').match(/(\d+)$/)?.[1] || 0);
-  if (!Number.isInteger(consecutivo) || consecutivo < 1) return '';
-  const prefijo = String(config.prefijo || 'REC').trim().replace(/-+$/, '') || 'REC';
-  const padding = Math.max(1, Number(config.padding) || 6);
-  return `${prefijo}-${String(consecutivo).padStart(padding, '0')}`;
-};
-
-const consecutivoOrdenCompra = (orden: InventarioOrdenCompra | null): number | null => {
-  const consecutivo = Number(String(orden?.numeroOrden || '').match(/(\d+)$/)?.[1] || 0);
-  return Number.isInteger(consecutivo) && consecutivo > 0 ? consecutivo : null;
-};
-
-const USO_TIPO_CATALOGO: Record<string, string> = {
-  RECEPCION_OC: 'Comprobante fisico · este paso',
-  COMPROBANTE_ENTRADA: 'Contable · al confirmar entrada',
-  COMPROBANTE_ORDEN_COMPRA: 'Contable · al confirmar OC',
-  COMPROBANTE_CONTABLE: 'Ajustes manuales',
-};
-
-export default function InventarioComprobanteEntradaParamModal({
-  open,
-  onOpenChange,
-  ordenesCompra,
-  saving = false,
-  onPreview,
-  recepcionAutomatica = false,
-}: InventarioComprobanteEntradaParamModalProps): React.ReactElement {
-  const ordenesSorted = useMemo(
-    () => [...ordenesCompra].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.numeroOrden || '').localeCompare(String(a.numeroOrden || ''))),
-    [ordenesCompra]
-  );
-
-  const ordenesElegibles = useMemo(
-    () => ordenesSorted.filter((oc) => ordenCompraEstaConfirmada(oc) && ordenCompraTienePendienteRecepcion(oc)),
-    [ordenesSorted],
-  );
-
-  const [values, setValues] = useState<InventarioComprobanteEntradaParamValues>({
-    ordenId: '',
-    documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA,
-    documentoNumero: '',
-  });
-  const [tiposDoc, setTiposDoc] = useState<DocumentoSoporteTipoConfig[]>([]);
-  const [configOpen, setConfigOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-
-  const orden = useMemo(
-    () => ordenesSorted.find((oc) => getOrdenCompraId(oc) === values.ordenId) ?? null,
-    [ordenesSorted, values.ordenId],
-  );
-  const ordenTienePendienteRecepcion = useMemo(
-    () => Boolean(orden) && buildRecepcionItems(orden as InventarioOrdenCompra).length > 0,
-    [orden]
-  );
-
-  const tieneSecuenciaEntrada = tiposDoc.some((t) => t.codigo === TIPO_DOCUMENTO_ENTRADA_FISICA);
-
-  const tipoEntradaConfig = useMemo(
-    () => tiposDoc.find((t) => t.codigo === TIPO_DOCUMENTO_ENTRADA_FISICA) ?? null,
-    [tiposDoc],
-  );
-
-  const numeroSugerido = useMemo(
-    () => numeroRecepcionParaOrden(orden, tipoEntradaConfig)
-      || nextDocNumero(TIPO_DOCUMENTO_ENTRADA_FISICA, tiposDoc).numero,
-    [orden, tipoEntradaConfig, tiposDoc],
-  );
-  const consecutivoSeleccionado = useMemo(() => consecutivoOrdenCompra(orden), [orden]);
-
-  const canPreview =
-    Boolean(orden)
-    && ordenTienePendienteRecepcion
-    && tieneSecuenciaEntrada
-    && Boolean(values.documentoNumero.trim() || numeroSugerido)
-    && !saving
-    && !submitting;
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setTiposDoc([]);
-    inventarioService.listarDocumentosSoporte()
-      .then((serverRows) => {
-        if (cancelled) return;
-        const activos = tiposCatalogoActivos(serverRows);
-        const tipoDefault = resolverTipoDocumentoDefault(serverRows);
-        setTiposDoc(activos);
-        const { numero } = nextDocNumero(tipoDefault, activos);
-        setValues((p) => ({
-          ...p,
-          documentoTipo: tipoDefault,
-          documentoNumero: numero || '',
-        }));
-      })
-      .catch((error) => {
-        console.error('Error cargando documentos soporte:', error);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    // Si el número está vacío, sugiere el consecutivo de RECEPCION_OC
-    if (!values.documentoNumero.trim() && tiposDoc.length) {
-      const { numero } = nextDocNumero(TIPO_DOCUMENTO_ENTRADA_FISICA, tiposDoc);
-      if (numero) {
-        setValues((p) => ({
-          ...p,
-          documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA,
-          documentoNumero: numero,
-        }));
-      }
-    }
-  }, [open, values.documentoNumero, tiposDoc]);
-
-  useEffect(() => {
-    if (!open || !tiposDoc.length || !tieneSecuenciaEntrada) return;
-    if (values.documentoTipo !== TIPO_DOCUMENTO_ENTRADA_FISICA) {
-      const { numero } = nextDocNumero(TIPO_DOCUMENTO_ENTRADA_FISICA, tiposDoc);
-      setValues((p) => ({
-        ...p,
-        documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA,
-        documentoNumero: numero || p.documentoNumero,
-      }));
-    }
-  }, [open, values.documentoTipo, tiposDoc, tieneSecuenciaEntrada]);
-
-  useEffect(() => {
-    if (!open || !orden || !tipoEntradaConfig) return;
-    const numeroOrden = numeroRecepcionParaOrden(orden, tipoEntradaConfig);
-    if (!numeroOrden) return;
-    setValues((actual) => {
-      if (actual.documentoTipo === TIPO_DOCUMENTO_ENTRADA_FISICA && actual.documentoNumero === numeroOrden) return actual;
-      return { ...actual, documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA, documentoNumero: numeroOrden };
-    });
-  }, [open, orden, tipoEntradaConfig]);
+export default function InventarioComprobanteEntradaParamModal(props: InventarioComprobanteEntradaParamModalProps): React.ReactElement {
+  const { open, onOpenChange, saving = false, onPreview, recepcionAutomatica = false } = props;
+  const {
+    ordenesSorted,
+    ordenesElegibles,
+    orden,
+    ordenTienePendienteRecepcion,
+    tieneSecuenciaEntrada,
+    tipoEntradaConfig,
+    numeroSugerido,
+    consecutivoSeleccionado,
+    canPreview,
+    values,
+    setValues,
+    tiposDoc,
+    setTiposDoc,
+    configOpen,
+    setConfigOpen,
+    submitting,
+    setSubmitting,
+  } = useInventarioComprobanteEntradaParamModal(props);
 
   return (
     <Dialog
@@ -481,6 +306,5 @@ export default function InventarioComprobanteEntradaParamModal({
       />
     </Dialog>
   );
+
 }
-
-

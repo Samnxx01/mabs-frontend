@@ -46,7 +46,6 @@ function GeneradorEnlaceVentasContenido({
     embebido = false,
 }: GeneradorEnlaceVentasProps): React.ReactElement {
     const [emailCliente, setEmailCliente] = useState('');
-    const [guestSessionId, setGuestSessionId] = useState('');
     const [destination, setDestination] = useState<LinkDestination>(originId ? 'productos' : 'home');
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<ReferralAttributionResult | null>(null);
@@ -67,7 +66,6 @@ function GeneradorEnlaceVentasContenido({
         try {
             const response = await generarEnlaceConAttribution({
                 emailCliente: emailCliente.trim() || undefined,
-                guestSessionId: guestSessionId.trim() || undefined,
                 originType,
                 originId: originId || undefined,
                 redirectTo: destination,
@@ -91,8 +89,8 @@ function GeneradorEnlaceVentasContenido({
             <Card className="border-slate-200 shadow-sm">
                 <CardHeader>
                     <div className="flex items-center gap-2">
-                        <Link2 className="h-5 w-5 text-primary" />
-                        <CardTitle>Generador de enlace de ventas</CardTitle>
+                        <Link2 className="h-5 w-5 text-foreground" />
+                        <CardTitle className="text-foreground">Generador de enlace de ventas</CardTitle>
                     </div>
                     <CardDescription className="mt-1.5">
                         Crea un enlace independiente con attribution session para Pipeline B.
@@ -109,12 +107,12 @@ function GeneradorEnlaceVentasContenido({
                                 {originName || (originId ? 'Producto seleccionado' : 'Sin producto seleccionado')}
                             </Badge>
                         </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
+                        <p className="mt-2 text-xs text-foreground">
                             Si seleccionas un producto en DashboardVenta, este generador enviara `originType=producto` y su `originId`.
                         </p>
                     </div>
 
-                    <div className={`grid gap-4 ${embebido ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+                    <div className="grid gap-4 md:grid-cols-2">
                         <div className="space-y-2">
                             <Label>Email del cliente</Label>
                             <Input
@@ -123,16 +121,6 @@ function GeneradorEnlaceVentasContenido({
                                 placeholder="cliente@correo.com"
                             />
                         </div>
-                        {!embebido && (
-                            <div className="space-y-2">
-                                <Label>Guest session manual</Label>
-                                <Input
-                                    value={guestSessionId}
-                                    onChange={(e) => setGuestSessionId(e.target.value)}
-                                    placeholder="Opcional. Si lo dejas vacio se genera automatico."
-                                />
-                            </div>
-                        )}
                         <div className="space-y-2">
                             <Label>Destino del enlace</Label>
                             <Select
@@ -151,7 +139,7 @@ function GeneradorEnlaceVentasContenido({
                         </div>
                     </div>
 
-                    <Alert className="border-info/20 bg-info/10 text-info-foreground">
+                    <Alert className="border-info/20 bg-info/10 text-foreground">
                         <Sparkles className="h-4 w-4" />
                         <AlertTitle>Navigate parametrizado</AlertTitle>
                         <AlertDescription>

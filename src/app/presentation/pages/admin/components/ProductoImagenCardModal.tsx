@@ -1,27 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
-import { Loader2, Ruler } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { refreshImagenCardGlobal,useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
 import productosService from '@/app/services/productosService';
-import { refreshImagenCardGlobal, useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
+import type { ProductoImagenCardTarget } from '@/app/types/inventarioProductosPresentacion';
 import {
-  IMAGEN_CARD_LIMITES,
-  normalizeImagenCard,
-  resolveImagenCard,
-  validateImagenCard,
-  type ImagenCardAjuste,
-  type ImagenCardCampo,
-  type ImagenCardConfig,
+IMAGEN_CARD_LIMITES,
+normalizeImagenCard,
+resolveImagenCard,
+validateImagenCard,
+type ImagenCardAjuste,
+type ImagenCardCampo,
+type ImagenCardConfig,
 } from '@/app/utils/imagenCard';
+import { Button } from '@/components/ui/button';
+import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from '@/components/ui/dialog';
+import { Loader2,Ruler } from 'lucide-react';
+import React,{ useEffect,useMemo,useState } from 'react';
+import { toast } from 'react-toastify';
+export type { ProductoImagenCardTarget } from '@/app/types/inventarioProductosPresentacion';
 
 export type ImagenCardScope = 'producto' | 'todos';
 
-export interface ProductoImagenCardTarget {
-  relacionId: string;
-  nombre: string;
-  imagenCard?: ImagenCardConfig | null;
-}
+
 
 interface Props {
   target: ProductoImagenCardTarget | null;

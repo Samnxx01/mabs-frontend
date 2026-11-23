@@ -32,6 +32,9 @@ export interface ResultadoRenovar {
 
 const datos = <T,>(respuesta: any): T => respuesta?.data as T;
 
+const LISTA_TTL_MS = 5_000;
+let listaCache: { at: number; promesa: Promise<FormularioBloqueo[]> } | null = null;
+
 const formularioBloqueoService = {
   async adquirir(recurso: string, registroId: string): Promise<ResultadoAdquirir> {
     const vista = typeof window !== 'undefined' ? window.location.pathname : '';
@@ -51,8 +54,21 @@ const formularioBloqueoService = {
     await apiFetch(`${BASE}/liberar`, { method: 'POST', body: { recurso, registroId }, logoutOn401: false });
   },
 
-  async listar(): Promise<FormularioBloqueo[]> {
-    return datos<FormularioBloqueo[]>(await apiFetch(BASE, { method: 'GET', logoutOn401: false })) ?? [];
+  /**
+   * Lista de bloqueos vigentes. Las llamadas simultáneas comparten una sola petición (single-flight) y el resultado
+   * se reutiliza `LISTA_TTL_MS`; `forzar` ignora la caché (p. ej. al abrir el panel o tras desbloquear).
+   */
+  listar(forzar = false): Promise<FormularioBloqueo[]> {
+    const ahora = Date.now();
+    if (!forzar && listaCache && ahora - listaCache.at < LISTA_TTL_MS) return listaCache.promesa;
+    const promesa = apiFetch(BASE, { method: 'GET', logoutOn401: false })
+      .then((respuesta: any) => datos<FormularioBloqueo[]>(respuesta) ?? [])
+      .catch((error: unknown) => {
+        if (listaCache?.promesa === promesa) listaCache = null;
+        throw error;
+      });
+    listaCache = { at: ahora, promesa };
+    return promesa;
   },
 
   /** Quita el bloqueo de otro usuario (solo super usuario o usuario principal; el servidor lo valida). */

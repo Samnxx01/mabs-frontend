@@ -1,8 +1,13 @@
+/**
+ * @module
+ * Vista controlada de la tarifa de renovacion.
+ * Recibe value y onChange; no persiste datos. La sugerencia de vigencia se resuelve en seleccionarTipoPagoRenovacion.
+ */
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { opcionesConValorGuardado, vigenciaDesdeHoras, type RenovacionForm, type UnidadVigencia } from './membresiaEdicion';
+import { opcionesConValorGuardado, seleccionarTipoPagoRenovacion, type RenovacionForm, type UnidadVigencia } from '@/app/services/admin/membresiaEdicionService';
 
 type Props = {
   id: string; value: RenovacionForm; onChange: (value: RenovacionForm) => void;
@@ -20,11 +25,7 @@ export default function MembresiaRenovacionFields({ id, value, onChange, tiposPa
     {value.habilitada && <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2"><Label htmlFor={id + '-precio'}>Precio de renovacion *</Label><Input id={id + '-precio'} type="number" min="0.01" step="0.01" value={value.precioMembresia} onChange={event => update({ precioMembresia: event.target.value })} /></div>
-        <div className="space-y-2"><Label htmlFor={id + '-periodo'}>Tipo de pago *</Label><Select value={tipos.value} onValueChange={tipoPagos => {
-          // Si aún no hay vigencia, se sugiere la del tipo de pago elegido; después se puede cambiar libremente.
-          const duracion = tiposPago.find(tipo => tipo.codigo === tipoPagos)?.duracionHoras;
-          update({ tipoPagos, ...(!value.duracionValor ? vigenciaDesdeHoras(duracion) : {}) });
-        }}><SelectTrigger id={id + '-periodo'}><SelectValue placeholder="Seleccionar tipo de pago" /></SelectTrigger><SelectContent>{tipos.options.map(tipo => <SelectItem key={tipo.value} value={tipo.value}>{tipo.label}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label htmlFor={id + '-periodo'}>Tipo de pago *</Label><Select value={tipos.value} onValueChange={tipoPagos => onChange(seleccionarTipoPagoRenovacion(value, tipoPagos, tiposPago))}><SelectTrigger id={id + '-periodo'}><SelectValue placeholder="Seleccionar tipo de pago" /></SelectTrigger><SelectContent>{tipos.options.map(tipo => <SelectItem key={tipo.value} value={tipo.value}>{tipo.label}</SelectItem>)}</SelectContent></Select></div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2"><Label htmlFor={id + '-vigencia'}>Vigencia de la renovacion *</Label><Input id={id + '-vigencia'} type="number" min="1" step="1" placeholder="Ej: 30" value={value.duracionValor} onChange={event => update({ duracionValor: event.target.value })} /></div>

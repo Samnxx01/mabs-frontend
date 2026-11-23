@@ -17,7 +17,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Loader2, Building2, UserCog } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
+import { listarRolesCorporativos } from '@/app/services/rolesTenantService';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
@@ -67,11 +67,9 @@ export const RolCorporativoEditModal = ({
         setForm({ rol: usuario.rol ?? '', password: '' });
 
         setLoadingRoles(true);
-        apiFetch('/api/config/permisos/corporativo/listar/roles/tenant/corporativo', { method: 'GET' })
-            .then((res: any) => {
-                const lista: RolCorpOpcion[] = Array.isArray(res?.data)
-                    ? res.data.map((r: any) => ({ rol: String(r?.rol ?? '') }))
-                    : [];
+        listarRolesCorporativos()
+            .then((data) => {
+                const lista: RolCorpOpcion[] = data.map((r: any) => ({ rol: String(r?.rol ?? '') }));
                 // Deduplicar por nombre de rol
                 const unicos = lista.filter((r, i, arr) => arr.findIndex(x => x.rol === r.rol) === i);
                 setRoles(unicos);

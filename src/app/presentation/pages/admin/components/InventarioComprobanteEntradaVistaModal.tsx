@@ -1,205 +1,44 @@
 import React from 'react';
 import { Ban, CheckCircle2, FileText, Loader2, Pencil, RotateCcw, Save, X } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService, { type ComprobanteEntradaDetalle } from '@/app/services/inventarioService';
-import {
-  estadoComprobanteEntradaBadgeClass,
-  estadoKardexLineaBadgeClass,
-  labelEstadoComprobanteEntrada,
-  labelEstadoKardexLinea,
-  salidaKardexComprobanteBadgeClass,
-} from '@/app/presentation/pages/admin/utils/estadoComprobanteEntradaUi';
+import { estadoComprobanteEntradaBadgeClass, estadoKardexLineaBadgeClass, labelEstadoComprobanteEntrada, labelEstadoKardexLinea, salidaKardexComprobanteBadgeClass } from '@/app/presentation/pages/admin/utils/estadoComprobanteEntradaUi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import InventarioReporteKardexEntrada from './InventarioReporteKardexEntrada';
-import { subtotalLineaComprobanteEntrada } from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
 import { textoUsuarioAuditoria } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
+import { useInventarioComprobanteEntradaVistaModal } from './hooks/useInventarioComprobanteEntradaVistaModal';
+import { moneyCo, formatQty, formatDateTimeCo, InventarioComprobanteEntradaVistaModalProps } from './hooks/inventarioComprobanteEntradaVistaModalTipos';
+export type { InventarioComprobanteEntradaVistaModalProps } from './hooks/inventarioComprobanteEntradaVistaModalTipos';
 
-const moneyCo = (n: number): string =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
-
-const formatQty = (value: number): string =>
-  new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(value);
-
-const formatDateTimeCo = (value?: string): string => {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
-};
-
-export type InventarioComprobanteEntradaVistaModalProps = {
-  open: boolean;
-  recepcionId: string | null;
-  onOpenChange: (open: boolean) => void;
-  onConfirmarComprobante?: (recepcionId: string) => Promise<void>;
-  /** Ids de comprobantes confirmándose en segundo plano (no solo el de este modal): permite
-   * cerrar esta ventana y abrir/confirmar otro comprobante mientras el anterior sigue en
-   * curso, en vez de bloquear hasta que termine — igual que en órdenes de compra. */
-  confirmandoIds?: Set<string>;
-  /** Se dispara tras anular o regenerar: la orden de compra, el stock y el listado de
-   * comprobantes usados por el formulario de "Registrar movimiento" quedan desactualizados. */
-  onCambio?: (recepcionId: string) => Promise<void>;
-};
-
-export default function InventarioComprobanteEntradaVistaModal({
-  open,
-  recepcionId,
-  onOpenChange,
-  onConfirmarComprobante,
-  confirmandoIds,
-  onCambio,
-}: InventarioComprobanteEntradaVistaModalProps): React.ReactElement {
-  const [loading, setLoading] = React.useState(false);
-  const [detalle, setDetalle] = React.useState<ComprobanteEntradaDetalle | null>(null);
-  const [editando, setEditando] = React.useState(false);
-  const [guardando, setGuardando] = React.useState(false);
-  const [cantidades, setCantidades] = React.useState<Record<string, string>>({});
-  const [anulando, setAnulando] = React.useState(false);
-  const [anulacionOpen, setAnulacionOpen] = React.useState(false);
-  const [justificacionAnulacion, setJustificacionAnulacion] = React.useState('');
-  const [regenerando, setRegenerando] = React.useState(false);
-
-  const cargarDetalle = React.useCallback(async (): Promise<void> => {
-    if (!recepcionId) return;
-    const data = await inventarioService.obtenerDetalleComprobanteEntrada(recepcionId);
-    setDetalle(data);
-    setCantidades(Object.fromEntries(data.items.map((item) => [
-      item.lineaKey || `${item.sku}-${item.bodega}`,
-      String(item.cantidadRecibida),
-    ])));
-  }, [recepcionId]);
-
-  React.useEffect(() => {
-    if (!open || !recepcionId) {
-      setDetalle(null);
-      return;
-    }
-    let cancelled = false;
-    const cargar = async (): Promise<void> => {
-      try {
-        setLoading(true);
-        const data = await inventarioService.obtenerDetalleComprobanteEntrada(recepcionId);
-        if (!cancelled) {
-          setDetalle(data);
-          setEditando(false);
-          setCantidades(Object.fromEntries(data.items.map((item) => [
-            item.lineaKey || `${item.sku}-${item.bodega}`,
-            String(item.cantidadRecibida),
-          ])));
-        }
-      } catch (error) {
-        console.error('Error cargando comprobante:', error);
-        toast.error('No se pudo cargar el comprobante de entrada.');
-        if (!cancelled) onOpenChange(false);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    void cargar();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, recepcionId, onOpenChange]);
-
-  const desgloseEditado = React.useMemo(() => (detalle?.items || []).map((item) => {
-    const key = item.lineaKey || `${item.sku}-${item.bodega}`;
-    const cantidadOriginal = Number(item.cantidadRecibida || 0);
-    const cantidad = editando ? Number(cantidades[key] || 0) : cantidadOriginal;
-    const factor = cantidadOriginal > 0 ? cantidad / cantidadOriginal : 0;
-    const escalar = (valor?: number) => Math.round((Number(valor || 0) * factor + Number.EPSILON) * 100) / 100;
-    return {
-      key,
-      cantidad,
-      subtotalBruto: escalar(item.desglose?.subtotalBruto),
-      descuento: escalar(item.desglose?.descuento),
-      baseGravable: escalar(item.desglose?.baseGravable),
-      iva: escalar(item.desglose?.iva),
-      total: item.desglose
-        ? escalar(item.desglose.total)
-        : subtotalLineaComprobanteEntrada(cantidad, Number(item.costoUnitario || 0)),
-    };
-  }), [detalle, editando, cantidades]);
-  const resumen = React.useMemo(() => desgloseEditado.reduce((acc, item) => ({
-    subtotalBruto: acc.subtotalBruto + item.subtotalBruto,
-    descuento: acc.descuento + item.descuento,
-    baseGravable: acc.baseGravable + item.baseGravable,
-    iva: acc.iva + item.iva,
-    total: acc.total + item.total,
-  }), { subtotalBruto: 0, descuento: 0, baseGravable: 0, iva: 0, total: 0 }), [desgloseEditado]);
-  const total = resumen.total;
-  const estadoNorm = String(detalle?.estado || '').trim().toUpperCase();
-  const pendienteConfirmacion = estadoNorm === 'PENDIENTE_APROBACION';
-  const anuladaParaRegenerar = estadoNorm === 'ANULADA';
-  const confirmando = Boolean(recepcionId && confirmandoIds?.has(recepcionId));
-  const mostrarAnular = Boolean(recepcionId) && !anuladaParaRegenerar;
-
-  const guardarEdicion = async (): Promise<void> => {
-    if (!recepcionId || !detalle) return;
-    const items = detalle.items.map((item) => {
-      const key = item.lineaKey || `${item.sku}-${item.bodega}`;
-      return {
-        ordenItemIndex: item.ordenItemIndex,
-        sku: item.sku,
-        cantidadRecibida: Number(cantidades[key]),
-      };
-    });
-    if (items.some((item) => !Number.isFinite(item.cantidadRecibida) || item.cantidadRecibida <= 0)) {
-      toast.error('Todas las cantidades recibidas deben ser mayores que cero.');
-      return;
-    }
-    try {
-      setGuardando(true);
-      await inventarioService.actualizarComprobanteEntradaPendiente(recepcionId, { items });
-      await cargarDetalle();
-      setEditando(false);
-      toast.success('Comprobante actualizado. Ya puede confirmarlo.');
-    } catch (error) {
-      console.error('Error actualizando comprobante:', error);
-      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el comprobante.');
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const anularComprobante = async (): Promise<void> => {
-    if (!recepcionId || justificacionAnulacion.trim().length < 5) {
-      toast.error('Indique una justificacion de al menos 5 caracteres.');
-      return;
-    }
-    try {
-      setAnulando(true);
-      await inventarioService.anularRecepcionOrdenCompra(recepcionId, justificacionAnulacion.trim());
-      await cargarDetalle();
-      await onCambio?.(recepcionId);
-      setAnulacionOpen(false);
-      setJustificacionAnulacion('');
-      toast.success('Comprobante anulado. Kardex, contable y orden de compra fueron revertidos; ya puede regenerarlo.');
-    } catch (error) {
-      console.error('Error anulando comprobante:', error);
-      toast.error(error instanceof Error ? error.message : 'No se pudo anular el comprobante.');
-    } finally {
-      setAnulando(false);
-    }
-  };
-
-  const regenerarComprobante = async (): Promise<void> => {
-    if (!recepcionId) return;
-    try {
-      setRegenerando(true);
-      // Reusa el mismo endpoint de confirmación: al estar ANULADA, el backend reconoce
-      // el comprobante y lo reconstruye sobre la misma secuencia/numeroRecepcion, con
-      // los mismos items de la orden de compra que tenía antes de anularse.
-      await onConfirmarComprobante?.(recepcionId);
-      await cargarDetalle();
-      await onCambio?.(recepcionId);
-    } finally {
-      setRegenerando(false);
-    }
-  };
+export default function InventarioComprobanteEntradaVistaModal(props: InventarioComprobanteEntradaVistaModalProps): React.ReactElement {
+  const { open, recepcionId, onOpenChange, onConfirmarComprobante } = props;
+  const {
+    desgloseEditado,
+    resumen,
+    total,
+    pendienteConfirmacion,
+    anuladaParaRegenerar,
+    confirmando,
+    mostrarAnular,
+    guardarEdicion,
+    anularComprobante,
+    regenerarComprobante,
+    loading,
+    detalle,
+    editando,
+    setEditando,
+    guardando,
+    cantidades,
+    setCantidades,
+    anulando,
+    anulacionOpen,
+    setAnulacionOpen,
+    justificacionAnulacion,
+    setJustificacionAnulacion,
+    regenerando,
+  } = useInventarioComprobanteEntradaVistaModal(props);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -500,4 +339,5 @@ export default function InventarioComprobanteEntradaVistaModal({
       </DialogContent>
     </Dialog>
   );
+
 }

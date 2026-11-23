@@ -3,13 +3,13 @@ import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVist
 
 
 import React, { useEffect, useState } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Plus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { getParametrizableListarTodasPost, postParametrizableGuardarContenidoPost } from '@/app/services/admin/postsParametrizablesService';
 
 
 export default function PostsParametrizables() {
@@ -43,8 +43,7 @@ export default function PostsParametrizables() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiFetch('/api/parametrizable/listar/todas/post', 
-        { method: 'GET' });
+      const res = await getParametrizableListarTodasPost();
       setData(res?.publicaciones || []);
     } catch (err: any) {
       setError(err.message || 'Error al cargar datos');
@@ -96,10 +95,7 @@ export default function PostsParametrizables() {
       if (form.buttonText) formDataToSend.append('buttonText', form.buttonText);
       if (form.buttonLink) formDataToSend.append('buttonLink', form.buttonLink);
       if (form.file) formDataToSend.append('file', form.file);
-      await apiFetch('/api/parametrizable/guardar/contenido/post', {
-        method: 'POST',
-        body: formDataToSend,
-      });
+      await postParametrizableGuardarContenidoPost(formDataToSend);
       setForm({ tittle: '', subtittle: '', body: '', price: '', buttonText: '', buttonLink: '', file: null, filePreview: null });
       setOpenModal(false);
       await fetchData();

@@ -24,6 +24,7 @@ import carritoService, {
   type DescuentoCodigo,
   type CartAlerta,
   getCarritoPublicId,
+  CARRITO_AJUSTADO_EVENT,
 } from '../services/carritoService';
 import { limpiarSesionCarritoObsoleto, clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
 import { toast } from 'react-toastify';
@@ -485,6 +486,16 @@ export default function CartProvider({ children }: CartProviderProps) {
     applyBackendCart(carrito);
     setAlertas(nuevasAlertas);
   }, [backendCartId, applyBackendCart]);
+
+  // El checkout puede ajustar el carrito en el backend (reglas de venta cambiadas): se recarga al avisar.
+  // EN: Reload the cart when checkout reports it was auto-adjusted by the backend.
+  useEffect(() => {
+    const recargar = () => {
+      void sincronizar().catch(() => undefined);
+    };
+    window.addEventListener(CARRITO_AJUSTADO_EVENT, recargar);
+    return () => window.removeEventListener(CARRITO_AJUSTADO_EVENT, recargar);
+  }, [sincronizar]);
 
   const ensureBackendCart = useCallback(async (): Promise<string | null> => {
     if (backendCartId) {

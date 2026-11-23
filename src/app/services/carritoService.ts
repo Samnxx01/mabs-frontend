@@ -28,6 +28,15 @@ const getCartSessionId = (): string => {
   return generated;
 };
 
+/**
+ * Código con que el backend avisa que el carrito se ajustó solo porque cambiaron las reglas de venta
+ * (cantidad máxima o descuento). El checkout se corta, pero el carrito ya quedó corregido.
+ * EN: Error code returned when the cart was auto-adjusted after sales-rule changes.
+ */
+export const CARRITO_AJUSTADO_POR_REGLAS = 'CARRITO_AJUSTADO_POR_REGLAS';
+/** Evento de ventana: el CartProvider lo escucha para recargar el carrito ya ajustado. */
+export const CARRITO_AJUSTADO_EVENT = 'carrito-ajustado-por-reglas';
+
 const cartFetch = (endpoint: string, options: Parameters<typeof apiFetch>[1]) => {
   const hasToken = Boolean(getAuthToken());
   return apiFetch(endpoint, {

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { HelpCircle, Loader2, Play, RefreshCw, Settings2 } from 'lucide-react';
+import { getCorporativoListarCatalogoTenantCorporativo, postConfigPermisosCorporativoInicializarCatalogo, getCreacionUsuTenantGlobalSelects, getPermisosCorporativoListarNvlGlobal, getPermisosCorporativoListarNvlCorporativo, getCorporativoListarRolesTenantCorporativo, getConfiguracionListarCoporativoPerfilPublico, getConfigPermisosCorporativoListarTenant, getApi } from '@/app/services/admin/tenantCorporativoService';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type EndpointSection = 'corporativo' | 'permisos' | 'catalogos' | 'cargos';
@@ -261,7 +261,7 @@ const TenantCorporativo: React.FC = () => {
 
   const loadCatalogItems = async () => {
     try {
-      const res = await apiFetch('/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo', { method: 'GET' });
+      const res = await getCorporativoListarCatalogoTenantCorporativo();
       setCatalogItems(Array.isArray(res?.data) ? res.data : []);
     } catch {
       // ignore
@@ -273,7 +273,7 @@ const TenantCorporativo: React.FC = () => {
   const handleCatalogSeedDefaults = async () => {
     setCatalogSeedRunning(true);
     try {
-      const res = await apiFetch('/api/config/permisos/corporativo/inicializar/catalogo', { method: 'POST' });
+      const res = await postConfigPermisosCorporativoInicializarCatalogo();
       if (res?.sembrados?.length) {
         toast.success(`${res.sembrados.length} catálogo(s) por defecto creados`);
       } else {
@@ -318,13 +318,13 @@ const TenantCorporativo: React.FC = () => {
         setLoadingSelects(true);
         const [globalSelectsRes, nvlGlobalRes, nvlCorpRes, rolesCorpRes, catalogoCorpRes, perfilCorpRes, tenantsCorpRes] =
           await Promise.allSettled([
-            apiFetch('/api/config/global/creacion/usu/tenant/global/selects', { method: 'GET' }),
-            apiFetch('/api/config/permisos/corporativo/listar/nvl/global', { method: 'GET' }),
-            apiFetch('/api/config/permisos/corporativo/listar/nvl/corporativo', { method: 'GET' }),
-            apiFetch('/api/config/permisos/corporativo/listar/roles/tenant/corporativo', { method: 'GET' }),
-            apiFetch('/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo', { method: 'GET' }),
-            apiFetch('/api/configuracion/listar/coporativo/perfil/publico', { method: 'GET' }),
-            apiFetch('/api/config/permisos/corporativo/listar/tenant', { method: 'GET' }),
+            getCreacionUsuTenantGlobalSelects(),
+            getPermisosCorporativoListarNvlGlobal(),
+            getPermisosCorporativoListarNvlCorporativo(),
+            getCorporativoListarRolesTenantCorporativo(),
+            getCorporativoListarCatalogoTenantCorporativo(),
+            getConfiguracionListarCoporativoPerfilPublico(),
+            getConfigPermisosCorporativoListarTenant(),
           ]);
 
         const nextOptions: Record<string, GenericSelectOption[]> = {};
@@ -486,11 +486,7 @@ const TenantCorporativo: React.FC = () => {
       setLoading((prev) => ({ ...prev, [endpoint.id]: true }));
       const { path, body, headers } = buildRequest(endpoint);
       const hasBody = endpoint.method !== 'GET' && endpoint.method !== 'DELETE';
-      const response = await apiFetch(path, {
-        method: endpoint.method,
-        headers,
-        ...(hasBody ? { body } : {}),
-      });
+      const response = await getApi(path, endpoint, headers, hasBody, body);
       setResult((prev) => ({ ...prev, [endpoint.id]: JSON.stringify(response, null, 2) }));
       toast.success(`${endpoint.title} ejecutado`);
     } catch (error: any) {

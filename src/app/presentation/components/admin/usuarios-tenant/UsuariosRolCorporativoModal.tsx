@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, RefreshCw, Users, Search } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
+import { listarUsuariosRolCorporativo } from '@/app/services/tenantUsuariosService';
 import { toast } from 'react-toastify';
 import type { TenantUsuario } from '@/app/services/tenantUsuariosService';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -50,11 +50,7 @@ export const UsuariosRolCorporativoModal = ({
     const cargar = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await apiFetch<ListadoResponse>(
-                '/api/registro/jerarquia/usuarios-rol-corporativo',
-                { method: 'GET' }
-            );
-            setData(res);
+            setData(await listarUsuariosRolCorporativo());
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Error al cargar usuarios';
             toast.error(msg);

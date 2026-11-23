@@ -145,15 +145,15 @@ export async function generarEnlaceConAttribution(
 
 /**
  * Pipeline A sin enlace de invitación: el backend resuelve el sponsor desde
- * USER_REFERIDOS_PADRE y devuelve un token de referido válido para el checkout.
+ * el banner (si tiene sponsor configurado) o USER_REFERIDOS_PADRE y devuelve un token para el checkout.
  */
 export async function generarEnlaceAttributionPadreDefecto(
-    payload: Pick<ReferralAttributionPayload, 'guestSessionId' | 'emailCliente' | 'originId'> = {},
+    payload: Pick<ReferralAttributionPayload, 'guestSessionId' | 'emailCliente' | 'originId'> & { publicidadId?: string } = {},
 ): Promise<ReferralAttributionResult> {
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
     return apiFetch(`${API_BASE_URL}/referido/enlace/attribution/padre-defecto`, {
         method: 'POST',
-        useAuth: false,
+        useAuth: true,
         logoutOn401: false,
         body: payload,
     });
@@ -318,12 +318,13 @@ export interface AccesoUnirmePipelineA {
  *    y se comprueba que su atribución sea Pipeline A (una atribución de venta /
  *    Pipeline B no sirve para afiliarse).
  * 2. Si no hay token, está vencido o pertenece a Pipeline B, se genera uno nuevo
- *    contra el patrocinador raíz (USER_REFERIDOS_PADRE).
+ *    contra el patrocinador configurado del banner o USER_REFERIDOS_PADRE.
  *
  * Devuelve la ruta ya construida sobre la base parametrizada en gobernanza.
  */
 export async function resolverAccesoUnirmePipelineA(
     ctx: { ref?: string; guestSessionId?: string; originType?: string; originId?: string },
+    publicidadId?: string,
 ): Promise<AccesoUnirmePipelineA> {
     const ref = String(ctx.ref || '').trim();
     const guestSessionId = String(ctx.guestSessionId || '').trim();
@@ -361,6 +362,7 @@ export async function resolverAccesoUnirmePipelineA(
 
     try {
         const enlace = await generarEnlaceAttributionPadreDefecto({
+            publicidadId,
             // Una sesión ya tomada por Pipeline B no se reutiliza para no pisar esa atribución.
             guestSessionId: sesionEsPipelineB ? undefined : (guestSessionId || undefined),
         });

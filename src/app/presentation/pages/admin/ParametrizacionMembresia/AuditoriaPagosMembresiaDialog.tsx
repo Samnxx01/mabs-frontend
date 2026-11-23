@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ClipboardList, Loader2, RefreshCw } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -8,8 +7,8 @@ import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealt
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { getApi } from '@/app/services/admin/auditoriaPagosMembresiaDialogService';
 
-const AUDITORIA_PAGOS_URL = '/api/membresia/seguridad/auditoria/pagos';
 const POR_PAGINA = 15;
 
 type Origen = '' | 'PAGOS' | 'CHECK';
@@ -96,7 +95,7 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
       if (aplicados.origen) params.set('origen', aplicados.origen);
       if (aplicados.desde) params.set('desde', aplicados.desde);
       if (aplicados.hasta) params.set('hasta', aplicados.hasta);
-      const json = await apiFetch(`${AUDITORIA_PAGOS_URL}?${params.toString()}`, { method: 'GET' });
+      const json = await getApi(params);
       if (consultaId !== ultimaConsulta.current) return;
       setData({
         filas: Array.isArray(json?.filas) ? json.filas : [],

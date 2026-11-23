@@ -1,5 +1,3 @@
-import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
 import {
   BadgeCheck,
   BriefcaseBusiness,
@@ -43,517 +41,59 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  createEmpleadoGlobal,
-  createParametrizacionEmpleado,
-  createRolCorporativo,
-  deleteParametrizacionEmpleado,
-  deleteRolCorporativo,
-  getEmpleadoGlobalContext,
-  getParametrizacionEmpleado,
-  getRolesCorporativos,
-  getTenantCorporativos,
-  listEmpleadosGlobal,
-  updateParametrizacionEmpleado,
-  updateRolCorporativo,
-  type ActorScope,
-  type CrearEmpleadoGlobalPayload,
-  type EmpleadoGlobal,
-  type ParametrizacionEmpleadoOption,
-  type ParametrizacionEmpleadoTipo,
-  type RolCorporativoOption,
-  type TenantCorporativoOption,
-  type TenantGlobalOption,
-} from '@/app/services/empleadoGlobalService';
+import type { ParametrizacionEmpleadoTipo } from '@/app/services/empleadoGlobalService';
+import { useConfigCorporativo } from '@/app/hooks/useConfigCorporativo';
+import { PARAM_TIPOS, resolveCorporativoName, resolveRolName } from '@/app/utils/configCorporativo';
 
-type EmpleadoFormState = {
-  nombre: string;
-  apellido: string;
-  correo: string;
-  password: string;
-  cc: string;
-  telefono: string;
-  direccion: string;
-  rh: string;
-  fecha_nacimiento: string;
-  tenantGlobalId: string;
-  tenantCorporativoId: string;
-  rolCorporativoId: string;
-  cargo: string;
-  tipoEmpleado: string;
-  estadoLaboral: string;
-};
-
-const EMPTY_FORM: EmpleadoFormState = {
-  nombre: '',
-  apellido: '',
-  correo: '',
-  password: '',
-  cc: '',
-  telefono: '',
-  direccion: '',
-  rh: 'O+',
-  fecha_nacimiento: '',
-  tenantGlobalId: '',
-  tenantCorporativoId: '',
-  rolCorporativoId: '',
-  cargo: '',
-  tipoEmpleado: 'INTERNO',
-  estadoLaboral: 'ACTIVO',
-};
-
-const RH_OPTIONS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
-const TIPO_EMPLEADO_OPTIONS = ['INTERNO', 'EXTERNO', 'TEMPORAL', 'CONTRATISTA'];
-const ESTADO_LABORAL_OPTIONS = ['ACTIVO', 'INACTIVO', 'SUSPENDIDO', 'VACACIONES'];
-const PARAM_TIPOS: Array<{ value: ParametrizacionEmpleadoTipo; label: string }> = [
-  { value: 'RH', label: 'RH' },
-  { value: 'TIPO_EMPLEADO', label: 'Tipo de empleado' },
-  { value: 'ESTADO_LABORAL', label: 'Estado laboral' },
-];
-
-const formatActorBadge = (actor: ActorScope | null) => {
-  if (!actor) return null;
-  if (actor.tenantSuperAdminId) return { label: 'tenantSuperAdmin', className: 'border-info/20 bg-info/10 text-info' };
-  if (actor.tenantGlobalId) return { label: 'tenantGlobal', className: 'border-info/20 bg-info/10 text-info' };
-  return { label: actor.rol || 'sin scope', className: 'border-border bg-muted/40 text-foreground' };
-};
-
-const resolveCorporativoName = (value: EmpleadoGlobal['tenantCorporativoId']) => {
-  if (!value) return '-';
-  if (typeof value === 'string') return value;
-  return value.coporativo || value._id || '-';
-};
-
-const resolveRolName = (value: EmpleadoGlobal['rolCorporativoId']) => {
-  if (!value) return '-';
-  if (typeof value === 'string') return value;
-  return value.rol || value._id || '-';
-};
-
+/** Pantalla Config Corporativo: solo presentación; el estado y las acciones están en `useConfigCorporativo`. */
 export default function ConfigCorporativo() {
-  const [actor, setActor] = useState<ActorScope | null>(null);
-  const [tenantGlobales, setTenantGlobales] = useState<TenantGlobalOption[]>([]);
-  const [tenantCorporativos, setTenantCorporativos] = useState<TenantCorporativoOption[]>([]);
-  const [rolesCorporativos, setRolesCorporativos] = useState<RolCorporativoOption[]>([]);
-  const [empleados, setEmpleados] = useState<EmpleadoGlobal[]>([]);
-  const [form, setForm] = useState<EmpleadoFormState>(EMPTY_FORM);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loadingTable, setLoadingTable] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [rolNombre, setRolNombre] = useState('');
-  const [rolEditandoId, setRolEditandoId] = useState<string | null>(null);
-  const [rolModalOpen, setRolModalOpen] = useState(false);
-  const [savingRol, setSavingRol] = useState(false);
-  const [deletingRolId, setDeletingRolId] = useState<string | null>(null);
-  const [parametrosEmpleado, setParametrosEmpleado] = useState<ParametrizacionEmpleadoOption[]>([]);
-  const [paramModalOpen, setParamModalOpen] = useState(false);
-  const [paramTipo, setParamTipo] = useState<ParametrizacionEmpleadoTipo>('RH');
-  const [paramValor, setParamValor] = useState('');
-  const [paramEditandoId, setParamEditandoId] = useState<string | null>(null);
-  const [savingParametro, setSavingParametro] = useState(false);
-  const [deletingParametroId, setDeletingParametroId] = useState<string | null>(null);
-
-  const actorBadge = useMemo(() => formatActorBadge(actor), [actor]);
-
-  const corporativosDisponibles = useMemo(
-    () => tenantCorporativos.filter((item) => item.tenantGlobalId === form.tenantGlobalId),
-    [tenantCorporativos, form.tenantGlobalId]
-  );
-
-  const rolesDisponibles = useMemo(
-    () => rolesCorporativos.filter((item) => item.tenantCorporativoId === form.tenantCorporativoId),
-    [rolesCorporativos, form.tenantCorporativoId]
-  );
-
-  const parametrosPorTipo = useMemo(() => {
-    const grouped: Record<ParametrizacionEmpleadoTipo, string[]> = {
-      RH: [],
-      TIPO_EMPLEADO: [],
-      ESTADO_LABORAL: [],
-    };
-
-    parametrosEmpleado.forEach((item) => {
-      grouped[item.tipo].push(item.valor);
-    });
-
-    return {
-      RH: grouped.RH.length ? grouped.RH : RH_OPTIONS,
-      TIPO_EMPLEADO: grouped.TIPO_EMPLEADO.length ? grouped.TIPO_EMPLEADO : TIPO_EMPLEADO_OPTIONS,
-      ESTADO_LABORAL: grouped.ESTADO_LABORAL.length ? grouped.ESTADO_LABORAL : ESTADO_LABORAL_OPTIONS,
-    };
-  }, [parametrosEmpleado]);
-
-  const parametrosModalList = useMemo(
-    () => parametrosEmpleado.filter((item) => item.tipo === paramTipo),
-    [parametrosEmpleado, paramTipo]
-  );
-
-  const empleadosFiltrados = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return empleados;
-
-    return empleados.filter((empleado) => {
-      const fields = [
-        empleado.usuarioId?.correo,
-        empleado.cargo,
-        resolveCorporativoName(empleado.tenantCorporativoId),
-        resolveRolName(empleado.rolCorporativoId),
-        empleado.tipoEmpleado,
-        empleado.estadoLaboral,
-      ];
-
-      return fields.some((field) => String(field || '').toLowerCase().includes(term));
-    });
-  }, [empleados, search]);
-
-  const refreshEmpleados = async (tenantGlobalId: string, tenantCorporativoId?: string) => {
-    if (!tenantGlobalId) {
-      setEmpleados([]);
-      return;
-    }
-
-    setLoadingTable(true);
-    try {
-      const data = await listEmpleadosGlobal({
-        tenantGlobalId,
-        tenantCorporativoId: tenantCorporativoId || undefined,
-      });
-      setEmpleados(data);
-    } catch (error: any) {
-      setEmpleados([]);
-      toast.error(error?.message || 'No fue posible cargar los empleados');
-    } finally {
-      setLoadingTable(false);
-    }
-  };
-
-  const refreshRolesCorporativos = async (tenantCorporativoId?: string) => {
-    const roles = await getRolesCorporativos(tenantCorporativoId ? { tenantCorporativoId } : undefined);
-    setRolesCorporativos((prev) => {
-      if (!tenantCorporativoId) return roles;
-      const externos = prev.filter((item) => item.tenantCorporativoId !== tenantCorporativoId);
-      return [...externos, ...roles];
-    });
-  };
-
-  const refreshParametrizacionEmpleado = async (tenantCorporativoId?: string) => {
-    if (!tenantCorporativoId) {
-      setParametrosEmpleado([]);
-      return;
-    }
-
-    try {
-      const data = await getParametrizacionEmpleado(tenantCorporativoId);
-      setParametrosEmpleado(data);
-    } catch (error: any) {
-      setParametrosEmpleado([]);
-      toast.error(error?.message || 'No fue posible cargar la parametrizacion de empleados');
-    }
-  };
-
-  useEffect(() => {
-    let active = true;
-
-    const bootstrap = async () => {
-      setLoading(true);
-      try {
-        const contexto = await getEmpleadoGlobalContext();
-        if (!active) return;
-
-        const actorContext = contexto.actor;
-        const tenantGlobalId = actorContext.tenantGlobalId || contexto.tenantGlobales[0]?.id || '';
-        const tenantCorporativoId = actorContext.tenantCorporativoId || '';
-
-        const [corporativos, roles] = await Promise.all([
-          getTenantCorporativos(tenantGlobalId ? { tenantGlobal: tenantGlobalId } : undefined),
-          getRolesCorporativos(tenantCorporativoId ? { tenantCorporativoId } : undefined),
-        ]);
-
-        if (!active) return;
-
-        setActor(actorContext);
-        setTenantGlobales(contexto.tenantGlobales);
-        setTenantCorporativos(corporativos);
-        setRolesCorporativos(roles);
-        setForm((prev) => ({
-          ...prev,
-          tenantGlobalId,
-          tenantCorporativoId,
-        }));
-
-        if (tenantGlobalId) {
-          await refreshEmpleados(tenantGlobalId, tenantCorporativoId || undefined);
-        }
-        if (tenantCorporativoId) {
-          await refreshParametrizacionEmpleado(tenantCorporativoId);
-        }
-      } catch (error: any) {
-        if (!active) return;
-        toast.error(error?.message || 'No fue posible cargar la configuracion de empleados');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void bootstrap();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!form.tenantGlobalId) return;
-    void refreshEmpleados(form.tenantGlobalId, form.tenantCorporativoId || undefined);
-    void refreshParametrizacionEmpleado(form.tenantCorporativoId || undefined);
-  }, [form.tenantGlobalId, form.tenantCorporativoId]);
-
-  // Para SuperAdmin / TenantGlobal: cuando no hay tenantCorporativoId en scope,
-  // auto-selecciona el primero disponible al cambiar el tenant global.
-  useEffect(() => {
-    if (actor?.tenantCorporativoId) return;
-    if (form.tenantCorporativoId) return;
-    const primero = corporativosDisponibles[0];
-    if (!primero) return;
-    void refreshRolesCorporativos(primero.id);
-    setForm((prev) => ({ ...prev, tenantCorporativoId: primero.id, rolCorporativoId: '' }));
-  }, [corporativosDisponibles, actor?.tenantCorporativoId]);
-
-  useEffect(() => {
-    if (!form.rolCorporativoId) return;
-    const validRole = rolesCorporativos.some((role) => role.id === form.rolCorporativoId);
-    if (!validRole) {
-      setForm((prev) => ({ ...prev, rolCorporativoId: '' }));
-    }
-  }, [form.rolCorporativoId, rolesCorporativos]);
-
-  useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      rh: parametrosPorTipo.RH.includes(prev.rh) ? prev.rh : parametrosPorTipo.RH[0] || '',
-      tipoEmpleado: parametrosPorTipo.TIPO_EMPLEADO.includes(prev.tipoEmpleado)
-        ? prev.tipoEmpleado
-        : parametrosPorTipo.TIPO_EMPLEADO[0] || '',
-      estadoLaboral: parametrosPorTipo.ESTADO_LABORAL.includes(prev.estadoLaboral)
-        ? prev.estadoLaboral
-        : parametrosPorTipo.ESTADO_LABORAL[0] || '',
-    }));
-  }, [parametrosPorTipo]);
-
-  const handleField = (key: keyof EmpleadoFormState, value: string) => {
-    setForm((prev) => {
-      if (key === 'tenantGlobalId') {
-        return {
-          ...prev,
-          tenantGlobalId: value,
-          tenantCorporativoId: '',
-          rolCorporativoId: '',
-        };
-      }
-
-      if (key === 'tenantCorporativoId') {
-        void refreshRolesCorporativos(value);
-        return {
-          ...prev,
-          tenantCorporativoId: value,
-          rolCorporativoId: '',
-        };
-      }
-
-      return { ...prev, [key]: value };
-    });
-  };
-
-  const resetForm = () => {
-    setForm({
-      ...EMPTY_FORM,
-      tenantGlobalId: actor?.tenantGlobalId || form.tenantGlobalId,
-      tenantCorporativoId: actor?.tenantCorporativoId || '',
-    });
-  };
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const requiredFields: Array<keyof EmpleadoFormState> = [
-      'nombre',
-      'apellido',
-      'correo',
-      'password',
-      'cc',
-      'telefono',
-      'direccion',
-      'fecha_nacimiento',
-      'tenantCorporativoId',
-      'rolCorporativoId',
-    ];
-
-    const missing = requiredFields.filter((field) => !String(form[field] || '').trim());
-    if (missing.length) {
-      toast.error(`Completa los campos obligatorios: ${missing.join(', ')}`);
-      return;
-    }
-
-    const payload: CrearEmpleadoGlobalPayload = {
-      correo: form.correo.trim(),
-      password: form.password.trim(),
-      nombre: form.nombre.trim(),
-      apellido: form.apellido.trim(),
-      cc: form.cc.trim(),
-      telefono: form.telefono.trim(),
-      direccion: form.direccion.trim(),
-      rh: form.rh.trim().toUpperCase(),
-      fecha_nacimiento: form.fecha_nacimiento,
-      tenantGlobalId: actor?.tenantSuperAdminId ? form.tenantGlobalId : undefined,
-      tenantCorporativoId: form.tenantCorporativoId,
-      rolCorporativoId: form.rolCorporativoId,
-      cargo: form.cargo.trim() || undefined,
-      tipoEmpleado: form.tipoEmpleado,
-      estadoLaboral: form.estadoLaboral,
-    };
-
-    setSubmitting(true);
-    try {
-      await createEmpleadoGlobal(payload);
-      toast.success('Empleado creado correctamente');
-      resetForm();
-      await refreshEmpleados(form.tenantGlobalId, form.tenantCorporativoId || undefined);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo crear el empleado');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const resetRolForm = () => {
-    setRolNombre('');
-    setRolEditandoId(null);
-  };
-
-  const resetParametroForm = () => {
-    setParamValor('');
-    setParamEditandoId(null);
-  };
-
-  const handleSaveRol = async () => {
-    const nombre = rolNombre.trim();
-    if (!form.tenantCorporativoId) {
-      toast.error('Selecciona un tenant corporativo para gestionar sus roles');
-      return;
-    }
-    if (!nombre) {
-      toast.error('Escribe el nombre del rol corporativo');
-      return;
-    }
-
-    setSavingRol(true);
-    try {
-      if (rolEditandoId) {
-        await updateRolCorporativo(rolEditandoId, { rol: nombre });
-        toast.success('Rol corporativo actualizado');
-      } else {
-        await createRolCorporativo({
-          rol: nombre,
-          tenantCorporativoId: form.tenantCorporativoId,
-        });
-        toast.success('Rol corporativo creado');
-      }
-      resetRolForm();
-      await refreshRolesCorporativos(form.tenantCorporativoId);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo guardar el rol corporativo');
-    } finally {
-      setSavingRol(false);
-    }
-  };
-
-  const handleEditRol = (role: RolCorporativoOption) => {
-    setRolEditandoId(role.id);
-    setRolNombre(role.label);
-  };
-
-  const handleDeleteRol = async (role: RolCorporativoOption) => {
-    if (!window.confirm(`Deseas eliminar el rol ${role.label}?`)) return;
-
-    setDeletingRolId(role.id);
-    try {
-      await deleteRolCorporativo(role.id);
-      toast.success('Rol corporativo eliminado');
-      if (form.rolCorporativoId === role.id) {
-        setForm((prev) => ({ ...prev, rolCorporativoId: '' }));
-      }
-      if (rolEditandoId === role.id) {
-        resetRolForm();
-      }
-      await refreshRolesCorporativos(form.tenantCorporativoId || undefined);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo eliminar el rol corporativo');
-    } finally {
-      setDeletingRolId(null);
-    }
-  };
-
-  const handleSaveParametro = async () => {
-    const valor = paramValor.trim();
-    if (!form.tenantCorporativoId) {
-      toast.error('Selecciona un tenant corporativo para parametrizar empleados');
-      return;
-    }
-    if (!valor) {
-      toast.error('Escribe el valor de la opcion');
-      return;
-    }
-
-    setSavingParametro(true);
-    try {
-      if (paramEditandoId) {
-        await updateParametrizacionEmpleado(paramEditandoId, valor);
-        toast.success('Parametro actualizado');
-      } else {
-        await createParametrizacionEmpleado({
-          tenantCorporativoId: form.tenantCorporativoId,
-          tipo: paramTipo,
-          valor,
-        });
-        toast.success('Parametro creado');
-      }
-      resetParametroForm();
-      await refreshParametrizacionEmpleado(form.tenantCorporativoId);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo guardar el parametro');
-    } finally {
-      setSavingParametro(false);
-    }
-  };
-
-  const handleEditParametro = (item: ParametrizacionEmpleadoOption) => {
-    setParamTipo(item.tipo);
-    setParamValor(item.valor);
-    setParamEditandoId(item.id);
-  };
-
-  const handleDeleteParametro = async (item: ParametrizacionEmpleadoOption) => {
-    if (item.isDefault) return;
-    if (!window.confirm(`Deseas eliminar ${item.valor}?`)) return;
-
-    setDeletingParametroId(item.id);
-    try {
-      await deleteParametrizacionEmpleado(item.id);
-      toast.success('Parametro eliminado');
-      if (paramEditandoId === item.id) resetParametroForm();
-      await refreshParametrizacionEmpleado(form.tenantCorporativoId || undefined);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo eliminar el parametro');
-    } finally {
-      setDeletingParametroId(null);
-    }
-  };
-
-  const totalActivos = useMemo(
-    () => empleados.filter((empleado) => empleado.estadoLaboral === 'ACTIVO').length,
-    [empleados]
-  );
+  const {
+    actor,
+    tenantGlobales,
+    rolesCorporativos,
+    empleados,
+    form,
+    search,
+    setSearch,
+    loading,
+    loadingTable,
+    submitting,
+    rolNombre,
+    setRolNombre,
+    rolEditandoId,
+    rolModalOpen,
+    setRolModalOpen,
+    savingRol,
+    deletingRolId,
+    paramModalOpen,
+    setParamModalOpen,
+    paramTipo,
+    setParamTipo,
+    paramValor,
+    setParamValor,
+    paramEditandoId,
+    savingParametro,
+    deletingParametroId,
+    actorBadge,
+    corporativosDisponibles,
+    rolesDisponibles,
+    parametrosPorTipo,
+    parametrosModalList,
+    empleadosFiltrados,
+    refreshEmpleados,
+    handleField,
+    resetForm,
+    handleSubmit,
+    resetRolForm,
+    resetParametroForm,
+    handleSaveRol,
+    handleEditRol,
+    handleDeleteRol,
+    handleSaveParametro,
+    handleEditParametro,
+    handleDeleteParametro,
+    totalActivos,
+  } = useConfigCorporativo();
 
   if (loading) {
     return (

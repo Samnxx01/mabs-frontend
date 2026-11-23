@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
-import { apiFetch } from '@/app/services/api';
 import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
+import { postCreacionAdminTenantGlobalSincronizarUsuario, getPermisosCreacionAdminTenantGlobal } from '@/app/services/admin/usuarioHerenciaEstadoService';
 
 type Props = { tenantSuperAdminId: string; usuarioId: string };
 
@@ -15,10 +15,7 @@ export function UsuarioHerenciaEstado({ tenantSuperAdminId, usuarioId }: Props):
   const sincronizar = async (): Promise<void> => {
     setSincronizando(true);
     try {
-      const res: any = await apiFetch('/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario', {
-        method: 'POST',
-        body: { usuarioId: normalizePublicIdForApi(usuarioId) },
-      });
+      const res: any = await postCreacionAdminTenantGlobalSincronizarUsuario(usuarioId);
       toast.success(String(res?.msg || 'Herencia sincronizada desde la regla del usuario.'));
       setRecarga((n) => n + 1);
     } catch (error: any) {
@@ -38,7 +35,7 @@ export function UsuarioHerenciaEstado({ tenantSuperAdminId, usuarioId }: Props):
       usuarioId: normalizePublicIdForApi(usuarioId),
       tenantSuperTenant: normalizePublicIdForApi(tenantSuperAdminId),
     });
-    apiFetch(`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`, { method: 'GET' })
+    getPermisosCreacionAdminTenantGlobal(qs)
       .then((res: any) => {
         if (!activo) return;
         const filas = [res?.data, res?.items, res?.herencias].find(Array.isArray) as unknown[] | undefined;

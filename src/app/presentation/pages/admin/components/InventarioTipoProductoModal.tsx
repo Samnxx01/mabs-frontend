@@ -1,24 +1,22 @@
-import React from 'react';
-import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import type { BackendTipoProducto } from '@/app/services/productosService';
+import type { TipoProductoDraft } from '@/app/types/inventarioProductosPresentacion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Pencil,Plus,Save,Trash2,X } from 'lucide-react';
+import React from 'react';
+export type { TipoProductoDraft } from '@/app/types/inventarioProductosPresentacion';
 
-export type TipoProductoDraft = {
-  afectaInventario?: boolean;
-  nombre: string;
-  codigo: string;
-};
+
 
 type InventarioTipoProductoModalProps = {
   open: boolean;

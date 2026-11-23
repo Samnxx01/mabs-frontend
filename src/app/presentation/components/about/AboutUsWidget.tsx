@@ -1,5 +1,6 @@
+import './aboutUsWidget.css';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
@@ -46,12 +47,22 @@ export default function AboutUsWidget({
     const [cerrado, setCerrado] = useState(false);
     const [imagenFallida, setImagenFallida] = useState(false);
 
+    useEffect(() => { setImagenFallida(false); }, [contenido.imagen]);
     if (cerrado) return null;
 
     const flotante = visual.flotante !== false;
     const cerrable = visual.cerrable !== false;
     const ancho = visual.ancho || '22rem';
-    const hayImagen = Boolean(contenido.imagen) && !imagenFallida;
+    const hayImagen = contenido.imagenModo !== 'TEXTO' && Boolean(contenido.imagen) && !imagenFallida;
+    const responsive = contenido.bannerResponsive;
+    const estilo = {
+        '--banner-ancho-movil': responsive?.movil?.ancho ? `${responsive.movil.ancho}%` : flotante ? 'auto' : '100%',
+        '--banner-ancho-pc': responsive?.escritorio?.ancho ? `${responsive.escritorio.ancho}%` : '100%',
+        '--banner-maximo-movil': responsive?.movil?.ancho ? '100%' : ancho,
+        '--banner-maximo-pc': responsive?.escritorio?.ancho ? '100%' : ancho,
+        ...(responsive?.movil?.alto ? { '--banner-alto-movil': `${responsive.movil.alto}px` } : {}),
+        ...(responsive?.escritorio?.alto ? { '--banner-alto-pc': `${responsive.escritorio.alto}px` } : {}),
+    } as React.CSSProperties;
 
     const clasesContenedor = flotante
         ? `fixed z-50 ${POSICION_MOVIL} sm:inset-x-auto ${CLASES_POSICION[visual.posicion || 'INFERIOR_DERECHA'] || CLASES_POSICION.INFERIOR_DERECHA}`
@@ -75,9 +86,7 @@ export default function AboutUsWidget({
         <ImagenDinamica
             src={contenido.imagen}
             alt={richTextToPlain(contenido.tituloHtml)}
-            className={flotante
-                ? 'mt-2 h-24 w-full object-contain px-3 sm:h-32 sm:px-4'
-                : 'h-32 w-full object-contain sm:h-40 md:h-48 lg:h-56'}
+            className={`${flotante ? 'mt-2 h-24 w-full px-3 sm:h-32 sm:px-4' : 'h-32 w-full sm:h-40 md:h-48 lg:h-56'} ${contenido.ajusteImagen === 'COVER' ? 'object-cover' : 'object-contain'}`}
             onError={() => setImagenFallida(true)}
         />
     ) : null;
@@ -108,8 +117,8 @@ export default function AboutUsWidget({
                     type="button"
                     onClick={onBotonClick}
                     className={flotante
-                        ? 'w-full rounded-full text-xs font-semibold sm:text-sm'
-                        : 'w-full rounded-full text-xs font-semibold sm:w-auto sm:px-8 sm:text-sm'}
+                        ? 'h-auto max-w-full whitespace-normal break-words w-full rounded-full text-xs font-semibold sm:text-sm'
+                        : 'h-auto max-w-full whitespace-normal break-words w-full rounded-full text-xs font-semibold sm:w-auto sm:px-8 sm:text-sm'}
                     size="sm"
                 >
                     {contenido.botonTexto}
@@ -118,16 +127,32 @@ export default function AboutUsWidget({
         </div>
     );
 
+    const fondoCompleto = contenido.imagenModo === 'FONDO' && hayImagen;
     const tarjeta = (
         <aside
-            className={`${clasesContenedor} relative overflow-hidden rounded-xl border border-border bg-card shadow-xl ${flotante ? 'w-auto sm:w-full' : 'w-full'}`}
+            className={`publicidad-widget ${clasesContenedor} ${flotante ? '' : 'relative'} overflow-hidden rounded-xl border border-border bg-card shadow-xl`}
             // El ancho configurado solo acota en pantallas grandes; abajo manda el viewport.
-            style={{ maxWidth: `min(${ancho}, 100%)` }}
+            style={estilo}
             role="complementary"
             aria-label={richTextToPlain(contenido.tituloHtml)}
         >
-            {flotante ? (
-                <>
+            {fondoCompleto ? (
+                <div className="publicidad-widget__fondo relative">
+                    <ImagenDinamica src={contenido.imagen} alt={richTextToPlain(contenido.tituloHtml)}
+                        className={`absolute inset-0 h-full w-full ${contenido.ajusteImagen === 'CONTAIN' ? 'object-contain' : 'object-cover'}`} onError={() => setImagenFallida(true)} />
+                    {cerrable ? <div className="absolute right-2 top-2 z-10 rounded-full bg-card/90">{botonCerrar}</div> : null}
+                    <div className="publicidad-widget__overlay relative flex items-end p-4 sm:p-6">
+                        {responsive?.mostrarTextos ? <div className="w-full max-w-2xl rounded-lg bg-card/90 p-4 backdrop-blur-sm">
+                            {contenido.badge ? <Badge variant="outline" className="mb-3">{contenido.badge}</Badge> : null}
+                            {textos}
+                        </div> : contenido.botonTexto ? <Button type="button" onClick={onBotonClick}
+                            className="h-auto max-w-full whitespace-normal rounded-lg px-8 py-2 text-sm font-semibold shadow-lg">
+                            {contenido.botonTexto}
+                        </Button> : null}
+                    </div>
+                </div>
+            ) : flotante ? (
+                <div className="publicidad-widget__contenido">
                     <div className="flex items-start justify-between gap-2 p-3 pb-0 sm:p-4 sm:pb-0">
                         {contenido.badge ? (
                             <Badge variant="outline" className="border-primary/20 bg-primary/20 text-primary text-xs font-semibold hover:bg-primary/20">
@@ -138,9 +163,9 @@ export default function AboutUsWidget({
                     </div>
                     {imagen}
                     {textos}
-                </>
+                </div>
             ) : (
-                <div className="p-4 sm:p-6">
+                <div className="publicidad-widget__contenido p-4 sm:p-6">
                     {cerrable ? (
                         <div className="absolute right-2 top-2 z-10">{botonCerrar}</div>
                     ) : null}

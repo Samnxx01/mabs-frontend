@@ -1,125 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Copy, KeyRound, Loader2, Save, Webhook } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { Input } from '@/components/ui/input';
+import { useConfigWebhookBrevoPanel } from './hooks/useConfigWebhookBrevoPanel';
+import { ConfigWebhookBrevoPanelProps } from './hooks/configWebhookBrevoPanelTipos';
+export type { ConfigWebhookBrevoPanelProps } from './hooks/configWebhookBrevoPanelTipos';
 
-const CONFIG_URL = '/api/membresia/seguridad/parametrizacion/webhook-brevo';
-
-type Config = {
-  habilitado: boolean;
-  eventosActivos: string[];
-  eventosDisponibles: string[];
-  maxEventosTraza: number;
-  remitenteNombre: string;
-  remitenteForzar: boolean;
-  replyToEmail: string | null;
-  replyToNombre: string | null;
-  limitesTraza: { minimo: number; maximo: number };
-  tokenConfigurado: boolean;
-  tokenOrigen: 'BD' | 'ENV' | null;
-  tokenUltimos: string | null;
-  tokenGeneradoAt: string | null;
-  rutaWebhook: string;
-};
-
-const mensaje = (err: unknown, porDefecto: string) =>
-  err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : porDefecto;
-
-/** Parametrización del webhook de Brevo (solo superusuario). Si el backend responde 403 el panel no se muestra. */
-export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
-  const [config, setConfig] = useState<Config | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [expandido, setExpandido] = useState(false);
-  const [habilitado, setHabilitado] = useState(true);
-  const [eventos, setEventos] = useState<string[]>([]);
-  const [maxTraza, setMaxTraza] = useState('30');
-  const [remitenteNombre, setRemitenteNombre] = useState('');
-  const [remitenteForzar, setRemitenteForzar] = useState(true);
-  const [replyToEmail, setReplyToEmail] = useState('');
-  const [replyToNombre, setReplyToNombre] = useState('');
-  const [guardando, setGuardando] = useState(false);
-  const [regenerando, setRegenerando] = useState(false);
-  const [urlNueva, setUrlNueva] = useState('');
-
-  const aplicar = useCallback((data: Config) => {
-    setConfig(data);
-    setHabilitado(data.habilitado);
-    setEventos(data.eventosActivos);
-    setMaxTraza(String(data.maxEventosTraza));
-    setRemitenteNombre(data.remitenteNombre || '');
-    setRemitenteForzar(data.remitenteForzar !== false);
-    setReplyToEmail(data.replyToEmail || '');
-    setReplyToNombre(data.replyToNombre || '');
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    let vigente = true;
-    apiFetch(CONFIG_URL, { method: 'GET' })
-      .then((json) => { if (vigente && json?.data) { aplicar(json.data); setVisible(true); } })
-      .catch(() => { if (vigente) setVisible(false); });
-    return () => { vigente = false; };
-  }, [open, aplicar]);
-
-  const alternarEvento = (evento: string) =>
-    setEventos((previos) => (previos.includes(evento) ? previos.filter((e) => e !== evento) : [...previos, evento]));
-
-  const guardar = useCallback(async () => {
-    if (guardando) return;
-    setGuardando(true);
-    try {
-      const json = await apiFetch(CONFIG_URL, {
-        method: 'PUT',
-        body: {
-          habilitado,
-          eventosActivos: eventos,
-          maxEventosTraza: Number(maxTraza),
-          remitenteNombre,
-          remitenteForzar,
-          replyToEmail,
-          replyToNombre,
-        },
-      });
-      if (json?.data) aplicar(json.data);
-      toast.success('Parametrización del webhook guardada.');
-    } catch (err) {
-      toast.error(mensaje(err, 'No se pudo guardar la parametrización.'));
-    } finally {
-      setGuardando(false);
-    }
-  }, [guardando, habilitado, eventos, maxTraza, remitenteNombre, remitenteForzar, replyToEmail, replyToNombre, aplicar]);
-
-  const regenerar = useCallback(async () => {
-    if (regenerando) return;
-    if (!window.confirm('Se generará un token nuevo y el actual dejará de funcionar. Tendrás que actualizar la URL del webhook en Brevo. ¿Continuar?')) return;
-    setRegenerando(true);
-    try {
-      const json = await apiFetch(`${CONFIG_URL}/regenerar-token`, { method: 'POST' });
-      const data = json?.data;
-      if (data) {
-        const { token, ...resto } = data as Config & { token: string };
-        aplicar(resto as Config);
-        setUrlNueva(`${window.location.origin}${data.rutaWebhook}?token=${token}`);
-      }
-      toast.success('Token regenerado. Cópialo ahora: no se vuelve a mostrar.');
-    } catch (err) {
-      toast.error(mensaje(err, 'No se pudo regenerar el token.'));
-    } finally {
-      setRegenerando(false);
-    }
-  }, [regenerando, aplicar]);
-
-  const copiar = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(urlNueva);
-      toast.success('URL copiada.');
-    } catch {
-      toast.error('No se pudo copiar; selecciónala manualmente.');
-    }
-  }, [urlNueva]);
+export default function ConfigWebhookBrevoPanel(props: ConfigWebhookBrevoPanelProps) {
+  const {
+    alternarEvento,
+    guardar,
+    regenerar,
+    copiar,
+    config,
+    visible,
+    expandido,
+    setExpandido,
+    habilitado,
+    setHabilitado,
+    eventos,
+    maxTraza,
+    setMaxTraza,
+    remitenteNombre,
+    setRemitenteNombre,
+    remitenteForzar,
+    setRemitenteForzar,
+    replyToEmail,
+    setReplyToEmail,
+    replyToNombre,
+    setReplyToNombre,
+    guardando,
+    regenerando,
+    urlNueva,
+  } = useConfigWebhookBrevoPanel(props);
 
   if (!visible || !config) return null;
 
@@ -245,4 +158,5 @@ export default function ConfigWebhookBrevoPanel({ open }: { open: boolean }) {
       )}
     </div>
   );
+
 }

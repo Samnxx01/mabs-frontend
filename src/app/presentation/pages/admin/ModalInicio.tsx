@@ -1,6 +1,5 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState, useEffect } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { toast } from 'react-toastify';
 
 // Shadcn UI components
@@ -29,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 // Lucide icons
 import { Plus, Edit, Trash2, Loader2, ImageUp, Eye } from 'lucide-react';
 import PostsParametrizables from './PostsParametrizables';
+import { getParametrizableListarTodasPost, deleteParametrizableEliminarContenido, putParametrizableActualizarContenidoPost, postParametrizableGuardarContenidoPost } from '@/app/services/admin/modalInicioService';
 
 interface Publicidad {
     id: string;
@@ -79,9 +79,7 @@ export default function ModalInicio(): React.ReactElement {
     const loadPublicidades = async (): Promise<void> => {
         try {
             setLoading(true);
-            const data = await apiFetch('/api/parametrizable/listar/todas/post', {
-                method: 'GET'
-            });
+            const data = await getParametrizableListarTodasPost();
             
             console.log('Publicidades cargadas:', data);
             // El endpoint devuelve { ok, total, publicaciones }
@@ -177,9 +175,7 @@ export default function ModalInicio(): React.ReactElement {
         }
 
         try {
-            await apiFetch(`/api/parametrizable/eliminar/contenido/${publicidad.id}`, {
-                method: 'DELETE'
-            });
+            await deleteParametrizableEliminarContenido(publicidad);
             
             toast.success('Publicidad eliminada exitosamente');
             loadPublicidades();
@@ -260,17 +256,11 @@ export default function ModalInicio(): React.ReactElement {
 
             if (dialogType === 'edit' && selectedPublicidad) {
                 // Actualizar
-                await apiFetch(`/api/parametrizable/actualizar/contenido/post/${selectedPublicidad.id}`, {
-                    method: 'PUT',
-                    body: formDataToSend
-                });
+                await putParametrizableActualizarContenidoPost(selectedPublicidad, formDataToSend);
                 toast.success('Publicidad actualizada exitosamente');
             } else {
                 // Crear
-                await apiFetch('/api/parametrizable/guardar/contenido/post', {
-                    method: 'POST',
-                    body: formDataToSend
-                });
+                await postParametrizableGuardarContenidoPost(formDataToSend);
                 toast.success('Publicidad creada exitosamente');
             }
 

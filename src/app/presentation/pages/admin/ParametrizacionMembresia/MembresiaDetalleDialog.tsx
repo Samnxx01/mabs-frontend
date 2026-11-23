@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Eye, Loader2 } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { membresiaPrecioUpdatePath, normalizeMembresiaPrecioFromApi, type MembresiaPrecioRow } from './parametrizacionMembresiaApi';
+import { normalizeMembresiaPrecioFromApi, type MembresiaPrecioRow } from '@/app/services/admin/parametrizacionMembresiaApi';
+import { getApi } from '@/app/services/admin/membresiaDetalleDialogService';
 
 type Opcion = { codigo: string; nombre: string };
 type Props = { id: string | null; onClose: () => void; tiposPago: Opcion[]; tiposProducto: Opcion[]; metodosPago: Opcion[] };
@@ -15,7 +15,7 @@ export default function MembresiaDetalleDialog({ id, onClose, tiposPago, tiposPr
   useEffect(() => {
     let vigente = true;
     setDetalle(null); setError('');
-    if (id) void apiFetch(membresiaPrecioUpdatePath(id), { method: 'GET' }).then(response => {
+    if (id) void getApi(id).then(response => {
       if (!vigente) return;
       const row = response?.data && normalizeMembresiaPrecioFromApi(response.data);
       if (!row) throw new Error('No se pudo cargar la parametrizacion.');

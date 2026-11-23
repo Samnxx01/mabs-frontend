@@ -1,0 +1,218 @@
+/**
+ * @module
+ * Adaptador HTTP de la parametrizacion de membresias.
+ * Conserva rutas, metodos y cuerpos; adapta las variantes legacy del catalogo de pagos.
+ * Los casos de uso y sus validaciones viven en membresiaConfiguracionService.
+ */
+import { normalizarTipoPago, type TipoPagoOption } from './membresiaEdicionService';
+// Servicio HTTP de Configuracionmembresia.tsx (extraído del componente para centralizar las llamadas a la API).
+// Cada función conserva la URL, el método y el cuerpo originales; el componente solo la invoca.
+import { MONEDAS_LIST_URL, MEMBRESIA_PRECIO_LIST_URL, MEMBRESIA_OPCIONES_PAGO_URL, MEMBRESIA_VIGENCIAS_URL, membresiaPrecioEliminarPath, membresiaPrecioUpdatePath, MEMBRESIA_PRECIO_CREATE_URL } from './parametrizacionMembresiaApi';
+import { apiFetch } from '@/app/services/api';
+
+/**
+ * Ejecuta `GET URL calculada (MONEDAS_LIST_URL)` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getApi = () =>
+    apiFetch(MONEDAS_LIST_URL, { method: 'GET' });
+
+/**
+ * Ejecuta `GET URL calculada (MEMBRESIA_PRECIO_LIST_URL)` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getApi2 = () =>
+    apiFetch(MEMBRESIA_PRECIO_LIST_URL, { method: 'GET' });
+
+/**
+ * Ejecuta `GET URL calculada (MEMBRESIA_OPCIONES_PAGO_URL)` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getApi3 = () =>
+    apiFetch(MEMBRESIA_OPCIONES_PAGO_URL, { method: 'GET' });
+
+/**
+ * Ejecuta `GET {MEMBRESIA_VIGENCIAS_URL}?soloActivas=true` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getApi4 = () =>
+    apiFetch(`${MEMBRESIA_VIGENCIAS_URL}?soloActivas=true`, { method: 'GET' });
+
+/**
+ * Ejecuta `GET URL calculada (editando ? `${MEMBRESIA_VIGENCIAS_URL}/${vigencia…)` (cliente apiFetch; envía cuerpo).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param editando - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (boolean)
+ * @param vigenciaEditandoId - Valor que se inserta en la ruta o en la query de la URL. (null | string)
+ * @param vigenciaDraft - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getApi5 = (editando: boolean, vigenciaEditandoId: null | string, vigenciaDraft: any) =>
+    apiFetch(editando ? `${MEMBRESIA_VIGENCIAS_URL}/${vigenciaEditandoId}` : MEMBRESIA_VIGENCIAS_URL, { method: editando ? 'PUT' : 'POST', body: {
+            nombre: vigenciaDraft.nombre,
+            tipo: vigenciaDraft.tipo,
+            valor: vigenciaDraft.tipo === 'CON_LIMITE' ? Number(vigenciaDraft.valor) : null,
+            unidad: vigenciaDraft.tipo === 'CON_LIMITE' ? vigenciaDraft.unidad : null,
+        }});
+
+/**
+ * Ejecuta `DELETE {MEMBRESIA_VIGENCIAS_URL}/{v.id}` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param v - Valor que se inserta en la ruta o en la query de la URL. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const deleteApi = (v: any) =>
+    apiFetch(`${MEMBRESIA_VIGENCIAS_URL}/${v.id}`, { method: 'DELETE' });
+
+/**
+ * Ejecuta `GET /api/membresia/seguridad/aprobacion-efectivo/opciones` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getMembresiaSeguridadAprobacionEfectivoOpciones = () =>
+    apiFetch('/api/membresia/seguridad/aprobacion-efectivo/opciones', { method: 'GET' });
+
+/**
+ * Ejecuta `GET URL calculada (codigo ? `/api/membresia/seguridad/parametrizacio…)` (cliente apiFetch; envía cuerpo).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param codigo - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (string)
+ * @param tipoPagoDraft - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getMembresiaSeguridadParametrizacionTiposPago = (codigo: string, tipoPagoDraft: any) =>
+    apiFetch(codigo
+                    ? `/api/membresia/seguridad/parametrizacion/tipos-pago/${encodeURIComponent(codigo)}`
+                    : '/api/membresia/seguridad/parametrizacion/tipos-pago',
+                {
+                    method: codigo ? 'PUT' : 'POST',
+                    body: {
+                        codigo: codigo || undefined,
+                        nombre: tipoPagoDraft.nombre.trim(),
+                        descripcion: tipoPagoDraft.descripcion?.trim() || '',
+                        duracionHoras: tipoPagoDraft.duracionHoras || null,
+                        estado: tipoPagoDraft.estado !== false,
+                    },
+                });
+
+/**
+ * Ejecuta `DELETE /api/membresia/seguridad/parametrizacion/tipos-pago/{tipo.codigo}` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param tipo - Valor que se inserta en la ruta o en la query de la URL. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const deleteMembresiaSeguridadParametrizacionTiposPago = (tipo: any) =>
+    apiFetch(`/api/membresia/seguridad/parametrizacion/tipos-pago/${encodeURIComponent(tipo.codigo)}`, {
+                method: 'DELETE',
+            });
+
+/**
+ * Ejecuta `DELETE URL calculada (membresiaPrecioEliminarPath(m.id))` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param m - Valor que se inserta en la ruta o en la query de la URL. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const deleteApi2 = (m: any) =>
+    apiFetch(membresiaPrecioEliminarPath(m.id), { method: 'DELETE' });
+
+/**
+ * Ejecuta `PUT URL calculada (membresiaPrecioUpdatePath(m.id))` (cliente apiFetch; envía cuerpo).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param m - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const putApi = (m: any) =>
+    apiFetch(membresiaPrecioUpdatePath(m.id), {
+                method: 'PUT', body: { esPrecioDefault: !m.esPrecioDefault },
+            });
+
+/**
+ * Ejecuta `GET URL calculada (membresiaPrecioUpdatePath(m.id))` (cliente apiFetch).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param m - Valor que se inserta en la ruta o en la query de la URL. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const getApi6 = (m: any) =>
+    apiFetch(membresiaPrecioUpdatePath(m.id), { method: 'GET' });
+
+/**
+ * Ejecuta `POST /api/membresia/seguridad/crear/crearmembresia/{token}` (cliente apiFetch; envía cuerpo).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param token - Valor que se inserta en la ruta o en la query de la URL. (string)
+ * @param formCrear - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const postMembresiaSeguridadCrearCrearmembresia = (token: string, formCrear: any) =>
+    apiFetch(`/api/membresia/seguridad/crear/crearmembresia/${token}`, {
+                method: 'POST',
+                body: {
+                    emailInvitado: formCrear.emailInvitado.trim(),
+                    pagoEfectivoRecibido: formCrear.pagoEfectivoRecibido,
+                },
+            });
+
+/**
+ * Ejecuta `POST URL calculada (MEMBRESIA_PRECIO_CREATE_URL)` (cliente apiFetch; envía cuerpo).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const postApi = (body: any) =>
+    apiFetch(MEMBRESIA_PRECIO_CREATE_URL, {
+                method: 'POST',
+                body,
+            });
+
+/**
+ * Ejecuta `PUT URL calculada (membresiaPrecioUpdatePath(editandoId))` (cliente apiFetch; envía cuerpo).
+ * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ *
+ * @param editandoId - Valor que se inserta en la ruta o en la query de la URL. (string)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ *
+ * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ */
+export const putApi2 = (editandoId: string, body: any) =>
+    apiFetch(membresiaPrecioUpdatePath(editandoId), {
+                method: 'PUT',
+                body,
+            });
+
+
+/** Normaliza las variantes legacy del cat?logo de pagos para los consumidores. */
+export const cargarOpcionesPagoMembresia = async () => {
+    const res = await getApi3();
+    const data = res?.data ?? res ?? {};
+    const tiposRaw = Array.isArray(data) ? data : (data.tiposPago ?? data.tipos ?? data.items ?? []);
+    return {
+        tiposPago: (Array.isArray(tiposRaw) ? tiposRaw : [])
+            .map(normalizarTipoPago)
+            .filter((tipo): tipo is TipoPagoOption => tipo !== null),
+        metodosPago: Array.isArray(data.metodosPago) ? data.metodosPago : [],
+    };
+};

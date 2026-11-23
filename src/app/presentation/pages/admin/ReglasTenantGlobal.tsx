@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { apiFetch } from '@/app/services/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import ParametrosGobernanza from './ParametrosGobernanza';
 import { GOBERNANZA_TIPO_SECTION_REGLAS_TG } from './gobernanza/gobernanzaActionIds';
+import { getTipoListarGlobalesContextoRoles } from '@/app/services/admin/reglasTenantGlobalService';
 
 const REGLAS_TENANT_GLOBAL_ENDPOINT_IDS = [
   'tenant-crear-global-reglas',
@@ -78,9 +78,7 @@ export function ReglasTenantGlobalesLista() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiFetch('/api/config/tenant/tipo/listar/globales/contexto/roles', {
-        method: 'GET',
-      });
+      const res = await getTipoListarGlobalesContextoRoles();
       const list = pickRows(res);
       const seen = new Set<string>();
       const deduped = list.filter((r) => {

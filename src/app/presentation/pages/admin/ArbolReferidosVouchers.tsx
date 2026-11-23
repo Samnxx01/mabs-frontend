@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Clock, Loader2, Network, RefreshCcw, Users } from 'lucide-react';
-import { apiFetch } from '@/app/services/api';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getMembresiaSeguridadReferidosMiRed } from '@/app/services/admin/arbolReferidosVouchersService';
 
 interface Voucher {
   _id?: string;
@@ -112,7 +112,7 @@ export default function ArbolReferidosVouchers() {
     if (enSitio) setActualizando(true); else setCargando(true);
     if (!silencioso) setError('');
     try {
-      const response = await apiFetch('/api/membresia/seguridad/referidos/mi-red', { method: 'GET' });
+      const response = await getMembresiaSeguridadReferidosMiRed();
       setData(response?.data || null);
       tieneDatos.current = true;
       setError('');

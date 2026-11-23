@@ -2,6 +2,123 @@
 
 Este es el frontend del proyecto MABS, una aplicación web moderna para comercio electrónico especializada en productos de belleza y maquillaje. El proyecto está construido con React, TypeScript y Vite, utilizando un conjunto robusto de herramientas modernas para ofrecer una experiencia de usuario fluida y escalable.
 
+## Patrón de arquitectura y responsabilidades del frontend
+
+El proyecto usa React con una **arquitectura por capas**. En los módulos refactorizados se aplica separación entre vista y comportamiento mediante hooks de presentación: una organización similar a **MVVM**, donde el componente es la vista y el hook cumple el papel de modelo de presentación. Esta descripción se basa en el código del repositorio; no significa que todo el frontend ya cumpla el patrón ni que implemente Clean Architecture estricta.
+
+```text
+Componente de presentación → Hook de presentación → Servicio de dominio
+                                                       ↓
+                                               Adaptador HTTP → API backend
+```
+
+Los tipos y las transformaciones puras pueden compartirse entre consumidores. Un componente controlado, como `MembresiaRenovacionFields`, puede consumir una transformación pura del servicio directamente. Los servicios de dominio y los adaptadores HTTP están actualmente dentro de `src/app/services`; no existe una capa Repository uniforme en el frontend. La arquitectura del backend `Model → Repository → Service → Controller → Routes` se mantiene como una arquitectura distinta.
+
+### Contrato de cada capa
+
+| Capa | Responsabilidad | Debe delegar |
+|---|---|---|
+| Componentes y páginas (`presentation`) | Renderizar JSX, formato visual, condiciones de visibilidad y conectar eventos con acciones recibidas. | Reglas de negocio, validaciones de casos de uso, conversiones de unidades, construcción de payloads, HTTP y coordinación asíncrona. |
+| Hooks de presentación (`hooks`) | Mantener estado React, efectos, cargas, errores visibles, confirmaciones, notificaciones y recarga por eventos realtime. | Validación de negocio, cálculos y persistencia a los servicios. No deben importar componentes desde `presentation`. |
+| Servicios de dominio (`services`) | Validar casos de uso, preparar datos, normalizar respuestas y coordinar adaptadores. Pueden reutilizar otros servicios del dominio. | Estado React, JSX, apertura de diálogos y notificaciones a la capa de presentación. |
+| Transformaciones puras del dominio | Convertir unidades, comparar cambios, construir formularios y resolver opciones legacy sin mutar las entradas. | HTTP y efectos de interfaz. |
+| Adaptadores HTTP (`services`) | Definir rutas, métodos, cuerpos y acceso al cliente común `api.ts`. | Decisiones visuales y estado React. Las validaciones del caso de uso pertenecen al servicio de dominio. |
+| Contratos y tipos | Definir estructuras compartidas sin depender de componentes. | Comportamiento de interfaz y llamadas de red. |
+
+La responsabilidad se asigna **por dominio**, no por obligación de tener un servicio exclusivo para cada componente. Configuración y zona crítica comparten las consultas de membresías y monedas para evitar duplicación. Los controles reutilizables pueden manejar interacción visual local; eso no autoriza alojar reglas de negocio en ellos. Las validaciones y la visibilidad de permisos del frontend no sustituyen las verificaciones del backend.
+
+### Trazabilidad de los archivos afectados por la refactorización
+
+Rutas de presentación relativas a `src/app/presentation/pages/admin/ParametrizacionMembresia/`; las demás rutas son relativas a `src/app/`.
+
+| Archivo afectado | Responsabilidad después del cambio | Dependencias y comportamiento delegado |
+|---|---|---|
+| `Configuracionmembresia.tsx` | Mostrar formularios, tabla, selectores y diálogos. | Consume `hooks/useConfiguracionMembresia.ts`. Las opciones y conversiones compartidas se resuelven en servicios. |
+| `Gestionmonedas.tsx` | Mostrar monedas, contadores e interruptores. | Consume `hooks/useGestionMonedas.ts`; no consulta ni normaliza respuestas. |
+| `Zonacritica.tsx` | Mostrar selecciones y confirmaciones de bajas. | Consume `hooks/useZonaCriticaMembresia.ts`; las operaciones se ejecutan después de la confirmación visual. |
+| `comisiones/Comisiones.tsx` | Componer los widgets y conectar el filtro de búsqueda. | Consume `hooks/useComisionesMembresia.ts`. La decisión de alcance del actor se consulta al servicio. |
+| `MembresiaRenovacionFields.tsx` | Mostrar un formulario controlado con `value` y `onChange`. | Delega la sugerencia de vigencia a `seleccionarTipoPagoRenovacion`; no persiste datos. |
+| `hooks/useConfiguracionMembresia.ts` | Coordinar el estado de edición, acciones, carga de catálogos, realtime y mensajes. | Delega casos de uso a `membresiaConfiguracionService`, transformaciones a `membresiaEdicionService` y transporte a los adaptadores existentes. Conserva el control de solicitudes de edición para no aplicar detalles obsoletos. |
+| `hooks/useGestionMonedas.ts` | Coordinar carga, inicialización, indicadores y feedback. | Consume `gestionmonedasService`; aplica los cambios de lista después de que la petición termina correctamente. |
+| `hooks/useZonaCriticaMembresia.ts` | Mantener selecciones y estado de bajas; refrescar catálogos. | Reutiliza consultas de membresías y monedas; delega bajas al adaptador existente `zonacriticaService`. |
+| `hooks/useComisionesMembresia.ts` | Mantener filtro y visibilidad del buscador. | Consume `comisionesService.puedeBuscarComisiones`; oculta la búsqueda si la consulta falla. |
+| `services/admin/membresiaConfiguracionService.ts` | Ejecutar casos de uso de compra, alta, edición y catálogos. | Valida datos, verifica disponibilidad de sesión, prepara payloads y normaliza respuestas. Al editar devuelve `false` sin HTTP cuando no hay cambios; propaga errores a los hooks. |
+| `services/admin/membresiaEdicionService.ts` | Concentrar transformaciones puras y contratos de edición/renovación. | Convierte centavos a pesos y días a horas, compara cambios, conserva opciones legacy y respeta vigencias manuales. No hace HTTP. |
+| `services/admin/configuracionmembresiaService.ts` | Mantener el transporte de parametrización y adaptar opciones de pago. | Conserva los endpoints existentes y normaliza las variantes `tiposPago`, `tipos` e `items`. Los nombres antiguos `getApi` y similares se conservan por compatibilidad; no son el criterio para nombrar casos de uso nuevos. |
+| `services/admin/gestionmonedasService.ts` | Consultar, inicializar y actualizar monedas; calcular resúmenes. | Normaliza el catálogo y produce actualizaciones inmutables. Conserva el contrato HTTP anterior. |
+| `services/admin/comisionesService.ts` | Consultar el alcance del actor y resolver la visibilidad de búsqueda. | No depende de React ni muestra notificaciones. |
+| `membresiaEdicion.ts` | Mantener compatibilidad con importaciones anteriores. | Reexporta `services/admin/membresiaEdicionService`; no contiene implementaciones de negocio. |
+
+Segunda intervención: separación del dominio corporativo. Las rutas de componentes de esta tabla son relativas a `src/app/presentation/pages/admin/`.
+
+| Archivo afectado | Responsabilidad después del cambio | Lógica delegada y comportamiento conservado |
+|---|---|---|
+| `SociedadesCorporativas.tsx` | Renderizar catálogo, formulario y acciones autorizadas. | Consume `useSociedadesCorporativas`; los permisos y etiquetas se resuelven con funciones puras del servicio de dominio. |
+| `SectorIndustriaEmpresa.tsx` | Mostrar el sector seleccionado, perfiles y formulario. | Consume `useSectorIndustriaEmpresa`; no selecciona registros por jerarquía ni construye payloads. |
+| `DireccionCorporativa.tsx` | Mostrar dirección, formulario y modal de actualización. | Consume `useDireccionCorporativa` y el formateador de departamentos; no consulta ni adapta respuestas. |
+| `hooks/useSociedadesCorporativas.ts` | Coordinar estado, mensajes, confirmación de eliminación y recarga realtime. | Delega consultas, validación, edición y bajas a `sociedadesCorporativasDominioService`. |
+| `hooks/useSectorIndustriaEmpresa.ts` | Coordinar formulario, modo de edición, confirmación y feedback. | Delega prioridad de registros, conversión de empleados y persistencia a `sectorIndustriaDominioService`. |
+| `hooks/useDireccionCorporativa.ts` | Coordinar estado, efectos geográficos, guardado y modal. | Conserva la protección del borrador abierto ante recargas silenciosas. Delega relaciones y payloads a `direccionCorporativaDominioService`. |
+| `services/admin/sociedadesCorporativasDominioService.ts` | Resolver catálogos, permisos, borrador, validación y persistencia. | Un permiso explícito prevalece sobre el fallback legacy de propiedad. Reutiliza el adaptador HTTP existente. |
+| `services/admin/sectorIndustriaDominioService.ts` | Resolver sector editable, formularios y casos de uso. | Prioriza registro directo, luego jerarquía y luego propiedad. Conserva POST/PUT y bloquea bajas sin permiso o identificador. |
+| `services/admin/direccionCorporativaDominioService.ts` | Adaptar relaciones, ubicaciones, etiquetas y altas/actualizaciones. | Soporta ids numéricos y texto; conserva país por defecto, relaciones legacy y nombres históricos. Excluye los ids auxiliares de la actualización. |
+| `tests/corporativoDominio.test.mjs` | Proteger los contratos de negocio extraídos. | Verifica permisos denegados, prioridades, formatos legacy, ausencia de escrituras inválidas e inmutabilidad. |
+| `tests/membresiaPresentacion.test.mjs` | Proteger las vistas migradas, incluidas las corporativas. | Impide reintroducir coordinación asíncrona, estado y efectos en sus componentes principales. |
+
+Tercera intervención: Inventario y Gestión de Productos. Se separaron las dos páginas principales y las reglas indicadas abajo. Esta tabla describe lo extraído; no certifica que todos los modales y hooks auxiliares de esos dominios estén libres de lógica pendiente.
+
+| Archivo o grupo afectado | Responsabilidad y motivo del cambio |
+|---|---|
+| `presentation/pages/admin/Inventario.tsx` | Renderizar pestañas, selectores, diálogos y estados de carga. Delega consultas y eventos a `hooks/useInventario.ts`. |
+| `presentation/pages/admin/GestionProductos.tsx` | Renderizar catálogo y formularios. Delega guardado, selección asíncrona de media y estado a `hooks/useGestionProductos.ts`. |
+| `hooks/useInventario.ts` | Coordinar estado, cargas, notificaciones, escáner y recarga realtime. Consume los servicios de cálculos, SKU, movimientos y formularios de catálogo. Conserva los bloqueos por comprobante mientras una operación está en curso. |
+| `hooks/useGestionProductos.ts` | Coordinar filtros, formularios, diálogos, previews y feedback. Consume las transformaciones, validaciones comerciales y sincronización de media de los servicios nuevos. |
+| `services/admin/gestionProductosDatosService.ts` | Definir `ProductRow`, adaptar relaciones legacy y preparar payloads. Excluye URLs blob/data de imágenes persistidas, conserva el precio comercial y agrega stock por SKU. |
+| `services/admin/gestionProductosReglasService.ts` | Validar stock disponible, precio mínimo, límites de texto y valores de reglas de venta. Resuelve alcance de categorías, normaliza descuentos y limita las opciones de colores. No muestra notificaciones. |
+| `services/admin/gestionProductosMediaService.ts` | Leer duración de videos, aplicar cupos y validar media: categoría hasta 10 segundos, producto hasta 30 segundos y un video. Persiste producto y después sincroniza media, eliminando antes de subir y conservando la selección de imagen principal. Libera las URLs de lectura de metadatos; el hook administra las URLs de previews. |
+| `services/inventario/inventarioCalculosService.ts` | Calcular cantidades, valoración con/sin IVA, pendientes, subtotales y costo unitario. Conserva las fórmulas y redondeos anteriores; no escribe datos. |
+| `services/inventario/inventarioSkuService.ts` | Normalizar el formulario de SKU, validar precio y longitud/unicidad del código de barras y evitar stock mínimo superior al Kardex al editar. Devuelve el payload sin mutar el formulario. |
+| `services/inventario/inventarioMovimientosService.ts` | Validar traslados, documentos, líneas de comprobante y cantidades pendientes. Preparar los contratos de recepción, traslado, entrada y salida; delegar la escritura al adaptador existente. Los errores conservan las duraciones de aviso usadas por el hook. |
+| `services/inventario/inventarioCatalogosFormService.ts` | Validar formularios de unidades, proveedores, bodegas y solicitudes de ajuste. Normalizar factores con coma decimal, municipios únicos y payloads auxiliares. |
+| `services/inventario/inventarioFormulariosService.ts` | Compartir contratos y valores iniciales de inventario y resolver identificadores de bodegas, motivos y tipos de movimiento. |
+| `services/inventario/inventarioBarcodeService.ts` | Normalizar y generar códigos de barras e identificar productos. El renderizado de SVG sigue en presentación. |
+| `services/inventario/ordenCompraLineaCalculo.ts` y `ordenCompraIdUtils.ts` | Alojar los cálculos de líneas e identificadores compartidos fuera de presentación. Las rutas anteriores reexportan estas implementaciones para conservar consumidores existentes. |
+| `services/inventario/inventarioTipoMovimientoKardex.ts` | Compartir clasificación y selección de tipos operativos de Kardex. La ruta anterior conserva una reexportación de compatibilidad. |
+| `hooks/inventario/useInventarioRealtime.ts` y `useInventarioTarjetasDinamicas.ts` | Ubicar los hooks compartidos fuera de la capa de componentes. Las rutas anteriores reexportan los hooks. |
+| `config/inventarioModulosCatalog.ts` y `utils/inventarioComprasMensajes.ts` | Compartir configuración del menú y mensajes de compras sin que los hooks importen desde presentación. Conservan reexportaciones desde sus rutas anteriores. |
+| `types/inventarioProductosPresentacion.ts` | Centralizar contratos de formularios y targets de imágenes. Los ocho modales afectados importan y reexportan esos contratos, evitando dependencias inversas desde hooks y servicios. |
+| Modales `InventarioComprobanteEntradaModal`, `InventarioProveedorModal`, `InventarioSkuModal`, `InventarioTipoProductoModal`, `InventarioTipoMovimientoModal`, `InventarioUnidadMedidaModal`, `ProductoImagenCardModal` y `CategoriaImagenModal` | Compartir sus tipos desde `app/types` sin cambiar sus props públicas ni su implementación visual. Esto no representa una refactorización de toda la lógica interna de esos modales. |
+| `tests/inventarioProductosDominio.test.mjs` | Verificar fórmulas financieras, payloads, reglas comerciales, referencias legacy, unicidad, movimientos y orden de operaciones de media. |
+| `tests/helpers/servicioSandboxLoader.mjs` | Ejecutar las mismas aserciones de servicios con TypeScript en memoria cuando el entorno no permite el bundling. Sustituye HTTP por el transporte simulado de las pruebas; no se carga en la aplicación. Requiere Node con `module.registerHooks` (disponible en el Node 22.23 de esta verificación). |
+
+### Registro de cada afectación futura
+
+Cada cambio debe documentarse junto al código afectado, sin atribuirle responsabilidades que todavía no cumple:
+
+1. En el archivo: comentario de módulo con la responsabilidad, las dependencias y lo delegado a otras capas.
+2. En las funciones públicas del servicio: entradas y salida relevantes, unidades, efectos, condiciones especiales y errores. Ejemplo: una edición sin diferencias no debe emitir una escritura HTTP.
+3. En la descripción del cambio: componente afectado, lógica extraída, servicio responsable y comportamiento observable que se conserva o modifica.
+4. En la validación: pruebas de reglas o contratos que puedan romperse; no basta con comprobar que la función fue movida.
+
+No se deben importar componentes desde servicios ni trasladar reglas de negocio a hooks solo para reducir el tamaño de un `.tsx`. Los archivos que superen 2000 líneas requieren división por dominio o responsabilidad. Los componentes grandes que aún existen fuera de este alcance no se consideran corregidos por esta documentación.
+
+### Comprobaciones disponibles
+
+```bash
+npm run validate:layers
+node --test tests/membresiaPresentacion.test.mjs tests/membresiaConfiguracionService.test.mjs tests/membresiaEdicion.test.mjs tests/serviciosCentralizados.test.mjs tests/serviciosHttpEquivalencia.test.mjs
+node --test tests/corporativoDominio.test.mjs
+node --test tests/inventarioProductosDominio.test.mjs
+```
+
+Para verificar servicios dentro de un sandbox que impida resolver archivos con el binario de bundling:
+
+```bash
+node --import ./tests/helpers/servicioSandboxLoader.mjs --test tests/inventarioProductosDominio.test.mjs
+```
+
+`membresiaPresentacion.test.mjs` protege la separación de las nueve vistas refactorizadas; permite helpers que renderizan JSX y guardas de carga visual, pero impide estado, efectos y operaciones asíncronas en sus componentes principales. No certifica todos los componentes del repositorio. El validador de capas usa un baseline de deuda existente, por lo que un resultado correcto indica ausencia de infracciones nuevas según sus reglas, no ausencia total de deuda arquitectónica.
+
 ## Tecnologías Principales
 
 ### Core

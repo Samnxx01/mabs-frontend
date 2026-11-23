@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from 'lucide-react';
 import type { PuntoClaveItemProps } from "@/types/components";
 import { sanitizeRichText, richTextToPlain } from '@/app/utils/sanitizeRichText';
-import { getPublicidadImageUrl, type PublicidadModal } from '@/app/services/contenidoDestacadoService';
+import { getPublicidadImageUrl, type BannerResponsive, type PublicidadModal } from '@/app/services/contenidoDestacadoService';
 
 export interface AboutUsContenido {
     imagen: string;
@@ -15,11 +15,21 @@ export interface AboutUsContenido {
     puntosClave: string[];
     botonTexto: string;
     botonLink: string;
+    publicidadId?: string;
+    bannerResponsive?: BannerResponsive | null;
+    ajusteImagen?: 'COVER' | 'CONTAIN';
+    imagenModo?: 'LATERAL' | 'FONDO' | 'TEXTO';
+    buttonAction?: 'AUTO' | 'REFERIDOS' | 'NAVEGACION';
 }
 
 /** Traduce el registro de Publicidad al contenido que consume la sección. */
 export const mapPublicidadToAboutUs = (publicidad: PublicidadModal): AboutUsContenido => ({
+    publicidadId: String(publicidad.iud || publicidad._id || ''),
     imagen: getPublicidadImageUrl(publicidad),
+    imagenModo: publicidad.imagenModo,
+    bannerResponsive: publicidad.bannerResponsive,
+    ajusteImagen: publicidad.ajusteImagen,
+    buttonAction: publicidad.buttonAction,
     badge: String(publicidad.subtittle || '').trim(),
     tituloHtml: sanitizeRichText(publicidad.tittle),
     descripcionHtml: sanitizeRichText(publicidad.body),

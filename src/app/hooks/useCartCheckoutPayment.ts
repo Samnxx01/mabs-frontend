@@ -3,7 +3,10 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { axiosClient } from '@/app/services/api';
 import { useTurnstile } from '@/app/hooks/useTurnstile';
-import carritoService from '@/app/services/carritoService';
+import carritoService, {
+  CARRITO_AJUSTADO_EVENT,
+  CARRITO_AJUSTADO_POR_REGLAS,
+} from '@/app/services/carritoService';
 import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import {
@@ -726,7 +729,14 @@ export function useCartCheckoutPayment(
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Error al procesar el pago';
       const clean = message.replace(/^\[\d+\]\s*/, '');
-      if (isReferenciaWompiDuplicadaError(clean)) {
+      if ((err as { tipoError?: string })?.tipoError === CARRITO_AJUSTADO_POR_REGLAS) {
+        // El backend ya corrigió el carrito (cantidad máxima / descuento): se avisa y se recarga para
+        // que el cliente revise el nuevo total y confirme de nuevo, sin quedar bloqueado en el error.
+        // EN: Backend already fixed the cart; warn the user and reload it.
+        clearCheckoutCachesParaReintentoPago();
+        toast.warning(clean, { autoClose: 12000 });
+        window.dispatchEvent(new Event(CARRITO_AJUSTADO_EVENT));
+      } else if (isReferenciaWompiDuplicadaError(clean)) {
         clearCheckoutCachesParaReintentoPago();
         toast.error(
           'La referencia de pago ya fue usada en Wompi. Cierra la pestaña de Wompi, vuelve al carrito y confirma el pedido de nuevo para generar una referencia nueva.',

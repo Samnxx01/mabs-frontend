@@ -20,9 +20,9 @@ export function useMiMembresia(): EstadoMiMembresia {
   const [datos, setDatos] = useState<MiMembresiaData | null>(null);
   const [cargando, setCargando] = useState(isAuthenticated);
 
-  const refrescar = useCallback(async () => {
+  const refrescar = useCallback(async (forzar = false) => {
     try {
-      setDatos(await getMiMembresia());
+      setDatos(await getMiMembresia(forzar));
     } catch {
       /* se conserva lo último conocido: no se bloquea ni se muestra el modal por un fallo de red */
     }
@@ -35,11 +35,13 @@ export function useMiMembresia(): EstadoMiMembresia {
       return;
     }
     setCargando(true);
-    void refrescar().finally(() => setCargando(false));
+    void refrescar(false).finally(() => setCargando(false));
   }, [isAuthenticated, refrescar]);
 
-  useMembresiaRealtime(refrescar);
-  useGobernanzaRealtime(refrescar);
+  // Los eventos del servidor piden el estado actual (ignoran la copia corta); las instancias que reciben el mismo evento comparten la petición.
+  const refrescarPorEvento = useCallback(() => refrescar(true), [refrescar]);
+  useMembresiaRealtime(refrescarPorEvento);
+  useGobernanzaRealtime(refrescarPorEvento);
 
   const membresia = datos?.membresia;
   return { cargando, datos, inactiva: Boolean(membresia) && membresia?.activa === false && membresia?.requiereRenovacion === true && membresia?.pagoOpcional !== true };

@@ -1,136 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Library, Pencil, Plus, Power } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
-import catalogoValorService, { type CatalogoValor } from '@/app/services/catalogoValorService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import { useCatalogosParametrizacionModal } from './hooks/useCatalogosParametrizacionModal';
+import { Props, ETIQUETA_GRUPO, idDe } from './hooks/catalogosParametrizacionModalTipos';
 
-type Props = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-};
-
-type Draft = { codigo: string; nombre: string; descripcion: string; orden: string };
-
-const DRAFT_VACIO: Draft = { codigo: '', nombre: '', descripcion: '', orden: '0' };
-
-const ETIQUETA_GRUPO: Record<string, string> = {
-  CARRITO_ESTADO: 'Estados del carrito',
-  CARRITO_ESTADO_VENTA: 'Estados de la venta vinculada',
-};
-
-const errMsg = (e: unknown, f: string): string =>
-  (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
-
-const idDe = (v: CatalogoValor): string => String(v.iud ?? v._id ?? '');
-
-/** Administración de catálogos dinámicos (reemplazan los enum fijos de los modelos). */
-export default function CatalogosParametrizacionModal({ open, onOpenChange }: Props): React.ReactElement {
-  const [grupos, setGrupos] = useState<string[]>([]);
-  const [grupo, setGrupo] = useState('');
-  const [valores, setValores] = useState<CatalogoValor[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [guardando, setGuardando] = useState(false);
-  const [editando, setEditando] = useState<CatalogoValor | null>(null);
-  const [formAbierto, setFormAbierto] = useState(false);
-  // Mientras se edita un valor existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('CATALOGO_VALOR', editando ? idDe(editando) : '', formAbierto && Boolean(editando));
-  const [draft, setDraft] = useState<Draft>(DRAFT_VACIO);
-  const [nuevoGrupo, setNuevoGrupo] = useState('');
-
-  const cargarGrupos = useCallback(async () => {
-    try {
-      const lista = await catalogoValorService.listarGrupos();
-      setGrupos(lista);
-      setGrupo((actual) => actual || lista[0] || '');
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron cargar los catálogos.'));
-    }
-  }, []);
-
-  const cargarValores = useCallback(async (g: string) => {
-    if (!g) { setValores([]); return; }
-    try {
-      setLoading(true);
-      setValores(await catalogoValorService.listarAdmin(g));
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron cargar los valores.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { if (open) void cargarGrupos(); }, [open, cargarGrupos]);
-  useEffect(() => { if (open) void cargarValores(grupo); }, [open, grupo, cargarValores]);
-
-  // Tiempo real: cualquier cambio de catálogos (de este u otro usuario) refresca la lista.
-  useContenidoPublicoEnVivo('catalogos-valores', () => {
-    if (!open) return;
-    void cargarGrupos();
-    void cargarValores(grupo);
-  });
-
-  const abrirForm = (valor: CatalogoValor | null): void => {
-    setEditando(valor);
-    setDraft(valor
-      ? { codigo: valor.codigo, nombre: valor.nombre, descripcion: valor.descripcion ?? '', orden: String(valor.orden ?? 0) }
-      : DRAFT_VACIO);
-    setFormAbierto(true);
-  };
-
-  const guardar = async (): Promise<void> => {
-    const grupoFinal = (editando ? grupo : (nuevoGrupo.trim() || grupo)).toUpperCase().replace(/\s+/g, '_');
-    if (!grupoFinal) { toast.error('Seleccione o escriba un grupo.'); return; }
-    if (!draft.nombre.trim()) { toast.error('El nombre es obligatorio.'); return; }
-    if (!editando && !draft.codigo.trim()) { toast.error('El código es obligatorio.'); return; }
-    try {
-      setGuardando(true);
-      if (editando) {
-        await catalogoValorService.actualizar(idDe(editando), {
-          nombre: draft.nombre.trim(),
-          descripcion: draft.descripcion.trim(),
-          orden: Number(draft.orden) || 0,
-        });
-        toast.success('Valor actualizado.');
-      } else {
-        await catalogoValorService.crear({
-          grupo: grupoFinal,
-          codigo: draft.codigo,
-          nombre: draft.nombre.trim(),
-          descripcion: draft.descripcion.trim(),
-          orden: Number(draft.orden) || 0,
-        });
-        toast.success('Valor creado.');
-        setNuevoGrupo('');
-        setGrupo(grupoFinal);
-      }
-      setFormAbierto(false);
-      await cargarGrupos();
-      await cargarValores(grupoFinal);
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo guardar el valor.'));
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const alternarEstado = async (v: CatalogoValor): Promise<void> => {
-    try {
-      await catalogoValorService.actualizar(idDe(v), { estado: !v.estado });
-      toast.success(v.estado ? 'Valor desactivado.' : 'Valor reactivado.');
-      await cargarValores(grupo);
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo cambiar el estado.'));
-    }
-  };
+export default function CatalogosParametrizacionModal(props: Props): React.ReactElement {
+  const { open, onOpenChange } = props;
+  const {
+    bloqueo,
+    abrirForm,
+    guardar,
+    alternarEstado,
+    grupos,
+    grupo,
+    setGrupo,
+    valores,
+    loading,
+    guardando,
+    editando,
+    formAbierto,
+    setFormAbierto,
+    draft,
+    setDraft,
+    nuevoGrupo,
+    setNuevoGrupo,
+  } = useCatalogosParametrizacionModal(props);
 
   return (
     <>
@@ -280,4 +180,5 @@ export default function CatalogosParametrizacionModal({ open, onOpenChange }: Pr
       </Dialog>
     </>
   );
+
 }

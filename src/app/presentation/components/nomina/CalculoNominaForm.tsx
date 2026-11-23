@@ -1,137 +1,40 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
 import { Calculator, Loader2, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  calcularNomina,
-  obtenerConfiguracionActiva,
-  simularNomina,
-  type CalculoNominaPayload,
-  type ConceptoNomina,
-  type ResultadoCalculoNomina,
-} from '@/app/services/nominaService';
 import { CalculoNominaResultado } from './CalculoNominaResultado';
-
-type ConceptoHoras = ConceptoNomina & { campoEntrada: string };
+import { useCalculoNominaForm } from './hooks/useCalculoNominaForm';
+import { ConceptoHoras } from './hooks/calculoNominaFormTipos';
 
 export function CalculoNominaForm() {
-  const [loading, setLoading] = useState(false);
-  const [loadingConceptos, setLoadingConceptos] = useState(true);
-  const [resultado, setResultado] = useState<ResultadoCalculoNomina | null>(null);
-  const [conceptosHoras, setConceptosHoras] = useState<ConceptoHoras[]>([]);
-  const [activos, setActivos] = useState<Record<string, boolean>>({});
-  const [horas, setHoras] = useState<Record<string, string>>({});
-
-  const [sueldoBase, setSueldoBase] = useState('2000000');
-  const [periodo, setPeriodo] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  });
-  const [horasOrdinarias, setHorasOrdinarias] = useState('');
-  const [otrosIngresos, setOtrosIngresos] = useState('');
-  const [otrosDescuentos, setOtrosDescuentos] = useState('');
-  const [baseSSManual, setBaseSSManual] = useState('');
-  const [empleadoId, setEmpleadoId] = useState('');
-
-  const conceptosPorGrupo = useMemo(() => ({
-    extra: conceptosHoras.filter((c) => c.categoria === 'HORA_EXTRA'),
-    recargo: conceptosHoras.filter((c) => c.categoria === 'RECARGO'),
-  }), [conceptosHoras]);
-
-  const cargarConceptos = async (fechaRef?: string) => {
-    setLoadingConceptos(true);
-    try {
-      const ref = fechaRef || periodo ? `${periodo}-01` : undefined;
-      const config = await obtenerConfiguracionActiva(ref);
-      const lista = (config?.conceptos ?? [])
-        .filter((c): c is ConceptoHoras =>
-          c.activo !== false
-          && Boolean(c.campoEntrada)
-          && (c.categoria === 'HORA_EXTRA' || c.categoria === 'RECARGO'))
-        .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
-
-      setConceptosHoras(lista);
-      setActivos({});
-      setHoras({});
-    } catch (e: any) {
-      setConceptosHoras([]);
-      toast.error(e?.message || 'No hay configuración activa para cargar conceptos');
-    } finally {
-      setLoadingConceptos(false);
-    }
-  };
-
-  useEffect(() => {
-    void cargarConceptos();
-  }, []);
-
-  useEffect(() => {
-    if (periodo) void cargarConceptos(`${periodo}-01`);
-  }, [periodo]);
-
-  const armarPayload = (soloSimular: boolean): CalculoNominaPayload => {
-    const payload: CalculoNominaPayload = {
-      sueldoBaseMensual: Number(sueldoBase),
-      periodoLiquidacion: periodo,
-      soloSimular,
-      conceptosHoras: {},
-    };
-
-    if (empleadoId.trim()) payload.empleadoGlobalId = empleadoId.trim();
-    if (horasOrdinarias) payload.horasOrdinariasTrabajadas = Number(horasOrdinarias);
-    if (otrosIngresos) payload.otrosIngresos = Number(otrosIngresos);
-    if (otrosDescuentos) payload.otrosDescuentos = Number(otrosDescuentos);
-    if (baseSSManual) payload.baseSeguridadSocialManual = Number(baseSSManual);
-
-    for (const concepto of conceptosHoras) {
-      if (!activos[concepto.codigo]) continue;
-      const val = horas[concepto.codigo];
-      if (val && Number(val) > 0) {
-        payload.conceptosHoras![concepto.campoEntrada] = Number(val);
-        payload.conceptosHoras![concepto.codigo] = Number(val);
-      }
-    }
-
-    if (Object.keys(payload.conceptosHoras!).length === 0) {
-      delete payload.conceptosHoras;
-    }
-
-    return payload;
-  };
-
-  const ejecutar = async (soloSimular: boolean) => {
-    const sueldo = Number(sueldoBase);
-    if (!Number.isFinite(sueldo) || sueldo <= 0) {
-      toast.error('El sueldo base debe ser mayor a cero');
-      return;
-    }
-    if (!periodo.trim()) {
-      toast.error('Indique el periodo de liquidación');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const payload = armarPayload(soloSimular);
-      const data = soloSimular ? await simularNomina(payload) : await calcularNomina(payload);
-      setResultado(data);
-      toast.success(soloSimular ? 'Simulación completada' : 'Cálculo guardado');
-    } catch (e: any) {
-      toast.error(e?.message || 'Error en el cálculo');
-      setResultado(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleConcepto = (codigo: string, checked: boolean) => {
-    setActivos((p) => ({ ...p, [codigo]: checked }));
-    if (!checked) setHoras((p) => ({ ...p, [codigo]: '' }));
-  };
+  const {
+    conceptosPorGrupo,
+    ejecutar,
+    toggleConcepto,
+    loading,
+    loadingConceptos,
+    resultado,
+    conceptosHoras,
+    activos,
+    horas,
+    setHoras,
+    sueldoBase,
+    setSueldoBase,
+    periodo,
+    setPeriodo,
+    horasOrdinarias,
+    setHorasOrdinarias,
+    otrosIngresos,
+    setOtrosIngresos,
+    otrosDescuentos,
+    setOtrosDescuentos,
+    baseSSManual,
+    setBaseSSManual,
+    empleadoId,
+    setEmpleadoId,
+  } = useCalculoNominaForm();
 
   const renderConceptos = (lista: ConceptoHoras[]) => (
     <div className="grid gap-3 md:grid-cols-2">
@@ -159,6 +62,7 @@ export function CalculoNominaForm() {
       ))}
     </div>
   );
+
 
   return (
     <div className="space-y-6">
@@ -247,4 +151,5 @@ export function CalculoNominaForm() {
       <CalculoNominaResultado resultado={resultado} />
     </div>
   );
+
 }

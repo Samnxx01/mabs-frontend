@@ -116,7 +116,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (!String(getAuthToken() || '').trim()) return;
         const epoch = sessionEpoch.current;
         try {
-            const response = await authService.getCurrentClientProfile();
+            const response = await authService.getCurrentSession();
             if (epoch !== sessionEpoch.current) return;
             if (response.usuario) {
                 const usuario = { ...response.usuario, role: response.usuario.rol };
@@ -167,7 +167,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                     return siguiente;
                 });
             }
-        } catch {
+        } catch (errorSesion) {
+            if (epoch !== sessionEpoch.current) return;
+            const status = (errorSesion as { status?: number })?.status;
+            if (status === 401 || (errorSesion instanceof Error && errorSesion.message.startsWith('[401]'))) {
+                sessionEpoch.current += 1;
+                limpiarSesion();
+                localStorage.removeItem('user');
+                clearSessionCaches();
+                clearHybridSpaPath();
+                desconectadoUsu();
+                setToken(null);
+                setUser(null);
+                notifyAuthChanged('LOGOUT');
+            }
             // El perfil complementa la sesión; una falla de consulta no invalida el JWT.
         }
     }, [syncClientProfile]);
@@ -191,7 +204,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             return;
         }
         void refreshUserProfile().finally(() => {
-            if (!getSocket()) conectarSocket();
+            if (getAuthToken() && !getSocket()) conectarSocket();
             setLoading(false);
         });
     }, [refreshUserProfile]);

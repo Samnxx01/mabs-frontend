@@ -22,6 +22,7 @@ import { sanitizeRichText, richTextToPlain } from "@/app/utils/sanitizeRichText"
 
 /** Contenido del banner administrado desde el panel de Publicidad. */
 interface BannerContenido {
+    publicidadId?: string;
     badge: string;
     tituloHtml: string;
     descripcionHtml: string;
@@ -82,6 +83,7 @@ export default function AffiliateBanner({
                 if (!activo) return;
 
                 setContenido(publicidad ? {
+                    publicidadId: String(publicidad.iud || publicidad._id || ''),
                     badge: String(publicidad.subtittle || '').trim(),
                     tituloHtml: sanitizeRichText(publicidad.tittle),
                     descripcionHtml: sanitizeRichText(publicidad.body),
@@ -120,7 +122,7 @@ export default function AffiliateBanner({
             // El checkout siempre exige token de Pipeline A: se reutiliza el de la
             // invitación o se genera contra el patrocinador raíz. El destino base
             // sale de Gobernanza → Redirects del modulo.
-            const acceso = await resolverAccesoUnirmePipelineA(ctx);
+            const acceso = await resolverAccesoUnirmePipelineA(ctx, contenido?.publicidadId);
 
             if (!acceso.ok || !acceso.path) {
                 toast.update(alertaEnCurso, {

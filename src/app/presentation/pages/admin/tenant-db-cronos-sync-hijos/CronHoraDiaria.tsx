@@ -1,8 +1,9 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export function CronHoraDiaria({ id, expresion, disabled, onChange }: {
+export function CronHoraDiaria({ id, expresion, disabled, onChange, zonaHoraria = 'America/Bogota' }: {
   id: string;
+  zonaHoraria?: string;
   expresion: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -23,10 +24,10 @@ export function CronHoraDiaria({ id, expresion, disabled, onChange }: {
           onChange(Number(m) + ' ' + Number(h) + ' * * *');
         }} />
       <p className="text-sm text-foreground" aria-live="polite">
-        {diaria ? 'Todos los días a las ' + hora + ' (hora del servidor).' : 'Horario personalizado: usa la expresión cron de abajo o selecciona una hora diaria.'}
+        {diaria ? 'Todos los días a las ' + hora + ' (hora de ' + (zonaHoraria === 'America/Bogota' ? 'Bogotá, Colombia · UTC-5' : zonaHoraria) + ').' : 'Horario personalizado: usa la expresión cron de abajo o selecciona una hora diaria.'}
       </p>
       <p className="text-xs text-muted-foreground">
-        Elegir una hora reemplaza la expresión cron por una frecuencia diaria. Activa el interruptor correspondiente y pulsa «Guardar configuración» al final de esta pesta?a para aplicar los cambios.
+        Elegir una hora reemplaza la expresión cron por una frecuencia diaria. Activa el interruptor correspondiente y pulsa «Guardar configuración» al final de esta pestaña para aplicar los cambios.
       </p>
     </div>
   );

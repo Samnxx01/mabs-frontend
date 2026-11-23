@@ -1,0 +1,17 @@
+{
+  "faltantes": [
+    {
+      "archivo": "src/app/presentation/pages/registro/hooks/useRegistro.ts",
+      "import": "@/app/services/acceso/registroService"
+    },
+    {
+      "archivo": "src/app/router/LayoutRoutes.tsx",
+      "import": "../presentation/pages/activar-cuenta/ActivaciónCuenta"
+    },
+    {
+      "archivo": "src/main.tsx",
+      "import": "./app/providers/LoadingProvider.jsx"
+    }
+  ],
+  "mayus": []
+}

@@ -1,41 +1,32 @@
-import React, { useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
-import { ChevronDown, ChevronUp, CircleHelp, History, Loader2, RefreshCw, Save, SlidersHorizontal } from 'lucide-react';
-import type { InventarioUnidadMedida } from '@/app/services/inventarioService';
-import productosService, { type BackendTipoProducto, type ProductoPrecioHistorialItem } from '@/app/services/productosService';
 import {
-  generarCodigoBarrasDesdeSkú,
-  normalizarCodigoBarrasAlfanumerico,
+generarCodigoBarrasDesdeSkú,
+normalizarCodigoBarrasAlfanumerico,
 } from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
+import type { InventarioUnidadMedida } from '@/app/services/inventarioService';
+import productosService,{ type BackendTipoProducto,type ProductoPrecioHistorialItem } from '@/app/services/productosService';
+import type { SkuForm } from '@/app/types/inventarioProductosPresentacion';
 import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogHeader,
+DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ChevronDown,ChevronUp,CircleHelp,History,Loader2,RefreshCw,Save,SlidersHorizontal } from 'lucide-react';
+import React,{ useMemo,useState } from 'react';
+import { toast } from 'react-toastify';
+export type { SkuForm } from '@/app/types/inventarioProductosPresentacion';
 
 const formatCOP = (value: number): string =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
 
-export type SkuForm = {
-  sku: string;
-  codigoBarras: string;
-  nombre: string;
-  precio: string;
-  tipo: string;
-  unidadMedida: string;
-  stockMinimo: string;
-  /** Cantidad total en kardex (todas las bodegas). Solo lectura en UI. */
-  stockKardex: string;
-  descripcion: string;
-};
+
 
 type InventarioSkuModalProps = {
   open: boolean;

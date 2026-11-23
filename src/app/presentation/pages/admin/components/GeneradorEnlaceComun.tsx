@@ -26,7 +26,7 @@ export async function copiarValor(value: string, label: string): Promise<void> {
 export function ResultBox({ label, value }: { label: string; value: string }): React.ReactElement {
     return (
         <div className="rounded-2xl border border-slate-200 bg-muted p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-foreground">{label}</p>
             <p className="mt-2 break-all text-sm font-medium text-foreground">{value}</p>
         </div>
     );
@@ -44,8 +44,8 @@ export function GeneradorEnlaceResultadoCard({
         <Card className="border-slate-200 shadow-sm">
             <CardHeader>
                 <div className="flex items-center gap-2">
-                    <Orbit className="h-5 w-5 text-primary" />
-                    <CardTitle>Resultado de attribution</CardTitle>
+                    <Orbit className="h-5 w-5 text-foreground" />
+                    <CardTitle className="text-foreground">Resultado de attribution</CardTitle>
                 </div>
                 <CardDescription>
                     Usa estos datos para compartir el enlace, probar checkout y rastrear la sesion capturada.
@@ -69,7 +69,7 @@ export function GeneradorEnlaceResultadoCard({
                             <Copy className="h-4 w-4" />
                         </Button>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-foreground">
                         Enlace corto con código de atribución (`?at=MABS-…`). Al abrirlo el sistema carga guestSessionId, ref y origen automáticamente.
                     </p>
                 </div>
@@ -97,7 +97,7 @@ export function GeneradorEnlaceAccesoMembresia({
 
     if (cargando) {
         return (
-            <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
+            <div className="flex items-center justify-center gap-2 p-8 text-sm text-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" /> Verificando tu membresía…
             </div>
         );
@@ -144,12 +144,12 @@ export function GeneradorEnlaceMarco({
         <div className="flex-1 space-y-8 bg-gradient-to-b from-slate-50 via-background to-slate-100 p-4 md:p-6 lg:p-8">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div className="space-y-2">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-info/20 bg-info/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-info-foreground">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-info/20 bg-info/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-foreground">
                         <Orbit className="h-3.5 w-3.5" />
                         Attribution
                     </div>
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground">{titulo}</h1>
-                    <p className="max-w-3xl text-sm text-muted-foreground">{descripcion}</p>
+                    <p className="max-w-3xl text-sm text-foreground">{descripcion}</p>
                 </div>
                 {acciones}
             </div>

@@ -1,13 +1,6 @@
 import React from 'react';
 import { Eye, FileSpreadsheet, CircleHelp, ClipboardList, PackageSearch, Plus, RefreshCw, Save, Settings2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
-import type {
-  ComprobanteEntradaAjuste,
-  InventarioMotivoMovimiento,
-  InventarioOrdenCompra,
-  InventarioTipoMovimiento,
-  MotivoMovimiento,
-  StockActualItem,
-} from '@/app/services/inventarioService';
+import { type MotivoMovimiento } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,304 +8,47 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
-import {
-  esCodigoEntradaCompra,
-  esIdTipoMovimientoValido,
-  idTipoMovimiento,
-  resolverIdTipoEntradaCompra,
-} from '@/app/presentation/pages/admin/inventario/inventarioTipoMovimientoKardex';
+import { idTipoMovimiento } from '@/app/presentation/pages/admin/inventario/inventarioTipoMovimientoKardex';
+import { useInventarioMovimientosTab } from './hooks/useInventarioMovimientosTab';
+import { InventarioMovimientosTabProps, noop, formatQty, lineaKeyDeItem, esTrasladoBodega, etiquetaComprobanteMovimiento } from './hooks/inventarioMovimientosTabTipos';
 
-type MovimientoForm = {
-  tipoMovimientoConfigId: string;
-  tipo: 'ENTRADA' | 'SALIDA';
-  ordenCompraId: string;
-  ordenCompraItemIndex: string;
-  recepcionCompraId: string;
-  recepcionLineaKey: string;
-  sku: string;
-  bodega: string;
-  bodegaDestino: string;
-  cantidad: string;
-  costoUnitario: string;
-  motivo: MotivoMovimiento;
-  motivoPersonalizado: string;
-  documentoTipo: string;
-  documentoNumero: string;
-};
-
-type InventarioMovimientosTabProps = {
-  movimientoForm?: MovimientoForm;
-  setMovimientoForm?: React.Dispatch<React.SetStateAction<MovimientoForm>>;
-  tiposMovimientoActivos?: InventarioTipoMovimiento[];
-  ordenesCompra?: InventarioOrdenCompra[];
-  comprobantesEntrada?: ComprobanteEntradaAjuste[];
-  stockActual?: StockActualItem[];
-  onOrdenCompraLineChange?: (ordenCompraId: string, itemIndex: string) => void;
-  onComprobanteSalidaLineChange?: (recepcionCompraId: string, lineaKey: string) => void;
-  onComprobanteEntradaLineChange?: (recepcionCompraId: string, lineaKey: string) => void;
-  onVerComprobante?: (recepcionId: string) => void;
-  onVerReporteKardex?: (recepcionId: string) => void;
-  onRecargarComprobantes?: () => Promise<void>;
-  motivos?: InventarioMotivoMovimiento[];
-  saving?: boolean;
-  renderSkuSelect?: (value: string, onChange: (value: string) => void, options?: { bodegaFiltro?: string }) => React.ReactElement;
-  renderBodegaSelect?: (value: string, onChange: (value: string) => void) => React.ReactElement;
-  abrirModalTiposMovimiento?: () => void;
-  abrirModalCausalesMotivo?: () => void;
-  abrirModalEstadosMovimiento?: () => void;
-  abrirModalKardexControlDuplicado?: () => void;
-  abrirAyudaKardexControlDuplicado?: () => void;
-  kardexOmitirControlDuplicado?: boolean;
-  abrirModalSkuCatalogo?: () => void;
-  abrirModalSku?: () => void;
-  registrarMovimiento?: () => Promise<void>;
-};
-
-const movimientoFallback: MovimientoForm = {
-  tipoMovimientoConfigId: '',
-  tipo: 'ENTRADA',
-  ordenCompraId: '',
-  ordenCompraItemIndex: '',
-  recepcionCompraId: '',
-  recepcionLineaKey: '',
-  sku: '',
-  bodega: '',
-  bodegaDestino: '',
-  cantidad: '',
-  costoUnitario: '',
-  motivo: '',
-  motivoPersonalizado: '',
-  documentoTipo: '',
-  documentoNumero: '',
-};
-
-const noop = (): void => {};
-
-const formatQty = (value: number): string =>
-  new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(value);
-
-const lineaKeyDeItem = (item: { lineaKey?: string; sku: string; bodega: string }): string =>
-  item.lineaKey || `${item.sku}::${item.bodega}`;
-
-const esTrasladoBodega = (codigo?: string): boolean =>
-  String(codigo || '').trim().toUpperCase() === 'TRASLADO_BODEGA';
-
-const esEntradaCompraTipo = (codigo?: string): boolean => esCodigoEntradaCompra(codigo);
-
-const etiquetaComprobanteMovimiento = (comp: ComprobanteEntradaAjuste): string => {
-  const estado = String(comp.estado || 'APROBADA').trim().toUpperCase();
-  const pendienteKardex = (comp.items || []).some(
-    (item) => String(item.estadoKardex || 'NO_CONFIRMADO').toUpperCase() !== 'CONFIRMADO',
-  );
-  const estadoLabel = estado === 'PENDIENTE_APROBACION' ? 'Pendiente confirmación' : 'Confirmado';
-  const kardexLabel = pendienteKardex ? 'Pendiente kardex' : 'Kardex generado';
-  return `${estadoLabel} | ${kardexLabel}`;
-};
-
-const comprobanteTieneKardex = (comp?: ComprobanteEntradaAjuste | null): boolean =>
-  Boolean(comp?.items?.some((item) => String(item.estadoKardex || '').toUpperCase() === 'CONFIRMADO'));
-
-export default function InventarioMovimientosTab({
-  movimientoForm,
-  setMovimientoForm,
-  tiposMovimientoActivos,
-  ordenesCompra,
-  comprobantesEntrada,
-  stockActual,
-  onOrdenCompraLineChange,
-  onComprobanteSalidaLineChange,
-  onComprobanteEntradaLineChange,
-  onVerComprobante,
-  onVerReporteKardex,
-  onRecargarComprobantes,
-  motivos,
-  saving,
-  renderSkuSelect,
-  renderBodegaSelect,
-  abrirModalTiposMovimiento,
-  abrirModalCausalesMotivo,
-  abrirModalEstadosMovimiento,
-  abrirModalKardexControlDuplicado,
-  abrirAyudaKardexControlDuplicado,
-  kardexOmitirControlDuplicado = false,
-  abrirModalSkuCatalogo,
-  abrirModalSku,
-  registrarMovimiento,
-}: InventarioMovimientosTabProps): React.ReactElement {
-  const form = movimientoForm ?? movimientoFallback;
-  const updateForm = setMovimientoForm ?? noop;
-  const tipos = React.useMemo(
-    () => (tiposMovimientoActivos ?? []).filter(
-      (tipo) => tipo.naturaleza === 'ENTRADA' && esIdTipoMovimientoValido(tipo),
-    ),
-    [tiposMovimientoActivos],
-  );
-  const ordenesDisponibles = ordenesCompra ?? [];
-  const comprobantes = comprobantesEntrada ?? [];
-  const saldosKardex = stockActual ?? [];
-  const motivosList = motivos ?? [];
-  const motivoActual = motivosList.find((m) => m.codigo === form.motivo);
-  const idTipoDeMotivo = (motivo: InventarioMotivoMovimiento): string => {
-    const relacion = motivo.tipoMovimientoId;
-    if (typeof relacion === 'string') return relacion.trim();
-    return String(
-      motivo.tipoMovimientoReferenciaId
-        || relacion?._id
-        || relacion?.iud
-        || motivo.tipoMovimiento?._id
-        || motivo.tipoMovimiento?.iud
-        || '',
-    ).trim();
-  };
-  const motivoParaTipo = (tipoMovimientoId: string): string => motivosList.find(
-    (motivo) => idTipoDeMotivo(motivo) === String(tipoMovimientoId || '').trim(),
-  )?.codigo || '';
-
-  const tipoSeleccionado = tipos.find(
-    (t) => idTipoMovimiento(t) === String(form.tipoMovimientoConfigId || '').trim(),
-  );
-  const esTraslado = esTrasladoBodega(tipoSeleccionado?.codigo);
-  const esEntradaCompraPorTipo = form.tipo === 'ENTRADA' && esEntradaCompraTipo(tipoSeleccionado?.codigo);
-  const esEntradaCompraPorComprobante = form.tipo === 'ENTRADA' && Boolean(form.recepcionCompraId);
-  const esEntradaCompra = esEntradaCompraPorTipo || esEntradaCompraPorComprobante;
-  const esSalidaConComprobante = form.tipo === 'SALIDA' && !esTraslado;
-  const esEntradaCompraConComprobante = esEntradaCompra;
-  const requiereMotivoPersonalizado = !esTraslado && form.motivo === 'OTRO';
-
-  const ordenSeleccionada = ordenesDisponibles.find((oc) => getOrdenCompraId(oc) === form.ordenCompraId);
-  const comprobanteSeleccionado = comprobantes.find((c) => c.recepcionId === form.recepcionCompraId);
-  const comprobanteConKardex = comprobanteTieneKardex(comprobanteSeleccionado);
-
-  const lineasComprobante = (comprobanteSeleccionado?.items || []).map((item) => ({
-    item,
-    key: lineaKeyDeItem(item),
-    disponible: Number(item.disponibleKardex || 0),
-    puedeSalida: item.puedeSalida === true,
-  }));
-
-  const lineasParaSalida = lineasComprobante.filter((l) => l.puedeSalida);
-  const lineaComprobanteSel = lineasComprobante.find((l) => l.key === form.recepcionLineaKey);
-  const lineasParaEntrada = lineasComprobante.filter((l) =>
-    String(l.item.estadoKardex || 'NO_CONFIRMADO').toUpperCase() !== 'CONFIRMADO'
-  );
-
-  const skusEnBodegaOrigen = React.useMemo(() => {
-    if (!esTraslado || !form.bodega.trim()) return [];
-    const bodegaNorm = form.bodega.trim();
-    const map = new Map<string, StockActualItem>();
-    for (const saldo of saldosKardex) {
-      if (String(saldo.bodega || '').trim() !== bodegaNorm) continue;
-      if (Number(saldo.cantidadDisponible || 0) <= 0) continue;
-      map.set(String(saldo.sku || '').trim().toUpperCase(), saldo);
-    }
-    return [...map.values()];
-  }, [esTraslado, form.bodega, saldosKardex]);
-
-  const ordenTienePendiente = (oc: InventarioOrdenCompra): boolean =>
-    (oc.items || []).some((item) => Number(item.cantidadOrdenada || 0) - Number(item.cantidadRecibida || 0) > 0);
-
-  const lineasOrdenCompra = (ordenSeleccionada?.items || [])
-    .map((item, index) => ({
-      item,
-      index,
-      pendiente: Math.max(0, Number(item.cantidadOrdenada || 0) - Number(item.cantidadRecibida || 0)),
-    }));
-  const lineasVisibles = lineasOrdenCompra.some((line) => line.pendiente > 0)
-    ? lineasOrdenCompra.filter((line) => line.pendiente > 0)
-    : lineasOrdenCompra;
-  const totalOrdenadoSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + Number(line.item.cantidadOrdenada || 0), 0);
-  const totalRecibidoSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + Number((line.item as { cantidadRecibida?: number }).cantidadRecibida || 0), 0);
-  const totalPendienteSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + line.pendiente, 0);
-  const ordenConfirmada = Boolean(
-    ordenSeleccionada && ['CONFIRMADO', 'RECIBIDA_PARCIAL', 'RECIBIDA_TOTAL'].includes(ordenSeleccionada.estado),
-  );
-  const lineaSeleccionada = lineasOrdenCompra.find((line) => String(line.index) === form.ordenCompraItemIndex);
-  const saldoKardexLinea = lineaSeleccionada
-    ? saldosKardex.find((saldo) =>
-      String(saldo.sku || '').trim().toUpperCase() === String(lineaSeleccionada.item.sku || '').trim().toUpperCase() &&
-      String(saldo.bodega || '').trim() === String(lineaSeleccionada.item.bodega || '').trim()
-    )
-    : null;
+export default function InventarioMovimientosTab(props: InventarioMovimientosTabProps): React.ReactElement {
+  const { onOrdenCompraLineChange, onComprobanteSalidaLineChange, onComprobanteEntradaLineChange, onVerComprobante, onVerReporteKardex, onRecargarComprobantes, saving, renderSkuSelect, renderBodegaSelect, abrirModalTiposMovimiento, abrirModalCausalesMotivo, abrirModalEstadosMovimiento, abrirModalKardexControlDuplicado, abrirAyudaKardexControlDuplicado, kardexOmitirControlDuplicado = false, abrirModalSkuCatalogo, abrirModalSku } = props;
+  const {
+    form,
+    updateForm,
+    tipos,
+    comprobantes,
+    motivosList,
+    motivoActual,
+    idTipoDeMotivo,
+    motivoParaTipo,
+    esTraslado,
+    esEntradaCompra,
+    esSalidaConComprobante,
+    esEntradaCompraConComprobante,
+    requiereMotivoPersonalizado,
+    ordenSeleccionada,
+    comprobanteConKardex,
+    lineasParaSalida,
+    lineaComprobanteSel,
+    lineasParaEntrada,
+    skusEnBodegaOrigen,
+    lineasVisibles,
+    totalPendienteSeleccionado,
+    ordenConfirmada,
+    saldoKardexLinea,
+    handleRegistrar,
+    limpiarVinculosCompra,
+  } = useInventarioMovimientosTab(props);
 
   const renderSku = renderSkuSelect ?? ((value, onChange) => (
     <Input value={value} onChange={(event) => onChange(event.target.value)} />
   ));
+
   const renderBodega = renderBodegaSelect ?? ((value, onChange) => (
     <Input value={value} onChange={(event) => onChange(event.target.value)} />
   ));
-  const handleRegistrar = registrarMovimiento ?? (async () => undefined);
-
-  const limpiarVinculosCompra = (): Partial<MovimientoForm> => ({
-    ordenCompraId: '',
-    ordenCompraItemIndex: '',
-    recepcionCompraId: '',
-    recepcionLineaKey: '',
-  });
-
-  React.useEffect(() => {
-    if (!esEntradaCompra || !form.ordenCompraId) return;
-    if (!ordenSeleccionada || lineasVisibles.length === 0) return;
-    const lineaActualTienePendiente = lineasVisibles.some((line) => String(line.index) === form.ordenCompraItemIndex);
-    if (!lineaActualTienePendiente) {
-      onOrdenCompraLineChange?.(getOrdenCompraId(ordenSeleccionada), String(lineasVisibles[0].index));
-    }
-  }, [
-    esEntradaCompra,
-    form.ordenCompraId,
-    form.ordenCompraItemIndex,
-    lineasVisibles,
-    onOrdenCompraLineChange,
-    ordenSeleccionada,
-  ]);
-
-  React.useEffect(() => {
-    if (!esSalidaConComprobante || !form.recepcionCompraId) return;
-    if (!comprobanteSeleccionado || lineasParaSalida.length === 0) return;
-    const lineaValida = lineasParaSalida.some((l) => l.key === form.recepcionLineaKey);
-    if (!lineaValida) {
-      onComprobanteSalidaLineChange?.(comprobanteSeleccionado.recepcionId, lineasParaSalida[0].key);
-    }
-  }, [
-    comprobanteSeleccionado,
-    esSalidaConComprobante,
-    form.recepcionCompraId,
-    form.recepcionLineaKey,
-    lineasParaSalida,
-    onComprobanteSalidaLineChange,
-  ]);
-
-  React.useEffect(() => {
-    if (!esEntradaCompraConComprobante || !form.recepcionCompraId) return;
-    if (!comprobanteSeleccionado || lineasParaEntrada.length === 0) return;
-    const lineaValida = lineasParaEntrada.some((l) => l.key === form.recepcionLineaKey);
-    if (!lineaValida) {
-      onComprobanteEntradaLineChange?.(comprobanteSeleccionado.recepcionId, lineasParaEntrada[0].key);
-    }
-  }, [
-    comprobanteSeleccionado,
-    esEntradaCompraConComprobante,
-    form.recepcionCompraId,
-    form.recepcionLineaKey,
-    lineasParaEntrada,
-    onComprobanteEntradaLineChange,
-  ]);
-
-  React.useEffect(() => {
-    if (!esEntradaCompraPorComprobante || esEntradaCompraPorTipo) return;
-    const tipoEntradaCompraId = resolverIdTipoEntradaCompra(tipos);
-    if (!tipoEntradaCompraId) return;
-    updateForm((prev) => (
-      idTipoMovimiento({ _id: prev.tipoMovimientoConfigId }) === tipoEntradaCompraId
-        ? prev
-        : { ...prev, tipoMovimientoConfigId: tipoEntradaCompraId }
-    ));
-  }, [
-    esEntradaCompraPorComprobante,
-    esEntradaCompraPorTipo,
-    form.tipoMovimientoConfigId,
-    tipos,
-    updateForm,
-  ]);
 
   return (
     <div>
@@ -822,4 +558,5 @@ export default function InventarioMovimientosTab({
       </Card>
     </div>
   );
+
 }

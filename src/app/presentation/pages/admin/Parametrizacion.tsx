@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { apiFetch } from '@/app/services/api';
 import { BrandingConfig, obtenerBrandingPrivado } from '@/app/services/brandingWidget';
 import { toast } from 'react-toastify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Separator } from '@/components/ui/separator';
 import { FileText, User, Globe, Phone, Flag, MapPin, Loader2, Settings } from 'lucide-react';
+import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoGenero, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, getSeguridadListarPaisesDepartamentosCiudades } from '@/app/services/admin/parametrizacionService';
 
 interface TipoDocumento {
   tipos: string;
@@ -134,11 +134,11 @@ function Parametrizacion(): React.ReactElement {
         locationResponse,
         brandingResponse
       ] = await Promise.all([
-        apiFetch(`${API_BASE_URL}/perfil/seguridad/tipo/documentos`, { method: 'GET' }),
-        apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/tipo/genero`, { method: 'GET' }),
-        apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/tipo/nacionalidad`, { method: 'GET' }),
-        apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/tipo/prefijo`, { method: 'GET' }),
-        apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/paises/departamentos/ciudades?paisId=1`, { method: 'GET' }),
+        getPerfilSeguridadTipoDocumentos(API_BASE_URL),
+        getPerfilSeguridadListarTipoGenero(API_BASE_URL),
+        getPerfilSeguridadListarTipoNacionalidad(API_BASE_URL),
+        getPerfilSeguridadListarTipoPrefijo(API_BASE_URL),
+        getSeguridadListarPaisesDepartamentosCiudades(API_BASE_URL),
         obtenerBrandingPrivado()
       ]);
 

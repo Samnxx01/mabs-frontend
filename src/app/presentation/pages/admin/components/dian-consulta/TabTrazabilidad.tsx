@@ -1,0 +1,213 @@
+import { Loader2, RefreshCw, History } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DataTable } from '@/app/presentation/components/admin/DataTable';
+import { type DianTrazabilidadEvento, type DianTrazabilidadTipoEvento } from '@/app/services/dianService';
+import { TIPO_EVENTO_INFO, EventoBadge, formatearFecha, EventoDetalleDialog, ModoBusquedaTrazabilidad } from '../../DianConsultaPartes';
+import { useTabTrazabilidad } from './hooks/useTabTrazabilidad';
+
+export function TabTrazabilidad() {
+  const {
+    handleBuscar,
+    handleReenviar,
+    modo,
+    setModo,
+    electronicInvoiceId,
+    setElectronicInvoiceId,
+    cufe,
+    setCufe,
+    tipoEventoFiltro,
+    setTipoEventoFiltro,
+    loading,
+    eventos,
+    error,
+    reenviando,
+    reenvioMsg,
+    eventoSeleccionado,
+    setEventoSeleccionado,
+  } = useTabTrazabilidad();
+
+  const columnas = [
+    {
+      field: 'tipoEvento',
+      headerName: 'Evento',
+      minWidth: 170,
+      render: (row: DianTrazabilidadEvento) => <EventoBadge tipoEvento={row.tipoEvento} />,
+    },
+    {
+      field: 'createdAt',
+      headerName: 'Fecha',
+      minWidth: 150,
+      render: (row: DianTrazabilidadEvento) => (
+        <span className="text-xs text-muted-foreground">{formatearFecha(row.createdAt)}</span>
+      ),
+    },
+    {
+      field: 'invoiceNumber',
+      headerName: 'Factura',
+      minWidth: 130,
+      render: (row: DianTrazabilidadEvento) => row.invoiceNumber || '—',
+    },
+    {
+      field: 'cufe',
+      headerName: 'CUFE',
+      minWidth: 140,
+      render: (row: DianTrazabilidadEvento) => (
+        row.cufe ? <span className="font-mono text-xs">{row.cufe.slice(0, 12)}...</span> : '—'
+      ),
+    },
+    {
+      field: 'estado',
+      headerName: 'Estado',
+      minWidth: 160,
+      render: (row: DianTrazabilidadEvento) => (
+        <span className="text-xs">
+          {row.estadoAnterior || '—'} <span className="text-muted-foreground">→</span> {row.estadoNuevo || '—'}
+        </span>
+      ),
+    },
+    {
+      field: 'origen',
+      headerName: 'Origen',
+      minWidth: 100,
+      render: (row: DianTrazabilidadEvento) => (
+        <Badge variant="outline" className="text-xs font-normal">{row.origen}</Badge>
+      ),
+    },
+    {
+      field: 'mensaje',
+      headerName: 'Detalle',
+      minWidth: 220,
+      render: (row: DianTrazabilidadEvento) => (
+        <span className="text-xs text-muted-foreground truncate block max-w-56" title={row.mensaje || ''}>
+          {row.mensaje || '—'}
+        </span>
+      ),
+    },
+    {
+      field: 'actions',
+      headerName: '',
+      minWidth: 90,
+      align: 'center' as const,
+      render: (row: DianTrazabilidadEvento) => (
+        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setEventoSeleccionado(row)}>
+          Ver detalle
+        </Button>
+      ),
+    },
+  ];
+
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="space-y-1.5">
+          <Label>Buscar por</Label>
+          <Select value={modo} onValueChange={(v) => setModo(v as ModoBusquedaTrazabilidad)}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="factura">Factura (id)</SelectItem>
+              <SelectItem value="cufe">CUFE</SelectItem>
+              <SelectItem value="tenant">Todas (tenant)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {modo === 'factura' && (
+          <div className="space-y-1.5 flex-1 min-w-48">
+            <Label htmlFor="traza-invoice-id">Id de la factura electrónica</Label>
+            <Input
+              id="traza-invoice-id"
+              value={electronicInvoiceId}
+              onChange={(e) => setElectronicInvoiceId(e.target.value)}
+              placeholder="iud de invoiceElectronic"
+              className="font-mono text-xs"
+            />
+          </div>
+        )}
+
+        {modo === 'cufe' && (
+          <div className="space-y-1.5 flex-1 min-w-48">
+            <Label htmlFor="traza-cufe">CUFE</Label>
+            <Input
+              id="traza-cufe"
+              value={cufe}
+              onChange={(e) => setCufe(e.target.value)}
+              placeholder="96 caracteres hex"
+              className="font-mono text-xs"
+              maxLength={96}
+            />
+          </div>
+        )}
+
+        {modo === 'tenant' && (
+          <div className="space-y-1.5">
+            <Label>Tipo de evento</Label>
+            <Select value={tipoEventoFiltro} onValueChange={setTipoEventoFiltro}>
+              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="TODOS">Todos</SelectItem>
+                {Object.keys(TIPO_EVENTO_INFO).map((tipo) => (
+                  <SelectItem key={tipo} value={tipo}>{TIPO_EVENTO_INFO[tipo as DianTrazabilidadTipoEvento].label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        <Button onClick={handleBuscar} disabled={loading}>
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}
+          <span className="ml-2">{loading ? 'Buscando...' : 'Buscar historial'}</span>
+        </Button>
+
+        {modo === 'factura' && (
+          <Button
+            variant="outline"
+            onClick={handleReenviar}
+            disabled={reenviando || !electronicInvoiceId.trim()}
+            title="Solicita un nuevo envío a la DIAN de esta factura electrónica"
+          >
+            {reenviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            <span className="ml-2">{reenviando ? 'Reenviando...' : 'Reenviar a DIAN'}</span>
+          </Button>
+        )}
+      </div>
+
+      {error && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
+
+      {reenvioMsg && (
+        <div className="rounded-md border border-info/20 bg-info/10 px-4 py-3 text-sm text-info">
+          {reenvioMsg} El resultado final (aceptado/rechazado) llega de forma asíncrona — vuelve a
+          buscar el historial en unos segundos para verlo.
+        </div>
+      )}
+
+      {eventos && (
+        <div className="space-y-3">
+          <Separator />
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Historial ({eventos.length})</span>
+          </div>
+          <DataTable
+            data={eventos.map((e) => ({ ...e, id: e.iud }))}
+            columns={columnas}
+            minWidth="820px"
+          />
+        </div>
+      )}
+
+      <EventoDetalleDialog evento={eventoSeleccionado} onClose={() => setEventoSeleccionado(null)} />
+    </div>
+  );
+
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────

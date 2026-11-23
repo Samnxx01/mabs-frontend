@@ -1,4 +1,4 @@
-import { apiFetch } from '@/app/services/api';
+import { obtenerBotonesGobernanzaPorRuta, obtenerOpcionesRolesBotones } from '@/app/services/gobernanzaBotonesService';
 import React, { useEffect, useRef, useState } from 'react';
 import { Building2, Globe, ListTree, Loader2, Pencil, Route, Shield, Trash2, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -70,10 +70,9 @@ export function TenantGobernanzaCentroModal({
   useEffect(() => {
     if (!open || tab !== 'rutas' || !parametrizar.rutaId) return;
     let vigente = true;
-    void apiFetch('/api/config/global/gobernanza/botones/catalogo').then(response => {
+    void obtenerBotonesGobernanzaPorRuta(parametrizar.rutaId).then(botones => {
       if (!vigente) return;
-      const botones = (response.botones || []).filter((row: { rutaId?: string }) => String(row.rutaId) === String(parametrizar.rutaId));
-      setSelectedButtonIds(new Set(botones.map((row: { buttonId: string }) => row.buttonId)));
+      setSelectedButtonIds(new Set(botones.map((row) => row.buttonId)));
       const scope = botones[0];
       setRolIds(scope?.rolIds || []); setRolGlobalIds(scope?.rolGlobalIds || []);
       if (scope) setButtonScope({ tenantSuperAdminIds: scope.tenantSuperAdminIds || [], tenantGlobalIds: scope.tenantGlobalIds || [], usuarioIds: scope.usuarioIds || [] });
@@ -104,7 +103,7 @@ export function TenantGobernanzaCentroModal({
     // Catálogos estáticos: se piden una sola vez y se reutilizan al cambiar de pestaña o volver de otro modal.
     if (opcionesCargadasRef.current) return;
     opcionesCargadasRef.current = true;
-    void apiFetch('/api/config/global/gobernanza/botones/roles').then(response => setRoleOptions(response.data)).catch(() => setRoleOptions({ roles: [], rolesGlobales: [] }));
+    void obtenerOpcionesRolesBotones().then(setRoleOptions).catch(() => setRoleOptions({ roles: [], rolesGlobales: [] }));
     let active = true;
     setScopeLoading(true);
     void fetchGobernanzaModuloFiltrosOpciones()

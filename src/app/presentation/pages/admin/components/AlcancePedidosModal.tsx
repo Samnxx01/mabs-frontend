@@ -1,11 +1,11 @@
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { apiFetch } from '@/app/services/api';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { getCarritoAdminAlcanceVisualizacion, putCarritoAdminAlcanceVisualizacion } from '@/app/services/admin/alcancePedidosModalService';
 
 type Tenant = { tenantId: string; label: string; esActual: boolean };
 type Props = { open: boolean; onClose: () => void; onSaved: () => void };
@@ -25,7 +25,7 @@ export default function AlcancePedidosModal({ open, onClose, onSaved }: Props) {
     setTenants([]);
     setErrorCarga(false);
     setLoading(true);
-    apiFetch('/api/carrito/admin/alcance-visualizacion').then((config) => {
+    getCarritoAdminAlcanceVisualizacion().then((config) => {
       const rows = config.tenants;
       if (vigente) { setTenants(rows); setSeleccionados(config.tenantIds || []); }
     }).catch((error) => {
@@ -38,7 +38,7 @@ export default function AlcancePedidosModal({ open, onClose, onSaved }: Props) {
     if (!open || loading || errorCarga || saving) return;
     setSaving(true);
     try {
-      await apiFetch('/api/carrito/admin/alcance-visualizacion', { method: 'PUT', body: { tenantIds: seleccionados } });
+      await putCarritoAdminAlcanceVisualizacion(seleccionados);
       toast.success('Alcance de pedidos y seguimiento actualizado.');
       onSaved();
       onClose();

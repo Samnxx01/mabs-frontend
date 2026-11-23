@@ -40,10 +40,10 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
   const [cargando, setCargando] = useState(false);
   const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null);
 
-  const cargar = useCallback(async (silencioso = false): Promise<void> => {
+  const cargar = useCallback(async (silencioso = false, forzar = false): Promise<void> => {
     if (!silencioso) setCargando(true);
     try {
-      setBloqueos(await formularioBloqueoService.listar());
+      setBloqueos(await formularioBloqueoService.listar(forzar || !silencioso));
     } catch {
       /* se conserva la última lista */
     } finally {
@@ -55,7 +55,11 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
   useEffect(() => {
     if (!autorizado) return undefined;
     void cargar(true);
-    const timer = setInterval(() => { void cargar(true); }, abierto ? REFRESCO_LISTA_MS : REFRESCO_CONTADOR_MS);
+    const timer = setInterval(() => {
+      // Con la pestaña oculta no se consulta: al volver se refresca en el siguiente ciclo.
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void cargar(true);
+    }, abierto ? REFRESCO_LISTA_MS : REFRESCO_CONTADOR_MS);
     return () => clearInterval(timer);
   }, [autorizado, abierto, cargar]);
 
@@ -66,7 +70,7 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
     try {
       await formularioBloqueoService.desbloquear(bloqueo.id);
       toast.success('Formulario desbloqueado');
-      await cargar(true);
+      await cargar(true, true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo desbloquear el formulario');
     } finally {
