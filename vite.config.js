@@ -1,8 +1,8 @@
-import './src/app/observability/instalarConsolaPrivada.js';
+import { instalarConsolaPrivada } from './src/app/observability/consolaPrivada.js';
 import { defineConfig, loadEnv } from "vite";
 import { crearLoggerVitePrivado } from './scripts/vite-logger-privado.mjs';
 import react from "@vitejs/plugin-react";
-import path from "path";
+import { fileURLToPath } from "node:url";
 import seoHtmlPlugin from "./scripts/vite-plugin-seo-html.mjs";
 import manifiestoEndpointsPlugin from "./scripts/vite-plugin-manifiesto-endpoints.mjs";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -24,7 +24,10 @@ const versionManifestPlugin = {
     },
 };
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => {
+    // El proxy de desarrollo conserva la politica de privacidad; el build usa diagnosticos saneados.
+    if (command === 'serve') instalarConsolaPrivada();
+    return ({
     customLogger: crearLoggerVitePrivado(),
     // Etiquetas SEO estáticas en index.html (título, descripción, verificación): leen la API del entorno de build.
     plugins: [
@@ -43,7 +46,7 @@ export default defineConfig(({ mode }) => ({
         __APP_BUILD_ID__: JSON.stringify(buildId),
     },
     resolve: {
-        alias: { "@": path.resolve(__dirname, "./src") },
+        alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     },
     // Vite 7 compila por defecto para navegadores muy recientes (Chrome 107+/Safari 16+): en celulares con Android
     // WebView o iOS antiguos el bundle no se interpreta y queda la pantalla en blanco. Se baja el objetivo; esbuild
@@ -88,4 +91,5 @@ export default defineConfig(({ mode }) => ({
             },
         },
     },
-}));
+});
+});

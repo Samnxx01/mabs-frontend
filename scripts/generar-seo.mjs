@@ -1,4 +1,4 @@
-import '../src/app/observability/instalarConsolaPrivada.js';
+import { sanearDiagnosticoBuild } from './vite-logger-privado.mjs';
 /**
  * Genera public/robots.txt y public/sitemap.xml antes del build, con la configuración SEO que el admin
  * guarda en el backend (Dashboard Admin → SEO y buscadores).
@@ -33,8 +33,8 @@ for (const { ruta, destino, valida } of ARCHIVOS) {
     const archivo = resolve(raiz, destino);
     await mkdir(dirname(archivo), { recursive: true });
     await writeFile(archivo, texto, 'utf8');
-    console.log(`[generar-seo] ${destino} generado desde ${api}${ruta}`);
+    console.log(sanearDiagnosticoBuild(`[generar-seo] ${destino} generado desde ${api}${ruta}`));
   } catch (e) {
-    console.warn(`[generar-seo] No se pudo generar ${destino}: ${e.message}. Se conserva el existente.`);
+    console.warn(sanearDiagnosticoBuild(`[generar-seo] No se pudo generar ${destino}: ${e.message}. Se conserva el existente.`));
   }
 }
