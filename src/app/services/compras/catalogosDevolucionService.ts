@@ -1,0 +1,280 @@
+/**
+ * Service de catálogos y configuración de devolución de compras — §3 y §12.3 (pantalla 3) del diseño
+ * (`/api/inventario/compras/devoluciones/config/*`).
+ *
+ * Un único service genérico para los 6 catálogos (estados, transiciones, motivos, tipos, reglas de aprobación,
+ * políticas) más configuración general, semilla y validación del flujo. Cada catálogo se describe en
+ * {@link CATALOGOS_DEVOLUCION} (columnas y campos de formulario); así los componentes son genéricos y sin lógica.
+ * EN: Generic catalog/config service for purchase-return parametrization (design §3).
+ */
+import { apiFetch } from '@/app/services/api';
+import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
+import { armarQuery } from './comprasFormato';
+import { ejecutarAccionContable, traducirErrorCompras } from './erroresComprasService';
+
+const BASE = '/api/inventario/compras/devoluciones/config';
+const MODULO = 'Configuración de devoluciones de compra';
+
+/** Identificador de cada catálogo (segmento de la URL). */
+export type RecursoCatalogo = 'estados' | 'transiciones' | 'motivos' | 'tipos' | 'reglas-aprobacion' | 'politicas';
+
+/** Campo de formulario declarativo. */
+export interface CampoCatalogo {
+  nombre: string;
+  etiqueta: string;
+  tipo: 'texto' | 'numero' | 'booleano' | 'selectEstado' | 'lista';
+  requerido?: boolean;
+  ayuda?: string;
+  opciones?: Array<{ valor: string; etiqueta: string }>;
+}
+
+/** Descriptor de un catálogo: título, columnas de la tabla y campos del formulario. */
+export interface DescriptorCatalogo {
+  recurso: RecursoCatalogo;
+  titulo: string;
+  descripcion: string;
+  /** Campo que se muestra como nombre principal de la fila. */
+  campoNombre: string;
+  columnas: Array<{ campo: string; etiqueta: string; tipo?: 'booleano' | 'texto' }>;
+  campos: CampoCatalogo[];
+  /** El catálogo admite activar/desactivar (PATCH /:id/estado). */
+  conEstado: boolean;
+}
+
+/** Dominio de los estados/transiciones del flujo de devolución. */
+export const DOMINIO_DEVOLUCION = 'DEVOLUCION_COMPRA';
+
+const FLAGS_TRANSICION: CampoCatalogo[] = [
+  { nombre: 'requiereAprobacion', etiqueta: 'Requiere aprobación', tipo: 'booleano' },
+  { nombre: 'aplicaKardex', etiqueta: 'Mueve inventario (kardex)', tipo: 'booleano' },
+  { nombre: 'generaComprobanteContable', etiqueta: 'Genera comprobante contable', tipo: 'booleano' },
+  { nombre: 'consumeDocumentoSoporte', etiqueta: 'Consume documento soporte', tipo: 'booleano' },
+  { nombre: 'requiereNotaCredito', etiqueta: 'Requiere nota crédito', tipo: 'booleano' },
+  { nombre: 'generaReversa', etiqueta: 'Genera reversa', tipo: 'booleano' },
+  { nombre: 'validaReglas', etiqueta: 'Valida reglas', tipo: 'booleano' },
+  { nombre: 'esFinal', etiqueta: 'Es transición final', tipo: 'booleano' },
+];
+
+/** Descriptores de los catálogos de §3 (única fuente de columnas y campos). */
+export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> = {
+  estados: {
+    recurso: 'estados', titulo: 'Estados', descripcion: 'Estados del flujo de la devolución (exactamente uno inicial).',
+    campoNombre: 'nombre', conEstado: true,
+    columnas: [{ campo: 'codigo', etiqueta: 'Código' }, { campo: 'nombre', etiqueta: 'Nombre' }, { campo: 'orden', etiqueta: 'Orden' }, { campo: 'esEstadoInicial', etiqueta: 'Inicial', tipo: 'booleano' }],
+    campos: [
+      { nombre: 'codigo', etiqueta: 'Código', tipo: 'texto', requerido: true },
+      { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
+      { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'texto' },
+      { nombre: 'orden', etiqueta: 'Orden', tipo: 'numero' },
+      { nombre: 'esEstadoInicial', etiqueta: 'Es estado inicial', tipo: 'booleano' },
+    ],
+  },
+  transiciones: {
+    recurso: 'transiciones', titulo: 'Transiciones', descripcion: 'Acciones que llevan de un estado a otro y sus efectos (editor de flujo).',
+    campoNombre: 'accion', conEstado: true,
+    columnas: [{ campo: 'estadoOrigenCodigo', etiqueta: 'Origen' }, { campo: 'accion', etiqueta: 'Acción' }, { campo: 'estadoDestinoCodigo', etiqueta: 'Destino' }, { campo: 'requiereAprobacion', etiqueta: 'Aprobación', tipo: 'booleano' }, { campo: 'aplicaKardex', etiqueta: 'Kardex', tipo: 'booleano' }],
+    campos: [
+      { nombre: 'estadoOrigenId', etiqueta: 'Estado origen', tipo: 'selectEstado', requerido: true },
+      { nombre: 'estadoDestinoId', etiqueta: 'Estado destino', tipo: 'selectEstado', requerido: true },
+      { nombre: 'accion', etiqueta: 'Acción', tipo: 'texto', requerido: true, ayuda: 'Código de la acción, p. ej. ENVIAR, APROBAR, DESPACHAR.' },
+      { nombre: 'nombre', etiqueta: 'Etiqueta del botón', tipo: 'texto' },
+      ...FLAGS_TRANSICION,
+    ],
+  },
+  motivos: {
+    recurso: 'motivos', titulo: 'Motivos', descripcion: 'Motivos de devolución y sus exigencias.', campoNombre: 'nombre', conEstado: true,
+    columnas: [{ campo: 'codigo', etiqueta: 'Código' }, { campo: 'nombre', etiqueta: 'Nombre' }, { campo: 'requiereEvidencia', etiqueta: 'Evidencia', tipo: 'booleano' }, { campo: 'activo', etiqueta: 'Activo', tipo: 'booleano' }],
+    campos: [
+      { nombre: 'codigo', etiqueta: 'Código', tipo: 'texto', requerido: true },
+      { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
+      { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'texto' },
+      { nombre: 'requiereEvidencia', etiqueta: 'Requiere evidencia', tipo: 'booleano' },
+      { nombre: 'requiereObservacion', etiqueta: 'Requiere observación', tipo: 'booleano' },
+      { nombre: 'afectaCalificacionProveedor', etiqueta: 'Afecta calificación del proveedor', tipo: 'booleano' },
+      { nombre: 'orden', etiqueta: 'Orden', tipo: 'numero' },
+    ],
+  },
+  tipos: {
+    recurso: 'tipos', titulo: 'Tipos', descripcion: 'Tipos de devolución (física, financiera, reposición...).', campoNombre: 'nombre', conEstado: true,
+    columnas: [{ campo: 'codigo', etiqueta: 'Código' }, { campo: 'nombre', etiqueta: 'Nombre' }, { campo: 'afectaInventario', etiqueta: 'Inventario', tipo: 'booleano' }, { campo: 'requiereNotaCredito', etiqueta: 'Nota crédito', tipo: 'booleano' }, { campo: 'activo', etiqueta: 'Activo', tipo: 'booleano' }],
+    campos: [
+      { nombre: 'codigo', etiqueta: 'Código', tipo: 'texto', requerido: true },
+      { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
+      { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'texto' },
+      { nombre: 'afectaInventario', etiqueta: 'Afecta inventario', tipo: 'booleano' },
+      { nombre: 'requiereNotaCredito', etiqueta: 'Requiere nota crédito', tipo: 'booleano' },
+      { nombre: 'permiteParcial', etiqueta: 'Permite devolución parcial', tipo: 'booleano' },
+      { nombre: 'requiereRma', etiqueta: 'Requiere RMA', tipo: 'booleano' },
+      { nombre: 'orden', etiqueta: 'Orden', tipo: 'numero' },
+    ],
+  },
+  'reglas-aprobacion': {
+    recurso: 'reglas-aprobacion', titulo: 'Reglas de aprobación', descripcion: 'Quién aprueba según el monto (rangos sin solaparse).', campoNombre: 'nombre', conEstado: true,
+    columnas: [{ campo: 'nombre', etiqueta: 'Nombre' }, { campo: 'montoDesde', etiqueta: 'Desde' }, { campo: 'montoHasta', etiqueta: 'Hasta' }, { campo: 'activo', etiqueta: 'Activa', tipo: 'booleano' }],
+    campos: [
+      { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto' },
+      { nombre: 'montoDesde', etiqueta: 'Monto desde', tipo: 'numero', requerido: true },
+      { nombre: 'montoHasta', etiqueta: 'Monto hasta (vacío = sin tope)', tipo: 'numero' },
+      { nombre: 'niveles', etiqueta: 'Niveles (JSON: orden, rolIds, minimoAprobadores)', tipo: 'lista', ayuda: 'Ej.: [{"orden":1,"rolIds":["<rol>"],"minimoAprobadores":1}]' },
+    ],
+  },
+  politicas: {
+    recurso: 'politicas', titulo: 'Políticas', descripcion: 'Política por proveedor o tipo de proveedor (PROVEEDOR > TIPO_PROVEEDOR > general).', campoNombre: 'alcance', conEstado: true,
+    columnas: [{ campo: 'alcance', etiqueta: 'Alcance' }, { campo: 'plazoMaximoDias', etiqueta: 'Plazo (días)' }, { campo: 'permiteParcial', etiqueta: 'Parcial', tipo: 'booleano' }, { campo: 'activo', etiqueta: 'Activa', tipo: 'booleano' }],
+    campos: [
+      { nombre: 'alcance', etiqueta: 'Alcance', tipo: 'texto', requerido: true, opciones: [{ valor: 'PROVEEDOR', etiqueta: 'Proveedor' }, { valor: 'TIPO_PROVEEDOR', etiqueta: 'Tipo de proveedor' }] },
+      { nombre: 'proveedorId', etiqueta: 'Proveedor (id)', tipo: 'texto' },
+      { nombre: 'tipoProveedorId', etiqueta: 'Tipo de proveedor (id)', tipo: 'texto' },
+      { nombre: 'plazoMaximoDias', etiqueta: 'Plazo máximo (días)', tipo: 'numero' },
+      { nombre: 'permiteParcial', etiqueta: 'Permite parcial', tipo: 'booleano' },
+      { nombre: 'requiereRma', etiqueta: 'Requiere RMA', tipo: 'booleano' },
+      { nombre: 'porcentajePenalidad', etiqueta: 'Penalidad (%)', tipo: 'numero' },
+    ],
+  },
+};
+
+/** Orden en que se muestran las pestañas de configuración. */
+export const ORDEN_CATALOGOS: RecursoCatalogo[] = ['estados', 'transiciones', 'motivos', 'tipos', 'reglas-aprobacion', 'politicas'];
+
+/** Fila genérica de catálogo ya normalizada. `id` es el id público (`iud`); `datos` conserva el DTO. */
+export interface FilaCatalogo {
+  id: string;
+  activo: boolean;
+  datos: Record<string, any>;
+}
+
+/** Configuración general (§3.6). */
+export interface ConfigGeneralDevolucion {
+  habilitado: boolean;
+  metodoCosto: 'COSTO_ORIGEN' | 'COSTO_VIGENTE';
+  exigeNotaCreditoParaCerrar: boolean;
+  diasMaxEsperaNotaCredito: number;
+  plazoMaximoDiasPorDefecto: number;
+  toleranciaConciliacionNc: number;
+  [otro: string]: unknown;
+}
+
+/** Resultado de validar el flujo (un estado inicial, final alcanzable...). */
+export interface ValidacionFlujo {
+  valido: boolean;
+  errores: string[];
+  advertencias: string[];
+}
+
+const normalizarFila = (d: any): FilaCatalogo => ({ id: adminEntityId(d), activo: d?.activo !== false, datos: d ?? {} });
+
+/**
+ * Lista un catálogo. Para `estados`/`transiciones` completa los códigos de estado en cada transición (presentación).
+ * @param recurso Catálogo.
+ * @param opciones `soloActivos` para selects.
+ */
+export async function listarCatalogo(recurso: RecursoCatalogo, opciones: { soloActivos?: boolean } = {}, signal?: AbortSignal): Promise<FilaCatalogo[]> {
+  try {
+    const query = armarQuery({ dominio: recurso === 'estados' || recurso === 'transiciones' ? DOMINIO_DEVOLUCION : undefined, soloActivos: opciones.soloActivos ? 'true' : undefined });
+    const resp = await apiFetch(`${BASE}/${recurso}${query}`, { method: 'GET', signal, modulo: MODULO });
+    return (Array.isArray(resp?.data) ? resp.data : []).map(normalizarFila);
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo cargar el catálogo.');
+  }
+}
+
+/**
+ * Enriquece las transiciones con el código de sus estados origen/destino (solo presentación).
+ * @param transiciones Filas de transiciones.
+ * @param estados Filas de estados.
+ */
+export function enriquecerTransiciones(transiciones: FilaCatalogo[], estados: FilaCatalogo[]): FilaCatalogo[] {
+  const codigo = (id: unknown): string => estados.find((e) => e.id === adminEntityId(id))?.datos?.codigo ?? '—';
+  return transiciones.map((t) => ({
+    ...t,
+    datos: { ...t.datos, estadoOrigenCodigo: codigo(t.datos.estadoOrigenId), estadoDestinoCodigo: codigo(t.datos.estadoDestinoId) },
+  }));
+}
+
+/**
+ * Crea o actualiza una fila de catálogo. Convierte el texto de campos tipo `lista` (JSON) a su valor.
+ * @param recurso Catálogo.
+ * @param id Id público; `null` para crear.
+ * @param valores Valores del formulario.
+ */
+export async function guardarCatalogo(recurso: RecursoCatalogo, id: string | null, valores: Record<string, unknown>): Promise<FilaCatalogo> {
+  try {
+    const payload: Record<string, unknown> = { ...valores };
+    CATALOGOS_DEVOLUCION[recurso].campos.forEach((c) => {
+      if (c.tipo === 'numero') payload[c.nombre] = valores[c.nombre] === '' || valores[c.nombre] == null ? null : Number(valores[c.nombre]);
+      if (c.tipo === 'lista' && typeof valores[c.nombre] === 'string') {
+        try { payload[c.nombre] = JSON.parse(String(valores[c.nombre] || '[]')); } catch { throw new Error(`El campo "${c.etiqueta}" no es un JSON válido.`); }
+      }
+    });
+    if (recurso === 'estados' || recurso === 'transiciones') payload.dominio = DOMINIO_DEVOLUCION;
+    const resp = await apiFetch(id ? `${BASE}/${recurso}/${adminEntityIdForPath(id)}` : `${BASE}/${recurso}`, { method: id ? 'PUT' : 'POST', body: payload, modulo: MODULO });
+    return normalizarFila(resp?.data);
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo guardar el registro.');
+  }
+}
+
+/**
+ * Activa o desactiva una fila (acción barata y reversible: el hook puede aplicarla de forma optimista).
+ * @param recurso Catálogo.
+ * @param id Id público.
+ * @param activo Nuevo estado.
+ */
+export async function cambiarActivoCatalogo(recurso: RecursoCatalogo, id: string, activo: boolean): Promise<FilaCatalogo> {
+  try {
+    const dominio = recurso === 'estados' || recurso === 'transiciones' ? DOMINIO_DEVOLUCION : undefined;
+    const resp = await apiFetch(`${BASE}/${recurso}/${adminEntityIdForPath(id)}/estado`, { method: 'PATCH', body: { activo, dominio }, modulo: MODULO });
+    return normalizarFila(resp?.data);
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo cambiar el estado del registro.');
+  }
+}
+
+/** Valores por defecto de la configuración general. */
+const DEFECTO_GENERAL: ConfigGeneralDevolucion = {
+  habilitado: true, metodoCosto: 'COSTO_ORIGEN', exigeNotaCreditoParaCerrar: false,
+  diasMaxEsperaNotaCredito: 30, plazoMaximoDiasPorDefecto: 30, toleranciaConciliacionNc: 0,
+};
+
+/** Lee la configuración general `compras.devoluciones` (§3.6). */
+export async function obtenerConfigGeneral(signal?: AbortSignal): Promise<ConfigGeneralDevolucion> {
+  try {
+    const resp = await apiFetch(`${BASE}/general`, { method: 'GET', signal, modulo: MODULO });
+    return { ...DEFECTO_GENERAL, ...(resp?.data ?? {}) };
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo cargar la configuración general.');
+  }
+}
+
+/** Guarda la configuración general. @param valores Campos modificados. */
+export async function guardarConfigGeneral(valores: Partial<ConfigGeneralDevolucion>): Promise<ConfigGeneralDevolucion> {
+  try {
+    const resp = await apiFetch(`${BASE}/general`, { method: 'PUT', body: valores, modulo: MODULO });
+    return { ...DEFECTO_GENERAL, ...(resp?.data ?? {}) };
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo guardar la configuración general.');
+  }
+}
+
+/** Ejecuta la semilla idempotente de catálogos (estados, motivos, tipos...). Acción de configuración con idempotencia. */
+export function ejecutarSemilla(): Promise<unknown> {
+  return ejecutarAccionContable('devolucion-compra:semilla', async (idempotencyKey) => (
+    apiFetch(`${BASE}/semilla`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO })
+  ));
+}
+
+/** Valida el flujo parametrizado (un estado inicial, un final alcanzable). */
+export async function validarFlujo(signal?: AbortSignal): Promise<ValidacionFlujo> {
+  try {
+    const resp = await apiFetch(`${BASE}/flujo/validacion${armarQuery({ dominio: DOMINIO_DEVOLUCION })}`, { method: 'GET', signal, modulo: MODULO });
+    const d = resp?.data ?? {};
+    return {
+      valido: d.valido !== false,
+      // El backend entrega `problemas[]` (evaluarFlujo); se acepta también `errores[]` por compatibilidad con el contrato.
+      errores: (Array.isArray(d.problemas) ? d.problemas : Array.isArray(d.errores) ? d.errores : []).map((e: any) => String(e?.mensaje ?? e)),
+      advertencias: (Array.isArray(d.advertencias) ? d.advertencias : []).map((e: any) => String(e?.mensaje ?? e)),
+    };
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo validar el flujo.');
+  }
+}

@@ -155,13 +155,8 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  useEffect(() => {
-    if (!auditoriaOpen) return undefined;
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void cargarAuditorias({ silencioso: true });
-    }, 5000);
-    return () => window.clearInterval(intervalId);
-  }, [auditoriaOpen, auditoriaFiltros]);
+  // Sin polling: la auditoría abierta se refresca por socket (usePedidosAprobadosRealtime más abajo, scope 'auditorias-pago').
+
 
 
   const obtenerFacturaPdf = async (pedido: PedidoAprobado): Promise<{ blob: Blob; fileName: string }> => {

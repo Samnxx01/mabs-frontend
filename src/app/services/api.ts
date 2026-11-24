@@ -5,6 +5,7 @@ import { emitirErrorApiReportable, esStatusReportable } from '@/app/services/rep
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
+import { validarHostSaliente } from '@/app/services/comun/guardiaHostSaliente';
 import { grabarConsumo, getVistaConsumidoraActual } from '@/app/services/grabadoraEndpoints';
 import {
     AUTH_COOKIE_MODE,
@@ -220,6 +221,15 @@ const esUrlApiPropia = (url?: string): boolean => {
     return Boolean(API_ORIGIN) && u.startsWith(API_ORIGIN);
 };
 
+// Guardia de hosts: toda petición a un host que no es la API propia debe estar en la lista de dominios permitidos
+// (GET /api/seguridad/dominios-permitidos, cacheada y refrescada por el evento de socket DOMINIOS_INVALIDADOS).
+// Si no lo está, el interceptor rechaza con HostNoPermitidoError ANTES de que la petición salga del navegador.
+axiosClient.interceptors.request.use(async (config) => {
+    const origenesPropios = [API_ORIGIN, typeof window !== 'undefined' ? window.location.origin : ''];
+    await validarHostSaliente(String(config.url ?? ''), origenesPropios);
+    return config;
+});
+
 // Peticiones directas con axiosClient a la API propia: en modo cookie viajan con la cookie de sesión y el doble
 // envío CSRF cuando modifican datos. Las APIs externas no reciben credenciales.
 axiosClient.interceptors.request.use((config) => {
@@ -424,12 +434,18 @@ const apiFetchDirecto = async (
                 status?: number;
                 tipoError?: string;
                 detalle?: string;
+                codigo?: string;
+                errores?: Array<{ codigo?: string; mensaje?: string }>;
             };
             notificarErrorReportable(endpoint, requestOptions.method, status, String(backendMsg),
                 data, axiosResponse.headers as any, requestOptions.modulo, useAuth, contextoReporte);
             err.status = status;
             if (data?.tipoError) err.tipoError = String(data.tipoError);
             if (data?.detalle) err.detalle = String(data.detalle);
+            // Aditivo: códigos estables del backend (DIAN_*, TRANSICION_*) para que cada service los traduzca.
+            if (data?.codigo) err.codigo = String(data.codigo);
+            else if (data?.codigoError) err.codigo = String(data.codigoError);
+            if (Array.isArray(data?.errores)) err.errores = data.errores;
             throw err;
         }
 

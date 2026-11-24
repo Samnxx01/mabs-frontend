@@ -1,11 +1,9 @@
+import { prepararAccionRuta } from '@/app/services/prepararAccionRutaService';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { registeredComponentRoute } from '@/app/router/registeredComponentRoute';
 import MarcadorConsumoVista from '@/app/router/MarcadorConsumoVista';
-import { autoVinculoHabilitado } from '@/app/services/autoVinculoEstado';
-import { obtenerEndpointsEstaticos } from '@/app/services/manifiestoEndpoints';
-import vinculacionesAutomaticasService from '@/app/services/vinculacionesAutomaticasService';
 import type { Route } from '@/app/services/routesService';
 import { resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 
@@ -46,15 +44,7 @@ function AccionRutaModal({ ruta, rutas, componente, tipoNodoId, onClose, onUpdat
       return;
     }
     const preparar = async () => {
-      if (autoVinculoHabilitado()) {
-        const endpoints = await obtenerEndpointsEstaticos(componente);
-        if (!endpoints.length) throw new Error(`El manifiesto de ${componente} no está disponible. Reinicia el frontend para regenerarlo.`);
-        const resultado = await vinculacionesAutomaticasService.sincronizarVista(vista, endpoints);
-        if (!resultado || resultado.fallidas || resultado.invalidas) {
-          const motivo = resultado?.detalle.find((item) => item.estado === 'fallida' || item.estado === 'invalida')?.motivo;
-          throw new Error(motivo || `No se pudieron sincronizar las APIs de ${componente}.`);
-        }
-      }
+      await prepararAccionRuta(vista, componente);
       if (activo) setEstado('listo');
     };
     void preparar().catch((err) => { if (activo) { setError((err as Error).message); setEstado('error'); } });

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { GestionRutasRowLinks } from './GestionRutasRowLinks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { GestionRutasToolbarParametrizacion } from '@/app/presentation/pages/admin/components/GestionRutasToolbarParametrizacion';
-import { ParameterizedActionBar, ParameterizedToolbarActionBar, resolveRouteRowAllowedIds } from '@/app/presentation/actions';
+import { ParameterizedToolbarActionBar, resolveRouteRowAllowedIds } from '@/app/presentation/actions';
 import type { GestionRutasEstado } from '@/app/presentation/pages/admin/hooks/useGestionRutas';
 
 type Props = Pick<GestionRutasEstado, 'resolveRouteId' | 'resolveNodeTypeId' | 'resolveTableParentId' | 'getRouteType' | 'getRouteNameById' | 'getAccessTypeCodesFromRoute' | 'isPublicAccessRoute' | 'isPrivateAccessRoute' | 'isHybridAccessRoute' | 'isVisibilityConfigurableRoute' | 'resolveCanManageBaja' | 'resolveCanEditRoute' | 'resolveCanToggleRouteStatus' | 'resolveCanTogglePublicStatus' | 'resolveCanTogglePrivateStatus' | 'routesScopeSummary' | 'tableRows' | 'toggleTableNode' | 'handleToggleStatus' | 'handleTogglePublicStatus' | 'handleTogglePrivateStatus' | 'routeRowActionCatalog' | 'toolbarPresetOptions' | 'formRowActionIds' | 'canNavigateList' | 'tenantToolbarDraft' | 'effectiveToolbarDraft' | 'toolbarParametrizedIds' | 'gestionRutasToolbarCatalog' | 'routes' | 'nodeTypes' | 'loading' | 'setToolbarDraft' | 'expandedTableNodes' | 'nameFilter' | 'setNameFilter' | 'nodeTypeFilter' | 'setNodeTypeFilter' | 'syncingCounterJerarquia'>;
@@ -209,21 +209,12 @@ export function GestionRutasPanel({ resolveRouteId, resolveNodeTypeId, resolveTa
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                        <AuditoriaCrudButton
-                          entidad="RUTA_SEGURIDAD"
-                          entidadId={resolveRouteId(route)}
-                          titulo={`Auditoría · ${route.name}`}
-                        />
-                        <ParameterizedActionBar
-                          catalog={routeRowActionCatalog}
+                        <GestionRutasRowLinks route={route} routes={routes} catalog={routeRowActionCatalog}
                           allowedIds={resolveRouteRowAllowedIds(route, {
                             canEdit: resolveCanEditRoute,
                             canManageBaja: resolveCanManageBaja,
                             parametrizedIds: formRowActionIds.length > 0 ? formRowActionIds : undefined,
-                          })}
-                          context={route}
-                          className="gap-2"
-                        />
+                          })} />
                         </div>
                       </TableCell>
                     </TableRow>

@@ -21,8 +21,28 @@ export const MEMBRESIA_SOCKET_EVENT = 'membresia:invalidada';
 export const MEMBRESIA_BROWSER_EVENT = 'mabs:membresia-invalidada';
 export const COMISIONES_SOCKET_EVENT = 'comisiones:invalidado';
 export const COMISIONES_BROWSER_EVENT = 'mabs:comisiones-invalidado';
+// Guardia de dominios: el backend avisa (sin datos) que cambió apisdominios o apiconsumosfrontend.
+export const DOMINIOS_SOCKET_EVENT = 'dominios:invalidados';
+export const DOMINIOS_BROWSER_EVENT = 'mabs:dominios-invalidados';
+// Diagnóstico de entorno del arranque del backend (producción/local contra apisdominios); solo llega a superusuarios.
+export const ENTORNO_AVISO_SOCKET_EVENT = 'entorno:aviso';
+export const ENTORNO_AVISO_BROWSER_EVENT = 'mabs:entorno-aviso';
+// Bloqueo de formularios: el servidor avisa a todos cuando un formulario se toma, libera o desbloquea.
+export const FORMULARIO_BLOQUEO_SOCKET_EVENT = 'formulario-bloqueo-actualizado';
+export const FORMULARIO_BLOQUEO_BROWSER_EVENT = 'mabs:formulario-bloqueo-actualizado';
+export const API_CONSUMOS_SOCKET_EVENT = 'api-consumos:invalidados';
+export const API_CONSUMOS_BROWSER_EVENT = 'mabs:api-consumos-invalidados';
 export const AUDITORIA_CRUD_SOCKET_EVENT = 'auditoria-crud:invalidada';
 export const AUDITORIA_CRUD_BROWSER_EVENT = 'mabs:auditoria-crud-invalidada';
+/** Módulo devolución de compras / notas / DIAN (§11.3): solo invalidan la caché del store por `scopes`/`id`. */
+export const DEVOLUCION_COMPRA_SOCKET_EVENT = 'devolucion-compra:actualizada';
+export const DEVOLUCION_COMPRA_BROWSER_EVENT = 'mabs:devolucion-compra-actualizada';
+export const NOTA_COMPRA_SOCKET_EVENT = 'nota-compra:actualizada';
+export const NOTA_COMPRA_BROWSER_EVENT = 'mabs:nota-compra-actualizada';
+export const DIAN_CONFIG_SOCKET_EVENT = 'dian-config:invalidada';
+export const DIAN_CONFIG_BROWSER_EVENT = 'mabs:dian-config-invalidada';
+export const DIAN_ALERTA_SOCKET_EVENT = 'dian:alerta-resolucion';
+export const DIAN_ALERTA_BROWSER_EVENT = 'mabs:dian-alerta-resolucion';
 const DEPLOYMENT_SOCKET_EVENT = 'deployment-version';
 const DEPLOYMENT_STORAGE_KEY = 'mabs:deployment-version';
 export const DEPLOYMENT_UPDATE_BROWSER_EVENT = 'mabs:deployment-update-available';
@@ -36,6 +56,7 @@ interface DeploymentVersionEvent {
 
 export const observarDatosRealtime = (socket: Socket): void => {
   let conectadoUnaVez = false;
+  let reconectado = false;
   socket.on('connect', () => {
     if (conectadoUnaVez) {
       window.dispatchEvent(new CustomEvent(PARAMETRIZACION_BROWSER_EVENT, { detail: { scopes: ['*'] } }));
@@ -55,12 +76,31 @@ export const observarDatosRealtime = (socket: Socket): void => {
       window.dispatchEvent(new CustomEvent<MembresiaInvalidadaEvent>(MEMBRESIA_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['mi-membresia'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
+      // Tras una reconexión pudo perderse un aviso de bloqueo de formularios.
+      window.dispatchEvent(new CustomEvent(FORMULARIO_BLOQUEO_BROWSER_EVENT, { detail: { accion: 'RECONNECT' } }));
       // Tras una reconexión pudo perderse un cambio de comisiones: el dashboard de referidos vuelve a consultar.
       window.dispatchEvent(new CustomEvent<ComisionesInvalidadasEvent>(COMISIONES_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['comisiones', 'referidos'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
     }
     conectadoUnaVez = true;
+  });
+  // Tras reconectar se pudo perder un cambio: el store de compras descarta toda su caché (scope '*').
+  socket.on('connect', () => {
+    if (!reconectado) { reconectado = true; return; }
+    [DEVOLUCION_COMPRA_BROWSER_EVENT, NOTA_COMPRA_BROWSER_EVENT, DIAN_CONFIG_BROWSER_EVENT].forEach((nombre) => {
+      window.dispatchEvent(new CustomEvent(nombre, { detail: { scopes: ['*'] } }));
+    });
+  });
+  [
+    [DEVOLUCION_COMPRA_SOCKET_EVENT, DEVOLUCION_COMPRA_BROWSER_EVENT],
+    [NOTA_COMPRA_SOCKET_EVENT, NOTA_COMPRA_BROWSER_EVENT],
+    [DIAN_CONFIG_SOCKET_EVENT, DIAN_CONFIG_BROWSER_EVENT],
+    [DIAN_ALERTA_SOCKET_EVENT, DIAN_ALERTA_BROWSER_EVENT],
+  ].forEach(([socketEvent, browserEvent]) => {
+    socket.on(socketEvent, (evento: unknown) => {
+      window.dispatchEvent(new CustomEvent(browserEvent, { detail: evento }));
+    });
   });
   socket.on(COMISIONES_SOCKET_EVENT, (evento: ComisionesInvalidadasEvent) => {
     window.dispatchEvent(new CustomEvent<ComisionesInvalidadasEvent>(COMISIONES_BROWSER_EVENT, { detail: evento }));
@@ -91,6 +131,18 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(MEMBRESIA_SOCKET_EVENT, (evento: MembresiaInvalidadaEvent) => {
     window.dispatchEvent(new CustomEvent<MembresiaInvalidadaEvent>(MEMBRESIA_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(FORMULARIO_BLOQUEO_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(FORMULARIO_BLOQUEO_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(DOMINIOS_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(DOMINIOS_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(ENTORNO_AVISO_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(ENTORNO_AVISO_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(API_CONSUMOS_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(API_CONSUMOS_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(AUDITORIA_CRUD_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(AUDITORIA_CRUD_BROWSER_EVENT, { detail: evento }));

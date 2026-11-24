@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { Button } from '@/components/ui/button';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -61,6 +62,10 @@ export default function DesactivarPerfilCorporativo(): React.ReactElement {
   useEffect(() => {
     cargarRepresentantes();
   }, []);
+
+  // Tiempo real: el servidor avisa (scopes 'perfil' / 'representantes') cuando cambian; solo se vuelve a consultar.
+  useCorporativoRealtime(() => cargarPerfiles(), ['perfil']);
+  useCorporativoRealtime(() => cargarRepresentantes(), ['representantes']);
 
   const perfilSeleccionado = useMemo(
     () => perfiles.find((p) => String(p._id || p.iud || '') === selectedPerfilId),

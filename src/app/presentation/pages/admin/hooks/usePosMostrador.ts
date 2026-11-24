@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import { posService, nuevaIdempotencyKey, type PosCaja, type PosPagoInput, type PosTurno, type PosVenta } from '@/app/services/posService';
 import { cop, errMsg, Linea } from './posMostradorTipos';
 
@@ -82,6 +83,10 @@ export function usePosMostrador() {
 
 
   useEffect(() => { void cargar(); }, [cargar]);
+  // Tiempo real: ventas/turnos del tenant publican el scope 'pos' (INVENTARIO_INVALIDADO); solo se vuelve a consultar.
+  useInventarioRealtime((evento) => {
+    if (evento?.scopes?.includes('pos')) return cargar();
+  });
 
 
   const abrirTurno = async () => {

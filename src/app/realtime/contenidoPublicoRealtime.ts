@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { resolverSocketUrl } from '@/app/socket/socketService';
+import { API_CONSUMOS_BROWSER_EVENT, API_CONSUMOS_SOCKET_EVENT, DOMINIOS_BROWSER_EVENT, DOMINIOS_SOCKET_EVENT } from './dataRealtime';
 
 /** Evento de ventana que repite los avisos del canal público del servidor. */
 export const CONTENIDO_PUBLICO_EVENT = 'mabs:contenido-publico-actualizado';
@@ -32,6 +33,9 @@ export const iniciarContenidoPublicoRealtime = (): (() => void) => {
       }));
     };
     s.on('gobernanza:invalidada', refrescarRutas);
+    // Visitantes sin sesión: el backend también publica aquí la invalidación de dominios y consumos de API.
+    s.on(DOMINIOS_SOCKET_EVENT, (evento: unknown) => window.dispatchEvent(new CustomEvent(DOMINIOS_BROWSER_EVENT, { detail: evento })));
+    s.on(API_CONSUMOS_SOCKET_EVENT, (evento: unknown) => window.dispatchEvent(new CustomEvent(API_CONSUMOS_BROWSER_EVENT, { detail: evento })));
     // Reconsultar al conectar tambien recupera cambios ocurridos sin conexion.
     s.on('connect', refrescarRutas);
     s.on(EVENTO_SERVIDOR, (payload: { recurso?: string }) => {

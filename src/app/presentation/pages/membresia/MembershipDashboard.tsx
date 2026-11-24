@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'react-toastify';
+import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { useReferralLink } from '@/app/hooks/useReferralLink';
 import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -39,6 +40,11 @@ export default function MembershipDashboard(): React.ReactElement {
         fetchReferidos();
     }, []);
 
+
+    // Tiempo real: comisiones/red del usuario (scope 'referidos'); solo se vuelve a consultar.
+    useComisionesRealtime((evento) => {
+        if (evento?.scopes?.includes('referidos')) return fetchReferidos();
+    });
 
     const fetchReferidos = async (): Promise<void> => {
         try {

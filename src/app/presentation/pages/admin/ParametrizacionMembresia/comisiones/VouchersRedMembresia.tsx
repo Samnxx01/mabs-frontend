@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Loader2, ReceiptText, RefreshCcw, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { getMembresiaSeguridadFacturasMiRed } from '@/app/services/admin/vouchersRedMembresiaService';
 
 interface Voucher {
@@ -155,9 +156,9 @@ export default function VouchersRedMembresia() {
 
   useEffect(() => {
     void cargar();
-    const intervalId = window.setInterval(() => void cargar(), 10_000);
-    return () => window.clearInterval(intervalId);
   }, [cargar]);
+  // Sin polling: se vuelve a consultar cuando el servidor avisa (socket) de un cambio en comisiones/red del usuario.
+  useComisionesRealtime(() => cargar());
 
   return (
     <Card className="border border-border/60 shadow-sm">

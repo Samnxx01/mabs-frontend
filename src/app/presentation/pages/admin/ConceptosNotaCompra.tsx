@@ -1,0 +1,26 @@
+/**
+ * Pantalla "Conceptos de nota de compra" (§9.3 y §12.3 punto 4): catálogo que parametriza el comportamiento de cada
+ * nota crédito/débito (inventario, costo, contabilidad, aprobación). Los conceptos no se eliminan: se desactivan.
+ * Reutiliza la vista genérica de catálogos; página delgada sin HTTP.
+ * EN: Purchase-note concepts screen.
+ */
+import { FUENTES_CONCEPTOS, useCatalogoCrud } from '@/app/hooks/compras/useCatalogosDevolucion';
+import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
+import { CatalogoCrudView } from '@/app/presentation/components/compras/CatalogoCrudView';
+import { EncabezadoPantalla } from '@/app/presentation/components/compras/CompraUi';
+import { CAMPOS_CONCEPTO_NOTA, COLUMNAS_CONCEPTO_NOTA } from '@/app/services/compras/notaCompraService';
+
+export default function ConceptosNotaCompra(): React.ReactElement {
+  useComprasRealtime();
+  const crud = useCatalogoCrud(FUENTES_CONCEPTOS);
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-6">
+      <EncabezadoPantalla titulo="Conceptos de nota de compra" descripcion="Definen qué efecto tiene cada nota sobre inventario, costo, contabilidad y aprobación." />
+      <CatalogoCrudView
+        titulo="Conceptos" descripcion="Un concepto en uso no se elimina; se desactiva." columnas={COLUMNAS_CONCEPTO_NOTA} campos={CAMPOS_CONCEPTO_NOTA}
+        filas={crud.filas} cargando={crud.cargando} guardando={crud.guardando} error={(crud.error ?? crud.errorCarga)?.message}
+        onGuardar={crud.guardar} onAlternarActivo={(f) => void crud.alternarActivo(f)} onReintentar={() => void crud.recargar()}
+      />
+    </div>
+  );
+}

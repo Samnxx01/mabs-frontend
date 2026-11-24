@@ -1,0 +1,43 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { previewRoute, type Route } from '@/app/services/routesService';
+import { resolveRouteApiId } from '@/app/utils/normalizeMongoId';
+import { ROUTE_ROW_ACTION_IDS } from '@/app/presentation/actions/catalogs/routeRowActions';
+import type { UiActionDef } from '@/app/presentation/actions';
+
+export function useRutaRowModal(route: Route, actions: UiActionDef<Route>[]) {
+  const location = useLocation();
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewPath, setPreviewPath] = useState('');
+  const [error, setError] = useState('');
+  const handled = useRef('');
+  const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
+  const open = async (actionId: string) => {
+    if (actionId === 'ruta-auditoria') { setAuditOpen(true); return; }
+    const action = actions.find((item) => item.id === actionId);
+    if (!action || action.isDisabled?.(route)) return;
+    if (actionId !== ROUTE_ROW_ACTION_IDS.PREVIEW) { action.onClick(route); return; }
+    const current = ++revision.current;
+    setPreviewOpen(true); setPreviewPath(''); setError('');
+    try {
+      const response = await previewRoute(resolveRouteApiId(route));
+      if (current !== revision.current) return;
+      const path = response.data?.path;
+      if (!response.success || !path?.startsWith('/') || path.startsWith('//') || /[\\\s]/.test(path)) {
+        throw new Error('No se pudo resolver una vista previa autorizada.');
+      }
+      setPreviewPath(path);
+    } catch (err) { if (current === revision.current) setError((err as Error).message); }
+  };
+  useEffect(() => {
+    const search = new URLSearchParams(location.search);
+    const actionId = search.get('accionRuta');
+    if (!actionId || search.get('rutaId') !== resolveRouteApiId(route) || handled.current === location.search) return;
+    if (actionId !== 'ruta-auditoria' && !actions.some((item) => item.id === actionId)) return;
+    handled.current = location.search;
+    void open(actionId);
+  }, [location.search, route, actions]);
+  return { open, auditOpen, setAuditOpen, previewOpen, setPreviewOpen, previewPath, error };
+}

@@ -65,6 +65,16 @@
         "path": "/api/membresia/seguridad/auditoria/pagos"
       }
     ],
+    "AuditoriaRuta": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud/:id/:id"
+      }
+    ],
     "CambiarContrasenaProvisional": [
       {
         "method": "PATCH",
@@ -281,6 +291,70 @@
       {
         "method": "POST",
         "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
+      }
+    ],
+    "ConfiguracionDevolucionesCompra": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/flujo/validacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/general"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/general"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      }
+    ],
+    "ConfiguracionDian": [
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/alertas"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion/resoluciones/:id/validar-numero"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/versiones"
       }
     ],
     "Configuracionmembresia": [
@@ -743,6 +817,36 @@
       {
         "method": "GET",
         "path": "/api/productos/detalle/:id"
+      }
+    ],
+    "DevolucionesCompra": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/comprobantes-entrada"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/:id/acciones/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/recepciones/:id/disponible"
       }
     ],
     "DianConsulta": [
@@ -1387,6 +1491,14 @@
       {
         "method": "DELETE",
         "path": "/api/seguridad/rutas/catalogo-codigo/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/importar-json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/importar-json/capacidad"
       },
       {
         "method": "DELETE",
@@ -9255,6 +9367,44 @@
       {
         "method": "POST",
         "path": "/api/nomina/simular"
+      }
+    ],
+    "NotasCompra": [
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion/validar-documento"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/transiciones/permitidas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/:id/acciones/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/config/conceptos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/facturas/:id/resumen"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/importar-xml"
       }
     ],
     "PaletaRutasPage": [
@@ -18513,6 +18663,12 @@
         "path": "/api/usuarios/inactivousuario/:id"
       }
     ],
+    "VistaPreviaRuta": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
+      }
+    ],
     "VouchersRedMembresia": [
       {
         "method": "GET",
@@ -20431,6 +20587,16 @@
         "path": "/api/productos/categorias"
       }
     ],
+    "useImportarRutasJson": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/importar-json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/importar-json/capacidad"
+      }
+    ],
     "useLogin": [
       {
         "method": "GET",
@@ -21169,6 +21335,12 @@
         "path": "/api/perfil/seguridad/tipo/documentos"
       }
     ],
+    "useRutaRowModal": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
+      }
+    ],
     "useTenantDbManager": [
       {
         "method": "GET",
@@ -21307,6 +21479,12 @@
       {
         "method": "DELETE",
         "path": "/api/usuarios/inactivousuario/:id"
+      }
+    ],
+    "useVistaPreviaRuta": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
       }
     ]
   }

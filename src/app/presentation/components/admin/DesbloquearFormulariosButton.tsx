@@ -5,10 +5,8 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import formularioBloqueoService, { type FormularioBloqueo } from '@/app/services/formularioBloqueoService';
+import { useFormularioBloqueoRealtime } from '@/app/realtime/useFormularioBloqueoRealtime';
 import AuditoriaCrudModal from '@/app/presentation/components/auditoria/AuditoriaCrudModal';
-
-const REFRESCO_CONTADOR_MS = 60_000;
-const REFRESCO_LISTA_MS = 10_000;
 
 const NOMBRES_FORMULARIO: Record<string, string> = {
   USUARIO_TENANT: 'Edición de usuario',
@@ -51,17 +49,12 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
     }
   }, []);
 
-  // El contador del botón se actualiza de forma pasiva; con el panel abierto, más seguido.
+  // Sin polling: carga al autorizarse/abrir el panel y se refresca cuando el servidor avisa (socket) que cambió un bloqueo.
   useEffect(() => {
-    if (!autorizado) return undefined;
+    if (!autorizado) return;
     void cargar(true);
-    const timer = setInterval(() => {
-      // Con la pestaña oculta no se consulta: al volver se refresca en el siguiente ciclo.
-      if (typeof document !== 'undefined' && document.hidden) return;
-      void cargar(true);
-    }, abierto ? REFRESCO_LISTA_MS : REFRESCO_CONTADOR_MS);
-    return () => clearInterval(timer);
   }, [autorizado, abierto, cargar]);
+  useFormularioBloqueoRealtime(() => cargar(true, true), autorizado);
 
   if (!autorizado) return null;
 

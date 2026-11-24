@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
 import { axiosClient } from '@/app/services/api';
+import { tokenizarTarjetaWompi } from '@/app/services/wompiTokenizacionService';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
 import { getAuthToken, TOKEN_CENTINELA } from '@/app/services/sesionService';
@@ -257,8 +258,7 @@ export function useMembershipPaymentForm({
         const [expMonth, expYear] = formData.paymentInfo.expiryDate?.split('/') || ['', ''];
         if (!expMonth || !expYear) throw new Error('Fecha de expiración inválida');
 
-        const tokenizeResponse = await axiosClient.post(
-          'https://production.wompi.co/v1/tokens/cards',
+        const tokenizeResponse = await tokenizarTarjetaWompi(
           {
             number: formData.paymentInfo.cardNumber?.replace(/\s/g, ''),
             cvc: formData.paymentInfo.cvv,
@@ -266,10 +266,7 @@ export function useMembershipPaymentForm({
             exp_year: expYear,
             card_holder: formData.paymentInfo.cardName,
           },
-          {
-            headers: { 'Authorization': `Bearer ${wompiPublicKey}` },
-            validateStatus: () => true,
-          },
+          wompiPublicKey,
         );
 
         if (tokenizeResponse.status < 200 || tokenizeResponse.status >= 300) {

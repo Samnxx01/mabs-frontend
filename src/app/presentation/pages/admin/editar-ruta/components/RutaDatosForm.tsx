@@ -1,3 +1,4 @@
+import { crearCambiosRutaForm } from '@/app/services/rutaDatosFormService';
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,18 +24,6 @@ interface Props {
   onPathManualChange?: (manual: boolean) => void;
 }
 
-/** «Generador Enlace» → «generador-enlace»: sin tildes, en minúsculas y solo letras, números y guiones. */
-export const slugRuta = (texto: string): string => texto
-  .normalize('NFD').replace(/[̀-ͯ]/g, '')
-  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-
-/** Path completo del nodo: el del padre más el segmento propio. Vacío mientras falte el padre o el nombre. */
-export const pathDesdePadre = (padre: Route | undefined, nombre: string): string => {
-  const segmento = slugRuta(nombre);
-  const base = String(padre?.path || '').replace(/\/+$/, '');
-  return base && segmento ? `${base}/${segmento}` : '';
-};
-
 /** Campos compartidos; cada acci?n conserva su propio componente y su API de escritura. */
 export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, rutaId = '', bloqueado = false, puedeCambiarEstado = true, pathAutomatico = false, ocultarHerencia = false, pathManual: pathManualExterno, onPathManualChange }: Props) {
   const [pathManualLocal, setPathManualLocal] = useState(false);
@@ -52,19 +41,7 @@ export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, r
   const publico = seleccionAccesos.some((item) => item.accessType === 'PUBLIC');
   const privado = seleccionAccesos.some((item) => item.accessType === 'PRIVATE');
   // En modo automático el path se recalcula al cambiar el nombre o el padre (suite → módulo → formulario).
-  const conPath = (siguiente: RutaForm): RutaForm => {
-    if (!automatico) return siguiente;
-    const padre = rutas.find((item) => resolveRouteApiId(item) === siguiente.padreId);
-    return { ...siguiente, path: pathDesdePadre(padre, siguiente.name) };
-  };
-  const cambiar = <K extends keyof RutaForm>(campo: K, value: RutaForm[K]) => {
-    const siguiente = {
-      ...form, [campo]: value,
-      ...(campo === 'mostrarEnNavbarPublico' && value === true && !(publico && privado) ? { mostrarEnSidebar: false } : {}),
-      ...(campo === 'mostrarEnSidebar' && value === true && !(publico && privado) ? { mostrarEnNavbarPublico: false } : {}),
-    };
-    onChange(campo === 'name' || campo === 'padreId' ? conPath(siguiente) : siguiente);
-  };
+  const { conPath, cambiar } = crearCambiosRutaForm(form, rutas, automatico, publico, privado, onChange);
   return (
             <fieldset disabled={bloqueado} className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="space-y-2"><Label htmlFor="editar-ruta-tipo">Tipo de nodo</Label><Select value={form.tipoNodoId} onValueChange={(id) => onChange(conPath({ ...form, tipoNodoId: id, padreId: '' }))} disabled={bloqueado}><SelectTrigger id="editar-ruta-tipo"><SelectValue /></SelectTrigger><SelectContent>{tipos.filter((item) => item.estado || normalizeMongoId(item) === form.tipoNodoId).sort((a, b) => a.order - b.order).map((item) => <SelectItem key={normalizeMongoId(item)} value={normalizeMongoId(item)}>{item.nombre || item.codigo}</SelectItem>)}</SelectContent></Select></div>

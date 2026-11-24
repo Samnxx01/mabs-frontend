@@ -7,7 +7,7 @@ import ts from 'typescript';
 const compile = (file) => ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
 const normalizers = await import(`data:text/javascript;base64,${Buffer.from(compile('src/app/utils/normalizeMongoId.ts')).toString('base64')}`);
 const context = vm.createContext({ ...normalizers });
-vm.runInContext(compile('src/app/presentation/pages/admin/editar-ruta/editarRutaForm.ts').replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ')
+vm.runInContext(compile('src/app/services/editarRutaFormService.ts').replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ')
   + '\nglobalThis.api = { rutaAFormulario, cambiosRuta, validarRutaForm, esPadrePermitido };', context);
 const { rutaAFormulario, cambiosRuta, validarRutaForm, esPadrePermitido } = context.api;
 const id = (value) => value.repeat(24);
