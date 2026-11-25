@@ -313,7 +313,7 @@ const apiFetchDirecto = async (
             signal: requestOptions.signal ?? undefined,
             // En modo cookie la sesión viaja en una cookie HttpOnly; sin useAuth la petición va anónima (sin cookie).
             // El login (useAuth por defecto) sí la necesita para recibirla.
-            withCredentials: AUTH_COOKIE_MODE && (useAuth || endpoint.includes('/login/')),
+            withCredentials: AUTH_COOKIE_MODE && (useAuth || endpoint.includes('/login/') || endpoint === '/api/registro/logout'),
             responseType: requestOptions.responseType === 'raw' ? 'blob' : 'text',
             // apiFetch decide parseo y errores según status/content-type: sin transform ni throw de axios.
             transformResponse: (data) => data,

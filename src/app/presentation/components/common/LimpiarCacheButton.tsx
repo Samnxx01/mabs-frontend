@@ -43,7 +43,7 @@ const LimpiarCacheButton: React.FC = () => {
         setLimpiando(true);
         try {
             // 1) La sesión vive en una cookie httpOnly: solo el backend puede borrarla.
-            try { await logout(); } catch { /* si ya expiró, se sigue limpiando en local */ }
+            await logout();
             clearSessionCaches();
             // 2) Datos locales y cookies visibles desde JS.
             try { window.localStorage.clear(); } catch { /* storage bloqueado */ }
@@ -65,7 +65,7 @@ const LimpiarCacheButton: React.FC = () => {
             toast.success('Caché, cookies y sesión limpiadas. Recargando...');
             setTimeout(() => { window.location.href = '/'; }, 600);
         } catch {
-            toast.error('No se pudo limpiar la caché');
+            toast.error('No se pudo completar la limpieza de sesión. Revisa la conexión e intenta de nuevo.');
             setLimpiando(false);
         }
     };

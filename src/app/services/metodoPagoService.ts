@@ -112,6 +112,7 @@ const metodoPagoService = {
   async listarPadresReferido(tokenReferido?: string): Promise<MetodoPagoPadre[]> {
     const resp = await apiFetch('/api/membresia/seguridad/listar/metodos-pago/referido', {
       method: 'GET',
+      useAuth: !tokenReferido,
       headers: headersReferido(tokenReferido),
     });
     return (resp?.data ?? []) as MetodoPagoPadre[];

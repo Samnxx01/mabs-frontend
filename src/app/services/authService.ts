@@ -42,6 +42,7 @@ export const login = async (loginData: LoginCredentials): Promise<LoginResponse>
 export const logout = async (): Promise<void> => {
     await apiFetch('/api/registro/logout', {
         method: 'POST',
+        useAuth: false,
         logoutOn401: false,
     });
 };
