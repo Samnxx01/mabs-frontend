@@ -71,10 +71,9 @@ export default defineConfig(({ mode, command }) => {
     server: {
         proxy: {
             "/api": {
-                //target: "https://server-mabs-1.onrender.com",
-                target: "http://localhost:8080",
+                target: "https://api-azure.mabsbygabs.com",
                 changeOrigin: true,
-                secure: false,
+                secure: true,
                 // Añadimos esto para asegurarnos de que reconozca la ruta
                 configure: (proxy, _options) => {
                     proxy.on('error', (err, _req, _res) => {
@@ -83,11 +82,10 @@ export default defineConfig(({ mode, command }) => {
                 },
             },
             "/socket.io": {
-                //target: "https://server-mabs-1.onrender.com",
-                target: "http://localhost:8080",
+                target: "https://api-azure.mabsbygabs.com",
                 ws: true,
                 changeOrigin: true,
-                secure: false,
+                secure: true,
             },
         },
     },
