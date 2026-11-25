@@ -1,3 +1,4 @@
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import React from 'react';
 import { Loader2, Pencil, Plus, RefreshCw, Search, Settings2, UserRoundCog } from 'lucide-react';
 import TipoPersonaCrudSubModal from './TipoPersonaCrudSubModal';
@@ -26,6 +27,7 @@ export default function TercerosCrudModal(props: Props): React.ReactElement {
     guardar,
     cambiarEstado,
     rows,
+    paginacion,
     total,
     q,
     setQ,
@@ -52,6 +54,7 @@ export default function TercerosCrudModal(props: Props): React.ReactElement {
     <div className="flex flex-col gap-2 sm:flex-row"><div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void cargar()} placeholder="Documento, nombre, correo, teléfono o ciudad" /></div><Select value={estado} onValueChange={setEstado}><SelectTrigger className="sm:w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="true">Activos</SelectItem><SelectItem value="false">Inactivos</SelectItem><SelectItem value="todos">Todos</SelectItem></SelectContent></Select><Select value={tipoPersonaFiltro || 'todos'} onValueChange={(value) => setTipoPersonaFiltro(value === 'todos' ? '' : value)}><SelectTrigger className="sm:w-44"><SelectValue placeholder="Tipo persona" /></SelectTrigger><SelectContent><SelectItem value="todos">Tipo persona: todos</SelectItem>{tiposPersona.map((tipo) => <SelectItem key={tipo.codigo} value={tipo.codigo}>{tipo.nombre}</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={() => void cargar()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}</Button><Button onClick={abrirCrear}><Plus className="mr-2 h-4 w-4" />Nuevo tercero</Button></div>
     <p className="text-sm text-muted-foreground">{total} registro(s)</p>
     <div className="overflow-x-auto rounded border"><Table className="min-w-[900px]"><TableHeader><TableRow><TableHead>Documento</TableHead><TableHead>Nombre / razón social</TableHead><TableHead>Contacto</TableHead><TableHead>Ubicación</TableHead><TableHead>Estado</TableHead><TableHead className="text-right">Acciones</TableHead></TableRow></TableHeader><TableBody>{rows.map((item) => <TableRow key={idTercero(item)}><TableCell><strong>{item.tipoDocumento}</strong><br />{item.numeroDocumento}</TableCell><TableCell>{item.razonSocial || item.nombreCompleto || '—'}</TableCell><TableCell>{item.email}<br />{item.telefono}</TableCell><TableCell>{item.ciudad}, {item.departamento}</TableCell><TableCell><Badge variant={item.estado ? 'secondary' : 'destructive'}>{item.estado ? 'Activo' : 'Inactivo'}</Badge></TableCell><TableCell className="text-right"><Button size="icon" variant="ghost" onClick={() => abrirEditar(item)}><Pencil className="h-4 w-4" /></Button><Button size="sm" variant="outline" onClick={() => item.estado ? setConfirmarDesactivar(item) : void cambiarEstado(item)}>{item.estado ? 'Desactivar' : 'Reactivar'}</Button></TableCell></TableRow>)}{!loading && rows.length === 0 && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No hay terceros para mostrar.</TableCell></TableRow>}</TableBody></Table></div>
+    <PedidosPagination {...paginacion} etiqueta="terceros" />
   </>;
 
 

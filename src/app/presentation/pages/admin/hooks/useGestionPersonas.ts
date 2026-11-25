@@ -1,6 +1,7 @@
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoGenero, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, getCreacionUsuTenantGlobalSelects, getTipoListarGlobalesContextoRoles, getPermisosCreacionAdminTenantCorporativos, getRegistroListarRegistro, postRegistroClient } from '@/app/services/admin/gestionPersonasService';
+import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoGenero, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, getCreacionUsuTenantGlobalSelects, getTipoListarGlobalesContextoRoles, getPermisosCreacionAdminTenantCorporativos, listarPersonasPaginado, postRegistroClient } from '@/app/services/admin/gestionPersonasService';
 import { TenantActor, SelectOption, TenantGlobalOption, TenantCorpOption, CatalogoData, PersonaForm, PersonaListItem, EMPTY_FORM } from './gestionPersonasTipos';
 
 /**
@@ -43,9 +44,7 @@ export function useGestionPersonas() {
 
 
   // Lista de personas
-  const [personas, setPersonas] = useState<PersonaListItem[]>([]);
 
-  const [loadingPersonas, setLoadingPersonas] = useState(false);
 
   const [search, setSearch] = useState('');
 
@@ -169,27 +168,18 @@ export function useGestionPersonas() {
 
   // ─── Lista de personas ──────────────────────────────────────────────────────
 
-  const cargarPersonas = useCallback(async () => {
-    setLoadingPersonas(true);
-    try {
-      const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
-      const res = await getRegistroListarRegistro(API);
-      const rows: PersonaListItem[] = Array.isArray(res?.usuarios) ? res.usuarios
-        : Array.isArray(res?.data) ? res.data
-        : Array.isArray(res) ? res
-        : [];
-      setPersonas(rows);
-    } catch (err: any) {
-      toast.error(err?.message || 'Error cargando personas');
-    } finally {
-      setLoadingPersonas(false);
-    }
-  }, []);
-
-
-  useEffect(() => {
-    if (tab === 'lista') void cargarPersonas();
-  }, [tab, cargarPersonas]);
+  // Lista paginada en el servidor; la búsqueda también la resuelve el backend (vuelve a la página 1).
+  const listadoPersonas = useListadoPaginado<PersonaListItem>(
+    (page, limit) => listarPersonasPaginado(import.meta.env.VITE_API_BASE_URL ?? '/api', page, limit, search.trim()),
+    {
+      clave: search.trim(),
+      tamano: 25,
+      activo: tab === 'lista',
+      esperaMs: 350,
+      alFallar: (err) => toast.error((err as Error)?.message || 'Error cargando personas'),
+    },
+  );
+  const cargarPersonas = useCallback(async () => { listadoPersonas.recargar(); }, [listadoPersonas.recargar]);
 
 
   // ─── Helpers de formulario ──────────────────────────────────────────────────
@@ -256,17 +246,10 @@ export function useGestionPersonas() {
   };
 
 
-  // ─── Filtro de lista ────────────────────────────────────────────────────────
-
-  const personasFiltradas = personas.filter((p) => {
-    const q = search.toLowerCase();
-    return (
-      p.correo?.toLowerCase().includes(q) ||
-      p.perfil?.nombre_cliente?.toLowerCase().includes(q) ||
-      p.perfil?.apellido?.toLowerCase().includes(q) ||
-      p._id?.includes(q)
-    );
-  });
+  // ─── Lista visible (ya filtrada y paginada por el backend) ──────────────────
+  const personas = listadoPersonas.filas;
+  const personasFiltradas = personas;
+  const loadingPersonas = listadoPersonas.cargando;
 
   return {
     cargarPersonas,
@@ -275,6 +258,7 @@ export function useGestionPersonas() {
     resetForm,
     handleSubmit,
     personasFiltradas,
+    paginacionPersonas: listadoPersonas.controles,
     actor,
     catalogos,
     tenantGlobales,

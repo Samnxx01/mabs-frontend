@@ -1,3 +1,4 @@
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import terceroService, { type TerceroAdmin } from '@/app/services/terceroService';
@@ -14,9 +15,7 @@ import { Catalogos, Draft, vacio, idTercero, esEmpresa, Props } from './terceros
 export function useTercerosCrudModal(props: Props) {
   const { open } = props;
 
-  const [rows, setRows] = useState<TerceroAdmin[]>([]);
 
-  const [total, setTotal] = useState(0);
 
   const [q, setQ] = useState('');
 
@@ -24,7 +23,6 @@ export function useTercerosCrudModal(props: Props) {
 
   const [tipoPersonaFiltro, setTipoPersonaFiltro] = useState('');
 
-  const [loading, setLoading] = useState(false);
 
   const [saving, setSaving] = useState(false);
 
@@ -54,15 +52,33 @@ export function useTercerosCrudModal(props: Props) {
   }, []);
 
 
+  // Listado paginado en el servidor. La búsqueda se aplica con Enter o el botón (como antes); cambiar estado o tipo la aplica
+  // sola. Un filtro nuevo vuelve a la página 1; recargar (guardar, desactivar) conserva la página.
+  const [qAplicada, setQAplicada] = useState('');
+
+  const listado = useListadoPaginado<TerceroAdmin>(
+    async (page, limit) => {
+      const response = await terceroService.listarAdminPaginado({ q: qAplicada, estado, tipoPersona: tipoPersonaFiltro || undefined, page, limit });
+      return { data: response.data || [], total: response.total || 0 };
+    },
+    {
+      clave: `${qAplicada}|${estado}|${tipoPersonaFiltro}`,
+      tamano: 25,
+      activo: open,
+      alFallar: (error) => toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los terceros.'),
+    },
+  );
+
+  const rows = listado.filas;
+
+  const total = listado.total;
+
+  const loading = listado.cargando;
+
   const cargar = useCallback(async (): Promise<void> => {
-    setLoading(true);
-    try {
-      const response = await terceroService.listarAdmin({ q: q.trim(), estado, tipoPersona: tipoPersonaFiltro || undefined, limit: 100 });
-      setRows(response.data || []);
-      setTotal(response.total || 0);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los terceros.'); }
-    finally { setLoading(false); }
-  }, [q, estado, tipoPersonaFiltro]);
+    setQAplicada(q.trim());
+    listado.recargar();
+  }, [q, listado.recargar]);
 
 
   useEffect(() => {
@@ -74,12 +90,7 @@ export function useTercerosCrudModal(props: Props) {
   }, [open, cargarTiposPersona]);
 
 
-  useEffect(() => {
-    if (!open) return;
-    void cargar();
-    // Recarga automáticamente al cambiar estado/tipoPersona (no al escribir en el buscador: eso solo aplica con Enter/Buscar).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, estado, tipoPersonaFiltro]);
+
 
 
   const seleccionarTipoPersona = (tipo: TipoPersonaSeleccionado): void => {
@@ -153,6 +164,7 @@ export function useTercerosCrudModal(props: Props) {
     guardar,
     cambiarEstado,
     rows,
+    paginacion: listado.controles,
     total,
     q,
     setQ,

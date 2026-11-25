@@ -1,5 +1,7 @@
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { toast } from 'react-toastify';
 
 // Shadcn UI components
@@ -28,7 +30,7 @@ import { Badge } from '@/components/ui/badge';
 // Lucide icons
 import { Plus, Edit, Trash2, Loader2, ImageUp, Eye } from 'lucide-react';
 import PostsParametrizables from './PostsParametrizables';
-import { getParametrizableListarTodasPost, deleteParametrizableEliminarContenido, putParametrizableActualizarContenidoPost, postParametrizableGuardarContenidoPost } from '@/app/services/admin/modalInicioService';
+import { getParametrizableListarPostPaginado, deleteParametrizableEliminarContenido, putParametrizableActualizarContenidoPost, postParametrizableGuardarContenidoPost } from '@/app/services/admin/modalInicioService';
 
 interface Publicidad {
     id: string;
@@ -54,8 +56,6 @@ interface FormData {
 }
 
 export default function ModalInicio(): React.ReactElement {
-    const [publicidades, setPublicidades] = useState<Publicidad[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
     const [openDialog, setOpenDialog] = useState<boolean>(false);
     const [dialogType, setDialogType] = useState<'add' | 'edit' | 'view'>('add');
     const [selectedPublicidad, setSelectedPublicidad] = useState<Publicidad | null>(null);
@@ -72,22 +72,20 @@ export default function ModalInicio(): React.ReactElement {
         filePreview: null
     });
 
-    useEffect(() => {
-        loadPublicidades();
-    }, []);
-
-    const loadPublicidades = async (): Promise<void> => {
-        try {
-            setLoading(true);
-            const data = await getParametrizableListarTodasPost();
-            
-            console.log('Publicidades cargadas:', data);
-            // El endpoint devuelve { ok, total, publicaciones }
-            const publicacionesArray = data.publicaciones || [];
-            
-            // Mapear el response al formato esperado por el frontend
-            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-            const mappedData = publicacionesArray.map((pub: any) => {
+    // Listado paginado en el servidor; recargar conserva la página.
+    const listado = useListadoPaginado<any>(getParametrizableListarPostPaginado, {
+        tamano: 10,
+        alFallar: (error) => {
+            console.error('Error al cargar publicidades:', error);
+            toast.error('Error al cargar las publicidades');
+        },
+    });
+    const loading = listado.cargando;
+    const loadPublicidades = async (): Promise<void> => { listado.recargar(); };
+    // Mapear el response al formato esperado por el frontend (URL de imagen/video desde el objeto img).
+    const publicidades: Publicidad[] = useMemo(() => {
+        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+            return listado.filas.map((pub: any) => {
                 // Construir URL de imagen/video desde el objeto img
                 let fileUrl = null;
                 if (pub.img) {
@@ -109,17 +107,8 @@ export default function ModalInicio(): React.ReactElement {
                     fileUrl,
                     createdAt: pub.creadoEl || pub.createdAt
                 };
-            });
-            
-            setPublicidades(mappedData);
-        } catch (error) {
-            console.error('Error al cargar publicidades:', error);
-            toast.error('Error al cargar las publicidades');
-            setPublicidades([]); // Asegurarse de que sea un array vacío en caso de error
-        } finally {
-            setLoading(false);
-        }
-    };
+            }) as unknown as Publicidad[];
+    }, [listado.filas]);
 
     const handleAdd = (): void => {
         setFormData({
@@ -392,6 +381,7 @@ export default function ModalInicio(): React.ReactElement {
                                     </Table>
                                 </div>
                             )}
+                            <PedidosPagination {...listado.controles} etiqueta="publicidades" />
                         </CardContent>
                     </Card>
 

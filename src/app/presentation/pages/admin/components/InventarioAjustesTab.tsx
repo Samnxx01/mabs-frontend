@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 
 const CODIGO_CONTEO_ENTRADA = 'ERROR_CONTEO_ENTRADA';
 const CAUSAL_TRASLADO = 'TRASLADO';
@@ -45,6 +46,8 @@ type InventarioAjustesTabProps = {
   refreshAjustes: (estado?: EstadoAjuste | '') => Promise<void>;
   cambiarEstadoAjuste: (ajuste: AjusteInventario, accion: 'aprobar' | 'rechazar') => Promise<void>;
   estadoBadge: (estado: string) => 'default' | 'secondary' | 'destructive' | 'outline';
+  /** Paginación del listado (la calcula el hook; aquí solo se pinta). */
+  paginacion?: React.ComponentProps<typeof PedidosPagination>;
 };
 
 const etiquetaEstadoAjuste = (estado: string): string => {
@@ -64,6 +67,7 @@ export default function InventarioAjustesTab({
   refreshAjustes,
   cambiarEstadoAjuste,
   estadoBadge,
+  paginacion,
 }: InventarioAjustesTabProps): React.ReactElement {
   const [tipoAjusteModalOpen, setTipoAjusteModalOpen] = useState(false);
   const [causalAjusteModalOpen, setCausalAjusteModalOpen] = useState(false);
@@ -387,6 +391,7 @@ export default function InventarioAjustesTab({
               </TableBody>
             </Table>
           </div>
+          {paginacion ? <PedidosPagination {...paginacion} etiqueta="ajustes" /> : null}
         </CardContent>
       </Card>
     </div>

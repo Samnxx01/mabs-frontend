@@ -1,3 +1,4 @@
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,7 @@ export default function GestionPersonas() {
     resetForm,
     handleSubmit,
     personasFiltradas,
+    paginacionPersonas,
     actor,
     catalogos,
     tenantGlobales,
@@ -481,7 +483,7 @@ export default function GestionPersonas() {
                   </table>
                 </div>
               )}
-              <p className="mt-2 text-right text-xs text-muted-foreground">{personasFiltradas.length} persona{personasFiltradas.length !== 1 ? 's' : ''}</p>
+              <PedidosPagination {...paginacionPersonas} etiqueta="personas" />
             </CardContent>
           </Card>
         )}

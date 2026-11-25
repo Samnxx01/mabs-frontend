@@ -62,7 +62,10 @@ test('el boton de editar abre el componente independiente y no actualiza desde e
   assert.equal(parent.includes('const handleSubmitRoute ='), false);
   assert.equal(parent.includes('await getRouteById('), false, 'el padre no solicita el detalle con su propia identidad');
   const modal = readFileSync('src/app/presentation/pages/admin/components/EditarRutaModal.tsx', 'utf8');
-  assert.ok(modal.includes("sincronizarVista(vista, endpoints)"));
+  // La sincronización vive en un servicio (el modal no llama HTTP): se comprueban ambos lados para no perder la garantía.
+  assert.ok(modal.includes('await prepararAccionRuta(vista, componente)'), 'el modal espera la preparación');
+  const preparacion = readFileSync('src/app/services/prepararAccionRutaService.ts', 'utf8');
+  assert.ok(preparacion.includes('await vinculacionesAutomaticasService.sincronizarVista(vista, endpoints)'));
   assert.ok(modal.includes("estado === 'listo' && vista"), 'el editor espera a la sincronizacion');
   assert.ok(modal.includes('componente={componente} ruta={vista}'));
   assert.ok(modal.includes('componente="EditarRuta"'));

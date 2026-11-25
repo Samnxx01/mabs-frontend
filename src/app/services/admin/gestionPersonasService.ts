@@ -87,6 +87,13 @@ export const getPermisosCreacionAdminTenantCorporativos = (API: string) =>
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
+export const listarPersonasPaginado = async (API: string, page: number, limit: number, q: string) => {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (q) params.set('q', q);
+    const res = await apiFetch(`${API}/registro/listarRegistro?${params.toString()}`, { method: 'GET' });
+    return { data: res?.usuarios ?? [], total: Number(res?.total ?? res?.usuarios?.length ?? 0) };
+};
+
 export const getRegistroListarRegistro = (API: string) =>
     apiFetch(`${API}/registro/listarRegistro`, { method: 'GET' });
 

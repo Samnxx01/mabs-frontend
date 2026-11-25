@@ -653,6 +653,8 @@ export interface InventarioSaldo {
 }
 
 export interface InventarioMovimiento {
+  /** Kardex paginado: el backend no puede garantizar el saldo de este movimiento. */
+  saldoBodegaNoGarantizado?: boolean;
   _id: string;
   sku: string;
   /** Nombre del producto en catálogo, resuelto por SKU en el backend. Vacío si el SKU no existe. */
@@ -1554,6 +1556,13 @@ const inventarioService = {
     return resp?.data as InventarioSaldo;
   },
 
+  /** GET /api/inventario/kardex?page&limit — una página con el total; el saldo por bodega lo calcula el backend desde el primer movimiento. */
+  async listarKardexPaginado(params: { sku?: string; bodega?: string; page: number; limit: number }): Promise<{ data: InventarioMovimiento[]; total: number }> {
+    const resp = await apiFetch(`/api/inventario/kardex${buildQuery(params)}`, { method: 'GET' });
+    const data = (resp?.data ?? []) as InventarioMovimiento[];
+    return { data, total: Number(resp?.total ?? data.length) };
+  },
+
   async listarKardex(params: { sku?: string; bodega?: string; limit?: number }): Promise<InventarioMovimiento[]> {
     const resp = await apiFetch(`/api/inventario/kardex${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as InventarioMovimiento[];
@@ -1758,6 +1767,25 @@ const inventarioService = {
 
   async eliminarTipoProveedor(id: string): Promise<void> {
     await apiFetch(`/api/inventario/compras/proveedores/tipos/${id}`, { method: 'DELETE' });
+  },
+
+  /** GET /api/inventario/compras/ordenes?page&limit — una página de órdenes con el total. */
+  async listarOrdenesCompraPaginado(params: { page: number; limit: number; sku?: string }): Promise<{ data: InventarioOrdenCompra[]; total: number }> {
+    const resp = await apiFetch(`/api/inventario/compras/ordenes${buildQuery(params)}`, { method: 'GET' });
+    const data = (resp?.data ?? []) as InventarioOrdenCompra[];
+    return { data, total: Number(resp?.total ?? data.length) };
+  },
+
+  /**
+   * TODAS las órdenes (para selectores y validaciones), recorriendo las páginas hasta completar el total: sin truncar en silencio.
+   */
+  async listarOrdenesCompraCompletas(): Promise<InventarioOrdenCompra[]> {
+    const todas: InventarioOrdenCompra[] = [];
+    for (let page = 1; ; page += 1) {
+      const respuesta = await this.listarOrdenesCompraPaginado({ page, limit: 100 });
+      todas.push(...respuesta.data);
+      if (!respuesta.data.length || todas.length >= respuesta.total) return todas;
+    }
   },
 
   async listarOrdenesCompra(params: { limit?: number; sku?: string } = {}): Promise<InventarioOrdenCompra[]> {
@@ -2181,6 +2209,13 @@ const inventarioService = {
   async listarAjustes(params: { estado?: EstadoAjuste | ''; sku?: string } = {}): Promise<AjusteInventario[]> {
     const resp = await apiFetch(`/api/inventario/ajustes${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as AjusteInventario[];
+  },
+
+  /** GET /api/inventario/ajustes?page&limit — una página de ajustes con el total y los pendientes del filtro. */
+  async listarAjustesPaginado(params: { estado?: EstadoAjuste | ''; sku?: string; page: number; limit: number }): Promise<{ data: AjusteInventario[]; total: number; pendientes: number }> {
+    const resp = await apiFetch(`/api/inventario/ajustes${buildQuery(params)}`, { method: 'GET' });
+    const data = (resp?.data ?? []) as AjusteInventario[];
+    return { data, total: Number(resp?.total ?? data.length), pendientes: Number(resp?.resumen?.pendientes ?? 0) };
   },
 
   async solicitarAjuste(payload: AjustePayload): Promise<InventarioApiResult<AjusteInventario>> {

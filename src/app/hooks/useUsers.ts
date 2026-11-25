@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
+import { useState, useCallback } from 'react';
 // Importamos TODOS los servicios que necesitamos
 import {
-    listUsers,
+    listUsersPaginado,
     registerAdmin,
     updateUser as updateUserService,  // Renombramos para evitar colisión
     deactivateUser as deactivateUserService // Renombramos para evitar colisión
@@ -9,10 +10,7 @@ import {
 import type { UserId } from '../../types/common';
 
 export const useUsers = () => {
-    const [users, setUsers] = useState([]);
     // --- Estados de LISTAR ---
-    const [loadingList, setLoadingList] = useState(true);
-    const [errorList, setErrorList] = useState<Error | null>(null);
 
     // --- Estados de CREAR ---
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,23 +25,9 @@ export const useUsers = () => {
     const [deleteError, setDeleteError] = useState<Error | null>(null);
 
 
-    // --- LÓGICA DE LISTAR (fetchUsers) ---
-    const fetchUsers = useCallback(async () => {
-        try {
-            setLoadingList(true);
-            setErrorList(null);
-            const data = await listUsers();
-            setUsers(data?.usuarios || []);
-        } catch (err) {
-            setErrorList(err as Error);
-        } finally {
-            setLoadingList(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        fetchUsers();
-    }, [fetchUsers]);
+    // --- LÓGICA DE LISTAR: paginada en el servidor; recargar conserva la página ---
+    const listado = useListadoPaginado<any>((page, limit) => listUsersPaginado(page, limit), { tamano: 25 });
+    const fetchUsers = useCallback(async (): Promise<void> => { listado.recargar(); }, [listado.recargar]);
 
     // --- LÓGICA DE CREAR (createUser) ---
     const createUser = async (adminData: any) => {
@@ -96,9 +80,10 @@ export const useUsers = () => {
 
     // --- Exportar todo ---
     return {
-        users,
-        loadingList,
-        errorList,
+        users: listado.filas,
+        loadingList: listado.cargando,
+        errorList: listado.error,
+        paginacion: listado.controles,
         refetch: fetchUsers,
 
         isSubmitting,

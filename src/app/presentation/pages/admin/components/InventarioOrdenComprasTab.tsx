@@ -31,6 +31,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
     ordenesUi,
     ordenesTabla,
     totalPaginasOrdenes,
+    totalOrdenes,
     paginaOrdenesActual,
     ordenesVisibles,
     proveedoresUi,
@@ -258,7 +259,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
                 </Table>
                 <div className="flex flex-col gap-2 border-t border-border px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground">
-                    {ordenesTabla.length} orden(es) · Página {paginaOrdenesActual} de {totalPaginasOrdenes}
+                    {totalOrdenes} orden(es) · Página {paginaOrdenesActual} de {totalPaginasOrdenes}
                   </span>
                   <div className="flex gap-2">
                     <Button
@@ -266,7 +267,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
                       variant="outline"
                       size="sm"
                       disabled={paginaOrdenesActual <= 1}
-                      onClick={() => setPaginaOrdenes((prev) => Math.max(1, prev - 1))}
+                      onClick={() => setPaginaOrdenes(Math.max(1, paginaOrdenesActual - 1))}
                     >
                       Anterior
                     </Button>
@@ -275,7 +276,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
                       variant="outline"
                       size="sm"
                       disabled={paginaOrdenesActual >= totalPaginasOrdenes}
-                      onClick={() => setPaginaOrdenes((prev) => Math.min(totalPaginasOrdenes, prev + 1))}
+                      onClick={() => setPaginaOrdenes(Math.min(totalPaginasOrdenes, paginaOrdenesActual + 1))}
                     >
                       Siguiente
                     </Button>

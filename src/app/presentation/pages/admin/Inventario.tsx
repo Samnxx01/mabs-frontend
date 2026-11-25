@@ -100,6 +100,7 @@ const {
     tipoProductoEditandoId,
     unidadesMedida,
     kardex,
+    paginacionKardex,
     ajustes,
     stockConsulta,
     stockFiltro,
@@ -201,6 +202,7 @@ const {
     onOrdenCreada,
     onOrdenActualizadaEnPadre,
     refreshAjustes,
+    paginacionAjustes,
     consultarStock,
     handleBodegaVistaStockChange,
     guardarMonedaInventario,
@@ -433,6 +435,7 @@ return (
             stockConsulta={stockConsulta}
             stockActual={stockActual}
             kardex={kardex}
+            paginacionKardex={paginacionKardex}
             money={MONEY}
             skuSelect={(
               <InventarioSkuStockSelect
@@ -528,6 +531,7 @@ return (
             solicitarAjuste={solicitarAjuste}
             refreshAjustes={refreshAjustes}
             cambiarEstadoAjuste={cambiarEstadoAjuste}
+            paginacion={paginacionAjustes}
             estadoBadge={estadoBadge}
           />
         </TabsContent>

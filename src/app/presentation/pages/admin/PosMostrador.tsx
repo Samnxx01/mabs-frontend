@@ -1,3 +1,4 @@
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import { Loader2, Lock, Minus, Plus, ScanLine, Trash2, Unlock, Receipt } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export default function PosMostrador() {
     cobrando,
     ultima,
     ventas,
+    paginacionVentas,
     cierreOpen,
     setCierreOpen,
     contado,
@@ -213,6 +215,7 @@ export default function PosMostrador() {
               ))}
             </TableBody>
           </Table>
+          <PedidosPagination {...paginacionVentas} etiqueta="ventas" />
         </CardContent>
       </Card>
 

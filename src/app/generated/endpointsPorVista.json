@@ -265,6 +265,36 @@
         "path": "/api/terceros/verificacion/validar"
       }
     ],
+    "ClavesSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      }
+    ],
     "Comisiones": [
       {
         "method": "GET",

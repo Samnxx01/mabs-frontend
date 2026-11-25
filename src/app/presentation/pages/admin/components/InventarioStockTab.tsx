@@ -28,6 +28,8 @@ type InventarioStockTabProps = {
   stockConsulta: InventarioSaldo | null;
   stockActual: StockActualItem[];
   kardex: InventarioMovimiento[];
+  /** Página del kardex que pinta la tabla (viene del servidor con el saldo real). `kardex` sigue alimentando el histórico de valor. */
+  paginacionKardex: { filas: InventarioMovimiento[]; total: number; pagina: number; totalPaginas: number; cargando: boolean; setPagina: (pagina: number) => void };
   money: Intl.NumberFormat;
   /** Buscador + selector de SKU. Es un nodo ya montado (no una render-prop) para no recrearlo en cada render del padre. */
   skuSelect: React.ReactNode;
@@ -43,6 +45,7 @@ export default function InventarioStockTab({
   stockConsulta,
   stockActual,
   kardex,
+  paginacionKardex,
   money,
   skuSelect,
   consultarStock,
@@ -52,22 +55,11 @@ export default function InventarioStockTab({
   etiquetaVista = 'Todas las bodegas',
 }: InventarioStockTabProps): React.ReactElement {
   const [historicoModalOpen, setHistoricoModalOpen] = useState(false);
-  const [paginaKardex, setPaginaKardex] = useState(1);
   const [paginaStock, setPaginaStock] = useState(1);
   const [filtroProveedor, setFiltroProveedor] = useState<string>(TODOS_PROVEEDORES);
   const skuConsultado = stockFiltro.sku.trim().toUpperCase();
 
-  const KARDEX_PAGE_SIZE = 10;
-  const totalPaginasKardex = Math.max(1, Math.ceil(kardex.length / KARDEX_PAGE_SIZE));
-  const paginaKardexActual = Math.min(paginaKardex, totalPaginasKardex);
-  const kardexVisible = useMemo(
-    () => kardex.slice((paginaKardexActual - 1) * KARDEX_PAGE_SIZE, paginaKardexActual * KARDEX_PAGE_SIZE),
-    [kardex, paginaKardexActual],
-  );
-
-  useEffect(() => {
-    setPaginaKardex(1);
-  }, [kardex]);
+  const { filas: kardexVisible, total: totalKardex, pagina: paginaKardexActual, totalPaginas: totalPaginasKardex, setPagina: setPaginaKardex } = paginacionKardex;
 
   // `stockActual` llega sin límite desde el backend (`stockActualCombinadoEnriquecido`),
   // así que pintar el array completo generaba tablas de miles de celdas en cada render.
@@ -373,7 +365,7 @@ export default function InventarioStockTab({
           {kardex.length > 0 ? (
             <div className="mt-3 flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="text-muted-foreground">
-                {kardex.length} movimiento(s) · Página {paginaKardexActual} de {totalPaginasKardex}
+                {totalKardex} movimiento(s) · Página {paginaKardexActual} de {totalPaginasKardex}{kardexVisible.some((mov) => mov.saldoBodegaNoGarantizado) ? ' · Los saldos con «—» no se pueden garantizar con la historia registrada' : ''}
               </span>
               <div className="flex gap-2">
                 <Button
@@ -381,7 +373,7 @@ export default function InventarioStockTab({
                   variant="outline"
                   size="sm"
                   disabled={paginaKardexActual <= 1}
-                  onClick={() => setPaginaKardex((prev) => Math.max(1, prev - 1))}
+                  onClick={() => setPaginaKardex(Math.max(1, paginaKardexActual - 1))}
                 >
                   Anterior
                 </Button>
@@ -390,7 +382,7 @@ export default function InventarioStockTab({
                   variant="outline"
                   size="sm"
                   disabled={paginaKardexActual >= totalPaginasKardex}
-                  onClick={() => setPaginaKardex((prev) => Math.min(totalPaginasKardex, prev + 1))}
+                  onClick={() => setPaginaKardex(Math.min(totalPaginasKardex, paginaKardexActual + 1))}
                 >
                   Siguiente
                 </Button>

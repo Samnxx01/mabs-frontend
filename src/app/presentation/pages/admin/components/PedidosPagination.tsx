@@ -6,19 +6,21 @@ interface Props {
   pagina: number; tamanoPagina: number; total: number; filas: number; cargando: boolean;
   onPaginaChange: (pagina: number) => void;
   onTamanoChange: (tamano: number) => void;
+  /** Nombre en plural de lo listado (por defecto «pedidos»); el control se reutiliza en otras tablas. */
+  etiqueta?: string;
 }
 
-export default function PedidosPagination({ pagina, tamanoPagina, total, filas, cargando, onPaginaChange, onTamanoChange }: Props): React.ReactElement {
+export default function PedidosPagination({ pagina, tamanoPagina, total, filas, cargando, onPaginaChange, onTamanoChange, etiqueta = 'pedidos' }: Props): React.ReactElement {
   const paginas = Math.max(1, Math.ceil(total / tamanoPagina));
   const inicio = total > 0 && filas > 0 ? (pagina - 1) * tamanoPagina + 1 : 0;
   const fin = filas > 0 ? Math.min(total, (pagina - 1) * tamanoPagina + filas) : 0;
   return (
-    <nav aria-label="Paginacion de pedidos aprobados" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
-      <p className="text-muted-foreground" aria-live="polite">{cargando ? 'Cargando pedidos...' : 'Mostrando ' + inicio + '–' + fin + ' de ' + total + ' pedidos'}</p>
+    <nav aria-label={etiqueta === 'pedidos' ? 'Paginacion de pedidos aprobados' : 'Paginacion de ' + etiqueta} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+      <p className="text-muted-foreground" aria-live="polite">{cargando ? 'Cargando ' + etiqueta + '...' : 'Mostrando ' + inicio + '–' + fin + ' de ' + total + ' ' + etiqueta}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2" htmlFor="pedidos-filas-por-pagina">
+        <label className="flex items-center gap-2" htmlFor={etiqueta + '-filas-por-pagina'}>
           Filas por pagina
-          <select id="pedidos-filas-por-pagina" className="h-9 rounded-md border border-input bg-background px-2 text-foreground"
+          <select id={etiqueta + '-filas-por-pagina'} className="h-9 rounded-md border border-input bg-background px-2 text-foreground"
             value={tamanoPagina} disabled={cargando} onChange={event => onTamanoChange(Number(event.target.value))}>
             {[10, 25, 50, 100].map(tamano => <option key={tamano} value={tamano}>{tamano}</option>)}
           </select>

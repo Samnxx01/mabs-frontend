@@ -1,3 +1,4 @@
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
@@ -32,7 +33,6 @@ export function usePosMostrador() {
 
   const [ultima, setUltima] = useState<{ venta: PosVenta; duplicada: boolean } | null>(null);
 
-  const [ventas, setVentas] = useState<PosVenta[]>([]);
 
 
   const [cierreOpen, setCierreOpen] = useState(false);
@@ -60,10 +60,16 @@ export function usePosMostrador() {
   useEffect(() => { setIdemKey(nuevaIdempotencyKey()); }, [lineas, pagos]);
 
 
+  // Ventas del turno paginadas en el servidor; se vuelven a pedir cuando se refresca el turno (venta, socket) sin cambiar de página.
+  const listadoVentas = useListadoPaginado<PosVenta>(
+    (page, limit) => posService.listarVentasPaginado(turno?._id ?? '', page, limit),
+    { clave: turno?._id ?? '', senal: turno, tamano: 25, activo: Boolean(turno?._id), alFallar: (e) => toast.error(errMsg(e, 'No se pudieron cargar las ventas')) },
+  );
+  const ventas = listadoVentas.filas;
+
+
   const refrescarTurno = useCallback(async (id: string) => {
-    const [t, v] = await Promise.all([posService.obtenerTurno(id), posService.listarVentas(id)]);
-    setTurno(t);
-    setVentas(v);
+    setTurno(await posService.obtenerTurno(id));
   }, []);
 
 
@@ -73,7 +79,6 @@ export function usePosMostrador() {
       const [cs, t] = await Promise.all([posService.listarCajas(), posService.miTurno()]);
       setCajas(cs);
       setTurno(t);
-      if (t) setVentas(await posService.listarVentas(t._id));
     } catch (e) {
       toast.error(errMsg(e, 'No se pudo cargar el POS'));
     } finally {
@@ -93,7 +98,6 @@ export function usePosMostrador() {
     try {
       const t = await posService.abrirTurno({ cajaId: cajaSel, baseEfectivo: Number(base) || 0 });
       setTurno(t);
-      setVentas([]);
       toast.success('Turno abierto');
       setTimeout(() => scanRef.current?.focus(), 50);
     } catch (e) {
@@ -200,6 +204,7 @@ export function usePosMostrador() {
     cobrando,
     ultima,
     ventas,
+    paginacionVentas: listadoVentas.controles,
     cierreOpen,
     setCierreOpen,
     contado,
