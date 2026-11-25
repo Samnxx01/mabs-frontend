@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -39,6 +39,7 @@ interface BloqueContenido {
 }
 
 export default function AboutUs({ previewPath }: { previewPath?: string } = {}): React.ReactElement | null {
+    const generandoEnlace = useRef(false);
     const navigate = useNavigate();
     const location = useLocation();
     // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
@@ -164,6 +165,8 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
             navigate(link);
             return;
         }
+        if (generandoEnlace.current) return;
+        generandoEnlace.current = true;
         const alertaId = toast.loading('Generando tu enlace de inscripción…');
 
         try {
@@ -199,6 +202,8 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
                 isLoading: false,
                 autoClose: 7000,
             });
+        } finally {
+            generandoEnlace.current = false;
         }
     };
     return (
