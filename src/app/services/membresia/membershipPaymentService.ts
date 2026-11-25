@@ -33,7 +33,7 @@ export const getSeguridadListarParametrizacionMembresiaReferido = (token: string
     apiFetch(`/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,
                     {
                         method: 'GET',
-                        useAuth: true,
+                        useAuth: false,
                         logoutOn401: false,
                         headers,
                     });

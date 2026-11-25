@@ -120,7 +120,7 @@ export async function validarTokenReferidoMembresia(
     try {
         await apiFetch('/api/membresia/seguridad/listar/parametrizacion/membresia/referido', {
             method: 'GET',
-            useAuth: true,
+            useAuth: false,
             logoutOn401: false,
             headers,
         });
