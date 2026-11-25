@@ -504,7 +504,7 @@ export function useMembershipPayment() {
 
   useEffect(() => {
     if (compraConSesion) return;
-    const email = planSeleccionado?.correoRenovacion || searchParams.get('email')?.trim();
+    const email = planSeleccionado?.correoRenovacion;
     if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
     if (formData.personalInfo.email !== email) {
       handleFormChange('personalInfo', 'email', email);

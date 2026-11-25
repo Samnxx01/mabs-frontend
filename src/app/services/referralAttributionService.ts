@@ -106,6 +106,7 @@ export function buildMembresiaPagoPathCorto(
 export async function validarTokenReferidoMembresia(
     jwtReferido: string,
     guestSessionId?: string,
+    signal?: AbortSignal,
 ): Promise<boolean> {
     const token = String(jwtReferido || '').trim();
     if (!token) return false;
@@ -119,6 +120,7 @@ export async function validarTokenReferidoMembresia(
 
     try {
         await apiFetch('/api/membresia/seguridad/listar/parametrizacion/membresia/referido', {
+            signal,
             method: 'GET',
             useAuth: false,
             logoutOn401: false,
@@ -149,11 +151,13 @@ export async function generarEnlaceConAttribution(
  */
 export async function generarEnlaceAttributionPadreDefecto(
     payload: Pick<ReferralAttributionPayload, 'guestSessionId' | 'emailCliente' | 'originId'> & { publicidadId?: string } = {},
+    signal?: AbortSignal,
 ): Promise<ReferralAttributionResult> {
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
     return apiFetch(`${API_BASE_URL}/referido/enlace/attribution/padre-defecto`, {
+        signal,
         method: 'POST',
-        useAuth: true,
+        useAuth: false,
         logoutOn401: false,
         body: payload,
     });
@@ -280,6 +284,7 @@ export async function resolveAttributionByLinkCode(
 
 export async function resolveAttributionByGuestSession(
     guestSessionId: string,
+    signal?: AbortSignal,
 ): Promise<ResolvedAttributionLink | null> {
     const sessionId = String(guestSessionId || '').trim();
     if (!sessionId) return null;
@@ -289,6 +294,7 @@ export async function resolveAttributionByGuestSession(
         const response = await apiFetch(
             `${API_BASE_URL}/referido/attribution/session/${encodeURIComponent(sessionId)}`,
             {
+                signal,
                 method: 'GET',
                 useAuth: false,
                 logoutOn401: false,
@@ -326,6 +332,8 @@ export async function resolverAccesoUnirmePipelineA(
     ctx: { ref?: string; guestSessionId?: string; originType?: string; originId?: string },
     publicidadId?: string,
 ): Promise<AccesoUnirmePipelineA> {
+    // Un solo plazo para validar la invitación y generar su reemplazo si hace falta.
+    const signal = AbortSignal.timeout(30_000);
     const ref = String(ctx.ref || '').trim();
     const guestSessionId = String(ctx.guestSessionId || '').trim();
 
@@ -333,12 +341,12 @@ export async function resolverAccesoUnirmePipelineA(
 
     if (ref && esTokenReferidoAtribucionValido(ref)) {
         const resuelta = guestSessionId
-            ? await resolveAttributionByGuestSession(guestSessionId)
+            ? await resolveAttributionByGuestSession(guestSessionId, signal)
             : null;
         const esPipelineA = !resuelta || isPipelineReferidosAttribution(resuelta);
         sesionEsPipelineB = Boolean(resuelta) && !esPipelineA;
 
-        if (esPipelineA && await validarTokenReferidoMembresia(ref, guestSessionId || undefined)) {
+        if (esPipelineA && await validarTokenReferidoMembresia(ref, guestSessionId || undefined, signal)) {
             persistAttributionForReferidosFlow({
                 ref,
                 guestSessionId,
@@ -365,8 +373,9 @@ export async function resolverAccesoUnirmePipelineA(
             publicidadId,
             // Una sesión ya tomada por Pipeline B no se reutiliza para no pisar esa atribución.
             guestSessionId: sesionEsPipelineB ? undefined : (guestSessionId || undefined),
-        });
+        }, signal);
 
+        if (!String(enlace.jwtReferido || '').trim()) throw new Error('El servidor no devolvió un enlace de inscripción válido. Intenta nuevamente.');
         persistAttributionForReferidosFlow({
             ref: enlace.jwtReferido,
             guestSessionId: enlace.guestSessionId,
@@ -390,7 +399,9 @@ export async function resolverAccesoUnirmePipelineA(
             ok: false,
             path: null,
             origen: null,
-            mensaje: error instanceof Error
+            mensaje: signal.aborted
+                ? 'La generación del enlace tardó más de 30 segundos. Intenta nuevamente en unos momentos.'
+                : error instanceof Error
                 ? error.message.replace(/^\\[\\d+\\]\\s*/, '')
                 : 'No fue posible generar el enlace de inscripción.',
         };

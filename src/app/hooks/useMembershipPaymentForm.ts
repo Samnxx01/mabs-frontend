@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
 import { axiosClient } from '@/app/services/api';
@@ -96,7 +96,7 @@ export function useMembershipPaymentForm({
   membresiaPlanId = null,
   membresiaOrigenId = null,
   cotizacionRenovacion = null,
-  compraConSesion = false,
+  compraConSesion: sesionDisponible = false,
   correoSesion = '',
   resolveGuestSessionId,
   onPagoTerminado,
@@ -105,14 +105,18 @@ export function useMembershipPaymentForm({
   const [activeStep, setActiveStep] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [formDataGuardado, setFormData] = useState<MembershipPaymentFormData>(initialFormData);
-  const formData = compraConSesion ? {
-    ...formDataGuardado,
-    personalInfo: { ...formDataGuardado.personalInfo, email: correoSesion },
-  } : formDataGuardado;
+  const correoEditado = useRef(false);
+  const formData = formDataGuardado;
+  const compraConSesion = sesionDisponible && Boolean(correoSesion.trim())
+    && formData.personalInfo.email.trim().toLowerCase() === correoSesion.trim().toLowerCase();
+  useEffect(() => {
+    if (!sesionDisponible || !correoSesion || correoEditado.current) return;
+    setFormData(prev => ({ ...prev, personalInfo: { ...prev.personalInfo, email: correoSesion } }));
+  }, [sesionDisponible, correoSesion]);
   const [qrPago, setQrPago] = useState<{ id: string | null; image: string; externalIdentifier: string | null } | null>(null);
 
   const handleFormChange: HandleFormChange = (step, field, value) => {
-    if (compraConSesion && step === 'personalInfo' && field === 'email') return;
+    if (step === 'personalInfo' && field === 'email') correoEditado.current = true;
     setFormData(prev => ({
       ...prev,
       [step]: { ...prev[step], [field]: value },

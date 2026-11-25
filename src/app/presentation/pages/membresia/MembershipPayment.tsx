@@ -16,8 +16,6 @@ export type { ResultadoPago } from './hooks/membershipPaymentTipos';
 export default function MembershipPayment(): React.ReactElement {
   const {
     navigate,
-    compraConSesion,
-    correoSesion,
     token,
     isResolvingShortLink,
     handleCancelarPago,
@@ -264,7 +262,7 @@ export default function MembershipPayment(): React.ReactElement {
                     step={activeStep}
                     formData={formData as any}
                     handleFormChange={handleFormChange}
-                    EMAIL_READ_ONLY={compraConSesion || planSeleccionado?.esRenovacion}
+                    EMAIL_READ_ONLY={planSeleccionado?.esRenovacion}
                     MEMBERSHIP_PRICE={planSeleccionado?.precioMembresia ?? null}
                     MEMBERSHIP_NOMBRE={planSeleccionado?.nombreMembresia}
                     BENEFICIOS_PLAN={planSeleccionado?.beneficios}
@@ -357,7 +355,6 @@ export default function MembershipPayment(): React.ReactElement {
                   disabled={
                     loading
                     || cargandoSesion
-                    || (compraConSesion && !correoSesion)
                     // La validez del enlace se comprueba al abrir la pantalla: hasta que termina, o si falló
                     // (vencido/inválido), no se puede continuar ni siquiera desde el paso del correo.
                     || loadingPrice

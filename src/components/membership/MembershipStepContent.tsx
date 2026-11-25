@@ -218,6 +218,7 @@ export default function MembershipStepContent({
             placeholder="ejemplo@email.com"
           />
           {EMAIL_READ_ONLY && <p className="text-sm text-muted-foreground">El correo está vinculado a esta compra y no se puede modificar.</p>}
+          {!EMAIL_READ_ONLY && <p className="text-sm text-muted-foreground">Puedes usar el correo de tu sesión o escribir otro para esta membresía.</p>}
         </div>
       );
 
