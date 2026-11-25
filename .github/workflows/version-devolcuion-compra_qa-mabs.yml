@@ -1,7 +1,7 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
-name: Build and deploy Node.js app to Azure Web App - QA-MABS
+name: Build and deploy React Vite app to Azure Web App - QA-MABS
 
 on:
   push:
@@ -19,15 +19,38 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up Node.js version
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '26'
+          cache: npm
 
-      - name: npm install, build, and test
+      - name: Install dependencies and verify frontend server
         run: |
-          npm install
-          npm run build --if-present
-          npm run test --if-present
+          npm ci
+          node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs
+
+      - name: Build QA frontend
+        run: npm run build
+        env:
+          VITE_API_URL: /api
+          VITE_API_BASE_URL: /api
+          VITE_SOCKET_URL: ""
+          SiteKey: ${{ vars.SiteKey || secrets.SITEKEY }}
+          VITE_APP_ENV: qa
+          VITE_APP_HOST: qa-mabs-bfc7b7a8efb2f2dh.centralus-01.azurewebsites.net
+          VITE_RELEASE_SHA: ${{ github.sha }}
+          VITE_RELEASE_BRANCH: ${{ github.ref_name }}
+
+      - name: Package static site and API proxy
+        run: |
+          npm run package:server
+          cp scripts/azure-startup.sh dist/azure-startup.sh
+          test -f dist/index.html
+          test -f dist/version.json
+          test -f dist/azure-static-server.mjs
+          test -f dist/azure-startup.sh
+          cd dist
+          zip -r ../mabs-frontend-qa.zip .
 
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
@@ -35,5 +58,6 @@ jobs:
         with:
           app-name: 'QA-MABS'
           slot-name: 'Production'
-          package: .
+          package: ./mabs-frontend-qa.zip
+          startup-command: bash /home/site/wwwroot/azure-startup.sh
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_A15C2040AF4E4354B0DCB9FFB810EC6F }}
