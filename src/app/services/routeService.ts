@@ -119,6 +119,8 @@ export interface AdminRouteConfig {
 }
 
 interface AuthorizedRoutes {
+    /** Vistas privadas autorizadas cuyo path no pertenece al prefijo /admin. */
+    privateStandaloneRoutes?: Array<{ path: string; component: string }>;
     publicRoutes?: Array<{ path: string; component: string }>;
     adminRoutes?: AdminRouteConfig[];
     authRoutes?: Array<{ path: string; component: string }>;
@@ -1158,6 +1160,11 @@ const fetchMergedSecurityRouteCatalog = async (useAuth: boolean): Promise<RouteC
     return mergeRouteCatalogRows(adminResult?.data, publicResult?.data);
 };
 
+/** Recibe únicamente las filas que ya superaron la autorización por herencia. */
+export const resolvePrivateStandaloneRoutes = (authorizedRows: RouteCatalogRow[]) => authorizedRows
+    .filter(r => r.estadoRuta && !/^\/admin(?:\/|$)/i.test(String(r.path || '')) && routeHasPrivateAccess(r) && !isHybridSecurityRoute(r))
+    .map(r => ({ path: toRelativeRoutePath(r.path), component: normalizeAdminRouteComponent(r.component, r.path) }));
+
 export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
     try {
         const token = getAuthToken();
@@ -1204,6 +1211,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
         // ADMIN: priorizar el arbol autorizado backend para evitar desalineacion
         // entre sidebar y rutas registradas en React Router.
         let adminRoutes: AdminRouteConfig[] = [];
+        let privateStandaloneRoutes: Array<{ path: string; component: string }> = [];
         if (hasToken) {
             const adminResult = await fetchAllSecurityRoutes(true);
             const adminResultData = adminResult?.data;
@@ -1283,6 +1291,10 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
                 adminFiltrado = [];
             }
 
+            // Mantener el path original de los subformularios privados fuera de /admin.
+            // La lista ya pasó por el mismo filtro de herencia que las rutas del panel.
+            privateStandaloneRoutes = resolvePrivateStandaloneRoutes(adminFiltrado);
+
             if (tree.length === 0) {
                 adminRoutes = adminFiltrado.map((r) => ({
                     path: toRelativeRoutePath(String(r.path || '').replace(/^\/admin\/?/i, '')),
@@ -1310,7 +1322,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
 
         }
 
-        return { publicRoutes, authRoutes, adminRoutes, hybridStorefrontRoutes, hybridAdminShellRoutes, warnings };
+        return { publicRoutes, authRoutes, adminRoutes, privateStandaloneRoutes, hybridStorefrontRoutes, hybridAdminShellRoutes, warnings };
 
     } catch (error) {
         console.error("Error al obtener rutas autorizadas:", error);

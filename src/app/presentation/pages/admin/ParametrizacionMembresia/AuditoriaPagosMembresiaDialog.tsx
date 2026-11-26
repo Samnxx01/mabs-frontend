@@ -1,46 +1,12 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ClipboardList, RefreshCw } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
-import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { getApi } from '@/app/services/admin/auditoriaPagosMembresiaDialogService';
-
-const POR_PAGINA = 15;
-
-type Origen = '' | 'PAGOS' | 'CHECK';
-
-type FilaPago = {
-  iud?: string | null;
-  _id?: string | null;
-  origen: 'PAGOS' | 'CHECK';
-  referenciaPersonalizada: string;
-  referencia?: string | null;
-  transactionId?: string | null;
-  estado: string;
-  emailCliente?: string;
-  monto?: number;
-  moneda?: string;
-  procesado?: boolean;
-  endpoint?: string | null;
-  metodoPagoCodigo?: string | null;
-  aprobacionManual?: boolean;
-  fecha?: string | null;
-};
-
-type Respuesta = {
-  filas: FilaPago[];
-  total: number;
-  porEstado: Record<string, number>;
-  porOrigen: Record<string, number>;
-};
-
-type Filtros = { q: string; estado: string; origen: Origen; desde: string; hasta: string };
-const FILTROS_VACIOS: Filtros = { q: '', estado: '', origen: '', desde: '', hasta: '' };
+import { useAuditoriaPagosMembresia, FILTROS_VACIOS, type FilaPago, type Origen } from '@/app/hooks/membresia/useAuditoriaPagosMembresia';
 
 const ESTADOS = ['CREATED', 'PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'INVALID_TRANSACTION', 'ERROR_CREACION', 'ERROR'];
 const ETIQUETA_ESTADO: Record<string, string> = {
@@ -66,64 +32,16 @@ const selectClase = 'h-9 rounded-md border border-input bg-background px-3 text-
 
 type Props = { open: boolean; onClose: () => void };
 
-/** Auditoría unificada de pagos de membresía: auditoriapagos (pagos) y auditoriapagoscheck (checkout). */
+/**
+ * Auditoría unificada de pagos de membresía: auditoriapagos (pagos) y auditoriapagoscheck (checkout).
+ * Capas y carga:
+ * - Carga: directa (mismo chunk que ParametrizacionMembresia); siempre montado.
+ * - Componente -> hook (hooks/membresia/useAuditoriaPagosMembresia.ts) -> auditoriaPagosMembresiaDialogService -> cliente HTTP.
+ * - Peticiones: solo con el dialogo abierto; por apertura, pagina o filtros.
+ * - Recarga y cache: aviso de pagos en tiempo real; cache NO EXISTE.
+ */
 export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) {
-  const [borrador, setBorrador] = useState<Filtros>(FILTROS_VACIOS);
-  const [aplicados, setAplicados] = useState<Filtros>(FILTROS_VACIOS);
-  const [pagina, setPagina] = useState(1);
-  const [data, setData] = useState<Respuesta | null>(null);
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState('');
-  const ultimaConsulta = useRef(0);
-
-  useEffect(() => {
-    if (!open || JSON.stringify(borrador) === JSON.stringify(aplicados)) return;
-    const timer = window.setTimeout(() => {
-      setPagina(1);
-      setAplicados({ ...borrador });
-    }, borrador.q !== aplicados.q ? 350 : 0);
-    return () => window.clearTimeout(timer);
-  }, [open, borrador, aplicados]);
-
-  const consultar = useCallback(async (silencioso = false) => {
-    const consultaId = ++ultimaConsulta.current;
-    if (!silencioso) setCargando(true);
-    setError('');
-    try {
-      const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
-      if (aplicados.q.trim()) params.set('q', aplicados.q.trim());
-      if (aplicados.estado) params.set('estado', aplicados.estado);
-      if (aplicados.origen) params.set('origen', aplicados.origen);
-      if (aplicados.desde) params.set('desde', aplicados.desde);
-      if (aplicados.hasta) params.set('hasta', aplicados.hasta);
-      const json = await getApi(params);
-      if (consultaId !== ultimaConsulta.current) return;
-      setData({
-        filas: Array.isArray(json?.filas) ? json.filas : [],
-        total: Number(json?.total) || 0,
-        porEstado: json?.porEstado || {},
-        porOrigen: json?.porOrigen || {},
-      });
-    } catch (err) {
-      if (consultaId !== ultimaConsulta.current) return;
-      if (!silencioso) setError(err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo cargar la auditoría.');
-    } finally {
-      if (consultaId === ultimaConsulta.current) setCargando(false);
-    }
-  }, [pagina, aplicados]);
-
-  useEffect(() => {
-    if (open) void consultar();
-    return () => { ultimaConsulta.current += 1; };
-  }, [open, consultar]);
-
-  // Tiempo real: si cambia una auditoría de pago (webhook de Wompi, aprobación manual, nuevo checkout) se refresca en silencio.
-  usePagosMembresiaRealtime(() => consultar(true), open);
-
-  const limpiar = () => { setBorrador(FILTROS_VACIOS); setPagina(1); setAplicados(FILTROS_VACIOS); };
-
-  const totalPaginas = Math.max(1, Math.ceil((data?.total || 0) / POR_PAGINA));
-  const hayFiltros = JSON.stringify(aplicados) !== JSON.stringify(FILTROS_VACIOS);
+  const { borrador, setBorrador, pagina, setPagina, data, cargando, error, consultar, limpiar, totalPaginas, hayFiltros } = useAuditoriaPagosMembresia(open);
 
   return (
     <Dialog open={open} onOpenChange={(abierto) => { if (!abierto) onClose(); }}>

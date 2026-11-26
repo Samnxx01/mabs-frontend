@@ -6,7 +6,10 @@ import { resolverAccesoUnirmePipelineA } from '@/app/services/referralAttributio
 import { resolvePublicAttributionContext } from '@/app/services/publicAttributionParams';
 import type { MiMembresiaData } from '@/app/services/membershipService';
 
-/** Compra o renovación con la identidad de sesión; el perfil y el aviso usan el mismo flujo. */
+/**
+ * Compra o renovación con la identidad de sesión; el perfil y el aviso usan el mismo flujo.
+ * Capas y carga: sin peticiones al montar; al comprar usa el enlace de renovacion o referralAttributionService#resolverAccesoUnirmePipelineA y navega. Entrega comprar, comprando y correoDisponible.
+ */
 export function useComprarMembresia(datos: MiMembresiaData | null) {
   const { user } = useAuth();
   const navigate = useNavigate();

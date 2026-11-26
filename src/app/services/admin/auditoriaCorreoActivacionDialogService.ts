@@ -14,6 +14,10 @@ const AUDITORIA_CORREO_URL = '/api/membresia/seguridad/auditoria/correo-activaci
  * @param reenviarAlGuardar - Dato que forma parte del cuerpo/opciones de la petición. (boolean)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: PATCH /api/membresia/seguridad/auditoria/correo-activacion/{auditoriaId}/correo
+ * Respuesta: { success, msg, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: useAuditoriaCorreoActivacionDialog
  */
 export const patchCorreo = (id: string, correo: string, reenviarAlGuardar: boolean) =>
     apiFetch(`${AUDITORIA_CORREO_URL}/${encodePublicIdForPath(id)}/correo`, {
@@ -28,6 +32,10 @@ export const patchCorreo = (id: string, correo: string, reenviarAlGuardar: boole
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/auditoria/correo-activacion/{auditoriaId}/reenviar
+ * Respuesta: { success, msg, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: useAuditoriaCorreoActivacionDialog
  */
 export const postReenviar = (id: string) =>
     apiFetch(`${AUDITORIA_CORREO_URL}/${encodePublicIdForPath(id)}/reenviar`, { method: 'POST' });
@@ -39,6 +47,10 @@ export const postReenviar = (id: string) =>
  * @param params - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/auditoria/correo-activacion
+ * Respuesta: { success, filas, total, totales, pagina, limite }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: useAuditoriaCorreoActivacionDialog
  */
 export const getApi = (params: any) =>
     apiFetch(`${AUDITORIA_CORREO_URL}?${params.toString()}`, { method: 'GET' });

@@ -32,6 +32,10 @@ export interface MembershipPaymentResponse extends ApiResponse {
  * @param {string} paymentData.reference - The unique payment reference.
  * @param {string} token - The user's auth token.
  * @returns {Promise<{ wompiRedirectUrl: string }>} The response from the server containing the Wompi URL.
+ * Endpoint: POST /pagos/crear-transaccion-wompi (ruta NO EXISTE en el backend)
+ * Respuesta: sin respuesta valida
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: providers/MembershipProvider (la pantalla de pago no la usa para pagar)
  */
 export const processMembershipPayment = async (paymentData: PaymentData, token: string): Promise<MembershipPaymentResponse> => {
     const data = await apiFetch('/pagos/crear-transaccion-wompi', {
@@ -81,6 +85,12 @@ export interface MembershipParametrizationData {
     precioMembresia: number;
 }
 
+/**
+ * Endpoint: POST /membresia/seguridad/crear/parametrizacion/membresia (metodo y ruta NO EXISTEN en el backend)
+ * Respuesta: sin respuesta valida
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: providers/MembershipProvider
+ */
 export const createMembershipParametrization = async (parametrizationData: MembershipParametrizationData, metasploitToken: string): Promise<ApiResponse> => {
     const data = await apiFetch('/membresia/seguridad/crear/parametrizacion/membresia', {
         method: 'POST',
@@ -165,6 +175,10 @@ if (typeof window !== 'undefined') {
  * Membresía propia del usuario autenticado y quién lo refirió (pestaña Membresía del perfil, modal de renovación y
  * generador de enlaces). Las lecturas simultáneas comparten una sola petición y se reutiliza una copia de 4 s;
  * `forzar` (eventos en tiempo real) ignora la copia para traer el estado actual.
+ * Endpoint: GET /api/membresia/seguridad/mi-membresia
+ * Respuesta: { membresia, renovacion, referidor }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: copia de 4 s y peticion en curso compartida; se invalida con mabs-auth-changed.
+ * Usado por: hooks/useMiMembresia, hooks/membresia/useMembresiaPerfil
  */
 export const getMiMembresia = async (forzar = false): Promise<MiMembresiaData> => {
     const ahora = Date.now();

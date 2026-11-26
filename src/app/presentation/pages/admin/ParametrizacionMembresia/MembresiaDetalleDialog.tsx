@@ -1,29 +1,21 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useEffect, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { normalizeMembresiaPrecioFromApi, type MembresiaPrecioRow } from '@/app/services/admin/parametrizacionMembresiaApi';
-import { getApi } from '@/app/services/admin/membresiaDetalleDialogService';
+import { useMembresiaDetalle } from '@/app/hooks/membresia/useMembresiaDetalle';
 
 type Opcion = { codigo: string; nombre: string };
 type Props = { id: string | null; onClose: () => void; tiposPago: Opcion[]; tiposProducto: Opcion[]; metodosPago: Opcion[] };
 const nombre = (codigo: string, opciones: Opcion[]) => opciones.find(opcion => opcion.codigo === codigo || opcion.nombre === codigo)?.nombre || codigo || 'Sin configurar';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de Configuracionmembresia; siempre montado, se abre cuando recibe id.
+ * - Componente -> hook (hooks/membresia/useMembresiaDetalle.ts) -> service (membresiaDetalleDialogService#getApi) -> cliente HTTP (services/api).
+ * - Una peticion por cada id recibido. Recarga: solo al cambiar el id. Cache: NO EXISTE.
+ */
 export default function MembresiaDetalleDialog({ id, onClose, tiposPago, tiposProducto, metodosPago }: Props) {
-  const [detalle, setDetalle] = useState<MembresiaPrecioRow | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let vigente = true;
-    setDetalle(null); setError('');
-    if (id) void getApi(id).then(response => {
-      if (!vigente) return;
-      const row = response?.data && normalizeMembresiaPrecioFromApi(response.data);
-      if (!row) throw new Error('No se pudo cargar la parametrizacion.');
-      setDetalle(row);
-    }).catch(error => { if (vigente) setError(error instanceof Error ? error.message : 'No se pudo cargar la parametrizacion.'); });
-    return () => { vigente = false; };
-  }, [id]);
+  const { detalle, error } = useMembresiaDetalle(id);
   const row = detalle?.id === id ? detalle : null;
   const campos = row ? [
     ['Nombre', row.nombreMembresia],

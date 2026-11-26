@@ -1,10 +1,9 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, ReceiptText, RefreshCcw, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
-import { getMembresiaSeguridadFacturasMiRed } from '@/app/services/admin/vouchersRedMembresiaService';
+import { useVouchersRedMembresia } from '@/app/hooks/membresia/useVouchersRedMembresia';
 
 interface Voucher {
   _id?: string;
@@ -137,29 +136,15 @@ function NodoReferido({ nodo }: { nodo: NodoRed }) {
   );
 }
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de Comisiones.
+ * - Componente -> hook (hooks/membresia/useVouchersRedMembresia.ts) -> vouchersRedMembresiaService -> cliente HTTP.
+ * - Peticiones: una al montar (hasta 100 filas, sin paginar en pantalla).
+ * - Recarga y cache: boton y aviso de comisiones en tiempo real; cache NO EXISTE.
+ */
 export default function VouchersRedMembresia() {
-  const [data, setData] = useState<RespuestaRed | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const cargar = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await getMembresiaSeguridadFacturasMiRed();
-      setData(response?.data || null);
-    } catch (err: any) {
-      setError(err?.message || 'No fue posible consultar los vouchers de tu red.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
-  // Sin polling: se vuelve a consultar cuando el servidor avisa (socket) de un cambio en comisiones/red del usuario.
-  useComisionesRealtime(() => cargar());
+  const { data, loading, error, cargar } = useVouchersRedMembresia<RespuestaRed>();
 
   return (
     <Card className="border border-border/60 shadow-sm">

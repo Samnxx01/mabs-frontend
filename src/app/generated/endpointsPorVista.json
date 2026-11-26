@@ -20717,6 +20717,16 @@
         "path": "/api/config/parametrizacion/publico/logos/coporativa/:id"
       }
     ],
+    "useMembershipDashboard": [
+      {
+        "method": "GET",
+        "path": "/api/referido/listarMiMembresia"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/membresias/:id/enviar-renovacion"
+      }
+    ],
     "useMembershipPayment": [
       {
         "method": "GET",

@@ -12,6 +12,13 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2, Coins, RefreshCcw, CheckCircle2, XCircle, AlertCircle, CheckCircle } from 'lucide-react';
 import MembresiaHelpButton from './MembresiaHelpButton';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de ParametrizacionMembresia.
+ * - Componente -> hook (hooks/useGestionMonedas.ts) -> service (gestionmonedasService) -> cliente HTTP (services/api).
+ * - Al montar: lista de monedas. Por accion: crear monedas base (y recarga) o cambiar una bandera (actualiza la fila en memoria).
+ * - Recarga: boton y realtime (enlace-ventas, membresia-parametrizacion). Cache: NO EXISTE en el cliente (el backend cachea 60 s).
+ */
 export default function GestionMonedas() {
     const { monedas, loadingLista, loadingCrear, loadingToggle, mensaje, listarMonedas, crearMonedas, toggleEstado, activas, activasInventory, activasWompi } = useGestionMonedas();
     return (

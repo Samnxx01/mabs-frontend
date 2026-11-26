@@ -10,6 +10,13 @@ import { Input } from '@/components/ui/input';
 import { useAuditoriaCorreoActivacionDialog } from './hooks/useAuditoriaCorreoActivacionDialog';
 import { ETIQUETA, CLASE_ESTADO, ETIQUETA_ENTREGA, CLASE_ENTREGA, ESTADOS_ENTREGA_CON_ERROR, ORIGEN, fecha, monto, Props } from './hooks/auditoriaCorreoActivacionDialogTipos';
 
+/**
+ * Capas y carga:
+ * - Carga: directa (mismo chunk que ParametrizacionMembresia); siempre montado.
+ * - Componente -> hook (ParametrizacionMembresia/hooks/useAuditoriaCorreoActivacionDialog.ts) -> auditoriaCorreoActivacionDialogService -> cliente HTTP / socket.
+ * - Peticiones: solo con el dialogo abierto; por apertura, pagina, filtros y acciones.
+ * - Recarga y cache: tras cada accion y por evento de socket de correo; cache NO EXISTE.
+ */
 export default function AuditoriaCorreoActivacionDialog(props: Props) {
   const { open, onClose } = props;
   const {

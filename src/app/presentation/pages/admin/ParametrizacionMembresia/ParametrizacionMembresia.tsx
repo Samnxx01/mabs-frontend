@@ -8,6 +8,15 @@ import ZonaCritica from './Zonacritica';
 import AuditoriaCorreoActivacionDialog from './AuditoriaCorreoActivacionDialog';
 import AuditoriaPagosMembresiaDialog from './AuditoriaPagosMembresiaDialog';
 
+/**
+ * Capas y carga:
+ * - Carga de la pantalla: lazy por nombre de archivo (router/componentRegistry#getLazyComponent), segun la ruta dinamica del backend.
+ * - Hijos importados de forma directa (mismo chunk): Configuracionmembresia, Gestionmonedas, Zonacritica y los dos dialogos de auditoria.
+ * - Componente -> hook (NO EXISTE; esta pagina solo guarda que dialogo esta abierto) -> services: NO EXISTE.
+ * - Orden de peticiones: las hacen los hijos al montar, en paralelo entre si. Los dialogos piden al abrirse.
+ * - Peticiones repetidas al montar: monedas (3 consumidores) y lista de precios (2); apiFetch comparte los GET identicos en vuelo.
+ * - Recarga y cache: ver cada hijo; cache NO EXISTE.
+ */
 export default function ParametrizacionMembresia() {
     const [auditoriaAbierta, setAuditoriaAbierta] = useState(false);
     const [auditoriaPagosAbierta, setAuditoriaPagosAbierta] = useState(false);

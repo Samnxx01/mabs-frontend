@@ -466,6 +466,12 @@ export default function LayoutRoutes(): ReactElement {
           </Route>
         )}
 
+        {isAuthenticated && (authorizedRoutes.privateStandaloneRoutes?.length ?? 0) > 0 && (
+          <Route element={<AdminLayout />}>
+            {renderRoutes(authorizedRoutes.privateStandaloneRoutes!)}
+          </Route>
+        )}
+
         <Route path="*" element={<RedireccionRegistrada to="/public/render/home" origen="ruta-no-registrada-global" detalle={{ autenticado: isAuthenticated, rutasAdmin: authorizedRoutes?.adminRoutes?.length ?? 0, rutasMenuTag: menuTagRoutes.length }} />} />
       </Routes>
     </Suspense>

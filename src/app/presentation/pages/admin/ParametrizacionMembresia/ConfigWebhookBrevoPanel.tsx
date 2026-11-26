@@ -6,6 +6,13 @@ import { useConfigWebhookBrevoPanel } from './hooks/useConfigWebhookBrevoPanel';
 import { ConfigWebhookBrevoPanelProps } from './hooks/configWebhookBrevoPanelTipos';
 export type { ConfigWebhookBrevoPanelProps } from './hooks/configWebhookBrevoPanelTipos';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, dentro del dialogo de auditoria de correos.
+ * - Componente -> hook (ParametrizacionMembresia/hooks/useConfigWebhookBrevoPanel.ts) -> configWebhookBrevoPanelService -> cliente HTTP.
+ * - Peticiones: consulta la configuracion cuando el panel lo requiere; guarda y regenera por accion.
+ * - Recarga y cache: sin realtime; cache NO EXISTE.
+ */
 export default function ConfigWebhookBrevoPanel(props: ConfigWebhookBrevoPanelProps) {
   const {
     alternarEvento,

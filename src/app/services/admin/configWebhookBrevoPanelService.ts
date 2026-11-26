@@ -9,6 +9,10 @@ const CONFIG_URL = '/api/membresia/seguridad/parametrizacion/webhook-brevo';
  * Extraída de `ConfigWebhookBrevoPanel.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/parametrizacion/webhook-brevo
+ * Respuesta: { ok, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: useConfigWebhookBrevoPanel
  */
 export const getApi = () =>
     apiFetch(CONFIG_URL, { method: 'GET' });
@@ -26,6 +30,10 @@ export const getApi = () =>
  * @param replyToNombre - Dato que forma parte del cuerpo/opciones de la petición. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: PUT /api/membresia/seguridad/parametrizacion/webhook-brevo
+ * Respuesta: { ok, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: useConfigWebhookBrevoPanel
  */
 export const putApi = (habilitado: boolean, eventos: string[], maxTraza: string, remitenteNombre: string, remitenteForzar: boolean, replyToEmail: string, replyToNombre: string) =>
     apiFetch(CONFIG_URL, {
@@ -46,6 +54,10 @@ export const putApi = (habilitado: boolean, eventos: string[], maxTraza: string,
  * Extraída de `ConfigWebhookBrevoPanel.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token
+ * Respuesta: { ok, data con token }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: useConfigWebhookBrevoPanel
  */
 export const postRegenerarToken = () =>
     apiFetch(`${CONFIG_URL}/regenerar-token`, { method: 'POST' });

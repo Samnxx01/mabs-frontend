@@ -1,7 +1,7 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
-name: Build and deploy React Vite app to Azure Web App - QA-MABS
+name: Build and deploy React Vite app to Azure Web App - QA-MABS-CO
 
 on:
   push:
@@ -9,9 +9,15 @@ on:
       - 'version/devolcuion-compra'
   workflow_dispatch:
 
+concurrency:
+  group: qa-mabs-co-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    environment: AZURE_WEBAPP_PUBLISH_PROFILE_QA
+    timeout-minutes: 20
     permissions:
       contents: read #This is required for actions/checkout
 
@@ -56,8 +62,9 @@ jobs:
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'QA-MABS'
+          app-name: 'QA-MABS-CO'
           slot-name: 'Production'
           package: ./mabs-frontend-qa.zip
           # Con publish-profile, el comando de inicio se configura en el portal de Azure.
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_A15C2040AF4E4354B0DCB9FFB810EC6F }}
+          # Perfil de publicación descargado de QA-MABS-CO, no de la aplicación anterior.
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_QA }}

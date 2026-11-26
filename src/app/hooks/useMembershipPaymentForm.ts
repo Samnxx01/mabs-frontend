@@ -88,6 +88,10 @@ function wompiStatusToEstado(status: string): 'aprobada' | 'pendiente' | 'rechaz
   return 'rechazada';
 }
 
+/**
+ * Capas y carga: sin peticiones al montar. Al pagar: tokeniza la tarjeta (wompiTokenizacionService) y envia
+ * POST /api/membresia/seguridad/crear/{crearmembresia|mi-membresia}/{token} con el cliente HTTP directamente (sin service). El frontend no consume la ruta de creacion de pago de /api/wompi.
+ */
 export function useMembershipPaymentForm({
   initialFormData,
   steps,

@@ -1,5 +1,4 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useState, useEffect, useCallback, useMemo } from 'react';
 import ReactECharts from '@/app/presentation/components/charts/DeferredCommissionChart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,39 +6,8 @@ import {
     Loader2, Users, AlertCircle, RefreshCcw,
     BarChart2, CheckCircle2, XCircle, Mail, Hash,
 } from 'lucide-react';
-import { getMembresiaSeguridadListarMembresia } from '@/app/services/admin/kPIUsuarioMembresiaService';
-
-interface UsuarioId {
-    _id: string;
-    correo: string;
-    rol?: { rol: string };
-    estado?: boolean;
-}
-
-interface MembresiaItem {
-    _id: string;
-    usuarioId: UsuarioId | null;
-    valorMembresia: string;
-    referido: string | null;
-    referenciaPersonalizada: string;
-    estadoMembresia: boolean;
-}
-
-interface MembresiasSinReferidoItem {
-    membresia: MembresiaItem;
-    padreReferidor: string | null;
-}
-
-interface RawData {
-    totalGlobal: number;
-    global: MembresiaItem[];
-    gruposPorReferidor: Record<string, unknown>;
-    membresiasSinReferido: MembresiasSinReferidoItem[];
-    chartData: {
-        labels: string[];
-        datasets: { label: string; data: number[] }[];
-    };
-}
+import { useKpiUsuarioMembresia } from '@/app/hooks/membresia/useKpiUsuarioMembresia';
+import type { MembresiasSinReferidoItem } from '@/app/hooks/membresia/kpiUsuarioMembresiaTipos';
 
 const C_PRIMARY = 'hsl(346.8 77.2% 49.8%)';
 const C_SUCCESS = '#10b981';
@@ -174,87 +142,20 @@ interface KPIUsuarioMembresiaProps {
     onFiltroChange?: (value: string) => void;
 }
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de Comisiones y de MembershipDashboard.
+ * - Componente -> hook (hooks/membresia/useKpiUsuarioMembresia.ts) -> kPIUsuarioMembresiaService -> cliente HTTP.
+ * - Peticiones: una al montar; filtro y paginacion en memoria sobre la lista completa.
+ * - Recarga y cache: boton Reintentar; cache NO EXISTE.
+ */
 export default function KPIUsuarioMembresia({
     filtro = '',
     showTable = true,
     showSearch = false,
     onFiltroChange,
 }: KPIUsuarioMembresiaProps) {
-    const [data, setData] = useState<RawData | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [pagina, setPagina] = useState(1);
-    const POR_PAGINA = 10;
-
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const res = await getMembresiaSeguridadListarMembresia();
-            if (res?.success && res?.data) {
-                setData(res.data);
-            } else {
-                setError('No se pudo obtener el detalle de membresías.');
-            }
-        } catch (err: any) {
-            setError(err.message || 'Error al cargar los datos.');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => { fetchData(); }, [fetchData]);
-
-    const metricas = useMemo(() => {
-        if (!data) return null;
-
-        const items = data.global ?? [];
-
-        // Activas / Inactivas (estadoMembresia boolean)
-        const activas = items.filter(m => m.estadoMembresia).length;
-        const inactivas = items.filter(m => !m.estadoMembresia).length;
-
-        // Agrupación por correo de usuario (top 15 para la gráfica)
-        const porUsuario = new Map<string, number>();
-        items.forEach(m => {
-            const correo = m.usuarioId?.correo ?? 'Sin usuario';
-            porUsuario.set(correo, (porUsuario.get(correo) ?? 0) + 1);
-        });
-
-        const usuariosOrdenados = [...porUsuario.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 15);
-
-        const chartLabels = usuariosOrdenados.map(([correo]) => correo);
-        const chartValues = usuariosOrdenados.map(([, count]) => count);
-
-        // Usuarios únicos con membresía activa
-        const activosUnicos = new Set(
-            items.filter(m => m.estadoMembresia && m.usuarioId).map(m => m.usuarioId!._id)
-        ).size;
-
-        return { activas, inactivas, chartLabels, chartValues, activosUnicos, total: items.length };
-    }, [data]);
-
-    const itemsFiltrados = useMemo(() => {
-        if (!data) return [];
-        const lista = data.membresiasSinReferido ?? [];
-        if (!filtro.trim()) return lista;
-        const q = filtro.toLowerCase();
-        return lista.filter(item => {
-            const correo = item.membresia.usuarioId?.correo ?? '';
-            const ref = item.membresia.referenciaPersonalizada ?? '';
-            return correo.toLowerCase().includes(q) || ref.toLowerCase().includes(q);
-        });
-    }, [data, filtro]);
-
-    const totalPaginas = Math.max(1, Math.ceil(itemsFiltrados.length / POR_PAGINA));
-    const paginaActual = Math.min(pagina, totalPaginas);
-    const itemsPagina = itemsFiltrados.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
-
-    useEffect(() => {
-        setPagina(1);
-    }, [filtro]);
+    const { data, loading, error, fetchData, metricas, itemsFiltrados, totalPaginas, paginaActual, itemsPagina, setPagina } = useKpiUsuarioMembresia(filtro);
 
     if (loading) return (
         <div className="flex items-center justify-center py-16 gap-2 text-muted-foreground">

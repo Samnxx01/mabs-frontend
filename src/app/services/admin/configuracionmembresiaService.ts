@@ -15,6 +15,10 @@ import { apiFetch } from '@/app/services/api';
  * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/monedas/seguridad/listar/monedas
+ * Respuesta: { ok, total, monedas[] }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getApi = () =>
     apiFetch(MONEDAS_LIST_URL, { method: 'GET' });
@@ -24,6 +28,10 @@ export const getApi = () =>
  * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/crear/parametrizacion/membresia
+ * Respuesta: { success, total, data[] }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getApi2 = () =>
     apiFetch(MEMBRESIA_PRECIO_LIST_URL, { method: 'GET' });
@@ -33,6 +41,10 @@ export const getApi2 = () =>
  * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/parametrizacion/membresia/opciones-pago
+ * Respuesta: { ok, data: { tiposPago, metodosPago } }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getApi3 = () =>
     apiFetch(MEMBRESIA_OPCIONES_PAGO_URL, { method: 'GET' });
@@ -42,6 +54,10 @@ export const getApi3 = () =>
  * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/parametrizacion/membresia/vigencias?soloActivas=true
+ * Respuesta: { success, total, data[] }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getApi4 = () =>
     apiFetch(`${MEMBRESIA_VIGENCIAS_URL}?soloActivas=true`, { method: 'GET' });
@@ -55,6 +71,10 @@ export const getApi4 = () =>
  * @param vigenciaDraft - Dato que forma parte del cuerpo/opciones de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/parametrizacion/membresia/vigencias o PUT .../vigencias/{id}
+ * Respuesta: { success, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getApi5 = (editando: boolean, vigenciaEditandoId: null | string, vigenciaDraft: any) =>
     apiFetch(editando ? `${MEMBRESIA_VIGENCIAS_URL}/${vigenciaEditandoId}` : MEMBRESIA_VIGENCIAS_URL, { method: editando ? 'PUT' : 'POST', body: {
@@ -71,6 +91,10 @@ export const getApi5 = (editando: boolean, vigenciaEditandoId: null | string, vi
  * @param v - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: DELETE /api/membresia/seguridad/parametrizacion/membresia/vigencias/{id}
+ * Respuesta: { success, msg, data: { eliminada, desactivada } }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const deleteApi = (v: any) =>
     apiFetch(`${MEMBRESIA_VIGENCIAS_URL}/${v.id}`, { method: 'DELETE' });
@@ -80,6 +104,10 @@ export const deleteApi = (v: any) =>
  * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/aprobacion-efectivo/opciones
+ * Respuesta: { data: { referidores, politicas } }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getMembresiaSeguridadAprobacionEfectivoOpciones = () =>
     apiFetch('/api/membresia/seguridad/aprobacion-efectivo/opciones', { method: 'GET' });
@@ -92,6 +120,10 @@ export const getMembresiaSeguridadAprobacionEfectivoOpciones = () =>
  * @param tipoPagoDraft - Dato que forma parte del cuerpo/opciones de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/parametrizacion/tipos-pago o PUT .../tipos-pago/{codigo}
+ * Respuesta: { ok, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getMembresiaSeguridadParametrizacionTiposPago = (codigo: string, tipoPagoDraft: any) =>
     apiFetch(codigo
@@ -115,6 +147,10 @@ export const getMembresiaSeguridadParametrizacionTiposPago = (codigo: string, ti
  * @param tipo - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: DELETE /api/membresia/seguridad/parametrizacion/tipos-pago/{codigo}
+ * Respuesta: { ok, msg, data: { codigo } }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const deleteMembresiaSeguridadParametrizacionTiposPago = (tipo: any) =>
     apiFetch(`/api/membresia/seguridad/parametrizacion/tipos-pago/${encodeURIComponent(tipo.codigo)}`, {
@@ -128,6 +164,10 @@ export const deleteMembresiaSeguridadParametrizacionTiposPago = (tipo: any) =>
  * @param m - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: DELETE /api/membresia/seguridad/eliminar/parametrizacion/membresia/{id}
+ * Respuesta: { success, msg }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const deleteApi2 = (m: any) =>
     apiFetch(membresiaPrecioEliminarPath(m.id), { method: 'DELETE' });
@@ -139,6 +179,10 @@ export const deleteApi2 = (m: any) =>
  * @param m - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: PUT /api/membresia/seguridad/crear/parametrizacion/membresia/{id} (solo esPrecioDefault)
+ * Respuesta: { success, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const putApi = (m: any) =>
     apiFetch(membresiaPrecioUpdatePath(m.id), {
@@ -152,6 +196,10 @@ export const putApi = (m: any) =>
  * @param m - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/crear/parametrizacion/membresia/{id}
+ * Respuesta: { success, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const getApi6 = (m: any) =>
     apiFetch(membresiaPrecioUpdatePath(m.id), { method: 'GET' });
@@ -164,6 +212,10 @@ export const getApi6 = (m: any) =>
  * @param formCrear - Dato que forma parte del cuerpo/opciones de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/crear/crearmembresia/{token}
+ * Respuesta: respuesta de la compra
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia (via membresiaConfiguracionService#crearCompraMembresia)
  */
 export const postMembresiaSeguridadCrearCrearmembresia = (token: string, formCrear: any) =>
     apiFetch(`/api/membresia/seguridad/crear/crearmembresia/${token}`, {
@@ -181,6 +233,10 @@ export const postMembresiaSeguridadCrearCrearmembresia = (token: string, formCre
  * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/crear/parametrizacion/membresia/moneda
+ * Respuesta: 201 { success, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const postApi = (body: any) =>
     apiFetch(MEMBRESIA_PRECIO_CREATE_URL, {
@@ -196,6 +252,10 @@ export const postApi = (body: any) =>
  * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: PUT /api/membresia/seguridad/crear/parametrizacion/membresia/{id}
+ * Respuesta: { success, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
  */
 export const putApi2 = (editandoId: string, body: any) =>
     apiFetch(membresiaPrecioUpdatePath(editandoId), {
@@ -204,7 +264,13 @@ export const putApi2 = (editandoId: string, body: any) =>
             });
 
 
-/** Normaliza las variantes legacy del cat?logo de pagos para los consumidores. */
+/**
+ * Normaliza las variantes legacy del cat?logo de pagos para los consumidores.
+ * Endpoint: GET /api/membresia/seguridad/parametrizacion/membresia/opciones-pago
+ * Respuesta: { tiposPago normalizados, metodosPago }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export const cargarOpcionesPagoMembresia = async () => {
     const res = await getApi3();
     const data = res?.data ?? res ?? {};

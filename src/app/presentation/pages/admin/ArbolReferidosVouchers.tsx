@@ -1,11 +1,10 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown, ChevronRight, Clock, Network, RefreshCcw, Users } from 'lucide-react';
-import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getMembresiaSeguridadReferidosMiRed } from '@/app/services/admin/arbolReferidosVouchersService';
+import { useArbolReferidosVouchers } from '@/app/hooks/membresia/useArbolReferidosVouchers';
 
 interface Voucher {
   _id?: string;
@@ -98,40 +97,15 @@ function NodoArbol({ nodo }: { nodo: NodoReferido }) {
   );
 }
 
+/**
+ * Capas y carga:
+ * - Carga: segun quien la monte (lazy por nombre si es ruta dinamica).
+ * - Componente -> hook (hooks/membresia/useArbolReferidosVouchers.ts) -> arbolReferidosVouchersService -> cliente HTTP.
+ * - Peticiones: una al montar.
+ * - Recarga y cache: boton y aviso de comisiones en tiempo real; cache NO EXISTE.
+ */
 export default function ArbolReferidosVouchers() {
-  const [data, setData] = useState<RespuestaArbol | null>(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
-
-  const [actualizando, setActualizando] = useState(false);
-  const tieneDatos = useRef(false);
-
-  // Solo la primera carga reemplaza el árbol por el spinner. Las siguientes (botón Actualizar o aviso en vivo)
-  // refrescan los datos en su sitio: no se pierden los nodos abiertos/cerrados ni se vuelve a mostrar «Consultando…».
-  const cargar = useCallback(async (silencioso = false) => {
-    const enSitio = silencioso || tieneDatos.current;
-    if (enSitio) setActualizando(true); else setCargando(true);
-    if (!silencioso) setError('');
-    try {
-      const response = await getMembresiaSeguridadReferidosMiRed();
-      setData(response?.data || null);
-      tieneDatos.current = true;
-      setError('');
-    } catch (err: any) {
-      // Un fallo en una actualización en vivo no debe tapar los datos que ya se están viendo.
-      if (!silencioso) setError(err?.message || 'No fue posible consultar tu árbol de referidos.');
-    } finally {
-      setCargando(false);
-      setActualizando(false);
-    }
-  }, []);
-
-  useEffect(() => { void cargar(); }, [cargar]);
-
-  // Comisiones y red en tiempo real: cada cambio del servidor actualiza el árbol sin recargar la página.
-  useComisionesRealtime(() => cargar(true));
-
-  const totalNodos = useMemo(() => data?.resumen?.totalReferidos || 0, [data]);
+  const { data, cargando, error, actualizando, cargar, totalNodos } = useArbolReferidosVouchers<RespuestaArbol>();
 
   return (
     <Card className="border border-border shadow-sm">

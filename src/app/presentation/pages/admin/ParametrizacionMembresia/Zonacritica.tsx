@@ -13,6 +13,13 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Loader2, ShieldAlert, PowerOff, Trash2, AlertCircle, CheckCircle, RefreshCcw, Coins } from 'lucide-react';
 import MembresiaHelpButton from './MembresiaHelpButton';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de ParametrizacionMembresia.
+ * - Componente -> hook (hooks/useZonaCriticaMembresia.ts) -> services (membresiaConfiguracionService, gestionmonedasService, zonacriticaService) -> cliente HTTP (services/api).
+ * - Al montar, en paralelo: precios y monedas. Por accion: desactivar, eliminar precio o eliminar moneda y recarga de esa lista.
+ * - Recarga: boton y tras la accion. Realtime: NO EXISTE. Cache: NO EXISTE.
+ */
 export default function ZonaCritica() {
     const { precios, loadingPrecios, idDesactivar, setIdDesactivar, idEliminar, setIdEliminar, loadingDesactivar, loadingEliminar, monedas, loadingMonedas, idMonedaEliminar, setIdMonedaEliminar, loadingEliminarMoneda, mensaje, cargarPrecios, cargarMonedas, handleDesactivar, handleEliminar, handleEliminarMoneda, labelPrecio, labelMoneda } = useZonaCriticaMembresia();
     return (
