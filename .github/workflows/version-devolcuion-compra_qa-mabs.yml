@@ -24,6 +24,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Si el secreto llega vacío, webapps-deploy falla al final con "No credentials found".
+      - name: Verify publish profile secret
+        env:
+          PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_QA }}
+        run: |
+          if [ -z "$PUBLISH_PROFILE" ]; then
+            echo "::error::Falta el secreto AZURE_WEBAPP_PUBLISH_PROFILE_QA (perfil de publicacion de QA-MABS-CO)."
+            exit 1
+          fi
+
       - name: Set up Node.js version
         uses: actions/setup-node@v4
         with:
