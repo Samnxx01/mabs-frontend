@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,7 +31,7 @@ export default function ParametrizacionDiseno(props: ParametrizacionDisenoProps)
   } = useParametrizacionDiseno(props);
 
   if (loading) {
-    return <div className="p-6">Cargando parametrización de diseño...</div>;
+    return <Precarga mensaje="Cargando parametrización de diseño" />;
   }
 
   return (

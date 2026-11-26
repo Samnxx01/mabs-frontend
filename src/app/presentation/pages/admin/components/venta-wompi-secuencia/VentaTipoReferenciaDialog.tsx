@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Plus, Settings2 } from 'lucide-react';
 import { type TipoSecuenciaEmision } from '@/app/services/billingSecuencialService';
 import { Button } from '@/components/ui/button';
@@ -146,7 +147,7 @@ export function VentaTipoReferenciaDialog({ opcionesClasificacion, tiposModalOpc
                 <SelectTrigger id="nuevo-tipo-secuencia" className="w-full min-w-0">
                   <SelectValue placeholder={
                     cargandoClasificaciones
-                      ? 'Cargando...'
+                      ? <Precarga variante="linea" mensaje="Cargando" />
                       : (opcionesClasificacion.length ? 'Selecciona clasificación' : 'Sin clasificaciones')
                   }
                   />

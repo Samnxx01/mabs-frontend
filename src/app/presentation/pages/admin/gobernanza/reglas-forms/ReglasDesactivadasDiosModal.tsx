@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Dialog,
@@ -149,7 +150,7 @@ function ModalContent(): React.ReactElement {
           Tenant SuperAdmin <span className="text-destructive">*</span>
         </label>
         {faseSa === 'loading' ? (
-          <p className="text-xs text-muted-foreground">Cargando tenants del scope JWT…</p>
+          <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando tenants del scope JWT" /></p>
         ) : faseSa === 'error' ? (
           <p className="text-xs text-destructive">{errorSa}</p>
         ) : (
@@ -193,7 +194,7 @@ function ModalContent(): React.ReactElement {
       {tenantSelId && (
         <div className="space-y-3">
           {faseReglas === 'loading' ? (
-            <p className="text-xs text-muted-foreground">Cargando reglas desactivadas…</p>
+            <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando reglas desactivadas" /></p>
           ) : faseReglas === 'error' ? (
             <p className="text-xs text-destructive">{errorReglas}</p>
           ) : reglas.length === 0 ? (

@@ -1,4 +1,5 @@
 // src/app/router/DynamicRouter.tsx
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { Suspense, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { getLazyComponent } from './componentRegistry';
@@ -23,7 +24,7 @@ function MarcadorVista({ componente, children }: { componente: string; children:
     return <>{children}</>;
 }
 
-export function DynamicRouter({ routes, fallback = <div>Cargando...</div> }: DynamicRouterProps) {
+export function DynamicRouter({ routes, fallback = <Precarga mensaje="Cargando vista" /> }: DynamicRouterProps) {
     return (
         <Routes>
             {routes.map((route) => {

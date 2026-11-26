@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { toast } from 'react-toastify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -401,7 +402,7 @@ export default function EnvioCorreos() {
       {/* LISTA DE PALETAS GUARDADAS */}
       <div>
         <h2 className="text-base font-semibold mb-4">Paletas guardadas</h2>
-        {loading && <p className="text-sm text-muted-foreground">Cargando…</p>}
+        {loading && <Precarga variante="seccion" mensaje="Cargando" />}
         {!loading && paletas.length === 0 && (
           <p className="text-sm text-muted-foreground">No hay paletas creadas aún.</p>
         )}

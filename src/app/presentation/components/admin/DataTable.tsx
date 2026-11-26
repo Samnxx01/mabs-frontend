@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 // Importamos los componentes de tabla de Shadcn
 import {
@@ -114,7 +115,7 @@ export const DataTable = ({
     if (loading) {
         return (
             <div className="w-full bg-card rounded-lg border border-border shadow-sm p-8 text-center" style={{ minHeight: MIN_HEIGHT }}>
-                <p className="text-muted-foreground">Cargando...</p>
+                <Precarga variante="seccion" mensaje="Cargando datos" />
             </div>
         );
     }

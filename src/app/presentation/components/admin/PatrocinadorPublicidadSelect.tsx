@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,7 +27,7 @@ export default function PatrocinadorPublicidadSelect({ value, onChange }: Props)
         onChange('patrocinadorReferidos', id === VACIO ? '' : id);
         onChange('patrocinadorCorporativoId', usuario?.corporativoId || '');
       }}>
-        <SelectTrigger id="patrocinadorReferidos"><SelectValue placeholder={cargando ? 'Consultando usuarios elegibles…' : 'Selecciona un patrocinador'} /></SelectTrigger>
+        <SelectTrigger id="patrocinadorReferidos"><SelectValue placeholder={cargando ? <Precarga variante="linea" mensaje="Consultando usuarios elegibles" /> : 'Selecciona un patrocinador'} /></SelectTrigger>
         <SelectContent className="max-h-72">
           <SelectItem value={VACIO}>Usar USER_REFERIDOS_PADRE</SelectItem>
           {value && !seleccionado ? <SelectItem value={value} disabled>Patrocinador guardado no disponible</SelectItem> : null}
@@ -39,7 +40,7 @@ export default function PatrocinadorPublicidadSelect({ value, onChange }: Props)
           })}
         </SelectContent>
       </Select>
-      {cargando ? <p className="text-xs text-muted-foreground" role="status">Validando usuarios elegibles…</p> : null}
+      {cargando ? <p className="text-xs text-muted-foreground" role="status"><Precarga variante="linea" mensaje="Validando usuarios elegibles" /></p> : null}
       {!cargando && !error && !datos.usuarios.length ? <p className="text-xs text-muted-foreground">No hay usuarios elegibles en esta página para el corporativo y la búsqueda seleccionados.</p> : null}
       {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
       <div className="flex gap-2">

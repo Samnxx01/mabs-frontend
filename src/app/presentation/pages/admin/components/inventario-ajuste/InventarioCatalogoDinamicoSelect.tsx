@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Label } from '@/components/ui/label';
@@ -100,7 +101,7 @@ export default function InventarioCatalogoDinamicoSelect({
         disabled={disabled || loading || options.length === 0}
       >
         <SelectTrigger className={catalogoAjusteUi.input}>
-          <SelectValue placeholder={loading ? 'Cargando...' : placeholder} />
+          <SelectValue placeholder={loading ? <Precarga variante="linea" mensaje="Cargando" /> : placeholder} />
         </SelectTrigger>
         <SelectContent>
           {options.map((item) => (

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Eye, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -219,13 +220,13 @@ export default function InventarioOrdenCompraDetallesModal({
               <div>
                 <p className="text-xs text-muted-foreground">Creada</p>
                 <p className="text-sm text-foreground">
-                  {cargandoDetalle ? 'Cargando…' : formatCreadaOrdenCompra(orden)}
+                  {cargandoDetalle ? <Precarga variante="linea" mensaje="Cargando" /> : formatCreadaOrdenCompra(orden)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Actualizada</p>
                 <p className="text-sm text-foreground">
-                  {cargandoDetalle ? 'Cargando…' : formatActualizadaOrdenCompra(orden)}
+                  {cargandoDetalle ? <Precarga variante="linea" mensaje="Cargando" /> : formatActualizadaOrdenCompra(orden)}
                 </p>
               </div>
             </div>

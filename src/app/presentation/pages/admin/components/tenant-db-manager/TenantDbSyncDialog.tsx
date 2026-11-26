@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { RefreshCw, Radio, CheckCircle2, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,7 +87,7 @@ export function TenantDbSyncDialog({ syncAutoSourceCandidates, syncSourceCandida
                     <p className="font-medium">Full valida lo existente contra el padre y solo agrega lo nuevo.</p>
                   </div>
                   {syncCollectionsLoading ? (
-                    <p className="text-xs text-muted-foreground">Consultando colecciones de la BD padre...</p>
+                    <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Consultando colecciones de la BD padre" /></p>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{coleccionesYaSincronizadas.size} ya sincronizadas</Badge>
@@ -97,7 +98,7 @@ export function TenantDbSyncDialog({ syncAutoSourceCandidates, syncSourceCandida
                   )}
                   <p className="text-xs text-muted-foreground">
                     {syncCollectionsLoading
-                      ? 'Cargando colecciones del padre...'
+                      ? <Precarga variante="linea" mensaje="Cargando colecciones del padre" />
                       : coleccionesNuevasDetectadas.length > 0
                         ? `Se agregarán ${coleccionesNuevasDetectadas.length} colecciones nuevas; las ${coleccionesYaSincronizadas.size} existentes no se tocan.`
                         : syncCollections.length > 0
@@ -163,7 +164,7 @@ export function TenantDbSyncDialog({ syncAutoSourceCandidates, syncSourceCandida
                     ) : (
                       <p className="text-sm text-muted-foreground">
                         {syncCollectionsLoading
-                          ? 'Cargando colecciones del padre...'
+                          ? <Precarga variante="linea" mensaje="Cargando colecciones del padre" />
                           : syncCollections.length > 0
                             ? 'Ninguna coleccion coincide con la busqueda.'
                             : 'No hay colecciones disponibles'}

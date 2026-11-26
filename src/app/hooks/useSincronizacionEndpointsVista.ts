@@ -68,6 +68,7 @@ export function useSincronizacionEndpointsVista(): void {
     if (ejecutandoRef.current) return;
     const estado = leerEstado();
     if (!manual && !autoVinculoHabilitado()) return;
+    if (!manual && estado.apagado) return;
 
     const vista = getVistaConsumidoraActual();
     const componente = getComponenteActual();

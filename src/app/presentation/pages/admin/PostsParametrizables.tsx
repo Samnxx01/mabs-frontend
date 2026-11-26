@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
@@ -116,7 +117,7 @@ export default function PostsParametrizables() {
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin" /> Cargando...</div>
+              <Precarga variante="seccion" mensaje="Cargando publicaciones" />
             ) : error ? (
               <div className="text-destructive">{error}</div>
             ) : (

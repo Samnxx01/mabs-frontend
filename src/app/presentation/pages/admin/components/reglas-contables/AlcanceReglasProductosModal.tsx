@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -82,9 +83,7 @@ export default function AlcanceReglasProductosModal({
           </DialogDescription>
         </DialogHeader>
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando ámbitos...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando ámbitos" />
         ) : (
           <div className="grid max-h-72 gap-3 overflow-auto py-1">
             {catalogo.map((ambito) => {

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, ShoppingBag, UserCheck } from 'lucide-react';
@@ -55,9 +56,7 @@ export default function MembresiaPerfil(): React.ReactElement {
 
   if (cargando) {
     return (
-      <Card className="shadow-sm border-border bg-card p-6 flex items-center justify-center gap-2 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Cargando membresía…
-      </Card>
+      <Card className="shadow-sm border-border bg-card p-6 flex items-center justify-center gap-2 text-muted-foreground"><Precarga variante="linea" mensaje="Cargando membresía" /></Card>
     );
   }
   if (error || !datos) {

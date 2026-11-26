@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import { Loader2, Lock, Minus, Plus, ScanLine, Trash2, Unlock, Receipt } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,7 +50,7 @@ export default function PosMostrador() {
   } = usePosMostrador();
 
   if (cargando) {
-    return <div className="flex items-center gap-2 p-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Cargando POS…</div>;
+    return <Precarga mensaje="Cargando POS" />;
   }
 
   // ── Sin turno: apertura ────────────────────────────────────────────────────

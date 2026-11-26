@@ -37,7 +37,7 @@ jobs:
           VITE_SOCKET_URL: ""
           SiteKey: ${{ vars.SiteKey || secrets.SITEKEY }}
           VITE_APP_ENV: qa
-          VITE_APP_HOST: qa-mabs-bfc7b7a8efb2f2dh.centralus-01.azurewebsites.net
+          VITE_APP_HOST: qa-azure.mabsbygabs.com
           VITE_RELEASE_SHA: ${{ github.sha }}
           VITE_RELEASE_BRANCH: ${{ github.ref_name }}
 

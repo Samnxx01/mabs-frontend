@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { AlertTriangle, FileText, Pencil, Percent, Settings2, ShoppingCart, Trash2 } from 'lucide-react';
 import { getGovernedPath, isGovernedPathConfigured } from '@/app/services/governedNavigation';
@@ -208,7 +209,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
             {ordenesTabla.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {skuBusqueda.trim()
-                  ? (buscandoSku ? 'Buscando…' : `Ninguna orden contiene el SKU «${skuBusqueda.trim()}».`)
+                  ? (buscandoSku ? <Precarga variante="linea" mensaje="Buscando" /> : `Ninguna orden contiene el SKU «${skuBusqueda.trim()}».`)
                   : 'No hay ordenes registradas. Usa «Nueva orden de compra» para crear la primera.'}
               </p>
             ) : (

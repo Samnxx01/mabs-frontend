@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useState } from 'react';
 import { History, Loader2, LockOpen, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -121,9 +122,7 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
           </DialogHeader>
 
           {cargando && bloqueos.length === 0 ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Cargando…
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando" />
           ) : bloqueos.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
               No hay formularios bloqueados en este momento.

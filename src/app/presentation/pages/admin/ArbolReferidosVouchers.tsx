@@ -1,5 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Clock, Loader2, Network, RefreshCcw, Users } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, Network, RefreshCcw, Users } from 'lucide-react';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -149,9 +150,7 @@ export default function ArbolReferidosVouchers() {
       </CardHeader>
       <CardContent className="space-y-4">
         {cargando && (
-          <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Consultando árbol...
-          </div>
+          <Precarga variante="seccion" mensaje="Consultando árbol" />
         )}
         {!cargando && error && (
           <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>

@@ -35,6 +35,15 @@ export function UsuariosDominioEdicionDialog({ ctx }: { ctx: UsuariosTenantEstad
                 onChange={(e) => setDominioEditForm((f) => ({ ...f, proovedor: e.target.value }))}
               />
             </div>
+            <div className="space-y-1">
+              <Label htmlFor="edit-dom-url">Valor del dominio</Label>
+              <Input
+                id="edit-dom-url"
+                value={dominioEditForm.dominio}
+                onChange={(e) => setDominioEditForm((f) => ({ ...f, dominio: e.target.value }))}
+              />
+              <p className="text-xs text-muted-foreground">Puedes poner varios separados por coma.</p>
+            </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <Label>Dominios bypass (políticas runtime)</Label>

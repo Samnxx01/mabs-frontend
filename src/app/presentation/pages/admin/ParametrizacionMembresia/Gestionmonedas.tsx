@@ -3,6 +3,7 @@
  * Vista de administracion de monedas.
  * Renderiza catalogo, contadores e interruptores; delega cargas y acciones a useGestionMonedas.
  */
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useGestionMonedas } from '@/app/hooks/useGestionMonedas';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -117,7 +118,7 @@ export default function GestionMonedas() {
                 {loadingLista && monedas.length === 0 ? (
                     <div className="flex items-center justify-center py-10 gap-2 text-muted-foreground">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-xs">Cargando monedas...</span>
+                        <span className="text-xs"><Precarga variante="linea" mensaje="Cargando monedas" /></span>
                     </div>
                 ) : monedas.length === 0 ? (
                     <div className="text-center py-10">

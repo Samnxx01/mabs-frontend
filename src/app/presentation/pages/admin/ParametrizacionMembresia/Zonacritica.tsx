@@ -3,6 +3,7 @@
  * Vista de acciones criticas de membresias y monedas.
  * Renderiza selectores y confirmaciones; delega las acciones confirmadas a useZonaCriticaMembresia.
  */
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useZonaCriticaMembresia } from '@/app/hooks/useZonaCriticaMembresia';
 import { normalizarPrecioDesdeCentavos } from '@/app/services/admin/membresiaEdicionService';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
@@ -87,7 +88,7 @@ export default function ZonaCritica() {
                         >
                             <SelectTrigger id="select-precio-desactivar-membresia" className="h-9 text-xs bg-background">
                                 <SelectValue placeholder={
-                                    loadingPrecios ? 'Cargando precios...' : 'Selecciona un precio...'
+                                    loadingPrecios ? <Precarga variante="linea" mensaje="Cargando precios" /> : 'Selecciona un precio...'
                                 } />
                             </SelectTrigger>
                             <SelectContent>
@@ -176,7 +177,7 @@ export default function ZonaCritica() {
                         >
                             <SelectTrigger id="select-precio-eliminar-membresia" className="h-9 text-xs bg-background">
                                 <SelectValue placeholder={
-                                    loadingPrecios ? 'Cargando precios...' : 'Selecciona un precio...'
+                                    loadingPrecios ? <Precarga variante="linea" mensaje="Cargando precios" /> : 'Selecciona un precio...'
                                 } />
                             </SelectTrigger>
                             <SelectContent>
@@ -268,7 +269,7 @@ export default function ZonaCritica() {
                         >
                             <SelectTrigger id="select-moneda-eliminar-sistema" className="h-9 text-xs bg-background">
                                 <SelectValue placeholder={
-                                    loadingMonedas ? 'Cargando monedas...' : 'Selecciona una moneda...'
+                                    loadingMonedas ? <Precarga variante="linea" mensaje="Cargando monedas" /> : 'Selecciona una moneda...'
                                 } />
                             </SelectTrigger>
                             <SelectContent>

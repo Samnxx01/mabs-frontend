@@ -1,3 +1,4 @@
+import Precarga, { Silueta } from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
@@ -78,7 +79,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
           {cartItems.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Tu carrito está vacío</p>
           ) : (
-            <Suspense fallback={<p role="status" className="py-4 text-sm text-muted-foreground">Cargando carrito...</p>}>
+            <Suspense fallback={<Precarga variante="seccion" mensaje="Cargando carrito" />}>
               <MiniCartContent {...miniCartBodyProps} dense />
             </Suspense>
           )}
@@ -99,7 +100,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
             Tu carrito está vacío
           </DropdownMenuItem>
         ) : (
-          <Suspense fallback={<p role="status" className="py-4 text-sm text-muted-foreground">Cargando carrito...</p>}>
+          <Suspense fallback={<Precarga variante="seccion" mensaje="Cargando carrito" />}>
             <MiniCartContent {...miniCartBodyProps} />
           </Suspense>
         )}
@@ -283,9 +284,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
             <div className="dark:bg-card dark:rounded-lg dark:p-1.5 dark:shadow-sm">
               {/* LOGO RENDERIZADO AQUÍ */}
               {logoLoading ? (
-                <span className="text-xs text-muted-foreground italic px-1">
-                  Cargando logo…
-                </span>
+                <div role="status" aria-label="Cargando logo"><Silueta className="h-10 w-24" /></div>
               ) : logoUrl && !logoError ? (
                 <ImagenDinamica
                   src={logoUrl}

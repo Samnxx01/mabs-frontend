@@ -1,5 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Eye, Loader2 } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import type { AccionOption, Route } from '@/app/services/routesService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -72,9 +73,7 @@ export function MarcoPermisosPorRolModal({ roles, rutas, acciones }: Props): Rea
         <ScrollArea className="max-h-[calc(92vh-8rem)]">
           <div className="space-y-4 px-6 py-5">
             {cargando && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Consultando marcos…
-              </div>
+              <Precarga variante="seccion" mensaje="Consultando marcos" />
             )}
             {!cargando && roles.length === 0 && (
               <p className="text-sm text-muted-foreground">No hay roles corporativos parametrizables.</p>

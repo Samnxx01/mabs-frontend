@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { RefreshCw, Shield, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -99,11 +100,7 @@ export default function UsuariosTenant(): React.ReactElement {
 
   // ─── Loading ──────────────────────────────────────────────────────────────
   if (loadingJerarquia) {
-    return (
-      <div className="flex items-center justify-center h-64 rounded-lg border border-border bg-card text-muted-foreground text-sm shadow-sm">
-        Cargando jerarquía de usuarios...
-      </div>
-    );
+    return <Precarga mensaje="Cargando jerarquía de usuarios" />;
   }
 
 

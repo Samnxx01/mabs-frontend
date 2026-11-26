@@ -205,7 +205,7 @@ export function useInventario(props: InventarioPageProps = {}) {
     const calcularCostoUnitarioOrdenCompra = (item: InventarioOrdenCompra['items'][number]) => inventarioCalculos.calcularCostoUnitarioOrdenCompra(item);
     const recargarComprobantesEntrada = async (): Promise<void> => {
         try {
-            const data = await inventarioService.listarComprobantesEntradaMovimientos(200);
+            const data = await inventarioService.listarComprobantesEntradaMovimientos();
             setComprobantesEntradaMov(data);
             toast.success('Lista de comprobantes actualizada.');
         }
@@ -241,7 +241,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             // subproceso aparte: se registra con el botón "Registrar en kardex" del formulario
             // de movimiento (endpoint /kardex, no este /confirmar).
             const data = await inventarioService.confirmarRecepcionOrdenCompra(id);
-            const comprobantesActualizados = await inventarioService.listarComprobantesEntradaMovimientos(200);
+            const comprobantesActualizados = await inventarioService.listarComprobantesEntradaMovimientos();
             setComprobantesEntradaMov(comprobantesActualizados);
             const numeroConfirmado = data?.recepcion?.numeroRecepcion || numeroLegible;
             const contable = data?.comprobanteContable;
@@ -478,7 +478,7 @@ export function useInventario(props: InventarioPageProps = {}) {
         try {
             const [ordenes, comprobantes, stock, kardexActualizado] = await Promise.all([
                 inventarioService.listarOrdenesCompraCompletas(),
-                inventarioService.listarComprobantesEntradaMovimientos(200),
+                inventarioService.listarComprobantesEntradaMovimientos(),
                 inventarioService.stockActual(),
                 inventarioService.listarKardex({ limit: 50 }),
             ]);
@@ -548,7 +548,7 @@ export function useInventario(props: InventarioPageProps = {}) {
         void Promise.all([
             inventarioService.listarProveedoresCompra(),
             inventarioService.listarOrdenesCompraCompletas(),
-            inventarioService.listarComprobantesEntradaMovimientos(200),
+            inventarioService.listarComprobantesEntradaMovimientos(),
         ]).then(([proveedores, ordenes, comprobantes]) => {
             if (cancelled)
                 return;
@@ -637,7 +637,7 @@ export function useInventario(props: InventarioPageProps = {}) {
         if (scopes.has('bodegas'))
             tareas.push(inventarioService.listarBodegas().then(setBodegas));
         if (scopes.has('comprobantes'))
-            tareas.push(inventarioService.listarComprobantesEntradaMovimientos(200).then(setComprobantesEntradaMov));
+            tareas.push(inventarioService.listarComprobantesEntradaMovimientos().then(setComprobantesEntradaMov));
         await Promise.all(tareas);
     });
     const consultarStock = async (): Promise<void> => {
@@ -824,7 +824,7 @@ export function useInventario(props: InventarioPageProps = {}) {
                 const [stock, kardexActualizado, comprobantesActualizados] = await Promise.all([
                     inventarioService.stockActual(),
                     inventarioService.listarKardex({ limit: 100 }),
-                    inventarioService.listarComprobantesEntradaMovimientos(200),
+                    inventarioService.listarComprobantesEntradaMovimientos(),
                 ]);
                 setStockActual(stock);
                 setKardex(kardexActualizado);
@@ -885,7 +885,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             }
             const [stock, comprobantesActualizados] = await Promise.all([
                 inventarioService.stockActual(),
-                inventarioService.listarComprobantesEntradaMovimientos(200),
+                inventarioService.listarComprobantesEntradaMovimientos(),
             ]);
             setStockActual(stock);
             setComprobantesEntradaMov(comprobantesActualizados);
@@ -947,7 +947,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             void refreshAjustes();
             const [stock, comprobantesActualizados] = await Promise.all([
                 inventarioService.stockActual(),
-                inventarioService.listarComprobantesEntradaMovimientos(200),
+                inventarioService.listarComprobantesEntradaMovimientos(),
             ]);
             setStockActual(stock);
             setComprobantesEntradaMov(comprobantesActualizados);

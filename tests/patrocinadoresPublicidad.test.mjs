@@ -22,6 +22,7 @@ function cargar(archivo) {
   vm.runInNewContext(compiled, { exports, require(name) {
     if (name === '@/app/hooks/usePatrocinadoresPublicidad') return { usePatrocinadoresPublicidad: () => estado };
     if (name.startsWith('@/components/ui/')) return ui;
+    if (name === '@/app/presentation/components/common/Precarga') return { default: () => null };
     return require(name);
   } });
   return exports.default;

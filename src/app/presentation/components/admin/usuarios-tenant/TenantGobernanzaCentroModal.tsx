@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { obtenerBotonesGobernanzaPorRuta, obtenerOpcionesRolesBotones } from '@/app/services/gobernanzaBotonesService';
 import React, { useEffect, useRef, useState } from 'react';
 import { Building2, Globe, ListTree, Loader2, Pencil, Route, Shield, Trash2, Users } from 'lucide-react';
@@ -364,7 +365,7 @@ export function TenantGobernanzaCentroModal({
                 <CardContent className="space-y-4">
                   <section className="space-y-3 rounded-xl border p-4">
                     <div><h3 className="text-sm font-semibold">Alcance de los botones seleccionados</h3><p className="text-xs text-muted-foreground">Selecciona el Tenant SuperAdmin para cargar su rama y parametrizar quién puede usar los botones.</p></div>
-                    {scopeLoading ? <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Cargando alcance…</p> : null}
+                    {scopeLoading ? <p className="flex items-center gap-2 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando alcance" /></p> : null}
                     <div className="grid gap-3 lg:grid-cols-3">
                       <div className="space-y-2"><p className="text-xs font-medium">Tenant SuperAdmin</p><div className="max-h-44 space-y-2 overflow-y-auto rounded-md border p-2">
                         {tenantSuperAdmins.map((item) => <label key={item.iud} className="flex cursor-pointer items-start gap-2 text-xs"><Checkbox checked={buttonScope.tenantSuperAdminIds.includes(item.iud)} onCheckedChange={(value) => toggleScopeId('tenantSuperAdminIds', item.iud, value === true)} /><span>{item.label}</span></label>)}

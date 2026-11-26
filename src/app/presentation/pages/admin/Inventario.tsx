@@ -1,4 +1,5 @@
 /** @module Vista de inventario: renderiza datos del hook y controles de seleccion. */
+import Precarga from '@/app/presentation/components/common/Precarga';
 import type { InventarioTabValue } from "@/app/config/inventarioModulosCatalog";
 import { getProductoId } from "@/app/services/inventario/inventarioBarcodeService";
 import { tipoMovimientoDraftInicial,unidadMedidaDraftInicial } from "@/app/services/inventario/inventarioFormulariosService";
@@ -316,14 +317,7 @@ const renderSkuSelect = (value: string, onChange: (value: string) => void): Reac
     </Select>
   );
 if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="text-center">
-          <RefreshCcw className="mx-auto h-8 w-8 animate-spin text-primary" />
-          <p className="mt-3 text-sm text-muted-foreground">Cargando inventario...</p>
-        </div>
-      </div>
-    );
+    return <Precarga mensaje="Cargando inventario" />;
   }
 return (
     <div className="space-y-6 p-4 md:p-6">

@@ -62,6 +62,7 @@ export function useDominiosTenant(scope: string | null) {
     const [dominioEditForm, setDominioEditForm] = useState({
         etiquetas: '',
         proovedor: '',
+        dominio: '',
         bypassDominios: [] as string[],
     });
     const [guardandoDominioEdit, setGuardandoDominioEdit] = useState(false);
@@ -165,6 +166,7 @@ export function useDominiosTenant(scope: string | null) {
         setDominioEditForm({
             etiquetas: String(d?.etiquetas || ''),
             proovedor: String(d?.proovedor || ''),
+            dominio: String(d?.dominio || ''),
             bypassDominios: explicitos.length ? explicitos : inferirBypassDominiosDominio(d),
         });
         setDominioEditOpen(true);
@@ -205,6 +207,8 @@ export function useDominiosTenant(scope: string | null) {
     const handleGuardarDominioEdit = async () => {
         const etiquetas = dominioEditForm.etiquetas.trim();
         const proovedor = dominioEditForm.proovedor.trim();
+        const dominio = dominioEditForm.dominio.trim();
+        if (!dominio) { toast.error('El dominio es obligatorio'); return; }
         if (!etiquetas) { toast.error('La etiqueta es obligatoria'); return; }
         if (!proovedor) { toast.error('El proveedor es obligatorio'); return; }
         if (!dominioEditId) return;
@@ -213,6 +217,7 @@ export function useDominiosTenant(scope: string | null) {
             await actualizarDominio(dominioEditId, {
                 etiquetas,
                 proovedor,
+                dominio,
                 bypassDominios: dominioEditForm.bypassDominios,
             });
             toast.success('Dominio actualizado');

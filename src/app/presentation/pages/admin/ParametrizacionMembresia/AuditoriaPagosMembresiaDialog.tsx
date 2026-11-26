@@ -1,5 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ClipboardList, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ClipboardList, RefreshCw } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -184,7 +185,7 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
         {error ? (
           <p role="alert" className="text-sm text-destructive">{error}</p>
         ) : !data ? (
-          <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Cargando auditoría...</p>
+          <Precarga variante="seccion" mensaje="Cargando auditoría" />
         ) : data.filas.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No hay auditorías para los filtros seleccionados.</p>
         ) : (

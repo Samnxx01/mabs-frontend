@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -489,7 +490,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {loading ? (
-            <p className="col-span-full py-12 text-center text-sm text-muted-foreground">Cargando módulos…</p>
+            <Precarga variante="seccion" mensaje="Cargando módulos" className="col-span-full" />
           ) : (
               grid.map((item) => {
                 const Icon = item.icon ?? Building2;
@@ -606,10 +607,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Módulo en catálogo</h3>
               {cargandoDialogConfig ? (
-                <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Cargando gobernanzaModuloConfigs…
-                </p>
+                <p className="flex items-center gap-2 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando gobernanzaModuloConfigs" /></p>
               ) : dialogConfigError ? (
                 <p className="text-xs text-destructive">{dialogConfigError}</p>
               ) : dialogConfig ? (
@@ -678,10 +676,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
               </p>
 
               {filtrosLoading && !tenantSuperAdmins.length ? (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Cargando opciones…
-                </p>
+                <Precarga variante="seccion" mensaje="Cargando opciones" />
               ) : null}
 
               {tenantSuperAdmins.length > 0 ? (
@@ -713,10 +708,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
               {saIdsMarcados.length > 0 ? (
                 <>
                   {filtrosLoading ? (
-                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      Cargando tenant global y usuarios de la rama…
-                    </p>
+                    <p className="flex items-center gap-2 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando tenant global y usuarios de la rama" /></p>
                   ) : null}
                   <div className="space-y-2">
                     <Label className="text-xs">Tenant Global</Label>

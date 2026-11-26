@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Building2, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -110,7 +111,7 @@ export default function DatosFacturacionInvitadoModal(props: DatosFacturacionInv
                 }}
               />
               {validacionDocumento ? <p className="text-xs text-muted-foreground">{validacionDocumento.descripcion}</p> : null}
-              {buscandoTercero ? <p className="text-xs text-muted-foreground">Consultando tercero...</p> : null}
+              {buscandoTercero ? <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Consultando tercero" /></p> : null}
               {requiereVerificacion && !terceroEncontrado ? (
                 <div className="space-y-2 rounded-md border border-primary/40 p-3">
                   <p className="text-xs">

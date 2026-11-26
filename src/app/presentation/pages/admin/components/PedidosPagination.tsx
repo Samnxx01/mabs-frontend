@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ export default function PedidosPagination({ pagina, tamanoPagina, total, filas, 
   const fin = filas > 0 ? Math.min(total, (pagina - 1) * tamanoPagina + filas) : 0;
   return (
     <nav aria-label={etiqueta === 'pedidos' ? 'Paginacion de pedidos aprobados' : 'Paginacion de ' + etiqueta} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
-      <p className="text-muted-foreground" aria-live="polite">{cargando ? 'Cargando ' + etiqueta + '...' : 'Mostrando ' + inicio + '–' + fin + ' de ' + total + ' ' + etiqueta}</p>
+      <p className="text-muted-foreground" aria-live="polite">{cargando ? <Precarga variante="linea" mensaje={'Cargando ' + etiqueta} /> : 'Mostrando ' + inicio + '–' + fin + ' de ' + total + ' ' + etiqueta}</p>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2" htmlFor={etiqueta + '-filas-por-pagina'}>
           Filas por pagina

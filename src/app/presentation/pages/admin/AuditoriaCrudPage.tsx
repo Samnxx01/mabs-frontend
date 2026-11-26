@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { AlertTriangle, CheckCircle2, History, Loader2, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,7 +32,7 @@ export default function AuditoriaCrudPage(): React.ReactElement {
       <Card className="border-border bg-card text-card-foreground">
         <CardHeader><CardTitle className="text-lg font-normal">Buscar historial</CardTitle><CardDescription>Selecciona la vista y el formulario relacionado.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          {cargandoCatalogo ? <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Cargando relaciones...</div> : null}
+          {cargandoCatalogo ? <Precarga variante="seccion" mensaje="Cargando relaciones" /> : null}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="auditoria-vista">Vista (rutaseguridads)</Label><select id="auditoria-vista" value={rutaId} onChange={(e) => setRutaId(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Seleccionar vista</option>{(catalogo?.vistas || []).map((item) => <option key={item.rutaId} value={item.rutaId}>{item.nombre} · {item.path}</option>)}</select></div>
             <div className="space-y-2"><Label htmlFor="auditoria-formulario">Modal / page / formulario</Label><select id="auditoria-formulario" value={configId} onChange={(e) => setConfigId(e.target.value)} disabled={!vista?.formularios.length} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-60"><option value="">{vista?.formularios.length ? 'Seleccionar formulario' : 'Sin formulario asociado'}</option>{(vista?.formularios || []).map((item) => <option key={item.configId} value={item.configId}>{item.nombre} · {item.formularioComponent || 'sin componente'}</option>)}</select></div>

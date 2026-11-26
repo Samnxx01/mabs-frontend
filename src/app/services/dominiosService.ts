@@ -14,6 +14,8 @@ export interface CrearDominioData {
 export interface ActualizarDominioData {
     etiquetas: string;
     proovedor: string;
+    /** Valor del registro; admite varios separados por coma. */
+    dominio?: string;
     bypassDominios: string[];
 }
 

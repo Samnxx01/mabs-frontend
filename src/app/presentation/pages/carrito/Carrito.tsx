@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useState } from 'react';
@@ -341,7 +342,7 @@ export default function Carrito(): React.ReactElement {
           <ArrowLeft className="w-5 h-5 text-foreground" />
         </Button>
         <h1 className="text-2xl md:text-3xl font-bold">Carrito de Compras</h1>
-        {loading && <span className="text-sm text-muted-foreground">Cargando...</span>}
+        {loading && <span className="text-sm text-muted-foreground"><Precarga variante="linea" mensaje="Cargando" /></span>}
       </div>
 
       {/* Alertas de sincronización */}

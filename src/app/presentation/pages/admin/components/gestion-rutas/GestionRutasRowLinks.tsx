@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useLocation } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AuditoriaCrudModal from '@/app/presentation/components/auditoria/AuditoriaCrudModal';
@@ -51,7 +52,7 @@ export function GestionRutasRowLinks({ route, routes, catalog, allowedIds }: {
       <DialogContent className="max-w-[95vw] h-[90dvh] flex flex-col">
         <DialogHeader><DialogTitle>{route.name}</DialogTitle></DialogHeader>
         {modal.previewPath ? <iframe title={route.name} src={modal.previewPath} className="w-full flex-1 border-0" />
-          : <p role="status">{modal.error || 'Cargando vista previa...'}</p>}
+          : modal.error ? <p role="alert">{modal.error}</p> : <Precarga variante="seccion" mensaje="Cargando vista previa" />}
       </DialogContent>
     </Dialog>
   </>;

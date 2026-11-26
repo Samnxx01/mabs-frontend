@@ -5,6 +5,7 @@
  * EN: Shared presentational pieces: skeleton, banners, status badge, form fields.
  */
 import type { ReactNode } from 'react';
+import { Silueta } from '@/app/presentation/components/common/Precarga';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import { Input } from '@/components/ui/input';
 export function SkeletonFilas({ filas = 5 }: { filas?: number }): React.ReactElement {
   return (
     <div className="space-y-2" role="status" aria-label="Cargando">
-      {Array.from({ length: filas }, (_, i) => <div key={i} className="h-9 animate-pulse rounded-md bg-muted" />)}
+      {Array.from({ length: filas }, (_, i) => <Silueta key={i} className="h-9" />)}
     </div>
   );
 }

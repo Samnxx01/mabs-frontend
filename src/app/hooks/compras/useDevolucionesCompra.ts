@@ -113,7 +113,7 @@ export function useCrearDevolucion(onCreada?: (id: string) => void) {
   const [guardando, setGuardando] = useState(false);
 
   const recepciones = useConsultaCache<RecepcionOpcion[]>('devoluciones-compra:recepciones-opciones', async () => {
-    const filas = await inventarioService.listarComprobantesEntradaMovimientos(200);
+    const filas = await inventarioService.listarComprobantesEntradaMovimientos();
     return filas.map((r) => ({ id: r.recepcionId, etiqueta: `${r.numeroRecepcion}${r.proveedorNombre ? ` · ${r.proveedorNombre}` : ''}` }));
   }, { ttlMs: 120_000 });
   const disponible = useConsultaCache(recepcionId ? `${CLAVES_COMPRAS.devolucionDisponible}${recepcionId}` : '', (s) => obtenerDisponibleRecepcion(recepcionId, s), { ttlMs: 30_000 });

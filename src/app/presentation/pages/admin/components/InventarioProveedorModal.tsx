@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { GovernedButton } from '@/app/presentation/actions';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -121,7 +122,7 @@ export default function InventarioProveedorModal(props: InventarioProveedorModal
                 disabled={loadingCatalogos}
               >
                 <SelectTrigger className="border-input bg-background">
-                  <SelectValue placeholder={loadingCatalogos ? 'Cargando tipos...' : 'Selecciona tipo'} />
+                  <SelectValue placeholder={loadingCatalogos ? <Precarga variante="linea" mensaje="Cargando tipos" /> : 'Selecciona tipo'} />
                 </SelectTrigger>
                 <SelectContent className="border-border bg-popover text-popover-foreground">
                   {opcionesTipoProveedor.map((tipo) => (
@@ -261,9 +262,7 @@ export default function InventarioProveedorModal(props: InventarioProveedorModal
               </div>
 
               {loadingResponsabilidades ? (
-                <p className="flex items-center text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando obligaciones...
-                </p>
+                <Precarga variante="seccion" mensaje="Cargando obligaciones" />
               ) : responsabilidades.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No hay obligaciones parametrizadas. Usa “Crear catálogo DIAN” para registrarlas sin salir del formulario.

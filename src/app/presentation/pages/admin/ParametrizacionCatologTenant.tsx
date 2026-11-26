@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -171,7 +172,7 @@ function ParametrizacionCatologTenant(): React.ReactElement {
               <SelectValue
                 placeholder={
                   nvlGlobalListLoading
-                    ? 'Cargando catalogo de niveles…'
+                    ? <Precarga variante="linea" mensaje="Cargando catalogo de niveles" />
                     : parametrizados.length === 0
                       ? 'Sin niveles en el catálogo. Pulsa «Actualizar lista» o abre Parametrizar.'
                       : 'Elige un NVL del catálogo (mismo listado que el modal) u otro / nuevo nivel'

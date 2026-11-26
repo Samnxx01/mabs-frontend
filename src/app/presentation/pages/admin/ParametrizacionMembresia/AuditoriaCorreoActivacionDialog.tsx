@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { ChevronLeft, ChevronRight, Loader2, MailCheck, Pencil, RefreshCw, Send } from 'lucide-react';
 import ConfigWebhookBrevoPanel from './ConfigWebhookBrevoPanel';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -86,7 +87,7 @@ export default function AuditoriaCorreoActivacionDialog(props: Props) {
         {error ? (
           <p role="alert" className="text-sm text-destructive">{error}</p>
         ) : !data ? (
-          <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Cargando auditoría...</p>
+          <Precarga variante="seccion" mensaje="Cargando auditoría" />
         ) : data.filas.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No hay registros para el filtro seleccionado.</p>
         ) : (

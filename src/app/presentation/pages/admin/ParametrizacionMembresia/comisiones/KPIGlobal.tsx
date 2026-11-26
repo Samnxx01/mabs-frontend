@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useState, useEffect, useCallback } from 'react';
 import ReactECharts from '@/app/presentation/components/charts/DeferredCommissionChart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -225,7 +226,7 @@ export default function KPIGlobal() {
     if (loading) return (
         <div className="flex items-center justify-center py-16 gap-2 text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span className="text-xs">Cargando resumen global...</span>
+            <span className="text-xs"><Precarga variante="linea" mensaje="Cargando resumen global" /></span>
         </div>
     );
 

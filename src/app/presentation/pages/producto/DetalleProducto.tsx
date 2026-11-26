@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -136,7 +137,7 @@ export default function DetalleProducto(): React.ReactElement {
   };
 
   if (loading) {
-    return <div className="container max-w-7xl mx-auto px-4 py-12">Cargando producto...</div>;
+    return <Precarga mensaje="Cargando producto" />;
   }
 
   if (!producto || !productoCard) {

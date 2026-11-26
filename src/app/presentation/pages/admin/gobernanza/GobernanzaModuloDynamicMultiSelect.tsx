@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Label } from '@/components/ui/label';
 import {
@@ -70,7 +71,7 @@ export function GobernanzaModuloDynamicMultiSelect({
           <SelectValue
             placeholder={
               cargandoSinOpciones
-                ? 'Cargando opciones…'
+                ? <Precarga variante="linea" mensaje="Cargando opciones" />
                 : todasSeleccionadas
                   ? 'Todas las acciones están seleccionadas'
                   : disponibles.length

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2, ShieldCheck, Trash2 } from 'lucide-react';
@@ -248,7 +249,7 @@ const HerenciaGlobalRegla: React.FC = () => {
           <div className="max-w-md space-y-1">
             <label className="text-sm font-semibold">Tenant global</label>
             {loadingTenants ? (
-              <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</div>
+              <Precarga variante="seccion" mensaje="Cargando" />
             ) : (
               <Select value={tenantId} onValueChange={setTenantId}>
                 <SelectTrigger><SelectValue placeholder="Selecciona un tenant global" /></SelectTrigger>
@@ -287,7 +288,7 @@ const HerenciaGlobalRegla: React.FC = () => {
       </Card>
 
       {loadingCatalogo && (
-        <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Cargando regla global…</div>
+        <Precarga variante="seccion" mensaje="Cargando regla global" />
       )}
 
       {catalogo && !loadingCatalogo && (

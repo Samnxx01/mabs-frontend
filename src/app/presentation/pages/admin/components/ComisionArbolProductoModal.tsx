@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import AlcanceGeneracionesButton from './AlcanceGeneracionesButton';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
@@ -199,7 +200,7 @@ export default function ComisionArbolProductoModal({
                                 </div>
                                 <Badge variant={configCargada ? 'default' : 'outline'}>
                                     {loading
-                                        ? 'Cargando GET...'
+                                        ? <Precarga variante="linea" mensaje="Cargando GET" />
                                         : configCargada
                                           ? 'Configuración cargada'
                                           : 'Sin configuración guardada'}
@@ -274,10 +275,7 @@ export default function ComisionArbolProductoModal({
                             </p>
 
                             {loading ? (
-                                <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Cargando configuración...
-                                </div>
+                                <Precarga variante="seccion" mensaje="Cargando configuración" />
                             ) : (
                                 <div className="mt-4 space-y-3">
                                     {treePreview.map((level) => (

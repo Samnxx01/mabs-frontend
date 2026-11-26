@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import MembresiaRenovacionFields from '../MembresiaRenovacionFields';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -90,7 +91,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                   </div>
                   <div className="rounded-md border border-border/70 bg-muted/20 p-3 text-xs">
                           {loadingAprobacion ? (
-                              <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Validando USER_REFERIDOS_PADRE y su política activa...</span>
+                              <span className="flex items-center gap-2 text-muted-foreground"><Precarga variante="linea" mensaje="Validando USER_REFERIDOS_PADRE y su política activa" /></span>
                           ) : referidoresAprobacion.length === 1 && politicasAprobacion.length === 1 ? (
                               <div className="space-y-1">
                                   <p className="font-semibold text-foreground">Referidor predeterminado: {referidoresAprobacion[0].nombre}</p>
@@ -227,7 +228,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                               disabled={loadingMonedas}
                           >
                               <SelectTrigger className="h-9 text-sm">
-                                  <SelectValue placeholder={loadingMonedas ? 'Cargando...' : 'Seleccionar moneda'} />
+                                  <SelectValue placeholder={loadingMonedas ? <Precarga variante="linea" mensaje="Cargando" /> : 'Seleccionar moneda'} />
                               </SelectTrigger>
                               <SelectContent>
                                   {monedas.map(m => (
@@ -243,7 +244,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                               disabled={loadingReglasContables}
                           >
                               <SelectTrigger className="h-9 text-sm">
-                                  <SelectValue placeholder={loadingReglasContables ? 'Cargando...' : 'Seleccionar regla'} />
+                                  <SelectValue placeholder={loadingReglasContables ? <Precarga variante="linea" mensaje="Cargando" /> : 'Seleccionar regla'} />
                               </SelectTrigger>
                               <SelectContent>
                                   <SelectItem value="__none__">Sin regla contable</SelectItem>

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,10 +33,7 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
           <TableBody>
             {loading && pedidos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="py-12 text-center text-muted-foreground">
-                  <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" />
-                  Cargando pedidos…
-                </TableCell>
+                <TableCell colSpan={10} className="py-12 text-center text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando pedidos" /></TableCell>
               </TableRow>
             ) : pedidos.length === 0 ? (
               <TableRow>

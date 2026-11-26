@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -474,10 +475,7 @@ export default function DashboardVenta(): React.ReactElement {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             {loading ? (
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Cargando configuraciones...
-                                </div>
+                                <Precarga variante="seccion" mensaje="Cargando configuraciones" />
                             ) : configs.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
                                     Aún no hay configuraciones de comisión por origen.

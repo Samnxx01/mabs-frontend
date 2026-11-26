@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { CheckCircle2, FileSearch, FileText, Link2, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
@@ -159,7 +160,7 @@ export default function InventarioConciliacionTab(): React.ReactElement {
             <div className="flex items-end">
               <Button onClick={() => void consultar()} disabled={loading} className="w-full sm:w-auto">
                 <Search className="mr-2 h-4 w-4" />
-                {loading ? 'Consultando...' : 'Consultar'}
+                {loading ? <Precarga variante="linea" mensaje="Consultando" /> : 'Consultar'}
               </Button>
             </div>
           </div>

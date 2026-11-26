@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { prepararAccionRuta } from '@/app/services/prepararAccionRutaService';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -53,8 +54,8 @@ function AccionRutaModal({ ruta, rutas, componente, tipoNodoId, onClose, onUpdat
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] w-[min(980px,calc(100vw-2rem))] overflow-y-auto sm:max-w-[980px]">
     <DialogHeader><DialogTitle>{componente === 'CrearRuta' ? 'Crear ruta' : 'Editar ruta'}</DialogTitle></DialogHeader>
-    {estado === 'preparando' && <p role="status">Preparando y sincronizando el editor…</p>}
+    {estado === 'preparando' && <Precarga variante="seccion" mensaje="Preparando y sincronizando el editor" />}
     {estado === 'error' && <div role="alert" className="space-y-3"><p>{error}</p><Button variant="outline" onClick={() => setRevision((value) => value + 1)}>Reintentar</Button></div>}
-    {estado === 'listo' && vista && <MarcadorConsumoVista componente={componente} ruta={vista}><Suspense fallback={<p role="status">Cargando formulario…</p>}>{componente === 'CrearRuta' ? <Creador initialTipoNodoId={tipoNodoId} onCreated={onUpdated} /> : <Editor initialRutaId={resolveRouteApiId(ruta)} onUpdated={onUpdated} />}</Suspense></MarcadorConsumoVista>}
+    {estado === 'listo' && vista && <MarcadorConsumoVista componente={componente} ruta={vista}><Suspense fallback={<Precarga variante="seccion" mensaje="Cargando formulario" />}>{componente === 'CrearRuta' ? <Creador initialTipoNodoId={tipoNodoId} onCreated={onUpdated} /> : <Editor initialRutaId={resolveRouteApiId(ruta)} onUpdated={onUpdated} />}</Suspense></MarcadorConsumoVista>}
   </DialogContent></Dialog>;
 }

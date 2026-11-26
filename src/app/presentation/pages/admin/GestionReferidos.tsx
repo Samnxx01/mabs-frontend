@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect } from 'react';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { formatOpaqueIdShort, formatUserDisplayLabel, isOpaqueDocumentId } from '@/app/utils/entityPublicId';
@@ -337,7 +338,7 @@ function GestionReferidos(): React.ReactElement {
                     {loadingVoucherDetail ? (
                         <div className="h-64 flex flex-col items-center justify-center gap-3">
                             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                            <span className="text-xs text-muted-foreground">Cargando detalles...</span>
+                            <span className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando detalles" /></span>
                         </div>
                     ) : selectedVoucher ? (
                         <div className="flex flex-col">

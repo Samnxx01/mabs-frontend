@@ -1,9 +1,9 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Loader2 } from 'lucide-react';
 import type { GestionRutasEstado } from '@/app/presentation/pages/admin/hooks/useGestionRutas';
 
 type Props = Pick<GestionRutasEstado, 'normalizeNodeTypeCode' | 'filteredNodeTypeCodeOptions' | 'saveNodeTypeCode' | 'applyNodeTypeCode' | 'isNodeTypeCodeModalOpen' | 'setIsNodeTypeCodeModalOpen' | 'savingNodeTypeCode' | 'setCatalogoCodigoToDelete' | 'deletingCatalogoCodigo' | 'nodeTypeCodeDraft' | 'setNodeTypeCodeDraft' | 'savedNodeTypeCode' | 'setSavedNodeTypeCode' | 'perfilesCorporativos' | 'loadingPerfilesCorporativos' | 'selectedPerfilCorporativoId' | 'setSelectedPerfilCorporativoId' | 'catalogoCodigoOptions' | 'loadingCatalogoCodigo'>;
@@ -23,10 +23,7 @@ export function CodigoTipoNodoDialog({ normalizeNodeTypeCode, filteredNodeTypeCo
           <div className="space-y-2">
             <Label htmlFor="node-type-code-catalog">Codigo</Label>
             {loadingCatalogoCodigo ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando catalogo...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando catalogo" />
             ) : (
               <Select
                 value={savedNodeTypeCode?.iud ?? (nodeTypeCodeDraft && !savedNodeTypeCode ? '__new__' : '__none__')}
@@ -68,10 +65,7 @@ export function CodigoTipoNodoDialog({ normalizeNodeTypeCode, filteredNodeTypeCo
             <div className="space-y-2">
               <Label>Perfil corporativo</Label>
             {loadingPerfilesCorporativos ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando perfiles...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando perfiles" />
             ) : (
               <Select
                 value={selectedPerfilCorporativoId || '__none__'}

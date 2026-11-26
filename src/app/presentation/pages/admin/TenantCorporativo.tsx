@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
@@ -675,7 +676,7 @@ const TenantCorporativo: React.FC = () => {
                             </div>
                             <div className="max-h-40 overflow-auto rounded-md border border-slate-200 bg-muted p-2">
                               {loadingSelects ? (
-                                <p className="px-2 py-1 text-xs text-muted-foreground">Cargando acciones...</p>
+                                <p className="px-2 py-1 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando acciones" /></p>
                               ) : opts.length === 0 ? (
                                 <p className="px-2 py-1 text-xs text-muted-foreground">Sin acciones disponibles en el sistema</p>
                               ) : (

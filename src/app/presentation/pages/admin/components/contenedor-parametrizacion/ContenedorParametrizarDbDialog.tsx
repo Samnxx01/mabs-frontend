@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -30,10 +31,7 @@ export function ContenedorParametrizarDbDialog({ estado }: { estado: ContenedorP
                 Tenant <span className="text-destructive">*</span>
               </Label>
               {pCargando && !pTenantId ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground h-9">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando…
-                </div>
+                <Precarga variante="seccion" mensaje="Cargando" />
               ) : (
                 <Select value={pTenantId} onValueChange={handlePTenantChange}>
                   <SelectTrigger>
@@ -75,10 +73,7 @@ export function ContenedorParametrizarDbDialog({ estado }: { estado: ContenedorP
                   Contenedor <span className="text-destructive">*</span>
                 </Label>
                 {pCargando && pContenedores.length === 0 ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground h-9">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Cargando contenedores…
-                  </div>
+                  <Precarga variante="seccion" mensaje="Cargando contenedores" />
                 ) : pContenedores.length === 0 ? (
                   /* ── Creación inline cuando no hay contenedores ── */
                   <div className="border border-dashed border-gray-300 rounded-lg p-4 space-y-3 bg-muted">

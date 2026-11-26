@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ModalResultado from '@/app/presentation/components/membership/ModalResultadoPagoMembresia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from 'react';
@@ -123,7 +124,7 @@ export default function MembershipPayment(): React.ReactElement {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Cargando enlace de atribución…</p>
+        <Precarga variante="seccion" mensaje="Cargando enlace de atribución" />
       </div>
     );
   }

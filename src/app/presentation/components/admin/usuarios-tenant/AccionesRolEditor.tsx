@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -52,7 +53,7 @@ export default function AccionesRolEditor({ tipo, rolId }: { tipo: TipoRol; rolI
             </label>;
           })}
         </fieldset>
-        <Button disabled={loading || !catalogo.length} onClick={() => void guardar()}>{loading ? 'Cargando...' : 'Guardar permisos'}</Button>
+        <Button disabled={loading || !catalogo.length} onClick={() => void guardar()}>{loading ? <Precarga variante="linea" mensaje="Cargando" /> : 'Guardar permisos'}</Button>
       </DialogContent>
     </Dialog>
   </>;

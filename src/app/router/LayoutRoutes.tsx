@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { pageModules as _pageModules } from './pageModules';
 import { Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
 import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
@@ -266,7 +267,7 @@ function RootRedirect({ user }: { user: any }): ReactElement {
     }, [user]);
 
     if (!targetPath) {
-        return <div>Cargando redireccion...</div>;
+        return <Precarga mensaje="Redirigiendo" />;
     }
 
     return <Navigate to={targetPath} replace />;
@@ -382,7 +383,7 @@ export default function LayoutRoutes(): ReactElement {
         ? (
           <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
             <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={routeFullPath} enabled={!hasChildren}>
-              <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
+              <Suspense fallback={<Precarga mensaje="Cargando vista" />}><LazyComponent /></Suspense>
             </MarcadorConsumoVista>
           </DynamicPageErrorBoundary>
         )

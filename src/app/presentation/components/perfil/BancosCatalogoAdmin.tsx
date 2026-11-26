@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Database, RefreshCcw } from 'lucide-react';
@@ -88,7 +89,7 @@ export default function BancosCatalogoAdmin({ token }: BancosCatalogoAdminProps)
             </CardHeader>
             <CardContent>
                 {loading ? (
-                    <p className="text-sm text-muted-foreground">Cargando catálogo...</p>
+                    <Precarga variante="seccion" mensaje="Cargando catálogo" />
                 ) : bancos.length === 0 ? (
                     <div className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
                         No hay bancos oficiales sincronizados todavía. Pulsa &quot;Actualizar fuente oficial&quot;.

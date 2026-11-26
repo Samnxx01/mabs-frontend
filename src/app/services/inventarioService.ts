@@ -2050,13 +2050,13 @@ const inventarioService = {
     await apiFetch(`/api/inventario/bodegas/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  async listarComprobantesEntradaAjustes(limit = 200): Promise<ComprobanteEntradaAjuste[]> {
+  async listarComprobantesEntradaAjustes(limit?: number): Promise<ComprobanteEntradaAjuste[]> {
     const resp = await apiFetch(`/api/inventario/ajustes/comprobantes-entrada${buildQuery({ limit })}`, { method: 'GET' });
     return (resp?.data ?? []) as ComprobanteEntradaAjuste[];
   },
 
   /** Comprobantes aprobados con kardex confirmado y stock disponible (salidas / traslados). */
-  async listarComprobantesEntradaMovimientos(limit = 200): Promise<ComprobanteEntradaAjuste[]> {
+  async listarComprobantesEntradaMovimientos(limit?: number): Promise<ComprobanteEntradaAjuste[]> {
     const resp = await apiFetch(`/api/inventario/compras/comprobantes-entrada${buildQuery({ limit })}`, { method: 'GET' });
     return (resp?.data ?? []) as ComprobanteEntradaAjuste[];
   },

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect, useMemo, useState } from 'react';
 import { toastAjusteError } from './inventario-ajuste/inventarioAjusteAlerts';
 import inventarioService, {
@@ -171,7 +172,7 @@ export default function InventarioComprobanteEntradaSelect({
               <SelectValue
                 placeholder={
                   loading
-                    ? 'Cargando comprobantes...'
+                    ? <Precarga variante="linea" mensaje="Cargando comprobantes" />
                     : !tipoAjusteDireccion
                       ? 'Primero selecciona el tipo de ajuste'
                     : comprobantes.length === 0

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -93,7 +94,7 @@ export default function GestionPersonas() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {loadingCatalogos
-                  ? <Badge variant="outline"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Cargando...</Badge>
+                  ? <Badge variant="outline"><Precarga variante="linea" mensaje="Cargando" /></Badge>
                   : scopeBadge(actor)}
                 {actor?.tenantSuperAdminId && <Badge variant="outline" className="text-xs">TSA: {actor.tenantSuperAdminId.slice(0, 8)}…</Badge>}
                 {actor?.tenantGlobalId && <Badge variant="outline" className="text-xs">TG: {actor.tenantGlobalId.slice(0, 8)}…</Badge>}
@@ -176,7 +177,7 @@ export default function GestionPersonas() {
                           }}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder={loadingCatalogos ? 'Cargando...' : 'Selecciona licencia'} />
+                            <SelectValue placeholder={loadingCatalogos ? <Precarga variante="linea" mensaje="Cargando" /> : 'Selecciona licencia'} />
                           </SelectTrigger>
                           <SelectContent>
                             {tenantGlobales.map((t) => (
@@ -214,7 +215,7 @@ export default function GestionPersonas() {
                         >
                           <SelectTrigger>
                             <SelectValue placeholder={
-                              loadingCorps ? 'Cargando corporativos...'
+                              loadingCorps ? <Precarga variante="linea" mensaje="Cargando corporativos" />
                                 : !form.tenantGlobal ? 'Selecciona licencia primero'
                                 : tenantCorps.length ? 'Selecciona área/corporativo'
                                 : 'Sin corporativos disponibles'
@@ -260,7 +261,7 @@ export default function GestionPersonas() {
                         <Label>Tipo de documento *</Label>
                         <Select value={form.tipoDocumento} onValueChange={(v) => setField('tipoDocumento', v)}>
                           <SelectTrigger>
-                            <SelectValue placeholder={loadingCatalogos ? 'Cargando...' : 'Selecciona tipo'} />
+                            <SelectValue placeholder={loadingCatalogos ? <Precarga variante="linea" mensaje="Cargando" /> : 'Selecciona tipo'} />
                           </SelectTrigger>
                           <SelectContent>
                             {catalogos.tiposDocumento.map((d) => (

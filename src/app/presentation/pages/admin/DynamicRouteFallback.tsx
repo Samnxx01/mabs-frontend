@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AlertTriangle, Component, Route as RouteIcon } from 'lucide-react';
@@ -103,7 +104,7 @@ export default function DynamicRouteFallback({
 
           <div className="rounded-lg border p-4">
             <p className="text-sm font-medium">
-              {loading ? 'Cargando metadata...' : catalogRoute?.name || 'Formulario dinámico'}
+              {loading ? <Precarga variante="linea" mensaje="Cargando metadata" /> : catalogRoute?.name || 'Formulario dinámico'}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               Puedes seguir navegando sin que la app se rompa. Si después registras un componente físico con ese nombre,

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Building2, Loader2, Save, ShieldCheck } from 'lucide-react';
@@ -76,14 +77,14 @@ export default function ParametrizarEliminacionDialog({ open, onOpenChange, onCh
         <div className="space-y-2">
           <Label htmlFor="tenant-eliminacion">Tenant</Label>
           <Select value={tenantKey} onValueChange={setTenantKey} disabled={cargando || guardando}>
-            <SelectTrigger id="tenant-eliminacion" className="h-auto min-h-10 text-left"><SelectValue placeholder={cargando ? 'Consultando tenants…' : 'Selecciona un tenant'} /></SelectTrigger>
+            <SelectTrigger id="tenant-eliminacion" className="h-auto min-h-10 text-left"><SelectValue placeholder={cargando ? <Precarga variante="linea" mensaje="Consultando tenants" /> : 'Selecciona un tenant'} /></SelectTrigger>
             <SelectContent>
               {tenants.map((item) => <SelectItem key={`${item.tipo}:${item.id}`} value={`${item.tipo}:${item.id}`}>{item.nombre} · {nombresTipo[item.tipo]}{item.codigo && item.codigo !== item.nombre ? ` · ${item.codigo}` : ''}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-        {(cargando || cargandoRoles) ? <div role="status" className="flex justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</div> : tenant && !error ? (
+        {(cargando || cargandoRoles) ? <Precarga variante="seccion" mensaje="Cargando" /> : tenant && !error ? (
           <div className="overflow-hidden rounded-xl border">
             <div className="flex items-center gap-2 border-b bg-muted/30 px-4 py-3"><Building2 className="h-4 w-4 text-primary" /><span className="font-medium">Roles de {tenant.nombre}</span><span className="ml-auto text-xs text-muted-foreground">{roles.filter((rol) => seleccionados.has(clave(rol))).length} de {roles.length}</span></div>
             {roles.length ? <div className="max-h-72 divide-y overflow-y-auto">

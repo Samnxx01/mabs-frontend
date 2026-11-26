@@ -49,6 +49,7 @@ export function UsuariosDominiosDialog({ ctx }: { ctx: UsuariosTenantEstado }): 
                   value={dominioForm.dominio}
                   onChange={(e) => setDominioForm((f) => ({ ...f, dominio: e.target.value }))}
                 />
+                <p className="text-xs text-muted-foreground">Puedes poner varios separados por coma.</p>
               </div>
               <Button onClick={handleCrearDominio} disabled={creandoDominio} className="w-full">
                 {creandoDominio

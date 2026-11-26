@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import carritoService from '@/app/services/carritoService';
 import { membershipBenefits } from '@/app/utils/membershipBenefits';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -7,20 +8,7 @@ import type { BeneficioMembresiaPago } from '@/app/services/brandingWidget';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import {
-  Mail,
-  CheckCircle2,
-  Sparkles,
-  CreditCard,
-  Smartphone,
-  Building2,
-  Shield,
-  Zap,
-  Gift,
-  TrendingUp,
-  QrCode,
-  Loader2
-} from 'lucide-react';
+import { Mail, CheckCircle2, Sparkles, CreditCard, Smartphone, Building2, Shield, Zap, Gift, TrendingUp, QrCode } from 'lucide-react';
 
 interface PersonalInfo {
   email: string;
@@ -369,10 +357,7 @@ export default function MembershipStepContent({
             ))}
           </div>
           {cargandoMetodosPago ? (
-            <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Cargando métodos de pago...
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando métodos de pago" />
           ) : errorMetodosPago ? (
             <p role="alert" className="py-4 text-center text-sm text-destructive">{errorMetodosPago}</p>
           ) : paymentMethods.length === 0 ? (

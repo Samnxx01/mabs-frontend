@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -142,7 +143,7 @@ export default function Perfil(): React.ReactElement {
 
     // Redirección si el usuario no existe
     if (loading) {
-        return <div>Cargando usuario...</div>;
+        return <Precarga mensaje="Cargando tu perfil" />;
     }
 
     if (!user) {
@@ -582,9 +583,7 @@ export default function Perfil(): React.ReactElement {
                                         </div>
                                     )}
                                     {addressLoading && (
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Loader2 className="h-4 w-4 animate-spin" /> Consultando dirección y tercero...
-                                        </div>
+                                        <Precarga variante="seccion" mensaje="Consultando dirección y tercero" />
                                     )}
                                     <FieldDisplay
                                         id="direccion"

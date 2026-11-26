@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,7 +37,7 @@ export function DashboardMultinivelCard({ ctx }: { ctx: DashboardEstado }): Reac
                 <Select value={selectorValor} onValueChange={handleSelectorMultinivel} disabled={loadingTenants}>
                   <SelectTrigger>
                     {loadingTenants
-                      ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Cargando tenants...</span>
+                      ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><Precarga variante="linea" mensaje="Cargando tenants" /></span>
                       : <SelectValue placeholder="Selecciona un TenantSuperAdmin o TenantGlobal" />
                     }
                   </SelectTrigger>

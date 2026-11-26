@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import MembresiaRenovacionFields from '../MembresiaRenovacionFields';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,7 @@ export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loa
                   </DialogTitle>
               </DialogHeader>
 
-              {cargandoDetalle && <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Cargando datos de la membresia...</p>}
+              {cargandoDetalle && <Precarga variante="seccion" mensaje="Cargando datos de la membresia" />}
               {errorDetalle && <p role="alert" className="text-sm text-destructive">{errorDetalle}</p>}
               {detalleEdicion && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Badge variant="outline">{detalleEdicion.esPrecioDefault ? 'Sincronizada con Wompi' : 'Sin sincronizar con Wompi'}</Badge><span>Creada: {fmtFecha(detalleEdicion.creacionDate)}</span></div>}
               {detalleEdicion && <fieldset disabled={loadingEditar} className="space-y-4 py-2">
@@ -115,7 +116,7 @@ export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loa
                               disabled={loadingReglasContables}
                           >
                               <SelectTrigger className="h-9 text-sm">
-                                  <SelectValue placeholder={loadingReglasContables ? 'Cargando...' : 'Seleccionar regla'} />
+                                  <SelectValue placeholder={loadingReglasContables ? <Precarga variante="linea" mensaje="Cargando" /> : 'Seleccionar regla'} />
                               </SelectTrigger>
                               <SelectContent>
                                   <SelectItem value="__none__">Sin regla contable</SelectItem>

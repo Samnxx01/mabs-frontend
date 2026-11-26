@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -104,7 +105,7 @@ export default function InventarioConfiguracionTab({
                 disabled={saving || cargandoMetodosValuacion}
                 onValueChange={(value) => void actualizarMetodo(value as MetodoValuacion)}
               >
-                <SelectTrigger><SelectValue placeholder={cargandoMetodosValuacion ? 'Cargando...' : undefined} /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={cargandoMetodosValuacion ? <Precarga variante="linea" mensaje="Cargando" /> : undefined} /></SelectTrigger>
                 <SelectContent>
                   {metodosValuacionOpciones.map((opcion) => (
                     <SelectItem key={opcion.codigo} value={opcion.codigo}>

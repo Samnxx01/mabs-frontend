@@ -1,5 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, FileText, Loader2, ReceiptText, RefreshCcw, Users } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, ReceiptText, RefreshCcw, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
@@ -172,7 +173,7 @@ export default function VouchersRedMembresia() {
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
-        {loading && <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando red...</div>}
+        {loading && <Precarga variante="seccion" mensaje="Cargando red" />}
         {!loading && error && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
         {!loading && data && (
           <Fragment>

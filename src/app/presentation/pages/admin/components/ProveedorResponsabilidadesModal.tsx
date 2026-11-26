@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Loader2, RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -161,10 +162,7 @@ export default function ProveedorResponsabilidadesModal({
         </Alert>
 
         {loading ? (
-          <p className="flex items-center py-4 text-sm text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Cargando responsabilidades...
-          </p>
+          <Precarga variante="seccion" mensaje="Cargando responsabilidades" />
         ) : catalogoOficial.length === 0 ? (
           <div className="space-y-3 rounded-md border border-dashed p-4">
             <p className="text-sm text-muted-foreground">

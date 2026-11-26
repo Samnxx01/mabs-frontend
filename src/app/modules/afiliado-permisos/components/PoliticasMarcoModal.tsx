@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2, Save, ShieldCheck, Search, X } from 'lucide-react';
@@ -163,10 +164,7 @@ export const PoliticasMarcoModal = ({
 
         <div className="min-h-0 flex-1 overflow-hidden px-6 pb-2">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Cargando políticas…
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando políticas" />
           ) : politicasFiltradas.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
               {filtro ? 'Sin resultados para el filtro aplicado.' : 'No hay políticas activas en el catálogo.'}

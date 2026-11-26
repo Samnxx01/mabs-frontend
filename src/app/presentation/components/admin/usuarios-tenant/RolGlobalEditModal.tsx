@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -326,10 +327,7 @@ export const RolGlobalEditModal = ({
                             </Label>
                             {usarRolesGlobales ? (
                                 loadingRolesGlobales ? (
-                                    <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                        Cargando roles globales...
-                                    </div>
+                                    <Precarga variante="seccion" mensaje="Cargando roles globales" />
                                 ) : (
                                     <>
                                         <Select value={form.rolGlobalId} onValueChange={v => setForm(f => ({ ...f, rolGlobalId: v }))}>
@@ -355,10 +353,7 @@ export const RolGlobalEditModal = ({
                                     </>
                                 )
                             ) : loadingRoles ? (
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Cargando roles...
-                                </div>
+                                <Precarga variante="seccion" mensaje="Cargando roles" />
                             ) : (
                                 <Select value={form.rol} onValueChange={v => setForm(f => ({ ...f, rol: v }))}>
                                     <SelectTrigger>
@@ -485,7 +480,7 @@ export const RolGlobalEditModal = ({
                                         disabled={loadingTenants}
                                     >
                                         <SelectTrigger>
-                                            <SelectValue placeholder={loadingTenants ? 'Cargando tenants...' : 'Selecciona un tenant'} />
+                                            <SelectValue placeholder={loadingTenants ? <Precarga variante="linea" mensaje="Cargando tenants" /> : 'Selecciona un tenant'} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {form.tenantDestinoTipo === 'SA'

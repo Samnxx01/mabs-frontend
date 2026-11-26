@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Landmark, Pencil, Plus, Save, Star, Trash2, Wallet, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,7 +53,7 @@ export default function CuentaBancariaForm(props: CuentaBancariaFormProps): Reac
         </CardHeader>
         <CardContent className="space-y-4">
           {loading ? (
-            <p className="text-sm text-muted-foreground">Cargando cuentas bancarias...</p>
+            <Precarga variante="seccion" mensaje="Cargando cuentas bancarias" />
           ) : cuentas.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
               Aún no tienes una cuenta bancaria registrada. Agrega una para dejar listo el pago automático.

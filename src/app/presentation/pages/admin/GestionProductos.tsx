@@ -1,5 +1,5 @@
 /** @module Vista de GestionProductos. Renderiza el contrato del hook y conecta eventos visuales. */
-import { useGestionProductos } from '@/app/hooks/useGestionProductos';
+import Precarga from '@/app/presentation/components/common/Precarga'; import { useGestionProductos } from '@/app/hooks/useGestionProductos';
 import { GovernedButton,PRODUCT_ACTION_IDS } from "@/app/presentation/actions";
 import AuditoriaCrudButton from "@/app/presentation/components/auditoria/AuditoriaCrudButton";
 import ArchivoVistaPrevia from "@/app/presentation/components/common/ArchivoVistaPrevia";
@@ -368,7 +368,7 @@ export default function GestionProductos() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={12} className="py-8 text-center text-muted-foreground">Cargando productos...</TableCell>
+                <TableCell colSpan={12} className="py-8 text-center text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando productos" /></TableCell>
               </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
