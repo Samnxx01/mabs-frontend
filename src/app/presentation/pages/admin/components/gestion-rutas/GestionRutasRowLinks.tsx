@@ -1,6 +1,4 @@
-import Precarga from '@/app/presentation/components/common/Precarga';
 import { useLocation } from 'react-router-dom';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AuditoriaCrudModal from '@/app/presentation/components/auditoria/AuditoriaCrudModal';
 import { useRutaRowModal } from '../../hooks/useRutaRowModal';
 import { History } from 'lucide-react';
@@ -9,7 +7,7 @@ import { useParameterizedActions, type UiActionDef } from '@/app/presentation/ac
 import { ROUTE_ROW_ACTION_IDS } from '@/app/presentation/actions/catalogs/routeRowActions';
 import type { Route } from '@/app/services/routesService';
 import { resolveRouteApiId } from '@/app/utils/normalizeMongoId';
-import { resolveRouteActionLink } from '@/app/services/routeActionLinks';
+import { resolveRouteActionLink, resolveRoutePageLink } from '@/app/services/routeActionLinks';
 
 export function GestionRutasRowLinks({ route, routes, catalog, allowedIds }: {
   route: Route; routes: Route[]; catalog: UiActionDef<Route>[]; allowedIds: string[];
@@ -37,23 +35,18 @@ export function GestionRutasRowLinks({ route, routes, catalog, allowedIds }: {
     {actions.map((action) => {
       const component = action.id === ROUTE_ROW_ACTION_IDS.EDITAR ? 'EditarRuta'
         : action.id === ROUTE_ROW_ACTION_IDS.BAJA ? 'EliminarRuta' : 'VistaPreviaRuta';
-      const href = resolveRouteActionLink(routes, component, id) || fallback(action.id);
+      const href = action.id === ROUTE_ROW_ACTION_IDS.PREVIEW
+        ? resolveRoutePageLink(route)
+        : resolveRouteActionLink(routes, component, id) || fallback(action.id);
       const Icon = action.icon;
       const title = typeof action.title === 'function' ? action.title(route) : action.title || action.label;
       return <GovernedButton key={action.id} actionId={action.id} variant={action.variant ?? 'ghost'}
         size="icon" className="h-8 w-8" href={href} onClick={(event) => click(event, action.id)}
-        disabled={!id || action.isDisabled?.(route)} aria-label={action.label}
-        title={href ? title : `Registra una ruta activa con el componente ${component}`}>
+        disabled={!id || !href || action.isDisabled?.(route)} aria-label={action.label}
+        title={href ? (action.id === ROUTE_ROW_ACTION_IDS.PREVIEW ? `${title}: ${href}` : title) : `Registra una ruta activa con el componente ${component}`}>
         <Icon className="h-4 w-4" />
       </GovernedButton>;
     })}
     <AuditoriaCrudModal open={modal.auditOpen} onOpenChange={modal.setAuditOpen} entidad="RUTA_SEGURIDAD" entidadId={id} titulo={route.name} />
-    <Dialog open={modal.previewOpen} onOpenChange={modal.setPreviewOpen}>
-      <DialogContent className="max-w-[95vw] h-[90dvh] flex flex-col">
-        <DialogHeader><DialogTitle>{route.name}</DialogTitle></DialogHeader>
-        {modal.previewPath ? <iframe title={route.name} src={modal.previewPath} className="w-full flex-1 border-0" />
-          : modal.error ? <p role="alert">{modal.error}</p> : <Precarga variante="seccion" mensaje="Cargando vista previa" />}
-      </DialogContent>
-    </Dialog>
   </>;
 }

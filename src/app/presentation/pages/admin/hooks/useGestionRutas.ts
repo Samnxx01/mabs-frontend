@@ -84,6 +84,7 @@ export function useGestionRutas() {
   const [selectedModuloIdForSubForm, setSelectedModuloIdForSubForm] = useState<string>('');
   const [expandedTableNodes, setExpandedTableNodes] = useState<Record<string, boolean>>({});
   const [nameFilter, setNameFilter] = useState<string>('');
+  const [componentFilter, setComponentFilter] = useState<string>('');
   const [nodeTypeFilter, setNodeTypeFilter] = useState<string>('ALL');
   const [parentSelectSearch, setParentSelectSearch] = useState<string>('');
   const [, setSuiteSelectSearch] = useState<string>('');
@@ -989,9 +990,10 @@ export function useGestionRutas() {
     const rows: RouteTableRow[] = [];
     const normalizedFilter = String(nameFilter || '').trim().toLowerCase();
     const isNameFiltering = normalizedFilter.length > 0;
+    const normalizedComponentFilter = componentFilter.trim().toLowerCase();
     const normalizedTypeFilter = String(nodeTypeFilter || 'ALL');
     const isTypeFiltering = normalizedTypeFilter !== 'ALL';
-    const isFiltering = isNameFiltering || isTypeFiltering;
+    const isFiltering = isNameFiltering || isTypeFiltering || Boolean(normalizedComponentFilter);
 
     const walkVisible = (nodes: RouteTreeNode[], depth = 0): void => {
       nodes.forEach((node) => {
@@ -1020,7 +1022,8 @@ export function useGestionRutas() {
           getComponentLabel((node as any).component),
         ].some((v) => String(v || '').toLowerCase().includes(normalizedFilter));
         const matchesType = !isTypeFiltering || routeMatchesTypeFilter(node as Route, normalizedTypeFilter);
-        const selfMatches = matchesName && matchesType;
+        const matchesComponent = !normalizedComponentFilter || String(node.component || '').toLowerCase().includes(normalizedComponentFilter);
+        const selfMatches = matchesName && matchesType && matchesComponent;
         const childrenIncluded = node.children.length > 0 && markIncluded(node.children);
         if (selfMatches || childrenIncluded) {
           includedIds.add(node.id);
@@ -1043,7 +1046,7 @@ export function useGestionRutas() {
     };
     walkFiltered(tableTreeNodes);
     return rows;
-  }, [tableTreeNodes, expandedTableNodes, nameFilter, nodeTypeFilter, nodeTypes, counterRouteIndex]);
+  }, [tableTreeNodes, expandedTableNodes, nameFilter, componentFilter, nodeTypeFilter, nodeTypes, counterRouteIndex]);
 
   const toggleTableNode = (id: string): void => {
     setExpandedTableNodes((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
@@ -1052,9 +1055,10 @@ export function useGestionRutas() {
   useEffect(() => {
     const normalizedFilter = String(nameFilter || '').trim().toLowerCase();
     const isNameFiltering = normalizedFilter.length > 0;
+    const normalizedComponentFilter = componentFilter.trim().toLowerCase();
     const normalizedTypeFilter = String(nodeTypeFilter || 'ALL');
     const isTypeFiltering = normalizedTypeFilter !== 'ALL';
-    if (!isNameFiltering && !isTypeFiltering) return;
+    if (!isNameFiltering && !isTypeFiltering && !normalizedComponentFilter) return;
 
     const includedIds = new Set<string>();
     const markIncluded = (nodes: RouteTreeNode[]): boolean => {
@@ -1067,7 +1071,8 @@ export function useGestionRutas() {
           getComponentLabel((node as any).component),
         ].some((v) => String(v || '').toLowerCase().includes(normalizedFilter));
         const matchesType = !isTypeFiltering || routeMatchesTypeFilter(node as Route, normalizedTypeFilter);
-        const selfMatches = matchesName && matchesType;
+        const matchesComponent = !normalizedComponentFilter || String(node.component || '').toLowerCase().includes(normalizedComponentFilter);
+        const selfMatches = matchesName && matchesType && matchesComponent;
         const childrenIncluded = node.children.length > 0 && markIncluded(node.children);
         if (selfMatches || childrenIncluded) {
           includedIds.add(node.id);
@@ -1098,7 +1103,7 @@ export function useGestionRutas() {
       });
       return next;
     });
-  }, [nameFilter, nodeTypeFilter, tableTreeNodes, nodeTypes, counterRouteIndex]);
+  }, [nameFilter, componentFilter, nodeTypeFilter, tableTreeNodes, nodeTypes, counterRouteIndex]);
 
   const {
     isUserModalOpen,
@@ -1709,6 +1714,8 @@ export function useGestionRutas() {
     expandedTableNodes,
     nameFilter,
     setNameFilter,
+    componentFilter,
+    setComponentFilter,
     nodeTypeFilter,
     setNodeTypeFilter,
     subFormParentSearch,

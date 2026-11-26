@@ -6,8 +6,17 @@ import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('src/app/services/routeActionLinks.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext },
 }).outputText;
-const { resolveRouteActionLink: resolve } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const { resolveRouteActionLink: resolve, resolveRoutePageLink } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 const route = { component: 'EditarRuta', estadoRuta: true, path: '/admin/editor?modo=detalle#datos' };
+
+test('la entrada al subformulario conserva el path completo parametrizado', () => {
+  const path = '/public/render/estado-sistema/configuracion-sistemas';
+  assert.equal(resolveRoutePageLink({ path, component: 'ConfiguracionDiagnostico' }), path);
+  assert.equal(resolveRoutePageLink({ path: path + '?modo=detalle#configuracion' }), path + '?modo=detalle#configuracion');
+  for (const path of ['', 'ConfiguracionDiagnostico', '//externo.com', '/\\externo.com', '/ruta con espacio']) {
+    assert.equal(resolveRoutePageLink({ path }), undefined);
+  }
+});
 
 test('usa el path registrado y conserva parámetros y fragmento al pasar el ID', () => {
   assert.equal(resolve([route], 'EditarRuta', 'a/b'), '/admin/editor?modo=detalle&rutaId=a%2Fb#datos');

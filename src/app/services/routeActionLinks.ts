@@ -1,5 +1,12 @@
 import type { Route } from './routesService';
 
+/** Destino real de la vista, sin sustituir el path por el nombre del componente. */
+export function resolveRoutePageLink(route: Pick<Route, 'path'>): string | undefined {
+  const path = String(route.path || '').trim();
+  if (!path.startsWith('/') || path.startsWith('//') || /[\\\s]/.test(path)) return undefined;
+  return path;
+}
+
 /** Los destinos se administran en rutasSeguridad; nunca se inventa una URL. */
 export function resolveRouteActionLink(routes: Route[], component: string, rutaId: string): string | undefined {
   if (!rutaId) return undefined;

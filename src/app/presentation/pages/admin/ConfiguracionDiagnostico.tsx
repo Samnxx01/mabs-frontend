@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Configuración de los dominios del diagnóstico. Sirve como bloque de otra pantalla o como componente de una ruta. */
-export default function ConfiguracionDiagnostico({ ocultarSinPermiso = false }: Props): React.ReactElement | null {
+export default function ({ ocultarSinPermiso = false }: Props): React.ReactElement | null {
   const { user } = useAuth();
   const [configuracion, setConfiguracion] = useState<Configuracion | null>(null);
   const [valores, setValores] = useState<SeleccionDiagnostico>({ backend: '', frontend: '', ofuscarErrores: true });

@@ -6,15 +6,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, X } from 'lucide-react';
 import { GestionRutasToolbarParametrizacion } from '@/app/presentation/pages/admin/components/GestionRutasToolbarParametrizacion';
 import { ParameterizedToolbarActionBar, resolveRouteRowAllowedIds } from '@/app/presentation/actions';
 import type { GestionRutasEstado } from '@/app/presentation/pages/admin/hooks/useGestionRutas';
 
-type Props = Pick<GestionRutasEstado, 'resolveRouteId' | 'resolveNodeTypeId' | 'resolveTableParentId' | 'getRouteType' | 'getRouteNameById' | 'getAccessTypeCodesFromRoute' | 'isPublicAccessRoute' | 'isPrivateAccessRoute' | 'isHybridAccessRoute' | 'isVisibilityConfigurableRoute' | 'resolveCanManageBaja' | 'resolveCanEditRoute' | 'resolveCanToggleRouteStatus' | 'resolveCanTogglePublicStatus' | 'resolveCanTogglePrivateStatus' | 'routesScopeSummary' | 'tableRows' | 'toggleTableNode' | 'handleToggleStatus' | 'handleTogglePublicStatus' | 'handleTogglePrivateStatus' | 'routeRowActionCatalog' | 'toolbarPresetOptions' | 'formRowActionIds' | 'canNavigateList' | 'tenantToolbarDraft' | 'effectiveToolbarDraft' | 'toolbarParametrizedIds' | 'gestionRutasToolbarCatalog' | 'routes' | 'nodeTypes' | 'loading' | 'setToolbarDraft' | 'expandedTableNodes' | 'nameFilter' | 'setNameFilter' | 'nodeTypeFilter' | 'setNodeTypeFilter' | 'syncingCounterJerarquia'>;
+type Props = Pick<GestionRutasEstado, 'resolveRouteId' | 'resolveNodeTypeId' | 'resolveTableParentId' | 'getRouteType' | 'getRouteNameById' | 'getAccessTypeCodesFromRoute' | 'isPublicAccessRoute' | 'isPrivateAccessRoute' | 'isHybridAccessRoute' | 'isVisibilityConfigurableRoute' | 'resolveCanManageBaja' | 'resolveCanEditRoute' | 'resolveCanToggleRouteStatus' | 'resolveCanTogglePublicStatus' | 'resolveCanTogglePrivateStatus' | 'routesScopeSummary' | 'tableRows' | 'toggleTableNode' | 'handleToggleStatus' | 'handleTogglePublicStatus' | 'handleTogglePrivateStatus' | 'routeRowActionCatalog' | 'toolbarPresetOptions' | 'formRowActionIds' | 'canNavigateList' | 'tenantToolbarDraft' | 'effectiveToolbarDraft' | 'toolbarParametrizedIds' | 'gestionRutasToolbarCatalog' | 'routes' | 'nodeTypes' | 'loading' | 'setToolbarDraft' | 'expandedTableNodes' | 'nameFilter' | 'setNameFilter' | 'componentFilter' | 'setComponentFilter' | 'nodeTypeFilter' | 'setNodeTypeFilter' | 'syncingCounterJerarquia'>;
 
 /** Sección de la pantalla Gestión de Rutas (GestionRutasPanel); solo pinta con el estado que le entrega `useGestionRutas`. */
-export function GestionRutasPanel({ resolveRouteId, resolveNodeTypeId, resolveTableParentId, getRouteType, getRouteNameById, getAccessTypeCodesFromRoute, isPublicAccessRoute, isPrivateAccessRoute, isHybridAccessRoute, isVisibilityConfigurableRoute, resolveCanManageBaja, resolveCanEditRoute, resolveCanToggleRouteStatus, resolveCanTogglePublicStatus, resolveCanTogglePrivateStatus, routesScopeSummary, tableRows, toggleTableNode, handleToggleStatus, handleTogglePublicStatus, handleTogglePrivateStatus, routeRowActionCatalog, toolbarPresetOptions, formRowActionIds, canNavigateList, tenantToolbarDraft, effectiveToolbarDraft, toolbarParametrizedIds, gestionRutasToolbarCatalog, routes, nodeTypes, loading, setToolbarDraft, expandedTableNodes, nameFilter, setNameFilter, nodeTypeFilter, setNodeTypeFilter, syncingCounterJerarquia }: Props) {
+export function GestionRutasPanel({ resolveRouteId, resolveNodeTypeId, resolveTableParentId, getRouteType, getRouteNameById, getAccessTypeCodesFromRoute, isPublicAccessRoute, isPrivateAccessRoute, isHybridAccessRoute, isVisibilityConfigurableRoute, resolveCanManageBaja, resolveCanEditRoute, resolveCanToggleRouteStatus, resolveCanTogglePublicStatus, resolveCanTogglePrivateStatus, routesScopeSummary, tableRows, toggleTableNode, handleToggleStatus, handleTogglePublicStatus, handleTogglePrivateStatus, routeRowActionCatalog, toolbarPresetOptions, formRowActionIds, canNavigateList, tenantToolbarDraft, effectiveToolbarDraft, toolbarParametrizedIds, gestionRutasToolbarCatalog, routes, nodeTypes, loading, setToolbarDraft, expandedTableNodes, nameFilter, setNameFilter, componentFilter, setComponentFilter, nodeTypeFilter, setNodeTypeFilter, syncingCounterJerarquia }: Props) {
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -96,7 +96,18 @@ export function GestionRutasPanel({ resolveRouteId, resolveNodeTypeId, resolveTa
                   <TableHead>Acceso</TableHead>
                   <TableHead>Padre</TableHead>
                   <TableHead>Ruta</TableHead>
-                  <TableHead>Componente Efectivo</TableHead>
+                  <TableHead className="min-w-[220px] py-2">
+                    <div className="space-y-2">
+                      <span>Componente Efectivo</span>
+                      <div className="flex items-center gap-1">
+                        <Input value={componentFilter} onChange={(e) => setComponentFilter(e.target.value)}
+                          placeholder="Filtrar componente..." aria-label="Filtrar por componente efectivo"
+                          className="h-8 text-xs" />
+                        {componentFilter && <Button type="button" variant="ghost" size="sm"
+                          onClick={() => setComponentFilter('')} aria-label="Limpiar filtro de componente" className="h-8 px-2"><X className="h-3 w-3" /></Button>}
+                      </div>
+                    </div>
+                  </TableHead>
                   <TableHead>Layout</TableHead>
                   <TableHead>Publico</TableHead>
                   <TableHead>Privado</TableHead>
