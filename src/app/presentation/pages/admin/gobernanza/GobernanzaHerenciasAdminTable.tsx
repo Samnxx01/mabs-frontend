@@ -65,7 +65,7 @@ export const GobernanzaHerenciasAdminTable: React.FC = () => {
               <th className="px-3 py-2">Usuario</th>
               <th className="px-3 py-2">Vistas</th>
               <th className="px-3 py-2">Acciones</th>
-              <th className="px-3 py-2">Fecha asignaciÃ³n</th>
+              <th className="px-3 py-2">Fecha asignación</th>
               <th className="px-3 py-2">Creado</th>
               <th className="px-3 py-2">Actualizado</th>
               <th className="px-3 py-2">Fuente</th>

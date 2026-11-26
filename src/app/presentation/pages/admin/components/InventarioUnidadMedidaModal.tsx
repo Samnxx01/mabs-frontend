@@ -16,8 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
 import { Ban,Eye,Pencil,Plus,Save,Trash2 } from 'lucide-react';
-import React,{ useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
+import { useUnidadMedidaFormulario } from '@/app/hooks/inventario/useUnidadMedidaFormulario';
 export type { UnidadMedidaDraft } from '@/app/types/inventarioProductosPresentacion';
 
 export const getTipoUnidadLabel = (tipos: InventarioTipoUnidadMedida[], codigo?: string): string => {
@@ -43,13 +43,13 @@ type InventarioUnidadMedidaModalProps = {
   onDelete: (unidad: InventarioUnidadMedida) => void;
 };
 
-function formatFactorDisplay(value: number): string {
-  if (!Number.isFinite(value)) return '';
-  const abs = Math.abs(value);
-  if (abs >= 1e-3 && abs < 1e6) return value.toLocaleString('es-CO', { maximumFractionDigits: 12 });
-  return String(value);
-}
-
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde pages/admin/Inventario; está montado siempre y no pide datos.
+ * - Componente → hook (hooks/inventario/useUnidadMedidaFormulario) y hooks/useInventario (por props) → service (services/inventarioService) → cliente HTTP único (services/api).
+ * - Peticiones: unidades y tipos de unidad llegan en la carga inicial de Inventario, en paralelo con el resto. Crear, editar, inactivar o eliminar son por acción del usuario.
+ * - Recarga: recarga completa de Inventario ante eventos de socket de configuración o catálogos. Paginación y caché: NO EXISTE.
+ */
 export default function InventarioUnidadMedidaModal({
   open,
   saving,
@@ -65,71 +65,10 @@ export default function InventarioUnidadMedidaModal({
   onInactivate,
   onDelete,
 }: InventarioUnidadMedidaModalProps): React.ReactElement {
-  const [tipoModalOpen, setTipoModalOpen] = useState(false);
-  const [tipoListModalOpen, setTipoListModalOpen] = useState(false);
-  const [tipoSaving, setTipoSaving] = useState(false);
-  const [tipoDraft, setTipoDraft] = useState({ codigo: '', nombre: '', descripcion: '' });
-
-  const patch = (partial: Partial<UnidadMedidaDraft>): void => {
-    let next: UnidadMedidaDraft = { ...draft, ...partial };
-    if (partial.esUnidadBaseInventario === true) {
-      next = { ...next, unidadBaseRelacionadaId: '', factorConversionHaciaBase: '' };
-    }
-    onDraftChange(next);
-  };
-
-  const update = (field: keyof UnidadMedidaDraft, value: string | boolean): void => {
-    patch({ [field]: value } as Partial<UnidadMedidaDraft>);
-  };
-
-  const crearTipoUnidad = async (): Promise<void> => {
-    const nombre = tipoDraft.nombre.trim();
-    const codigo = tipoDraft.codigo.trim().toUpperCase();
-    if (!nombre) {
-      toast.error('El nombre del tipo de unidad es obligatorio.');
-      return;
-    }
-
-    try {
-      setTipoSaving(true);
-      const saved = await onCreateTipoUnidad({
-        ...(codigo ? { codigo } : {}),
-        nombre,
-        descripcion: tipoDraft.descripcion.trim(),
-      });
-      patch({ tipoUnidad: saved.codigo });
-      setTipoDraft({ codigo: '', nombre: '', descripcion: '' });
-      setTipoModalOpen(false);
-      toast.success('Tipo de unidad creado.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo crear el tipo de unidad.');
-    } finally {
-      setTipoSaving(false);
-    }
-  };
-
-  const tipoActual = (draft.tipoUnidad || 'UNIDAD') as TipoUnidadMedida;
-  const tiposActivos = tiposUnidad.filter((tipo) => tipo.estado);
-
-  const candidatosBase = unidades.filter((u) => {
-    if (draft._id && u._id === draft._id) return false;
-    if (!u.estado) return false;
-    const esBase = u.esUnidadBaseInventario !== false;
-    if (!esBase) return false;
-    const t = u.tipoUnidad || 'UNIDAD';
-    return t === tipoActual;
-  });
-
-  const unidadBaseSeleccionada = unidades.find((u) => u._id === draft.unidadBaseRelacionadaId);
-  const factorNum = Number(String(draft.factorConversionHaciaBase).replace(',', '.'));
-  const codigoPreview = draft.codigo.trim().toUpperCase();
-  const ayudaConversion =
-    unidadBaseSeleccionada &&
-    codigoPreview &&
-    Number.isFinite(factorNum) &&
-    factorNum > 0
-      ? `1 ${codigoPreview} = ${formatFactorDisplay(factorNum)} ${unidadBaseSeleccionada.codigo}`
-      : null;
+  const {
+    tipoModalOpen, setTipoModalOpen, tipoListModalOpen, setTipoListModalOpen, tipoSaving, tipoDraft, setTipoDraft,
+    patch, update, crearTipoUnidad, tiposActivos, candidatosBase, ayudaConversion,
+  } = useUnidadMedidaFormulario({ draft, unidades, tiposUnidad, onDraftChange, onCreateTipoUnidad });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -102,7 +102,7 @@ export const GobernanzaPermisosBuilder: React.FC<{ endpoint: EndpointSpec }> = (
         ) : null}
         {isTenantReglasEndpoint && allViewsWithAllActionsSelected ? (
           <div className="mb-3 rounded-lg border border-success/20 bg-success/10 p-3 text-xs text-success">
-            Modo masivo activo. Se insertarÃ¡n todas las vistas con todas las acciones.
+            Modo masivo activo. Se insertarán todas las vistas con todas las acciones.
           </div>
         ) : null}
         {!allViewsWithAllActionsSelected && rows.map((item, idx) => (

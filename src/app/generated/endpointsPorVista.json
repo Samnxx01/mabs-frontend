@@ -279,6 +279,10 @@
         "path": "/api/seguridad/claves-sistema/:id"
       },
       {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
         "method": "GET",
         "path": "/api/seguridad/claves-sistema/sincronizacion"
       },
@@ -363,6 +367,16 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/devoluciones/config/semilla"
+      }
+    ],
+    "ConfiguracionDiagnostico": [
+      {
+        "method": "GET",
+        "path": "/api/health/configuracion-dominios"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/health/configuracion-dominios"
       }
     ],
     "ConfiguracionDian": [
@@ -1075,6 +1089,14 @@
       {
         "method": "GET",
         "path": "/api/health"
+      },
+      {
+        "method": "GET",
+        "path": "/api/health/configuracion-dominios"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/health/configuracion-dominios"
       },
       {
         "method": "GET",

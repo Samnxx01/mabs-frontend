@@ -468,7 +468,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <div className="flex flex-wrap gap-2">
                   {catalogItems.filter((c) => c.esDefault).map((c) => (
                     <span key={c.iud} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-muted-foreground font-mono">
-                      ðŸ”’ {c.tipo_comprador} <span className="text-muted-foreground/90">({c.sigla})</span>
+                      🔒 {c.tipo_comprador} <span className="text-muted-foreground/90">({c.sigla})</span>
                     </span>
                   ))}
                 </div>
@@ -740,7 +740,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           const esSuperAdmin = actorEsTenantSuperAdmin();
           const esTenantGlobal = actorEsTenantGlobalScope();
 
-          // â”€â”€ Rama: TenantGlobal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          // ── Rama: TenantGlobal ──────────────────────────────────────────
           if (esTenantGlobal) {
             const tgOptions = getTenantGlobalOptionsForPermUsuario();
             const tgSelected = getFieldValue(endpoint.id, 'tenantGlobalScope').trim()
@@ -803,7 +803,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             );
           }
 
-          // â”€â”€ Rama: TenantGlobal (listado completo para SuperAdmin) â”€â”€â”€â”€â”€â”€
+          // ── Rama: TenantGlobal (listado completo para SuperAdmin) ──────
           const tgOptionsAll: HeredaGlobalOption[] = tenantGlobales.map((t) => ({ id: t.id, label: t.label }));
           const tsaSelected = getFieldValue(endpoint.id, 'tenantGlobalScope').trim()
             || String(tgOptionsAll[0]?.id || '');
@@ -2061,7 +2061,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           </div>
         );
       }) : null}
-      {/* â”€â”€ Selectores según scope: SA ve TenantGlobal, TG ve Herencia + Corporativo â”€â”€ */}
+      {/* ── Selectores según scope: SA ve TenantGlobal, TG ve Herencia + Corporativo ── */}
       {endpoint.id === 'perm-usuario-tenant-global' ? (() => {
         const esSA = actorEsTenantSuperAdmin();
         const esTG = actorEsTenantGlobalScope();
@@ -2225,7 +2225,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
         return null;
       })() : null}
 
-      {/* â”€â”€ Panel de usuarios destino â”€â”€ */}
+      {/* ── Panel de usuarios destino ── */}
       {endpoint.id === 'perm-usuario-tenant-global' ? (() => {
         const endpointId = endpoint.id;
         const isTG = actorEsTenantGlobalScope();

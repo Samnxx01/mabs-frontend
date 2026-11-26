@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from 'react';
+import inventarioService, { type InventarioTipoAjuste } from '@/app/services/inventarioService';
+import { toastAjusteError, toastAjusteExito } from '@/app/utils/inventarioAjusteAlerts';
+
+/**
+ * Listado y eliminación del catálogo de tipos de ajuste (diálogo de parametrización).
+ *
+ * - Services: `listarTiposAjusteAdmin` (GET .../ajustes/tipos/admin) y `eliminarTipoAjuste` (DELETE .../ajustes/tipos/{codigo}).
+ * - Cuándo: lista cada vez que `open` pasa a true y después de guardar o eliminar; elimina tras `window.confirm`.
+ * - Entrega: `tipos`, `loading`, `eliminandoCodigo`, estado del formulario de alta/edición y las acciones.
+ * - Errores: aviso toast; no conserva caché ni suscripciones.
+ */
+export function useTiposAjusteCatalogo({ open, onTiposActualizados }: { open: boolean; onTiposActualizados?: () => void }) {
+  const [tipos, setTipos] = useState<InventarioTipoAjuste[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [submodalOpen, setSubmodalOpen] = useState(false);
+  const [registroEditar, setRegistroEditar] = useState<InventarioTipoAjuste | null>(null);
+  const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
+
+  const cargar = useCallback(async (): Promise<void> => {
+    try {
+      setLoading(true);
+      const data = await inventarioService.listarTiposAjusteAdmin();
+      setTipos(data);
+    } catch (error) {
+      console.error('Error cargando tipos de ajuste:', error);
+      toastAjusteError(error, 'No se pudieron cargar los tipos de ajuste.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    void cargar();
+  }, [open, cargar]);
+
+  const handleGuardado = (): void => {
+    void cargar();
+    onTiposActualizados?.();
+  };
+
+  const abrirCrear = (): void => {
+    setRegistroEditar(null);
+    setSubmodalOpen(true);
+  };
+
+  const abrirEditar = (tipo: InventarioTipoAjuste): void => {
+    setRegistroEditar(tipo);
+    setSubmodalOpen(true);
+  };
+
+  const eliminarTipo = async (tipo: InventarioTipoAjuste): Promise<void> => {
+    const confirmar = window.confirm(
+      `¿Eliminar el tipo de ajuste "${tipo.codigo}"? Esta acción no se puede deshacer.`
+    );
+    if (!confirmar) return;
+
+    try {
+      setEliminandoCodigo(tipo.codigo);
+      const { msg } = await inventarioService.eliminarTipoAjuste(tipo.codigo);
+      toastAjusteExito(msg || `Tipo "${tipo.codigo}" eliminado.`);
+      handleGuardado();
+    } catch (error) {
+      console.error('Error eliminando tipo de ajuste:', error);
+      toastAjusteError(error, 'No se pudo eliminar el tipo de ajuste.');
+    } finally {
+      setEliminandoCodigo(null);
+    }
+  };
+
+  const cambiarSubmodal = (next: boolean): void => {
+    setSubmodalOpen(next);
+    if (!next) setRegistroEditar(null);
+  };
+
+  return {
+    tipos, loading, eliminandoCodigo, submodalOpen, registroEditar,
+    abrirCrear, abrirEditar, eliminarTipo, handleGuardado, cambiarSubmodal,
+  };
+}

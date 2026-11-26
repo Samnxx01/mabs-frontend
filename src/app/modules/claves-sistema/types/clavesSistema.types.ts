@@ -13,5 +13,9 @@ export interface EstadoSincronizacion {
 export interface ClaveSistema {
   nombre: string;
   origen: OrigenClave;
+  /** Existe en la colección. */
+  parametrizada: boolean;
+  /** Solo una clave activa reemplaza al .env. */
+  estado: boolean;
   actualizadoEl?: string | null;
 }

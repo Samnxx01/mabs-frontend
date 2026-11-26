@@ -4,6 +4,15 @@
  * Carga diferida: el formulario y el historial son módulos lazy y los datos solo se piden al abrir cada pestaña.
  * Guardar es contable: sin optimismo, botón bloqueado hasta la respuesta. Página delgada: hook + vistas.
  * EN: DIAN configuration screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts y router/pageModules.ts); la ruta la define el backend.
+ * - Componente → hook (hooks/compras/useDianConfig.ts, hooks/compras/useComprasRealtime.ts) → service (services/compras/dianConfigService.ts)
+ *   → cliente HTTP (services/api#apiFetch). Socket: eventos de ventana reenviados por realtime/dataRealtime.ts.
+ * - Orden de peticiones: al montar, obtenerConfigDian y listarAlertas en paralelo; listarVersiones solo al abrir la pestaña de historial;
+ *   validarNumeroResolucion y guardarConfigDian por acción del usuario. Las dos vistas son módulos lazy.
+ * - Recarga: caché por clave en stores/comprasCacheStore.ts (TTL 5 min); se invalida tras guardar (prefijo `dian:`) y por eventos de socket.
+ * - validarDocumentoRecibido: NO EXISTE en esta pantalla.
  */
 import { lazy, Suspense, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';

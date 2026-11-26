@@ -5,6 +5,13 @@
  * Reglas: filtros con debounce de 300 ms y cancelación de la petición anterior (vía clave de caché); botones de
  * acción salen de `transiciones` (API); acciones contables sin optimismo (bloqueo `procesando` hasta la respuesta).
  * EN: Hooks for supplier purchase returns: list, detail+actions and creation.
+ *
+ * Hooks y services:
+ * - useDevolucionesCompra: listarDevoluciones al montar y al cambiar filtros; prefetch con obtenerDevolucion. Entrega data, cargando, refrescando, error.
+ * - useDevolucionCompra(id): obtenerDevolucion cuando hay id; ejecutarAccionDevolucion por acción. Entrega devolucion, transiciones, procesando, errores.
+ * - useCrearDevolucion: listarComprobantesEntradaMovimientos al montar (caché 2 min), obtenerDisponibleRecepcion al elegir recepción;
+ *   validarCreacion y crearDevolucion al guardar.
+ * Limpieza: useConsultaCache libera la clave al desmontar; el prefetch y las acciones en curso no se cancelan.
  */
 import { useCallback, useMemo, useState } from 'react';
 import inventarioService from '@/app/services/inventarioService';

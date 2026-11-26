@@ -33,6 +33,13 @@ type InventarioTipoMovimientoModalProps = {
   onReset: () => void;
 };
 
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde pages/admin/Inventario; solo presenta lo que recibe y no llama services.
+ * - Componente → hook (hooks/useInventario, por props) → service (services/inventarioService#crearTipoMovimiento, #actualizarTipoMovimiento, #eliminarTipoMovimiento) → cliente HTTP único (services/api).
+ * - Peticiones: la lista llega en la carga inicial de Inventario (GET /api/inventario/tipos-movimiento/admin); el resto por acción del usuario.
+ * - Recarga: recarga completa de Inventario ante eventos de socket de configuración o catálogos. Paginación y caché: NO EXISTE.
+ */
 export default function InventarioTipoMovimientoModal({
   open,
   saving,

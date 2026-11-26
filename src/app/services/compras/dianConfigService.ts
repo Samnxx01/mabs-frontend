@@ -191,7 +191,11 @@ export function validarConfigLocal(f: ConfigDianForm): string[] {
   return e;
 }
 
-/** Lee la configuración vigente (secretos enmascarados). Sin configuración devuelve un formulario vacío con `existe: false`. */
+/**
+ * Lee la configuración vigente (secretos enmascarados). Sin configuración devuelve un formulario vacío con `existe: false`.
+ * Endpoint: GET /api/dian/configuracion — respuesta `{ ok, data: DianConfiguracion | null }`.
+ * Errores: ErrorCompras (erroresComprasService). Hook que la usa: useDianConfig. Caché: la pone el hook (clave dian:config).
+ */
 export async function obtenerConfigDian(signal?: AbortSignal): Promise<ConfigDianCargada> {
   try {
     const resp = await apiFetch(BASE, { method: 'GET', signal, modulo: MODULO });
@@ -204,6 +208,7 @@ export async function obtenerConfigDian(signal?: AbortSignal): Promise<ConfigDia
 /**
  * Guarda una NUEVA versión de la configuración. Acción contable: sin optimismo y con idempotencyKey del service.
  * @param form Formulario completo.
+ * Endpoint: POST /api/dian/configuracion — 201 `{ ok, data }`. Sin caché. Hook que la usa: useDianConfig.
  * @returns La versión guardada ya mapeada al formulario.
  * @throws ErrorCompras con los `errores[]` traducidos (NIT/DV, solape de rangos, TestSetId...).
  */
@@ -214,7 +219,12 @@ export function guardarConfigDian(form: ConfigDianForm): Promise<ConfigDianForm>
   });
 }
 
-/** Historial de versiones (solo lectura). @param limit Máximo de versiones. */
+/**
+ * Historial de versiones (solo lectura).
+ * Endpoint: GET /api/dian/configuracion/versiones?limit= — `{ ok, total, data: [{ iud, version, vigenteDesde, ambiente, emisorNit, auditoria, hashIntegridad }] }`.
+ * Errores: ErrorCompras (erroresComprasService). Hook que la usa: useDianConfig. Caché: la pone el hook (clave dian:versiones).
+ * @param limit Máximo de versiones.
+ */
 export async function listarVersiones(limit = 50, signal?: AbortSignal): Promise<VersionVista[]> {
   try {
     const resp = await apiFetch(`${BASE}/versiones${armarQuery({ limit })}`, { method: 'GET', signal, modulo: MODULO });
@@ -229,7 +239,11 @@ export async function listarVersiones(limit = 50, signal?: AbortSignal): Promise
   }
 }
 
-/** Alertas de resoluciones por vencer o con rango casi agotado. */
+/**
+ * Alertas de resoluciones por vencer o con rango casi agotado.
+ * Endpoint: GET /api/dian/configuracion/alertas — `{ ok, total, data: [{ tipoDocumento, numeroResolucion, prefijo, alertas }] }`.
+ * Errores: ErrorCompras (erroresComprasService). Hook que la usa: useDianConfig. Caché: la pone el hook (clave dian:alertas).
+ */
 export async function listarAlertas(signal?: AbortSignal): Promise<AlertaResolucion[]> {
   try {
     const resp = await apiFetch(`${BASE}/alertas`, { method: 'GET', signal, modulo: MODULO });
@@ -242,7 +256,11 @@ export async function listarAlertas(signal?: AbortSignal): Promise<AlertaResoluc
   }
 }
 
-/** Prueba un número contra la resolución de un tipo de documento. */
+/**
+ * Prueba un número contra la resolución de un tipo de documento.
+ * Endpoint: POST /api/dian/configuracion/resoluciones/{tipoDocumento}/validar-numero — `{ ok, data: { valido, errores, alertas } }`.
+ * Errores: ErrorCompras (erroresComprasService). Hook que la usa: useDianConfig. Sin caché.
+ */
 export async function validarNumeroResolucion(tipoDocumento: string, numero: number, fecha?: string): Promise<ResultadoNumero> {
   try {
     const resp = await apiFetch(`${BASE}/resoluciones/${encodeURIComponent(tipoDocumento)}/validar-numero`, { method: 'POST', body: { numero, fecha: fecha || undefined }, modulo: MODULO });
@@ -254,6 +272,8 @@ export async function validarNumeroResolucion(tipoDocumento: string, numero: num
 
 /**
  * Prueba un XML recibido SIN registrarlo (antes de importar la nota). No es contable: sin llave de idempotencia.
+ * Endpoint: POST /api/dian/configuracion/validar-documento — `{ ok, data: { valido, errores, datos } }`.
+ * Errores: ErrorCompras (erroresComprasService). Hook que la usa: useNotasCompra. Sin caché.
  * @param datos XML, tipo esperado y NIT del proveedor (el backend los exige).
  */
 export async function validarDocumentoRecibido(datos: { xml: string; tipoEsperado: 'FACTURA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'NOTA' | 'DOCUMENTO_SOPORTE'; proveedorNit: string; documentoReferenciadoCufe?: string; claveTecnicaProveedor?: string }): Promise<ResultadoValidacionDocumento> {

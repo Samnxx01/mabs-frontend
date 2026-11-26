@@ -7,7 +7,13 @@ import {
   type ConfiguracionDiagnostico as Configuracion, type SeleccionDiagnostico,
 } from '@/app/services/configuracionDiagnosticoService';
 
-export default function ConfiguracionDiagnostico(): React.ReactElement | null {
+interface Props {
+  /** Dentro de otra pantalla (Estado del sistema) no se muestra nada a quien no puede editar. */
+  ocultarSinPermiso?: boolean;
+}
+
+/** Configuración de los dominios del diagnóstico. Sirve como bloque de otra pantalla o como componente de una ruta. */
+export default function ConfiguracionDiagnostico({ ocultarSinPermiso = false }: Props): React.ReactElement | null {
   const { user } = useAuth();
   const [configuracion, setConfiguracion] = useState<Configuracion | null>(null);
   const [valores, setValores] = useState<SeleccionDiagnostico>({ backend: '', frontend: '', ofuscarErrores: true });
@@ -16,7 +22,7 @@ export default function ConfiguracionDiagnostico(): React.ReactElement | null {
   const [aviso, setAviso] = useState('');
   const identificar = (data: Configuracion) => {
     setConfiguracion(data);
-    setValores({ backend: data.seleccion?.backend || '', frontend: data.seleccion?.frontend || '', ofuscarErrores: data.ofuscarErrores !== false });
+    setValores({ backend: data.seleccion?.backend || '', frontend: data.seleccion?.frontend || '', ofuscarErrores: data.ofuscarErrores !== false, entorno: data.entorno || 'AUTO' });
   };
   useEffect(() => {
     let activo = true;
@@ -34,12 +40,25 @@ export default function ConfiguracionDiagnostico(): React.ReactElement | null {
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar la configuración.'); }
     finally { setGuardando(false); }
   };
-  if (!user || (configuracion && !configuracion.puedeEditar)) return null;
+  if (!user || (configuracion && !configuracion.puedeEditar)) {
+    // Como página propia no puede quedar en blanco: se explica por qué no hay nada que editar.
+    return ocultarSinPermiso ? null : <p role="status" className="p-4 text-sm text-muted-foreground">No tienes permiso para configurar el diagnóstico.</p>;
+  }
   if (!configuracion) return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null;
   return <Card>
     <CardHeader><CardTitle className="text-base">Configuración del diagnóstico</CardTitle></CardHeader>
     <CardContent className="space-y-4">
       <p className="text-sm text-muted-foreground">Selecciona los dominios que se comparan en el diagnóstico. Las opciones corresponden a registros activos de apisdominios.</p>
+      <div className="space-y-2">
+        <label htmlFor="diagnostico-entorno" className="block text-sm font-medium">Entorno del diagnóstico</label>
+        <select id="diagnostico-entorno" value={valores.entorno || 'AUTO'} disabled={guardando}
+          onChange={e => { setValores(prev => ({ ...prev, entorno: e.target.value })); setAviso(''); }}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+          <option value="AUTO">Detectar automáticamente</option><option value="LOCAL">Local</option>
+          <option value="QA">QA / Pruebas</option><option value="PRODUCCION">Producción</option>
+        </select>
+        <p className="text-xs text-muted-foreground">Entorno actual: {configuracion.efectivo?.entorno}. Esta selección solo afecta al diagnóstico.</p>
+      </div>
       {(['backend', 'frontend'] as const).map(tipo => {
         const opciones = configuracion.opciones?.[tipo] || [];
         return <div key={tipo} className="space-y-2">

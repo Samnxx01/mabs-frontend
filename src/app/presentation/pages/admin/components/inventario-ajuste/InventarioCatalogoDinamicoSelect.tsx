@@ -1,16 +1,12 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
 import { MODO_REGISTRO_MANUAL } from './inventarioAjusteCatalogConstants';
+import { useCatalogoDinamicoOptions, type CatalogoDinamicoOption } from '@/app/hooks/inventario/useCatalogoDinamicoOptions';
 
-export type CatalogoDinamicoOption = {
-  codigo: string;
-  nombre: string;
-  extra?: string;
-};
+export type { CatalogoDinamicoOption };
 
 type InventarioCatalogoDinamicoSelectProps = {
   label: string;
@@ -25,6 +21,13 @@ type InventarioCatalogoDinamicoSelectProps = {
   loadOptions?: () => Promise<CatalogoDinamicoOption[]>;
 };
 
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde los selectores de tipo y de causal de ajuste.
+ * - Componente → hook (hooks/inventario/useCatalogoDinamicoOptions) → loadOptions recibido por props. Service propio: NO EXISTE.
+ * - Peticiones: las que haga loadOptions, al montar.
+ * - Recarga: cambio de refreshKey o de loadOptions. Caché: NO EXISTE.
+ */
 export default function InventarioCatalogoDinamicoSelect({
   label,
   value,
@@ -37,40 +40,14 @@ export default function InventarioCatalogoDinamicoSelect({
   onRegistrarManual,
   loadOptions,
 }: InventarioCatalogoDinamicoSelectProps): React.ReactElement {
-  const [options, setOptions] = useState<CatalogoDinamicoOption[]>(optionsProp);
-  const [loading, setLoading] = useState(loadingProp);
-
-  useEffect(() => {
-    if (!loadOptions) {
-      setOptions(optionsProp);
-      return;
-    }
-    let mounted = true;
-    const load = async (): Promise<void> => {
-      try {
-        setLoading(true);
-        const data = await loadOptions();
-        if (!mounted) return;
-        setOptions(data);
-        if (!value && data[0]?.codigo) {
-          onChange(data[0].codigo, data[0]);
-        }
-      } catch (error) {
-        console.error('Error cargando catálogo dinámico:', error);
-        if (mounted) setOptions([]);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      mounted = false;
-    };
-  }, [refreshKey, loadOptions]);
-
-  useEffect(() => {
-    if (!loadOptions) setOptions(optionsProp);
-  }, [optionsProp, loadOptions]);
+  const { options, loading } = useCatalogoDinamicoOptions({
+    value,
+    onChange,
+    options: optionsProp,
+    loading: loadingProp,
+    refreshKey,
+    loadOptions,
+  });
 
   return (
     <div className="space-y-2">

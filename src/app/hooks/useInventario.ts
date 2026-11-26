@@ -662,6 +662,9 @@ export function useInventario(props: InventarioPageProps = {}) {
             setSaving(false);
         }
     };
+    /**
+     * Bodegas: pasa una bodega de la lista al formulario. Sin peticiones; avisa si no trae identificador.
+     */
     const iniciarEdicionBodega = (doc: BodegaInventario): void => {
         const id = getBodegaId(doc);
         if (!id) {
@@ -682,10 +685,17 @@ export function useInventario(props: InventarioPageProps = {}) {
             estado: doc.estado !== false,
         });
     };
+    /**
+     * Bodegas: vacía el formulario y sale de edición. Sin peticiones.
+     */
     const cancelarEdicionBodega = (): void => {
         setEditingBodegaId(null);
         setBodegaForm(bodegaFormVacio());
     };
+    /**
+     * Bodegas: valida con prepararBodegaInventario y crea (POST /api/inventario/bodegas) o actualiza (PUT .../{id}).
+     * Actualiza la lista local ordenada por nombre sin volver a pedirla; estado `saving`.
+     */
     const guardarBodegaForm = async (): Promise<void> => {
         let municipiosPayload: ReturnType<typeof inventarioCatalogos.prepararBodegaInventario>;
         try {
@@ -731,6 +741,9 @@ export function useInventario(props: InventarioPageProps = {}) {
             setSaving(false);
         }
     };
+    /**
+     * Bodegas: DELETE /api/inventario/bodegas/{id}, retira la fila de la lista local; estado `bodegaDeleteBusy`.
+     */
     const confirmarEliminarBodega = async (): Promise<void> => {
         if (!bodegaDeleteTarget)
             return;

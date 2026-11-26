@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ConfiguracionDiagnostico from './components/ConfiguracionDiagnostico';
+import ConfiguracionDiagnostico from './ConfiguracionDiagnostico';
 import {
     Activity,
     AlertTriangle,
@@ -164,7 +164,7 @@ export default function EstadoSistema(): React.ReactElement {
                 </Button>
             </div>
 
-            <ConfiguracionDiagnostico />
+            <ConfiguracionDiagnostico ocultarSinPermiso />
 
             {/* Banner: backend caído pero hay caché */}
             {isBackendDown && cachedAt && (

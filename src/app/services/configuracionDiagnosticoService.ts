@@ -1,8 +1,9 @@
 import { apiFetch } from './api';
 
-export interface SeleccionDiagnostico { backend: string; frontend: string; ofuscarErrores: boolean; }
+export interface SeleccionDiagnostico { backend: string; frontend: string; ofuscarErrores: boolean; entorno?: string; }
 export interface ConfiguracionDiagnostico {
   puedeEditar: boolean;
+  entorno?: string;
   opciones?: { backend: string[]; frontend: string[] };
   seleccion?: { backend: string; frontend: string };
   efectivo?: { backend: string[]; frontend: string[]; entorno: string };

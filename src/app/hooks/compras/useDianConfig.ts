@@ -6,6 +6,14 @@
  * El borrador (`form`) se sincroniza con el servidor solo mientras no tenga cambios sin guardar; si otra sesión guarda
  * una versión mientras se edita, se avisa (`cambioRemoto`) y NO se pisa lo escrito.
  * EN: DIAN configuration hook (lazy, non-optimistic save, remote-change guard).
+ *
+ * Services y momento de llamada (services/compras/dianConfigService.ts):
+ * - obtenerConfigDian y listarAlertas: al montar si `habilitado`; listarVersiones(50): solo si además `cargarHistorial`.
+ * - validarNumeroResolucion y guardarConfigDian: por acción del usuario.
+ * Dependencias de recarga: clave de caché, habilitación y marca de obsoleta (hooks/compras/useConsultaCache.ts), TTL 5 min.
+ * Estados que entrega: cargando, errorCarga, form, sucio, cambioRemoto, guardando, error, exito, alertas, versiones,
+ * cargandoVersiones y resultadoNumero. Los errores de carga de alertas y versiones NO se exponen.
+ * Limpieza al desmontar: useConsultaCache libera la clave (cancela la petición en vuelo si nadie más la espera).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {

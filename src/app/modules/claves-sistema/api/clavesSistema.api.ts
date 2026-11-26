@@ -52,6 +52,12 @@ export const guardarClaveSistema = async (nombre: string, valor: string): Promis
   if (!res?.ok) throw new Error(res?.msg || 'No se pudo guardar la clave.');
 };
 
+/** Activa o desactiva una clave parametrizada. */
+export const cambiarEstadoClave = async (nombre: string, estado: boolean): Promise<void> => {
+  const res: RespuestaApi<ClaveSistema> = await apiFetch(`${ruta(nombre)}/estado`, { method: 'PATCH', useAuth: true, body: { estado } });
+  if (!res?.ok) throw new Error(res?.msg || 'No se pudo cambiar el estado.');
+};
+
 /** Quita la clave de la colección: el backend vuelve a leerla del entorno. */
 export const eliminarClaveSistema = async (nombre: string): Promise<void> => {
   const res: RespuestaApi<ClaveSistema> = await apiFetch(ruta(nombre), { method: 'DELETE', useAuth: true });

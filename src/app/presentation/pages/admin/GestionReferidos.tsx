@@ -156,7 +156,7 @@ function GestionReferidos(): React.ReactElement {
                     return node;
                 });
 
-                // Para nodos intermedios aÃºn sin correo, buscar en cache
+                // Para nodos intermedios aún sin correo, buscar en cache
                 const unresolvedIds = preEnrichedChain
                     .filter((node) => isOpaqueDocumentId(node.correo) || node.correo === 'Correo no disponible')
                     .map((node) => node.usuarioId);
@@ -329,8 +329,8 @@ function GestionReferidos(): React.ReactElement {
                 <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
                     <DialogTitle className="sr-only">
                         {selectedVoucher
-                            ? `ComisiÃ³n generada: ${formatCurrency(selectedVoucher.montoGanado)}`
-                            : 'Detalle de comisiÃ³n por referido'}
+                            ? `Comisión generada: ${formatCurrency(selectedVoucher.montoGanado)}`
+                            : 'Detalle de comisión por referido'}
                     </DialogTitle>
                     <DialogDescription className="sr-only">
                         Recibo con monto, estado, beneficiario, referido y cadena de la red de referidos.
@@ -349,7 +349,7 @@ function GestionReferidos(): React.ReactElement {
                                 </div>
                                 <div className="relative z-10 text-center space-y-2">
                                     <p className="text-primary-foreground/80 text-xs font-medium uppercase tracking-widest">
-                                        ComisiÃ³n Generada
+                                        Comisión Generada
                                     </p>
                                     <h2 className="text-4xl font-bold tracking-tight">
                                         {formatCurrency(selectedVoucher.montoGanado)}
@@ -383,12 +383,12 @@ function GestionReferidos(): React.ReactElement {
                                         <DetailBox
                                             icon={<Network className="w-4 h-4" />}
                                             label="Nivel"
-                                            value={`GeneraciÃ³n ${selectedVoucher.ciclo}`}
+                                            value={`Generación ${selectedVoucher.ciclo}`}
                                         />
                                         <div className="col-span-2">
                                             <DetailBox
                                                 icon={<Hash className="w-4 h-4" />}
-                                                label="ID TransacciÃ³n"
+                                                label="ID Transacción"
                                                 value={formatOpaqueIdShort(selectedVoucher._id)}
                                                 mono
                                             />
@@ -459,7 +459,7 @@ function GestionReferidos(): React.ReactElement {
                                         </p>
                                     </div>
 
-                                    {/* â”€â”€ Red completa de referidos â”€â”€ */}
+                                    {/* ── Red completa de referidos ── */}
                                     {referralChain.length > 0 && (
                                         <>
                                             <Separator />
@@ -473,7 +473,7 @@ function GestionReferidos(): React.ReactElement {
                                                             Red de referidos
                                                         </p>
                                                         <p className="text-[11px] text-muted-foreground mt-0.5">
-                                                            Cadena completa de esta comisiÃ³n
+                                                            Cadena completa de esta comisión
                                                         </p>
                                                     </div>
                                                     <span className="text-[11px] font-medium text-muted-foreground bg-muted/50 border border-border/50 px-2 py-0.5 rounded-full">

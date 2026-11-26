@@ -3,6 +3,17 @@
  * Página delgada: orquesta hooks y vistas; sin HTTP ni reglas de negocio. Se resuelve por nombre de archivo desde la
  * ruta que siembra el backend (menú dinámico). Vistas internas por estado de UI (lista | detalle | crear).
  * EN: Supplier purchase returns screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts); las vistas lista, detalle y crear van en el mismo bloque (no son lazy).
+ * - Componente → hook (hooks/compras/useDevolucionesCompra.ts, useCatalogosDevolucion.ts, useComprasRealtime.ts) → service
+ *   (services/compras/devolucionCompraService.ts, catalogosDevolucionService.ts, services/inventarioService) → cliente HTTP (services/api#apiFetch).
+ *   Socket: eventos de ventana reenviados por realtime/dataRealtime.ts.
+ * - Orden de peticiones: lista -> listarDevoluciones. Detalle -> obtenerDevolucion (trae las transiciones). Crear -> en paralelo al montar:
+ *   recepciones (inventarioService.listarComprobantesEntradaMovimientos), motivos y tipos activos; al elegir recepción, obtenerDisponibleRecepcion.
+ * - Recarga: filtros y paginación en servidor (debounce 300 ms); caché en stores/comprasCacheStore.ts, invalidada tras cada acción y por socket.
+ *   Prefetch del detalle al pasar el cursor por una fila.
+ * - Edición de borrador e importación de nota crédito: NO EXISTEN en esta pantalla.
  */
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';

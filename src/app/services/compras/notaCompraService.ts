@@ -53,7 +53,7 @@ export interface NotaVista {
   historial: Array<{ clave: string; estadoNuevo: string; accionTexto: string; fechaTexto: string; comentario: string }>;
 }
 
-/** Página de notas. El backend no devuelve total global: `hayMas` se deduce de que la página vino llena. */
+/** Página de notas. `hayMas` se deduce de que la página vino llena; el `total` que devuelve el backend no se usa. */
 export interface PaginaNotas {
   items: NotaVista[];
   page: number;
@@ -145,7 +145,12 @@ export const mapearNota = (d: any): NotaVista => ({
   })),
 });
 
-/** Lista notas con filtros y paginación en el servidor. @param filtros Filtros. @param signal Cancelación. */
+/**
+ * Lista notas con filtros y paginación en el servidor.
+ * Endpoint: GET /api/inventario/compras/notas — `{ ok, total, page, limit, data }`.
+ * Errores: ErrorCompras (erroresComprasService). Caché: la pone el hook. Hook que la usa: useNotasCompra.
+ * @param filtros Filtros. @param signal Cancelación.
+ */
 export async function listarNotas(filtros: NotaFiltros = {}, signal?: AbortSignal): Promise<PaginaNotas> {
   try {
     const resp = await apiFetch(`${BASE}${armarQuery({ ...filtros })}`, { method: 'GET', signal, modulo: MODULO });
@@ -157,7 +162,12 @@ export async function listarNotas(filtros: NotaFiltros = {}, signal?: AbortSigna
   }
 }
 
-/** Detalle de una nota. @param id Id público. */
+/**
+ * Detalle de una nota.
+ * Endpoint: GET /api/inventario/compras/notas/{id} — `{ ok, data, transicionesPermitidas }`; aquí solo se usa `data`.
+ * Errores: ErrorCompras (erroresComprasService). Hook que la usa: useNotaCompra (por obtenerDetalleNota).
+ * @param id Id público.
+ */
 export async function obtenerNota(id: string, signal?: AbortSignal): Promise<NotaVista> {
   try {
     const resp = await apiFetch(`${BASE}/${adminEntityIdForPath(id)}`, { method: 'GET', signal, modulo: MODULO });
@@ -169,7 +179,9 @@ export async function obtenerNota(id: string, signal?: AbortSignal): Promise<Not
 
 /**
  * Transiciones permitidas para una nota en un estado (los botones salen de aquí, no de `if` por estado).
- * El detalle de la nota no las trae, así que se consultan al catálogo de transiciones del dominio NOTA_COMPRA.
+ * Se consultan al catálogo de transiciones del dominio NOTA_COMPRA, aunque el detalle de la nota también devuelve `transicionesPermitidas`
+ * (allí sin aprobar/aplicar para notas inconsistentes; ese filtro no se aplica aquí).
+ * Endpoint: GET /api/inventario/compras/devoluciones/config/transiciones/permitidas — `{ ok, data }`.
  * @param estadoCodigo Estado actual de la nota.
  */
 export async function transicionesPermitidasNota(estadoCodigo: string, signal?: AbortSignal): Promise<TransicionVista[]> {
@@ -188,7 +200,8 @@ export interface DetalleNota {
 }
 
 /**
- * Detalle + transiciones permitidas en una sola operación de carga (una clave de caché).
+ * Detalle + transiciones permitidas en una sola operación de carga (una clave de caché): dos peticiones en cascada.
+ * Hooks que la usan: useNotaCompra y el prefetch de useNotasCompra.
  * @param id Id público de la nota.
  */
 export async function obtenerDetalleNota(id: string, signal?: AbortSignal): Promise<DetalleNota> {
@@ -199,6 +212,8 @@ export async function obtenerDetalleNota(id: string, signal?: AbortSignal): Prom
 
 /**
  * Importa el XML de una nota del proveedor. Si queda INCONSISTENTE responde 201 con `errores[]`: se traducen aquí.
+ * Endpoint: POST /api/inventario/compras/notas/importar-xml — 201 `{ ok, inconsistente, errores, data }`. Envía Idempotency-Key; no envía `items`.
+ * Errores: ErrorCompras (erroresComprasService). Sin caché. Hook que la usa: useImportarXmlNota.
  * @param datos XML y datos opcionales (factura, concepto, devolución origen).
  */
 export function importarXmlNota(datos: { xml: string; facturaProveedorId?: string; conceptoId?: string; conceptoCodigo?: string; devolucionCompraId?: string }): Promise<ResultadoImportacion> {
@@ -212,6 +227,8 @@ export function importarXmlNota(datos: { xml: string; facturaProveedorId?: strin
 
 /**
  * Crea una nota de ajuste a documento soporte (emisor EMPRESA). Exige `ordenCompraId`.
+ * Endpoint: POST /api/inventario/compras/notas — 201 `{ ok, data }`. Envía Idempotency-Key.
+ * Errores: ErrorCompras (erroresComprasService). Sin caché. Hook que la usa: useNotaAjuste.
  * @param datos Payload de creación.
  */
 export function crearNotaAjuste(datos: CrearNotaAjusteInput): Promise<NotaVista> {
@@ -223,6 +240,8 @@ export function crearNotaAjuste(datos: CrearNotaAjusteInput): Promise<NotaVista>
 
 /**
  * Ejecuta una acción del flujo de la nota (`enviar`, `aprobar`, `rechazar`, `aplicar`). SIN optimismo; `aplicar` es contable.
+ * Endpoint: POST /api/inventario/compras/notas/{id}/acciones/{accion} — `{ ok, data }`. Envía Idempotency-Key.
+ * Errores: ErrorCompras (erroresComprasService). Sin caché. Hook que la usa: useNotaCompra.
  * @param params Id público y código/slug de la acción.
  */
 export function ejecutarAccionNota(params: { id: string; accion: string }): Promise<NotaVista> {
@@ -236,7 +255,12 @@ export function ejecutarAccionNota(params: { id: string; accion: string }): Prom
   });
 }
 
-/** Resumen por factura: valor original, notas aplicadas y saldo neto. @param facturaProveedorId Id público de la factura. */
+/**
+ * Resumen por factura: valor original, notas aplicadas y saldo neto.
+ * Endpoint: GET /api/inventario/compras/notas/facturas/{facturaProveedorId}/resumen — `{ ok, data: { valorOriginal, creditos, debitos, saldoNeto, notas } }`.
+ * Errores: ErrorCompras (erroresComprasService). Caché: la pone el hook. Hook que la usa: useResumenFactura.
+ * @param facturaProveedorId Id público de la factura.
+ */
 export async function obtenerResumenFactura(facturaProveedorId: string, signal?: AbortSignal): Promise<ResumenFactura> {
   try {
     const resp = await apiFetch(`${BASE}/facturas/${adminEntityIdForPath(facturaProveedorId)}/resumen`, { method: 'GET', signal, modulo: MODULO });
@@ -250,7 +274,12 @@ export async function obtenerResumenFactura(facturaProveedorId: string, signal?:
   }
 }
 
-/** Lista conceptos de nota (catálogo §9.3). @param filtros Naturaleza opcional. */
+/**
+ * Lista conceptos de nota (catálogo §9.3).
+ * Endpoint: GET /api/inventario/compras/notas/config/conceptos — `{ ok, total, data }`.
+ * Errores: ErrorCompras (erroresComprasService). Caché: la pone el hook. Hook que la usa: useConceptosNotaActivos y useCatalogoCrud.
+ * @param filtros Naturaleza opcional.
+ */
 export async function listarConceptos(filtros: { naturaleza?: string } = {}, signal?: AbortSignal): Promise<FilaCatalogo[]> {
   try {
     const resp = await apiFetch(`${BASE}/config/conceptos${armarQuery({ ...filtros })}`, { method: 'GET', signal, modulo: MODULO });
@@ -263,6 +292,8 @@ export async function listarConceptos(filtros: { naturaleza?: string } = {}, sig
 /**
  * Crea o actualiza un concepto (usa las variantes con `:id`). Los conceptos no se eliminan: se desactivan.
  * @param id Id público; `null` para crear.
+ * Endpoint: POST /api/inventario/compras/notas/config/conceptos (201) o PUT /api/inventario/compras/notas/config/conceptos/{id} — `{ ok, data }`.
+ * Errores: ErrorCompras (erroresComprasService). Sin caché. Hook que la usa: useCatalogoCrud.
  * @param valores Valores del formulario.
  */
 export async function guardarConcepto(id: string | null, valores: Record<string, unknown>): Promise<FilaCatalogo> {
@@ -279,7 +310,11 @@ export async function guardarConcepto(id: string | null, valores: Record<string,
   }
 }
 
-/** Activa/desactiva un concepto (reversible: el hook puede aplicarlo de forma optimista). */
+/**
+ * Activa/desactiva un concepto (reversible: el hook puede aplicarlo de forma optimista).
+ * Endpoint: PATCH /api/inventario/compras/notas/config/conceptos/{id} — `{ ok, data }`.
+ * Errores: ErrorCompras (erroresComprasService). Sin caché. Hook que la usa: useCatalogoCrud.
+ */
 export async function cambiarActivoConcepto(id: string, activo: boolean): Promise<FilaCatalogo> {
   try {
     const resp = await apiFetch(`${BASE}/config/conceptos/${adminEntityIdForPath(id)}`, { method: 'PATCH', body: { activo }, modulo: MODULO });

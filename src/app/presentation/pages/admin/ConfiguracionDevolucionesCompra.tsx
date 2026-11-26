@@ -3,6 +3,15 @@
  * motivos, tipos, reglas de aprobación, políticas y configuración general. Cada pestaña se monta solo al abrirse
  * (Radix desmonta las inactivas), así sus datos se piden de forma diferida. Página delgada: hooks + vistas.
  * EN: Returns configuration screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts). Las vistas no son lazy.
+ * - Componente → hook (hooks/compras/useCatalogosDevolucion.ts, useComprasRealtime.ts) → service
+ *   (services/compras/catalogosDevolucionService.ts) → cliente HTTP (services/api#apiFetch). La página además importa del service los
+ *   descriptores de catálogo y convierte las filas de estados en opciones del formulario.
+ * - Orden de peticiones: solo se monta la pestaña abierta. Cada pestaña de catálogo pide su catálogo y el de estados en paralelo (misma
+ *   clave de caché en la pestaña Estados); transiciones pide transiciones y DESPUÉS estados para enriquecer. General: obtenerConfigGeneral.
+ * - Recarga: caché por catálogo (TTL 10 min), invalidada tras guardar/activar/sembrar y por socket. Sin paginación. Activar es optimista.
  */
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCatalogoDevolucionCrud, useConfigGeneralDevolucion } from '@/app/hooks/compras/useCatalogosDevolucion';

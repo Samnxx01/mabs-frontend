@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, Search } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { getComponentLabel } from '@/app/router/componentRegistry';
@@ -14,7 +14,12 @@ interface Props {
 
 const normalizar = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Selector de componente con buscador: filtra por nombre o por la etiqueta («Checkout de productos», etc.). */
+const NOMBRE_COMPONENTE = /^[A-Za-z][A-Za-z0-9_]{0,99}$/;
+
+/**
+ * Selector de componente con buscador: filtra por nombre o por la etiqueta («Checkout de productos», etc.).
+ * Si el nombre no está en la lista permite agregarlo a mano y advierte que aún no está registrado.
+ */
 export default function ComponenteSelect({ id, value, onChange, componentes, disabled = false }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [busqueda, setBusqueda] = useState('');
@@ -25,12 +30,19 @@ export default function ComponenteSelect({ id, value, onChange, componentes, dis
     return componentes.filter((nombre) => normalizar(`${nombre} ${getComponentLabel(nombre)}`).includes(termino));
   }, [componentes, busqueda]);
 
+  // Nombre escrito a mano: se ofrece agregarlo solo si es válido como nombre de componente y no está ya en la lista.
+  const nuevo = busqueda.trim();
+  const puedeAgregar = NOMBRE_COMPONENTE.test(nuevo) && !componentes.some((nombre) => normalizar(nombre) === normalizar(nuevo));
+  const sinRegistrar = Boolean(value) && !componentes.includes(value);
+
   const elegir = (nombre: string): void => {
+    setBusqueda('');
     onChange(nombre);
     setAbierto(false);
   };
 
   return (
+    <>
     <Popover open={abierto} onOpenChange={(valor) => { setAbierto(valor); if (!valor) setBusqueda(''); }}>
       <PopoverTrigger asChild>
         <button
@@ -82,8 +94,22 @@ export default function ComponenteSelect({ id, value, onChange, componentes, dis
             </li>
           ))}
           {!filtrados.length ? <li className="px-2 py-3 text-center text-xs text-muted-foreground">Sin resultados para «{busqueda}».</li> : null}
+          {puedeAgregar ? (
+            <li>
+              <button type="button" onClick={() => elegir(nuevo)} className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent">
+                <Plus className="h-4 w-4 shrink-0" />
+                <span className="truncate">Agregar «{nuevo}»</span>
+              </button>
+            </li>
+          ) : null}
         </ul>
       </PopoverContent>
     </Popover>
+    {sinRegistrar ? (
+      <p role="status" className="text-xs text-muted-foreground">
+        «{value}» no está en la lista de componentes. La ruta se puede guardar, pero no mostrará contenido hasta que exista un archivo con ese nombre en el frontend desplegado.
+      </p>
+    ) : null}
+    </>
   );
 }

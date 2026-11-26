@@ -3,6 +3,13 @@
  * (validando antes de registrar), nota de ajuste a documento soporte y resumen por factura.
  * Sin markup. `aplicar` y el registro de notas son contables: sin optimismo, con idempotencia en el service.
  * EN: Hooks for purchase notes (list, detail+actions, XML import with pre-validation, adjustment note, invoice summary).
+ *
+ * Hooks y services:
+ * - useNotasCompra: listarNotas al montar y al cambiar filtros (debounce); obtenerDetalleNota en prefetch. Entrega data, error, cargando, filtros.
+ * - useNotaCompra(id): obtenerDetalleNota cuando hay id; ejecutarAccionNota por acción. Entrega nota, transiciones, cargando, error, procesando, errorAccion.
+ * - useResumenFactura(id): obtenerResumenFactura cuando hay factura. Entrega resumen, cargando, error.
+ * - useImportarXmlNota: validarDocumentoRecibido (dianConfigService) e importarXmlNota por acción. useNotaAjuste: crearNotaAjuste por acción.
+ * Limpieza: useConsultaCache libera la clave al desmontar; el prefetch y las acciones en curso no se cancelan.
  */
 import { useCallback, useState } from 'react';
 import {

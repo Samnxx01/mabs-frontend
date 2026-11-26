@@ -46,7 +46,7 @@ export default function EntornoAvisoNotice(): React.ReactElement | null {
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1 text-sm">
             <p className="font-semibold">
-              {critico ? 'Revise el entorno ahora' : 'Aviso de entorno'} · {aviso.entorno === 'PRODUCCION' ? 'Producción' : 'Local'}
+              {critico ? 'Revise el entorno ahora' : 'Aviso de entorno'} · {({ PRODUCCION: 'Producción', LOCAL: 'Local', QA: 'QA / Pruebas', REMOTO: 'Remoto' } as Record<string, string>)[aviso.entorno] || aviso.entorno}
             </p>
             <ul className="list-disc space-y-0.5 pl-5">
               {aviso.avisos.map((a) => <li key={a.codigo + a.mensaje}>{a.mensaje}</li>)}

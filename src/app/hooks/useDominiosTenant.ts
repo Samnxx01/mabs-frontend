@@ -56,7 +56,8 @@ export function useDominiosTenant(scope: string | null) {
     const [creandoDominio, setCreandoDominio] = useState(false);
     const [dominiosList, setDominiosList] = useState<any[]>([]);
     const [cargandoDominios, setCargandoDominios] = useState(false);
-    const [mostrarDesactivados, setMostrarDesactivados] = useState(false);
+    // Los dominios nacen inactivos: se muestran por defecto para poder activarlos.
+    const [mostrarDesactivados, setMostrarDesactivados] = useState(true);
     const [dominioEditOpen, setDominioEditOpen] = useState(false);
     const [dominioEditId, setDominioEditId] = useState('');
     const [dominioEditForm, setDominioEditForm] = useState({
@@ -73,7 +74,7 @@ export function useDominiosTenant(scope: string | null) {
          *
          * @param incluirDesactivados - `true` trae también los inactivos; por defecto solo los activos.
          */
-    const listarDominios = async (incluirDesactivados = false) => {
+    const listarDominios = async (incluirDesactivados = mostrarDesactivados) => {
         setCargandoDominios(true);
         try {
             setDominiosList(await listarDominiosApi(incluirDesactivados));
@@ -107,6 +108,24 @@ export function useDominiosTenant(scope: string | null) {
             toast.error(String(err?.message || err?.msg || `Error al ${accion} dominio`));
         } finally {
             setEliminandoId(null);
+        }
+    };
+
+        /** Activa un dominio inactivo (el backend revalida el valor) y recarga el listado. */
+    const handleActivarDominio = async (d: any) => {
+        const id = resolveEntityPublicId(d);
+        if (!id) return;
+        try {
+            await actualizarDominio(id, {
+                etiquetas: String(d?.etiquetas || ''),
+                proovedor: String(d?.proovedor || ''),
+                bypassDominios: bypassDominiosExplicitos(d),
+                estadoDominio: true,
+            });
+            toast.success('Dominio activado');
+            await listarDominios(mostrarDesactivados);
+        } catch (err: any) {
+            toast.error(String(err?.message || err?.msg || 'Error al activar dominio'));
         }
     };
 
@@ -249,6 +268,7 @@ export function useDominiosTenant(scope: string | null) {
         eliminandoId,
         listarDominios,
         handleEliminarDominio,
+        handleActivarDominio,
         handleSincronizarDominio,
         handleCrearDominio,
         abrirEditarDominio,

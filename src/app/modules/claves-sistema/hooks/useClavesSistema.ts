@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  cambiarEstadoClave,
   consultarSincronizacion,
   consultarSincronizacionUrls,
   eliminarClaveSistema,
@@ -75,5 +76,16 @@ export function useClavesSistema() {
     }
   }, [recargar]);
 
-  return { deClaves, deUrls, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
+  /** Activa o desactiva una clave. */
+  const cambiarEstado = useCallback(async (nombre: string, estado: boolean) => {
+    setOcupada(nombre);
+    try {
+      await cambiarEstadoClave(nombre, estado);
+      await recargar();
+    } finally {
+      setOcupada(null);
+    }
+  }, [recargar]);
+
+  return { cambiarEstado, deClaves, deUrls, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
 }

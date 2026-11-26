@@ -102,10 +102,24 @@ export default function ClavesSistemaPage(): React.ReactElement {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={ORIGEN[clave.origen].variante}>{ORIGEN[clave.origen].texto}</Badge>
+                {clave.parametrizada && !clave.estado ? <Badge variant="outline">Parametrizada sin activar</Badge> : null}
                 <Button size="sm" variant="outline" onClick={() => vm.editar(clave.nombre)} disabled={vm.ocupada !== null}>
-                  {clave.origen === 'COLECCION' ? 'Reemplazar' : 'Parametrizar'}
+                  {clave.parametrizada ? 'Reemplazar' : 'Parametrizar'}
                 </Button>
-                {clave.origen === 'COLECCION' ? (
+                {clave.parametrizada ? (
+                  <Button
+                    size="sm"
+                    variant={clave.estado ? 'ghost' : 'default'}
+                    disabled={vm.ocupada !== null}
+                    onClick={() => void ejecutar(
+                      () => vm.cambiarEstado(clave.nombre, !clave.estado),
+                      `${clave.nombre} ${clave.estado ? 'desactivada' : 'activada'}.`,
+                    )}
+                  >
+                    {clave.estado ? 'Desactivar' : 'Activar'}
+                  </Button>
+                ) : null}
+                {clave.parametrizada ? (
                   <Button size="sm" variant="ghost" onClick={() => quitar(clave.nombre)} disabled={vm.ocupada !== null}>
                     Quitar
                   </Button>

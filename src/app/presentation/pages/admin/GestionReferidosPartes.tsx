@@ -119,7 +119,7 @@ export const ReferralChain = ({ chain }: { chain: ReferralChainNode[] }) => {
 
     return (
         <div className="relative">
-            {/* LÃ­nea vertical continua de fondo */}
+            {/* Línea vertical continua de fondo */}
             <div className="absolute left-[17px] top-5 bottom-5 w-px bg-border/50 z-0" />
 
             <div className="space-y-1.5 relative z-10">

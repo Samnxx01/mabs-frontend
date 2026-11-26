@@ -216,6 +216,7 @@ export const mapearDisponible = (d: any): DisponibleItemVista => ({
  * @param filtros Filtros (los vacíos se omiten).
  * @param signal Cancelación de la petición anterior (debounce).
  * @returns Página mapeada.
+ * Endpoint: GET /api/inventario/compras/devoluciones — `{ ok, total, page, limit, items }`. Errores: ErrorCompras. Caché: la pone el hook. Hook: useDevolucionesCompra.
  */
 export async function listarDevoluciones(filtros: DevolucionFiltros = {}, signal?: AbortSignal): Promise<PaginaDevoluciones> {
   try {
@@ -237,6 +238,7 @@ export async function listarDevoluciones(filtros: DevolucionFiltros = {}, signal
 /**
  * Obtiene el detalle y las transiciones permitidas (los botones salen de aquí).
  * @param id Id público de la devolución.
+ * Endpoint: GET /api/inventario/compras/devoluciones/{id} — `{ ok, data, transicionesPermitidas }`. Errores: ErrorCompras. Caché: la pone el hook. Hook: useDevolucionCompra y prefetch.
  */
 export async function obtenerDevolucion(id: string, signal?: AbortSignal): Promise<DetalleDevolucion> {
   try {
@@ -253,6 +255,7 @@ export async function obtenerDevolucion(id: string, signal?: AbortSignal): Promi
 /**
  * Cantidades devolvibles por ítem de una recepción.
  * @param recepcionId Id de la recepción.
+ * Endpoint: GET /api/inventario/compras/devoluciones/recepciones/{recepcionId}/disponible — `{ ok, total, data }`. Errores: ErrorCompras. Caché: la pone el hook. Hook: useCrearDevolucion.
  */
 export async function obtenerDisponibleRecepcion(recepcionId: string, signal?: AbortSignal): Promise<DisponibleItemVista[]> {
   try {
@@ -300,6 +303,7 @@ export function calcularTotalesSeleccion(items: SeleccionItem[], disponible: Dis
  * Crea una devolución en BORRADOR (no contable).
  * @param input Datos del formulario.
  * @returns La devolución creada.
+ * Endpoint: POST /api/inventario/compras/devoluciones — 201 `{ ok, msg, data }`. Errores: ErrorCompras. Sin caché. Hook: useCrearDevolucion.
  */
 export async function crearDevolucion(input: CrearDevolucionInput): Promise<DevolucionVista> {
   try {
@@ -314,6 +318,7 @@ export async function crearDevolucion(input: CrearDevolucionInput): Promise<Devo
  * Edita una devolución (si el estado lo permite). Acción barata y reversible: el hook puede usar optimismo.
  * @param id Id público.
  * @param cambios Campos editables (observación, ítems, rmaNumero...).
+ * Endpoint: PUT /api/inventario/compras/devoluciones/{id} — `{ ok, msg, data }`. Errores: ErrorCompras. Sin caché. Hook: NO EXISTE (ningún hook la usa).
  */
 export async function editarDevolucion(id: string, cambios: Record<string, unknown>): Promise<DevolucionVista> {
   try {
@@ -336,6 +341,7 @@ export interface ResultadoAccion {
  * @param params `accion` es el código de la transición (`REGISTRAR_NC`) o su slug; `comentario`/`notaCompraId` opcionales.
  * @returns Devolución actualizada.
  * @throws ErrorCompras con mensaje traducido (409 de transición o periodo cerrado incluidos).
+ * Endpoint: POST /api/inventario/compras/devoluciones/{id}/acciones/{accion} — `{ ok, idempotente, data }`, envía Idempotency-Key. Errores: ErrorCompras. Sin caché. Hook: useDevolucionCompra.
  */
 export function ejecutarAccionDevolucion(params: { id: string; accion: string; comentario?: string; notaCompraId?: string }): Promise<ResultadoAccion> {
   const slug = slugAccion(params.accion);
@@ -355,6 +361,7 @@ export function ejecutarAccionDevolucion(params: { id: string; accion: string; c
  * Registra la nota crédito del proveedor (XML) asociada a la devolución.
  * @param id Id público de la devolución.
  * @param datos XML y datos opcionales de concepto/factura.
+ * Endpoint: POST /api/inventario/compras/devoluciones/{id}/nota-credito — 201 `{ ok, msg, data }`, envía Idempotency-Key. Errores: ErrorCompras. Sin caché. Hook: NO EXISTE (ningún hook la usa).
  */
 export function importarNotaCreditoDevolucion(id: string, datos: { xml: string; facturaProveedorId?: string; conceptoId?: string; conceptoCodigo?: string }): Promise<unknown> {
   return ejecutarAccionContable(`devolucion-compra:${adminEntityId(id)}:nota-credito`, async (idempotencyKey) => (

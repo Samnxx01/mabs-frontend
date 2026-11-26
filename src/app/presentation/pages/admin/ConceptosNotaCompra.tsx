@@ -3,6 +3,15 @@
  * nota crédito/débito (inventario, costo, contabilidad, aprobación). Los conceptos no se eliminan: se desactivan.
  * Reutiliza la vista genérica de catálogos; página delgada sin HTTP.
  * EN: Purchase-note concepts screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts); CatalogoCrudView va en el mismo bloque.
+ * - Componente → hook (hooks/compras/useCatalogosDevolucion.ts#useCatalogoCrud con FUENTES_CONCEPTOS) → service
+ *   (services/compras/notaCompraService.ts) → cliente HTTP (services/api#apiFetch). La página además importa del service las
+ *   constantes de columnas y campos. Socket: useComprasRealtime.
+ * - Orden de peticiones: al montar, listarConceptos; guardar y activar/desactivar por acción del usuario.
+ * - Recarga: caché catalogos:conceptos-nota:lista (TTL 10 min), invalidada tras guardar/activar y por socket. Activar es optimista.
+ *   Sin paginación.
  */
 import { FUENTES_CONCEPTOS, useCatalogoCrud } from '@/app/hooks/compras/useCatalogosDevolucion';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';

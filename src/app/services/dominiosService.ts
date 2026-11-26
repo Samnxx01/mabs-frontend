@@ -16,6 +16,7 @@ export interface ActualizarDominioData {
     proovedor: string;
     /** Valor del registro; admite varios separados por coma. */
     dominio?: string;
+    estadoDominio?: boolean;
     bypassDominios: string[];
 }
 

@@ -7,6 +7,13 @@
  *    Activar/desactivar es OPTIMISTA con rollback (acción barata y reversible, §12.2); guardar no lo es.
  *  - `useConfigGeneralDevolucion`: configuración general §3.6, semilla y validación del flujo.
  * EN: Catalog hooks (select options, generic CRUD with optimistic toggle, general config).
+ *
+ * Services y momento de llamada:
+ * - useCatalogosDevolucion: listarCatalogo('motivos') y ('tipos') con soloActivos, en paralelo al montar.
+ * - useConceptosNotaActivos: notaCompraService#listarConceptos al montar; filtra los activos en el cliente.
+ * - useCatalogoCrud: carga al montar; para transiciones pide transiciones y DESPUÉS estados (cascada). guardar y activar por acción.
+ * - useConfigGeneralDevolucion: obtenerConfigGeneral al montar; guardarConfigGeneral, ejecutarSemilla y validarFlujo por acción.
+ * Caché: stores/comprasCacheStore.ts, TTL 10 min. Limpieza: useConsultaCache libera la clave al desmontar.
  */
 import { useCallback, useState } from 'react';
 import {

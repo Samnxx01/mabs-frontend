@@ -11,6 +11,8 @@ import { getSeoConfiguracionPublico } from '@/app/services/comun/corporateFavico
 export const CORPORATE_LOGO_UPDATED_EVENT = 'mabs-corporate-logo-updated';
 
 const applyFavicon = (url: string | null, mimetype?: string): void => {
+  // Un fallo temporal no reemplaza el último icono parametrizado.
+  if (!url) return;
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) {
     link = document.createElement('link');
@@ -22,7 +24,9 @@ const applyFavicon = (url: string | null, mimetype?: string): void => {
   const type = url ? (url.match(/^data:(image\/[^;,]+)/i)?.[1] || mimetype) : 'image/png';
   if (type) link.type = type;
   else link.removeAttribute('type');
-  link.href = url || '/assets/favicon.png';
+  link.href = url;
+  const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+  if (appleIcon) appleIcon.href = url;
 };
 
 const setMetaContent = (selector: string, content: string): void => {
@@ -34,7 +38,7 @@ const applyCorporateMetadata = (perfil: any, logoUrl: string | null, seo: any): 
   // Título y descripción SEO del Dashboard (SEO y buscadores); si están vacíos, se usa el perfil corporativo.
   const title = String(seo?.title || '').trim() || name;
   const description = String(seo?.description || '').trim() || String(perfil?.descripcion || '').trim();
-  document.title = title;
+  if (title) document.title = title;
   setMetaContent('meta[name="application-name"]', name);
   setMetaContent('meta[name="description"]', description);
   setMetaContent('meta[property="og:site_name"]', name);
@@ -86,15 +90,17 @@ export default function CorporateFavicon(): null {
 
   useEffect(() => {
     let active = true;
+    let revision = 0;
 
     const refreshFavicon = async (): Promise<void> => {
+      const actual = ++revision;
       const useAuth = Boolean(getAuthToken());
       const [logoResult, perfilResult, seoResult] = await Promise.allSettled([
         fetchSplashLogo(useAuth),
         fetchPerfilCorporativoPublico(),
         getSeoConfiguracionPublico(),
       ]);
-      if (!active) return;
+      if (!active || actual !== revision) return;
       const logoResponse = logoResult.status === 'fulfilled' ? logoResult.value : null;
       const seoResponse: any = seoResult.status === 'fulfilled' ? seoResult.value : null;
       const perfilResponse = perfilResult.status === 'fulfilled' ? perfilResult.value : null;

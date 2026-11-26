@@ -236,10 +236,10 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                 const vistaIdsActivos = new Set(vistas.map((v) => v.id));
                 const extraIdsPlantillaCrear = getExtraVistaIdsReglaPlantillaCrear(endpoint.id);
 
-                // Nodos visibles en el mÃ³dulo:
-                // - Si hay regla: todos los nodos activos del Ã¡rbol (habilitados si estÃ¡n en catÃ¡logo)
-                // - Si hay catÃ¡logo sin regla: nodos en catÃ¡logo o FORMULARIO/SUBFORMULARIO
-                // - Sin catÃ¡logo: solo FORMULARIO/SUBFORMULARIO
+                // Nodos visibles en el módulo:
+                // - Si hay regla: todos los nodos activos del árbol (habilitados si están en catálogo)
+                // - Si hay catálogo sin regla: nodos en catálogo o FORMULARIO/SUBFORMULARIO
+                // - Sin catálogo: solo FORMULARIO/SUBFORMULARIO
                 const getFormulariosDeModulo = (modulo: any) =>
                   collectAllNodes(modulo.children || []).filter((f) => {
                     const fid = getEntityId(f);
@@ -274,7 +274,7 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                     return esNodoFormularioLike(f) || (hasCatalogFilter && vistaIdMatchesCatalog(fid, vistasCatalogo));
                   });
 
-                // Renderiza la jerarquÃ­a mÃ³dulo â†’ formularios de una suite
+                // Renderiza la jerarquía módulo → formularios de una suite
                 const renderSuiteTree = (suite: any) => {
                   const modulos = getModuloNodes(suite);
                   const suiteId = getEntityId(suite);
@@ -428,7 +428,7 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                         Vistas ({vistasSeleccionadasConteo}/{totalFormularios}) - {suiteNodo.name}
                       </p>
                       <div className="max-h-64 overflow-auto space-y-1">
-                        {renderSuiteTree(suiteNodo) || <p className="text-xs text-muted-foreground px-2">Esta suite no tiene mÃ³dulos disponibles.</p>}
+                        {renderSuiteTree(suiteNodo) || <p className="text-xs text-muted-foreground px-2">Esta suite no tiene módulos disponibles.</p>}
                       </div>
                     </>
                   );
@@ -639,7 +639,7 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                   );
                 }
 
-                // Sin suite y sin regla: lista plana del catÃ¡logo
+                // Sin suite y sin regla: lista plana del catálogo
                 return (
                   <>
                     <p className="mb-2 text-xs font-semibold text-foreground">Vistas ({selected.vistas.length}/{vistasCatalogo.length})</p>

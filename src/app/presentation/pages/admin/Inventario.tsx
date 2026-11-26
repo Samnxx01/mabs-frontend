@@ -6,8 +6,15 @@ import { tipoMovimientoDraftInicial,unidadMedidaDraftInicial } from "@/app/servi
 import { type InventarioMovimiento } from "@/app/services/inventarioService";
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { RefreshCcw } from "lucide-react";
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { toast } from "react-toastify";
+// Pestañas distintas de la inicial (stock): su código se descarga al abrirlas.
+const InventarioAjustesTab = lazy(() => import("@/app/presentation/pages/admin/components/InventarioAjustesTab"));
+const InventarioBodegasTab = lazy(() => import("@/app/presentation/pages/admin/components/InventarioBodegasTab"));
+const InventarioConciliacionTab = lazy(() => import("@/app/presentation/pages/admin/components/InventarioConciliacionTab"));
+const InventarioMovimientosTab = lazy(() => import("@/app/presentation/pages/admin/components/InventarioMovimientosTab"));
+const InventarioOrdenComprasTab = lazy(() => import("@/app/presentation/pages/admin/components/InventarioOrdenComprasTab"));
+const InventarioTrmConfiguracionTab = lazy(() => import("@/app/presentation/pages/admin/components/InventarioTrmConfiguracionTab"));
 const BODEGA_TODAS = '__TODAS__';
 export type InventarioPageProps = {
   /** Rutas dinámicas que deben abrir una pestaña concreta al montar (p. ej. wrapper `InventarioOrdenComprasTab.tsx`). */
@@ -16,17 +23,12 @@ export type InventarioPageProps = {
 /** @module Vista de Inventario. Renderiza el contrato del hook y conecta eventos visuales. */
 import { useInventario } from "@/app/hooks/useInventario";
 import ModuleHelpButton from "@/app/presentation/components/common/ModuleHelpButton";
-import InventarioAjustesTab from "@/app/presentation/pages/admin/components/InventarioAjustesTab";
-import InventarioBodegasTab from "@/app/presentation/pages/admin/components/InventarioBodegasTab";
 import InventarioCausalAjusteModal from "@/app/presentation/pages/admin/components/InventarioCausalAjusteModal";
 import InventarioComprobanteEntradaModal from "@/app/presentation/pages/admin/components/InventarioComprobanteEntradaModal";
 import InventarioComprobanteEntradaVistaModal from "@/app/presentation/pages/admin/components/InventarioComprobanteEntradaVistaModal";
-import InventarioConciliacionTab from "@/app/presentation/pages/admin/components/InventarioConciliacionTab";
 import InventarioEstadoOrdenCompraConfigModal from "@/app/presentation/pages/admin/components/InventarioEstadoOrdenCompraConfigModal";
 import InventarioKardexControlDuplicadoModal,{ InventarioKardexControlDuplicadoAyudaDialog } from "@/app/presentation/pages/admin/components/InventarioKardexControlDuplicadoModal";
 import InventarioMenuTabs from "@/app/presentation/pages/admin/components/InventarioMenuTabs";
-import InventarioMovimientosTab from "@/app/presentation/pages/admin/components/InventarioMovimientosTab";
-import InventarioOrdenComprasTab from "@/app/presentation/pages/admin/components/InventarioOrdenComprasTab";
 import InventarioReporteKardexModal from "@/app/presentation/pages/admin/components/InventarioReporteKardexModal";
 import InventarioSkuCatalogoModal from "@/app/presentation/pages/admin/components/InventarioSkuCatalogoModal";
 import InventarioSkuModal from "@/app/presentation/pages/admin/components/InventarioSkuModal";
@@ -34,7 +36,6 @@ import InventarioSkuStockSelect from "@/app/presentation/pages/admin/components/
 import InventarioStockTab from "@/app/presentation/pages/admin/components/InventarioStockTab";
 import InventarioTipoMovimientoModal from "@/app/presentation/pages/admin/components/InventarioTipoMovimientoModal";
 import InventarioTipoProductoModal from "@/app/presentation/pages/admin/components/InventarioTipoProductoModal";
-import InventarioTrmConfiguracionTab from "@/app/presentation/pages/admin/components/InventarioTrmConfiguracionTab";
 import InventarioUnidadMedidaModal from "@/app/presentation/pages/admin/components/InventarioUnidadMedidaModal";
 import ProductoDetalleEscaneoModal from "@/app/presentation/pages/admin/components/ProductoDetalleEscaneoModal";
 import { reconectarSocket } from "@/app/socket/socketService";
@@ -78,6 +79,19 @@ const estadoBadge = (estado: string): 'default' | 'secondary' | 'destructive' | 
   return 'outline';
 };
 
+/**
+ * Capas y carga:
+ * - Cómo se carga: la ruta dinámica abre Inventario o una página Inventario*Page que lo monta con initialActiveTab.
+ * - Pestañas: stock va en el mismo chunk; movimientos, órdenes de compra, ajustes, conciliación, bodegas y TRM se
+ *   cargan con React.lazy al activarse (Suspense con Precarga de sección).
+ * - Componente → hook (hooks/useInventario) → services (inventarioService, productosService) → cliente HTTP único.
+ * - Orden de peticiones: al montar, useInventario#loadData pide en paralelo configuración, bodegas, stock, ajustes,
+ *   productos, tipos de movimiento, unidades, tipos de unidad, causales y tipos de producto (cada una con 15 s de
+ *   espera y valor vacío si falla). En paralelo y por separado se pide el catálogo de departamentos y ciudades.
+ *   Al activar la pestaña órdenes de compra se piden proveedores y órdenes; al activar movimientos, proveedores,
+ *   órdenes y comprobantes de entrada (se repiten en cada activación). Los dos efectos esperan a que termine loadData.
+ * - Recarga: acciones del usuario, filtros y eventos de socket de inventario (ver el hook). Caché propia: NO EXISTE.
+ */
 export default function Inventario(props: InventarioPageProps = {}) {
 const {
     refrescarCatalogoSku,
@@ -447,119 +461,131 @@ return (
         </TabsContent>
 
         <TabsContent value="movimientos">
-          <InventarioMovimientosTab
-            movimientoForm={movimientoForm}
-            setMovimientoForm={setMovimientoForm}
-            ordenesCompra={ordenesCompra}
-            comprobantesEntrada={comprobantesEntradaMov}
-            stockActual={stockActual}
-            onOrdenCompraLineChange={seleccionarLineaOrdenCompraMovimiento}
-            onComprobanteSalidaLineChange={seleccionarLineaComprobanteSalida}
-            onComprobanteEntradaLineChange={seleccionarLineaComprobanteEntradaCompra}
-            onVerComprobante={(recepcionId) => {
-              setComprobanteVistaId(recepcionId);
-              setComprobanteVistaOpen(true);
-            }}
-            onVerReporteKardex={(recepcionId) => {
-              setReporteKardexRecepcionId(recepcionId);
-              setReporteKardexOpen(true);
-            }}
-            onRecargarComprobantes={recargarComprobantesEntrada}
-            tiposMovimientoActivos={tiposMovimientoEntradaActivos}
-            motivos={motivosMovimiento}
-            saving={registrandoMovimientoActual}
-            renderSkuSelect={renderSkuSelect}
-            renderBodegaSelect={renderBodegaSelect}
-            abrirModalTiposMovimiento={abrirModalTiposMovimiento}
-            abrirModalCausalesMotivo={abrirModalCausalesMotivo}
-            abrirModalEstadosMovimiento={() => setEstadosMovimientoModalOpen(true)}
-            abrirModalKardexControlDuplicado={abrirModalKardexControlDuplicado}
-            abrirAyudaKardexControlDuplicado={abrirAyudaKardexControlDuplicado}
-            kardexOmitirControlDuplicado={config?.kardex?.omitirControlDuplicado === true}
-            abrirModalSkuCatalogo={abrirModalSkuCatalogo}
-            abrirModalSku={abrirModalCrearSku}
-            registrarMovimiento={registrarMovimiento}
-          />
+          <Suspense fallback={<Precarga variante="seccion" />}>
+            <InventarioMovimientosTab
+              movimientoForm={movimientoForm}
+              setMovimientoForm={setMovimientoForm}
+              ordenesCompra={ordenesCompra}
+              comprobantesEntrada={comprobantesEntradaMov}
+              stockActual={stockActual}
+              onOrdenCompraLineChange={seleccionarLineaOrdenCompraMovimiento}
+              onComprobanteSalidaLineChange={seleccionarLineaComprobanteSalida}
+              onComprobanteEntradaLineChange={seleccionarLineaComprobanteEntradaCompra}
+              onVerComprobante={(recepcionId) => {
+                setComprobanteVistaId(recepcionId);
+                setComprobanteVistaOpen(true);
+              }}
+              onVerReporteKardex={(recepcionId) => {
+                setReporteKardexRecepcionId(recepcionId);
+                setReporteKardexOpen(true);
+              }}
+              onRecargarComprobantes={recargarComprobantesEntrada}
+              tiposMovimientoActivos={tiposMovimientoEntradaActivos}
+              motivos={motivosMovimiento}
+              saving={registrandoMovimientoActual}
+              renderSkuSelect={renderSkuSelect}
+              renderBodegaSelect={renderBodegaSelect}
+              abrirModalTiposMovimiento={abrirModalTiposMovimiento}
+              abrirModalCausalesMotivo={abrirModalCausalesMotivo}
+              abrirModalEstadosMovimiento={() => setEstadosMovimientoModalOpen(true)}
+              abrirModalKardexControlDuplicado={abrirModalKardexControlDuplicado}
+              abrirAyudaKardexControlDuplicado={abrirAyudaKardexControlDuplicado}
+              kardexOmitirControlDuplicado={config?.kardex?.omitirControlDuplicado === true}
+              abrirModalSkuCatalogo={abrirModalSkuCatalogo}
+              abrirModalSku={abrirModalCrearSku}
+              registrarMovimiento={registrarMovimiento}
+            />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="orden-compras" className="space-y-4">
-          <InventarioOrdenComprasTab
-            proveedorModalOpen={proveedorModalOpen}
-            ordenCompraModalOpen={ordenCompraModalOpen}
-            saving={saving}
-            proveedoresCompra={proveedoresCompra}
-            ordenesCompra={ordenesCompra}
-            bodegas={bodegas}
-            productosSku={productosSku}
-            money={MONEY}
-            ordenEdicion={ordenEditando}
-            setProveedorModalOpen={setProveedorModalOpen}
-            onOrdenCompraModalChange={handleOrdenCompraModalChange}
-            abrirNuevaOrdenCompra={abrirNuevaOrdenCompra}
-            abrirEditarOrdenCompra={abrirEditarOrdenCompra}
-            guardarProveedorCompra={guardarProveedorCompra}
-            onProveedorActualizado={onProveedorActualizado}
-            onProveedorEliminado={onProveedorEliminado}
-            refreshOrdenesCompra={refreshOrdenesCompra}
-            onOrdenCreada={onOrdenCreada}
-            onOrdenEliminada={onOrdenEliminada}
-            onOrdenActualizadaEnPadre={onOrdenActualizadaEnPadre}
-            refreshStockYKardex={refreshStockYKardex}
-            sumSubtotalOrdenCompra={sumSubtotalOrdenCompra}
-            esTenantSuperAdmin={esUsuarioTenantSuperAdmin}
-            config={config}
-            nombreCorporativo={nombreCorporativoImpresion}
-            onIrAParametrizacionReglas={() => setActiveTab('trm')}
-          />
+          <Suspense fallback={<Precarga variante="seccion" />}>
+            <InventarioOrdenComprasTab
+              proveedorModalOpen={proveedorModalOpen}
+              ordenCompraModalOpen={ordenCompraModalOpen}
+              saving={saving}
+              proveedoresCompra={proveedoresCompra}
+              ordenesCompra={ordenesCompra}
+              bodegas={bodegas}
+              productosSku={productosSku}
+              money={MONEY}
+              ordenEdicion={ordenEditando}
+              setProveedorModalOpen={setProveedorModalOpen}
+              onOrdenCompraModalChange={handleOrdenCompraModalChange}
+              abrirNuevaOrdenCompra={abrirNuevaOrdenCompra}
+              abrirEditarOrdenCompra={abrirEditarOrdenCompra}
+              guardarProveedorCompra={guardarProveedorCompra}
+              onProveedorActualizado={onProveedorActualizado}
+              onProveedorEliminado={onProveedorEliminado}
+              refreshOrdenesCompra={refreshOrdenesCompra}
+              onOrdenCreada={onOrdenCreada}
+              onOrdenEliminada={onOrdenEliminada}
+              onOrdenActualizadaEnPadre={onOrdenActualizadaEnPadre}
+              refreshStockYKardex={refreshStockYKardex}
+              sumSubtotalOrdenCompra={sumSubtotalOrdenCompra}
+              esTenantSuperAdmin={esUsuarioTenantSuperAdmin}
+              config={config}
+              nombreCorporativo={nombreCorporativoImpresion}
+              onIrAParametrizacionReglas={() => setActiveTab('trm')}
+            />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="ajustes" className="space-y-4">
-          <InventarioAjustesTab
-            ajusteForm={ajusteForm}
-            setAjusteForm={setAjusteForm}
-            ajusteFiltro={ajusteFiltro}
-            setAjusteFiltro={setAjusteFiltro}
-            ajustes={ajustes}
-            bodegas={bodegas}
-            saving={saving}
-            solicitarAjuste={solicitarAjuste}
-            refreshAjustes={refreshAjustes}
-            cambiarEstadoAjuste={cambiarEstadoAjuste}
-            paginacion={paginacionAjustes}
-            estadoBadge={estadoBadge}
-          />
+          <Suspense fallback={<Precarga variante="seccion" />}>
+            <InventarioAjustesTab
+              ajusteForm={ajusteForm}
+              setAjusteForm={setAjusteForm}
+              ajusteFiltro={ajusteFiltro}
+              setAjusteFiltro={setAjusteFiltro}
+              ajustes={ajustes}
+              bodegas={bodegas}
+              saving={saving}
+              solicitarAjuste={solicitarAjuste}
+              refreshAjustes={refreshAjustes}
+              cambiarEstadoAjuste={cambiarEstadoAjuste}
+              paginacion={paginacionAjustes}
+              estadoBadge={estadoBadge}
+            />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="conciliacion" className="space-y-4">
-          <InventarioConciliacionTab />
+          <Suspense fallback={<Precarga variante="seccion" />}>
+            <InventarioConciliacionTab />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="bodegas" className="space-y-4">
-          <InventarioBodegasTab
-            bodegaForm={bodegaForm}
-            setBodegaForm={setBodegaForm}
-            editingBodegaId={editingBodegaId}
-            saving={saving}
-            bodegas={bodegas}
-            bodegaDepartamentos={bodegaDepartamentos}
-            bodegaCiudades={bodegaCiudades}
-            departamentoNombres={DEPARTAMENTO_NOMBRES}
-            bodegaDeleteTarget={bodegaDeleteTarget}
-            bodegaDeleteBusy={bodegaDeleteBusy}
-            setBodegaDeleteTarget={setBodegaDeleteTarget}
-            cancelarEdicionBodega={cancelarEdicionBodega}
-            guardarBodegaForm={guardarBodegaForm}
-            iniciarEdicionBodega={iniciarEdicionBodega}
-            confirmarEliminarBodega={confirmarEliminarBodega}
-          />
+          <Suspense fallback={<Precarga variante="seccion" />}>
+            <InventarioBodegasTab
+              bodegaForm={bodegaForm}
+              setBodegaForm={setBodegaForm}
+              editingBodegaId={editingBodegaId}
+              saving={saving}
+              bodegas={bodegas}
+              bodegaDepartamentos={bodegaDepartamentos}
+              bodegaCiudades={bodegaCiudades}
+              departamentoNombres={DEPARTAMENTO_NOMBRES}
+              bodegaDeleteTarget={bodegaDeleteTarget}
+              bodegaDeleteBusy={bodegaDeleteBusy}
+              setBodegaDeleteTarget={setBodegaDeleteTarget}
+              cancelarEdicionBodega={cancelarEdicionBodega}
+              guardarBodegaForm={guardarBodegaForm}
+              iniciarEdicionBodega={iniciarEdicionBodega}
+              confirmarEliminarBodega={confirmarEliminarBodega}
+            />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="trm" className="space-y-4">
-          <InventarioTrmConfiguracionTab
-            config={config}
-            saving={saving}
-            onGuardarMonedaInventario={guardarMonedaInventario}
-          />
+          <Suspense fallback={<Precarga variante="seccion" />}>
+            <InventarioTrmConfiguracionTab
+              config={config}
+              saving={saving}
+              onGuardarMonedaInventario={guardarMonedaInventario}
+            />
+          </Suspense>
         </TabsContent>
       </Tabs>
       ) : null}

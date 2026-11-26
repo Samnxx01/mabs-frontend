@@ -3,6 +3,17 @@
  * crear nota de ajuste a documento soporte y resumen por factura. Página delgada: hooks + vistas, sin HTTP.
  * Importar XML y la nota de ajuste se cargan de forma diferida (lazy) al abrirse (§12.2).
  * EN: Purchase credit/debit notes screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts); la ruta la define el backend. ImportarXmlNotaView y
+ *   NotaAjusteView son lazy; NotasListaView y NotaDetalleView van en el mismo bloque que la página. Las vistas son internas (sin cambio de ruta).
+ * - Componente → hook (hooks/compras/useNotasCompra.ts, useCatalogosDevolucion.ts, useComprasRealtime.ts) → service
+ *   (services/compras/notaCompraService.ts, dianConfigService.ts) → cliente HTTP (services/api#apiFetch). Socket: eventos de ventana
+ *   reenviados por realtime/dataRealtime.ts.
+ * - Orden de peticiones: lista -> listarNotas. Detalle -> obtenerNota y DESPUÉS transicionesPermitidasNota (cascada); cuando la nota trae
+ *   facturaProveedorId, DESPUÉS obtenerResumenFactura (cascada). Importar/Ajuste -> listarConceptos al abrir; validar, registrar y crear por acción.
+ * - Recarga: filtros y paginación en servidor (debounce 300 ms); caché en stores/comprasCacheStore.ts, invalidada tras cada acción y por socket.
+ *   Prefetch del detalle al pasar el cursor por una fila (TTL 30 s).
  */
 import { lazy, Suspense, useState } from 'react';
 import { Button } from '@/components/ui/button';

@@ -10,7 +10,7 @@ import type { UsuariosTenantEstado } from '@/app/presentation/pages/admin/hooks/
 
 /** Sección de usuarios del tenant (UsuariosDominiosDialog); solo pinta con el ctx que le entrega `useUsuariosTenant`. */
 export function UsuariosDominiosDialog({ ctx }: { ctx: UsuariosTenantEstado }): React.ReactElement {
-  const { modalDominios, setModalDominios, dominioForm, setDominioForm, creandoDominio, dominiosList, cargandoDominios, mostrarDesactivados, setMostrarDesactivados, sincronizandoId, eliminandoId, listarDominios, handleEliminarDominio, handleSincronizarDominio, handleCrearDominio, abrirEditarDominio } = ctx;
+  const { modalDominios, setModalDominios, dominioForm, setDominioForm, creandoDominio, dominiosList, cargandoDominios, mostrarDesactivados, setMostrarDesactivados, sincronizandoId, eliminandoId, listarDominios, handleEliminarDominio, handleActivarDominio, handleSincronizarDominio, handleCrearDominio, abrirEditarDominio } = ctx;
   return (
       <Dialog open={modalDominios} onOpenChange={setModalDominios}>
         <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-lg bg-card text-card-foreground">
@@ -115,6 +115,11 @@ export function UsuariosDominiosDialog({ ctx }: { ctx: UsuariosTenantEstado }): 
                             <Badge variant={activo ? 'outline' : 'destructive'} className="text-xs">
                               {activo ? 'Activo' : 'Inactivo'}
                             </Badge>
+                            {!activo && (
+                            <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => handleActivarDominio(d)}>
+                              Activar
+                            </Button>
+                            )}
                             {activo && (
                             <Button
                               size="sm"

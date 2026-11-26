@@ -339,7 +339,7 @@ export function useGobernanzaPrecargaPermisoUsuarioEffect(getContext: () => {
             const tgId = String(tenantGlobalActor?.tenantGlobalId || '').trim();
             if (!tgId)
                 return;
-            // Cargar corporativos del TG si no estÃ¡n aÃºn
+            // Cargar corporativos del TG si no están aún
             const corpDelTG = getCorporativosDelTG();
             if (!corpDelTG.length) {
                 fetchTenantCorporativosByGlobal(endpointId, tgId);

@@ -167,6 +167,7 @@ const normalizarFila = (d: any): FilaCatalogo => ({ id: adminEntityId(d), activo
  * Lista un catálogo. Para `estados`/`transiciones` completa los códigos de estado en cada transición (presentación).
  * @param recurso Catálogo.
  * @param opciones `soloActivos` para selects.
+ * Endpoint: GET /api/inventario/compras/devoluciones/config/{catálogo} — `{ ok, total, data }`. Errores: ErrorCompras. Caché: la pone el hook. Hook: useCatalogosDevolucion y useCatalogoCrud.
  */
 export async function listarCatalogo(recurso: RecursoCatalogo, opciones: { soloActivos?: boolean } = {}, signal?: AbortSignal): Promise<FilaCatalogo[]> {
   try {
@@ -196,6 +197,7 @@ export function enriquecerTransiciones(transiciones: FilaCatalogo[], estados: Fi
  * @param recurso Catálogo.
  * @param id Id público; `null` para crear.
  * @param valores Valores del formulario.
+ * Endpoint: POST /api/inventario/compras/devoluciones/config/{catálogo} o PUT /api/inventario/compras/devoluciones/config/{catálogo}/{id} — `{ ok, data }`. Errores: ErrorCompras. Sin caché. Hook: useCatalogoCrud.
  */
 export async function guardarCatalogo(recurso: RecursoCatalogo, id: string | null, valores: Record<string, unknown>): Promise<FilaCatalogo> {
   try {
@@ -219,6 +221,7 @@ export async function guardarCatalogo(recurso: RecursoCatalogo, id: string | nul
  * @param recurso Catálogo.
  * @param id Id público.
  * @param activo Nuevo estado.
+ * Endpoint: PATCH /api/inventario/compras/devoluciones/config/{catálogo}/{id}/estado — `{ ok, data }`. Errores: ErrorCompras. Sin caché. Hook: useCatalogoCrud.
  */
 export async function cambiarActivoCatalogo(recurso: RecursoCatalogo, id: string, activo: boolean): Promise<FilaCatalogo> {
   try {
@@ -236,7 +239,10 @@ const DEFECTO_GENERAL: ConfigGeneralDevolucion = {
   diasMaxEsperaNotaCredito: 30, plazoMaximoDiasPorDefecto: 30, toleranciaConciliacionNc: 0,
 };
 
-/** Lee la configuración general `compras.devoluciones` (§3.6). */
+/**
+ * Lee la configuración general `compras.devoluciones` (§3.6).
+ * Endpoint: GET /api/inventario/compras/devoluciones/config/general — `{ ok, data }`, completa con valores por defecto. Errores: ErrorCompras. Caché: la pone el hook. Hook: useConfigGeneralDevolucion.
+ */
 export async function obtenerConfigGeneral(signal?: AbortSignal): Promise<ConfigGeneralDevolucion> {
   try {
     const resp = await apiFetch(`${BASE}/general`, { method: 'GET', signal, modulo: MODULO });
@@ -246,7 +252,11 @@ export async function obtenerConfigGeneral(signal?: AbortSignal): Promise<Config
   }
 }
 
-/** Guarda la configuración general. @param valores Campos modificados. */
+/**
+ * Guarda la configuración general.
+ * Endpoint: PUT /api/inventario/compras/devoluciones/config/general — `{ ok, data }`. Errores: ErrorCompras. Sin caché. Hook: useConfigGeneralDevolucion.
+ * @param valores Campos modificados.
+ */
 export async function guardarConfigGeneral(valores: Partial<ConfigGeneralDevolucion>): Promise<ConfigGeneralDevolucion> {
   try {
     const resp = await apiFetch(`${BASE}/general`, { method: 'PUT', body: valores, modulo: MODULO });
@@ -256,14 +266,20 @@ export async function guardarConfigGeneral(valores: Partial<ConfigGeneralDevoluc
   }
 }
 
-/** Ejecuta la semilla idempotente de catálogos (estados, motivos, tipos...). Acción de configuración con idempotencia. */
+/**
+ * Ejecuta la semilla idempotente de catálogos (estados, motivos, tipos...). Acción de configuración con idempotencia.
+ * Endpoint: POST /api/inventario/compras/devoluciones/config/semilla — `{ ok, data }`, envía Idempotency-Key. Errores: ErrorCompras. Sin caché. Hook: useConfigGeneralDevolucion.
+ */
 export function ejecutarSemilla(): Promise<unknown> {
   return ejecutarAccionContable('devolucion-compra:semilla', async (idempotencyKey) => (
     apiFetch(`${BASE}/semilla`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO })
   ));
 }
 
-/** Valida el flujo parametrizado (un estado inicial, un final alcanzable). */
+/**
+ * Valida el flujo parametrizado (un estado inicial, un final alcanzable).
+ * Endpoint: GET /api/inventario/compras/devoluciones/config/flujo/validacion — `{ ok, data: { valido, problemas } }`. Errores: ErrorCompras. Sin caché. Hook: useConfigGeneralDevolucion.
+ */
 export async function validarFlujo(signal?: AbortSignal): Promise<ValidacionFlujo> {
   try {
     const resp = await apiFetch(`${BASE}/flujo/validacion${armarQuery({ dominio: DOMINIO_DEVOLUCION })}`, { method: 'GET', signal, modulo: MODULO });
