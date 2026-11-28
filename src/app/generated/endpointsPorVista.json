@@ -419,6 +419,14 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/proveedores"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/proveedores/tipos"
       }
     ],
     "ConfiguracionDiagnostico": [
