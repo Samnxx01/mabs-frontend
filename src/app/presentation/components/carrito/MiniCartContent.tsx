@@ -1,3 +1,4 @@
+import { totalGrupoCarrito } from '@/app/services/carrito/totalesCarrito';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState } from 'react';
@@ -86,10 +87,7 @@ export default function MiniCartContent({
     <div className={`flex flex-col ${dense ? 'gap-3' : 'gap-4'}`}>
       <div className={`space-y-3 overflow-y-auto ${dense ? 'max-h-[min(70vh,520px)] pr-1' : ''}`}>
         {visibleGroups.map((group) => {
-          const groupTotal = group.lines.reduce(
-            (sum, line) => sum + Number(line.totalConImpuestos ?? line.price * line.quantity),
-            0,
-          );
+          const groupTotal = totalGrupoCarrito(group.lines);
           return (
             <div
               key={group.productId}

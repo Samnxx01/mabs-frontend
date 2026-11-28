@@ -32,6 +32,7 @@ import type {
 } from '@/app/presentation/components/admin/usuarios-tenant/usuariosRolCorporativoTypes';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
+import { contarUsuariosEnLinea } from '@/app/services/gobernanza/conteosGobernanza';
 
 interface UsuariosRolCorporativoListadoModalProps {
     open: boolean;
@@ -97,11 +98,7 @@ export const UsuariosRolCorporativoListadoModal = ({
     );
 
     const onlineCount = useMemo(
-        () => (data?.usuarios ?? []).reduce((total, usuario) => {
-            const id = resolveEntityPublicId(usuario).trim().toLowerCase();
-            const correo = String(usuario.correo || '').trim().toLowerCase();
-            return total + (onlineUserKeys.has(id) || onlineUserKeys.has(correo) ? 1 : 0);
-        }, 0),
+        () => contarUsuariosEnLinea(data?.usuarios ?? [], onlineUserKeys, resolveEntityPublicId),
         [data?.usuarios, onlineUserKeys]
     );
 

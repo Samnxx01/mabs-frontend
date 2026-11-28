@@ -15,6 +15,7 @@
  * - Recarga: filtros y paginación en servidor (debounce 300 ms); caché en stores/comprasCacheStore.ts, invalidada tras cada acción y por socket.
  *   Prefetch del detalle al pasar el cursor por una fila (TTL 30 s).
  */
+import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import { lazy, Suspense, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useConceptosNotaActivos } from '@/app/hooks/compras/useCatalogosDevolucion';
@@ -84,7 +85,7 @@ function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: str
   );
 }
 
-export default function NotasCompra(): React.ReactElement {
+function ContenidoNotasCompra(): React.ReactElement {
   useComprasRealtime();
   const [vista, setVista] = useState<Vista>({ modo: 'lista' });
   const abrir = (id: string): void => setVista({ modo: 'detalle', id });
@@ -97,4 +98,9 @@ export default function NotasCompra(): React.ReactElement {
       {vista.modo === 'ajuste' ? <Ajuste onCerrar={lista} onAbrir={abrir} /> : null}
     </div>
   );
+}
+
+/** Declara la vista de la pantalla antes de que su contenido pida APIs. */
+export default function NotasCompra(): React.ReactElement {
+  return <VistaPantalla componente="NotasCompra"><ContenidoNotasCompra /></VistaPantalla>;
 }

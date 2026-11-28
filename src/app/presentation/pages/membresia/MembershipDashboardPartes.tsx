@@ -2,80 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Clock, X } from 'lucide-react';
 
-/** Tipos, utilidades y piezas auxiliares de MembershipDashboard, separados del componente. */
-export interface Voucher {
-    _id: string;
-    referidoId: string;
-    montoGanado: number;
-    ciclo: number;
-    fecha: string;
-    status: 'pendiente' | 'pagado';
-    motivo: string;
-    estado?: boolean;
-    commissionLevel?: unknown;
-}
-
-export interface UsuarioReferido {
-    usuarioId: string;
-    correo: string;
-    saldoInicial: number;
-    saldoActual: number;
-    totalGenerado?: number;
-    totalPagado: number;
-    totalPendiente: number;
-    vouchers: Voucher[];
-    referidos?: ReferidoRelacion[];
-}
-
-export interface ReferidoRelacion {
-    relacionId: string;
-    usuarioId: string | null;
-    correo: string;
-    nombre?: string | null;
-    telefono?: string | null;
-    verificado: boolean;
-    fechaRelacion: string;
-    nivel?: number | null;
-    nivelNombre?: string | null;
-    porcentaje?: number | null;
-    vouchers?: Voucher[];
-    membresiaVigencia?: {
-        estadoMembresia: boolean;
-        fechaActivacion: string | null;
-        fechaVencimiento: string | null;
-        duracionVigenciaHoras: number | null;
-        tipoPagoCodigo: string | null;
-        vencida: boolean;
-    } | null;
-}
-
-export interface ReferidosResponse {
-    ok: boolean;
-    esAdmin: boolean;
-    usuarios: UsuarioReferido[];
-}
-
-export const isVoucher = (voucher: Voucher | null | undefined): voucher is Voucher => Boolean(voucher);
-
-export const isReferidoRelacion = (referido: ReferidoRelacion | null | undefined): referido is ReferidoRelacion =>
-    Boolean(referido);
-
-export const sanitizeReferidosResponse = (response: ReferidosResponse): ReferidosResponse => ({
-    ...response,
-    usuarios: (response?.usuarios ?? [])
-        .filter(Boolean)
-        .map((usuario) => ({
-            ...usuario,
-            vouchers: (usuario.vouchers ?? []).filter(isVoucher),
-            referidos: (usuario.referidos ?? [])
-                .filter(isReferidoRelacion)
-                .map((referido) => ({
-                    ...referido,
-                    vouchers: (referido.vouchers ?? []).filter(isVoucher),
-                })),
-        })),
-});
-
+/** Banner de estado de transacción de MembershipDashboard. Tipos y cálculos viven en services/membresia/referidosMembresia. */
 export type EstadoTx = 'aprobada' | 'pendiente' | 'rechazada';
 
 export interface BannerConfig {
@@ -216,32 +143,4 @@ export function BannerTransaccion() {
     );
 }
 
-export const voucherMonto = (voucher: Voucher | null | undefined): number => Number(voucher?.montoGanado) || 0;
 
-export const totalesDesdeVouchers = (vouchers: Array<Voucher | null | undefined>) => {
-    const vouchersValidos = vouchers.filter(isVoucher);
-    const totalGenerado = vouchersValidos.reduce((acc, v) => acc + voucherMonto(v), 0);
-    const totalPendiente = vouchersValidos
-        .filter((v) => v.status === 'pendiente')
-        .reduce((acc, v) => acc + voucherMonto(v), 0);
-    const totalPagado = vouchersValidos
-        .filter((v) => v.status === 'pagado')
-        .reduce((acc, v) => acc + voucherMonto(v), 0);
-    const saldoInicial = vouchersValidos.length ? voucherMonto(vouchersValidos[0]) : 0;
-    return { totalGenerado, totalPendiente, totalPagado, saldoInicial };
-};
-
-export const resolverTotalesUsuario = (usuario: UsuarioReferido) => {
-    const desdeVouchers = totalesDesdeVouchers(usuario.vouchers);
-    const totalPendiente =
-        Number(usuario.totalPendiente ?? usuario.saldoActual ?? desdeVouchers.totalPendiente) || 0;
-    const totalPagado = Number(usuario.totalPagado ?? desdeVouchers.totalPagado) || 0;
-    const totalGenerado =
-        Number(usuario.totalGenerado ?? desdeVouchers.totalGenerado) || totalPendiente + totalPagado;
-    return {
-        saldoActual: totalPendiente,
-        totalGenerado,
-        totalPagado,
-        totalPendiente,
-    };
-};

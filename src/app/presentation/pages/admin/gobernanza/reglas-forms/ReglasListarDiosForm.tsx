@@ -13,6 +13,7 @@ import {
   type ReglaDios,
   type SaAlcanceDiosItem,
 } from '@/app/services/reglasGobernanzaDiosService';
+import { resumenReglasDios, separarTenantsDios } from '@/app/services/gobernanza/conteosGobernanza';
 
 const ENDPOINT_ID = ENDPOINT_ID_BY_REGLAS_COMPONENT.ReglasListarDiosForm;
 
@@ -80,13 +81,9 @@ function ReglasListarDiosFormContent(): React.ReactElement {
     else { setReglas([]); setFaseReglas('idle'); }
   };
 
-  const tenantsManipulables = tenants.filter((t) => t.puedeManipularDios);
-  const tenantsBloqueados = tenants.filter((t) => !t.puedeManipularDios);
+  const { tenantsManipulables, tenantsBloqueados } = separarTenantsDios(tenants);
 
-  const reglasFiltradas = soloActivas ? reglas.filter((r) => r.estado !== false) : reglas;
-  const totalVistas = reglasFiltradas.reduce((acc, r) => acc + (r.recurso?.length ?? 0), 0);
-  const totalAcciones = reglasFiltradas.reduce((acc, r) => acc + (r.accionesUsu?.length ?? 0), 0);
-  const hayDesactivadas = reglas.some((r) => r.estado === false);
+  const { reglasFiltradas, totalVistas, totalAcciones, hayDesactivadas } = resumenReglasDios(reglas, soloActivas);
 
   return (
     <div className="space-y-4">

@@ -14,6 +14,7 @@
  * - Recarga: caché por clave en stores/comprasCacheStore.ts (TTL 5 min); se invalida tras guardar (prefijo `dian:`) y por eventos de socket.
  * - validarDocumentoRecibido: NO EXISTE en esta pantalla.
  */
+import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import { lazy, Suspense, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
@@ -23,7 +24,7 @@ import { BannerError, EncabezadoPantalla, SkeletonFilas } from '@/app/presentati
 const ConfigDianFormView = lazy(() => import('@/app/presentation/components/compras/ConfigDianFormView'));
 const DianHistorialView = lazy(() => import('@/app/presentation/components/compras/DianHistorialView'));
 
-export default function ConfiguracionDian(): React.ReactElement {
+function ContenidoConfiguracionDian(): React.ReactElement {
   useComprasRealtime();
   const [pestana, setPestana] = useState('configuracion');
   const d = useDianConfig(true, pestana === 'historial');
@@ -52,4 +53,9 @@ export default function ConfiguracionDian(): React.ReactElement {
       </Tabs>
     </div>
   );
+}
+
+/** Declara la vista de la pantalla antes de que su contenido pida APIs. */
+export default function ConfiguracionDian(): React.ReactElement {
+  return <VistaPantalla componente="ConfiguracionDian"><ContenidoConfiguracionDian /></VistaPantalla>;
 }

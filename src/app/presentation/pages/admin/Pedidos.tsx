@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { filtrarPedidos, subtotalPedido } from '@/app/services/pedidos/pedidosCalculo';
 
 // Lucide icons
 import { Plus, Search, Eye, Trash2, Hash } from 'lucide-react';
@@ -114,16 +115,13 @@ export default function Pedidos(): React.ReactElement {
         });
     };
 
-    const filteredOrders = currentOrders.filter(
-        order => order.id.toLowerCase().includes(search.toLowerCase()) ||
-            order.address.toLowerCase().includes(search.toLowerCase())
-    );
+    const filteredOrders = filtrarPedidos(currentOrders, search);
 
     // --- Contenido del Modal de Detalles ---
     const renderOrderDetails = (): React.ReactElement | null => {
         if (!selectedOrder) return null;
 
-        const subtotal = selectedOrder.items?.reduce((acc, item) => acc + (item.price * item.quantity), 0) || 0;
+        const subtotal = subtotalPedido(selectedOrder.items);
 
         return (
             <div className="flex flex-col gap-6 p-4">

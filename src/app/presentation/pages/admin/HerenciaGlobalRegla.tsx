@@ -2,7 +2,7 @@ import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2, ShieldCheck, Trash2 } from 'lucide-react';
-import { GOBERNANZA_BROWSER_EVENT, HERENCIA_GLOBAL_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
+import { useCambiosHerenciaGlobal } from '@/app/hooks/gobernanza/useCambiosHerenciaGlobal';
 import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { Button } from '@/components/ui/button';
@@ -141,28 +141,7 @@ const HerenciaGlobalRegla: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo, tenantCatalogoId, aplicarSeleccionDe]);
 
-  // Cambios hechos por otros usuarios del tenant: se refresca el catálogo sin pisar la selección en curso
-  // y sin tocar las rutas autorizadas (no usa el aviso global de gobernanza).
-  useEffect(() => {
-    if (!tenantId) return undefined;
-    let temporizador: ReturnType<typeof setTimeout> | undefined;
-    const alCambiar = (): void => {
-      clearTimeout(temporizador);
-      temporizador = setTimeout(() => { void cargarCatalogo(tenantId); }, 300);
-    };
-    // Cambiar una regla del tenant global (techo de vistas/acciones) también cambia el catálogo de esta pantalla.
-    const alCambiarGobernanza = (evento: Event): void => {
-      const scopes = (evento as CustomEvent<{ scopes?: string[] }>).detail?.scopes ?? [];
-      if (scopes.includes('reglas') || scopes.includes('herencias')) alCambiar();
-    };
-    window.addEventListener(HERENCIA_GLOBAL_BROWSER_EVENT, alCambiar);
-    window.addEventListener(GOBERNANZA_BROWSER_EVENT, alCambiarGobernanza);
-    return () => {
-      clearTimeout(temporizador);
-      window.removeEventListener(HERENCIA_GLOBAL_BROWSER_EVENT, alCambiar);
-      window.removeEventListener(GOBERNANZA_BROWSER_EVENT, alCambiarGobernanza);
-    };
-  }, [tenantId, cargarCatalogo]);
+  useCambiosHerenciaGlobal(tenantId, cargarCatalogo);
 
   const seleccionarUsuario = (usuario: UsuarioTenantGlobal): void => {
     setUsuarioId(usuario.id);

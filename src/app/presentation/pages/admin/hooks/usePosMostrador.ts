@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import { posService, nuevaIdempotencyKey, type PosCaja, type PosPagoInput, type PosTurno, type PosVenta } from '@/app/services/posService';
 import { cop, errMsg, Linea } from './posMostradorTipos';
+import { efectivoEsperadoPos, recibidoPos, totalVentaPos } from '@/app/services/pos/cobroPos';
 
 /**
  * Estado, efectos y acciones de PosMostrador. Las llamadas HTTP van por los servicios;
@@ -50,11 +51,11 @@ export function usePosMostrador() {
 
   const cajaDelTurno = useMemo(() => cajas.find((c) => c._id === turno?.cajaId) ?? null, [cajas, turno]);
 
-  const total = useMemo(() => lineas.reduce((a, l) => a + l.cantidad * l.precioUnitario, 0), [lineas]);
+  const total = useMemo(() => totalVentaPos(lineas), [lineas]);
 
-  const recibido = useMemo(() => pagos.reduce((a, p) => a + (Number(p.valor) || 0), 0), [pagos]);
+  const recibido = useMemo(() => recibidoPos(pagos), [pagos]);
 
-  const efectivoEsperado = (turno?.apertura.baseEfectivo ?? 0) + (turno?.totales.efectivo ?? 0);
+  const efectivoEsperado = efectivoEsperadoPos(turno);
 
 
   useEffect(() => { setIdemKey(nuevaIdempotencyKey()); }, [lineas, pagos]);

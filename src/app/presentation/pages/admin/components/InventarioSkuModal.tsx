@@ -20,6 +20,7 @@ import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/com
 import { Textarea } from '@/components/ui/textarea';
 import { ChevronDown,ChevronUp,CircleHelp,History,Loader2,RefreshCw,Save,SlidersHorizontal } from 'lucide-react';
 import React,{ useMemo,useState } from 'react';
+import { calcularDisponibleVenta } from '@/app/services/inventario/disponibleVenta';
 import { toast } from 'react-toastify';
 export type { SkuForm } from '@/app/types/inventarioProductosPresentacion';
 
@@ -44,12 +45,6 @@ type InventarioSkuModalProps = {
   onOpenUnidadMedida: () => void;
   onOpenTipoProducto: () => void;
   onSubmit: () => void;
-};
-
-const calcularDisponibleVenta = (stockKardex: number, stockMinimo: number): number => {
-  const total = Math.max(0, Number(stockKardex) || 0);
-  const reserva = Math.max(0, Number(stockMinimo) || 0);
-  return Math.max(0, total - reserva);
 };
 
 export default function InventarioSkuModal({

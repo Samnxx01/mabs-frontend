@@ -41,6 +41,7 @@ import {
 import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
 import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
 import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+import { contarFormularios, contarFormulariosMarcados, preferirConteoCatalogo } from '@/app/services/gobernanza/conteosGobernanza';
 
 export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSpec }> = ({ endpoint }) => {
   const ctx = useParametrosGobernanzaCtx();
@@ -278,17 +279,9 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                 const renderSuiteTree = (suite: any) => {
                   const modulos = getModuloNodes(suite);
                   const suiteId = getEntityId(suite);
-                  const totalCatalogEnArbol = modulos.reduce(
-                    (acc, m) => acc + getFormulariosDeModulo(m).length,
-                    0
-                  );
+                  const totalCatalogEnArbol = contarFormularios(modulos, getFormulariosDeModulo);
                   const selectedSet = new Set(selected.vistas.map((x) => String(x)));
-                  const parametrizadasEnArbol = modulos.reduce(
-                    (acc, m) =>
-                      acc +
-                      getFormulariosDeModulo(m).filter((f) => selectedSet.has(getEntityId(f))).length,
-                    0
-                  );
+                  const parametrizadasEnArbol = contarFormulariosMarcados(modulos, getFormulariosDeModulo, getEntityId, selectedSet);
                   const catalogSuite = contarVistasCatalogoEnSuite(
                     suiteId,
                     vistasCatalogo,
@@ -296,10 +289,8 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                     vistaLocMaps.byId,
                     vistaLocMaps.byPath
                   );
-                  const parametrizadasEnSuite =
-                    catalogSuite.total > 0 ? catalogSuite.parametrizadas : parametrizadasEnArbol;
-                  const totalCatalogEnSuite =
-                    catalogSuite.total > 0 ? catalogSuite.total : totalCatalogEnArbol;
+                  const { parametrizadas: parametrizadasEnSuite, total: totalCatalogEnSuite } =
+                    preferirConteoCatalogo(catalogSuite, parametrizadasEnArbol, totalCatalogEnArbol);
                   if (modulos.length === 0) return null;
                   return (
                     <div key={getEntityId(suite)} className="mb-2">
@@ -331,12 +322,11 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
                             vistaLocMaps.byId,
                             vistaLocMaps.byPath
                           );
-                          const selectedCount =
-                            catalogModulo.total > 0
-                              ? catalogModulo.parametrizadas
-                              : formularios.filter((f) => selectedSetM.has(getEntityId(f))).length;
-                          const totalModulo =
-                            catalogModulo.total > 0 ? catalogModulo.total : formularios.length;
+                          const { parametrizadas: selectedCount, total: totalModulo } = preferirConteoCatalogo(
+                            catalogModulo,
+                            formularios.filter((f) => selectedSetM.has(getEntityId(f))).length,
+                            formularios.length
+                          );
                           return (
                             <div key={getEntityId(modulo)} className="rounded-md border border-success/20 bg-card">
                               <button
@@ -419,9 +409,7 @@ export const GobernanzaHerenciaSelectionBuilder: React.FC<{ endpoint: EndpointSp
 
                 // Suite seleccionada: mostrar solo esa suite
                 if (suiteNodo) {
-                  const totalFormularios = getModuloNodes(suiteNodo).reduce(
-                    (acc, m) => acc + getFormulariosDeModulo(m).length, 0
-                  );
+                  const totalFormularios = contarFormularios(getModuloNodes(suiteNodo), getFormulariosDeModulo);
                   return (
                     <>
                       <p className="mb-2 text-xs font-semibold text-foreground">

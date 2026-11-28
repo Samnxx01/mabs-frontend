@@ -1,50 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DEPLOYMENT_UPDATE_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
-import { getVersionJson } from '@/app/services/comun/deploymentUpdateNoticeService';
-
-declare const __APP_BUILD_ID__: string;
-
-const CHECK_INTERVAL_MS = 60_000;
+import { useActualizacionDisponible } from '@/app/hooks/useActualizacionDisponible';
 
 export default function DeploymentUpdateNotice(): React.ReactElement | null {
-  const [updateAvailable, setUpdateAvailable] = useState(false);
-
-  const checkVersion = useCallback(async (): Promise<void> => {
-    if (import.meta.env.DEV || updateAvailable) return;
-    try {
-      const response = await getVersionJson();
-      if (!response.ok) return;
-      const manifest = await response.json() as { buildId?: string };
-      const deployedBuildId = String(manifest?.buildId || '').trim();
-      if (deployedBuildId && deployedBuildId !== __APP_BUILD_ID__) {
-        setUpdateAvailable(true);
-      }
-    } catch {
-      // Un fallo temporal de red no debe interrumpir el trabajo del usuario.
-    }
-  }, [updateAvailable]);
-
-  useEffect(() => {
-    if (import.meta.env.DEV) return undefined;
-    void checkVersion();
-    const intervalId = window.setInterval(() => void checkVersion(), CHECK_INTERVAL_MS);
-    const onVisibilityChange = (): void => {
-      if (document.visibilityState === 'visible') void checkVersion();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [checkVersion]);
-
-  useEffect(() => {
-    const notifyUpdate = (): void => setUpdateAvailable(true);
-    window.addEventListener(DEPLOYMENT_UPDATE_BROWSER_EVENT, notifyUpdate);
-    return () => window.removeEventListener(DEPLOYMENT_UPDATE_BROWSER_EVENT, notifyUpdate);
-  }, []);
+  const updateAvailable = useActualizacionDisponible();
 
   if (!updateAvailable) return null;
 

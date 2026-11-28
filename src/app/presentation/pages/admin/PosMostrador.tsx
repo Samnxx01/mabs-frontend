@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { type PosMedioPago } from '@/app/services/posService';
 import { usePosMostrador } from './hooks/usePosMostrador';
+import { cambioPos, cantidadDigitadaPos, precioDigitadoPos } from '@/app/services/pos/cobroPos';
 import { MEDIOS, SELECT_CLS, cop } from './hooks/posMostradorTipos';
 
 export default function PosMostrador() {
@@ -140,13 +141,13 @@ export default function PosMostrador() {
                       <div className="flex items-center gap-1">
                         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => cambiarLinea(l.sku, { cantidad: Math.max(1, l.cantidad - 1) })}><Minus className="h-3 w-3" /></Button>
                         <Input className="h-7 w-14 px-1 text-center" type="number" min={1} value={l.cantidad}
-                          onChange={(e) => cambiarLinea(l.sku, { cantidad: Math.max(1, Number(e.target.value) || 1) })} />
+                          onChange={(e) => cambiarLinea(l.sku, { cantidad: cantidadDigitadaPos(e.target.value) })} />
                         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => cambiarLinea(l.sku, { cantidad: l.cantidad + 1 })}><Plus className="h-3 w-3" /></Button>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Input className="h-7" type="number" min={0} value={l.precioUnitario}
-                        onChange={(e) => cambiarLinea(l.sku, { precioUnitario: Math.max(0, Number(e.target.value) || 0) })} />
+                        onChange={(e) => cambiarLinea(l.sku, { precioUnitario: precioDigitadoPos(e.target.value) })} />
                     </TableCell>
                     <TableCell className="text-right">{cop(l.cantidad * l.precioUnitario)}</TableCell>
                     <TableCell>
@@ -182,7 +183,7 @@ export default function PosMostrador() {
               <Button variant="outline" size="sm" onClick={() => setPagos([{ medio: 'EFECTIVO', valor: total }])}>Efectivo exacto</Button>
             </div>
             <div className="flex justify-between text-sm"><span>Recibido</span><span>{cop(recibido)}</span></div>
-            <div className="flex justify-between text-sm"><span>Cambio</span><span>{cop(Math.max(0, recibido - total))}</span></div>
+            <div className="flex justify-between text-sm"><span>Cambio</span><span>{cop(cambioPos(recibido, total))}</span></div>
             <Button className="w-full" disabled={cobrando || lineas.length === 0 || recibido < total} onClick={cobrar}>
               {cobrando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Receipt className="mr-2 h-4 w-4" />} Cobrar
             </Button>

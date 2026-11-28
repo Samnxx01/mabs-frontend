@@ -9,38 +9,23 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import dashboardVentaService, {
-    VENTA_REFERIDO_ARBOL,
-    type PipelineBLevel,
-} from '@/app/services/dashboardVentaService';
+import dashboardVentaService, { VENTA_REFERIDO_ARBOL } from '@/app/services/dashboardVentaService';
+import {
+    actualizarNivel,
+    idConfiguracion,
+    makeLevel,
+    nivelesVistaArbol,
+    normalizeLevels,
+    siguienteGeneracion,
+    type EditableLevel,
+} from '@/app/services/comisiones/nivelesPipelineB';
 import { GitBranch, Loader2, Network, Plus, Save, Trash2, UserRound, Users } from 'lucide-react';
-
-type EditableLevel = {
-    key: string;
-    gen: string;
-    percent: string;
-};
 
 export type ComisionArbolProductoModalProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onSaved?: () => void;
 };
-
-const makeLevel = (level?: Partial<PipelineBLevel>): EditableLevel => ({
-    key: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    gen: String(level?.gen ?? ''),
-    percent: String(level?.percent ?? ''),
-});
-
-const normalizeLevels = (levels: EditableLevel[]): PipelineBLevel[] =>
-    levels
-        .map((level) => ({
-            gen: Number(level.gen),
-            percent: Number(level.percent),
-        }))
-        .filter((level) => Number.isFinite(level.gen) && level.gen > 0 && Number.isFinite(level.percent))
-        .sort((a, b) => a.gen - b.gen);
 
 const GEN_STYLES: Record<number, string> = {
     1: 'border-success/20 bg-success/10 text-success-foreground',
@@ -94,7 +79,7 @@ export default function ComisionArbolProductoModal({
                 return;
             }
 
-            setEditingConfigId(String(config._id || config.iud || ''));
+            setEditingConfigId(idConfiguracion(config));
             setConfigCargada(true);
             setLevels(
                 config.levels.length
@@ -116,18 +101,13 @@ export default function ComisionArbolProductoModal({
     }, [open]);
 
     useParametrizacionRealtime(['arbol-ventas'], loadData, open && !saving, dirty);
-    const treePreview = useMemo(() => {
-        const normalized = normalizeLevels(levels);
-        return [...normalized].sort((a, b) => b.gen - a.gen);
-    }, [levels]);
+    const treePreview = useMemo(() => nivelesVistaArbol(levels), [levels]);
 
     const addLevel = (): void => {
         if (!puedeAgregarGeneracion) return;
         setDirty(true);
         setLevels((prev) => {
-            const nextGen = prev.length
-                ? Math.max(...prev.map((level) => Number(level.gen) || 0)) + 1
-                : 1;
+            const nextGen = siguienteGeneracion(prev);
             return [...prev, makeLevel({ gen: nextGen, percent: 0 })];
         });
     };
@@ -139,9 +119,7 @@ export default function ComisionArbolProductoModal({
 
     const updateLevel = (key: string, field: 'gen' | 'percent', value: string): void => {
         setDirty(true);
-        setLevels((prev) => prev.map((level) => (
-            level.key === key ? { ...level, [field]: value } : level
-        )));
+        setLevels((prev) => actualizarNivel(prev, key, field, value));
     };
 
     const handleGuardar = async (): Promise<void> => {

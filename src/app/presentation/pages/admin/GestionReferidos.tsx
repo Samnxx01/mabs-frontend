@@ -1,8 +1,6 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useState, useEffect } from 'react';
-import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
+import React from 'react';
 import { formatOpaqueIdShort, formatUserDisplayLabel, isOpaqueDocumentId } from '@/app/utils/entityPublicId';
-import { toast } from 'react-toastify';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -11,44 +9,21 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import ArbolReferidosVouchers from './ArbolReferidosVouchers';
 import { Loader2, DollarSign, Users, TrendingUp, Calendar, CheckCircle, Clock, Network, Hash, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
-import { getReferidoListarSaldoRefere, getRegistroListarRegistro } from '@/app/services/admin/gestionReferidosService';
-import { Voucher, ReferidosResponse, sanitizeReferidosResponse, UserDetail, VoucherDetail, ReferralChainNode, resolverTotalesUsuario, DetailBox, ReferralChain, cacheUserDetail, buildReferralChain } from './GestionReferidosPartes';
+import { useGestionReferidos } from '@/app/hooks/referidos/useGestionReferidos';
+import { totalesGlobalesReferidos } from '@/app/services/referidos/totalesComisiones';
+import { DetailBox, ReferralChain } from './GestionReferidosPartes';
 
 function GestionReferidos(): React.ReactElement {
-    const [loading, setLoading] = useState<boolean>(true);
-    const [data, setData] = useState<ReferidosResponse | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [selectedVoucher, setSelectedVoucher] = useState<VoucherDetail | null>(null);
-    const [modalOpen, setModalOpen] = useState<boolean>(false);
-    const [loadingVoucherDetail, setLoadingVoucherDetail] = useState<boolean>(false);
-    const [usersCache, setUsersCache] = useState<Map<string, UserDetail>>(new Map());
-    const [referralChain, setReferralChain] = useState<ReferralChainNode[]>([]);
-
-    useEffect(() => {
-        fetchReferidos();
-    }, []);
-
-    // `silencioso`: actualización en vivo (socket). No muestra el spinner de página completa ni un error si falla:
-    // se conservan los datos visibles hasta el siguiente aviso.
-    const fetchReferidos = async (silencioso = false): Promise<void> => {
-        try {
-            if (!silencioso) { setLoading(true); setError(null); }
-            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-            const response = await getReferidoListarSaldoRefere(API_BASE_URL);
-            setData(sanitizeReferidosResponse(response));
-            if (silencioso) setError(null);
-        } catch (err) {
-            if (silencioso) return;
-            const errorMessage = err instanceof Error ? err.message : 'Error al cargar datos de referidos';
-            setError(errorMessage);
-            toast.error(errorMessage);
-        } finally {
-            if (!silencioso) setLoading(false);
-        }
-    };
-
-    // Comisiones y red en tiempo real: cada cambio del servidor actualiza las tarjetas sin recargar la página.
-    useComisionesRealtime(() => fetchReferidos(true));
+    const {
+        loading,
+        data,
+        error,
+        selectedVoucher,
+        modalOpen,
+        setModalOpen,
+        loadingVoucherDetail,
+        referralChain,
+    } = useGestionReferidos();
 
     const formatCurrency = (amount: number): string => {
         return new Intl.NumberFormat('es-CO', {
@@ -66,127 +41,6 @@ function GestionReferidos(): React.ReactElement {
             hour: '2-digit',
             minute: '2-digit'
         });
-    };
-
-    const fetchUserDetails = async (userId: string): Promise<{ user: UserDetail | null; fullCache: Map<string, UserDetail> }> => {
-        if (usersCache.has(userId)) {
-            return { user: usersCache.get(userId)!, fullCache: usersCache };
-        }
-        try {
-            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-            const response = await getRegistroListarRegistro(API_BASE_URL);
-            if (response?.usuarios) {
-                const newCache = new Map(usersCache);
-                response.usuarios.forEach((user: UserDetail & { iud?: string; id?: string }) => {
-                    cacheUserDetail(newCache, user);
-                });
-                setUsersCache(newCache);
-                return { user: newCache.get(userId) || null, fullCache: newCache };
-            }
-            return { user: null, fullCache: usersCache };
-        } catch (error) {
-            console.error('Error al obtener detalles del usuario:', error);
-            return { user: null, fullCache: usersCache };
-        }
-    };
-
-    const handleVoucherClick = async (voucher: Voucher, usuarioPropietarioId: string, usuarioPropietarioEmail: string): Promise<void> => {
-        setLoadingVoucherDetail(true);
-        setModalOpen(true);
-        setReferralChain([]);
-
-        try {
-            const [propietarioResult, referidoResult] = await Promise.all([
-                fetchUserDetails(usuarioPropietarioId),
-                fetchUserDetails(voucher.referidoId)
-            ]);
-
-            const propietario = propietarioResult.user;
-            const referido = referidoResult.user;
-
-            const latestCache = propietarioResult.fullCache.size >= referidoResult.fullCache.size
-                ? propietarioResult.fullCache
-                : referidoResult.fullCache;
-
-            const voucherDetail: VoucherDetail = {
-                ...voucher,
-                usuarioPropietario: propietario || {
-                    _id: usuarioPropietarioId,
-                    correo: isOpaqueDocumentId(usuarioPropietarioEmail) ? 'No disponible' : usuarioPropietarioEmail,
-                },
-                usuarioReferido: referido || {
-                    _id: voucher.referidoId,
-                    correo: voucher.referidoCorreo || 'No disponible',
-                    nombre: voucher.referidoNombre || undefined,
-                    apellido: voucher.referidoApellido || undefined,
-                },
-            };
-
-            setSelectedVoucher(voucherDetail);
-
-            if (data?.usuarios) {
-                const chain = buildReferralChain(
-                    voucher.referidoId,
-                    usuarioPropietarioId,
-                    data.usuarios,
-                    {
-                        referidoCorreo: voucher.referidoCorreo,
-                        referidoNombre: voucher.referidoNombre,
-                        propietarioCorreo: usuarioPropietarioEmail,
-                        propietarioNombre: propietario?.nombre,
-                    }
-                );
-
-                // Enriquecer nodos del propietario y referido con datos ya fetcheados
-                const preEnrichedChain = chain.map((node) => {
-                    if (node.usuarioId === usuarioPropietarioId) {
-                        return {
-                            ...node,
-                            correo: propietario?.correo || usuarioPropietarioEmail || node.correo,
-                            nombre: propietario?.nombre || node.nombre,
-                        };
-                    }
-                    if (node.usuarioId === voucher.referidoId) {
-                        return {
-                            ...node,
-                            correo: referido?.correo || voucher.referidoCorreo || node.correo,
-                            nombre: referido?.nombre || node.nombre,
-                        };
-                    }
-                    return node;
-                });
-
-                // Para nodos intermedios aún sin correo, buscar en cache
-                const unresolvedIds = preEnrichedChain
-                    .filter((node) => isOpaqueDocumentId(node.correo) || node.correo === 'Correo no disponible')
-                    .map((node) => node.usuarioId);
-
-                if (unresolvedIds.length > 0) {
-                    const { fullCache } = await fetchUserDetails(unresolvedIds[0]);
-
-                    const enrichedChain = preEnrichedChain.map((node) => {
-                        if (!isOpaqueDocumentId(node.correo) && node.correo !== 'Correo no disponible') {
-                            return node;
-                        }
-                        const detail = fullCache.get(node.usuarioId) || latestCache.get(node.usuarioId);
-                        if (!detail?.correo) return node;
-                        return {
-                            ...node,
-                            correo: detail.correo,
-                            nombre: detail.nombre,
-                        };
-                    });
-                    setReferralChain(enrichedChain);
-                } else {
-                    setReferralChain(preEnrichedChain);
-                }
-            }
-        } catch (error) {
-            console.error('Error al cargar detalle del voucher:', error);
-            toast.error('Error al cargar los detalles del voucher');
-        } finally {
-            setLoadingVoucherDetail(false);
-        }
     };
 
     if (loading) {
@@ -211,17 +65,7 @@ function GestionReferidos(): React.ReactElement {
     }
 
     const totalUsuarios = data?.usuarios.length || 0;
-    const totalesGlobales = (data?.usuarios ?? []).reduce(
-        (acc, usuario) => {
-            const t = resolverTotalesUsuario(usuario);
-            return {
-                generado: acc.generado + t.totalGenerado,
-                pagado: acc.pagado + t.totalPagado,
-                pendiente: acc.pendiente + t.totalPendiente,
-            };
-        },
-        { generado: 0, pagado: 0, pendiente: 0 }
-    );
+    const totalesGlobales = totalesGlobalesReferidos(data?.usuarios ?? []);
     const totalComisionesGlobales = totalesGlobales.generado;
     const totalPagadoGlobal = totalesGlobales.pagado;
     const totalPendienteGlobal = totalesGlobales.pendiente;

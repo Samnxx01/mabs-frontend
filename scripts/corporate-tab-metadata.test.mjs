@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const fuente = fs.readFileSync(new URL('../src/app/presentation/components/common/CorporateFavicon.tsx', import.meta.url), 'utf8');
+const fuente = fs.readFileSync(new URL('../src/app/hooks/useCorporateFavicon.ts', import.meta.url), 'utf8');
 const compilado = ts.transpileModule(`${fuente}\nexport { applyCorporateMetadata, applyFavicon };`, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;

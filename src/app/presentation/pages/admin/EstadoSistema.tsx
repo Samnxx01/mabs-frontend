@@ -17,18 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { getHealthStatus, pingDianSoap, type DianPingData, type HealthResponse } from '@/app/services/healthService';
+import { loadHealthCache, saveHealthCache } from '@/app/services/healthCache';
 
 const AUTO_REFRESH_MS = 30_000;
-const CACHE_KEY = 'health_status_cache';
-
-interface HealthCache { data: HealthResponse; savedAt: string; }
-
-function saveHealthCache(data: HealthResponse): void {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, savedAt: new Date().toISOString() })); } catch { /* quota — ignorar */ }
-}
-function loadHealthCache(): HealthCache | null {
-    try { const raw = localStorage.getItem(CACHE_KEY); return raw ? (JSON.parse(raw) as HealthCache) : null; } catch { return null; }
-}
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
 

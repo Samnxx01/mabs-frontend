@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useInventarioOrdenCompraModal } from './hooks/useInventarioOrdenCompraModal';
-import { moneyCo, round2, calcSubtotalLinea, calcTotalLinea, getProveedorId, InventarioOrdenCompraModalProps } from './hooks/inventarioOrdenCompraModalTipos';
+import { moneyCo, topeDescuentoLinea, calcSubtotalLinea, calcTotalLinea, getProveedorId, InventarioOrdenCompraModalProps } from './hooks/inventarioOrdenCompraModalTipos';
 export type { InventarioOrdenCompraModalProps } from './hooks/inventarioOrdenCompraModalTipos';
 
 export default function InventarioOrdenCompraModal(props: InventarioOrdenCompraModalProps): React.ReactElement {
@@ -418,13 +418,11 @@ export default function InventarioOrdenCompraModal(props: InventarioOrdenCompraM
                           className="border-input bg-background px-2 text-right"
                           value={line.descuento}
                           onChange={(e) => {
-                            // Clamp visible: el descuento nunca supera el bruto de la línea
-                            // (misma regla del backend, pero explícita para el usuario).
-                            const bruto = round2((Number(line.cantidad) || 0) * (Number(line.precioUnitario) || 0));
-                            const digitado = Number(e.target.value) || 0;
-                            if (bruto > 0 && digitado > bruto) {
+                            // Clamp visible: el descuento nunca supera el bruto de la línea.
+                            const { bruto, ajustado } = topeDescuentoLinea(line.cantidad, line.precioUnitario, e.target.value);
+                            if (ajustado !== null) {
                               toast.info(`El descuento no puede superar el bruto de la línea (${moneyCo(bruto)}); se ajustó al máximo.`);
-                              updateLine(line.id, { descuento: String(Math.floor(bruto)) });
+                              updateLine(line.id, { descuento: ajustado });
                               return;
                             }
                             updateLine(line.id, { descuento: e.target.value });

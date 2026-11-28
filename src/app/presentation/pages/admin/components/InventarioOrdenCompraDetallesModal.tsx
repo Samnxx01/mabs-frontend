@@ -9,7 +9,7 @@ import {
   getOrdenCompraId,
   textoUsuarioAuditoria,
 } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
-import { descuentoMontoLinea } from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
+import { descuentoDeLinea, desgloseLinea, resumenOrden } from '@/app/services/inventario/desgloseCompra';
 import {
   estadoOrdenBadgeClass,
   labelEstadoOrdenCompra,
@@ -23,31 +23,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const moneyCo = (n: number): string =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
 
-const desgloseLinea = (line: InventarioOrdenCompra['items'][number]) => {
-  const subtotalBruto = Math.max(0, (Number(line.cantidadOrdenada) || 0) * (Number(line.costoUnitario) || 0));
-  const descuento = descuentoMontoLinea(subtotalBruto, line);
-  const baseCalculada = Math.max(0, subtotalBruto - descuento);
-  const baseImpuestoPersistida = Number(line.baseImpuestoAlGuardar);
-  const baseImpuesto = Number.isFinite(baseImpuestoPersistida) && baseImpuestoPersistida >= 0
-    ? baseImpuestoPersistida
-    : baseCalculada;
-  const tarifa = Number(line.tarifaReglaAlGuardar ?? line.impuestoPorcentaje ?? 0) || 0;
-  const impuestoPersistido = Number(line.impuestos);
-  const impuesto = Number.isFinite(impuestoPersistido) && impuestoPersistido >= 0
-    ? impuestoPersistido
-    : Math.max(0, baseImpuesto * (tarifa / 100) + Number(line.montoFijoReglaAlGuardar || 0));
-  const totalLinea = Math.max(0, subtotalBruto - descuento + impuesto);
-  return { subtotalBruto, descuento, baseImpuesto, tarifa, impuesto, totalLinea };
-};
-
 const textoDescuentoLinea = (line: {
   cantidadOrdenada?: number;
   costoUnitario?: number;
   descuento?: number;
   descuentoPorcentaje?: number;
 }): string => {
-  const bruto = (Number(line.cantidadOrdenada) || 0) * (Number(line.costoUnitario) || 0);
-  const monto = descuentoMontoLinea(bruto, line);
+  const monto = descuentoDeLinea(line);
   return monto > 0 ? moneyCo(monto) : '—';
 };
 
@@ -77,18 +59,7 @@ export default function InventarioOrdenCompraDetallesModal({
   const ordenIdActual = getOrdenCompraId(orden);
   const confirmando = Boolean(ordenIdActual && confirmandoIds.has(ordenIdActual));
   const mostrarConfirmar = Boolean(orden && puedeConfirmarOrdenCompra(orden.estado, estadosOrden));
-  const resumen = useMemo(() => (orden?.items ?? []).reduce(
-    (acc, item) => {
-      const linea = desgloseLinea(item);
-      acc.subtotal += linea.subtotalBruto;
-      acc.descuento += linea.descuento;
-      acc.base += linea.baseImpuesto;
-      acc.iva += linea.impuesto;
-      acc.total += linea.totalLinea;
-      return acc;
-    },
-    { subtotal: 0, descuento: 0, base: 0, iva: 0, total: 0 },
-  ), [orden]);
+  const resumen = useMemo(() => resumenOrden(orden?.items ?? []), [orden]);
 
   React.useEffect(() => {
     if (!open) {

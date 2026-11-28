@@ -35,6 +35,7 @@ import { ReglasActualizarSaAlcancePanel } from './ReglasActualizarSaAlcancePanel
 import { UsuariosNoPrincipalesSelect } from './UsuariosNoPrincipalesSelect';
 import { UsuarioHerenciaEstado } from './UsuarioHerenciaEstado';
 import { gobernanzaEntityId } from './gobernanzaEntityId';
+import { rutasPendientesSincronizar } from '@/app/services/gobernanza/conteosGobernanza';
 
 export const GobernanzaFormFieldsInner: React.FC<{
   endpoint: EndpointSpec;
@@ -173,7 +174,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             const resumen = sync?.sincronizacionResumen || {};
             const permitida = sync?.sincronizacionPermitida;
             const rows = Array.isArray(sync?.sincronizacion) ? sync.sincronizacion : [];
-            const pendientes = rows.reduce((acc: number, r: any) => acc + Number(r?.rutasNoAgregadasTotal || 0), 0);
+            const pendientes = rutasPendientesSincronizar(rows);
             return (
               <div className="space-y-2">
                 <p>

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { InterruptorCaptcha } from '@/app/modules/captcha/components/InterruptorCaptcha';
 import { PanelClaves } from '@/app/modules/claves-sistema/components/PanelClaves';
-import { PanelConfiguracionWhatsApp } from '@/app/modules/whatsapp/components/PanelConfiguracionWhatsApp';
-import { PanelMensajesWhatsApp } from '@/app/modules/whatsapp/components/PanelMensajesWhatsApp';
+import { PanelWhatsApp } from '@/app/modules/whatsapp/components/PanelWhatsApp';
 import { Button } from '@/components/ui/button';
 import { PanelDominios, type VistaDominios } from './PanelDominios';
 
@@ -35,12 +34,7 @@ export function PanelParametrizacion({ inicial = 'parametros' }: { inicial?: Pes
         ))}
       </nav>
       {seccion === 'claves' ? <PanelClaves /> : null}
-      {seccion === 'whatsapp' ? (
-        <div className="space-y-6">
-          <PanelConfiguracionWhatsApp />
-          <PanelMensajesWhatsApp />
-        </div>
-      ) : null}
+      {seccion === 'whatsapp' ? <PanelWhatsApp /> : null}
       {seccion !== 'claves' && seccion !== 'whatsapp' ? <PanelDominios vista={seccion} /> : null}
     </div>
   );

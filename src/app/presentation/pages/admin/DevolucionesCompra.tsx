@@ -15,6 +15,7 @@
  *   Prefetch del detalle al pasar el cursor por una fila.
  * - Edición de borrador e importación de nota crédito: NO EXISTEN en esta pantalla.
  */
+import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCatalogosDevolucion } from '@/app/hooks/compras/useCatalogosDevolucion';
@@ -70,7 +71,7 @@ function Crear({ onCreada, onCancelar }: { onCreada: (id: string) => void; onCan
   );
 }
 
-export default function DevolucionesCompra(): React.ReactElement {
+function ContenidoDevolucionesCompra(): React.ReactElement {
   useComprasRealtime();
   const [vista, setVista] = useState<Vista>({ modo: 'lista' });
   return (
@@ -80,4 +81,9 @@ export default function DevolucionesCompra(): React.ReactElement {
       {vista.modo === 'crear' ? <Crear onCreada={(id) => setVista({ modo: 'detalle', id })} onCancelar={() => setVista({ modo: 'lista' })} /> : null}
     </div>
   );
+}
+
+/** Declara la vista de la pantalla antes de que su contenido pida APIs. */
+export default function DevolucionesCompra(): React.ReactElement {
+  return <VistaPantalla componente="DevolucionesCompra"><ContenidoDevolucionesCompra /></VistaPantalla>;
 }

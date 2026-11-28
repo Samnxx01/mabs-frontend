@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getAllRoutes, type Route } from '@/app/services/routesService';
 import { prepararAccionRuta } from '@/app/services/prepararAccionRutaService';
 import { autoVinculoHabilitado } from '@/app/services/autoVinculoEstado';
-import { aplanarRutas, type RutaConComponente } from '@/app/services/compras/vistasConfigDevolucion';
+import { aplanarRutas, filasAlcance, type RutaConAlcance, type RutaConComponente } from '@/app/services/compras/vistasConfigDevolucion';
 
 export function useAlcanceConfigDevolucion() {
   const [rutas, setRutas] = useState<Route[]>([]);
@@ -41,5 +41,7 @@ export function useAlcanceConfigDevolucion() {
     }
   }, []);
 
-  return { rutas, cargando, error, vinculando, recargar, vincular };
+  const filas = filasAlcance(rutas as unknown as Array<Route & RutaConAlcance>);
+
+  return { rutas, filas, cargando, error, vinculando, recargar, vincular };
 }

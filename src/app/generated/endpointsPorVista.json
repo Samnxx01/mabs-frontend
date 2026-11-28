@@ -369,6 +369,28 @@
         "path": "/api/membresia/seguridad/listar/membresia/usuario"
       }
     ],
+    "ConceptosNotaCompra": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "ConfigDevolucionAlcance": [
       {
         "method": "GET",
@@ -650,6 +672,14 @@
     "ConfiguracionDian": [
       {
         "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
         "path": "/api/dian/configuracion"
       },
       {
@@ -667,6 +697,18 @@
       {
         "method": "GET",
         "path": "/api/dian/configuracion/versiones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "Configuracionmembresia": [
@@ -1138,6 +1180,14 @@
     "DevolucionesCompra": [
       {
         "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/compras/comprobantes-entrada"
       },
       {
@@ -1163,6 +1213,18 @@
       {
         "method": "GET",
         "path": "/api/inventario/compras/devoluciones/recepciones/:id/disponible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "DianConsulta": [
@@ -9717,6 +9779,14 @@
     ],
     "NotasCompra": [
       {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
         "method": "POST",
         "path": "/api/dian/configuracion/validar-documento"
       },
@@ -9751,6 +9821,18 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/importar-xml"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "PaletaRutasPage": [

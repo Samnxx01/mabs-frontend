@@ -1,7 +1,7 @@
 /**
  * @module
  * Datos, calculos y envio de renovacion del panel de membresia (movido tal cual desde MembershipDashboard).
- * Vive junto a la pagina porque usa los tipos y utilidades de MembershipDashboardPartes.
+ * Los calculos puros estan en services/membresia/referidosMembresia.
  * 
  * Capas y carga:
  * - Service: membershipDashboardService (GET /api/referido/listarMiMembresia y POST /api/referido/membresias/{relacionId}/enviar-renovacion).
@@ -12,10 +12,23 @@
 import { useState, useEffect, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
-import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getReferidoListarMiMembresia, postReferidoMembresiasEnviarRenovacion } from '@/app/services/membresia/membershipDashboardService';
-import { Voucher, ReferidoRelacion, ReferidosResponse, isVoucher, isReferidoRelacion, sanitizeReferidosResponse, voucherMonto, resolverTotalesUsuario } from '../MembershipDashboardPartes';
+import {
+    clasificarVigencias,
+    idsConUsuario,
+    isReferidoRelacion,
+    isVoucher,
+    ordenarPorJerarquia,
+    resolverTotalesUsuario,
+    sanitizeReferidosResponse,
+    sumarVouchers,
+    vouchersDelReferido,
+    vouchersFueraDeLista,
+    type ReferidoRelacion,
+    type ReferidosResponse,
+    type Voucher,
+} from '@/app/services/membresia/referidosMembresia';
 
 export function useMembershipDashboard(user: ReturnType<typeof useAuth>['user'], isAuthenticated: boolean) {
     const [referidosData, setReferidosData] = useState<ReferidosResponse | null>(null);
@@ -82,65 +95,21 @@ export function useMembershipDashboard(user: ReturnType<typeof useAuth>['user'],
     const totalPendiente = totales?.totalPendiente ?? 0;
     const visibleVouchers = (misDatos?.vouchers ?? []).filter(isVoucher);
     const visibleReferidos = (misDatos?.referidos ?? []).filter(isReferidoRelacion);
-    const totalMontoVouchers = totales?.totalGenerado ?? visibleVouchers.reduce(
-        (sum, v) => sum + voucherMonto(v),
-        0,
-    );
+    const totalMontoVouchers = totales?.totalGenerado ?? sumarVouchers(visibleVouchers);
 
     /** Orden por nivel de generación (jerarquía), luego por fecha de relación */
-    const referidosOrdenJerarquia = useMemo(() => {
-        const list = [...visibleReferidos];
-        list.sort((a, b) => {
-            const na = a.nivel ?? 999;
-            const nb = b.nivel ?? 999;
-            if (na !== nb) return na - nb;
-            return new Date(a.fechaRelacion).getTime() - new Date(b.fechaRelacion).getTime();
-        });
-        return list;
-    }, [visibleReferidos]);
+    const referidosOrdenJerarquia = useMemo(() => ordenarPorJerarquia(visibleReferidos), [visibleReferidos]);
 
-    const alertasVigencia = useMemo(() => {
-        const ahora = Date.now();
-        const limite = ahora + 7 * 24 * 60 * 60 * 1000;
-        const conVencimiento = visibleReferidos.filter(ref => ref.membresiaVigencia?.fechaVencimiento);
-        return {
-            vencidos: conVencimiento.filter(ref => new Date(ref.membresiaVigencia!.fechaVencimiento!).getTime() <= ahora),
-            porVencer: conVencimiento.filter(ref => {
-                const fecha = new Date(ref.membresiaVigencia!.fechaVencimiento!).getTime();
-                return fecha > ahora && fecha <= limite;
-            }).sort((a, b) => new Date(a.membresiaVigencia!.fechaVencimiento!).getTime() - new Date(b.membresiaVigencia!.fechaVencimiento!).getTime()),
-        };
-    }, [visibleReferidos]);
+    const alertasVigencia = useMemo(() => clasificarVigencias(visibleReferidos), [visibleReferidos]);
 
-    const idsReferidosConUsuario = useMemo(
-        () =>
-            new Set(
-                visibleReferidos
-                    .map((r) => normalizePublicIdForApi(r.usuarioId))
-                    .filter(Boolean),
-            ),
-        [visibleReferidos],
-    );
+    const idsReferidosConUsuario = useMemo(() => idsConUsuario(visibleReferidos), [visibleReferidos]);
 
     const vouchersSinReferidoEnLista = useMemo(
-        () =>
-            visibleVouchers.filter(
-                (v) => !idsReferidosConUsuario.has(normalizePublicIdForApi(v.referidoId)),
-            ),
+        () => vouchersFueraDeLista(visibleVouchers, idsReferidosConUsuario),
         [visibleVouchers, idsReferidosConUsuario],
     );
 
-    const sumarVouchers = (lista: Voucher[]): number =>
-        lista.reduce((s, v) => s + voucherMonto(v), 0);
-
-    const vouchersDeReferido = (ref: ReferidoRelacion): Voucher[] => {
-        if (ref.vouchers?.length) return ref.vouchers.filter(isVoucher);
-        const uid = normalizePublicIdForApi(ref.usuarioId);
-        if (!uid) return [];
-        return visibleVouchers.filter(
-            (v) => normalizePublicIdForApi(v.referidoId) === uid,
-        );
-    };
+    const vouchersDeReferido = (ref: ReferidoRelacion): Voucher[] => vouchersDelReferido(ref, visibleVouchers);
 
     return { loadingReferidos, enviandoRenovacionId, tieneTenant, handleEnviarRenovacion, misDatos, totalReferrals, totalEarnings, totalPagado, totalPendiente, visibleVouchers, visibleReferidos, totalMontoVouchers, referidosOrdenJerarquia, alertasVigencia, vouchersSinReferidoEnLista, sumarVouchers, vouchersDeReferido };
 }

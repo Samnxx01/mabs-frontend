@@ -13,13 +13,14 @@
  * - Recarga: caché catalogos:conceptos-nota:lista (TTL 10 min), invalidada tras guardar/activar y por socket. Activar es optimista.
  *   Sin paginación.
  */
+import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import { FUENTES_CONCEPTOS, useCatalogoCrud } from '@/app/hooks/compras/useCatalogosDevolucion';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { CatalogoCrudView } from '@/app/presentation/components/compras/CatalogoCrudView';
 import { EncabezadoPantalla } from '@/app/presentation/components/compras/CompraUi';
 import { CAMPOS_CONCEPTO_NOTA, COLUMNAS_CONCEPTO_NOTA } from '@/app/services/compras/notaCompraService';
 
-export default function ConceptosNotaCompra(): React.ReactElement {
+function ContenidoConceptosNotaCompra(): React.ReactElement {
   useComprasRealtime();
   const crud = useCatalogoCrud(FUENTES_CONCEPTOS);
   return (
@@ -32,4 +33,9 @@ export default function ConceptosNotaCompra(): React.ReactElement {
       />
     </div>
   );
+}
+
+/** Declara la vista de la pantalla antes de que su contenido pida APIs. */
+export default function ConceptosNotaCompra(): React.ReactElement {
+  return <VistaPantalla componente="ConceptosNotaCompra"><ContenidoConceptosNotaCompra /></VistaPantalla>;
 }

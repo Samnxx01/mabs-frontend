@@ -32,6 +32,9 @@ export const CAPTCHA_SOCKET_EVENT = 'captcha:actualizado';
 export const CAPTCHA_BROWSER_EVENT = 'mabs:captcha-actualizado';
 export const CLAVES_SISTEMA_SOCKET_EVENT = 'claves-sistema:invalidadas';
 export const CLAVES_SISTEMA_BROWSER_EVENT = 'mabs:claves-sistema-invalidadas';
+// Mensajes de WhatsApp (señal sin datos).
+export const WHATSAPP_SOCKET_EVENT = 'whatsapp:invalidado';
+export const WHATSAPP_BROWSER_EVENT = 'mabs:whatsapp-invalidado';
 // Diagnóstico de entorno del arranque del backend (producción/local contra apisdominios); solo llega a superusuarios.
 export const ENTORNO_AVISO_SOCKET_EVENT = 'entorno:aviso';
 export const ENTORNO_AVISO_BROWSER_EVENT = 'mabs:entorno-aviso';
@@ -85,6 +88,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['mi-membresia'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
       window.dispatchEvent(new CustomEvent(USUARIOS_AFILIADOS_BROWSER_EVENT, { detail: { scopes: ['usuarios-afiliados'] } }));
+      window.dispatchEvent(new CustomEvent(WHATSAPP_BROWSER_EVENT));
       // Tras una reconexión pudo perderse un aviso de bloqueo de formularios.
       window.dispatchEvent(new CustomEvent(FORMULARIO_BLOQUEO_BROWSER_EVENT, { detail: { accion: 'RECONNECT' } }));
       // Tras una reconexión pudo perderse un cambio de comisiones: el dashboard de referidos vuelve a consultar.
@@ -149,6 +153,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(CAPTCHA_SOCKET_EVENT, () => { window.dispatchEvent(new CustomEvent(CAPTCHA_BROWSER_EVENT)); });
   socket.on(CLAVES_SISTEMA_SOCKET_EVENT, () => { window.dispatchEvent(new CustomEvent(CLAVES_SISTEMA_BROWSER_EVENT)); });
+  socket.on(WHATSAPP_SOCKET_EVENT, () => { window.dispatchEvent(new CustomEvent(WHATSAPP_BROWSER_EVENT)); });
   socket.on(DOMINIOS_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(DOMINIOS_BROWSER_EVENT, { detail: evento }));
   });

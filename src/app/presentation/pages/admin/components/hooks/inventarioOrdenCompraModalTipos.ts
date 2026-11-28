@@ -67,6 +67,21 @@ export const calcSubtotalLinea = (line: OcLineDraft): number =>
   round2((Number(line.cantidad) || 0) * (Number(line.precioUnitario) || 0));
 
 
+/**
+ * Tope visible del descuento: nunca supera el bruto de la línea (misma regla del backend).
+ * Devuelve el bruto y el valor ajustado, o `ajustado: null` si lo digitado se puede dejar igual.
+ */
+export const topeDescuentoLinea = (
+  cantidad: unknown,
+  precioUnitario: unknown,
+  valorDigitado: unknown,
+): { bruto: number; ajustado: string | null } => {
+  const bruto = round2((Number(cantidad) || 0) * (Number(precioUnitario) || 0));
+  const digitado = Number(valorDigitado) || 0;
+  return { bruto, ajustado: bruto > 0 && digitado > bruto ? String(Math.floor(bruto)) : null };
+};
+
+
 export const calcImpuestoLinea = (line: OcLineDraft): number => {
   const bruto = calcSubtotalLinea(line);
   const descuento = Math.min(bruto, Math.max(0, Number(line.descuento) || 0));

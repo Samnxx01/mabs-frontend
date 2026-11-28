@@ -30,6 +30,7 @@ import {
 import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
 import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
 import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+import { conteoPermisosInsertar } from '@/app/services/gobernanza/conteosGobernanza';
 
 export const GobernanzaPermisosBuilder: React.FC<{ endpoint: EndpointSpec }> = ({ endpoint }) => {
   const ctx = useParametrosGobernanzaCtx();
@@ -40,12 +41,8 @@ export const GobernanzaPermisosBuilder: React.FC<{ endpoint: EndpointSpec }> = (
     const { vistasCatalogo, accionesCatalogo } = getPermisosCatalog(endpoint.id);
     const isTenantReglasEndpoint = endpoint.id === 'tenant-crear-global-reglas' || endpoint.id === 'tenant-actualizar-global-reglas';
     const allViewsWithAllActionsSelected = getBulkAllMode(endpoint.id);
-    const vistasInsertarCount = allViewsWithAllActionsSelected
-      ? vistasCatalogo.length
-      : rows.filter((r) => r.vistaId).length;
-    const accionesInsertarCount = allViewsWithAllActionsSelected
-      ? vistasCatalogo.length * accionesCatalogo.length
-      : rows.reduce((acc, row) => acc + row.accionId.length, 0);
+    const { vistas: vistasInsertarCount, acciones: accionesInsertarCount } =
+      conteoPermisosInsertar(allViewsWithAllActionsSelected, vistasCatalogo.length, accionesCatalogo.length, rows);
     const combinacionesInsertarCount = accionesInsertarCount;
     return (
       <div className="rounded-xl border border-destructive/10 bg-card/80 p-3">

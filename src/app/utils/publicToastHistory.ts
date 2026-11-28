@@ -39,3 +39,7 @@ export function readPublicToastHistory(storageKey: string): PublicToastHistory {
         return emptyToastHistory();
     }
 }
+
+export function savePublicToastHistory(storageKey: string, history: PublicToastHistory): void {
+    try { sessionStorage.setItem(storageKey, JSON.stringify(history)); } catch { /* Sigue funcionando sin almacenamiento. */ }
+}

@@ -15,7 +15,7 @@ export interface VistaPestana {
   aviso: string | null;
 }
 
-export function useVistaPestana(componente: string): VistaPestana {
+export function useVistaPestana(componente: string, respaldo?: string): VistaPestana {
   const [estado, setEstado] = useState<VistaPestana>({ listo: false, componente, propia: false, aviso: null });
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function useVistaPestana(componente: string): VistaPestana {
         ...(autorizadas.adminRoutes ?? []), ...(autorizadas.publicRoutes ?? []), ...(autorizadas.authRoutes ?? []),
         ...(autorizadas.privateStandaloneRoutes ?? []), ...(autorizadas.hybridAdminShellRoutes ?? []), ...(autorizadas.hybridStorefrontRoutes ?? []),
       ] as RutaConComponente[];
-      const r = vistaDePestana(rutas, componente);
+      const r = vistaDePestana(rutas, componente, respaldo);
       let aviso: string | null = null;
       if (r.vista) {
         try {
@@ -42,7 +42,7 @@ export function useVistaPestana(componente: string): VistaPestana {
       if (activo) setEstado({ listo: true, componente, propia: false, aviso: e instanceof Error ? e.message : 'No se pudieron leer las rutas.' });
     });
     return () => { activo = false; };
-  }, [componente]);
+  }, [componente, respaldo]);
 
   return estado;
 }

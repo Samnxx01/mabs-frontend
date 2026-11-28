@@ -30,6 +30,14 @@ export const PESTANAS_CONFIG_DEVOLUCION: PestanaConfigDevolucion[] = [
   pestana('general', 'General', 'ConfigDevolucionGeneral'),
 ];
 
+/** Pantallas del módulo (fuera de la configuración) que también declaran su vista. */
+export const PANTALLAS_COMPRAS: PestanaConfigDevolucion[] = [
+  { id: 'devoluciones', titulo: 'Devoluciones', componente: 'DevolucionesCompra', pathSugerido: '/admin/inventario/compras/devoluciones' },
+  { id: 'notas', titulo: 'Notas crédito y débito', componente: 'NotasCompra', pathSugerido: '/admin/inventario/compras/notas' },
+  { id: 'conceptos', titulo: 'Conceptos de nota', componente: 'ConceptosNotaCompra', pathSugerido: '/admin/inventario/compras/notas/conceptos' },
+  { id: 'dian', titulo: 'Configuración DIAN', componente: 'ConfiguracionDian', pathSugerido: '/admin/dian/configuracion' },
+];
+
 /** Ruta mínima que se necesita para resolver (sirve tanto el árbol autorizado como el listado administrativo). */
 export interface RutaConComponente {
   path?: string;
@@ -59,8 +67,53 @@ export function pathRegistrado(rutas: RutaConComponente[], componente: string): 
 }
 
 /** Vista con la que debe pedir sus APIs una pestaña: la suya o, si no está registrada, la de la pantalla. */
-export function vistaDePestana(rutas: RutaConComponente[], componente: string): { vista?: string; componente: string; propia: boolean } {
+export function vistaDePestana(rutas: RutaConComponente[], componente: string, respaldo: string = COMPONENTE_PANTALLA): { vista?: string; componente: string; propia: boolean } {
   const propia = pathRegistrado(rutas, componente);
   if (propia) return { vista: propia, componente, propia: true };
-  return { vista: pathRegistrado(rutas, COMPONENTE_PANTALLA), componente: COMPONENTE_PANTALLA, propia: false };
+  return { vista: pathRegistrado(rutas, respaldo), componente: respaldo, propia: false };
+}
+
+/** Ruta administrativa con lo necesario para resumir su alcance. */
+export interface RutaConAlcance extends RutaConComponente {
+  estadoRuta?: boolean;
+  allowedRoles?: unknown[];
+  formulariosConfig?: { habilitado?: boolean; modoAsignacion?: string; tenantIds?: unknown[] };
+}
+
+/** Fila del panel de alcance, lista para pintar. */
+export interface FilaAlcance<T extends RutaConAlcance = RutaConAlcance> {
+  titulo: string;
+  componente: string;
+  pathSugerido: string;
+  /** Ruta registrada; null si no existe o si el componente está repetido. */
+  ruta: T | null;
+  repetidas: number;
+  resumen: string;
+}
+
+const VISTAS_CON_ALCANCE = [
+  { titulo: 'Pantalla completa', componente: COMPONENTE_PANTALLA, pathSugerido: BASE_SUGERIDA },
+  ...PESTANAS_CONFIG_DEVOLUCION,
+  ...PANTALLAS_COMPRAS,
+];
+
+/** Resumen del alcance por roles y tenants de una ruta. */
+export function resumenAlcance(ruta: RutaConAlcance): string {
+  const c = ruta.formulariosConfig;
+  const tenants = !c?.habilitado
+    ? 'Sin asignación por tenant'
+    : c.modoAsignacion === 'TENANT' ? `${c.tenantIds?.length ?? 0} tenant(s)` : `Asignación: ${c.modoAsignacion}`;
+  return `${ruta.allowedRoles?.length ?? 0} rol(es) · ${tenants}`;
+}
+
+/** Cruza las vistas del módulo con las rutas registradas. */
+export function filasAlcance<T extends RutaConAlcance>(rutas: T[]): FilaAlcance<T>[] {
+  return VISTAS_CON_ALCANCE.map((v) => {
+    const coincidencias = rutas.filter((r) => sinExtension(r.component) === v.componente);
+    const ruta = coincidencias.length === 1 ? coincidencias[0] : null;
+    return {
+      titulo: v.titulo, componente: v.componente, pathSugerido: v.pathSugerido,
+      ruta, repetidas: coincidencias.length > 1 ? coincidencias.length : 0, resumen: ruta ? resumenAlcance(ruta) : '',
+    };
+  });
 }

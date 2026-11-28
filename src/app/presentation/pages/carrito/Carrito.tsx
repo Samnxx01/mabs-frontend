@@ -1,3 +1,4 @@
+import { itemsConDescuento, totalGrupoCarrito } from '@/app/services/carrito/totalesCarrito';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
@@ -228,10 +229,7 @@ export default function Carrito(): React.ReactElement {
   // ── Item component ────────────────────────────────────────────────────────
 
   const CartProductGroupRow = ({ lines, name, image, removing, onRemove }: CartProductGroupProps): React.ReactElement => {
-    const groupTotal = lines.reduce(
-      (sum, line) => sum + Number(line.totalConImpuestos ?? line.price * line.quantity),
-      0,
-    );
+    const groupTotal = totalGrupoCarrito(lines);
     const stockAlert = lines.some((line) => !line.available);
     const alerta = alertas.find((a) => lines.some((line) => a.sku === (line as { sku?: string }).sku));
     return (
@@ -443,15 +441,15 @@ export default function Carrito(): React.ReactElement {
                     </div>
                   )}
 
-                  {cartItems.some((item) => Number(item.grossSubtotal || 0) > Number(item.netSubtotal || 0)) && (
+                  {itemsConDescuento(cartItems).length > 0 && (
                     <div className="space-y-1 rounded-lg border border-primary/20 bg-primary/5 p-2">
                       <p className="text-xs font-semibold text-muted-foreground">Descuentos de productos</p>
-                      {cartItems.filter((item) => Number(item.grossSubtotal || 0) > Number(item.netSubtotal || 0)).map((item) => (
+                      {itemsConDescuento(cartItems).map(({ item, descuento }) => (
                         <div key={item.backendItemId || String(item.id)} className="flex justify-between gap-3 text-xs">
                           <span className="truncate">
                             {item.name} {item.discountType === 'PORCENTAJE' ? `(${item.discountValue}% de descuento)` : ''}
                           </span>
-                          <span className="font-medium">-{formatCOP(Number(item.grossSubtotal || 0) - Number(item.netSubtotal || 0))}</span>
+                          <span className="font-medium">-{formatCOP(descuento)}</span>
                         </div>
                       ))}
                     </div>
