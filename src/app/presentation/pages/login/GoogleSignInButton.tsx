@@ -1,3 +1,4 @@
+import { useConfiguracionPublica } from '@/app/hooks/useConfiguracionPublica';
 import { useEffect, useRef, useState } from 'react';
 
 type GoogleIdentity = {
@@ -36,7 +37,7 @@ export function GoogleSignInButton({ disabled, onCredential }: {
     callback.current = onCredential;
     busy.current = disabled;
     const [error, setError] = useState('');
-    const clientId = String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+    const { googleClientId: clientId } = useConfiguracionPublica();
     useEffect(() => {
         if (!clientId) {
             return;

@@ -46,6 +46,12 @@ export const sincronizarUrls = async (): Promise<number> => {
   return res.data?.creadas.length ?? 0;
 };
 
+/** Crea y activa un solo parámetro de URL con su valor del .env. */
+export const activarUrlDesdeEntorno = async (nombre: string): Promise<void> => {
+  const res: RespuestaApi<{ creadas: string[] }> = await apiFetch(BASE_URLS, { method: 'POST', useAuth: true, body: { nombre } });
+  if (!res?.ok) throw new Error(res?.msg || 'No se pudo activar.');
+};
+
 /** Guarda o reemplaza el valor de una clave. Solo de ida: el backend no lo devuelve. */
 export const guardarClaveSistema = async (nombre: string, valor: string): Promise<void> => {
   const res: RespuestaApi<ClaveSistema> = await apiFetch(ruta(nombre), { method: 'PUT', useAuth: true, body: { valor } });

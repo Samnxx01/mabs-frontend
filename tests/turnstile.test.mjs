@@ -16,6 +16,7 @@ function runtime({ key = 'public-key', api, activo = true } = {}) {
   const context = vm.createContext({
     ENV: { SiteKey: key },
     useCaptchaActivo: () => activo,
+    useConfiguracionPublica: () => ({ siteKey: key, cargada: true }),
     window: { turnstile: api }, document: {},
     useCallback: fn => fn, useRef: () => ({ current: {} }),
     useEffect: fn => effects.push(fn),
@@ -72,7 +73,7 @@ test('el widget invalida tokens por expiracion o error y se elimina al desmontar
     remove: id => { removed = id; },
   };
   const app = runtime({ api });
-  app.context.Widget({ action: 'register', onToken: token => tokens.push(token), onRetry: () => {} });
+  app.context.Widget({ sitekey: 'public-key', action: 'register', onToken: token => tokens.push(token), onRetry: () => {} });
   const cleanup = app.effects[0]();
   await Promise.resolve(); await Promise.resolve();
   assert.equal(options.sitekey, 'public-key');

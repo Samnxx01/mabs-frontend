@@ -254,6 +254,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      },
+      {
+        "method": "GET",
         "path": "/api/terceros/buscar"
       },
       {
@@ -365,21 +369,107 @@
         "path": "/api/membresia/seguridad/listar/membresia/usuario"
       }
     ],
-    "ConfigWebhookBrevoPanel": [
+    "ConfigDevolucionAlcance": [
       {
         "method": "GET",
-        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+        "path": "/api/seguridad/rutas/listar/especifico/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
       },
       {
         "method": "PUT",
-        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+        "path": "/api/seguridad/rutas/modificar/:id"
       },
       {
         "method": "POST",
-        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
+        "path": "/api/seguridad/rutas/permisos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
       }
     ],
-    "ConfiguracionDevolucionesCompra": [
+    "ConfigDevolucionEstados": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionGeneral": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/flujo/validacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/general"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/general"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      }
+    ],
+    "ConfigDevolucionMotivos": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionPoliticas": [
       {
         "method": "GET",
         "path": "/api/inventario/compras/devoluciones/config/:id"
@@ -406,27 +496,145 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/compras/devoluciones/config/flujo/validacion"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/compras/devoluciones/config/general"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/compras/devoluciones/config/general"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/compras/devoluciones/config/semilla"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/compras/proveedores"
       },
       {
         "method": "GET",
         "path": "/api/inventario/compras/proveedores/tipos"
+      }
+    ],
+    "ConfigDevolucionReglasAprobacion": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionTipos": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionTransiciones": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigWebhookBrevoPanel": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
+      }
+    ],
+    "ConfiguracionDevolucionesCompra": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listar/especifico/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/permisos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
       }
     ],
     "ConfiguracionDiagnostico": [
@@ -3933,6 +4141,12 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "GoogleSignInButton": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "HereciasGeneralSa": [
@@ -9182,6 +9396,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
       },
       {
@@ -9335,6 +9553,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       },
       {
         "method": "GET",
@@ -13093,6 +13315,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "RecuperarContrasenaEntry": [
@@ -13115,6 +13341,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "RecuperarContrasenaToken": [
@@ -13151,6 +13381,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "ReglasActualizarDiosForm": [
@@ -20574,6 +20808,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      },
+      {
+        "method": "GET",
         "path": "/api/terceros/mi-contexto-facturacion"
       }
     ],
@@ -21020,6 +21258,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
       },
       {
@@ -21115,6 +21357,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       },
       {
         "method": "GET",
@@ -21653,6 +21899,10 @@
       {
         "method": "GET",
         "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "useReglasContablesParametrizacion": [

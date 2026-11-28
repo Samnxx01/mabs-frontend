@@ -158,6 +158,15 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
                 <p className="break-all text-sm font-medium">{etiqueta}</p>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">Sin parametrizar</Badge>
+                  {vm.sincronizacion.estado?.pendientes.includes(etiqueta.slice(PREFIJO_PARAMETRO.length)) ? (
+                    <Button
+                      size="sm"
+                      disabled={vm.ocupado}
+                      onClick={() => void avisar(() => vm.activarDesdeEntorno(etiqueta.slice(PREFIJO_PARAMETRO.length)), 'Creado y activado desde el .env.')}
+                    >
+                      Activar desde .env
+                    </Button>
+                  ) : null}
                   <Button size="sm" variant="outline" onClick={() => vm.nuevo(etiqueta)}>Parametrizar</Button>
                 </div>
               </li>

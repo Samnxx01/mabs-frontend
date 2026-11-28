@@ -1,3 +1,4 @@
+import { obtenerConfiguracionPublica } from '@/app/services/configuracionPublicaService';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
@@ -579,7 +580,7 @@ export function useCartCheckoutPayment(
           paymentMethod: 'pse',
         };
       } else if (paymentInfo.paymentMethod === 'card') {
-        const wompiPublicKey = import.meta.env.VITE_WOMPI_PUBLIC_KEY;
+        const { wompiPublicKey } = await obtenerConfiguracionPublica();
         if (!wompiPublicKey) throw new Error('Clave pública de Wompi no configurada');
 
         const expiry = normalizarExpiryTarjeta(paymentInfo.expiryDate);

@@ -236,9 +236,6 @@ src/
 │   ├── membership/        # Utilidades de membresía
 │   │   ├── createMembership.ts
 │   │   └── initiateMembershipCheckout.ts
-│   ├── wompi/             # Integración con Wompi
-│   │   ├── generateCheckout.ts
-│   │   └── generateIntegrity.ts
 │   └── types/             # Tipos globales
 │       ├── common.ts      # Tipos comunes
 │       ├── components.ts  # Props de componentes
@@ -568,7 +565,6 @@ export const swalFire = (options: SweetAlertOptions) => {
 
 Esto asegura que todos los modales de confirmación se vean correctamente en ambos temas.
 
-## Integración con Wompi
 
 ### Wompi API
 - **Endpoint de tokenización**: `https://production.wompi.co/v1/tokens/cards`

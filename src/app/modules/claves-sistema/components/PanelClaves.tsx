@@ -118,6 +118,15 @@ export function PanelClaves(): React.ReactElement {
                 <Button size="sm" variant="outline" onClick={() => vm.editar(clave.nombre)} disabled={vm.ocupada !== null}>
                   {clave.parametrizada ? 'Reemplazar' : 'Parametrizar'}
                 </Button>
+                {!clave.parametrizada && clave.origen === 'ENTORNO' ? (
+                  <Button
+                    size="sm"
+                    disabled={vm.ocupada !== null}
+                    onClick={() => void ejecutar(() => vm.cambiarEstado(clave.nombre, true), `${clave.nombre} creada y activada.`)}
+                  >
+                    Activar desde .env
+                  </Button>
+                ) : null}
                 {clave.parametrizada ? (
                   <Button
                     size="sm"

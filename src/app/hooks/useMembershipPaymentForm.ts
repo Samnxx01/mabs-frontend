@@ -1,3 +1,4 @@
+import { obtenerConfiguracionPublica } from '@/app/services/configuracionPublicaService';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
@@ -256,7 +257,7 @@ export function useMembershipPaymentForm({
 
         // Tarjeta
       } else if (formData.paymentInfo.paymentMethod === 'card') {
-        const wompiPublicKey = import.meta.env.VITE_WOMPI_PUBLIC_KEY;
+        const { wompiPublicKey } = await obtenerConfiguracionPublica();
         if (!wompiPublicKey) throw new Error('Clave pública de Wompi no configurada');
 
         const [expMonth, expYear] = formData.paymentInfo.expiryDate?.split('/') || ['', ''];

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { consultarSincronizacionUrls, sincronizarUrls } from '@/app/modules/claves-sistema/api/clavesSistema.api';
+import { activarUrlDesdeEntorno, consultarSincronizacionUrls, sincronizarUrls } from '@/app/modules/claves-sistema/api/clavesSistema.api';
 import { useSincronizacion } from '@/app/modules/claves-sistema/hooks/useSincronizacion';
 import {
   actualizarDominio,
@@ -122,6 +122,8 @@ export function useDominiosParametros() {
       estadoDominio: estado,
     })), [escribir]);
 
+  const activarDesdeEntorno = useCallback((nombre: string) => escribir(() => activarUrlDesdeEntorno(nombre)), [escribir]);
+
   const eliminar = useCallback((fila: Dominio) => escribir(() => eliminarDominio(resolveEntityPublicId(fila))), [escribir]);
 
   const sincronizarProduccion = useCallback(
@@ -131,6 +133,6 @@ export function useDominiosParametros() {
 
   return {
     dominios, cargando, error, edicion, ocupado, sincronizacion,
-    recargar, nuevo, editar, cambiar, cancelar, guardar, cambiarEstado, eliminar, sincronizarProduccion,
+    recargar, nuevo, editar, cambiar, cancelar, guardar, cambiarEstado, activarDesdeEntorno, eliminar, sincronizarProduccion,
   };
 }
