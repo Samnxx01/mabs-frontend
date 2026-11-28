@@ -36,6 +36,7 @@ export function usePaletaRutasPage() {
   const [loadingBackgroundUrl, setLoadingBackgroundUrl] = useState('');
 
   const [loadingBackgroundEnabled, setLoadingBackgroundEnabled] = useState(true);
+  const [loadingTextos, setLoadingTextos] = useState({ title: '', publicMessage: '', privateMessage: '' });
 
   const [backgroundTarget, setBackgroundTarget] = useState<'login' | 'loading' | 'home'>('login');
 
@@ -104,6 +105,11 @@ export function usePaletaRutasPage() {
         setLoginBackgroundEnabled(loginBackground?.enabled !== false);
         setLoadingBackgroundUrl(normalizeImageRenderUrl(loadingBackground?.imageUrl));
         setLoadingBackgroundEnabled(loadingBackground?.enabled !== false);
+        setLoadingTextos({
+          title: loadingBackground?.title || '',
+          publicMessage: loadingBackground?.publicMessage || '',
+          privateMessage: loadingBackground?.privateMessage || '',
+        });
         const configuredHomeImageUrl = normalizeConfiguredHomeImageUrl(homeImage?.imageUrl);
         setHomeImageUrl(configuredHomeImageUrl);
         setHomeImageEnabled(homeImage?.enabled !== false && Boolean(configuredHomeImageUrl));
@@ -258,6 +264,9 @@ export function usePaletaRutasPage() {
           loadingBackground: {
             imageUrl: normalizeImageRenderUrl(loadingBackgroundUrl.trim()),
             enabled: loadingBackgroundEnabled,
+            title: loadingTextos.title.trim(),
+            publicMessage: loadingTextos.publicMessage.trim(),
+            privateMessage: loadingTextos.privateMessage.trim(),
           },
           homeImage: {
             imageUrl: normalizedHomeImageUrl,
@@ -362,6 +371,8 @@ export function usePaletaRutasPage() {
     setLoadingBackgroundUrl,
     loadingBackgroundEnabled,
     setLoadingBackgroundEnabled,
+    loadingTextos,
+    setLoadingTextos,
     backgroundTarget,
     setBackgroundTarget,
     imagenesFondo,

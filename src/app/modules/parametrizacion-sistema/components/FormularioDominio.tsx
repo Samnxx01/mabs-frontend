@@ -41,7 +41,11 @@ export function FormularioDominio({ edicion, ocupado, onCambiar, onGuardar, onCa
       </div>
       <div className="space-y-1">
         <Label htmlFor="param-valor">{parametro ? 'Valor del parámetro' : 'Dominio o URL'}</Label>
-        <Input id="param-valor" autoFocus value={edicion.dominio} onChange={(e) => onCambiar({ dominio: e.target.value })} />
+        <Input
+          id="param-valor"
+          autoFocus
+          placeholder={edicion.oculto ? 'Valor oculto: escribe solo para reemplazarlo' : undefined}
+          value={edicion.dominio} onChange={(e) => onCambiar({ dominio: e.target.value })} />
         <p className="text-xs text-muted-foreground">Varios valores van separados por coma (salvo parámetros de una sola URL).</p>
       </div>
       {edicion.id && !parametro ? (

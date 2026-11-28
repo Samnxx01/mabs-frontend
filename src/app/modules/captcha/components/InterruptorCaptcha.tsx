@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { useInterruptorCaptcha } from '../hooks/useInterruptorCaptcha';
 
 /** Interruptor del captcha de Cloudflare (login, registro, recuperación y pagos). */
-export function InterruptorCaptcha(): React.ReactElement {
+export function InterruptorCaptcha(): React.ReactElement | null {
   const vm = useInterruptorCaptcha();
   const activo = vm.estado?.activo ?? false;
 
@@ -18,6 +18,8 @@ export function InterruptorCaptcha(): React.ReactElement {
       toast.error(e instanceof Error ? e.message : 'No se pudo cambiar el captcha.');
     }
   };
+
+  if (vm.sinPermiso) return null;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">

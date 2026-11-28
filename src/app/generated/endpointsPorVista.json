@@ -250,6 +250,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
         "path": "/api/terceros/buscar"
       },
       {
@@ -266,6 +270,14 @@
       }
     ],
     "ClavesSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
       {
         "method": "GET",
         "path": "/api/seguridad/claves-sistema"
@@ -9138,6 +9150,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
       },
       {
@@ -9287,6 +9303,10 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
       },
       {
         "method": "GET",
@@ -9523,6 +9543,68 @@
       {
         "method": "PUT",
         "path": "/api/front/imgFondo/:id"
+      }
+    ],
+    "PanelParametrizacion": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
       }
     ],
     "Parametrizacion": [
@@ -9868,6 +9950,14 @@
       }
     ],
     "ParametrizacionSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
       {
         "method": "GET",
         "path": "/api/seguridad/claves-sistema"
@@ -12931,6 +13021,10 @@
       {
         "method": "POST",
         "path": "/api/recuperacion/seguridad/password/todos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
       }
     ],
     "RecuperarContrasenaEntry": [
@@ -12949,6 +13043,10 @@
       {
         "method": "GET",
         "path": "/api/recuperacion/seguridad/password/validar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
       }
     ],
     "RecuperarContrasenaToken": [
@@ -12981,6 +13079,10 @@
       {
         "method": "GET",
         "path": "/api/registro/correo-disponible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
       }
     ],
     "ReglasActualizarDiosForm": [
@@ -18698,6 +18800,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/claves-sistema"
       },
       {
@@ -20372,6 +20482,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
         "path": "/api/terceros/mi-contexto-facturacion"
       }
     ],
@@ -20814,6 +20928,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
       },
       {
@@ -20905,6 +21023,10 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
       },
       {
         "method": "GET",
@@ -21439,6 +21561,10 @@
       {
         "method": "GET",
         "path": "/api/registro/correo-disponible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
       }
     ],
     "useReglasContablesParametrizacion": [

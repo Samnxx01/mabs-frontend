@@ -51,7 +51,7 @@ jobs:
       - name: Install dependencies and verify frontend server
         run: |
           npm ci
-          node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs
+          node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs scripts/seo-runtime.test.mjs
 
       - name: Build QA frontend
         run: npm run build

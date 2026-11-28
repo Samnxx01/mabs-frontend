@@ -4,6 +4,8 @@ import { Silueta } from '@/app/presentation/components/common/Precarga';
 import { useEffect, useState } from 'react';
 import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
+import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
+import { readCachedBranding } from '@/app/services/brandingCache';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import { getAuthToken } from '@/app/services/sesionService';
 
@@ -20,12 +22,20 @@ export default function LoadingScreen(): React.ReactElement {
     const [logoFetchDone, setLogoFetchDone] = useState(false);
     const [logoImageError, setLogoImageError] = useState(false);
     const [publicMode] = useState<boolean>(() => isPublicPath());
+    // La caché del branding evita que los textos parpadeen mientras llega la respuesta.
+    const [textos, setTextos] = useState(() => readCachedBranding()?.widgets?.loadingBackground);
+    const [perfil, setPerfil] = useState<{ razon_social?: string; titulo?: string } | null>(null);
 
     useEffect(() => {
         const cargarRecursos = async (): Promise<void> => {
             try {
                 const tieneTokenSesion =
                     typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
+
+                // Aparte: el perfil solo es respaldo de los textos y no debe retrasar el logo.
+                void fetchPerfilCorporativoPublico()
+                    .then((respuesta) => setPerfil(respuesta?.perfil ?? null))
+                    .catch(() => setPerfil(null));
 
                 const [brandingResult, logoBox] = await Promise.allSettled([
                     obtenerBrandingPublico(),
@@ -37,6 +47,7 @@ export default function LoadingScreen(): React.ReactElement {
                     const loadingBackground = branding?.widgets?.loadingBackground;
                     const nextBackgroundUrl = normalizeImageRenderUrl(loadingBackground?.imageUrl);
                     setBackgroundUrl(loadingBackground?.enabled !== false ? nextBackgroundUrl : '');
+                    setTextos(loadingBackground);
                 } else {
                     setBackgroundUrl('');
                 }
@@ -54,9 +65,15 @@ export default function LoadingScreen(): React.ReactElement {
         void cargarRecursos();
     }, []);
 
+    // Sin textos fijos: lo parametrizado en Paleta y fondos, o el perfil corporativo.
+    const titulo = textos?.title?.trim() || perfil?.razon_social?.trim() || '';
+    const mensaje = (publicMode ? textos?.publicMessage : textos?.privateMessage)?.trim()
+        || perfil?.titulo?.trim() || '';
+
     return (
         <div
             role="status"
+            aria-busy="true"
             aria-live="polite"
             className="fixed inset-0 z-[1301] flex items-center justify-center overflow-hidden bg-background bg-cover bg-center px-5 text-center"
             style={{
@@ -87,10 +104,8 @@ export default function LoadingScreen(): React.ReactElement {
                 </div>
 
                 <div className="space-y-2">
-                    <h1 className="text-xl font-semibold text-foreground md:text-2xl">Estamos preparando todo</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {publicMode ? 'Cargando la tienda' : 'Cargando tu espacio de trabajo'}…
-                    </p>
+                    {titulo && <h1 className="text-xl font-semibold text-foreground md:text-2xl">{titulo}</h1>}
+                    {mensaje && <p className="text-sm text-muted-foreground">{mensaje}</p>}
                 </div>
 
                 <div className="flex items-center gap-2" aria-hidden="true">

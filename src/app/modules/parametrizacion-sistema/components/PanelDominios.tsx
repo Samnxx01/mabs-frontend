@@ -11,7 +11,7 @@ import { useDominiosParametros } from '../hooks/useDominiosParametros';
 import { PREFIJO_PARAMETRO, esParametro, type Dominio } from '../types/parametrizacion.types';
 import { FormularioDominio } from './FormularioDominio';
 
-type Vista = 'parametros' | 'dominios';
+export type VistaDominios = 'parametros' | 'dominios';
 
 const avisar = async (accion: () => Promise<unknown>, exito: string) => {
   try {
@@ -23,9 +23,8 @@ const avisar = async (accion: () => Promise<unknown>, exito: string) => {
 };
 
 /** Dominios del tenant y URLs parametrizadas (apisdominios): alta, edición, activación y borrado. */
-export function PanelDominios(): React.ReactElement {
+export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactElement {
   const vm = useDominiosParametros();
-  const [vista, setVista] = useState<Vista>('parametros');
   const [busqueda, setBusqueda] = useState('');
 
   const texto = busqueda.trim().toLowerCase();
@@ -65,12 +64,6 @@ export function PanelDominios(): React.ReactElement {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant={vista === 'parametros' ? 'default' : 'outline'} onClick={() => setVista('parametros')}>
-          URLs parametrizadas
-        </Button>
-        <Button size="sm" variant={vista === 'dominios' ? 'default' : 'outline'} onClick={() => setVista('dominios')}>
-          Dominios
-        </Button>
         <Input
           className="min-w-0 flex-1"
           aria-label="Buscar"

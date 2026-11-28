@@ -43,6 +43,8 @@ export default function PaletaRutasPage() {
     setLoadingBackgroundUrl,
     loadingBackgroundEnabled,
     setLoadingBackgroundEnabled,
+    loadingTextos,
+    setLoadingTextos,
     backgroundTarget,
     setBackgroundTarget,
     imagenesFondo,
@@ -318,6 +320,25 @@ export default function PaletaRutasPage() {
                     placeholder="/api/front/imgFondo/ver/id"
                   />
                 </div>
+                {item.target === 'loading' && (
+                  <div className="space-y-2">
+                    {([
+                      ['title', 'Título de la pantalla'],
+                      ['publicMessage', 'Mensaje para visitantes'],
+                      ['privateMessage', 'Mensaje con sesión iniciada'],
+                    ] as const).map(([campo, etiqueta]) => (
+                      <Input
+                        key={campo}
+                        aria-label={etiqueta}
+                        placeholder={etiqueta}
+                        maxLength={90}
+                        value={loadingTextos[campo]}
+                        onChange={(event) => setLoadingTextos({ ...loadingTextos, [campo]: event.target.value })}
+                      />
+                    ))}
+                    <p className="text-xs text-muted-foreground">Vacíos: se usan la razón social y el título del perfil corporativo.</p>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-foreground">
                     <input

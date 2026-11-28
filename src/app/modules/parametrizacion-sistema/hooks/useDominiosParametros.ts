@@ -9,6 +9,7 @@ import {
   sincronizarDominio,
 } from '@/app/services/dominiosService';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useDominiosRealtime } from '@/app/realtime/useDominiosRealtime';
 import { PREFIJO_PARAMETRO, type Dominio, type FormularioDominioDatos } from '../types/parametrizacion.types';
 
 /** Qué se está escribiendo: un registro nuevo (`id` null) o la edición de uno existente. */
@@ -16,6 +17,8 @@ export interface EdicionDominio extends FormularioDominioDatos {
   id: string | null;
   /** Valor guardado, para no reenviarlo si no cambió. */
   original: string;
+  /** El valor actual no se puede ver: el campo empieza vacío y vacío lo conserva. */
+  oculto?: boolean;
 }
 
 const VACIO: EdicionDominio = { id: null, original: '', etiquetas: '', proovedor: '', dominio: '', bypassDominios: [] };
@@ -49,6 +52,8 @@ export function useDominiosParametros() {
   }, [recargarSincronizacion]);
 
   useEffect(() => { void recargar(); }, [recargar]);
+  // Cambios en apisdominios (otra sesión o Compass): el backend avisa por socket y se vuelve a consultar.
+  useDominiosRealtime(recargar, ['dominios']);
 
   // Ejecuta una escritura y recarga; el error sube a la pantalla.
   const escribir = useCallback(async (accion: () => Promise<void>) => {
@@ -67,10 +72,12 @@ export function useDominiosParametros() {
   }, []);
 
   const editar = useCallback((fila: Dominio) => {
-    const valor = String(fila.dominio ?? '');
+    const oculto = fila.valorOculto === true;
+    const valor = oculto ? '' : String(fila.dominio ?? '');
     setEdicion({
       id: resolveEntityPublicId(fila) || null,
       original: valor,
+      oculto,
       etiquetas: String(fila.etiquetas ?? ''),
       proovedor: String(fila.proovedor ?? ''),
       dominio: valor,
@@ -90,7 +97,8 @@ export function useDominiosParametros() {
     const etiquetas = edicion.etiquetas.trim();
     const proovedor = edicion.proovedor.trim();
     const dominio = edicion.dominio.trim();
-    if (!etiquetas || !proovedor || !dominio) throw new Error('Etiqueta, proveedor y valor son obligatorios.');
+    const conservaValor = Boolean(edicion.id && edicion.oculto && !dominio);
+    if (!etiquetas || !proovedor || (!dominio && !conservaValor)) throw new Error('Etiqueta, proveedor y valor son obligatorios.');
     await escribir(async () => {
       if (!edicion.id) {
         await crearDominio({ etiquetas, proovedor, dominio });
@@ -99,7 +107,7 @@ export function useDominiosParametros() {
           etiquetas,
           proovedor,
           bypassDominios: edicion.bypassDominios,
-          ...(dominio === edicion.original ? {} : { dominio }),
+          ...(!dominio || dominio === edicion.original ? {} : { dominio }),
         });
       }
       setEdicion(null);

@@ -33,7 +33,7 @@ jobs:
         run: npm ci
 
       - name: Verify frontend server
-        run: node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs tests/turnstile.test.mjs
+        run: node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs scripts/seo-runtime.test.mjs tests/turnstile.test.mjs
 
       - name: Build Vite app
         run: npm run build

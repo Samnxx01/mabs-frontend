@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { consultarCaptchaPublico } from '../api/captcha.api';
+import { CAPTCHA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 
 export const CAPTCHA_CAMBIADO_EVENT = 'mabs:captcha-cambiado';
 const VIGENCIA_MS = 30_000;
@@ -30,8 +31,15 @@ export function useCaptchaActivo(): boolean {
     let montado = true;
     void leer().then((valor) => { if (montado) setActivo(valor); });
     const alCambiar = (evento: Event): void => setActivo((evento as CustomEvent<boolean>).detail !== false);
+    // Aviso por socket (cambio hecho en otra sesión): se descarta la caché y se vuelve a consultar.
+    const alAvisar = (): void => { cache = null; void leer().then((valor) => { if (montado) setActivo(valor); }); };
     window.addEventListener(CAPTCHA_CAMBIADO_EVENT, alCambiar);
-    return () => { montado = false; window.removeEventListener(CAPTCHA_CAMBIADO_EVENT, alCambiar); };
+    window.addEventListener(CAPTCHA_BROWSER_EVENT, alAvisar);
+    return () => {
+      montado = false;
+      window.removeEventListener(CAPTCHA_CAMBIADO_EVENT, alCambiar);
+      window.removeEventListener(CAPTCHA_BROWSER_EVENT, alAvisar);
+    };
   }, []);
   return activo;
 }

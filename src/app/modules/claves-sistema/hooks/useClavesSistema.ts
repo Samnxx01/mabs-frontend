@@ -9,6 +9,7 @@ import {
 } from '../api/clavesSistema.api';
 import type { ClaveSistema } from '../types/clavesSistema.types';
 import { useSincronizacion } from './useSincronizacion';
+import { CLAVES_SISTEMA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);
 
@@ -39,7 +40,13 @@ export function useClavesSistema() {
     }
   }, [recargarDeClaves]);
 
-  useEffect(() => { void recargar(); }, [recargar]);
+  useEffect(() => {
+    void recargar();
+    // Otra sesión cambió una clave: se vuelve a consultar (no toca lo que se esté escribiendo).
+    const alAvisar = (): void => { void recargar(); };
+    window.addEventListener(CLAVES_SISTEMA_BROWSER_EVENT, alAvisar);
+    return () => window.removeEventListener(CLAVES_SISTEMA_BROWSER_EVENT, alAvisar);
+  }, [recargar]);
 
   /** Abre (o cierra con null) la edición de una clave, siempre con el campo vacío. */
   const editar = useCallback((nombre: string | null) => {

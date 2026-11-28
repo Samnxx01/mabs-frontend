@@ -27,6 +27,11 @@ export const USUARIOS_AFILIADOS_SOCKET_EVENT = 'usuarios-afiliados:invalidado';
 export const USUARIOS_AFILIADOS_BROWSER_EVENT = 'mabs:usuarios-afiliados-invalidado';
 export const DOMINIOS_SOCKET_EVENT = 'dominios:invalidados';
 export const DOMINIOS_BROWSER_EVENT = 'mabs:dominios-invalidados';
+// Interruptor del captcha y claves del sistema (señales sin datos).
+export const CAPTCHA_SOCKET_EVENT = 'captcha:actualizado';
+export const CAPTCHA_BROWSER_EVENT = 'mabs:captcha-actualizado';
+export const CLAVES_SISTEMA_SOCKET_EVENT = 'claves-sistema:invalidadas';
+export const CLAVES_SISTEMA_BROWSER_EVENT = 'mabs:claves-sistema-invalidadas';
 // Diagnóstico de entorno del arranque del backend (producción/local contra apisdominios); solo llega a superusuarios.
 export const ENTORNO_AVISO_SOCKET_EVENT = 'entorno:aviso';
 export const ENTORNO_AVISO_BROWSER_EVENT = 'mabs:entorno-aviso';
@@ -142,6 +147,8 @@ export const observarDatosRealtime = (socket: Socket): void => {
   socket.on(USUARIOS_AFILIADOS_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(USUARIOS_AFILIADOS_BROWSER_EVENT, { detail: evento }));
   });
+  socket.on(CAPTCHA_SOCKET_EVENT, () => { window.dispatchEvent(new CustomEvent(CAPTCHA_BROWSER_EVENT)); });
+  socket.on(CLAVES_SISTEMA_SOCKET_EVENT, () => { window.dispatchEvent(new CustomEvent(CLAVES_SISTEMA_BROWSER_EVENT)); });
   socket.on(DOMINIOS_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(DOMINIOS_BROWSER_EVENT, { detail: evento }));
   });

@@ -13,6 +13,8 @@ export interface Dominio {
   proovedor?: string;
   dominio?: string;
   estadoDominio?: boolean;
+  /** El backend ocultó el valor (solo el DIOS raíz lo recibe). */
+  valorOculto?: boolean;
   bypassDominios?: string[];
   [campo: string]: unknown;
 }
