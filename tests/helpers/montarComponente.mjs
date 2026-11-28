@@ -107,7 +107,11 @@ export async function cargarComponente(rutaComponente) {
       b.onLoad({ filter: /.*/, namespace: 'sim-bloqueo' }, () => ({ contents: 'export const useBloqueoFormulario = () => ({ soloLectura: false });', loader: 'js' }));
       const todos = () => b.__textos;
       b.onLoad({ filter: /.*/, namespace: 'sim-service' }, (args) => ({
-        contents: mockService(todos().nombres(args.path).filter((n) => /[sS]ervice$/.test(n))), loader: 'js',
+        contents: mockService(todos().nombres(args.path).filter((n) => /[sS]ervice$/.test(n)))
+          // Helpers con nombre importados desde un service (no son el objeto service): sustituto inerte.
+          + todos().nombres(args.path).filter((n) => /^(get|es|format)[A-Z]/.test(n) && !/[sS]ervice$/.test(n))
+            .map((n) => `;export const ${n} = (x) => x?.iud;`).join(''),
+        loader: 'js',
       }));
       b.onLoad({ filter: /.*/, namespace: 'sim-stub' }, (args) => {
         const nombres = todos().nombres(args.path);

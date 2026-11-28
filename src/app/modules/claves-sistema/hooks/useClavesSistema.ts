@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   cambiarEstadoClave,
   consultarSincronizacion,
-  consultarSincronizacionUrls,
   eliminarClaveSistema,
   guardarClaveSistema,
   listarClavesSistema,
   sincronizarClaves,
-  sincronizarUrls,
 } from '../api/clavesSistema.api';
 import type { ClaveSistema } from '../types/clavesSistema.types';
 import { useSincronizacion } from './useSincronizacion';
@@ -21,9 +19,7 @@ const mensajeDe = (error: unknown, respaldo: string): string => (error instanceo
 export function useClavesSistema() {
   const [claves, setClaves] = useState<ClaveSistema[]>([]);
   const deClaves = useSincronizacion(consultarSincronizacion, sincronizarClaves);
-  const deUrls = useSincronizacion(consultarSincronizacionUrls, sincronizarUrls);
   const { recargar: recargarDeClaves } = deClaves;
-  const { recargar: recargarDeUrls } = deUrls;
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
@@ -35,14 +31,13 @@ export function useClavesSistema() {
     setError(null);
     try {
       void recargarDeClaves();
-      void recargarDeUrls();
       setClaves(await listarClavesSistema());
     } catch (e) {
       setError(mensajeDe(e, 'No se pudieron cargar las claves.'));
     } finally {
       setCargando(false);
     }
-  }, [recargarDeClaves, recargarDeUrls]);
+  }, [recargarDeClaves]);
 
   useEffect(() => { void recargar(); }, [recargar]);
 
@@ -87,5 +82,5 @@ export function useClavesSistema() {
     }
   }, [recargar]);
 
-  return { cambiarEstado, deClaves, deUrls, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
+  return { cambiarEstado, deClaves, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
 }

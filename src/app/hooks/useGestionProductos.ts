@@ -26,6 +26,16 @@ const mediaRowId = (item: {
     url?: string;
 }): string => String(item.iud || item._id || item.url || '');
 const errorMessage = (error: unknown, fallback: string): string => error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
+/**
+ * Estado y acciones de la pantalla Gestión de Productos.
+ * Services: productosService, inventarioService (unidades, stock, monedas), reglasContablesService,
+ * reglasVentasService, pipelineBComisionService; media y reglas en services/admin/gestionProductos*.
+ * Hooks: useProductoCatalogoConfig (límites), useTiposReglaVenta (solo con un formulario abierto),
+ * useInventarioRealtime y useRealtimeConnectionStatus.
+ * Carga: loadData pide 9 lecturas en paralelo al montar, tras un evento de inventario y tras guardar. Si una falla
+ * (salvo reglas de venta y monedas) no se actualiza ninguna y se avisa con un toast. Entrega `loading`, `saving`,
+ * las listas y las acciones. Al desmontar revoca las URL temporales de media. Sin caché.
+ */
 export function useGestionProductos() {
     const realtimeConnected = useRealtimeConnectionStatus();
     const [query, setQuery] = useState('');

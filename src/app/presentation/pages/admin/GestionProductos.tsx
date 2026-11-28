@@ -1,5 +1,6 @@
 /** @module Vista de GestionProductos. Renderiza el contrato del hook y conecta eventos visuales. */
-import Precarga from '@/app/presentation/components/common/Precarga'; import { useGestionProductos } from '@/app/hooks/useGestionProductos';
+import { useGestionProductosPantalla } from '@/app/hooks/productos/useGestionProductosVista';
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { GovernedButton,PRODUCT_ACTION_IDS } from "@/app/presentation/actions";
 import AuditoriaCrudButton from "@/app/presentation/components/auditoria/AuditoriaCrudButton";
 import ArchivoVistaPrevia from "@/app/presentation/components/common/ArchivoVistaPrevia";
@@ -7,18 +8,14 @@ import ImagenDinamica from "@/app/presentation/components/common/ImagenDinamica"
 import ModuleHelpButton from "@/app/presentation/components/common/ModuleHelpButton";
 import VistaPreviaMedia from "@/app/presentation/components/common/VistaPreviaMedia";
 import CategoriaImagenModal from "@/app/presentation/pages/admin/components/CategoriaImagenModal";
-import ConfigCatalogoProductosModal,{ ConfigCatalogoProductosTrigger } from "@/app/presentation/pages/admin/components/ConfigCatalogoProductosModal";
+import { ConfigCatalogoProductosTrigger } from "@/app/presentation/pages/admin/components/ConfigCatalogoProductosTrigger";
 import ProductoImagenCardModal from "@/app/presentation/pages/admin/components/ProductoImagenCardModal";
 import ProductoImagenesGaleria from "@/app/presentation/pages/admin/components/ProductoImagenesGaleria";
-import AlcanceReglasProductosModal from "@/app/presentation/pages/admin/components/reglas-contables/AlcanceReglasProductosModal";
-import ReglasContablesModal from "@/app/presentation/pages/admin/components/ReglasContablesModal";
-import ReglasVentasModal from "@/app/presentation/pages/admin/components/ReglasVentasModal";
-import VentaWompiSecuenciaModal from "@/app/presentation/pages/admin/components/VentaWompiSecuenciaModal";
 import { GobernanzaModuloSearchableSelect } from "@/app/presentation/pages/admin/gobernanza/GobernanzaModuloSearchableSelect";
-import { backendId,mediaSrc,monedaCopId,PLACEHOLDER,ProductRow } from "@/app/services/admin/gestionProductosDatosService";
-import { type BackendCategoria,esCategoriaPadre,esSubcategoriaDe } from "@/app/services/productosService";
-import { etiquetaCampoValorReglaVentaProducto,placeholderValorPorComportamiento,reglaVentaPermiteValorEnProducto,resolverComportamientoDesdeReglaVenta,resumenValorReglaVenta } from "@/app/services/reglasVentasService";
-import { reconectarSocket } from "@/app/socket/socketService";
+import { backendId,mediaSrc,monedaCopId,PLACEHOLDER } from "@/app/services/admin/gestionProductosDatosService";
+import { contarImagenCategorias,contarImagenProductos,hijasDeCategoria,vistaReglaVenta } from "@/app/services/admin/gestionProductosVistaService";
+import { esCategoriaPadre,esSubcategoriaDe } from "@/app/services/productosService";
+import { lazy,Suspense } from "react";
 import { BTN_GHOST_ACCENT } from "@/app/utils/buttonStyles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,24 +26,42 @@ import { Switch } from "@/components/ui/switch";
 import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronLeft,ChevronRight,CircleHelp,DollarSign,Eye,FolderTree,Hash,Pencil,Plus,Radio,RefreshCw,Ruler,Search,Settings2,Star,Trash2,X } from "lucide-react";
-import { toast } from "react-toastify";
+// Diálogos pesados: se descargan y montan la primera vez que se abren.
+const AlcanceReglasProductosModal = lazy(() => import('@/app/presentation/pages/admin/components/reglas-contables/AlcanceReglasProductosModal'));
+const ConfigCatalogoProductosModal = lazy(() => import('@/app/presentation/pages/admin/components/ConfigCatalogoProductosModal'));
+const ReglasContablesModal = lazy(() => import('@/app/presentation/pages/admin/components/ReglasContablesModal'));
+const ReglasVentasModal = lazy(() => import('@/app/presentation/pages/admin/components/ReglasVentasModal'));
+const VentaWompiSecuenciaModal = lazy(() => import('@/app/presentation/pages/admin/components/VentaWompiSecuenciaModal'));
 const PRODUCTOS_POR_PAGINA_OPCIONES = [10, 25, 50] as const;
 const mediaRowId = (item: { iud?: string; _id?: string; url?: string }): string =>
   String(item.iud || item._id || item.url || '');
 
+/**
+ * Capas y carga:
+ * - Carga de la pantalla: lazy por el componentMap de router/LayoutRoutes (alias → ProductosPrivado → este archivo).
+ * - Componente → hook productos/useGestionProductosPantalla (useGestionProductos: datos y acciones;
+ *   useGestionProductosVista: eventos de la vista)
+ *   → services (productosService, inventarioService, reglasContablesService, reglasVentasService,
+ *   pipelineBComisionService) → cliente HTTP (services/api) y socket único (socket/socketService).
+ * - Al montar, en paralelo: productos de venta, catálogo, categorías, tipos, unidades, stock actual, reglas contables,
+ *   reglas de venta y monedas (useGestionProductos, loadData) más límites del catálogo (useProductoCatalogoConfig).
+ *   Aparte, los dos diálogos de imagen leen su tamaño global. Tipos de regla de venta: al abrir un formulario.
+ * - Cascadas: guardar → media (una a una) → recarga completa; crear categorías es secuencial.
+ * - Recarga: evento de inventario por socket (recarga todo), sincronizar y guardados. Filtros y paginación son
+ *   locales sobre la lista completa; sin caché de datos.
+ * - Bajo demanda: alcance de reglas, configuración del catálogo, reglas contables, reglas de venta y secuencias.
+ */
 export default function GestionProductos() {
   const {
+    vista,
+    dialogos,
     onMediaSubcategoriaChange,
     realtimeConnected,
     query,
-    setQuery,
     categoriaFiltro,
-    setCategoriaFiltro,
     estadoFiltro,
-    setEstadoFiltro,
     setPage,
     pageSize,
-    setPageSize,
     loading,
     saving,
     dialogType,
@@ -63,10 +78,7 @@ export default function GestionProductos() {
     categoryQuery,
     setCategoryQuery,
     productos,
-    setProductos,
-    setProductosCatalogo,
     categorias,
-    setCategorias,
     tiposProducto,
     unidadesMedida,
     reglasContables,
@@ -87,7 +99,6 @@ export default function GestionProductos() {
     setOpenReglasContablesModal,
     reencolandoPipelineB,
     seleccionados,
-    setSeleccionados,
     aplicandoMasivo,
     setTiposReglaVentaRefreshKey,
     limitesCatalogo,
@@ -103,14 +114,11 @@ export default function GestionProductos() {
     categoryMediaDuration,
     typeSaving,
     tipoEditandoId,
-    setTipoEditandoId,
     categoryForm,
     setCategoryForm,
     categoryCreateMode,
     categoriaPadreSeleccionadaId,
-    setCategoriaPadreSeleccionadaId,
     subcategoriasDraft,
-    setSubcategoriasDraft,
     categoriaEdit,
     setCategoriaEdit,
     categoriaEditForm,
@@ -181,7 +189,7 @@ export default function GestionProductos() {
     current,
     onSyncCollection,
     reencolarPipelineB,
-  } = useGestionProductos();
+  } = useGestionProductosPantalla();
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8">
       <div className="mb-5 flex flex-col gap-4 border-b pb-4 sm:mb-6">
@@ -194,10 +202,7 @@ export default function GestionProductos() {
               className={realtimeConnected
                 ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
                 : 'border-amber-500/60 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'}
-              onClick={() => {
-                if (!realtimeConnected) reconectarSocket();
-                toast.info(realtimeConnected ? 'Visualización en tiempo real activa.' : 'Conexión en tiempo real inactiva. Intentando reconectar...');
-              }}
+              onClick={vista.onRealtimeClick}
               title={realtimeConnected ? 'Productos sincronizados en tiempo real' : 'Reconectar visualización en tiempo real'}
             >
               <Radio className={`mr-2 h-4 w-4 ${realtimeConnected ? 'animate-pulse' : ''}`} />
@@ -288,21 +293,18 @@ export default function GestionProductos() {
           <Input
             placeholder="Buscar producto por nombre, categoría o SKU..."
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+            onChange={(e) => vista.onBuscar(e.target.value)}
             className="h-10 rounded-lg pl-10 shadow-sm"
           />
         </div>
         <select
           aria-label="Filtrar por categoría"
           value={categoriaFiltro}
-          onChange={(e) => { setCategoriaFiltro(e.target.value); setPage(1); }}
+          onChange={(e) => vista.onFiltrarCategoria(e.target.value)}
           className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm sm:w-64"
         >
           <option value="">Todas las categorías</option>
-          {categorias
-            .filter(esCategoriaPadre)
-            .slice()
-            .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')))
+          {vista.categoriasPadreOrdenadas()
             .map((categoria) => (
               <option key={backendId(categoria)} value={backendId(categoria)}>{categoria.nombre}</option>
             ))}
@@ -310,7 +312,7 @@ export default function GestionProductos() {
         <select
           aria-label="Filtrar por estado"
           value={estadoFiltro}
-          onChange={(e) => { setEstadoFiltro(e.target.value as '' | 'ACTIVOS' | 'INACTIVOS'); setPage(1); }}
+          onChange={(e) => vista.onFiltrarEstado(e.target.value)}
           className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm sm:w-44"
         >
           <option value="">Todos los estados</option>
@@ -318,7 +320,7 @@ export default function GestionProductos() {
           <option value="INACTIVOS">Inactivos</option>
         </select>
         {categoriaFiltro || estadoFiltro ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setCategoriaFiltro(''); setEstadoFiltro(''); setPage(1); }}>
+          <Button type="button" variant="ghost" size="sm" onClick={vista.onLimpiarFiltros}>
             Limpiar
           </Button>
         ) : null}
@@ -333,7 +335,7 @@ export default function GestionProductos() {
           <Button size="sm" variant="outline" disabled={aplicandoMasivo} onClick={() => { void aplicarAfectaInventarioMasivo(false); }}>
             Desactivar afecta inventario
           </Button>
-          <Button size="sm" variant="ghost" disabled={aplicandoMasivo} onClick={() => setSeleccionados(new Set())}>
+          <Button size="sm" variant="ghost" disabled={aplicandoMasivo} onClick={vista.onLimpiarSeleccion}>
             Limpiar selección
           </Button>
         </div>
@@ -348,8 +350,8 @@ export default function GestionProductos() {
                   type="checkbox"
                   aria-label={`Seleccionar los ${filtered.length} productos del filtro`}
                   title={`Seleccionar los ${filtered.length} productos del filtro`}
-                  checked={filtered.length > 0 && filtered.every((producto) => seleccionados.has(producto.id))}
-                  onChange={(e) => setSeleccionados(e.target.checked ? new Set(filtered.map((producto) => producto.id)) : new Set())}
+                  checked={vista.todosSeleccionados}
+                  onChange={(e) => vista.onSeleccionarTodos(e.target.checked)}
                 />
               </TableHead>
               <TableHead>Nombre</TableHead>
@@ -459,7 +461,7 @@ export default function GestionProductos() {
               Por página
               <select
                 value={pageSize}
-                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                onChange={(e) => vista.onPageSize(e.target.value)}
                 className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
               >
                 {PRODUCTOS_POR_PAGINA_OPCIONES.map((opt) => (
@@ -494,33 +496,17 @@ export default function GestionProductos() {
 
       <CategoriaImagenModal
         target={categoriaImagenTarget}
-        totalItems={categorias.filter((c) => (Number(c.nivel) === 2) === (categoriaImagenTarget?.entidad === 'subcategoria')).length}
-        itemsPersonalizados={categorias.filter((c) => (Number(c.nivel) === 2) === (categoriaImagenTarget?.entidad === 'subcategoria') && c.imagenCard).length}
+        {...contarImagenCategorias(categorias, categoriaImagenTarget?.entidad)}
         onClose={() => setCategoriaImagenTarget(null)}
-        onSaved={(entidad, scope, itemId, config) => {
-          const esEntidad = (c: BackendCategoria): boolean => (Number(c.nivel) === 2) === (entidad === 'subcategoria');
-          setCategorias((prev) => prev.map((c) => {
-            if (scope === 'todos') return esEntidad(c) ? { ...c, imagenCard: null } : c;
-            return backendId(c) === itemId ? { ...c, imagenCard: config as BackendCategoria['imagenCard'] } : c;
-          }));
-        }}
+        onSaved={vista.onImagenCategoriaGuardada}
       />
 
       <ProductoImagenCardModal
         target={imagenCardTarget}
         // Solo productos de venta (productoVentaRelacion): `productosCatalogo` trae también los SKU de inventario.
-        totalProductos={productos.filter((item) => item.productoVentaRelacionId).length}
-        productosPersonalizados={productos.filter((item) => item.productoVentaRelacionId && item.imagenCard).length}
+        {...contarImagenProductos(productos)}
         onClose={() => setImagenCardTarget(null)}
-        onSaved={(scope, relacionId, config) => {
-          const aplicar = (items: ProductRow[]): ProductRow[] => items.map((item) => (
-            scope === 'todos'
-              ? { ...item, imagenCard: null }
-              : item.productoVentaRelacionId === relacionId ? { ...item, imagenCard: config } : item
-          ));
-          setProductos(aplicar);
-          setProductosCatalogo(aplicar);
-        }}
+        onSaved={vista.onImagenProductoGuardada}
       />
 
       <Dialog open={openDialog} onOpenChange={(open) => (open ? setOpenDialog(true) : closeDialog())}>
@@ -655,17 +641,7 @@ export default function GestionProductos() {
                     <select
                       id="categoria"
                       value={form.categoriaId}
-                      onChange={(e) => {
-                        const id = e.target.value;
-                        const categoria = categorias.find((item) => backendId(item) === id);
-                        setForm((prev) => ({
-                          ...prev,
-                          categoriaId: id,
-                          categoria: categoria?.nombre || '',
-                          subcategoriaId: '',
-                          subcategoria: '',
-                        }));
-                      }}
+                      onChange={(e) => vista.onCategoriaForm(e.target.value)}
                       className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
                       <option value="">Sin categoría</option>
@@ -701,15 +677,7 @@ export default function GestionProductos() {
                       id="subcategoria"
                       value={form.subcategoriaId}
                       disabled={!form.categoriaId}
-                      onChange={(e) => {
-                        const id = e.target.value;
-                        const subcategoria = categorias.find((item) => backendId(item) === id);
-                        setForm((prev) => ({
-                          ...prev,
-                          subcategoriaId: id,
-                          subcategoria: subcategoria?.nombre || '',
-                        }));
-                      }}
+                      onChange={(e) => vista.onSubcategoriaForm(e.target.value)}
                       className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <option value="">
@@ -752,16 +720,8 @@ export default function GestionProductos() {
                   ) : (
                     <select
                       id="moneda"
-                      value={form.monedaId || monedasCatalogoActivas.find((m) => m.monedas === form.moneda)?.iud || monedasCatalogoActivas.find((m) => m.monedas === form.moneda)?._id || ''}
-                      onChange={(e) => {
-                        const id = e.target.value;
-                        const moneda = monedasCatalogoActivas.find((row) => monedaCopId(row) === id);
-                        setForm((prev) => ({
-                          ...prev,
-                          monedaId: id,
-                          moneda: moneda?.monedas || prev.moneda,
-                        }));
-                      }}
+                      value={vista.monedaSeleccionada()}
+                      onChange={(e) => vista.onMonedaForm(e.target.value)}
                       className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
                       {monedasCatalogoActivas.length === 0 && (
@@ -898,29 +858,8 @@ export default function GestionProductos() {
                   ) : (
                     <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
                       {reglasVentas.map((regla) => {
-                        const codigo = String(regla.codigo || '').toUpperCase();
-                        const asignada = current.reglasVentas.find((item) => item.codigo === codigo && item.aplica !== false);
-                        const checked = Boolean(asignada);
-                        const comportamiento = resolverComportamientoDesdeReglaVenta(regla, tiposReglaVenta);
-                        const permiteValor = reglaVentaPermiteValorEnProducto(comportamiento);
-                        const valorMostrar = Number.isFinite(Number(asignada?.valor))
-                          ? Number(asignada?.valor)
-                          : NaN;
-                        const reglaResumen = { ...regla, valor: valorMostrar };
-                        const precioComercial = Number(current.precio || 0);
-                        const porcentajeEquivalente = comportamiento === 'DESCUENTO_FIJO'
-                          && Number.isFinite(valorMostrar)
-                          && precioComercial > 0
-                          ? Math.min(100, Math.max(0, (valorMostrar / precioComercial) * 100))
-                          : null;
-                        const montoDescuento = comportamiento === 'DESCUENTO_PORCENTAJE' && Number.isFinite(valorMostrar) && precioComercial > 0
-                          ? Math.round((precioComercial * Math.min(100, Math.max(0, valorMostrar))) / 100)
-                          : comportamiento === 'DESCUENTO_FIJO' && Number.isFinite(valorMostrar)
-                            ? Math.min(Math.max(0, valorMostrar), precioComercial)
-                            : null;
-                        const detalleDescuento = montoDescuento !== null && precioComercial > 0
-                          ? ` · Descuento: $${montoDescuento.toLocaleString('es-CO')} → precio final $${Math.max(0, precioComercial - montoDescuento).toLocaleString('es-CO')}`
-                          : '';
+                        const fila = vistaReglaVenta(regla, current, tiposReglaVenta);
+                        const { codigo, checked, permiteValor } = fila;
                         return (
                           <div key={codigo} className="rounded-md border px-3 py-2 text-sm">
                             <label className="flex cursor-pointer items-start gap-2">
@@ -939,28 +878,22 @@ export default function GestionProductos() {
                             {checked && permiteValor ? (
                               <div className="mt-2 flex flex-wrap items-center gap-2 pl-6">
                                 <Label htmlFor={`regla-venta-valor-${codigo}`} className="shrink-0 text-xs text-muted-foreground">
-                                  {etiquetaCampoValorReglaVentaProducto(comportamiento)}
+                                  {fila.etiqueta()}
                                 </Label>
                                 <Input
                                   id={`regla-venta-valor-${codigo}`}
                                   type="number"
-                                  min={comportamiento === 'LIMITE_CANTIDAD' ? 1 : 0}
-                                  max={comportamiento === 'DESCUENTO_PORCENTAJE'
-                                    ? 100
-                                    : comportamiento === 'DESCUENTO_FIJO'
-                                      ? Math.max(0, Number(current.precio || 0))
-                                      : undefined}
-                                  step={comportamiento === 'LIMITE_CANTIDAD' ? 1 : comportamiento === 'DESCUENTO_PORCENTAJE' ? 0.01 : 1}
+                                  min={fila.min}
+                                  max={fila.max}
+                                  step={fila.step}
                                   className="h-8 w-28 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" onWheel={(e) => e.currentTarget.blur()}
-                                  value={Number.isFinite(Number(asignada?.valor)) ? String(asignada?.valor) : ''}
-                                  placeholder={placeholderValorPorComportamiento(comportamiento)}
+                                  value={fila.valorTexto}
+                                  placeholder={fila.placeholder()}
                                   disabled={dialogType === 'view'}
                                   onChange={(e) => onReglaVentaValorChange(codigo, e.target.value)}
                                 />
                                 <span className="text-xs text-muted-foreground">
-                                  {Number.isFinite(valorMostrar)
-                                    ? `En carrito: ${resumenValorReglaVenta(reglaResumen, tiposReglaVenta)}${porcentajeEquivalente !== null ? ` (${porcentajeEquivalente.toLocaleString('es-CO', { maximumFractionDigits: 2 })}% del precio)` : ''}${detalleDescuento}`
-                                    : 'Indique el valor para aplicar esta regla en el carrito'}
+                                  {fila.resumen()}
                                 </span>
                               </div>
                             ) : null}
@@ -1268,13 +1201,7 @@ export default function GestionProductos() {
                       <TableCell>
                         <p className="font-medium">{categoria.nombre}</p>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {categorias
-                            .filter((item) => {
-                              const padre = typeof item.padre === 'object' && item.padre !== null
-                                ? backendId(item.padre)
-                                : String(item.padre || '');
-                              return padre === backendId(categoria);
-                            })
+                          {hijasDeCategoria(categorias, categoria)
                             .map((item) => (
                               <Badge key={backendId(item)} variant="outline" className="gap-1 pr-1">
                                 {item.nombre}
@@ -1469,25 +1396,11 @@ export default function GestionProductos() {
                 <select
                   id="categoria-padre-dinamica"
                   value={categoriaPadreSeleccionadaId}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setCategoriaPadreSeleccionadaId(value);
-                    setCategoryForm((prev) => ({
-                      ...prev,
-                      nombre: value === '__new__' ? prev.nombre : '',
-                      descripcion: value === '__new__' ? prev.descripcion : '',
-                      padre: null,
-                    }));
-                  }}
+                  onChange={(e) => vista.onCategoriaPadreDinamica(e.target.value)}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="__new__">+ Crear nueva categoría padre</option>
-                  {categorias
-                    .filter((categoria) => (
-                      Number(categoria.nivel || 1) === 1
-                      && categoria.estado !== false
-                    ))
-                    .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')))
+                  {vista.padresActivosOrdenados()
                     .map((categoria) => (
                       <option key={backendId(categoria)} value={backendId(categoria)}>
                         {categoria.nombre}
@@ -1561,10 +1474,7 @@ export default function GestionProductos() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setSubcategoriasDraft((prev) => [
-                      ...prev,
-                      { nombre: '', descripcion: '', mediaFile: null },
-                    ])}
+                    onClick={vista.onAgregarSubcategoria}
                   >
                     <Plus className="mr-1 h-4 w-4" />
                     Agregar
@@ -1583,20 +1493,14 @@ export default function GestionProductos() {
                           <Input
                             value={subcategoria.nombre}
                             placeholder={`Nombre de subcategoría ${index + 1}`}
-                            onChange={(e) => setSubcategoriasDraft((prev) => prev.map(
-                              (item, itemIndex) => itemIndex === index
-                                ? { ...item, nombre: e.target.value }
-                                : item,
-                            ))}
+                            onChange={(e) => vista.onCambiarSubcategoria(index, 'nombre', e.target.value)}
                           />
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon"
                             className="shrink-0 text-destructive"
-                            onClick={() => setSubcategoriasDraft((prev) => (
-                              prev.filter((_, itemIndex) => itemIndex !== index)
-                            ))}
+                            onClick={() => vista.onQuitarSubcategoria(index)}
                             aria-label={`Eliminar subcategoría ${index + 1}`}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -1606,11 +1510,7 @@ export default function GestionProductos() {
                           value={subcategoria.descripcion}
                           placeholder="Descripción opcional de la subcategoría"
                           rows={2}
-                          onChange={(e) => setSubcategoriasDraft((prev) => prev.map(
-                            (item, itemIndex) => itemIndex === index
-                              ? { ...item, descripcion: e.target.value }
-                            : item,
-                          ))}
+                          onChange={(e) => vista.onCambiarSubcategoria(index, 'descripcion', e.target.value)}
                         />
                         <div className="space-y-1">
                           <Label htmlFor={`subcategoria-media-${index}`} className="text-xs">
@@ -1788,10 +1688,7 @@ export default function GestionProductos() {
 
           <DialogFooter>
             {tipoEditandoId && (
-              <Button id="btn-cancelar-edicion-tipo-producto" variant="outline" onClick={() => {
-                setTipoEditandoId(null);
-                setTypeForm({ nombre: '', codigo: '', descripcion: '' });
-              }}>
+              <Button id="btn-cancelar-edicion-tipo-producto" variant="outline" onClick={vista.onCancelarEdicionTipo}>
                 Cancelar edición
               </Button>
             )}
@@ -1810,37 +1707,57 @@ export default function GestionProductos() {
         </DialogContent>
       </Dialog>
 
-      <ReglasVentasModal
-        open={openReglasVentasModal}
-        onOpenChange={setOpenReglasVentasModal}
-        onChanged={() => {
-          setTiposReglaVentaRefreshKey((k) => k + 1);
-          void loadData();
-        }}
-      />
+      <Suspense fallback={null}>
+        {dialogos.reglasVentas && (
+          <ReglasVentasModal
+            open={openReglasVentasModal}
+            onOpenChange={setOpenReglasVentasModal}
+            onChanged={() => {
+              setTiposReglaVentaRefreshKey((k) => k + 1);
+              void loadData();
+            }}
+          />
+        )}
+      </Suspense>
 
-      <ConfigCatalogoProductosModal
-        open={openCatalogoConfigModal}
-        onOpenChange={setOpenCatalogoConfigModal}
-        onSaved={() => { void reloadLimitesCatalogo(); }}
-      />
+      <Suspense fallback={null}>
+        {dialogos.catalogo && (
+          <ConfigCatalogoProductosModal
+            open={openCatalogoConfigModal}
+            onOpenChange={setOpenCatalogoConfigModal}
+            onSaved={() => { void reloadLimitesCatalogo(); }}
+          />
+        )}
+      </Suspense>
 
-      <VentaWompiSecuenciaModal
-        open={openVentaWompiSecuenciaModal}
-        onOpenChange={setOpenVentaWompiSecuenciaModal}
-      />
+      <Suspense fallback={null}>
+        {dialogos.secuencia && (
+          <VentaWompiSecuenciaModal
+            open={openVentaWompiSecuenciaModal}
+            onOpenChange={setOpenVentaWompiSecuenciaModal}
+          />
+        )}
+      </Suspense>
 
-      <AlcanceReglasProductosModal
-        open={openAlcanceReglasModal}
-        onOpenChange={setOpenAlcanceReglasModal}
-        onSaved={() => { void loadData(); }}
-      />
+      <Suspense fallback={null}>
+        {dialogos.alcance && (
+          <AlcanceReglasProductosModal
+            open={openAlcanceReglasModal}
+            onOpenChange={setOpenAlcanceReglasModal}
+            onSaved={() => { void loadData(); }}
+          />
+        )}
+      </Suspense>
 
-      <ReglasContablesModal
-        open={openReglasContablesModal}
-        onOpenChange={setOpenReglasContablesModal}
-        onReglasActualizadas={() => { void loadData(); }}
-      />
+      <Suspense fallback={null}>
+        {dialogos.reglasContables && (
+          <ReglasContablesModal
+            open={openReglasContablesModal}
+            onOpenChange={setOpenReglasContablesModal}
+            onReglasActualizadas={() => { void loadData(); }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

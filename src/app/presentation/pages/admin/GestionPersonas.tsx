@@ -448,13 +448,17 @@ export default function GestionPersonas() {
                 </div>
               ) : (
                 <div className="overflow-auto rounded-lg border border-border">
-                  <table className="w-full min-w-[640px] text-sm">
+                  <table className="w-full min-w-[1200px] text-sm">
                     <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                       <tr>
                         <th className="px-4 py-3 text-left">Nombre</th>
                         <th className="px-4 py-3 text-left">Correo</th>
                         <th className="px-4 py-3 text-left">Documento</th>
                         <th className="px-4 py-3 text-left">Teléfono</th>
+                        <th className="px-4 py-3 text-left">Dirección</th>
+                        <th className="px-4 py-3 text-left">Ubicación</th>
+                        <th className="px-4 py-3 text-left">Rol</th>
+                        <th className="px-4 py-3 text-left">Registro</th>
                         <th className="px-4 py-3 text-left">Corporativo</th>
                         <th className="px-4 py-3 text-center">Estado</th>
                       </tr>
@@ -462,14 +466,14 @@ export default function GestionPersonas() {
                     <tbody className="divide-y divide-slate-100">
                       {personasFiltradas.map((p) => (
                         <tr key={p._id} className="hover:bg-muted/40 transition-colors">
-                          <td className="px-4 py-3 font-medium text-foreground">
-                            {[p.perfil?.nombre_cliente, p.perfil?.apellido].filter(Boolean).join(' ') || '—'}
-                          </td>
+                          <td className="px-4 py-3 font-medium text-foreground">{p.columnas.nombre}</td>
                           <td className="px-4 py-3 text-muted-foreground">{p.correo}</td>
-                          <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
-                            {p.perfil?.documentoIntentidad || '—'}
-                          </td>
-                          <td className="px-4 py-3 text-muted-foreground">{p.perfil?.telefono || '—'}</td>
+                          <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{p.columnas.documento}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{p.columnas.telefono}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{p.columnas.direccion}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">{p.columnas.ubicacion}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">{p.rol || '—'}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">{p.columnas.registro}</td>
                           <td className="px-4 py-3 text-xs text-muted-foreground font-mono">
                             {p.tenantCorporativoId ? `${String(p.tenantCorporativoId).slice(0, 8)}…` : '—'}
                           </td>

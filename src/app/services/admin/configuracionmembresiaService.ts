@@ -227,6 +227,17 @@ export const postMembresiaSeguridadCrearCrearmembresia = (token: string, formCre
             });
 
 /**
+ * Confirma un pago en efectivo; exige sesion y la accion membership.cash.approve.
+ * Endpoint: POST /api/membresia/seguridad/aprobacion-efectivo
+ * Usado por: useConfiguracionMembresia (via membresiaConfiguracionService#crearCompraMembresia)
+ */
+export const postMembresiaSeguridadAprobacionEfectivo = (emailInvitado: string) =>
+    apiFetch('/api/membresia/seguridad/aprobacion-efectivo', {
+        method: 'POST',
+        body: { emailInvitado: emailInvitado.trim() },
+    });
+
+/**
  * Ejecuta `POST URL calculada (MEMBRESIA_PRECIO_CREATE_URL)` (cliente apiFetch; envía cuerpo).
  * Extraída de `Configuracionmembresia.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *

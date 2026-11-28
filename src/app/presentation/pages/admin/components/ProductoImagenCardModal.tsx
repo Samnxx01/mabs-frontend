@@ -1,11 +1,7 @@
-import { refreshImagenCardGlobal,useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
-import productosService from '@/app/services/productosService';
+import { useProductoImagenCardModal } from '@/app/hooks/productos/useProductoImagenCardModal';
 import type { ProductoImagenCardTarget } from '@/app/types/inventarioProductosPresentacion';
 import {
 IMAGEN_CARD_LIMITES,
-normalizeImagenCard,
-resolveImagenCard,
-validateImagenCard,
 type ImagenCardAjuste,
 type ImagenCardCampo,
 type ImagenCardConfig,
@@ -13,8 +9,7 @@ type ImagenCardConfig,
 import { Button } from '@/components/ui/button';
 import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from '@/components/ui/dialog';
 import { Loader2,Ruler } from 'lucide-react';
-import React,{ useEffect,useMemo,useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 export type { ProductoImagenCardTarget } from '@/app/types/inventarioProductosPresentacion';
 
 export type ImagenCardScope = 'producto' | 'todos';
@@ -68,6 +63,14 @@ function Preview({ alto, ancho, ajuste, anchoCard }: { alto: number; ancho: numb
   );
 }
 
+/**
+ * Capas y carga:
+ * - Carga directa: import estático desde GestionProductos; montado siempre (target null = cerrado).
+ * - Componente → hook (hooks/productos/useProductoImagenCardModal) → service (productosService#actualizarImagenCard)
+ *   → cliente HTTP (services/api).
+ * - Peticiones: al montar, la lectura global compartida; al guardar, una escritura.
+ * - Recarga: refresca el tamaño global tras "todos"; caché de módulo en useImagenCardGlobal.
+ */
 export default function ProductoImagenCardModal({
   target,
   onClose,
@@ -75,69 +78,8 @@ export default function ProductoImagenCardModal({
   totalProductos,
   productosPersonalizados,
 }: Props): React.ReactElement {
-  const global = useImagenCardGlobal();
-  const [draft, setDraft] = useState<ImagenCardConfig>(global);
-  const [scope, setScope] = useState<ImagenCardScope>('producto');
-  const [saving, setSaving] = useState(false);
-  const [confirmando, setConfirmando] = useState(false);
-
-  useEffect(() => {
-    // El alcance SIEMPRE vuelve a "Solo este producto" al abrir o al cerrar, para que una
-    // selección previa de "Todos" nunca quede pegada en la siguiente edición.
-    setScope('producto');
-    setConfirmando(false);
-    if (!target) return;
-    setDraft(resolveImagenCard(target.imagenCard, global));
-    // Solo al abrir/cambiar de producto; `global` puede llegar después sin pisar lo que se esté editando.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
-
-  const errors = useMemo(() => validateImagenCard(draft), [draft]);
-  const valid = Object.keys(errors).length === 0;
-  const tieneOverride = Boolean(target?.imagenCard);
-
-  const handleNumber = (campo: ImagenCardCampo, value: string): void => {
-    setDraft((prev) => ({ ...prev, [campo]: value === '' ? NaN : Number(value) }));
-  };
-
-  const save = async (
-    payloadScope: ImagenCardScope,
-    config: ImagenCardConfig | null,
-    confirmado = false,
-  ): Promise<void> => {
-    if (!target) return;
-
-    // "Todos" reemplaza el tamaño global y borra los tamaños personalizados de cada producto:
-    // se pide confirmación explícita, EN el propio diálogo. Una alerta externa (SweetAlert) queda
-    // inerte porque el diálogo modal de Radix bloquea los clics fuera de su contenido.
-    if (payloadScope === 'todos' && !confirmado) {
-      setConfirmando(true);
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await productosService.actualizarImagenCard({
-        scope: payloadScope,
-        relacionId: payloadScope === 'producto' ? target.relacionId : undefined,
-        imagenCard: config,
-      });
-      if (payloadScope === 'todos') await refreshImagenCardGlobal();
-      toast.success(
-        payloadScope === 'todos'
-          ? 'Tamaño aplicado a todos los productos.'
-          : config
-            ? 'Tamaño guardado para este producto.'
-            : 'El producto vuelve a usar el tamaño global.'
-      );
-      onSaved(payloadScope, target.relacionId, config ? normalizeImagenCard(config) : null);
-      onClose();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tamaño de la imagen.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { draft, setDraft, scope, setScope, saving, confirmando, setConfirmando, errors, valid, tieneOverride, handleNumber, save } =
+    useProductoImagenCardModal({ target, onClose, onSaved });
 
   return (
     <Dialog open={!!target} onOpenChange={(open) => { if (!open && !saving) onClose(); }}>

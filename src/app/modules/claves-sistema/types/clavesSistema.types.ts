@@ -8,6 +8,8 @@ export interface EstadoSincronizacion {
   /** Claves que hoy siguen saliendo del .env. */
   pendientes: string[];
   puedeSincronizar: boolean;
+  /** Catálogo de parámetros admitidos (solo la sincronización de URLs). */
+  parametros?: string[];
 }
 
 export interface ClaveSistema {

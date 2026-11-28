@@ -291,12 +291,32 @@
         "path": "/api/seguridad/claves-sistema/sincronizacion"
       },
       {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
         "method": "GET",
         "path": "/api/seguridad/dominios-parametros/sincronizacion"
       },
       {
         "method": "POST",
         "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
       }
     ],
     "Comisiones": [
@@ -409,6 +429,10 @@
       {
         "method": "GET",
         "path": "/api/inventario/config/reglas-contables/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/aprobacion-efectivo"
       },
       {
         "method": "GET",
@@ -1092,10 +1116,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/health/configuracion-dominios"
-      },
-      {
-        "method": "PUT",
         "path": "/api/health/configuracion-dominios"
       },
       {
@@ -9178,6 +9198,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/registro/listarRegistro"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/modos-autorizacion-rol"
       },
       {
@@ -9510,6 +9534,22 @@
     "ParametrizacionCatologTenant": [
       {
         "method": "GET",
+        "path": "/api/catalogo-tenant"
+      },
+      {
+        "method": "POST",
+        "path": "/api/catalogo-tenant/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/catalogo-tenant/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/catalogo-tenant/:id/:id"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles"
       },
       {
@@ -9571,10 +9611,6 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/listar/dominios"
       }
     ],
     "ParametrizacionDiseno": [
@@ -9645,6 +9681,10 @@
       {
         "method": "GET",
         "path": "/api/inventario/config/reglas-contables/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/aprobacion-efectivo"
       },
       {
         "method": "GET",
@@ -9825,6 +9865,60 @@
       {
         "method": "GET",
         "path": "/api/seo/configuracion/admin"
+      }
+    ],
+    "ParametrizacionSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
       }
     ],
     "ParametrosGobernanza": [
@@ -18603,6 +18697,30 @@
         "path": "/api/registro/usuario/superadmin"
       },
       {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
         "method": "POST",
         "path": "/api/seguridad/dominio"
       },
@@ -18617,6 +18735,14 @@
       {
         "method": "PUT",
         "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
       },
       {
         "method": "GET",
@@ -20161,6 +20287,26 @@
         "path": "/api/inventario/auditorias/crud/catalogo-formularios"
       }
     ],
+    "useCatalogoAdmin": [
+      {
+        "method": "POST",
+        "path": "/api/catalogo-tenant/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/catalogo-tenant/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/catalogo-tenant/:id/:id"
+      }
+    ],
+    "useCatalogoTenant": [
+      {
+        "method": "GET",
+        "path": "/api/catalogo-tenant"
+      }
+    ],
     "useCatalogosCorporativos": [
       {
         "method": "DELETE",
@@ -20850,6 +20996,10 @@
     "useParametrizacionCatologTenant": [
       {
         "method": "GET",
+        "path": "/api/catalogo-tenant"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles"
       },
       {
@@ -21513,26 +21663,6 @@
       {
         "method": "POST",
         "path": "/api/registro/usuario/superadmin"
-      },
-      {
-        "method": "POST",
-        "path": "/api/seguridad/dominio"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "PATCH",
-        "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/listar/dominios"
       },
       {
         "method": "PUT",

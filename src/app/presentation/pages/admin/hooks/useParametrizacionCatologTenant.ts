@@ -3,7 +3,8 @@ import { toast } from 'react-toastify';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { dominioAFormulario } from '../components/dominios/dominioFormulario';
 import { getGlobalesJerarquiaRolesParametrizacionSecuencia, getTipoAccesoGlobalesJerarquiaRoles, getTipoAccesoGlobalesJerarquiaRoles2, getAccesoGlobalesJerarquiaRolesParametrizacion, getAccesoGlobalesJerarquiaRolesParametrizacion2, putAccesoGlobalesJerarquiaRolesParametrizacion, putTipoAccesoGlobalesJerarquiaRoles, deleteTipoAccesoGlobalesJerarquiaRoles, deleteAccesoGlobalesJerarquiaRolesEliminar, deleteGlobalesJerarquiaRolesParametrizacionDesactivar, deleteGlobalesJerarquiaRolesParametrizacionEliminar, getGlobalesJerarquiaRolesParametrizacionReintentos, putGlobalesJerarquiaRolesParametrizacionReintentos, getTipoAccesoGlobalesJerarquiaRoles3, postTipoAccesoGlobalesJerarquiaRoles, getAccesoGlobalesJerarquiaRolesParametrizacion3, postAccesoGlobalesJerarquiaRolesParametrizacion, getTipoAccesoGlobalesJerarquiaRoles4, getApi, getAccesoGlobalesJerarquiaRolesParametrizacion4, getAccesoGlobalesJerarquiaRolesParametrizacion5, patchSeguridadDominio, getApi2 } from '@/app/services/admin/parametrizacionCatologTenantService';
-import { EndpointSection, EndpointSpec, NvlGlobalItem, NvlModalState, NvlListEditState, NvlSequenceState, SECTIONS, EMPTY_NVL_MODAL, EMPTY_NVL_LIST_EDIT, ENDPOINTS, parseMaybeJson } from '../parametrizacionCatologTenantDatos';
+import { EndpointSection, EndpointSpec, NvlGlobalItem, NvlModalState, NvlListEditState, NvlSequenceState, EMPTY_NVL_MODAL, EMPTY_NVL_LIST_EDIT, ENDPOINT_VACIO, parseMaybeJson } from '../parametrizacionCatologTenantDatos';
+import { useCatalogoTenant } from './useCatalogoTenant';
 
 /**
  * Estado, efectos y acciones de ParametrizacionCatologTenant. Las llamadas HTTP van por los servicios;
@@ -12,7 +13,10 @@ import { EndpointSection, EndpointSpec, NvlGlobalItem, NvlModalState, NvlListEdi
 export function useParametrizacionCatologTenant() {
   const { user } = useAuth();
 
-  const [selectedId, setSelectedId]   = useState<string>(ENDPOINTS[0].id);
+  const catalogoEstado = useCatalogoTenant();
+  const { secciones, endpoints } = catalogoEstado;
+
+  const [selectedId, setSelectedId]   = useState<string>('');
 
   const [fieldValues, setFieldValues] = useState<Record<string, Record<string, string>>>({});
 
@@ -64,20 +68,15 @@ export function useParametrizacionCatologTenant() {
 
   const [nvlListEditState, setNvlListEditState] = useState<NvlListEditState>(EMPTY_NVL_LIST_EDIT);
 
-  const [collapsed, setCollapsed]     = useState<Record<EndpointSection, boolean>>(
-    Object.fromEntries(SECTIONS.map((s) => [s, false])) as Record<EndpointSection, boolean>
-  );
-
-  const [pickerOpen, setPickerOpen]       = useState(false);
-
-  const [pickerItems, setPickerItems]     = useState<Record<string, unknown>[]>([]);
-
-  const [pickerLoading, setPickerLoading] = useState(false);
+  const [collapsed, setCollapsed]     = useState<Record<EndpointSection, boolean>>({});
 
   const [dominiosRevision, setDominiosRevision] = useState(0);
 
 
-  const selectedEndpoint = ENDPOINTS.find((e) => e.id === selectedId) ?? ENDPOINTS[0];
+  const selectedEndpoint = endpoints.find((e) => e.id === selectedId) ?? endpoints[0] ?? ENDPOINT_VACIO;
+  /** Formulario activo: los modales escriben en él, sin importar su código. */
+  const formId = selectedEndpoint.id;
+  const precargaNvl = selectedEndpoint.comportamiento?.alAbrir === 'precargar-nvl';
 
   const tenantScope = user?.auth?.tenantScope || {};
 
@@ -92,28 +91,27 @@ export function useParametrizacionCatologTenant() {
     !actorScope.tenantGlobalId &&
     !actorScope.tenantCorporativoId;
 
-  const isRestrictedGlobalNvlEndpoint = (endpointId: string): boolean =>
-    endpointId === 'nvlg-crear' || endpointId === 'nvlg-param-modificar';
+  const esRestringido = (ep: EndpointSpec): boolean => ep.comportamiento?.restringido === 'SUPER_ADMIN_RAIZ';
 
 
   const filteredEndpoints = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return ENDPOINTS;
-    return ENDPOINTS.filter((e) =>
+    if (!q) return endpoints;
+    return endpoints.filter((e) =>
       [e.title, e.path, e.description, e.method, e.section].join(' ').toLowerCase().includes(q)
     );
-  }, [search]);
+  }, [search, endpoints]);
 
 
   const endpointsBySection = useMemo(() =>
     Object.fromEntries(
-      SECTIONS.map((s) => [s, filteredEndpoints.filter((e) => e.section === s)])
+      secciones.map((s) => [s.id, filteredEndpoints.filter((e) => e.section === s.id)])
     ) as Record<EndpointSection, EndpointSpec[]>,
 
-  [filteredEndpoints]);
+  [filteredEndpoints, secciones]);
 
   const isSelectedEndpointBlocked =
-    isRestrictedGlobalNvlEndpoint(selectedEndpoint.id) && !canManageGlobalNvlState;
+    esRestringido(selectedEndpoint) && !canManageGlobalNvlState;
 
 
   // ── Fields ────────────────────────────────────────────────────
@@ -123,7 +121,7 @@ export function useParametrizacionCatologTenant() {
     setFieldValues((prev) => ({ ...prev, [eid]: { ...(prev[eid] || {}), [name]: value } }));
   };
 
-  const currentRetryCount = getField('nvlg-crear', '__retryCount') || String(nvlSequenceState?.retryLimit ?? 2);
+  const currentRetryCount = getField(formId, '__retryCount') || String(nvlSequenceState?.retryLimit ?? 2);
 
   const handleClean = (eid: string) => {
     setFieldValues((prev) => ({ ...prev, [eid]: {} }));
@@ -165,7 +163,7 @@ export function useParametrizacionCatologTenant() {
   };
 
 
-  const syncNvlSequenceToForm = (sequence: NvlSequenceState, eid = 'nvlg-crear'): void => {
+  const syncNvlSequenceToForm = (sequence: NvlSequenceState, eid: string): void => {
     setFieldValues((prev) => ({
       ...prev,
       [eid]: {
@@ -249,7 +247,7 @@ export function useParametrizacionCatologTenant() {
   const openNvlSequenceModal = async (eid: string): Promise<void> => {
     try {
       setNvlSequenceLoading(true);
-      await fetchNvlSequenceState(eid === 'nvlg-crear' ? eid : undefined);
+      await fetchNvlSequenceState(precargaNvl ? eid : undefined);
       setNvlSequenceModalOpen(true);
     } catch (error) {
       console.error(error);
@@ -469,15 +467,15 @@ export function useParametrizacionCatologTenant() {
 
 
   useEffect(() => {
-    if (selectedId !== 'nvlg-crear') return;
+    if (!precargaNvl) return;
 
     void fetchNvlGlobalList().catch((error) => {
       console.error(error);
     });
-    void fetchNvlSequenceState(selectedId).catch((error) => {
+    void fetchNvlSequenceState(formId).catch((error) => {
       console.error(error);
     });
-  }, [selectedId]);
+  }, [formId, precargaNvl]);
 
 
   const applyNvlModalToParent = (eid: string): void => {
@@ -556,7 +554,7 @@ export function useParametrizacionCatologTenant() {
             : [];
         const existingConfig = existingConfigs[0] ?? null;
         const cid = String(existingConfig?._id || existingConfig?.iud || '').trim();
-        const securityPlatform = String(getField('nvlg-crear', 'securityPlatform') || '').trim() === 'true';
+        const securityPlatform = String(getField(formId, 'securityPlatform') || '').trim() === 'true';
         if (!cid) {
           await postAccesoGlobalesJerarquiaRolesParametrizacion(parentId, securityPlatform);
         }
@@ -579,13 +577,13 @@ export function useParametrizacionCatologTenant() {
 
       setFieldValues((prev) => ({
         ...prev,
-        ['nvlg-crear']: {
-          ...(prev['nvlg-crear'] || {}),
+        [formId]: {
+          ...(prev[formId] || {}),
           nvl: String(parentRecord?.nvl ?? payload.nvl),
           generation_tenant: String(parentRecord?.generation_tenant ?? payload.generation_tenant),
           nombre: String(parentRecord?.nombre ?? payload.nombre ?? ''),
           descripcion: String(parentRecord?.descripcion ?? payload.descripcion ?? ''),
-          orden: ordenForm || String(prev['nvlg-crear']?.orden ?? ''),
+          orden: ordenForm || String(prev[formId]?.orden ?? ''),
           __nvlModalReady: 'true',
         }
       }));
@@ -632,7 +630,7 @@ export function useParametrizacionCatologTenant() {
 
   const handleRun = async (ep: EndpointSpec): Promise<void> => {
     try {
-      if (isRestrictedGlobalNvlEndpoint(ep.id) && !canManageGlobalNvlState) {
+      if (esRestringido(ep) && !canManageGlobalNvlState) {
         throw new Error('Solo el scope tenantSuperAdmin del JWT puede ejecutar esta accion sobre NVL global.');
       }
       setLoading((prev) => ({ ...prev, [ep.id]: true }));
@@ -640,8 +638,9 @@ export function useParametrizacionCatologTenant() {
       const hasBody = ep.method !== 'GET' && ep.method !== 'DELETE';
       let response: any;
 
-      if (ep.id === 'nvlg-crear') {
-        if (getField('nvlg-crear', '__nvlModalReady') !== 'true') {
+      const comportamiento = ep.comportamiento ?? {};
+      if (comportamiento.ejecutor === 'crear-nvl-global') {
+        if (getField(ep.id, '__nvlModalReady') !== 'true') {
           throw new Error('Primero debes parametrizar el NVL desde el modal y luego ejecutar el formulario padre.');
         }
 
@@ -675,7 +674,7 @@ export function useParametrizacionCatologTenant() {
 
           await getAccesoGlobalesJerarquiaRolesParametrizacion5(existingConfig, securityPlatform, parentId);
         }
-      } else if (ep.id === 'dom-actualizar') {
+      } else if (comportamiento.ejecutor === 'actualizar-dominio') {
         response = await patchSeguridadDominio(getField, ep, body);
         if (response?.data) setFieldValues((prev) => ({ ...prev, [ep.id]: dominioAFormulario(response.data) }));
         setDominiosRevision((value) => value + 1);
@@ -683,7 +682,7 @@ export function useParametrizacionCatologTenant() {
         response = await getApi2(path, ep, headers, hasBody, body);
       }
 
-      if (ep.id === 'nvlg-listar') {
+      if (comportamiento.vistaRespuesta === 'tabla-nvl-global') {
         const rows = Array.isArray(response?.data)
           ? response.data
           : Array.isArray(response)
@@ -694,8 +693,8 @@ export function useParametrizacionCatologTenant() {
 
       setResult((prev) => ({ ...prev, [ep.id]: '' }));
 
-      if (ep.id === 'nvlg-crear' || ep.id === 'nvlg-desactivar') {
-        await fetchNvlSequenceState('nvlg-crear').catch((error) => {
+      if (comportamiento.alTerminar === 'refrescar-secuencia') {
+        await fetchNvlSequenceState(comportamiento.alAbrir === 'precargar-nvl' ? ep.id : undefined).catch((error) => {
           console.error(error);
         });
       }
@@ -725,6 +724,7 @@ export function useParametrizacionCatologTenant() {
   const nvlCatalogoGuardado = getSortedNvlGlobales(nvlGlobales);
 
   return {
+    ...catalogoEstado,
     selectedEndpoint,
     canManageGlobalNvlState,
     endpointsBySection,
@@ -755,7 +755,6 @@ export function useParametrizacionCatologTenant() {
     isRunning,
     resultText,
     nvlCatalogoGuardado,
-    selectedId,
     setSelectedId,
     setFieldValues,
     setResult,

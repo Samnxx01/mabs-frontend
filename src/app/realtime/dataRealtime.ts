@@ -22,6 +22,9 @@ export const MEMBRESIA_BROWSER_EVENT = 'mabs:membresia-invalidada';
 export const COMISIONES_SOCKET_EVENT = 'comisiones:invalidado';
 export const COMISIONES_BROWSER_EVENT = 'mabs:comisiones-invalidado';
 // Guardia de dominios: el backend avisa (sin datos) que cambió apisdominios o apiconsumosfrontend.
+// Usuarios CLIENTE/INVITADO: señal sin datos a quienes los administran.
+export const USUARIOS_AFILIADOS_SOCKET_EVENT = 'usuarios-afiliados:invalidado';
+export const USUARIOS_AFILIADOS_BROWSER_EVENT = 'mabs:usuarios-afiliados-invalidado';
 export const DOMINIOS_SOCKET_EVENT = 'dominios:invalidados';
 export const DOMINIOS_BROWSER_EVENT = 'mabs:dominios-invalidados';
 // Diagnóstico de entorno del arranque del backend (producción/local contra apisdominios); solo llega a superusuarios.
@@ -76,6 +79,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
       window.dispatchEvent(new CustomEvent<MembresiaInvalidadaEvent>(MEMBRESIA_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['mi-membresia'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
+      window.dispatchEvent(new CustomEvent(USUARIOS_AFILIADOS_BROWSER_EVENT, { detail: { scopes: ['usuarios-afiliados'] } }));
       // Tras una reconexión pudo perderse un aviso de bloqueo de formularios.
       window.dispatchEvent(new CustomEvent(FORMULARIO_BLOQUEO_BROWSER_EVENT, { detail: { accion: 'RECONNECT' } }));
       // Tras una reconexión pudo perderse un cambio de comisiones: el dashboard de referidos vuelve a consultar.
@@ -134,6 +138,9 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(FORMULARIO_BLOQUEO_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(FORMULARIO_BLOQUEO_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(USUARIOS_AFILIADOS_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(USUARIOS_AFILIADOS_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(DOMINIOS_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(DOMINIOS_BROWSER_EVENT, { detail: evento }));

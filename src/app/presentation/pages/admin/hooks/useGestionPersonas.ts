@@ -1,3 +1,5 @@
+import { columnasPersonales } from '@/app/services/datosPersonalesUsuario';
+import { useUsuariosAfiliadosRealtime } from '@/app/realtime/useUsuariosAfiliadosRealtime';
 import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -248,7 +250,12 @@ export function useGestionPersonas() {
 
   // ─── Lista visible (ya filtrada y paginada por el backend) ──────────────────
   const personas = listadoPersonas.filas;
-  const personasFiltradas = personas;
+  // Columnas listas para pintar; los datos personales llegan solo si el backend lo autoriza.
+  const personasFiltradas = personas.map((p: any) => ({
+    ...p,
+    columnas: columnasPersonales(p.datosPersonales, { nombre: p.perfil?.nombre_cliente, apellido: p.perfil?.apellido }),
+  }));
+  useUsuariosAfiliadosRealtime(listadoPersonas.recargar);
   const loadingPersonas = listadoPersonas.cargando;
 
   return {

@@ -102,7 +102,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                               <p className="text-destructive">USER_REFERIDOS_PADRE no tiene una política activa válida para Pipeline A / REFERIDOS.</p>
                           )}
                   </div>
-                  <GovernedButton actionId="membership.purchase"
+                  <GovernedButton actionId={formCrear.pagoEfectivoRecibido ? 'membership.cash.approve' : 'membership.purchase'}
                       size="sm" variant="outline"
                       onClick={handleCrear}
                       disabled={!!loadingAccion || loadingAprobacion || referidoresAprobacion.length !== 1 || politicasAprobacion.length !== 1}

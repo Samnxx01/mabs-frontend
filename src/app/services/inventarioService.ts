@@ -1543,6 +1543,12 @@ const inventarioService = {
     }
   },
 
+  /**
+   * POST /api/inventario/periodos/cerrar
+   * Parámetros: periodo YYYY-MM. Respuesta: periodosCerrados (arreglo).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: presentation/pages/admin/components/hooks/useConfigFicales.ts y hooks/useInventario.ts (vía props).
+   */
   async cerrarPeriodo(periodo: string): Promise<string[]> {
     const resp = await apiFetch('/api/inventario/periodos/cerrar', {
       method: 'POST',
@@ -1551,18 +1557,35 @@ const inventarioService = {
     return (resp?.periodosCerrados ?? []) as string[];
   },
 
+  /**
+   * GET /api/inventario/stock
+   * Parámetros: sku y bodega. Respuesta: data (saldo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: NO EXISTE consumidor.
+   */
   async obtenerStock(params: { sku: string; bodega: string }): Promise<InventarioSaldo> {
     const resp = await apiFetch(`/api/inventario/stock${buildQuery(params)}`, { method: 'GET' });
     return resp?.data as InventarioSaldo;
   },
 
-  /** GET /api/inventario/kardex?page&limit — una página con el total; el saldo por bodega lo calcula el backend desde el primer movimiento. */
+  /**
+   * GET /api/inventario/kardex
+   * Parámetros: sku?, bodega?, page, limit. Respuesta: { data, total }.
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async listarKardexPaginado(params: { sku?: string; bodega?: string; page: number; limit: number }): Promise<{ data: InventarioMovimiento[]; total: number }> {
     const resp = await apiFetch(`/api/inventario/kardex${buildQuery(params)}`, { method: 'GET' });
     const data = (resp?.data ?? []) as InventarioMovimiento[];
     return { data, total: Number(resp?.total ?? data.length) };
   },
 
+  /**
+   * GET /api/inventario/kardex
+   * Parámetros: sku?, bodega?, limit?. Respuesta: data (arreglo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async listarKardex(params: { sku?: string; bodega?: string; limit?: number }): Promise<InventarioMovimiento[]> {
     const resp = await apiFetch(`/api/inventario/kardex${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as InventarioMovimiento[];
@@ -1593,6 +1616,12 @@ const inventarioService = {
     URL.revokeObjectURL(url);
   },
 
+  /**
+   * GET /api/inventario/ledger/by-invoice/{invoiceId}
+   * Parámetros: invoiceId. Respuesta: data (movimientos y documento).
+   * Errores: propaga 400, 401, 403, 500 y red; sin caché.
+   * Lo usan: hooks/inventario/useConciliacionLedger.ts.
+   */
   async obtenerLedgerPorInvoice(invoiceId: string): Promise<LedgerByInvoiceResponse> {
     const resp = await apiFetch(`/api/inventario/ledger/by-invoice/${encodeURIComponent(invoiceId)}`, { method: 'GET' });
     return resp?.data as LedgerByInvoiceResponse;
@@ -1629,16 +1658,34 @@ const inventarioService = {
     return resp?.data as InventoryLedgerMovement;
   },
 
+  /**
+   * POST /api/inventario/movimientos/entrada
+   * Parámetros: MovimientoPayload. Respuesta: data (movimiento).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts (vía services/inventario/inventarioMovimientosService.ts).
+   */
   async registrarEntrada(payload: MovimientoPayload): Promise<InventarioMovimiento> {
     const resp = await apiFetch('/api/inventario/movimientos/entrada', { method: 'POST', body: payload });
     return resp?.data as InventarioMovimiento;
   },
 
+  /**
+   * POST /api/inventario/movimientos/salida
+   * Parámetros: MovimientoPayload. Respuesta: data (movimiento).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts (vía services/inventario/inventarioMovimientosService.ts).
+   */
   async registrarSalida(payload: MovimientoPayload): Promise<InventarioMovimiento> {
     const resp = await apiFetch('/api/inventario/movimientos/salida', { method: 'POST', body: payload });
     return resp?.data as InventarioMovimiento;
   },
 
+  /**
+   * POST /api/inventario/movimientos/reversion/{id}
+   * Parámetros: id y documentoRelacionado?. Respuesta: data (movimiento).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: NO EXISTE consumidor.
+   */
   async registrarReversion(id: string, documentoRelacionado?: DocumentoRelacionado): Promise<InventarioMovimiento> {
     const resp = await apiFetch(`/api/inventario/movimientos/reversion/${id}`, {
       method: 'POST',
@@ -2162,6 +2209,12 @@ const inventarioService = {
     await apiFetch(`/api/inventario/bodegas/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
+  /**
+   * GET /api/inventario/ajustes/comprobantes-entrada
+   * Parámetros: limit?. Respuesta: data (arreglo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/inventario/useComprobantesEntradaAjuste.ts.
+   */
   async listarComprobantesEntradaAjustes(limit?: number): Promise<ComprobanteEntradaAjuste[]> {
     const resp = await apiFetch(`/api/inventario/ajustes/comprobantes-entrada${buildQuery({ limit })}`, { method: 'GET' });
     return (resp?.data ?? []) as ComprobanteEntradaAjuste[];
@@ -2189,6 +2242,12 @@ const inventarioService = {
     }
   },
 
+  /**
+   * POST /api/inventario/movimientos/traslado
+   * Parámetros: sku, bodegas, cantidad y documentoRelacionado. Respuesta: { salida, entrada }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts (vía services/inventario/inventarioMovimientosService.ts).
+   */
   async registrarTraslado(payload: {
     sku: string;
     bodegaOrigen: string;
@@ -2395,28 +2454,57 @@ const inventarioService = {
     return { data: resp.data as { codigo: string }, msg: resp.msg };
   },
 
+  /**
+   * GET /api/inventario/ajustes
+   * Parámetros: estado?, sku?. Respuesta: data (arreglo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: NO EXISTE consumidor.
+   */
   async listarAjustes(params: { estado?: EstadoAjuste | ''; sku?: string } = {}): Promise<AjusteInventario[]> {
     const resp = await apiFetch(`/api/inventario/ajustes${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as AjusteInventario[];
   },
 
-  /** GET /api/inventario/ajustes?page&limit — una página de ajustes con el total y los pendientes del filtro. */
+  /**
+   * GET /api/inventario/ajustes
+   * Parámetros: estado?, sku?, page, limit. Respuesta: { data, total, pendientes }.
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/inventario/useAjustesPaginados.ts.
+   */
   async listarAjustesPaginado(params: { estado?: EstadoAjuste | ''; sku?: string; page: number; limit: number }): Promise<{ data: AjusteInventario[]; total: number; pendientes: number }> {
     const resp = await apiFetch(`/api/inventario/ajustes${buildQuery(params)}`, { method: 'GET' });
     const data = (resp?.data ?? []) as AjusteInventario[];
     return { data, total: Number(resp?.total ?? data.length), pendientes: Number(resp?.resumen?.pendientes ?? 0) };
   },
 
+  /**
+   * POST /api/inventario/ajustes
+   * Parámetros: AjustePayload. Respuesta: { data, msg }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async solicitarAjuste(payload: AjustePayload): Promise<InventarioApiResult<AjusteInventario>> {
     const resp = await apiFetch('/api/inventario/ajustes', { method: 'POST', body: payload }) as ApiResponsePayload<AjusteInventario>;
     return { data: resp.data as AjusteInventario, msg: resp.msg };
   },
 
+  /**
+   * POST /api/inventario/ajustes/{id}/aprobar
+   * Parámetros: id. Respuesta: { data, msg }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async aprobarAjuste(id: string): Promise<InventarioApiResult<AjusteInventario>> {
     const resp = await apiFetch(`/api/inventario/ajustes/${id}/aprobar`, { method: 'POST' }) as ApiResponsePayload<AjusteInventario>;
     return { data: resp.data as AjusteInventario, msg: resp.msg };
   },
 
+  /**
+   * POST /api/inventario/ajustes/{id}/rechazar
+   * Parámetros: id y motivoRechazo. Respuesta: { data, msg }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async rechazarAjuste(id: string, motivoRechazo: string): Promise<InventarioApiResult<AjusteInventario>> {
     const resp = await apiFetch(`/api/inventario/ajustes/${id}/rechazar`, {
       method: 'POST',

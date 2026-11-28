@@ -21,7 +21,6 @@ import { useUsuariosTenant } from './hooks/useUsuariosTenant';
 import { UsuariosEncabezado } from './components/usuarios-tenant/UsuariosEncabezado';
 import { UsuariosOrganigramaSeccion } from './components/usuarios-tenant/UsuariosOrganigramaSeccion';
 import { UsuariosDominiosDialog } from './components/usuarios-tenant/UsuariosDominiosDialog';
-import { UsuariosDominioEdicionDialog } from './components/usuarios-tenant/UsuariosDominioEdicionDialog';
 import { UsuariosEditarTenantGlobalDialog } from './components/usuarios-tenant/UsuariosEditarTenantGlobalDialog';
 
 export default function UsuariosTenant(): React.ReactElement {
@@ -242,8 +241,6 @@ export default function UsuariosTenant(): React.ReactElement {
 
       {/* Modal Dominios */}
       <UsuariosDominiosDialog ctx={ctx} />
-
-      <UsuariosDominioEdicionDialog ctx={ctx} />
 
       <UsuarioCorporativoModal
         open={nodoCorp !== null}

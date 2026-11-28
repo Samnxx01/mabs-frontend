@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TarjetaSincronizacion } from '../components/TarjetaSincronizacion';
+import { TarjetaSincronizacion } from './TarjetaSincronizacion';
 import { useClavesSistema } from '../hooks/useClavesSistema';
 import type { OrigenClave } from '../types/clavesSistema.types';
 
@@ -18,10 +18,10 @@ const ORIGEN: Record<OrigenClave, { texto: string; variante: 'default' | 'second
 const formatearFecha = (valor?: string | null): string => (valor ? new Date(valor).toLocaleString() : '—');
 
 /**
- * Pantalla de claves y secretos del sistema. Muestra de dónde lee el backend cada clave y permite guardarla o quitarla.
+ * Claves y secretos del sistema. Muestra de dónde lee el backend cada clave y permite guardarla o quitarla.
  * Los valores nunca se muestran: solo se escriben.
  */
-export default function ClavesSistemaPage(): React.ReactElement {
+export function PanelClaves(): React.ReactElement {
   const vm = useClavesSistema();
 
   const ejecutar = async (accion: () => Promise<void>, exito: string) => {
@@ -38,7 +38,9 @@ export default function ClavesSistemaPage(): React.ReactElement {
     void ejecutar(() => vm.quitar(nombre), `${nombre} quitada.`);
   };
 
-  const sincronizar = async (origen: typeof vm.deClaves, destino: string) => {
+  const sincronizar = async () => {
+    const origen = vm.deClaves;
+    const destino = 'las claves del sistema';
     const pendientes = origen.estado?.pendientes.length ?? 0;
     if (!window.confirm(`¿Copiar ${pendientes} valor(es) del .env a ${destino}? Los ya parametrizados no se tocan.`)) return;
     try {
@@ -50,16 +52,13 @@ export default function ClavesSistemaPage(): React.ReactElement {
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Claves del sistema</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Si una clave está parametrizada se usa esa; si no, la del archivo .env. Los valores se guardan cifrados y no se
-            pueden volver a consultar.
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => void vm.recargar()} disabled={vm.cargando}>
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+          Una clave activa se usa en lugar de la del archivo .env. Los valores se guardan cifrados y no se pueden volver a
+          consultar.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => void vm.recargar()} disabled={vm.cargando}>
           {vm.cargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
           Recargar
         </Button>
@@ -77,15 +76,7 @@ export default function ClavesSistemaPage(): React.ReactElement {
           titulo="Claves: sincronizar desde el .env"
           estado={vm.deClaves.estado}
           sincronizando={vm.deClaves.sincronizando}
-          onSincronizar={() => void sincronizar(vm.deClaves, 'las claves del sistema')}
-        />
-      ) : null}
-      {vm.deUrls.estado ? (
-        <TarjetaSincronizacion
-          titulo="URLs (apisdominios): sincronizar desde el .env"
-          estado={vm.deUrls.estado}
-          sincronizando={vm.deUrls.sincronizando}
-          onSincronizar={() => void sincronizar(vm.deUrls, 'apisdominios')}
+          onSincronizar={() => void sincronizar()}
         />
       ) : null}
 

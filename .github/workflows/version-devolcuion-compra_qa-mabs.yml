@@ -22,6 +22,14 @@ jobs:
       contents: read #This is required for actions/checkout
 
     steps:
+      - name: Verify Azure publish profile is available in QA
+        env:
+          AZURE_DEPLOY_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_QA }}
+        run: |
+          if [ -z "$AZURE_DEPLOY_PROFILE" ]; then
+            echo "::error::El secreto AZURE_WEBAPP_PUBLISH_PROFILE_QA no esta disponible en el Environment QA. Agrega el perfil de publicacion de QA-MABS-CO a ese Environment."
+            exit 1
+          fi
       - uses: actions/checkout@v4
 
       # Si el secreto llega vacío, webapps-deploy falla al final con "No credentials found".

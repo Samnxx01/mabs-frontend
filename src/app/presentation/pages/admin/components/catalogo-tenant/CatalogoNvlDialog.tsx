@@ -20,7 +20,7 @@ export function CatalogoNvlDialog({ ctx }: { ctx: ParametrizacionCatologTenantEs
           </DialogHeader>
 
           <div className="grid gap-5">
-            <div className="rounded-lg border border-slate-200 bg-muted p-4">
+            <div className="rounded-lg border border-border bg-muted p-4">
               <p className="text-sm font-medium text-foreground">Catalogo NVL guardado</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Aqui ves la informacion existente en `generacionGlobalNvlRoles` para reutilizar el catalogo padre y evitar duplicados.
@@ -31,7 +31,7 @@ export function CatalogoNvlDialog({ ctx }: { ctx: ParametrizacionCatologTenantEs
                     <button
                       key={`nvl-catalog-${item?.iud || item?._id || item?.nvl}`}
                       type="button"
-                      className="rounded-lg border border-slate-200 bg-card p-3 text-left transition-colors hover:border-destructive/30 hover:bg-destructive/10"
+                      className="rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-destructive/30 hover:bg-destructive/10"
                       onClick={() =>
                         setNvlModalState({
                           nvl: String(item?.nvl ?? ''),
@@ -154,7 +154,7 @@ export function CatalogoNvlDialog({ ctx }: { ctx: ParametrizacionCatologTenantEs
             </Button>
             <Button
               type="button"
-              onClick={() => applyNvlModalToParent('nvlg-crear')}
+              onClick={() => applyNvlModalToParent(ctx.selectedEndpoint.id)}
               disabled={!nvlModalState.nvl.trim()}
             >
               Aplicar al formulario

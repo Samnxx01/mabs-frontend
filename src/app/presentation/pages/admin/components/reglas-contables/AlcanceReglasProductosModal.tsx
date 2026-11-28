@@ -1,10 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
-import { toast } from 'react-toastify';
 
-import inventarioService from '@/app/services/inventarioService';
-import reglasContablesService, { type AmbitoReglaContable } from '@/app/services/reglasContablesService';
+import { useAlcanceReglasProductos } from '@/app/hooks/productos/useAlcanceReglasProductos';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -23,54 +20,20 @@ type Props = {
   onSaved: (ambitos: string[]) => void;
 };
 
-const mensajeError = (error: unknown): string =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo guardar el alcance.';
-
+/**
+ * Capas y carga:
+ * - Lazy: import() desde GestionProductos, la primera vez que se abre.
+ * - Componente → hook (hooks/productos/useAlcanceReglasProductos) → services (inventarioService#obtenerConfig y
+ *   #actualizarConfigProductos; reglasContablesService#listarAmbitosActivos) → cliente HTTP (services/api).
+ * - Peticiones: al abrir, dos en paralelo; guardar por acción del usuario.
+ * - Recarga: cada apertura; sin caché ni socket.
+ */
 export default function AlcanceReglasProductosModal({
   open,
   onOpenChange,
   onSaved,
 }: Props): React.ReactElement {
-  const [catalogo, setCatalogo] = useState<AmbitoReglaContable[]>([]);
-  const [seleccionados, setSeleccionados] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const [config, ambitos] = await Promise.all([
-        inventarioService.obtenerConfig(),
-        reglasContablesService.listarAmbitosActivos(),
-      ]);
-      setCatalogo(ambitos);
-      setSeleccionados(config?.productos?.ambitosReglaContable ?? []);
-    } catch (error) {
-      toast.error(mensajeError(error));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (open) void cargar();
-  }, [cargar, open]);
-
-  const guardar = async (): Promise<void> => {
-    try {
-      setSaving(true);
-      await inventarioService.actualizarConfigProductos({ ambitosReglaContable: seleccionados });
-      toast.success(seleccionados.length
-        ? 'Alcance de reglas de productos actualizado.'
-        : 'Alcance dinámico habilitado: se mostrarán todas las reglas activas.');
-      onSaved(seleccionados);
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(mensajeError(error));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { catalogo, seleccionados, loading, saving, marcar, guardar } = useAlcanceReglasProductos({ open, onOpenChange, onSaved });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -93,9 +56,7 @@ export default function AlcanceReglasProductosModal({
                   <Checkbox
                     checked={seleccionados.includes(codigo)}
                     disabled={saving}
-                    onCheckedChange={(checked) => setSeleccionados((prev) => checked === true
-                      ? [...new Set([...prev, codigo])]
-                      : prev.filter((item) => item !== codigo))}
+                    onCheckedChange={(checked) => marcar(codigo, checked === true)}
                   />
                   <span><span className="font-medium">{ambito.nombre}</span> <span className="text-muted-foreground">({codigo})</span></span>
                 </label>

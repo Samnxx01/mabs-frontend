@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCaptchaActivo } from '@/app/modules/captcha/hooks/useCaptchaActivo';
 
 type TurnstileApi = {
   ready: (callback: () => void) => void;
@@ -7,7 +8,7 @@ type TurnstileApi = {
 };
 declare global { interface Window { turnstile?: TurnstileApi } }
 const sitekey = String(import.meta.env.SiteKey || '').trim();
-const required = Boolean(sitekey);
+const configurada = Boolean(sitekey);
 let loader: Promise<TurnstileApi> | undefined;
 
 function loadTurnstile(): Promise<TurnstileApi> {
@@ -88,12 +89,16 @@ export type TurnstileAction = 'login' | 'register' | 'password-recovery' | 'memb
 export function useTurnstile(action: TurnstileAction) {
   const [token, setToken] = useState('');
   const [revision, setRevision] = useState(0);
-  const [status, setStatus] = useState<TurnstileStatus>(required ? 'pendiente' : 'deshabilitada');
+  const [estadoWidget, setStatus] = useState<TurnstileStatus>('pendiente');
+  // Hace falta SiteKey y que el interruptor de parametrización esté encendido.
+  const activo = useCaptchaActivo();
+  const required = configurada && activo;
+  const status: TurnstileStatus = required ? estadoWidget : 'deshabilitada';
   // El widget puede estar desmontado (modal cerrado): al reiniciar se vuelve a «pendiente» sin esperarlo.
-  const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); setStatus(required ? 'pendiente' : 'deshabilitada'); }, []);
+  const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); setStatus('pendiente'); }, []);
   return {
     token, reset, ready: !required || Boolean(token),
-    /** `false` cuando no hay SiteKey: no se pide verificación. */
+    /** `false` sin SiteKey o con el captcha desactivado: no se pide verificación. */
     enabled: required,
     status,
     message: required ? MENSAJES[status as Exclude<TurnstileStatus, 'deshabilitada'>] : '',

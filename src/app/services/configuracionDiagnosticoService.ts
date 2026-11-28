@@ -2,6 +2,7 @@ import { apiFetch } from './api';
 
 export interface SeleccionDiagnostico { backend: string; frontend: string; ofuscarErrores: boolean; entorno?: string; }
 export interface ConfiguracionDiagnostico {
+  estadosParametros?: Array<{ nombre: string; estado: 'ACTIVO' | 'INACTIVO' | 'SIN_CONFIGURAR' | 'INVALIDO'; valor: string | null; fuente: string | null }>;
   puedeEditar: boolean;
   entorno?: string;
   opciones?: { backend: string[]; frontend: string[] };

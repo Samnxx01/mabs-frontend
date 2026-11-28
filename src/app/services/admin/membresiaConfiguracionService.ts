@@ -108,6 +108,8 @@ export async function crearCompraMembresia(form: CompraMembresiaForm, aprobacion
     }
     const token = getAuthToken();
     if (!token) throw new Error('No hay sesión activa. Inicia sesión nuevamente.');
+    // El efectivo tiene su propia ruta de administrador; la compra publica lo rechaza.
+    if (form.pagoEfectivoRecibido) return api.postMembresiaSeguridadAprobacionEfectivo(form.emailInvitado);
     return api.postMembresiaSeguridadCrearCrearmembresia(token, form);
 }
 
