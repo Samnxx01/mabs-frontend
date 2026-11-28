@@ -20,6 +20,9 @@ interface Props {
   filas: FilaCatalogo[];
   /** Opciones para campos `selectEstado` (estados del flujo). */
   opcionesEstado?: Array<{ valor: string; etiqueta: string }>;
+  /** Opciones para campos `selectProveedor` y `selectTipoProveedor`. */
+  opcionesProveedor?: Array<{ valor: string; etiqueta: string }>;
+  opcionesTipoProveedor?: Array<{ valor: string; etiqueta: string }>;
   cargando: boolean;
   guardando: boolean;
   error?: string | null;
@@ -33,11 +36,11 @@ const valorInicial = (c: CampoCatalogo, datos: Record<string, any>): unknown => 
   const v = datos[c.nombre];
   if (c.tipo === 'booleano') return Boolean(v);
   if (c.tipo === 'lista') return JSON.stringify(v ?? [], null, 1);
-  if (c.tipo === 'selectEstado') return String(v?.iud ?? v?._id ?? v ?? '');
+  if (c.tipo === 'selectEstado' || c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') return String(v?.iud ?? v?._id ?? v ?? '');
   return v ?? '';
 };
 
-function Formulario({ campos, fila, opcionesEstado, guardando, onGuardar, onCancelar }: { campos: CampoCatalogo[]; fila: FilaCatalogo | null; opcionesEstado: Array<{ valor: string; etiqueta: string }>; guardando: boolean; onGuardar: Props['onGuardar']; onCancelar: () => void }): React.ReactElement {
+function Formulario({ campos, fila, opcionesEstado, opcionesProveedor, opcionesTipoProveedor, guardando, onGuardar, onCancelar }: { campos: CampoCatalogo[]; fila: FilaCatalogo | null; opcionesEstado: Array<{ valor: string; etiqueta: string }>; opcionesProveedor: Array<{ valor: string; etiqueta: string }>; opcionesTipoProveedor: Array<{ valor: string; etiqueta: string }>; guardando: boolean; onGuardar: Props['onGuardar']; onCancelar: () => void }): React.ReactElement {
   const [valores, setValores] = useState<Record<string, unknown>>(() => Object.fromEntries(campos.map((c) => [c.nombre, valorInicial(c, fila?.datos ?? {})])));
   const poner = (nombre: string, v: unknown): void => setValores((x) => ({ ...x, [nombre]: v }));
   return (
@@ -47,6 +50,8 @@ function Formulario({ campos, fila, opcionesEstado, guardando, onGuardar, onCanc
           const v = valores[c.nombre];
           if (c.tipo === 'booleano') return <CampoCheck key={c.nombre} etiqueta={c.etiqueta} valor={Boolean(v)} onCambio={(b) => poner(c.nombre, b)} />;
           if (c.tipo === 'selectEstado') return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={opcionesEstado} onCambio={(s) => poner(c.nombre, s)} />;
+          if (c.tipo === 'selectProveedor') return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={opcionesProveedor} onCambio={(s) => poner(c.nombre, s)} />;
+          if (c.tipo === 'selectTipoProveedor') return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={opcionesTipoProveedor} onCambio={(s) => poner(c.nombre, s)} />;
           if (c.opciones) return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={c.opciones} onCambio={(s) => poner(c.nombre, s)} />;
           if (c.tipo === 'lista') return <Campo key={c.nombre} etiqueta={c.etiqueta} ayuda={c.ayuda}><Textarea rows={4} value={String(v ?? '')} onChange={(e) => poner(c.nombre, e.target.value)} /></Campo>;
           return <CampoInput key={c.nombre} etiqueta={`${c.etiqueta}${c.requerido ? ' *' : ''}`} ayuda={c.ayuda} tipo={c.tipo === 'numero' ? 'number' : 'text'} valor={String(v ?? '')} onCambio={(s) => poner(c.nombre, s)} />;
@@ -70,7 +75,7 @@ export function CatalogoCrudView(p: Props): React.ReactElement {
         <Button onClick={() => setEditando(null)} disabled={editando !== undefined}>Nuevo</Button>
       </div>
       <BannerError mensaje={p.error} onReintentar={p.onReintentar} />
-      {editando !== undefined ? <Formulario key={editando?.id ?? 'nuevo'} campos={p.campos} fila={editando} opcionesEstado={p.opcionesEstado ?? []} guardando={p.guardando} onGuardar={p.onGuardar} onCancelar={() => setEditando(undefined)} /> : null}
+      {editando !== undefined ? <Formulario key={editando?.id ?? 'nuevo'} campos={p.campos} fila={editando} opcionesEstado={p.opcionesEstado ?? []} opcionesProveedor={p.opcionesProveedor ?? []} opcionesTipoProveedor={p.opcionesTipoProveedor ?? []} guardando={p.guardando} onGuardar={p.onGuardar} onCancelar={() => setEditando(undefined)} /> : null}
       {p.cargando ? <SkeletonFilas /> : (
         <DataTable
           minWidth="0"

@@ -14,12 +14,12 @@
  * - Recarga: caché por catálogo (TTL 10 min), invalidada tras guardar/activar/sembrar y por socket. Sin paginación. Activar es optimista.
  */
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useCatalogoDevolucionCrud, useConfigGeneralDevolucion } from '@/app/hooks/compras/useCatalogosDevolucion';
+import { useCatalogoDevolucionCrud, useConfigGeneralDevolucion, useOpcionesProveedores } from '@/app/hooks/compras/useCatalogosDevolucion';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { CatalogoCrudView } from '@/app/presentation/components/compras/CatalogoCrudView';
 import { ConfigGeneralDevolucionView } from '@/app/presentation/components/compras/ConfigGeneralDevolucionView';
 import { EncabezadoPantalla } from '@/app/presentation/components/compras/CompraUi';
-import { CATALOGOS_DEVOLUCION, ORDEN_CATALOGOS, type RecursoCatalogo } from '@/app/services/compras/catalogosDevolucionService';
+import { CATALOGOS_DEVOLUCION, ORDEN_CATALOGOS, enriquecerPoliticas, type RecursoCatalogo } from '@/app/services/compras/catalogosDevolucionService';
 
 function TabCatalogo({ recurso }: { recurso: RecursoCatalogo }): React.ReactElement {
   const d = CATALOGOS_DEVOLUCION[recurso];
@@ -33,6 +33,23 @@ function TabCatalogo({ recurso }: { recurso: RecursoCatalogo }): React.ReactElem
       opcionesEstado={opcionesEstado} cargando={crud.cargando} guardando={crud.guardando}
       error={(crud.error ?? crud.errorCarga)?.message} onGuardar={crud.guardar} onAlternarActivo={(f) => void crud.alternarActivo(f)}
       onReintentar={() => void crud.recargar()}
+    />
+  );
+}
+
+/** Políticas: los proveedores y sus tipos solo se piden al abrir esta pestaña. */
+function TabPoliticas(): React.ReactElement {
+  const d = CATALOGOS_DEVOLUCION.politicas;
+  const crud = useCatalogoDevolucionCrud('politicas');
+  const opciones = useOpcionesProveedores();
+  return (
+    <CatalogoCrudView
+      titulo={d.titulo} descripcion={d.descripcion} columnas={d.columnas} campos={d.campos}
+      filas={enriquecerPoliticas(crud.filas, opciones.proveedores, opciones.tipos)}
+      opcionesProveedor={opciones.proveedores} opcionesTipoProveedor={opciones.tipos}
+      cargando={crud.cargando || opciones.cargando} guardando={crud.guardando}
+      error={(crud.error ?? crud.errorCarga ?? opciones.error)?.message} onGuardar={crud.guardar} onAlternarActivo={(f) => void crud.alternarActivo(f)}
+      onReintentar={() => { void crud.recargar(); void opciones.recargar(); }}
     />
   );
 }
@@ -57,7 +74,7 @@ export default function ConfiguracionDevolucionesCompra(): React.ReactElement {
           {ORDEN_CATALOGOS.map((r) => <TabsTrigger key={r} value={r}>{CATALOGOS_DEVOLUCION[r].titulo}</TabsTrigger>)}
           <TabsTrigger value="general">General</TabsTrigger>
         </TabsList>
-        {ORDEN_CATALOGOS.map((r) => <TabsContent key={r} value={r}><TabCatalogo recurso={r} /></TabsContent>)}
+        {ORDEN_CATALOGOS.map((r) => <TabsContent key={r} value={r}>{r === 'politicas' ? <TabPoliticas /> : <TabCatalogo recurso={r} />}</TabsContent>)}
         <TabsContent value="general"><TabGeneral /></TabsContent>
       </Tabs>
     </div>

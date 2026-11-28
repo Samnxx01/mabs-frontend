@@ -329,6 +329,26 @@
       {
         "method": "GET",
         "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
       }
     ],
     "Comisiones": [
@@ -9605,6 +9625,26 @@
       {
         "method": "GET",
         "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
       }
     ],
     "Parametrizacion": [
@@ -10009,6 +10049,26 @@
       {
         "method": "GET",
         "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
       }
     ],
     "ParametrosGobernanza": [
@@ -18949,6 +19009,26 @@
       {
         "method": "DELETE",
         "path": "/api/usuarios/inactivousuario/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
       }
     ],
     "VistaPreviaRuta": [

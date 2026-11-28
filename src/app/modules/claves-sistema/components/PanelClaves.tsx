@@ -4,7 +4,8 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useConfirmacion } from '@/app/modules/parametrizacion-sistema/components/DialogoConfirmacion';
+import { ModalClave } from './ModalClave';
 import { TarjetaSincronizacion } from './TarjetaSincronizacion';
 import { useClavesSistema } from '../hooks/useClavesSistema';
 import type { OrigenClave } from '../types/clavesSistema.types';
@@ -23,6 +24,7 @@ const formatearFecha = (valor?: string | null): string => (valor ? new Date(valo
  */
 export function PanelClaves(): React.ReactElement {
   const vm = useClavesSistema();
+  const confirmacion = useConfirmacion();
 
   const ejecutar = async (accion: () => Promise<void>, exito: string) => {
     try {
@@ -33,26 +35,45 @@ export function PanelClaves(): React.ReactElement {
     }
   };
 
-  const quitar = (nombre: string) => {
-    if (!window.confirm(`¿Quitar ${nombre} de la colección? El backend volverá a leerla del .env.`)) return;
-    void ejecutar(() => vm.quitar(nombre), `${nombre} quitada.`);
-  };
+  const quitar = (nombre: string) => confirmacion.pedir({
+    titulo: 'Quitar clave de la colección',
+    descripcion: 'El backend volverá a leerla del .env. El valor guardado no se puede recuperar.',
+    elementos: [nombre],
+    textoConfirmar: 'Quitar',
+    peligro: true,
+    accion: () => ejecutar(() => vm.quitar(nombre), `${nombre} quitada.`),
+  });
 
-  const sincronizar = async () => {
-    const origen = vm.deClaves;
-    const destino = 'las claves del sistema';
-    const pendientes = origen.estado?.pendientes.length ?? 0;
-    if (!window.confirm(`¿Copiar ${pendientes} valor(es) del .env a ${destino}? Los ya parametrizados no se tocan.`)) return;
-    try {
-      toast.success(`${await origen.sincronizar()} valor(es) sincronizados en ${destino}.`);
-      void vm.recargar();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo sincronizar.');
-    }
-  };
+  const sincronizar = () => confirmacion.pedir({
+    titulo: 'Sincronizar claves desde el .env',
+    descripcion: `Se copiarán ${vm.deClaves.estado?.pendientes.length ?? 0} valor(es) a las claves del sistema, cifrados. Los ya parametrizados no se tocan.`,
+    elementos: vm.deClaves.estado?.pendientes,
+    aviso: 'Quedan inactivas hasta que las actives. Repetirla es exclusivo del DIOS raíz.',
+    textoConfirmar: 'Sincronizar',
+    accion: async () => {
+      try {
+        toast.success(`${await vm.deClaves.sincronizar()} valor(es) sincronizados.`);
+        void vm.recargar();
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'No se pudo sincronizar.');
+      }
+    },
+  });
+
+  const enEdicion = vm.claves.find((clave) => clave.nombre === vm.editando);
 
   return (
     <div className="space-y-4">
+      {confirmacion.dialogo}
+      <ModalClave
+        nombre={vm.editando}
+        reemplaza={Boolean(enEdicion?.parametrizada)}
+        valor={vm.valor}
+        ocupado={vm.ocupada !== null}
+        onValor={vm.setValor}
+        onGuardar={() => void ejecutar(vm.guardar, `${vm.editando} guardada.`)}
+        onCerrar={() => vm.editar(null)}
+      />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">
           Una clave activa se usa en lugar de la del archivo .env. Los valores se guardan cifrados y no se pueden volver a
@@ -76,7 +97,7 @@ export function PanelClaves(): React.ReactElement {
           titulo="Claves: sincronizar desde el .env"
           estado={vm.deClaves.estado}
           sincronizando={vm.deClaves.sincronizando}
-          onSincronizar={() => void sincronizar()}
+          onSincronizar={sincronizar}
         />
       ) : null}
 
@@ -117,33 +138,6 @@ export function PanelClaves(): React.ReactElement {
                 ) : null}
               </div>
             </div>
-
-            {vm.editando === clave.nombre ? (
-              <form
-                className="flex flex-col gap-2 sm:flex-row"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void ejecutar(vm.guardar, `${clave.nombre} guardada.`);
-                }}
-              >
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  autoFocus
-                  aria-label={`Nuevo valor de ${clave.nombre}`}
-                  placeholder="Pega el nuevo valor"
-                  value={vm.valor}
-                  onChange={(e) => vm.setValor(e.target.value)}
-                />
-                <Button type="submit" size="sm" disabled={!vm.valor.trim() || vm.ocupada !== null}>
-                  {vm.ocupada === clave.nombre ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Guardar
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => vm.editar(null)}>
-                  Cancelar
-                </Button>
-              </form>
-            ) : null}
           </li>
         ))}
       </ul>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { EdicionDominio } from '../hooks/useDominiosParametros';
@@ -14,7 +15,7 @@ interface Props {
   onCancelar: () => void;
 }
 
-/** Alta y edición de una fila de apisdominios (dominio o URL parametrizada). */
+/** Modal de alta y edición de una fila de apisdominios (dominio o URL parametrizada). */
 export function FormularioDominio({ edicion, ocupado, onCambiar, onGuardar, onCancelar }: Props): React.ReactElement {
   const parametro = edicion.etiquetas.trim().toUpperCase().startsWith(PREFIJO_PARAMETRO);
   const alternarBypass = (opcion: string) => onCambiar({
@@ -24,11 +25,15 @@ export function FormularioDominio({ edicion, ocupado, onCambiar, onGuardar, onCa
   });
 
   return (
-    <form
-      className="space-y-3 rounded-md border bg-muted/30 p-3"
-      onSubmit={(e) => { e.preventDefault(); onGuardar(); }}
-    >
-      <p className="text-sm font-semibold">{edicion.id ? 'Editar registro' : 'Nuevo registro'}</p>
+    <Dialog open onOpenChange={(abierto) => { if (!abierto && !ocupado) onCancelar(); }}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{edicion.id ? 'Editar registro' : 'Nuevo registro'}</DialogTitle>
+          <DialogDescription>
+            {edicion.id ? 'Los cambios conservan el estado del registro.' : 'Se crea inactivo: actívalo después de guardarlo.'}
+          </DialogDescription>
+        </DialogHeader>
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onGuardar(); }}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="param-etiqueta">Etiqueta</Label>
@@ -69,14 +74,15 @@ export function FormularioDominio({ edicion, ocupado, onCambiar, onGuardar, onCa
           <p className="text-xs text-muted-foreground">Sin ninguno marcado, el motor los infiere al evaluar políticas.</p>
         </div>
       ) : null}
-      {!edicion.id ? <p className="text-xs text-muted-foreground">Se crea inactivo: actívalo después de guardarlo.</p> : null}
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={ocupado}>
+      <DialogFooter className="gap-2">
+        <Button type="button" variant="outline" onClick={onCancelar} disabled={ocupado}>Cancelar</Button>
+        <Button type="submit" disabled={ocupado}>
           {ocupado ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           Guardar
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancelar}>Cancelar</Button>
-      </div>
+      </DialogFooter>
     </form>
+      </DialogContent>
+    </Dialog>
   );
 }

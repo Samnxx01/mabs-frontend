@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useDominiosParametros } from '../hooks/useDominiosParametros';
 import { PREFIJO_PARAMETRO, esParametro, type Dominio } from '../types/parametrizacion.types';
+import { useConfirmacion } from './DialogoConfirmacion';
 import { FormularioDominio } from './FormularioDominio';
 
 export type VistaDominios = 'parametros' | 'dominios';
@@ -25,6 +26,7 @@ const avisar = async (accion: () => Promise<unknown>, exito: string) => {
 /** Dominios del tenant y URLs parametrizadas (apisdominios): alta, edición, activación y borrado. */
 export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactElement {
   const vm = useDominiosParametros();
+  const confirmacion = useConfirmacion();
   const [busqueda, setBusqueda] = useState('');
 
   const texto = busqueda.trim().toLowerCase();
@@ -38,22 +40,38 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
   const filas = vm.dominios.filter((fila) =>
     esParametro(fila) === (vista === 'parametros') && coincide(fila.etiquetas, fila.dominio, fila.proovedor));
 
-  const sincronizar = () => {
-    const pendientes = vm.sincronizacion.estado?.pendientes.length ?? 0;
-    if (!window.confirm(`¿Copiar ${pendientes} URL(s) del .env a apisdominios? Las ya parametrizadas no se tocan.`)) return;
-    void avisar(async () => {
+  const sincronizar = () => confirmacion.pedir({
+    titulo: 'Sincronizar URLs desde el .env',
+    descripcion: `Se copiarán ${vm.sincronizacion.estado?.pendientes.length ?? 0} URL(s) a apisdominios. Las ya parametrizadas no se tocan.`,
+    elementos: vm.sincronizacion.estado?.pendientes,
+    aviso: 'Quedan inactivas hasta que las actives. Repetirla es exclusivo del DIOS raíz.',
+    textoConfirmar: 'Sincronizar',
+    accion: () => avisar(async () => {
       await vm.sincronizacion.sincronizar();
       await vm.recargar();
-    }, 'URLs sincronizadas. Quedan inactivas hasta que las actives.');
-  };
+    }, 'URLs sincronizadas. Quedan inactivas hasta que las actives.'),
+  });
 
-  const eliminar = (fila: Dominio) => {
-    if (!window.confirm(`¿Eliminar "${fila.etiquetas}"? Según tu alcance se borra o se desactiva.`)) return;
-    void avisar(() => vm.eliminar(fila), 'Registro eliminado o desactivado.');
-  };
+  const eliminar = (fila: Dominio) => confirmacion.pedir({
+    titulo: 'Eliminar registro',
+    descripcion: 'Según tu alcance, el registro se borra o se desactiva.',
+    elementos: [String(fila.etiquetas ?? '-')],
+    textoConfirmar: 'Eliminar',
+    peligro: true,
+    accion: () => avisar(() => vm.eliminar(fila), 'Registro eliminado o desactivado.'),
+  });
+
+  const usarProduccion = (fila: Dominio) => confirmacion.pedir({
+    titulo: 'Usar URL de producción',
+    descripcion: 'El valor actual del registro se reemplaza por la URL de producción del servidor.',
+    elementos: [String(fila.etiquetas ?? '-')],
+    textoConfirmar: 'Reemplazar',
+    accion: () => avisar(() => vm.sincronizarProduccion(fila), 'Sincronizado con producción.'),
+  });
 
   return (
     <div className="space-y-4">
+      {confirmacion.dialogo}
       {vm.sincronizacion.estado ? (
         <TarjetaSincronizacion
           titulo="URLs: sincronizar desde el .env"
@@ -122,10 +140,7 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
                     size="sm"
                     variant="ghost"
                     disabled={vm.ocupado}
-                    onClick={() => {
-                      if (!window.confirm(`¿Reemplazar "${fila.dominio}" por la URL de producción?`)) return;
-                      void avisar(() => vm.sincronizarProduccion(fila), 'Sincronizado con producción.');
-                    }}
+                    onClick={() => usarProduccion(fila)}
                   >
                     Usar URL de producción
                   </Button>

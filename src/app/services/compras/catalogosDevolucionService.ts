@@ -8,6 +8,7 @@
  * EN: Generic catalog/config service for purchase-return parametrization (design §3).
  */
 import { apiFetch } from '@/app/services/api';
+import inventarioService from '@/app/services/inventarioService';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import { armarQuery } from './comprasFormato';
 import { ejecutarAccionContable, traducirErrorCompras } from './erroresComprasService';
@@ -22,7 +23,7 @@ export type RecursoCatalogo = 'estados' | 'transiciones' | 'motivos' | 'tipos' |
 export interface CampoCatalogo {
   nombre: string;
   etiqueta: string;
-  tipo: 'texto' | 'numero' | 'booleano' | 'selectEstado' | 'lista';
+  tipo: 'texto' | 'numero' | 'booleano' | 'selectEstado' | 'selectProveedor' | 'selectTipoProveedor' | 'lista';
   requerido?: boolean;
   ayuda?: string;
   opciones?: Array<{ valor: string; etiqueta: string }>;
@@ -120,11 +121,11 @@ export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> =
   },
   politicas: {
     recurso: 'politicas', titulo: 'Políticas', descripcion: 'Política por proveedor o tipo de proveedor (PROVEEDOR > TIPO_PROVEEDOR > general).', campoNombre: 'alcance', conEstado: true,
-    columnas: [{ campo: 'alcance', etiqueta: 'Alcance' }, { campo: 'plazoMaximoDias', etiqueta: 'Plazo (días)' }, { campo: 'permiteParcial', etiqueta: 'Parcial', tipo: 'booleano' }, { campo: 'activo', etiqueta: 'Activa', tipo: 'booleano' }],
+    columnas: [{ campo: 'alcance', etiqueta: 'Alcance' }, { campo: 'aplicaA', etiqueta: 'Aplica a' }, { campo: 'plazoMaximoDias', etiqueta: 'Plazo (días)' }, { campo: 'permiteParcial', etiqueta: 'Parcial', tipo: 'booleano' }, { campo: 'activo', etiqueta: 'Activa', tipo: 'booleano' }],
     campos: [
       { nombre: 'alcance', etiqueta: 'Alcance', tipo: 'texto', requerido: true, opciones: [{ valor: 'PROVEEDOR', etiqueta: 'Proveedor' }, { valor: 'TIPO_PROVEEDOR', etiqueta: 'Tipo de proveedor' }] },
-      { nombre: 'proveedorId', etiqueta: 'Proveedor (id)', tipo: 'texto' },
-      { nombre: 'tipoProveedorId', etiqueta: 'Tipo de proveedor (id)', tipo: 'texto' },
+      { nombre: 'proveedorId', etiqueta: 'Proveedor', tipo: 'selectProveedor' },
+      { nombre: 'tipoProveedorId', etiqueta: 'Tipo de proveedor', tipo: 'selectTipoProveedor' },
       { nombre: 'plazoMaximoDias', etiqueta: 'Plazo máximo (días)', tipo: 'numero' },
       { nombre: 'permiteParcial', etiqueta: 'Permite parcial', tipo: 'booleano' },
       { nombre: 'requiereRma', etiqueta: 'Requiere RMA', tipo: 'booleano' },
@@ -159,6 +160,35 @@ export interface ValidacionFlujo {
   valido: boolean;
   errores: string[];
   advertencias: string[];
+}
+
+/** Opción de un selector. */
+export interface OpcionSelect { valor: string; etiqueta: string }
+
+/**
+ * Proveedores y tipos de proveedor activos para los selectores de políticas. Reutiliza el servicio de inventario
+ * (colecciones inventarioproveedors e inventariotipoproveedors).
+ */
+export async function listarOpcionesProveedores(): Promise<{ proveedores: OpcionSelect[]; tipos: OpcionSelect[] }> {
+  try {
+    const [proveedores, tipos] = await Promise.all([inventarioService.listarProveedoresCompra(), inventarioService.listarTiposProveedor()]);
+    const activos = <T,>(lista: T[]): T[] => lista.filter((x) => (x as { estado?: unknown }).estado !== false);
+    return {
+      proveedores: activos(proveedores).map((x) => ({ valor: adminEntityId(x), etiqueta: x.nit ? `${x.nombre} · ${x.nit}` : x.nombre })),
+      tipos: activos(tipos).map((x) => ({ valor: adminEntityId(x), etiqueta: x.codigo ? `${x.nombre} (${x.codigo})` : x.nombre })),
+    };
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudieron cargar los proveedores.');
+  }
+}
+
+/** Añade a cada política el nombre del proveedor o tipo al que aplica (solo presentación). */
+export function enriquecerPoliticas(filas: FilaCatalogo[], proveedores: OpcionSelect[], tipos: OpcionSelect[]): FilaCatalogo[] {
+  const nombre = (opciones: OpcionSelect[], ref: unknown): string => opciones.find((o) => o.valor === adminEntityId(ref))?.etiqueta ?? '—';
+  return filas.map((f) => ({
+    ...f,
+    datos: { ...f.datos, aplicaA: f.datos.alcance === 'PROVEEDOR' ? nombre(proveedores, f.datos.proveedorId) : nombre(tipos, f.datos.tipoProveedorId) },
+  }));
 }
 
 const normalizarFila = (d: any): FilaCatalogo => ({ id: adminEntityId(d), activo: d?.activo !== false, datos: d ?? {} });
@@ -203,6 +233,8 @@ export async function guardarCatalogo(recurso: RecursoCatalogo, id: string | nul
   try {
     const payload: Record<string, unknown> = { ...valores };
     CATALOGOS_DEVOLUCION[recurso].campos.forEach((c) => {
+      // Un selector sin elegir viaja como null: una cadena vacía no es un id válido.
+      if ((c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') && !valores[c.nombre]) payload[c.nombre] = null;
       if (c.tipo === 'numero') payload[c.nombre] = valores[c.nombre] === '' || valores[c.nombre] == null ? null : Number(valores[c.nombre]);
       if (c.tipo === 'lista' && typeof valores[c.nombre] === 'string') {
         try { payload[c.nombre] = JSON.parse(String(valores[c.nombre] || '[]')); } catch { throw new Error(`El campo "${c.etiqueta}" no es un JSON válido.`); }

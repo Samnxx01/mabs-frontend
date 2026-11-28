@@ -18,7 +18,7 @@
 import { useCallback, useState } from 'react';
 import {
   cambiarActivoCatalogo, enriquecerTransiciones, ejecutarSemilla, guardarCatalogo, guardarConfigGeneral, listarCatalogo,
-  obtenerConfigGeneral, validarFlujo,
+  obtenerConfigGeneral, validarFlujo, listarOpcionesProveedores,
   type ConfigGeneralDevolucion, type FilaCatalogo, type RecursoCatalogo, type ValidacionFlujo,
 } from '@/app/services/compras/catalogosDevolucionService';
 import { cambiarActivoConcepto, guardarConcepto, listarConceptos } from '@/app/services/compras/notaCompraService';
@@ -34,6 +34,12 @@ export function useCatalogosDevolucion() {
   const motivos = useConsultaCache<FilaCatalogo[]>(claveCatalogo('motivos:activos'), (s) => listarCatalogo('motivos', { soloActivos: true }, s), { ttlMs: TTL_CATALOGO_MS });
   const tipos = useConsultaCache<FilaCatalogo[]>(claveCatalogo('tipos:activos'), (s) => listarCatalogo('tipos', { soloActivos: true }, s), { ttlMs: TTL_CATALOGO_MS });
   return { motivos: motivos.data ?? [], tipos: tipos.data ?? [], cargando: motivos.cargando || tipos.cargando, error: motivos.error ?? tipos.error };
+}
+
+/** Proveedores y tipos de proveedor para los selectores de políticas. La clave cuelga de catálogos: se refresca por socket. */
+export function useOpcionesProveedores() {
+  const c = useConsultaCache(claveCatalogo('proveedores:opciones'), () => listarOpcionesProveedores(), { ttlMs: TTL_CATALOGO_MS });
+  return { proveedores: c.data?.proveedores ?? [], tipos: c.data?.tipos ?? [], cargando: c.cargando, error: c.error, recargar: c.recargar };
 }
 
 /** Conceptos de nota activos para selects (importar XML / nota de ajuste). */

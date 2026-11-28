@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import { InterruptorCaptcha } from '@/app/modules/captcha/components/InterruptorCaptcha';
 import { PanelClaves } from '@/app/modules/claves-sistema/components/PanelClaves';
+import { PanelConfiguracionWhatsApp } from '@/app/modules/whatsapp/components/PanelConfiguracionWhatsApp';
+import { PanelMensajesWhatsApp } from '@/app/modules/whatsapp/components/PanelMensajesWhatsApp';
 import { Button } from '@/components/ui/button';
 import { PanelDominios, type VistaDominios } from './PanelDominios';
 
-export type PestanaParametrizacion = VistaDominios | 'claves';
+export type PestanaParametrizacion = VistaDominios | 'claves' | 'whatsapp';
 
 const SECCIONES: { id: PestanaParametrizacion; texto: string }[] = [
   { id: 'parametros', texto: 'URLs parametrizadas' },
   { id: 'dominios', texto: 'Dominios' },
   { id: 'claves', texto: 'Claves (keys)' },
+  { id: 'whatsapp', texto: 'WhatsApp' },
 ];
 
-/** Parametrización central: dominios/URLs (apisdominios) y claves (clavessistema). Sirve en página o en diálogo. */
+/** Parametrización central: dominios/URLs (apisdominios) claves (clavessistema) y WhatsApp. Sirve en página o en diálogo. */
 export function PanelParametrizacion({ inicial = 'parametros' }: { inicial?: PestanaParametrizacion }): React.ReactElement {
   const [seccion, setSeccion] = useState<PestanaParametrizacion>(inicial);
   return (
@@ -31,7 +34,14 @@ export function PanelParametrizacion({ inicial = 'parametros' }: { inicial?: Pes
           </Button>
         ))}
       </nav>
-      {seccion === 'claves' ? <PanelClaves /> : <PanelDominios vista={seccion} />}
+      {seccion === 'claves' ? <PanelClaves /> : null}
+      {seccion === 'whatsapp' ? (
+        <div className="space-y-6">
+          <PanelConfiguracionWhatsApp />
+          <PanelMensajesWhatsApp />
+        </div>
+      ) : null}
+      {seccion !== 'claves' && seccion !== 'whatsapp' ? <PanelDominios vista={seccion} /> : null}
     </div>
   );
 }
