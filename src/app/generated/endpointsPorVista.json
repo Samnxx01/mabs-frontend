@@ -945,6 +945,14 @@
       {
         "method": "GET",
         "path": "/api/health/dian-ping"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/config-estado-sistema"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/config-estado-sistema"
       }
     ],
     "GeneradorEnlaceAttribution": [
@@ -9399,6 +9407,16 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "ParametrizacionEstadoSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/config-estado-sistema"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/config-estado-sistema"
       }
     ],
     "ParametrizacionGenyProcent": [
@@ -20711,6 +20729,16 @@
         "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
+    "useParametrizacionEstadoSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/config-estado-sistema"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/config-estado-sistema"
+      }
+    ],
     "useParametrizacionGenyProcent": [
       {
         "method": "POST",
@@ -21029,6 +21057,12 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "usePuedeConfigurarEstadoSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/config-estado-sistema"
       }
     ],
     "useRecuperarContrasenaToken": [

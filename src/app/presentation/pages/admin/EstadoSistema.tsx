@@ -16,8 +16,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { getHealthStatus, pingDianSoap, type DianPingData, type HealthResponse } from '@/app/services/healthService';
+import ConfigurarEstadoSistema from './components/ConfigurarEstadoSistema';
 
-const AUTO_REFRESH_MS = 30_000;
+// Valor de arranque: luego manda el tiempo de validación que parametriza el servidor.
+const REFRESCO_INICIAL_S = 300;
 const CACHE_KEY = 'health_status_cache';
 
 interface HealthCache { data: HealthResponse; savedAt: string; }
@@ -96,7 +98,7 @@ export default function EstadoSistema(): React.ReactElement {
         try {
             const result = await getHealthStatus();
             setData(result);
-            setLastUpdated(new Date());
+            setLastUpdated(new Date(result.timestamp));
             setCachedAt(null);
             saveHealthCache(result);
         } catch {
@@ -129,9 +131,14 @@ export default function EstadoSistema(): React.ReactElement {
 
     useEffect(() => {
         fetchStatus();
-        const interval = setInterval(() => fetchStatus(), AUTO_REFRESH_MS);
-        return () => clearInterval(interval);
     }, []);
+
+    const refrescoSegundos = data?.refrescoSegundos || REFRESCO_INICIAL_S;
+    useEffect(() => {
+        // Una pestaña en segundo plano no consulta.
+        const interval = setInterval(() => { if (!document.hidden) fetchStatus(); }, refrescoSegundos * 1000);
+        return () => clearInterval(interval);
+    }, [refrescoSegundos]);
 
     const globalStatus = data?.status ?? 'error';
 
@@ -148,6 +155,8 @@ export default function EstadoSistema(): React.ReactElement {
                         Monitoreo en tiempo real de conexiones e integraciones
                     </p>
                 </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                <ConfigurarEstadoSistema onCerrar={() => void fetchStatus(true)} />
                 <Button
                     variant="outline"
                     size="sm"
@@ -161,6 +170,7 @@ export default function EstadoSistema(): React.ReactElement {
                     )}
                     Actualizar
                 </Button>
+                </div>
             </div>
 
             {/* Banner: backend caído pero hay caché */}
@@ -321,7 +331,7 @@ export default function EstadoSistema(): React.ReactElement {
             </Card>
 
             <p className="text-xs text-muted-foreground text-center">
-                Actualización automática cada {AUTO_REFRESH_MS / 1000} segundos
+                Actualización automática cada {refrescoSegundos / 60} min
             </p>
         </div>
     );

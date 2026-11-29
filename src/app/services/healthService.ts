@@ -8,6 +8,8 @@ export interface HealthResponse {
     ok: boolean;
     status: 'ok' | 'degraded';
     timestamp: string;
+    /** Tiempo de validación parametrizado en el servidor. */
+    refrescoSegundos?: number;
     base_de_datos: {
         mongodb: HealthStatusItem;
     };
