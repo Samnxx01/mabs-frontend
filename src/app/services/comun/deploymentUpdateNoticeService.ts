@@ -13,3 +13,15 @@ export const getVersionJson = () =>
         cache: 'no-store',
         headers: { Accept: 'application/json' },
       });
+
+
+/**
+ * Ejecuta `GET /api/health/vivo`: disponibilidad y versión desplegada del backend, sin consultar dependencias.
+ *
+ * @returns Promesa con la respuesta del servidor.
+ */
+export const getBackendVivo = () =>
+    fetch(`${import.meta.env.VITE_API_BASE_URL ?? '/api'}/health/vivo?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });

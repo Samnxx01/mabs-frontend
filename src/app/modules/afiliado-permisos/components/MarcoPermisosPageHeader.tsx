@@ -6,6 +6,7 @@ import { MarcoPermisosAyudaModal } from './MarcoPermisosAyudaModal';
 import { MarcoRolSelector } from './MarcoRolSelector';
 import { MarcoPermisosPorRolModal } from './MarcoPermisosPorRolModal';
 import { ModosAutorizacionModal } from './ModosAutorizacionModal';
+import { ReglasMenuRolModal } from './ReglasMenuRolModal';
 import type { AccionOption, Route } from '@/app/services/routesService';
 import type { MarcoPermisosAfiliado, RolMarcoParametrizable } from '../types/marco.types';
 
@@ -118,6 +119,7 @@ export function MarcoPermisosPageHeader({
           )}
           Guardar techo
         </Button>
+        <ReglasMenuRolModal rolId={rolSeleccionadoId} disabled={saving || syncing} />
       </div>
     </div>
   );

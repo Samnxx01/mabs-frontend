@@ -9038,6 +9038,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/reglas-menu-rol/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/reglas-menu-rol/:id"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/acciones"
       },
       {
