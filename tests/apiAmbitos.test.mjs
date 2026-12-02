@@ -6,11 +6,13 @@ import axios from 'axios';
 let codigo = ts.transpileModule(fs.readFileSync(new URL('../src/app/services/api.ts', import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
 codigo = codigo.replace(/^import[\s\S]*?from ['"][^'"]+['"];$/gm, '').replaceAll('import.meta.env', '({ PROD: false })');
 globalThis.__axiosAmbitos = axios;
+globalThis.__validarHost = async () => {};
 const stubs = 'const axios=globalThis.__axiosAmbitos; const AUTH_COOKIE_MODE=true; const TOKEN_CENTINELA="cookie";'+
 'const getAuthToken=()=>globalThis.__ambitoToken; const haySesion=()=>Boolean(getAuthToken()); const getCsrfToken=()=>"csrf-test";'+
 'const guardarCsrfToken=()=>{}; const limpiarSesion=()=>{}; const actualizarAutoVinculoDesdeRespuesta=()=>{}; const invalidateSplashLogoCache=()=>{};'+
 'const registrarRedireccion=()=>{}; const reportarPeticionLentaFrontend=()=>{}; const guardarAvisoRedireccion=()=>{};'+
 'const getVistaConsumidoraActual=()=>globalThis.__ambitoRuta; const grabarConsumo=(...a)=>globalThis.__ambitoGrabadas.push(a);'+
+'const validarHostSaliente=(...a)=>globalThis.__validarHost(...a);'+
 'const esStatusReportable=s=>s===409||(s>=500&&![502,503,504].includes(s)); const emitirErrorApiReportable=e=>globalThis.__ambitoEventos.push(e);';
 const api = await import('data:text/javascript;base64,' + Buffer.from(stubs+codigo).toString('base64'));
 const mapa = new Map();
@@ -74,4 +76,22 @@ test('AuthProvider revalida sesion con API propia y sin redireccion automatica',
   assert.equal(globalThis.__sesionArgs[0],'/api/registro/sesion/actual');
   assert.equal(globalThis.__sesionArgs[1].proposito,'sesion');
   assert.equal(globalThis.__sesionArgs[1].logoutOn401,false);
+});
+
+test('guardia de dominios: un host no permitido se rechaza antes de llegar al adaptador (la peticion no sale)', async () => {
+  const llamada = preparar();
+  const vistos = [];
+  globalThis.__validarHost = async (url, propios) => {
+    vistos.push([url, propios]);
+    if (url.includes('malo.test')) throw Object.assign(new Error('no permitido'), { code: 'DOMINIO_NO_PERMITIDO' });
+  };
+  try {
+    await assert.rejects(api.axiosClient.post('https://malo.test/tokens', {}), { code: 'DOMINIO_NO_PERMITIDO' });
+    assert.equal(llamada(), undefined, 'el adaptador no llego a ejecutarse');
+    await api.apiFetch('/api/propia');
+    assert.equal(llamada().url, '/api/propia');
+    assert.equal(vistos[0][0], 'https://malo.test/tokens');
+  } finally {
+    globalThis.__validarHost = async () => {};
+  }
 });

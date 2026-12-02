@@ -1,28 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Eye, Loader2 } from 'lucide-react';
+import Precarga from '@/app/presentation/components/common/Precarga';
+import { Eye } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { normalizeMembresiaPrecioFromApi, type MembresiaPrecioRow } from '@/app/services/admin/parametrizacionMembresiaApi';
-import { getApi } from '@/app/services/admin/membresiaDetalleDialogService';
+import { useMembresiaDetalle } from '@/app/hooks/membresia/useMembresiaDetalle';
 
 type Opcion = { codigo: string; nombre: string };
 type Props = { id: string | null; onClose: () => void; tiposPago: Opcion[]; tiposProducto: Opcion[]; metodosPago: Opcion[] };
 const nombre = (codigo: string, opciones: Opcion[]) => opciones.find(opcion => opcion.codigo === codigo || opcion.nombre === codigo)?.nombre || codigo || 'Sin configurar';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de Configuracionmembresia; siempre montado, se abre cuando recibe id.
+ * - Componente -> hook (hooks/membresia/useMembresiaDetalle.ts) -> service (membresiaDetalleDialogService#getApi) -> cliente HTTP (services/api).
+ * - Una peticion por cada id recibido. Recarga: solo al cambiar el id. Cache: NO EXISTE.
+ */
 export default function MembresiaDetalleDialog({ id, onClose, tiposPago, tiposProducto, metodosPago }: Props) {
-  const [detalle, setDetalle] = useState<MembresiaPrecioRow | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let vigente = true;
-    setDetalle(null); setError('');
-    if (id) void getApi(id).then(response => {
-      if (!vigente) return;
-      const row = response?.data && normalizeMembresiaPrecioFromApi(response.data);
-      if (!row) throw new Error('No se pudo cargar la parametrizacion.');
-      setDetalle(row);
-    }).catch(error => { if (vigente) setError(error instanceof Error ? error.message : 'No se pudo cargar la parametrizacion.'); });
-    return () => { vigente = false; };
-  }, [id]);
+  const { detalle, error } = useMembresiaDetalle(id);
   const row = detalle?.id === id ? detalle : null;
   const campos = row ? [
     ['Nombre', row.nombreMembresia],
@@ -53,7 +46,7 @@ export default function MembresiaDetalleDialog({ id, onClose, tiposPago, tiposPr
   return <Dialog open={Boolean(id)} onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
       <DialogHeader><DialogTitle className="flex items-center gap-2"><Eye className="h-5 w-5" />Detalle de la parametrizacion</DialogTitle></DialogHeader>
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : !row ? <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Cargando parametrizacion...</p> :
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : !row ? <Precarga variante="seccion" mensaje="Cargando parametrizacion" /> :
         <div className="overflow-x-auto rounded-md border"><table className="w-full text-sm"><caption className="sr-only">Datos de la membresia {row.nombreMembresia}</caption><tbody>
           {campos.map(([campo, valor]) => <tr key={String(campo)} className="border-b last:border-b-0"><th scope="row" className="w-1/3 min-w-32 bg-muted/30 px-4 py-3 text-left align-top font-medium">{campo}</th><td className="whitespace-pre-wrap break-words px-4 py-3 align-top">{valor}</td></tr>)}
         </tbody></table></div>}

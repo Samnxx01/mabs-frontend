@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -17,7 +18,7 @@ export function ContenedorSelectorTenantCard({ estado }: { estado: ContenedorPar
           {cargandoInicial ? (
             <div className="flex items-center gap-2 text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-sm">Cargando tenants…</span>
+              <span className="text-sm"><Precarga variante="linea" mensaje="Cargando tenants" /></span>
             </div>
           ) : (
             <div className="flex items-end gap-4 flex-wrap">

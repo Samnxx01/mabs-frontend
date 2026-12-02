@@ -1,6 +1,7 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { KeyRound, Link2, Loader2, Pencil } from 'lucide-react';
+import { KeyRound, Link2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { GobernanzaAccionGridItem } from './gobernanzaModuloMenuUi';
 import {
@@ -35,16 +36,7 @@ export function GobernanzaModuloAccionesGrid({
 }: GobernanzaModuloAccionesGridProps): React.ReactElement | null {
   if (loading) {
     return (
-      <div
-        className={cn(
-          'flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-10 text-sm text-muted-foreground',
-          className
-        )}
-        role="status"
-      >
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Cargando acciones parametrizadas…
-      </div>
+      <Precarga variante="seccion" mensaje="Cargando acciones parametrizadas" />
     );
   }
 

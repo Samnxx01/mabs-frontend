@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ModalResultado from '@/app/presentation/components/membership/ModalResultadoPagoMembresia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from 'react';
@@ -13,6 +14,15 @@ import { useMembershipPayment } from './hooks/useMembershipPayment';
 import { steps } from './hooks/membershipPaymentTipos';
 export type { ResultadoPago } from './hooks/membershipPaymentTipos';
 
+/**
+ * Capas y carga:
+ * - Carga: lazy desde router/MembershipRoutes (ruta de pago de membresia); MembershipRoutes tambien es lazy.
+ * - Componente -> hook (pages/membresia/hooks/useMembershipPayment.ts -> hooks/useMembershipPaymentForm.ts) -> services (membershipPaymentService, brandingWidget, wompiTokenizacionService).
+ * - Excepcion a las capas: useMembershipPaymentForm envia la compra con el cliente HTTP directamente (POST .../crear/{crearmembresia|mi-membresia}/{token}), sin service.
+ * - Al montar: resuelve el enlace corto, pide el texto de beneficios y, con token completo, los planes. Los metodos de pago los pide el contenido del paso.
+ * - Por accion: pagar, cancelar enlace, refrescar estado. Sondeo: GET consultar/estado con espera creciente (5 a 30 s, maximo 60) mientras el pago siga pendiente; ademas el modal escucha avisos de pagos en tiempo real.
+ * - Cache: NO EXISTE.
+ */
 export default function MembershipPayment(): React.ReactElement {
   const {
     navigate,
@@ -121,7 +131,7 @@ export default function MembershipPayment(): React.ReactElement {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Cargando enlace de atribución…</p>
+        <Precarga variante="seccion" mensaje="Cargando enlace de atribución" />
       </div>
     );
   }

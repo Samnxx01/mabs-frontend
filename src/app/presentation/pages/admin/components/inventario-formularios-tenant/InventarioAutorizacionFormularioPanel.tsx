@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -39,10 +40,7 @@ export function InventarioAutorizacionFormularioPanel({ rutaContextoRow, tituloC
           <ScrollArea className="h-[min(200px,28vh)] rounded-md border border-border bg-background">
             <div className="space-y-0 p-2">
               {loading && !tarjetasConfig.length ? (
-                <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Cargando tarjetas...
-                </div>
+                <Precarga variante="seccion" mensaje="Cargando tarjetas" />
               ) : filteredTarjetasConfigAuth.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
                   {tarjetasConfig.length === 0
@@ -201,10 +199,7 @@ export function InventarioAutorizacionFormularioPanel({ rutaContextoRow, tituloC
                       <ScrollArea className="h-[min(140px,20vh)] rounded-md border border-border bg-background">
                         <div className="space-y-0 p-2">
                           {loading ? (
-                            <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              Cargando...
-                            </div>
+                            <Precarga variante="seccion" mensaje="Cargando" />
                           ) : filteredTenantSuperAdmins.length === 0 ? (
                             <p className="py-3 text-center text-xs text-muted-foreground">
                               {needleSa.trim()
@@ -305,10 +300,7 @@ export function InventarioAutorizacionFormularioPanel({ rutaContextoRow, tituloC
                     <ScrollArea className="h-[min(140px,18vh)] rounded-md border border-border bg-muted/10">
                       <div className="space-y-0 p-2">
                         {loading ? (
-                          <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                            Cargando árbol...
-                          </div>
+                          <Precarga variante="seccion" mensaje="Cargando árbol" />
                         ) : saArbolRama.length === 0 ? (
                           <p className="py-3 text-center text-xs text-muted-foreground">
                             Sin subárbol SA visible para el tenant marcado (revisa tenantjerarquiacounters o

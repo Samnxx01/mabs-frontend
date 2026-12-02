@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ import { ReglasActualizarSaAlcancePanel } from './ReglasActualizarSaAlcancePanel
 import { UsuariosNoPrincipalesSelect } from './UsuariosNoPrincipalesSelect';
 import { UsuarioHerenciaEstado } from './UsuarioHerenciaEstado';
 import { gobernanzaEntityId } from './gobernanzaEntityId';
+import { rutasPendientesSincronizar } from '@/app/services/gobernanza/conteosGobernanza';
 
 export const GobernanzaFormFieldsInner: React.FC<{
   endpoint: EndpointSpec;
@@ -172,7 +174,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             const resumen = sync?.sincronizacionResumen || {};
             const permitida = sync?.sincronizacionPermitida;
             const rows = Array.isArray(sync?.sincronizacion) ? sync.sincronizacion : [];
-            const pendientes = rows.reduce((acc: number, r: any) => acc + Number(r?.rutasNoAgregadasTotal || 0), 0);
+            const pendientes = rutasPendientesSincronizar(rows);
             return (
               <div className="space-y-2">
                 <p>
@@ -467,7 +469,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <div className="flex flex-wrap gap-2">
                   {catalogItems.filter((c) => c.esDefault).map((c) => (
                     <span key={c.iud} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-muted-foreground font-mono">
-                      ðŸ”’ {c.tipo_comprador} <span className="text-muted-foreground/90">({c.sigla})</span>
+                      🔒 {c.tipo_comprador} <span className="text-muted-foreground/90">({c.sigla})</span>
                     </span>
                   ))}
                 </div>
@@ -739,7 +741,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           const esSuperAdmin = actorEsTenantSuperAdmin();
           const esTenantGlobal = actorEsTenantGlobalScope();
 
-          // â”€â”€ Rama: TenantGlobal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          // ── Rama: TenantGlobal ──────────────────────────────────────────
           if (esTenantGlobal) {
             const tgOptions = getTenantGlobalOptionsForPermUsuario();
             const tgSelected = getFieldValue(endpoint.id, 'tenantGlobalScope').trim()
@@ -802,7 +804,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             );
           }
 
-          // â”€â”€ Rama: TenantGlobal (listado completo para SuperAdmin) â”€â”€â”€â”€â”€â”€
+          // ── Rama: TenantGlobal (listado completo para SuperAdmin) ──────
           const tgOptionsAll: HeredaGlobalOption[] = tenantGlobales.map((t) => ({ id: t.id, label: t.label }));
           const tsaSelected = getFieldValue(endpoint.id, 'tenantGlobalScope').trim()
             || String(tgOptionsAll[0]?.id || '');
@@ -1403,10 +1405,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 </p>
               ) : null}
               {tenantActualizarPrefillLoading ? (
-                <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Cargando parametros del tenant...
-                </p>
+                <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando parametros del tenant" /></p>
               ) : null}
             </div>
           );
@@ -1441,9 +1440,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   : 'Solo aparecen Tenant Global visibles dentro de tu jerarquía autorizada.'}
               </p>
               {tenantActualizarPrefillLoading ? (
-                <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Cargando configuración actual...
-                </p>
+                <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando configuración actual" /></p>
               ) : null}
             </div>
           );
@@ -2065,7 +2062,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           </div>
         );
       }) : null}
-      {/* â”€â”€ Selectores según scope: SA ve TenantGlobal, TG ve Herencia + Corporativo â”€â”€ */}
+      {/* ── Selectores según scope: SA ve TenantGlobal, TG ve Herencia + Corporativo ── */}
       {endpoint.id === 'perm-usuario-tenant-global' ? (() => {
         const esSA = actorEsTenantSuperAdmin();
         const esTG = actorEsTenantGlobalScope();
@@ -2200,7 +2197,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       disabled={loadingCorp}
                       onClick={() => fetchTenantCorporativosByGlobal(endpoint.id, tgId)}
                     >
-                      {loadingCorp ? 'Cargando...' : 'Recargar'}
+                      {loadingCorp ? <Precarga variante="linea" mensaje="Cargando" /> : 'Recargar'}
                     </button>
                   )}
                 </div>
@@ -2229,7 +2226,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
         return null;
       })() : null}
 
-      {/* â”€â”€ Panel de usuarios destino â”€â”€ */}
+      {/* ── Panel de usuarios destino ── */}
       {endpoint.id === 'perm-usuario-tenant-global' ? (() => {
         const endpointId = endpoint.id;
         const isTG = actorEsTenantGlobalScope();
@@ -2275,7 +2272,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               </div>
             </div>
             {cargando ? (
-              <p className="text-xs text-info-foreground">Cargando usuarios...</p>
+              <p className="text-xs text-info-foreground"><Precarga variante="linea" mensaje="Cargando usuarios" /></p>
             ) : disponibles.length === 0 ? (
               <p className="text-xs text-muted-foreground">No hay usuarios disponibles.</p>
             ) : (
@@ -2321,7 +2318,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                           });
                         });
                         const tgsUsu = Array.from(tgsMap.values());
-                        if (loadingUsu) return <p className="ml-5 text-[10px] text-muted-foreground/90">Validando tenants...</p>;
+                        if (loadingUsu) return <p className="ml-5 text-[10px] text-muted-foreground/90"><Precarga variante="linea" mensaje="Validando tenants" /></p>;
                         if (!tgsUsu.length) return null;
                         return (
                           <div className="ml-5 rounded-md border border-success/20 bg-success/10 px-2 py-1.5 space-y-1">

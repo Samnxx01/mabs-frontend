@@ -12,7 +12,7 @@ import type {
  * @param personalInfo - Datos específicos para Wompi checkout (NO es el modelo User del backend)
  * @param price - Precio de la membresía
  * @param token - Token de autenticación del usuario logueado
- * @returns Parámetros listos para pasar a `generateCheckout` de Wompi
+ * @returns Parámetros listos para el checkout de Wompi
  */
 export async function initiateMembershipCheckout({ 
   personalInfo, 

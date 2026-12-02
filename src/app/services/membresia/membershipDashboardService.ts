@@ -7,6 +7,10 @@ import { apiFetch } from '@/app/services/api';
  * Extraída de `MembershipDashboard.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/referido/listarMiMembresia
+ * Respuesta: { ok, usuarios }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: pages/membresia/hooks/useMembershipDashboard
  */
 export const getReferidoListarMiMembresia = () =>
     apiFetch('/api/referido/listarMiMembresia', { method: 'GET' });
@@ -18,6 +22,10 @@ export const getReferidoListarMiMembresia = () =>
  * @param referido - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/referido/membresias/{relacionId}/enviar-renovacion
+ * Respuesta: { ok, msg, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: pages/membresia/hooks/useMembershipDashboard
  */
 export const postReferidoMembresiasEnviarRenovacion = (referido: any) =>
     apiFetch(`/api/referido/membresias/${encodeURIComponent(referido.relacionId)}/enviar-renovacion`,

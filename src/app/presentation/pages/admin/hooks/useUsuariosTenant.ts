@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useDominiosTenant } from '@/app/hooks/useDominiosTenant';
 import { actualizarTenantGlobal, getTenantGlobalSelectsLite } from '@/app/services/tenantUsuariosService';
 import { toast } from 'react-toastify';
 import { useTenantUsuarios } from '@/app/hooks/useTenantUsuarios';
@@ -305,34 +304,8 @@ export function useUsuariosTenant() {
   };
 
 
-  // ─── Dominios (estado y acciones en useDominiosTenant) ───────────────────
-  const {
-    modalDominios,
-    setModalDominios,
-    dominioForm,
-    setDominioForm,
-    creandoDominio,
-    dominiosList,
-    cargandoDominios,
-    mostrarDesactivados,
-    setMostrarDesactivados,
-    dominioEditOpen,
-    setDominioEditOpen,
-    dominioEditForm,
-    setDominioEditForm,
-    guardandoDominioEdit,
-    sincronizandoId,
-    eliminandoId,
-    listarDominios,
-    handleEliminarDominio,
-    handleSincronizarDominio,
-    handleCrearDominio,
-    abrirEditarDominio,
-    toggleBypassDominioEdit,
-    seleccionarTodosBypassEdit,
-    limpiarBypassEdit,
-    handleGuardarDominioEdit,
-  } = useDominiosTenant(scope);
+  // Dominios y claves: el diálogo monta su propio panel (modules/parametrizacion-sistema).
+  const [modalDominios, setModalDominios] = useState(false);
 
 
   const ocultarColumnaSaLibre =
@@ -463,29 +436,6 @@ export function useUsuariosTenant() {
     sincronizarGlobalCanReferirUsuarios,
     modalDominios,
     setModalDominios,
-    dominioForm,
-    setDominioForm,
-    creandoDominio,
-    dominiosList,
-    cargandoDominios,
-    mostrarDesactivados,
-    setMostrarDesactivados,
-    dominioEditOpen,
-    setDominioEditOpen,
-    dominioEditForm,
-    setDominioEditForm,
-    guardandoDominioEdit,
-    sincronizandoId,
-    eliminandoId,
-    listarDominios,
-    handleEliminarDominio,
-    handleSincronizarDominio,
-    handleCrearDominio,
-    abrirEditarDominio,
-    toggleBypassDominioEdit,
-    seleccionarTodosBypassEdit,
-    limpiarBypassEdit,
-    handleGuardarDominioEdit,
   };
 }
 

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Dialog,
@@ -31,6 +32,7 @@ import type {
 } from '@/app/presentation/components/admin/usuarios-tenant/usuariosRolCorporativoTypes';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
+import { contarUsuariosEnLinea } from '@/app/services/gobernanza/conteosGobernanza';
 
 interface UsuariosRolCorporativoListadoModalProps {
     open: boolean;
@@ -96,11 +98,7 @@ export const UsuariosRolCorporativoListadoModal = ({
     );
 
     const onlineCount = useMemo(
-        () => (data?.usuarios ?? []).reduce((total, usuario) => {
-            const id = resolveEntityPublicId(usuario).trim().toLowerCase();
-            const correo = String(usuario.correo || '').trim().toLowerCase();
-            return total + (onlineUserKeys.has(id) || onlineUserKeys.has(correo) ? 1 : 0);
-        }, 0),
+        () => contarUsuariosEnLinea(data?.usuarios ?? [], onlineUserKeys, resolveEntityPublicId),
         [data?.usuarios, onlineUserKeys]
     );
 
@@ -246,10 +244,7 @@ export const UsuariosRolCorporativoListadoModal = ({
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-6 py-3">
                     {loading && !data ? (
-                        <div className="flex items-center justify-center py-12 text-muted-foreground">
-                            <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-                            Cargando usuarios…
-                        </div>
+                        <Precarga variante="seccion" mensaje="Cargando usuarios" />
                     ) : filtrados.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
                             No hay usuarios con rol corporativo en tu alcance.

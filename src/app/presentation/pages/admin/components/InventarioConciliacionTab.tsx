@@ -1,7 +1,7 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState } from 'react';
-import { toast } from 'react-toastify';
 import { CheckCircle2, FileSearch, FileText, Link2, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
-import inventarioService, {
+import {
   type InventoryLedgerMovement,
   type LedgerByInvoiceResponse,
 } from '@/app/services/inventarioService';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfigComprobante from './ConfigComprobante';
+import { useConciliacionLedger } from '@/app/hooks/inventario/useConciliacionLedger';
 
 const MONEY = new Intl.NumberFormat('es-CO', {
   style: 'currency',
@@ -90,44 +91,19 @@ const renderMovementRow = (m: InventoryLedgerMovement): React.ReactElement => (
   </TableRow>
 );
 
+/**
+ * Pestaña de conciliación factura DIAN contra kardex contable.
+ *
+ * Capas y carga:
+ * - Cómo se carga: lazy (React.lazy con Suspense) desde pages/admin/Inventario.tsx, al activar la pestaña.
+ * - Componente -> hook (hooks/inventario/useConciliacionLedger.ts) -> service (inventarioService.obtenerLedgerPorInvoice) -> cliente HTTP único.
+ * - Peticiones: ninguna al montar; solo por acción del usuario (botón o Enter).
+ * - El diálogo de comprobantes usa ConfigComprobante, importado de forma directa.
+ * - Recarga: manual. Caché y socket: NO EXISTE.
+ */
 export default function InventarioConciliacionTab(): React.ReactElement {
-  const [invoiceId, setInvoiceId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<LedgerByInvoiceResponse | null>(null);
+  const { invoiceId, setInvoiceId, loading, result, consultar, onKeyDown, validacionTone } = useConciliacionLedger();
   const [comprobantesModalOpen, setComprobantesModalOpen] = useState(false);
-
-  const consultar = async (): Promise<void> => {
-    const id = invoiceId.trim();
-    if (!id) {
-      toast.error('Ingresa un ID de factura, orden de compra o factura DIAN.');
-      return;
-    }
-    try {
-      setLoading(true);
-      const data = await inventarioService.obtenerLedgerPorInvoice(id);
-      setResult(data);
-      if (!data?.movements?.length) {
-        toast.info('No se encontraron movimientos asociados al ID consultado.');
-      }
-    } catch (error) {
-      console.error('Error consultando conciliacion:', error);
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo consultar la conciliacion.');
-      setResult(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
-    if (e.key === 'Enter') void consultar();
-  };
-
-  const validacionTone: 'success' | 'warning' | 'destructive' | 'muted' = (() => {
-    if (!result?.documentoTipo) return 'muted';
-    if (result.validada) return 'success';
-    if (result.documentoTipo === 'ORDEN_COMPRA') return 'muted';
-    return 'warning';
-  })();
 
   return (
     <div className="space-y-4">
@@ -159,7 +135,7 @@ export default function InventarioConciliacionTab(): React.ReactElement {
             <div className="flex items-end">
               <Button onClick={() => void consultar()} disabled={loading} className="w-full sm:w-auto">
                 <Search className="mr-2 h-4 w-4" />
-                {loading ? 'Consultando...' : 'Consultar'}
+                {loading ? <Precarga variante="linea" mensaje="Consultando" /> : 'Consultar'}
               </Button>
             </div>
           </div>

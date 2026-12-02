@@ -8,6 +8,11 @@ import { apiFetch } from '@/app/services/api';
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
+export const getParametrizableListarPostPaginado = async (page: number, limit: number) => {
+    const res = await apiFetch(`/api/parametrizable/listar/todas/post?page=${page}&limit=${limit}`, { method: 'GET' });
+    return { data: (res?.publicaciones ?? []) as any[], total: Number(res?.total ?? res?.publicaciones?.length ?? 0) };
+};
+
 export const getParametrizableListarTodasPost = () =>
     apiFetch('/api/parametrizable/listar/todas/post', {
                 method: 'GET'

@@ -10,6 +10,10 @@ import { apiFetch } from '@/app/services/api';
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/crear/parametrizacion/membresia/{id}
+ * Respuesta: { success, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useMembresiaDetalle
  */
 export const getApi = (id: string) =>
     apiFetch(membresiaPrecioUpdatePath(id), { method: 'GET' });

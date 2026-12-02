@@ -71,7 +71,7 @@ export default defineConfig(({ mode, command }) => {
     server: {
         proxy: {
             "/api": {
-                //target: "https://server-mabs-1.onrender.com",
+                // Entorno local: backend en localhost:8080 (PORT del .env del servidor).
                 target: "http://localhost:8080",
                 changeOrigin: true,
                 secure: false,
@@ -83,7 +83,6 @@ export default defineConfig(({ mode, command }) => {
                 },
             },
             "/socket.io": {
-                //target: "https://server-mabs-1.onrender.com",
                 target: "http://localhost:8080",
                 ws: true,
                 changeOrigin: true,

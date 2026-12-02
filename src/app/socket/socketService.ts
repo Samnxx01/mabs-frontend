@@ -57,6 +57,18 @@ export const conectarSocket = (): Socket | null => {
 
     observarDatosRealtime(s);
 
+    // Si el SERVIDOR corta (p. ej. cambió el rol), socket.io no reintenta solo. Se reintenta unas pocas veces: con la
+    // sesión revocada el servidor vuelve a rechazar y se abandona, sin bucle.
+    let cortesSeguidos = 0;
+    let ultimaConexion = 0;
+    s.on('connect', () => { ultimaConexion = Date.now(); });
+    s.on('disconnect', (motivo: string) => {
+        if (motivo !== 'io server disconnect') return;
+        if (ultimaConexion && Date.now() - ultimaConexion > 30_000) cortesSeguidos = 0;
+        cortesSeguidos += 1;
+        if (cortesSeguidos <= 3) setTimeout(() => { if (socket === s && !s.connected) s.connect(); }, 2_000 * cortesSeguidos);
+    });
+
     socket = s;
     window.dispatchEvent(new CustomEvent<Socket>(SOCKET_INSTANCE_CREATED_EVENT, { detail: s }));
 

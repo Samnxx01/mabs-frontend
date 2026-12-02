@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -314,7 +315,7 @@ function ReglasEliminarDiosFormContent(): React.ReactElement {
           Tenant SuperAdmin <span className="text-destructive">*</span>
         </label>
         {faseSa === 'loading' ? (
-          <p className="text-xs text-muted-foreground">Cargando tenants del scope JWT…</p>
+          <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando tenants del scope JWT" /></p>
         ) : faseSa === 'error' ? (
           <p className="text-xs text-destructive">{errorSa}</p>
         ) : (
@@ -347,7 +348,7 @@ function ReglasEliminarDiosFormContent(): React.ReactElement {
         <div className="space-y-2">
           <p className="text-sm font-medium">Reglas existentes</p>
           {faseReglas === 'loading' ? (
-            <p className="text-xs text-muted-foreground">Cargando reglas…</p>
+            <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando reglas" /></p>
           ) : faseReglas === 'error' ? (
             <p className="text-xs text-destructive">{errorReglas}</p>
           ) : reglas.length === 0 ? (

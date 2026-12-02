@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { FileText, Loader2, Plus, RefreshCw, Settings2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -69,9 +70,7 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={11} className="py-8 text-center text-sm text-muted-foreground">
-                  Cargando comprobantes contables...
-                </TableCell>
+                <TableCell colSpan={11} className="py-8 text-center text-sm text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando comprobantes contables" /></TableCell>
               </TableRow>
             ) : rows.length ? (
               rows.map((row) => {
@@ -218,7 +217,7 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
                 disabled={saving || productosLoading}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={productosLoading ? 'Cargando productos...' : 'Selecciona un SKU'} />
+                  <SelectValue placeholder={productosLoading ? <Precarga variante="linea" mensaje="Cargando productos" /> : 'Selecciona un SKU'} />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
                   {productosConSku.map((p) => (
@@ -230,7 +229,7 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
               </Select>
               <p className="text-xs text-muted-foreground">
                 {productosLoading
-                  ? 'Cargando catálogo de productos...'
+                  ? <Precarga variante="linea" mensaje="Cargando catálogo de productos" />
                   : productosConSku.length
                     ? 'Solo productos activos con SKU registrado en el catálogo.'
                     : 'No hay productos activos con SKU en el catálogo.'}

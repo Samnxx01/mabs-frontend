@@ -37,6 +37,8 @@ export function GovernanceButtonProvider({
 }
 
 export interface GovernedButtonProps extends ButtonProps {
+  href?: string;
+  target?: React.HTMLAttributeAnchorTarget;
   actionId: ActionId;
   /** Sobrescribe el listado provisto por GovernanceButtonProvider. [] deniega todas. */
   allowedActionIds?: readonly ActionId[];
@@ -50,6 +52,8 @@ export const GovernedButton = React.forwardRef<HTMLButtonElement, GovernedButton
   (
     {
       actionId,
+      href,
+      target,
       allowedActionIds,
       fallback,
       deniedBehavior,
@@ -76,6 +80,16 @@ export const GovernedButton = React.forwardRef<HTMLButtonElement, GovernedButton
       : effectiveFallback === 'allow';
 
     if (!loading && !isAllowed && effectiveBehavior === 'hide') return null;
+
+    if (href && !disabled && !loading && isAllowed) {
+      return <Button {...buttonProps} asChild title={title ?? definition?.label}>
+        <a href={href} target={target} rel="noopener noreferrer"
+          data-action-id={normalizedActionId} data-governed-action={normalizedActionId}
+          data-governance-state="allowed" aria-label={buttonProps['aria-label'] ?? definition?.label}>
+          {children ?? definition?.label}
+        </a>
+      </Button>;
+    }
 
     return (
       <Button

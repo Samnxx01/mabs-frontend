@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,10 +23,7 @@ export function ContenedorTablaCard({ estado }: { estado: ContenedorParametrizac
         </CardHeader>
         <CardContent className="p-0">
           {cargandoContenedores ? (
-            <div className="flex items-center justify-center py-10 text-muted-foreground">
-              <Loader2 className="w-5 h-5 animate-spin mr-2" />
-              Cargando…
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando" />
           ) : contenedores.length === 0 ? (
             <div className="flex flex-col items-center py-12 text-muted-foreground">
               <Layers className="w-8 h-8 mb-2 opacity-40" />

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,10 +38,7 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Cargando ámbitos...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando ámbitos" />
         ) : (
           <div className="grid gap-5 py-1">
             <div className="space-y-2">

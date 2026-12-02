@@ -1,0 +1,106 @@
+/**
+ * Pantalla "Notas crédito/débito de compras" (§12.3 punto 2): lista, importar XML (valida antes de registrar),
+ * crear nota de ajuste a documento soporte y resumen por factura. Página delgada: hooks + vistas, sin HTTP.
+ * Importar XML y la nota de ajuste se cargan de forma diferida (lazy) al abrirse (§12.2).
+ * EN: Purchase credit/debit notes screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts); la ruta la define el backend. ImportarXmlNotaView y
+ *   NotaAjusteView son lazy; NotasListaView y NotaDetalleView van en el mismo bloque que la página. Las vistas son internas (sin cambio de ruta).
+ * - Componente → hook (hooks/compras/useNotasCompra.ts, useCatalogosDevolucion.ts, useComprasRealtime.ts) → service
+ *   (services/compras/notaCompraService.ts, dianConfigService.ts) → cliente HTTP (services/api#apiFetch). Socket: eventos de ventana
+ *   reenviados por realtime/dataRealtime.ts.
+ * - Orden de peticiones: lista -> listarNotas. Detalle -> obtenerNota y DESPUÉS transicionesPermitidasNota (cascada); cuando la nota trae
+ *   facturaProveedorId, DESPUÉS obtenerResumenFactura (cascada). Importar/Ajuste -> listarConceptos al abrir; validar, registrar y crear por acción.
+ * - Recarga: filtros y paginación en servidor (debounce 300 ms); caché en stores/comprasCacheStore.ts, invalidada tras cada acción y por socket.
+ *   Prefetch del detalle al pasar el cursor por una fila (TTL 30 s).
+ */
+import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
+import { lazy, Suspense, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useConceptosNotaActivos } from '@/app/hooks/compras/useCatalogosDevolucion';
+import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
+import { useImportarXmlNota, useNotaAjuste, useNotaCompra, useNotasCompra, useResumenFactura } from '@/app/hooks/compras/useNotasCompra';
+import { EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
+import { NotaDetalleView } from '@/app/presentation/components/compras/NotaDetalleView';
+import { NotasListaView } from '@/app/presentation/components/compras/NotasListaView';
+
+const ImportarXmlNotaView = lazy(() => import('@/app/presentation/components/compras/ImportarXmlNotaView'));
+const NotaAjusteView = lazy(() => import('@/app/presentation/components/compras/NotaAjusteView'));
+
+type Vista = { modo: 'lista' } | { modo: 'importar' } | { modo: 'ajuste' } | { modo: 'detalle'; id: string };
+
+function Lista({ onAbrir, onImportar, onAjuste }: { onAbrir: (id: string) => void; onImportar: () => void; onAjuste: () => void }): React.ReactElement {
+  const l = useNotasCompra();
+  return (
+    <>
+      <EncabezadoPantalla
+        titulo="Notas crédito y débito de compras" descripcion="Notas del proveedor (XML) y notas de ajuste a documento soporte."
+        acciones={<><Button variant="outline" onClick={onAjuste}>Nota de ajuste</Button><Button onClick={onImportar}>Importar XML</Button></>}
+      />
+      <NotasListaView pagina={l.data} filtros={l.filtros} cargando={l.cargando} error={l.error?.message} onFiltro={l.cambiarFiltro} onPagina={l.irAPagina} onAbrir={onAbrir} onHover={l.prefetchDetalle} onReintentar={() => void l.recargar()} />
+    </>
+  );
+}
+
+function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.ReactElement {
+  const n = useNotaCompra(id);
+  const r = useResumenFactura(n.nota?.facturaProveedorId ?? '');
+  return (
+    <>
+      <EncabezadoPantalla titulo="Detalle de nota" descripcion="Acciones según el estado de la nota." acciones={<Button variant="outline" onClick={onVolver}>Volver a la lista</Button>} />
+      <NotaDetalleView nota={n.nota} transiciones={n.transiciones} resumen={r.resumen} cargando={n.cargando} procesando={n.procesando} error={n.error?.message} errorAccion={n.errorAccion?.message} onEjecutar={(t) => void n.ejecutar(t)} />
+    </>
+  );
+}
+
+function Importar({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
+  const i = useImportarXmlNota();
+  const { conceptos } = useConceptosNotaActivos();
+  return (
+    <>
+      <EncabezadoPantalla titulo="Importar XML de nota" descripcion="Valide el documento antes de registrarlo." />
+      <Suspense fallback={<SkeletonFilas />}>
+        <ImportarXmlNotaView
+          form={i.form} conceptos={conceptos.map((c) => ({ valor: String(c.datos.codigo ?? ''), etiqueta: `${c.datos.codigo} · ${c.datos.nombre}` }))}
+          validacion={i.validacion} resultado={i.resultado} error={i.error?.message} validando={i.validando} registrando={i.registrando}
+          onCambiar={i.cambiar} onArchivo={(f) => void i.cargarArchivo(f)} onValidar={() => void i.validar()} onRegistrar={() => void i.registrar()}
+          onCerrar={() => (i.resultado ? onAbrir(i.resultado.nota.id) : onCerrar())}
+        />
+      </Suspense>
+    </>
+  );
+}
+
+function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
+  const a = useNotaAjuste(onAbrir);
+  const { conceptos } = useConceptosNotaActivos();
+  return (
+    <>
+      <EncabezadoPantalla titulo="Nota de ajuste a documento soporte" descripcion="Emitida por la empresa; referencia la orden de compra." />
+      <Suspense fallback={<SkeletonFilas />}>
+        <NotaAjusteView valores={a.valores} conceptos={conceptos.map((c) => ({ valor: String(c.datos.codigo ?? ''), etiqueta: `${c.datos.codigo} · ${c.datos.nombre}` }))} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
+      </Suspense>
+    </>
+  );
+}
+
+function ContenidoNotasCompra(): React.ReactElement {
+  useComprasRealtime();
+  const [vista, setVista] = useState<Vista>({ modo: 'lista' });
+  const abrir = (id: string): void => setVista({ modo: 'detalle', id });
+  const lista = (): void => setVista({ modo: 'lista' });
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-6">
+      {vista.modo === 'lista' ? <Lista onAbrir={abrir} onImportar={() => setVista({ modo: 'importar' })} onAjuste={() => setVista({ modo: 'ajuste' })} /> : null}
+      {vista.modo === 'detalle' ? <Detalle id={vista.id} onVolver={lista} /> : null}
+      {vista.modo === 'importar' ? <Importar onCerrar={lista} onAbrir={abrir} /> : null}
+      {vista.modo === 'ajuste' ? <Ajuste onCerrar={lista} onAbrir={abrir} /> : null}
+    </div>
+  );
+}
+
+/** Declara la vista de la pantalla antes de que su contenido pida APIs. */
+export default function NotasCompra(): React.ReactElement {
+  return <VistaPantalla componente="NotasCompra"><ContenidoNotasCompra /></VistaPantalla>;
+}

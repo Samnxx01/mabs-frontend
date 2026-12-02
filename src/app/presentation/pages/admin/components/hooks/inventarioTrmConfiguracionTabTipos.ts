@@ -1,9 +1,10 @@
+import { DOLARAPI_BASE_URL } from '@/app/config/integracionesExternas';
 import { type InventarioConfig, type MonedaInventarioConfig } from '@/app/services/inventarioService';
 
 /** Tipos, constantes y utilidades de InventarioTrmConfiguracionTab, separados del componente y de su hook. */
-export const TRM_API_URL = 'https://co.dolarapi.com/v1/trm';
+export const TRM_API_URL = `${DOLARAPI_BASE_URL}/v1/trm`;
 
-export const USD_COTIZACION_API_URL = 'https://co.dolarapi.com/v1/cotizaciones/usd';
+export const USD_COTIZACION_API_URL = `${DOLARAPI_BASE_URL}/v1/cotizaciones/usd`;
 
 export type DolarApiTrmResponse = {
   unidad?: string;

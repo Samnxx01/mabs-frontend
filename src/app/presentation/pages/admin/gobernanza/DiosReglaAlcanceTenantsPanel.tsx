@@ -17,6 +17,7 @@ import {
 import { GobernanzaModuloDynamicMultiSelect } from './GobernanzaModuloDynamicMultiSelect';
 
 import { formatSaTenantJerarquiaSelectLabel } from './SaJerarquiaUsuariosPanel';
+import { totalUsuariosAlcances } from '@/app/services/gobernanza/conteosGobernanza';
 
 
 
@@ -222,13 +223,7 @@ export function DiosReglaAlcanceTenantsPanel({
 
   );
 
-  const totalUsuarios = previewAlcances.reduce(
-
-    (acc, a) => acc + (a.usuariosIds?.length ?? 0),
-
-    0,
-
-  );
+  const totalUsuarios = totalUsuariosAlcances(previewAlcances);
 
 
 

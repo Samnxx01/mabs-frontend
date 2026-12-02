@@ -16,6 +16,7 @@ import { clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
 import CheckoutConfirmacionDetalle from '@/app/presentation/components/checkout/CheckoutConfirmacionDetalle';
 import CheckoutCarritoVacio from '@/app/presentation/components/checkout/CheckoutCarritoVacio';
 import { useCheckout } from './hooks/useCheckout';
+import { baseLineaCarrito, descuentoLineaCarrito, lineaTieneDescuento, totalLineaCarrito } from '@/app/services/carrito/resumenCarrito';
 import { STEPS, StepperProps } from './hooks/checkoutTipos';
 
 const CustomStepper = ({ activeStep }: StepperProps): React.ReactElement => (
@@ -207,19 +208,19 @@ export default function Checkout(): React.ReactElement {
                         </div>
                       </div>
                       <p className="ml-auto whitespace-nowrap font-semibold tabular-nums">
-                        ${Number(item.totalConImpuestos ?? item.netSubtotal ?? item.price * item.quantity).toLocaleString('es-CO')}
+                        ${totalLineaCarrito(item).toLocaleString('es-CO')}
                       </p>
                     </div>
                     <div className="mt-2 space-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
-                      {Number(item.grossSubtotal || 0) > Number(item.netSubtotal || 0) && (
+                      {lineaTieneDescuento(item) && (
                         <div className="flex justify-between">
                           <span>Descuento del producto</span>
-                          <span>- ${(Number(item.grossSubtotal) - Number(item.netSubtotal)).toLocaleString('es-CO')}</span>
+                          <span>- ${descuentoLineaCarrito(item).toLocaleString('es-CO')}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
                         <span>Base</span>
-                        <span>${Number(item.baseImponible ?? item.netSubtotal ?? 0).toLocaleString('es-CO')}</span>
+                        <span>${baseLineaCarrito(item).toLocaleString('es-CO')}</span>
                       </div>
                       {(item.detalleImpuestos ?? []).length > 0 ? item.detalleImpuestos?.map((impuesto) => (
                         <div key={`${item.backendItemId}-${impuesto.codigo}`} className="flex justify-between">

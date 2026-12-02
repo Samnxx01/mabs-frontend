@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -162,7 +163,7 @@ export function GobernanzaModuloTipoCrearDialog({
             >
               <SelectTrigger id="tipo-section" className="h-10">
                 <SelectValue
-                  placeholder={sectionsLoading ? 'Cargando sections…' : 'Selecciona section'}
+                  placeholder={sectionsLoading ? <Precarga variante="linea" mensaje="Cargando sections" /> : 'Selecciona section'}
                 />
               </SelectTrigger>
               <SelectContent>

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2, ShieldCheck } from 'lucide-react';
@@ -82,9 +83,7 @@ export default function ParametrizacionCierreSesionDialog({ open, onOpenChange }
           <DialogDescription>Define por rol y tenant quien puede cerrar sesiones dentro de su rama.</DialogDescription>
         </DialogHeader>
         {loading ? (
-          <div className='flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground'>
-            <Loader2 className='h-4 w-4 animate-spin' /> Cargando parametrizacion...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando parametrizacion" />
         ) : data ? (
           <div className='space-y-5'>
             <div className='space-y-2'>

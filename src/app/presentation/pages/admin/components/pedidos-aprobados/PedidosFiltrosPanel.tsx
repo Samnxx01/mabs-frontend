@@ -1,6 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Loader2 } from 'lucide-react';
 import { formatCOP, formatFecha } from '../../hooks/pedidosAprobadosCarritoTipos';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
@@ -31,7 +31,7 @@ export function PedidosFiltrosPanel({ procesos, procesosResumen, procesosLoading
           ))}
         </div>
         {procesosLoading ? (
-          <div className="py-6 text-center text-sm text-muted-foreground"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Cargando procesos…</div>
+          <Precarga variante="seccion" mensaje="Cargando procesos" />
         ) : procesos.length === 0 ? (
           <div className="rounded-md border border-dashed border-border py-6 text-center text-sm text-muted-foreground">No hay carritos activos recientemente.</div>
         ) : (

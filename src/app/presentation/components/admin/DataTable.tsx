@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 // Importamos los componentes de tabla de Shadcn
 import {
@@ -40,8 +41,13 @@ export interface DataTablePagination {
     /** Página actual, desde 1. */
     page: number;
     pageSize: number;
-    /** Total de filas (no solo las de la página). */
-    total: number;
+    /**
+     * Total de filas (no solo las de la página). Opcional: si el backend no lo entrega, omitir y usar `hayMas`
+     * (el footer muestra solo "Página N" y habilita "siguiente" según `hayMas`).
+     */
+    total?: number;
+    /** Solo se usa cuando `total` es desconocido: indica si existe una página siguiente. */
+    hayMas?: boolean;
     pageSizeOptions?: number[];
     onPageChange: (page: number) => void;
     onPageSizeChange?: (pageSize: number) => void;
@@ -54,6 +60,12 @@ interface ExtendedDataTableProps extends Omit<DataTableProps, 'columns'> {
     columns: DataTableColumn[];
     minWidth?: string;
     minHeight?: string;
+    /** Aditivo: se invoca con el `id` de la fila al pasar el mouse o enfocarla (p. ej. prefetch del detalle). */
+    onRowHover?: (id: string) => void;
+    /** Aditivo: clases extra por fila (p. ej. atenuar registros inactivos). */
+    getRowClassName?: (row: DataTableRow) => string | undefined;
+    /** Aditivo: oculta el footer (tablas sin paginación, que no deben mostrar el footer simulado). */
+    hideFooter?: boolean;
 }
 
 // Nota: Este componente ya no se comportará como un DataGrid avanzado (sin sorting, filtering, etc.) 
@@ -67,6 +79,9 @@ export const DataTable = ({
     onDelete,
     pagination,
     emptyMessage,
+    onRowHover,
+    getRowClassName,
+    hideFooter,
     ...props 
 }: ExtendedDataTableProps): React.ReactElement => {
     
@@ -100,7 +115,7 @@ export const DataTable = ({
     if (loading) {
         return (
             <div className="w-full bg-card rounded-lg border border-border shadow-sm p-8 text-center" style={{ minHeight: MIN_HEIGHT }}>
-                <p className="text-muted-foreground">Cargando...</p>
+                <Precarga variante="seccion" mensaje="Cargando datos" />
             </div>
         );
     }
@@ -149,7 +164,9 @@ export const DataTable = ({
                             rows.map((row: DataTableRow) => (
                                 <TableRow
                                     key={row.id}
-                                    className={ROW_HOVER_COLOR} // Hover de la fila
+                                    className={`${ROW_HOVER_COLOR} ${getRowClassName?.(row) ?? ''}`} // Hover de la fila
+                                    onMouseEnter={onRowHover ? () => onRowHover(row.id) : undefined}
+                                    onFocus={onRowHover ? () => onRowHover(row.id) : undefined}
                                 >
                                     {tableColumns.map((column: DataTableColumn) => (
                                         <TableCell
@@ -170,10 +187,12 @@ export const DataTable = ({
                 </Table>
             </div>
 
-            {pagination ? (() => {
-                const totalPaginas = Math.max(1, Math.ceil(pagination.total / pagination.pageSize));
-                const desde = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1;
-                const hasta = Math.min(pagination.total, pagination.page * pagination.pageSize);
+            {hideFooter ? null : pagination ? (() => {
+                const totalConocido = pagination.total != null;
+                const totalPaginas = totalConocido ? Math.max(1, Math.ceil(pagination.total! / pagination.pageSize)) : null;
+                const desde = !totalConocido ? 0 : pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1;
+                const hasta = totalConocido ? Math.min(pagination.total!, pagination.page * pagination.pageSize) : 0;
+                const haySiguiente = totalPaginas != null ? pagination.page < totalPaginas : Boolean(pagination.hayMas);
                 return (
                     <div className={`flex flex-wrap justify-end items-center gap-2 min-h-[56px] border-t ${BORDER_COLOR} ${HEADER_BG_COLOR} px-4 py-2`}>
                         <div className="flex items-center space-x-2 text-sm text-muted-foreground">
@@ -189,15 +208,15 @@ export const DataTable = ({
                                     <option key={opcion} value={opcion}>{opcion}</option>
                                 ))}
                             </select>
-                            <p className="ml-2">{desde}-{hasta} de {pagination.total}</p>
+                            {totalConocido ? <p className="ml-2">{desde}-{hasta} de {pagination.total}</p> : null}
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-muted"
                                 aria-label="Página anterior" disabled={pagination.page <= 1}
                                 onClick={() => pagination.onPageChange(pagination.page - 1)}>
                                 <ChevronLeft className="h-4 w-4" />
                             </Button>
-                            <span className="text-xs">Página {Math.min(pagination.page, totalPaginas)} de {totalPaginas}</span>
+                            <span className="text-xs">{totalPaginas != null ? `Página ${Math.min(pagination.page, totalPaginas)} de ${totalPaginas}` : `Página ${pagination.page}`}</span>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-muted"
-                                aria-label="Página siguiente" disabled={pagination.page >= totalPaginas}
+                                aria-label="Página siguiente" disabled={!haySiguiente}
                                 onClick={() => pagination.onPageChange(pagination.page + 1)}>
                                 <ChevronRight className="h-4 w-4" />
                             </Button>

@@ -1,5 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useMemo } from 'react';
-import { Link2, Loader2, Plus, Tag } from 'lucide-react';
+import { Link2, Plus, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -150,10 +151,7 @@ export function GobernanzaModuloParametrizarFields({
   return (
     <div className="space-y-4">
       {cargandoInicial ? (
-        <p className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Cargando parametrización…
-        </p>
+        <p className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando parametrización" /></p>
       ) : null}
 
       <FieldCard title="Ruta y tipo" icon={<Link2 className="h-4 w-4 text-primary" aria-hidden />}>
@@ -205,7 +203,7 @@ export function GobernanzaModuloParametrizarFields({
               disabled={sectionsLoading}
             >
               <SelectTrigger id="gm-tipo-section" className="h-10">
-                <SelectValue placeholder={sectionsLoading ? 'Cargando…' : 'Section'} />
+                <SelectValue placeholder={sectionsLoading ? <Precarga variante="linea" mensaje="Cargando" /> : 'Section'} />
               </SelectTrigger>
               <SelectContent>
                 {sectionsBd.map((s) => (

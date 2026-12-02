@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { toast } from 'react-toastify';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -5,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AlertTriangle, Copy, Loader2, Orbit, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Copy, Orbit, RefreshCw } from 'lucide-react';
 import { useMiMembresia } from '@/app/hooks/useMiMembresia';
 
 /**
@@ -98,7 +99,7 @@ export function GeneradorEnlaceAccesoMembresia({
     if (cargando) {
         return (
             <div className="flex items-center justify-center gap-2 p-8 text-sm text-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Verificando tu membresía…
+                <Precarga variante="linea" mensaje="Verificando tu membresía" />
             </div>
         );
     }

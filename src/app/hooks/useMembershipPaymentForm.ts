@@ -1,7 +1,9 @@
+import { obtenerConfiguracionPublica } from '@/app/services/configuracionPublicaService';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
 import { axiosClient } from '@/app/services/api';
+import { tokenizarTarjetaWompi } from '@/app/services/wompiTokenizacionService';
 import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
 import { getAuthToken, TOKEN_CENTINELA } from '@/app/services/sesionService';
@@ -87,6 +89,10 @@ function wompiStatusToEstado(status: string): 'aprobada' | 'pendiente' | 'rechaz
   return 'rechazada';
 }
 
+/**
+ * Capas y carga: sin peticiones al montar. Al pagar: tokeniza la tarjeta (wompiTokenizacionService) y envia
+ * POST /api/membresia/seguridad/crear/{crearmembresia|mi-membresia}/{token} con el cliente HTTP directamente (sin service). El frontend no consume la ruta de creacion de pago de /api/wompi.
+ */
 export function useMembershipPaymentForm({
   initialFormData,
   steps,
@@ -255,14 +261,13 @@ export function useMembershipPaymentForm({
 
         // Tarjeta
       } else if (formData.paymentInfo.paymentMethod === 'card') {
-        const wompiPublicKey = import.meta.env.VITE_WOMPI_PUBLIC_KEY;
+        const { wompiPublicKey } = await obtenerConfiguracionPublica();
         if (!wompiPublicKey) throw new Error('Clave pública de Wompi no configurada');
 
         const [expMonth, expYear] = formData.paymentInfo.expiryDate?.split('/') || ['', ''];
         if (!expMonth || !expYear) throw new Error('Fecha de expiración inválida');
 
-        const tokenizeResponse = await axiosClient.post(
-          'https://production.wompi.co/v1/tokens/cards',
+        const tokenizeResponse = await tokenizarTarjetaWompi(
           {
             number: formData.paymentInfo.cardNumber?.replace(/\s/g, ''),
             cvc: formData.paymentInfo.cvv,
@@ -270,10 +275,7 @@ export function useMembershipPaymentForm({
             exp_year: expYear,
             card_holder: formData.paymentInfo.cardName,
           },
-          {
-            headers: { 'Authorization': `Bearer ${wompiPublicKey}` },
-            validateStatus: () => true,
-          },
+          wompiPublicKey,
         );
 
         if (tokenizeResponse.status < 200 || tokenizeResponse.status >= 300) {

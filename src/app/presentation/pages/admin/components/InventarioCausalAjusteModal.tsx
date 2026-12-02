@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { toastAjusteError, toastAjusteExito } from './inventario-ajuste/inventarioAjusteAlerts';
-import inventarioService, { type InventarioCausalAjuste } from '@/app/services/inventarioService';
+import { useCausalesAjusteCatalogo } from '@/app/hooks/inventario/useCausalesAjusteCatalogo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -35,6 +33,13 @@ type InventarioCausalAjusteModalProps = {
   description?: string;
 };
 
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde InventarioAjustesTab y pages/admin/Inventario; montado siempre, no pide datos cerrado.
+ * - Componente → hook (hooks/inventario/useCausalesAjusteCatalogo) → service (services/inventarioService#listarCausalesAjusteAdmin, #listarTiposMovimientoAdmin, #eliminarCausalAjuste) → cliente HTTP único (services/api).
+ * - Peticiones: al abrir, GET .../ajustes/causales/admin y GET /api/inventario/tipos-movimiento/admin en paralelo; DELETE por acción del usuario.
+ * - Recarga: después de guardar o eliminar. El formulario vuelve a pedir los tipos de movimiento al abrirse (sin caché).
+ */
 export default function InventarioCausalAjusteModal({
   open,
   onOpenChange,
@@ -43,86 +48,10 @@ export default function InventarioCausalAjusteModal({
   title = 'Causales de ajuste parametrizadas',
   description = 'Catálogo de motivos para solicitar ajustes vinculados a comprobantes de entrada aprobados.',
 }: InventarioCausalAjusteModalProps): React.ReactElement {
-  const [causales, setCausales] = useState<InventarioCausalAjuste[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [submodalOpen, setSubmodalOpen] = useState(false);
-  const [registroEditar, setRegistroEditar] = useState<InventarioCausalAjuste | null>(null);
-  const [editorInstance, setEditorInstance] = useState(0);
-  const [registroEliminar, setRegistroEliminar] = useState<InventarioCausalAjuste | null>(null);
-  const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
-
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const [data, tiposMovimiento] = await Promise.all([
-        inventarioService.listarCausalesAjusteAdmin(),
-        inventarioService.listarTiposMovimientoAdmin(),
-      ]);
-      const tiposPorId = new Map(
-        tiposMovimiento.flatMap((tipo) => {
-          const ids = [tipo.iud, tipo._id].map((id) => String(id || '')).filter(Boolean);
-          return ids.map((id) => [id, tipo] as const);
-        }),
-      );
-      setCausales(data.map((causal) => {
-        const referenciaId = String(
-          causal.tipoMovimientoReferenciaId
-          || (typeof causal.tipoMovimientoId === 'string' ? causal.tipoMovimientoId : '')
-          || '',
-        );
-        const tipoMovimiento = causal.tipoMovimiento || tiposPorId.get(referenciaId) || null;
-        return {
-          ...causal,
-          tipoMovimiento,
-          tipoMovimientoRelacionValida: Boolean(tipoMovimiento),
-        };
-      }));
-    } catch (error) {
-      console.error('Error cargando causales de ajuste:', error);
-      toastAjusteError(error, 'No se pudieron cargar las causales.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    void cargar();
-  }, [open, cargar]);
-
-  const handleGuardada = (): void => {
-    void cargar();
-    onCausalesActualizadas?.();
-  };
-
-  const abrirCrear = (): void => {
-    setRegistroEditar(null);
-    setEditorInstance((actual) => actual + 1);
-    setSubmodalOpen(true);
-  };
-
-  const abrirEditar = (causal: InventarioCausalAjuste): void => {
-    setRegistroEditar({ ...causal });
-    setEditorInstance((actual) => actual + 1);
-    setSubmodalOpen(true);
-  };
-
-  const eliminarCausal = async (): Promise<void> => {
-    const causal = registroEliminar;
-    if (!causal) return;
-    try {
-      setEliminandoCodigo(causal.codigo);
-      const { msg } = await inventarioService.eliminarCausalAjuste(causal.codigo);
-      toastAjusteExito(msg || `Causal "${causal.codigo}" eliminada.`);
-      setRegistroEliminar(null);
-      handleGuardada();
-    } catch (error) {
-      console.error('Error eliminando causal:', error);
-      toastAjusteError(error, 'No se pudo eliminar la causal.');
-    } finally {
-      setEliminandoCodigo(null);
-    }
-  };
+  const {
+    causales, loading, submodalOpen, registroEditar, editorInstance, registroEliminar, setRegistroEliminar,
+    eliminandoCodigo, abrirCrear, abrirEditar, eliminarCausal, handleGuardada, cambiarSubmodal,
+  } = useCausalesAjusteCatalogo({ open, onCausalesActualizadas });
 
   return (
     <>
@@ -253,10 +182,7 @@ export default function InventarioCausalAjusteModal({
       <InventarioCausalAjusteFormSubmodal
         key={`${editorInstance}-${registroEditar?.codigo || 'nuevo'}`}
         open={submodalOpen}
-        onOpenChange={(next) => {
-          setSubmodalOpen(next);
-          if (!next) setRegistroEditar(null);
-        }}
+        onOpenChange={cambiarSubmodal}
         saving={saving}
         registro={registroEditar}
         onGuardada={handleGuardada}

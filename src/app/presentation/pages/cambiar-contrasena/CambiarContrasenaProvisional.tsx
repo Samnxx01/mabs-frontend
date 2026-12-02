@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'react-toastify';
+import { leerUsuarioGuardado, prepararCambioProvisional } from '@/app/services/sesion/activacionCuenta';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -59,28 +60,7 @@ export default function CambiarContrasenaProvisional(): React.ReactElement {
                 throw new Error('No se encontró el token de autenticación');
             }
 
-            const userJson = localStorage.getItem('user');
-            if (!userJson) {
-                throw new Error('No se encontró información del usuario');
-            }
-
-            const user = JSON.parse(userJson) as {
-                correo?: string;
-                provisional?: boolean;
-                rol?: string;
-                role?: string;
-            };
-            const rolUsuario = String(user.rol || user.role || '').trim().toUpperCase();
-            const esInvitadoPipelineB = rolUsuario === 'INVITADO';
-            const esProvisionalReferido = user.provisional === true && !esInvitadoPipelineB;
-
-            const endpoint = esProvisionalReferido
-                ? `/api/referido/enlaceVer/${token}`
-                : '/api/terceros/cuenta-cliente/activar-password';
-
-            const body = esProvisionalReferido
-                ? { correo: user.correo, password: data.password }
-                : { password: data.password };
+            const { esProvisionalReferido, endpoint, body } = prepararCambioProvisional(leerUsuarioGuardado(), token, data.password);
 
             const response = await patchApi(endpoint, body);
 

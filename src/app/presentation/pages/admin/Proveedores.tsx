@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Building2, Mail, MapPin, Pencil, Phone, RefreshCcw, Search, ShieldCheck, Trash2 } from 'lucide-react';
@@ -176,9 +177,7 @@ export default function Proveedores(): React.ReactElement {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="rounded-md border border-border bg-muted/30 p-6 text-sm text-muted-foreground">
-              Cargando proveedores...
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando proveedores" />
           ) : proveedoresFiltrados.length === 0 ? (
             <div className="rounded-md border border-dashed border-border bg-muted/20 p-6 text-sm text-muted-foreground">
               {proveedores.length === 0

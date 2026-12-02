@@ -74,3 +74,21 @@ export interface CorporativoInvalidadoEvent {
   resource: string;
   changedBy: string | null;
 }
+
+/** Diagnóstico de entorno enviado por el backend al arrancar (solo a superusuarios). */
+export interface EntornoAvisoEvent {
+  entorno: 'PRODUCCION' | 'LOCAL' | string;
+  nivel: 'OK' | 'ADVERTENCIA' | 'CRITICO' | string;
+  avisos: Array<{ codigo: string; nivel: string; mensaje: string }>;
+  generadoEl: string;
+}
+
+/** Señal de la guardia de dominios: cambió `apisdominios` o `apiconsumosfrontend`. No lleva datos; el cliente reconsulta. */
+export interface DominiosInvalidadosEvent {
+  eventId?: string;
+  occurredAt?: string;
+  scopes: Array<'dominios' | 'api-consumos' | string>;
+  accion?: string;
+  id?: string | null;
+  changedBy?: string | null;
+}

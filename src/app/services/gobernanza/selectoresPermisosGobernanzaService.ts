@@ -264,7 +264,7 @@ export function crearSelectoresPermisosGobernanza(getContext: () => {
                 return [];
             if (actorEsTenantSuperAdmin()) {
                 // 1. Buscar herenciaGlobal directa del tenant seleccionado.
-                //    Combina herenciasUsuario + herenciasExistentesPorTG[tg] (cargadas dinÃ¡micamente al seleccionar TG).
+                //    Combina herenciasUsuario + herenciasExistentesPorTG[tg] (cargadas dinámicamente al seleccionar TG).
                 const herenciasDelTG: any[] = [
                     ...herenciasUsuario,
                     ...(herenciasExistentesPorTG[tg] || []),
@@ -323,7 +323,7 @@ export function crearSelectoresPermisosGobernanza(getContext: () => {
                     });
                     return opts;
                 }
-                // 2. El tenant NO tiene herencia â†’ mostrar reglas parametrizadas sobre su rol.
+                // 2. El tenant NO tiene herencia → mostrar reglas parametrizadas sobre su rol.
                 //    Coincidencia primaria: rolesMabs.rol del TG. Secundaria: _id del TG en generacionGlovallNvlRoles.
                 const tgInfo = tenantGlobales.find((t) => String(t?.id || '').trim() === tg);
                 const tgRolNombre = tgInfo ? String(tgInfo.label).split('|')[0].trim().toUpperCase() : '';

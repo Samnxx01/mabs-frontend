@@ -421,7 +421,7 @@ export function crearCargaGobernanza(getContext: () => {
                         if (map.size)
                             vistasResolved = Array.from(map.values());
                     }
-                    // Fallback SOLO para tenantSuperAdmin sin herencia dinÃ¡mica:
+                    // Fallback SOLO para tenantSuperAdmin sin herencia dinámica:
                     // usar rutas de seguridad y acciones del sistema.
                     const actorEsSoloSuperAdmin = !!actorTenantSuperAdminId && !actorTenantGlobalId;
                     if (actorEsSoloSuperAdmin && !vistasResolved.length) {

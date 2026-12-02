@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -51,7 +52,7 @@ export default function AlcanceMetodosPagoModal({ open, onClose, onSaved }: Prop
         <DialogDescription>Selecciona los tenants SA y TG de tu jerarquía que pueden usar todos tus metodos de pago y sus catalogos DIAN, incluidos los que crees despues. Sin seleccion, solo los usa el propietario.</DialogDescription>
       </DialogHeader>
       <div className="max-h-72 overflow-y-auto space-y-3">
-        {loading ? <p>Cargando tenants...</p> : errorCarga ? <p>No se pudo cargar el alcance. Cierra y vuelve a abrir.</p> : tenants.map((tenant) => <label key={tenant.tenantId} className="flex items-center gap-3">
+        {loading ? <Precarga variante="seccion" mensaje="Cargando tenants" /> : errorCarga ? <p>No se pudo cargar el alcance. Cierra y vuelve a abrir.</p> : tenants.map((tenant) => <label key={tenant.tenantId} className="flex items-center gap-3">
           <Checkbox disabled={saving || tenant.esActual} checked={tenant.esActual || seleccionados.includes(tenant.tenantId)} onCheckedChange={(checked) => { setDirty(true); setSeleccionados((prev) => checked === true ? [...new Set([...prev, tenant.tenantId])] : prev.filter((id) => id !== tenant.tenantId)); }} />
           <span>{tenant.label}{tenant.esActual ? ' (propietario)' : ''}</span>
         </label>)}

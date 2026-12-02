@@ -85,7 +85,7 @@ export const GobernanzaHerenciaAsociadaDetalle: React.FC<{ endpointId: string }>
       setVistasDesactivarSeleccion((prev) => ({ ...prev, [endpointId]: [] }));
     };
 
-    // â”€â”€ Agrupar vistas por suite â†’ mÃ³dulo (con fallback por path) â”€â”€
+    // ── Agrupar vistas por suite → módulo (con fallback por path) ──
     const { byId: _locById, byPath: _locByPath } = buildVistaLocationMap(rutasJerarquia);
     const { suiteGroups, sinSuite } = buildGroupedVistas(vistasDetalle, _locById, _locByPath);
 
@@ -310,7 +310,7 @@ export const GobernanzaHerenciaAsociadaDetalle: React.FC<{ endpointId: string }>
               </div>
             )}
           </div>
-          {/* â”€â”€ Panel Acciones â”€â”€ */}
+          {/* ── Panel Acciones ── */}
           <div className="rounded-md border border-border bg-card p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Acciones parametrizadas</p>
             {accionesDetalle.length ? (

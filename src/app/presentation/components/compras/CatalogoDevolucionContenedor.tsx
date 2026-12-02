@@ -1,0 +1,25 @@
+/**
+ * Une un catálogo de devolución (hook + descriptor) con la vista genérica `CatalogoCrudView`. Lo usan los componentes
+ * de cada pestaña.
+ */
+import { useCatalogoDevolucionCrud } from '@/app/hooks/compras/useCatalogosDevolucion';
+import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
+import { CATALOGOS_DEVOLUCION, type RecursoCatalogo } from '@/app/services/compras/catalogosDevolucionService';
+import { CatalogoCrudView } from './CatalogoCrudView';
+
+export function CatalogoDevolucionContenedor({ recurso }: { recurso: RecursoCatalogo }): React.ReactElement {
+  useComprasRealtime();
+  const d = CATALOGOS_DEVOLUCION[recurso];
+  const crud = useCatalogoDevolucionCrud(recurso);
+  // Las transiciones eligen origen/destino entre los estados (misma caché que la pestaña Estados).
+  const estados = useCatalogoDevolucionCrud('estados');
+  const opcionesEstado = estados.filas.map((e) => ({ valor: e.id, etiqueta: String(e.datos.codigo ?? e.datos.nombre ?? e.id) }));
+  return (
+    <CatalogoCrudView
+      titulo={d.titulo} descripcion={d.descripcion} columnas={d.columnas} campos={d.campos} filas={crud.filas}
+      opcionesEstado={opcionesEstado} cargando={crud.cargando} guardando={crud.guardando}
+      error={(crud.error ?? crud.errorCarga)?.message} onGuardar={crud.guardar} onAlternarActivo={(f) => void crud.alternarActivo(f)}
+      onReintentar={() => void crud.recargar()}
+    />
+  );
+}

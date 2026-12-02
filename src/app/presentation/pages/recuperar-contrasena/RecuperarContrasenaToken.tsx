@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,7 @@ export default function RecuperarContrasenaToken() {
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
           <Loader2 className="w-8 h-8 animate-spin" />
-          <p className="text-sm">Validando enlace de recuperación…</p>
+          <Precarga variante="seccion" mensaje="Validando enlace de recuperación" />
         </div>
       </div>
     );

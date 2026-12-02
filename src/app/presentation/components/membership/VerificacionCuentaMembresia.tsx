@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useVerificacionCuenta } from '@/app/hooks/membresia/useVerificacionCuenta';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, KeyRound, Mail, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,6 @@ import {
   getGovernedLoginPath,
   isGovernedPathConfigured,
 } from '@/app/services/governedNavigation';
-import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
 
 export type EstadoVerificacionCuenta = 'verificada' | 'ya-verificado' | 'token-invalido' | 'servidor';
 
@@ -73,7 +72,13 @@ const PASOS = [
   { icon: ShieldCheck, texto: 'Listo — tendrás acceso completo a tu membresía y red de referidos' },
 ];
 
-/** Resultado de la verificación de cuenta creada por una membresía, con botón al login parametrizado. */
+/**
+ * Resultado de la verificación de cuenta creada por una membresía, con botón al login parametrizado.
+ * Capas y carga:
+ * - Carga: directa desde la pagina CuentaVerificadaMembresia.
+ * - Componente -> hook (hooks/membresia/useVerificacionCuenta.ts) -> perfilCorporativoPublicoService -> cliente HTTP.
+ * - Una consulta al montar. El estado de la cuenta llega por props (query de la URL). Recarga: NO EXISTE.
+ */
 export default function VerificacionCuentaMembresia({
   estado,
   membresia,
@@ -83,26 +88,7 @@ export default function VerificacionCuentaMembresia({
   redirectLabel,
 }: VerificacionCuentaMembresiaProps) {
   const navigate = useNavigate();
-  const [visible, setVisible] = useState(false);
-  const [razonSocial, setRazonSocial] = useState('');
-  const [correoSoporte, setCorreoSoporte] = useState('');
-
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 150);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    let activo = true;
-    void fetchPerfilCorporativoPublico()
-      .then((response) => {
-        if (!activo) return;
-        setRazonSocial(String(response?.perfil?.razon_social || '').trim());
-        setCorreoSoporte(String(response?.perfil?.direccion_empresa_relacion?.correo_empresa || '').trim());
-      })
-      .catch(() => { if (activo) setRazonSocial(''); });
-    return () => { activo = false; };
-  }, []);
+  const { visible, razonSocial, correoSoporte } = useVerificacionCuenta();
 
   const destino = resolverDestinoVerificacion(redirectPath);
   const etiqueta = String(redirectLabel || '').trim() || 'Iniciar sesión';

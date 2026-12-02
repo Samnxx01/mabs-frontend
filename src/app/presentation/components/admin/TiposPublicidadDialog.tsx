@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useState } from 'react';
 import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
 import {
@@ -246,10 +247,7 @@ export default function TiposPublicidadDialog({
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
           <div className="rounded-md border border-border">
             {loading ? (
-              <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando tipos...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando tipos" />
             ) : !tipos.length ? (
               <div className="flex min-h-40 items-center justify-center px-4 text-center text-sm text-muted-foreground">
                 Aun no hay tipos parametrizados.

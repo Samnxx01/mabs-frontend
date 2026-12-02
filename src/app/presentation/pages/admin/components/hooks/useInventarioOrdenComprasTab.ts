@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildOrdenCompraRowActionCatalog } from '@/app/presentation/actions';
 import { toast } from 'react-toastify';
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import inventarioService, { type EstadoOrdenCompraConfig, type InventarioProveedor } from '@/app/services/inventarioService';
 import { type InventarioOrdenCompra } from '@/app/services/inventarioService';
 import { type RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
@@ -68,55 +69,36 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
   // Búsqueda por SKU: consulta al backend las órdenes que contienen ese SKU en sus items.
   const [skuBusqueda, setSkuBusqueda] = useState('');
 
-  const [resultadosSku, setResultadosSku] = useState<InventarioOrdenCompra[] | null>(null);
-
-  const [buscandoSku, setBuscandoSku] = useState(false);
-
-  const ordenesTabla = resultadosSku ?? ordenesUi;
-
-
-  useEffect(() => {
-    const sku = skuBusqueda.trim();
-    if (!sku) {
-      setResultadosSku(null);
-      setBuscandoSku(false);
-      return undefined;
-    }
-    let cancelled = false;
-    setBuscandoSku(true);
-    const timer = setTimeout(() => {
-      inventarioService.listarOrdenesCompra({ limit: 100, sku })
-        .then((data) => { if (!cancelled) setResultadosSku(data); })
-        .catch((error) => {
-          if (cancelled) return;
-          toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo buscar por SKU.');
-        })
-        .finally(() => { if (!cancelled) setBuscandoSku(false); });
-    }, 350);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [skuBusqueda]);
-
-
+  // Tabla paginada en el servidor (incluida la búsqueda por SKU). Se vuelve a pedir cuando la lista compartida cambia
+  // (alta, baja, edición o refresco por socket) sin moverse de página; la búsqueda vuelve a la 1.
   const ORDENES_PAGE_SIZE = 10;
 
-  const [paginaOrdenes, setPaginaOrdenes] = useState(1);
+  const skuFiltro = skuBusqueda.trim();
 
-  const totalPaginasOrdenes = Math.max(1, Math.ceil(ordenesTabla.length / ORDENES_PAGE_SIZE));
-
-  const paginaOrdenesActual = Math.min(paginaOrdenes, totalPaginasOrdenes);
-
-  const ordenesVisibles = useMemo(
-    () => ordenesTabla.slice((paginaOrdenesActual - 1) * ORDENES_PAGE_SIZE, paginaOrdenesActual * ORDENES_PAGE_SIZE),
-    [ordenesTabla, paginaOrdenesActual],
+  const paginacionOrdenes = useListadoPaginado<InventarioOrdenCompra>(
+    (page, limit) => inventarioService.listarOrdenesCompraPaginado({ page, limit, sku: skuFiltro || undefined }),
+    {
+      clave: skuFiltro,
+      senal: ordenesUi,
+      tamano: ORDENES_PAGE_SIZE,
+      esperaMs: 350,
+      alFallar: (error) => toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudieron cargar las órdenes.'),
+    },
   );
 
+  const ordenesTabla = paginacionOrdenes.filas;
 
-  useEffect(() => {
-    setPaginaOrdenes(1);
-  }, [ordenesTabla.length]);
+  const ordenesVisibles = paginacionOrdenes.filas;
+
+  const totalOrdenes = paginacionOrdenes.total;
+
+  const totalPaginasOrdenes = paginacionOrdenes.totalPaginas;
+
+  const paginaOrdenesActual = paginacionOrdenes.pagina;
+
+  const setPaginaOrdenes = paginacionOrdenes.setPagina;
+
+  const buscandoSku = paginacionOrdenes.cargando && Boolean(skuFiltro);
 
   const proveedoresUi = useMemo(
     () => (proveedoresCompra.length > 0 ? proveedoresCompra : localProveedores),
@@ -176,7 +158,7 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
     const run = async (): Promise<void> => {
       try {
         const [o, p] = await Promise.all([
-          needOrdenes ? inventarioService.listarOrdenesCompra({ limit: 50 }) : Promise.resolve(null),
+          needOrdenes ? inventarioService.listarOrdenesCompraCompletas() : Promise.resolve(null),
           needProv ? inventarioService.listarProveedoresCompra() : Promise.resolve(null),
         ]);
         if (cancelled) return;
@@ -353,6 +335,7 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
     ordenesUi,
     ordenesTabla,
     totalPaginasOrdenes,
+    totalOrdenes,
     paginaOrdenesActual,
     ordenesVisibles,
     proveedoresUi,

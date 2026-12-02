@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,10 +51,7 @@ export default function RepresentanteEmpresarial() {
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="flex items-center justify-center gap-2">
-            <Loader2 className="animate-spin" />
-            Cargando...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando representantes" />
         ) : error ? (
           <div className="text-destructive">{error}</div>
         ) : (

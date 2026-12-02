@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Ban, CheckCircle2, FileText, Loader2, Pencil, RotateCcw, Save, X } from 'lucide-react';
 import { estadoComprobanteEntradaBadgeClass, estadoKardexLineaBadgeClass, labelEstadoComprobanteEntrada, labelEstadoKardexLinea, salidaKardexComprobanteBadgeClass } from '@/app/presentation/pages/admin/utils/estadoComprobanteEntradaUi';
@@ -111,10 +112,7 @@ export default function InventarioComprobanteEntradaVistaModal(props: Inventario
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Cargando comprobante...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando comprobante" />
         ) : !detalle ? (
           <div className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
             No hay información del comprobante.

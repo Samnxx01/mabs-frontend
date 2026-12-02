@@ -1,9 +1,9 @@
 import { RefreshCw, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAvisoDespliegue } from './useAvisoDespliegue';
+import { useActualizacionDisponible } from '@/app/hooks/useActualizacionDisponible';
 
 export default function DeploymentUpdateNotice(): React.ReactElement | null {
-  const updateAvailable = useAvisoDespliegue();
+  const updateAvailable = useActualizacionDisponible();
 
   if (!updateAvailable) return null;
 

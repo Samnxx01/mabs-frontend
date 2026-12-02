@@ -2,6 +2,12 @@ import { apiFetch } from './api';
 import type { UserId, ApiResponse } from '../../types/common';
 import { encodePublicIdForPath, normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 
+/** GET /api/registro/listarRegistro?page&limit — una página de usuarios visibles con el total (calculado tras los permisos). */
+export const listUsersPaginado = async (page: number, limit: number) => {
+    const respuesta = await apiFetch(`/api/registro/listarRegistro?page=${page}&limit=${limit}`, { method: 'GET' });
+    return { data: respuesta?.usuarios ?? [], total: Number(respuesta?.total ?? respuesta?.usuarios?.length ?? 0) };
+};
+
 export const listUsers = async () => {
     return apiFetch('/api/registro/listarRegistro', {
         method: 'GET',

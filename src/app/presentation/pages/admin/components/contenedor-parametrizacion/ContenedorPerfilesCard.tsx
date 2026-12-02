@@ -1,8 +1,9 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Layers, Loader2 } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import type { ContenedorParametrizacionEstado } from '@/app/presentation/pages/admin/hooks/useContenedorParametrizacion';
 
 /** Sección de contenedores de tenant (ContenedorPerfilesCard); solo pinta con el estado que le entrega `useContenedorParametrizacion`. */
@@ -21,10 +22,7 @@ export function ContenedorPerfilesCard({ estado }: { estado: ContenedorParametri
         </CardHeader>
         <CardContent className="p-0">
           {cargandoVisibles ? (
-            <div className="flex items-center justify-center py-10 text-muted-foreground">
-              <Loader2 className="w-5 h-5 animate-spin mr-2" />
-              Cargando…
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando" />
           ) : perfilesConContenedores.length === 0 ? (
             <div className="flex flex-col items-center py-12 text-muted-foreground">
               <Layers className="w-8 h-8 mb-2 opacity-40" />

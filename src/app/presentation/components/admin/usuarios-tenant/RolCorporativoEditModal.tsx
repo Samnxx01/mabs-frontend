@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -129,10 +130,7 @@ export const RolCorporativoEditModal = ({
                         <div className="space-y-2">
                             <Label>Rol Corporativo</Label>
                             {loadingRoles ? (
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Cargando roles corporativos...
-                                </div>
+                                <Precarga variante="seccion" mensaje="Cargando roles corporativos" />
                             ) : roles.length === 0 ? (
                                 <p className="text-xs text-muted-foreground py-2">
                                     No hay roles corporativos configurados.

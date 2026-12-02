@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState } from "react";
@@ -236,7 +237,7 @@ export default function AffiliateBanner({
                                 {loading ? (
                                     <>
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Validando enlace…
+                                        <Precarga variante="linea" mensaje="Validando enlace" />
                                     </>
                                 ) : (
                                     <>

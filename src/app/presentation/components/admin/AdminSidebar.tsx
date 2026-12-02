@@ -1,7 +1,8 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from 'react';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
-import { LayoutDashboard, LogOut, ChevronRight, CircleHelp } from 'lucide-react';
+import { LayoutDashboard, LogOut, ChevronRight, CircleHelp, Search, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
 import { type AdminSidebarProps } from '@/types/components';
 import { useAdminSidebar } from './hooks/useAdminSidebar';
@@ -21,6 +22,10 @@ export default function AdminSidebar(props: AdminSidebarProps): React.ReactEleme
     ayudaHubId,
     setAyudaHubId,
     sidebarLogoUrl,
+    filtroMenu,
+    setFiltroMenu,
+    filtrando,
+    resultadosFiltro,
   } = useAdminSidebar(props);
 
   const renderTreeNode = (node: MenuTreeItem, level = 0): React.ReactElement => {
@@ -178,11 +183,51 @@ export default function AdminSidebar(props: AdminSidebarProps): React.ReactEleme
         <span className="font-semibold text-sm text-foreground tracking-tight">MABS Panel</span>
       </div>
 
+      {/* Filtro por nombre y path: con texto lista solo nodos FORMULARIO y SUBFORMULARIO */}
+      <div className="px-2 pt-3 flex-shrink-0">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={filtroMenu}
+            onChange={(event) => setFiltroMenu(event.target.value)}
+            placeholder="Filtrar formularios por nombre o path"
+            aria-label="Filtrar formularios por nombre o path"
+            className="h-9 pl-8 pr-8 text-[13px]"
+          />
+          {filtroMenu && (
+            <button
+              type="button"
+              onClick={() => setFiltroMenu('')}
+              aria-label="Limpiar filtro"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Navegación */}
       <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3 space-y-0.5 scrollbar-thin">
-        {dynamicTree.map((node) => (
-          renderTreeNode(node)
-        ))}
+        {filtrando ? (
+          resultadosFiltro.length > 0 ? (
+            resultadosFiltro.map((node) => (
+              <div key={node.id}>
+                {renderTreeNode(node)}
+                <p className="mb-1 px-3 -mt-0.5 break-all text-[11px] leading-4 text-muted-foreground">{node.path}</p>
+              </div>
+            ))
+          ) : (
+            <p role="status" className="px-3 py-2 text-[13px] text-muted-foreground">
+              Sin formularios que coincidan con «{filtroMenu.trim()}».
+            </p>
+          )
+        ) : (
+          dynamicTree.map((node) => (
+            renderTreeNode(node)
+          ))
+        )}
       </nav>
 
       {/* Footer — cerrar sesión */}

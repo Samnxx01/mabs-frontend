@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -45,7 +46,7 @@ export default function EnlaceVentaParametrizacionModal({ open, onOpenChange }: 
   return <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
     <DialogContent className="w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle>Parametrizar enlace de ventas</DialogTitle><DialogDescription>Selecciona las condiciones de los nuevos enlaces del tenant activo. La vigencia se aplica al enlace y las selecciones se guardan en su atribución.</DialogDescription></DialogHeader>
-      {loading ? <p role="status">Cargando parametrización...</p> : error ? <p role="alert" className="text-destructive">{error}</p> : catalogos && <div className="grid gap-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
+      {loading ? <Precarga variante="seccion" mensaje="Cargando parametrización" /> : error ? <p role="alert" className="text-destructive">{error}</p> : catalogos && <div className="grid gap-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
         {CAMPOS.map(({ key, catalogo, label, required }) => {
           const opciones = catalogos[catalogo], valido = !form[key] || opciones.some((item) => item.valor === form[key]);
           return <div key={key} className="space-y-2"><Label htmlFor={'enlace-' + key}>{label}{required ? ' *' : ''}</Label>

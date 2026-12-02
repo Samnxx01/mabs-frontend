@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Loader2, Plus, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -149,9 +150,7 @@ export default function InventarioLibroFiscalCatalogoTenantModal({
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="py-6 text-center text-sm text-muted-foreground">
-                    Cargando catalogo...
-                  </TableCell>
+                  <TableCell colSpan={4} className="py-6 text-center text-sm text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando catalogo" /></TableCell>
                 </TableRow>
               ) : rows.length ? rows.map((row) => (
                 <TableRow key={row.codigo}>

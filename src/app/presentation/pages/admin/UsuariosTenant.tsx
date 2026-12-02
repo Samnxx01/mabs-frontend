@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { RefreshCw, Shield, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,6 @@ import { useUsuariosTenant } from './hooks/useUsuariosTenant';
 import { UsuariosEncabezado } from './components/usuarios-tenant/UsuariosEncabezado';
 import { UsuariosOrganigramaSeccion } from './components/usuarios-tenant/UsuariosOrganigramaSeccion';
 import { UsuariosDominiosDialog } from './components/usuarios-tenant/UsuariosDominiosDialog';
-import { UsuariosDominioEdicionDialog } from './components/usuarios-tenant/UsuariosDominioEdicionDialog';
 import { UsuariosEditarTenantGlobalDialog } from './components/usuarios-tenant/UsuariosEditarTenantGlobalDialog';
 
 export default function UsuariosTenant(): React.ReactElement {
@@ -99,11 +99,7 @@ export default function UsuariosTenant(): React.ReactElement {
 
   // ─── Loading ──────────────────────────────────────────────────────────────
   if (loadingJerarquia) {
-    return (
-      <div className="flex items-center justify-center h-64 rounded-lg border border-border bg-card text-muted-foreground text-sm shadow-sm">
-        Cargando jerarquía de usuarios...
-      </div>
-    );
+    return <Precarga mensaje="Cargando jerarquía de usuarios" />;
   }
 
 
@@ -245,8 +241,6 @@ export default function UsuariosTenant(): React.ReactElement {
 
       {/* Modal Dominios */}
       <UsuariosDominiosDialog ctx={ctx} />
-
-      <UsuariosDominioEdicionDialog ctx={ctx} />
 
       <UsuarioCorporativoModal
         open={nodoCorp !== null}

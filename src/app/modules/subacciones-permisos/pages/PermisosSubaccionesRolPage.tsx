@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { MapaRolesDialog } from '../components/MapaRolesDialog';
 import React from 'react';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
@@ -73,7 +74,7 @@ export default function PermisosSubaccionesRolPage(): React.ReactElement {
           <span className="text-xs font-medium text-muted-foreground">Rol</span>
           <Select value={vm.rolId} onValueChange={vm.seleccionarRol} disabled={vm.guardando !== null || vm.cargandoRoles || vm.roles.length === 0}>
             <SelectTrigger>
-              <SelectValue placeholder={vm.cargandoRoles ? 'Cargando roles…' : 'Elige un rol'} />
+              <SelectValue placeholder={vm.cargandoRoles ? <Precarga variante="linea" mensaje="Cargando roles" /> : 'Elige un rol'} />
             </SelectTrigger>
             <SelectContent>
               {vm.roles.map((r) => (

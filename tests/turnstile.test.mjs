@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-function runtime({ key = 'public-key', api } = {}) {
+function runtime({ key = 'public-key', api, activo = true } = {}) {
   const effects = [];
   const state = [];
   let cursor = 0;
@@ -15,6 +15,8 @@ function runtime({ key = 'public-key', api } = {}) {
   const jsx = (type, props, key) => ({ type, props, key });
   const context = vm.createContext({
     ENV: { SiteKey: key },
+    useCaptchaActivo: () => activo,
+    useConfiguracionPublica: () => ({ siteKey: key, cargada: true }),
     window: { turnstile: api }, document: {},
     useCallback: fn => fn, useRef: () => ({ current: {} }),
     useEffect: fn => effects.push(fn),
@@ -53,6 +55,14 @@ test('sin SiteKey no carga widget; con SiteKey exige la verificacion', () => {
   assert.ok(enabled.widget);
 });
 
+test('con el captcha desactivado en parametrizacion no hay widget ni se exige token', () => {
+  const apagado = runtime({ activo: false }).render();
+  assert.equal(apagado.ready, true);
+  assert.equal(apagado.enabled, false);
+  assert.equal(apagado.widget, null);
+  assert.equal(apagado.status, 'deshabilitada');
+});
+
 test('el widget invalida tokens por expiracion o error y se elimina al desmontar', async () => {
   let options;
   let removed;
@@ -63,7 +73,7 @@ test('el widget invalida tokens por expiracion o error y se elimina al desmontar
     remove: id => { removed = id; },
   };
   const app = runtime({ api });
-  app.context.Widget({ action: 'register', onToken: token => tokens.push(token), onRetry: () => {} });
+  app.context.Widget({ sitekey: 'public-key', action: 'register', onToken: token => tokens.push(token), onRetry: () => {} });
   const cleanup = app.effects[0]();
   await Promise.resolve(); await Promise.resolve();
   assert.equal(options.sitekey, 'public-key');

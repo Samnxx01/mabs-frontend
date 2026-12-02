@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import type { AuditoriaFormSpec } from './AuditoriaFormSlot';
 import React, { useMemo, lazy, Suspense } from 'react';
 import { AlertTriangle } from 'lucide-react';
@@ -262,7 +263,7 @@ function GobernanzaModuloOperational({
     activeEndpoint && !validacion.bloquearRender ? (
       renderPanelFormulario(activeEndpoint, validacion)
     ) : menuLoading ? (
-      <p className="text-sm text-muted-foreground">Cargando formulario…</p>
+      <Precarga variante="seccion" mensaje="Cargando formulario" />
     ) : validacion.bloquearRender ? (
       <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
         Corrige la parametrización del menú para continuar.
@@ -427,7 +428,7 @@ export function GobernanzaModuloDinamico({
 }: GobernanzaModuloDinamicoProps): React.ReactElement {
   if (variant === 'config') {
     return (
-      <Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Cargando configuración...</p>}>
+      <Suspense fallback={<Precarga variante="seccion" mensaje="Cargando configuración" />}>
         <GobernanzaModuloConfigView className={className} />
       </Suspense>
     );

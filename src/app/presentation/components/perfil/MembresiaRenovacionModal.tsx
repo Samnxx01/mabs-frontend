@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useAvisoRenovacion } from '@/app/hooks/membresia/useAvisoRenovacion';
 import { useLocation } from 'react-router-dom';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useMiMembresia } from '@/app/hooks/useMiMembresia';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 
-const CLAVE_APLAZADO = 'mabs.renovacionMembresiaAplazada';
 const RUTAS_COMPRA = /(^|\/)(checkout|carrito|carrito-compras|finalizar-compra|productos?)(\/|$)/i;
 
 const formatearPrecio = (precio: number, moneda: string | null): string => {
@@ -25,27 +25,18 @@ const formatearDuracion = (horas: number): string => {
   return `${horas} ${horas === 1 ? 'hora' : 'horas'}`;
 };
 
-/** Aviso de membresía inactiva con la oferta de renovación parametrizada (tarifa y tipo de pago del plan). */
+/**
+ * Aviso de membresía inactiva con la oferta de renovación parametrizada (tarifa y tipo de pago del plan).
+ * Capas y carga:
+ * - Carga: directa en los layouts que muestran el aviso.
+ * - Componente -> hooks (useMiMembresia, useComprarMembresia, membresia/useAvisoRenovacion) -> membershipService#getMiMembresia -> cliente HTTP.
+ * - Consulta al montar con sesion; recarga por avisos de membresia y gobernanza. Cache: 4 s compartida con el perfil.
+ */
 export default function MembresiaRenovacionModal(): React.ReactElement | null {
   const { datos, inactiva } = useMiMembresia();
   const { comprar, comprando, correoDisponible } = useComprarMembresia(datos);
   const { pathname } = useLocation();
-  const [abierto, setAbierto] = useState(false);
-
-  // "Más tarde" se recuerda en la sesión del navegador: cambiar de layout o de pantalla no vuelve a abrir el aviso.
-  useEffect(() => {
-    if (!inactiva) {
-      sessionStorage.removeItem(CLAVE_APLAZADO);
-      setAbierto(false);
-      return;
-    }
-    setAbierto(sessionStorage.getItem(CLAVE_APLAZADO) !== '1');
-  }, [inactiva]);
-
-  const aplazar = (): void => {
-    sessionStorage.setItem(CLAVE_APLAZADO, '1');
-    setAbierto(false);
-  };
+  const { abierto, setAbierto, aplazar } = useAvisoRenovacion(inactiva);
 
   // La compra de productos con sesión no depende de la membresía: el aviso nunca se interpone en ese flujo.
   if (!inactiva || RUTAS_COMPRA.test(pathname)) return null;

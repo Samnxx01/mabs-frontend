@@ -65,6 +65,12 @@ test('comprar requiere correo, política única y sesión antes de llamar a la A
         globalThis.localStorage.getItem = () => 'sesion-prueba';
         await servicio.crearCompraMembresia(compra, aprobacion);
         assert.deepEqual(llamadasSerializadas()[0].a[1].body, { emailInvitado: 'invitado@example.test', pagoEfectivoRecibido: false });
+        // El efectivo va a la ruta de administrador, nunca a la compra pública.
+        prepararRed({});
+        await servicio.crearCompraMembresia({ ...compra, pagoEfectivoRecibido: true }, aprobacion);
+        const efectivo = llamadasSerializadas()[0].a;
+        assert.equal(efectivo[0], '/api/membresia/seguridad/aprobacion-efectivo');
+        assert.deepEqual(efectivo[1].body, { emailInvitado: 'invitado@example.test' });
     } finally {
         if (previo) Object.defineProperty(globalThis, 'localStorage', previo);
         else delete globalThis.localStorage;

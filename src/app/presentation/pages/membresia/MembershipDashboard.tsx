@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React from 'react';
 import { toast } from 'react-toastify';
 import { useReferralLink } from '@/app/hooks/useReferralLink';
-import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,62 +10,22 @@ import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Copy, Share2, DollarSign, Users, TrendingUp, Loader2, Calendar, Hash, FileText, AlertTriangle, Mail } from 'lucide-react';
 import KPIUsuarioMembresia from '../admin/ParametrizacionMembresia/comisiones/KPIUsuarioMembresia';
-import { getReferidoListarMiMembresia, postReferidoMembresiasEnviarRenovacion } from '@/app/services/membresia/membershipDashboardService';
-import { Voucher, ReferidoRelacion, ReferidosResponse, isVoucher, isReferidoRelacion, sanitizeReferidosResponse, BannerTransaccion, voucherMonto, resolverTotalesUsuario } from './MembershipDashboardPartes';
+import { useMembershipDashboard } from './hooks/useMembershipDashboard';
+import { BannerTransaccion } from './MembershipDashboardPartes';
 
+/**
+ * Capas y carga:
+ * - Carga: lazy desde router/MembershipRoutes.
+ * - Componente -> hooks (pages/membresia/hooks/useMembershipDashboard.ts, hooks/useReferralLink.ts) -> membershipDashboardService -> cliente HTTP.
+ * - Peticiones: al montar, en paralelo: mi resumen de referidos, enlace de referido y el detalle de KPIUsuarioMembresia (si se muestra).
+ * - Recarga y cache: tras enviar renovacion y por aviso de referidos en tiempo real; cache NO EXISTE.
+ */
 export default function MembershipDashboard(): React.ReactElement {
     const { user, isAuthenticated } = useAuth();
     const { referralData, loading, refetch } = useReferralLink();
-    const [referidosData, setReferidosData] = useState<ReferidosResponse | null>(null);
-    const [loadingReferidos, setLoadingReferidos] = useState<boolean>(true);
-    const [enviandoRenovacionId, setEnviandoRenovacionId] = useState<string | null>(null);
-    const tenantScope = user?.auth?.tenantScope;
-    const tieneTenant = Boolean(
-        isAuthenticated && (
-            tenantScope?.tenantSuperAdminId ||
-            tenantScope?.tenantGlobalId ||
-            tenantScope?.tenantCorporativoId ||
-            user?.tenantSuperAdminId ||
-            user?.tenantGlobalId ||
-            user?.tenantCorporativoId ||
-            user?.perfil?.tenantSuperAdminId ||
-            user?.perfil?.tenantGlobalId ||
-            user?.perfil?.tenantCorporativoId
-        )
-    );
-
-    useEffect(() => {
-        fetchReferidos();
-    }, []);
-
-
-    const fetchReferidos = async (): Promise<void> => {
-        try {
-            setLoadingReferidos(true);
-            const response = await getReferidoListarMiMembresia();
-            setReferidosData(sanitizeReferidosResponse(response));
-        } catch (err) {
-            console.error('Error al cargar datos de referidos:', err);
-            toast.error('Error al cargar datos de referidos');
-        } finally {
-            setLoadingReferidos(false);
-        }
-    };
-
-    const handleEnviarRenovacion = async (referido: ReferidoRelacion): Promise<void> => {
-        if (!referido.relacionId || enviandoRenovacionId) return;
-        try {
-            setEnviandoRenovacionId(referido.relacionId);
-            const response = await postReferidoMembresiasEnviarRenovacion(referido);
-            toast.success(response?.msg || 'Correo de renovación enviado.');
-            await fetchReferidos();
-        } catch (error) {
-            const message = error instanceof Error ? error.message : 'No fue posible enviar el correo de renovación.';
-            toast.error(message);
-        } finally {
-            setEnviandoRenovacionId(null);
-        }
-    };
+    const {
+        loadingReferidos, enviandoRenovacionId, tieneTenant, handleEnviarRenovacion, misDatos, totalReferrals, totalEarnings, totalPagado, totalPendiente, visibleVouchers, totalMontoVouchers, referidosOrdenJerarquia, alertasVigencia, vouchersSinReferidoEnLista, sumarVouchers, vouchersDeReferido,
+    } = useMembershipDashboard(user, isAuthenticated);
 
     const formatCurrency = (amount: number): string =>
         new Intl.NumberFormat('es-CO', {
@@ -77,74 +36,6 @@ export default function MembershipDashboard(): React.ReactElement {
         new Date(dateString).toLocaleDateString('es-CO', {
             year: 'numeric', month: 'short', day: 'numeric',
         });
-
-    const misDatos = referidosData?.usuarios?.[0];
-    const totales = misDatos ? resolverTotalesUsuario(misDatos) : null;
-    const totalReferrals = misDatos?.referidos?.length || 0;
-    const totalEarnings = totales?.saldoActual ?? 0;
-    const totalPagado = totales?.totalPagado ?? 0;
-    const totalPendiente = totales?.totalPendiente ?? 0;
-    const visibleVouchers = (misDatos?.vouchers ?? []).filter(isVoucher);
-    const visibleReferidos = (misDatos?.referidos ?? []).filter(isReferidoRelacion);
-    const totalMontoVouchers = totales?.totalGenerado ?? visibleVouchers.reduce(
-        (sum, v) => sum + voucherMonto(v),
-        0,
-    );
-
-    /** Orden por nivel de generación (jerarquía), luego por fecha de relación */
-    const referidosOrdenJerarquia = useMemo(() => {
-        const list = [...visibleReferidos];
-        list.sort((a, b) => {
-            const na = a.nivel ?? 999;
-            const nb = b.nivel ?? 999;
-            if (na !== nb) return na - nb;
-            return new Date(a.fechaRelacion).getTime() - new Date(b.fechaRelacion).getTime();
-        });
-        return list;
-    }, [visibleReferidos]);
-
-    const alertasVigencia = useMemo(() => {
-        const ahora = Date.now();
-        const limite = ahora + 7 * 24 * 60 * 60 * 1000;
-        const conVencimiento = visibleReferidos.filter(ref => ref.membresiaVigencia?.fechaVencimiento);
-        return {
-            vencidos: conVencimiento.filter(ref => new Date(ref.membresiaVigencia!.fechaVencimiento!).getTime() <= ahora),
-            porVencer: conVencimiento.filter(ref => {
-                const fecha = new Date(ref.membresiaVigencia!.fechaVencimiento!).getTime();
-                return fecha > ahora && fecha <= limite;
-            }).sort((a, b) => new Date(a.membresiaVigencia!.fechaVencimiento!).getTime() - new Date(b.membresiaVigencia!.fechaVencimiento!).getTime()),
-        };
-    }, [visibleReferidos]);
-
-    const idsReferidosConUsuario = useMemo(
-        () =>
-            new Set(
-                visibleReferidos
-                    .map((r) => normalizePublicIdForApi(r.usuarioId))
-                    .filter(Boolean),
-            ),
-        [visibleReferidos],
-    );
-
-    const vouchersSinReferidoEnLista = useMemo(
-        () =>
-            visibleVouchers.filter(
-                (v) => !idsReferidosConUsuario.has(normalizePublicIdForApi(v.referidoId)),
-            ),
-        [visibleVouchers, idsReferidosConUsuario],
-    );
-
-    const sumarVouchers = (lista: Voucher[]): number =>
-        lista.reduce((s, v) => s + voucherMonto(v), 0);
-
-    const vouchersDeReferido = (ref: ReferidoRelacion): Voucher[] => {
-        if (ref.vouchers?.length) return ref.vouchers.filter(isVoucher);
-        const uid = normalizePublicIdForApi(ref.usuarioId);
-        if (!uid) return [];
-        return visibleVouchers.filter(
-            (v) => normalizePublicIdForApi(v.referidoId) === uid,
-        );
-    };
 
     const handleCopy = (text: string, type: string): void => {
         navigator.clipboard.writeText(text).catch(() => {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { reconcileMenuExpansion, expandActiveMenuBranch } from '../adminMenuExpansion';
+import { filtrarNodosFormulario } from '../adminSidebarFiltro';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../../providers/AuthProvider';
 import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
@@ -39,6 +40,11 @@ export function useAdminSidebar(props: AdminSidebarProps) {
 
   const [sidebarLogoUrl, setSidebarLogoUrl] = useState<string | null>(null);
 
+  // Filtro por nombre y path: con texto, el menú lista solo nodos FORMULARIO y SUBFORMULARIO.
+  const [filtroMenu, setFiltroMenu] = useState('');
+  const filtrando = filtroMenu.trim().length > 0;
+  const resultadosFiltro = useMemo(() => filtrarNodosFormulario(dynamicTree, filtroMenu), [dynamicTree, filtroMenu]);
+
 
   const mapMenuNode = (node: AdminNavTreeItem): MenuTreeItem => ({
     id: node.id,
@@ -47,6 +53,7 @@ export function useAdminSidebar(props: AdminSidebarProps) {
     component: node.component,
     icon: iconByLabel(node.label, node.path),
     tipoNodo: node.tipoNodo,
+    tipoNodoCodigo: node.tipoNodoCodigo ?? node.tipoNodo,
     children: (node.children || []).map(mapMenuNode),
   });
 
@@ -189,5 +196,9 @@ export function useAdminSidebar(props: AdminSidebarProps) {
     ayudaHubId,
     setAyudaHubId,
     sidebarLogoUrl,
+    filtroMenu,
+    setFiltroMenu,
+    filtrando,
+    resultadosFiltro,
   };
 }

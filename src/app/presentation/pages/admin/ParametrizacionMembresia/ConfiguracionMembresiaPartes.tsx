@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { opcionesTipoPago, opcionesTipoProducto, seleccionMetodosPago, alternarMetodoPago } from '@/app/services/admin/membresiaEdicionService';
 import { normalizarPrecioDesdeCentavos, type MetodoPagoOption, type TipoPagoOption } from '@/app/services/admin/membresiaEdicionService';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
@@ -115,7 +116,7 @@ export function SelectTipoPago({
             disabled={loading}
         >
             <SelectTrigger className="h-9 text-sm">
-                <SelectValue placeholder={loading ? 'Cargando...' : 'Seleccionar tipo'} />
+                <SelectValue placeholder={loading ? <Precarga variante="linea" mensaje="Cargando" /> : 'Seleccionar tipo'} />
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="__none__">Sin tipo de pago</SelectItem>
@@ -166,7 +167,7 @@ export function SelectMetodoPago({
         <Popover>
             <PopoverTrigger asChild>
                 <GovernedButton actionId="membership.payment-methods.open" type="button" variant="outline" role="combobox" disabled={loading} className="h-9 w-full justify-between px-3 text-sm font-normal">
-                    <span className="truncate">{loading ? 'Cargando...' : etiqueta}</span>
+                    <span className="truncate">{loading ? <Precarga variante="linea" mensaje="Cargando" /> : etiqueta}</span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </GovernedButton>
             </PopoverTrigger>

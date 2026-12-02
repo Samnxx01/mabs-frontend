@@ -7,6 +7,7 @@ import './index.css';
 import LoadingProvider from './app/providers/LoadingProvider.jsx';
 import { ThemeProvider } from 'next-themes';
 import { sincronizarPaletaAntesDeMontarReact } from '@/app/bootstrap/sincronizarPaletaBootstrap';
+import { instalarGuardiaDominios } from '@/app/services/dominiosPermitidosService';
 import { reportarErrorFrontend, registrarEntornoNewRelic } from '@/app/observability/newRelicBrowser';
 
 /**
@@ -36,6 +37,8 @@ if (!rootElement) {
 
 instalarNavegacionPrivada(window);
 registrarEntornoNewRelic();
+// Guardia de dominios del cliente HTTP único: valida hosts salientes contra apisdominios y se refresca por socket.
+instalarGuardiaDominios();
 
 void (async (): Promise<void> => {
   /** Evita pintar pantallas públicas/login con valores del stylesheet antes de corroborar servidor. */

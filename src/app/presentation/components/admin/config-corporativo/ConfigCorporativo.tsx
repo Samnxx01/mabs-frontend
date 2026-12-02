@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import {
   BadgeCheck,
   BriefcaseBusiness,
@@ -96,12 +97,7 @@ export default function ConfigCorporativo() {
   } = useConfigCorporativo();
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground shadow-sm">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Cargando centro de empleados corporativos...
-      </div>
-    );
+    return <Precarga variante="seccion" mensaje="Cargando centro de empleados corporativos" />;
   }
 
   return (
@@ -388,10 +384,7 @@ export default function ConfigCorporativo() {
             </CardHeader>
             <CardContent>
               {loadingTable ? (
-                <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Cargando empleados...
-                </div>
+                <Precarga variante="seccion" mensaje="Cargando empleados" />
               ) : (
                 <div className="overflow-x-auto">
                   <Table>

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useState } from 'react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -33,7 +34,7 @@ export default function AlcanceGeneracionesButton({ modulo, onSaved }: Props) {
       <DialogContent><DialogHeader><DialogTitle>Agregar generaciones: {modulo}</DialogTitle>
         <DialogDescription>Selecciona los roles autorizados en este modulo. Aplica a todas sus sesiones. DIOS raiz conserva el permiso.</DialogDescription></DialogHeader>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {!config && !error ? <p>Cargando...</p> : null}
+        {!config && !error ? <Precarga variante="seccion" mensaje="Cargando" /> : null}
         <div className="max-h-72 space-y-3 overflow-auto">{config?.rolesDisponibles.map(rol => <label key={rol} className="flex items-center gap-3">
           <Checkbox disabled={saving} checked={config.roles.includes(rol)} onCheckedChange={checked => setConfig({ ...config, roles: checked === true ? [...new Set([...config.roles, rol])] : config.roles.filter(value => value !== rol) })} />{rol}
         </label>)}</div>

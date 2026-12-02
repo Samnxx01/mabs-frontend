@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import AboutUsWidget from '@/app/presentation/components/about/AboutUsWidget';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   getPublicidadImageUrl,
   obtenerPublicidadModalActiva,
@@ -165,10 +166,7 @@ export default function PublicidadPreviewDialog({
         </div>
 
         {loading ? (
-          <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Cargando vista previa...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando vista previa" />
         ) : error ? (
           <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />

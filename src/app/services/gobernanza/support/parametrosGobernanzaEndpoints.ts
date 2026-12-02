@@ -328,7 +328,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'DELETE',
         path: '/api/config/permisos/creacion/admin/tenant/global/:id',
         title: 'Desactivar herencia admin/global',
-        description: 'Desactiva registro sin eliminar fÃ­sicamente.',
+        description: 'Desactiva registro sin eliminar físicamente.',
         fields: [
             { name: 'tenantGlobal', label: 'Tenant global', type: 'id' },
             { name: 'herenciaAsociada', label: 'Herencia asociada', type: 'id', required: true, pathParam: true },
@@ -342,14 +342,14 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'DELETE',
         path: '/api/config/permisos/creacion/admin/tenant/global/:id/force',
         title: 'Eliminar herencia admin/global',
-        description: 'EliminaciÃ³n definitiva (requiere estar desactivada).',
+        description: 'Eliminación definitiva (requiere estar desactivada).',
         fields: [
             { name: 'tenantGlobal', label: 'Tenant global', type: 'id' },
             { name: 'herenciaAsociada', label: 'Herencia asociada', type: 'id', required: true, pathParam: true },
             { name: 'id', label: 'ID herencia', type: 'id', required: true, pathParam: true },
         ],
     },
-    // â”€â”€ CORPORATIVO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── CORPORATIVO ──────────────────────────────────────────────────────────
     { id: 'corp-listar-tenant', section: 'corporativo', actor: 'ambos', method: 'GET', path: '/api/config/permisos/corporativo/listar/tenant', title: 'Listar tenant corporativos', description: 'Lista los tenantCorporativos visibles para el usuario autenticado.', fields: [] },
     {
         id: 'corp-crear-tenant',
@@ -394,11 +394,11 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'DELETE',
         path: '/api/config/permisos/corporativo/eliminar/tenant/:id',
         title: 'Eliminar tenant corporativo',
-        description: 'EliminaciÃ³n fÃ­sica definitiva de un tenantCorporativo.',
+        description: 'Eliminación física definitiva de un tenantCorporativo.',
         fields: [{ name: 'id', label: 'ID tenant corporativo', type: 'id', required: true, pathParam: true }],
     },
-    // CatÃ¡logo (tipo comprador)
-    { id: 'corp-listar-catalogo', section: 'corporativo', actor: 'ambos', method: 'GET', path: '/api/config/permisos/corporativo/listar/catalogo', title: 'Listar catÃ¡logo tipos comprador', description: 'Lista los tipos de comprador corporativo activos.', fields: [] },
+    // Catálogo (tipo comprador)
+    { id: 'corp-listar-catalogo', section: 'corporativo', actor: 'ambos', method: 'GET', path: '/api/config/permisos/corporativo/listar/catalogo', title: 'Listar catálogo tipos comprador', description: 'Lista los tipos de comprador corporativo activos.', fields: [] },
     {
         id: 'corp-crear-catalogo',
         section: 'corporativo',
@@ -419,7 +419,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'PUT',
         path: '/api/config/permisos/corporativo/modificar/catalogo/:id',
         title: 'Modificar tipo comprador',
-        description: 'Actualiza tipo_comprador y/o sigla de una categorÃ­a de comprador.',
+        description: 'Actualiza tipo_comprador y/o sigla de una categoría de comprador.',
         fields: [
             { name: 'id', label: 'ID tipo comprador', type: 'id', required: true, pathParam: true },
             { name: 'tipo_comprador', label: 'Tipo comprador', type: 'text' },
@@ -458,7 +458,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'POST',
         path: '/api/config/permisos/corporativo/crear/tenant/nvl/corporativo',
         title: 'Crear nivel scope global',
-        description: 'Crea un nivel jerÃ¡rquico corporativo de scope global.',
+        description: 'Crea un nivel jerárquico corporativo de scope global.',
         fields: [
             { name: 'nombre', label: 'Nombre', type: 'text', required: true },
             { name: 'accionesPermitidas', label: 'Acciones permitidas (IDs, JSON array)', type: 'json', required: true },
@@ -499,7 +499,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'POST',
         path: '/api/config/permisos/corporativo/guardar/nvl/corporativo',
         title: 'Crear nivel scope corporativo',
-        description: 'Crea un nivel jerÃ¡rquico vinculado a un tenantCorporativo especÃ­fico.',
+        description: 'Crea un nivel jerárquico vinculado a un tenantCorporativo específico.',
         fields: [
             { name: 'nombre', label: 'Nombre', type: 'text', required: true },
             { name: 'tenantGlobalId', label: 'Tenant global (si ejecutor es DIOS)', type: 'id' },
@@ -526,23 +526,23 @@ export const ENDPOINTS: EndpointSpec[] = [
         method: 'DELETE',
         path: '/api/config/permisos/corporativo/desactivar/nvl/corp/:id',
         title: 'Desactivar nivel scope corporativo',
-        description: 'Soft-delete del nivel corporativo especÃ­fico.',
+        description: 'Soft-delete del nivel corporativo específico.',
         fields: [{ name: 'id', label: 'ID nivel', type: 'id', required: true, pathParam: true }],
     },
-    // Parametrizacion SA â†’ TG
-    { id: 'corp-listar-parametrizacion', section: 'corporativo', actor: 'ambos', method: 'GET', path: '/api/config/permisos/corporativo/listar/parametrizacion', title: 'Listar parametrizacion SAâ†’TG', description: 'Lista las parametrizaciones que controlan cuÃ¡ntos corporativos puede crear cada tenantGlobal.', fields: [] },
+    // Parametrizacion SA → TG
+    { id: 'corp-listar-parametrizacion', section: 'corporativo', actor: 'ambos', method: 'GET', path: '/api/config/permisos/corporativo/listar/parametrizacion', title: 'Listar parametrizacion SA→TG', description: 'Lista las parametrizaciones que controlan cuántos corporativos puede crear cada tenantGlobal.', fields: [] },
     {
         id: 'corp-guardar-parametrizacion',
         section: 'corporativo',
         actor: 'tenantSuperAdmin',
         method: 'POST',
         path: '/api/config/permisos/corporativo/guardar/parametrizacion',
-        title: 'Crear parametrizacion SAâ†’TG',
-        description: 'Solo SUPER_ADMIN. Define si el tenantGlobal puede crear corporativos y cuÃ¡ntos.',
+        title: 'Crear parametrizacion SA→TG',
+        description: 'Solo SUPER_ADMIN. Define si el tenantGlobal puede crear corporativos y cuántos.',
         fields: [
             { name: 'tenantGlobalId', label: 'Tenant global ID', type: 'id', required: true },
             { name: 'canCreateCorporativos', label: 'Puede crear corporativos (true/false)', type: 'text', required: true },
-            { name: 'maxCorporativos', label: 'Max corporativos (nÃºmero, opcional)', type: 'text' },
+            { name: 'maxCorporativos', label: 'Max corporativos (número, opcional)', type: 'text' },
         ],
     },
     {
@@ -551,8 +551,8 @@ export const ENDPOINTS: EndpointSpec[] = [
         actor: 'tenantSuperAdmin',
         method: 'PUT',
         path: '/api/config/permisos/corporativo/modificar/parametrizacion/:id',
-        title: 'Modificar parametrizacion SAâ†’TG',
-        description: 'Actualiza canCreateCorporativos y/o maxCorporativos de una parametrizaciÃ³n.',
+        title: 'Modificar parametrizacion SA→TG',
+        description: 'Actualiza canCreateCorporativos y/o maxCorporativos de una parametrización.',
         fields: [
             { name: 'id', label: 'ID parametrizacion', type: 'id', required: true, pathParam: true },
             { name: 'canCreateCorporativos', label: 'Puede crear corporativos (true/false)', type: 'text' },
@@ -565,8 +565,8 @@ export const ENDPOINTS: EndpointSpec[] = [
         actor: 'tenantSuperAdmin',
         method: 'DELETE',
         path: '/api/config/permisos/corporativo/desactivar/parametrizacion/:id',
-        title: 'Desactivar parametrizacion SAâ†’TG',
-        description: 'Marca la parametrizaciÃ³n como inactiva (el TG pierde permiso de crear corporativos).',
+        title: 'Desactivar parametrizacion SA→TG',
+        description: 'Marca la parametrización como inactiva (el TG pierde permiso de crear corporativos).',
         fields: [{ name: 'id', label: 'ID parametrizacion', type: 'id', required: true, pathParam: true }],
     },
     // Herencia de permisos corporativos

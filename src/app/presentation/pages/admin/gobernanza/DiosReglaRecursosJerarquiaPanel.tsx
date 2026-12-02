@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { formatDiosRecursoDisplayLabel, type DiosRecursoRow, type DiosRecursoSuiteJerarquia } from './diosReglaRecursosJerarquia';
 import { gobernanzaEntityId } from './gobernanzaEntityId';
@@ -109,9 +110,7 @@ export function DiosReglaRecursosJerarquiaPanel({
 
   if (loading) {
     return (
-      <p className="px-3 py-3 text-xs text-muted-foreground">
-        Cargando jerarquía desde countertiponodorutas…
-      </p>
+      <p className="px-3 py-3 text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando jerarquía desde countertiponodorutas" /></p>
     );
   }
 

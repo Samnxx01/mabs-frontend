@@ -108,6 +108,10 @@ const metodoPagoService = {
    * del panel admin (`/inventario/config/metodos-pago/padres`), que acepta ambos tipos de
    * token.
    * @param tokenReferido - requerido en el checkout público; el admin logueado no lo necesita.
+   * Endpoint: GET /api/membresia/seguridad/listar/metodos-pago/referido
+   * Respuesta: data[] de metodos
+   * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+   * Usado por: contenido del paso de pago y checkout
    */
   async listarPadresReferido(tokenReferido?: string): Promise<MetodoPagoPadre[]> {
     const resp = await apiFetch('/api/membresia/seguridad/listar/metodos-pago/referido', {

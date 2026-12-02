@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import inventarioService, { type InventarioTipoAjuste } from '@/app/services/inventarioService';
+import type { InventarioTipoAjuste } from '@/app/services/inventarioService';
+import { useTipoAjusteSelect } from '@/app/hooks/inventario/useTipoAjusteSelect';
 import InventarioCatalogoDinamicoSelect from './inventario-ajuste/InventarioCatalogoDinamicoSelect';
 import InventarioTipoAjusteFormSubmodal from './inventario-ajuste/InventarioTipoAjusteFormSubmodal';
 
@@ -11,6 +11,13 @@ type InventarioTipoAjusteSelectProps = {
   refreshKey?: number;
 };
 
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde InventarioAjustesTab; la pestaña solo se monta cuando está activa.
+ * - Componente → hook (hooks/inventario/useTipoAjusteSelect) → service (services/inventarioService#listarTiposAjusteAdmin) → cliente HTTP único (services/api).
+ * - Peticiones: GET /api/inventario/ajustes/tipos/admin (todos, activos e inactivos), al montar, a través de InventarioCatalogoDinamicoSelect.
+ * - Recarga: refreshKey del padre o registro desde el submodal. Caché: NO EXISTE (el submodal de alta está montado cerrado y no pide nada).
+ */
 export default function InventarioTipoAjusteSelect({
   value,
   onChange,
@@ -18,23 +25,7 @@ export default function InventarioTipoAjusteSelect({
   label = 'Tipo ajuste',
   refreshKey = 0,
 }: InventarioTipoAjusteSelectProps): React.ReactElement {
-  const [submodalOpen, setSubmodalOpen] = useState(false);
-  const [internalRefresh, setInternalRefresh] = useState(0);
-  const [tiposCache, setTiposCache] = useState<InventarioTipoAjuste[]>([]);
-
-  const loadOptions = useCallback(async () => {
-    const data = await inventarioService.listarTiposAjusteAdmin();
-    setTiposCache(data);
-    return data.map((tipo) => ({
-      codigo: tipo.codigo,
-      nombre: tipo.nombre,
-      extra: `${tipo.direccion === 'POSITIVO' ? 'Entrada' : 'Salida'} · ${tipo.estado === false ? 'Inactivo' : 'Activo'}`,
-    }));
-  }, []);
-
-  const handleCreado = (): void => {
-    setInternalRefresh((prev) => prev + 1);
-  };
+  const { submodalOpen, setSubmodalOpen, internalRefresh, loadOptions, handleCreado, buscarTipo } = useTipoAjusteSelect();
 
   return (
     <>
@@ -42,7 +33,7 @@ export default function InventarioTipoAjusteSelect({
         label={label}
         value={value}
         onChange={(codigo) => {
-          const tipo = tiposCache.find((item) => item.codigo === codigo);
+          const tipo = buscarTipo(codigo);
           onChange(codigo, tipo);
         }}
         options={[]}

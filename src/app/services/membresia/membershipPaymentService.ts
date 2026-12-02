@@ -9,6 +9,10 @@ import { apiFetch, axiosClient } from '@/app/services/api';
  * @param headers - Cabeceras HTTP adicionales de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: POST /api/membresia/seguridad/cancelar/enlace-pago
+ * Respuesta: { success, msg, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: pages/membresia/hooks/useMembershipPayment
  */
 export const postMembresiaSeguridadCancelarEnlacePago = (headers: any) =>
     apiFetch('/api/membresia/seguridad/cancelar/enlace-pago', {
@@ -28,6 +32,10 @@ export const postMembresiaSeguridadCancelarEnlacePago = (headers: any) =>
  * @param headers - Cabeceras HTTP adicionales de la petición. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=...
+ * Respuesta: { success, total, data[] }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: pages/membresia/hooks/useMembershipPayment
  */
 export const getSeguridadListarParametrizacionMembresiaReferido = (token: string, searchParams: any, headers: any) =>
     apiFetch(`/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,
@@ -38,7 +46,13 @@ export const getSeguridadListarParametrizacionMembresiaReferido = (token: string
                         headers,
                     });
 
-/** Consulta el estado actual del pago de una membresía por su referencia (no lanza por estado HTTP). */
+/**
+ * Consulta el estado actual del pago de una membresía por su referencia (no lanza por estado HTTP).
+ * Endpoint: GET /api/membresia/seguridad/consultar/estado/{referencia}
+ * Respuesta: respuesta axios { status, data }
+ * Errores: no lanza por status; si por fallo de red. Cache: NO EXISTE.
+ * Usado por: pages/membresia/hooks/useMembershipPayment (sondeo y refresco manual)
+ */
 export const consultarEstadoPagoMembresia = (referencia: string | null | undefined, headers: any) => {
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
     return axiosClient.get(

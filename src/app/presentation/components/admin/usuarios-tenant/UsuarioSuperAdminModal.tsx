@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -295,7 +296,7 @@ export const UsuarioSuperAdminModal = ({
                             <div className="space-y-2">
                                 <Label>Tenant SuperAdmin destino *</Label>
                                 {loadingPublicTenants ? (
-                                    <p className="text-sm text-muted-foreground">Cargando tenants disponibles…</p>
+                                    <Precarga variante="seccion" mensaje="Cargando tenants disponibles" />
                                 ) : publicTenantsError ? (
                                     <p className="text-sm text-destructive">
                                         No se pudo cargar la lista de tenants. Intenta de nuevo antes de crear.

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Barcode, Loader2, Package, Tag, Warehouse } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function ProductoDetalleEscaneoModal({
         {cargando && (
           <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
             <Loader2 className="h-6 w-6 animate-spin" />
-            <span className="text-sm">Buscando producto…</span>
+            <span className="text-sm"><Precarga variante="linea" mensaje="Buscando producto" /></span>
           </div>
         )}
 

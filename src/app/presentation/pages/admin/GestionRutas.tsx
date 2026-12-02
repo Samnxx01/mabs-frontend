@@ -1,3 +1,4 @@
+import { ImportarRutasJson } from './components/gestion-rutas/ImportarRutasJson';
 import EditarRutaModal, { CrearRutaModal } from './components/EditarRutaModal';
 import React from 'react';
 
@@ -98,6 +99,8 @@ export default function GestionRutas(): React.ReactElement {
     expandedTableNodes,
     nameFilter,
     setNameFilter,
+    componentFilter,
+    setComponentFilter,
     nodeTypeFilter,
     setNodeTypeFilter,
     subFormParentSearch,
@@ -152,7 +155,8 @@ export default function GestionRutas(): React.ReactElement {
 
   return (
     <div className="p-6 space-y-6">
-      <GestionRutasPanel resolveRouteId={resolveRouteId} resolveNodeTypeId={resolveNodeTypeId} resolveTableParentId={resolveTableParentId} getRouteType={getRouteType} getRouteNameById={getRouteNameById} getAccessTypeCodesFromRoute={getAccessTypeCodesFromRoute} isPublicAccessRoute={isPublicAccessRoute} isPrivateAccessRoute={isPrivateAccessRoute} isHybridAccessRoute={isHybridAccessRoute} isVisibilityConfigurableRoute={isVisibilityConfigurableRoute} resolveCanManageBaja={resolveCanManageBaja} resolveCanEditRoute={resolveCanEditRoute} resolveCanToggleRouteStatus={resolveCanToggleRouteStatus} resolveCanTogglePublicStatus={resolveCanTogglePublicStatus} resolveCanTogglePrivateStatus={resolveCanTogglePrivateStatus} routesScopeSummary={routesScopeSummary} tableRows={tableRows} toggleTableNode={toggleTableNode} handleToggleStatus={handleToggleStatus} handleTogglePublicStatus={handleTogglePublicStatus} handleTogglePrivateStatus={handleTogglePrivateStatus} routeRowActionCatalog={routeRowActionCatalog} toolbarPresetOptions={toolbarPresetOptions} formRowActionIds={formRowActionIds} canNavigateList={canNavigateList} tenantToolbarDraft={tenantToolbarDraft} effectiveToolbarDraft={effectiveToolbarDraft} toolbarParametrizedIds={toolbarParametrizedIds} gestionRutasToolbarCatalog={gestionRutasToolbarCatalog} routes={routes} nodeTypes={nodeTypes} loading={loading} setToolbarDraft={setToolbarDraft} expandedTableNodes={expandedTableNodes} nameFilter={nameFilter} setNameFilter={setNameFilter} nodeTypeFilter={nodeTypeFilter} setNodeTypeFilter={setNodeTypeFilter} syncingCounterJerarquia={syncingCounterJerarquia} />
+      <div className="flex justify-end"><ImportarRutasJson onImported={() => { void loadRoutes(); }} /></div>
+      <GestionRutasPanel resolveRouteId={resolveRouteId} resolveNodeTypeId={resolveNodeTypeId} resolveTableParentId={resolveTableParentId} getRouteType={getRouteType} getRouteNameById={getRouteNameById} getAccessTypeCodesFromRoute={getAccessTypeCodesFromRoute} isPublicAccessRoute={isPublicAccessRoute} isPrivateAccessRoute={isPrivateAccessRoute} isHybridAccessRoute={isHybridAccessRoute} isVisibilityConfigurableRoute={isVisibilityConfigurableRoute} resolveCanManageBaja={resolveCanManageBaja} resolveCanEditRoute={resolveCanEditRoute} resolveCanToggleRouteStatus={resolveCanToggleRouteStatus} resolveCanTogglePublicStatus={resolveCanTogglePublicStatus} resolveCanTogglePrivateStatus={resolveCanTogglePrivateStatus} routesScopeSummary={routesScopeSummary} tableRows={tableRows} toggleTableNode={toggleTableNode} handleToggleStatus={handleToggleStatus} handleTogglePublicStatus={handleTogglePublicStatus} handleTogglePrivateStatus={handleTogglePrivateStatus} routeRowActionCatalog={routeRowActionCatalog} toolbarPresetOptions={toolbarPresetOptions} formRowActionIds={formRowActionIds} canNavigateList={canNavigateList} tenantToolbarDraft={tenantToolbarDraft} effectiveToolbarDraft={effectiveToolbarDraft} toolbarParametrizedIds={toolbarParametrizedIds} gestionRutasToolbarCatalog={gestionRutasToolbarCatalog} routes={routes} nodeTypes={nodeTypes} loading={loading} setToolbarDraft={setToolbarDraft} expandedTableNodes={expandedTableNodes} nameFilter={nameFilter} setNameFilter={setNameFilter} componentFilter={componentFilter} setComponentFilter={setComponentFilter} nodeTypeFilter={nodeTypeFilter} setNodeTypeFilter={setNodeTypeFilter} syncingCounterJerarquia={syncingCounterJerarquia} />
 
       {isModalOpen && editingRoute && <EditarRutaModal ruta={editingRoute} rutas={routes} onClose={closeRouteModal} onUpdated={() => { closeRouteModal(); void loadRoutes(); }} />}
       {isModalOpen && !editingRoute && <CrearRutaModal rutas={routes} tipoNodoId={String(creationType || '')} onClose={closeRouteModal} onCreated={() => { closeRouteModal(); void loadRoutes(); }} />}

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Loader2 } from 'lucide-react';
 import { useAmbitosReglaContable } from '@/app/hooks/useAmbitosReglaContable';
 import type { AmbitoReglaContable } from '@/app/services/reglasContablesService';
@@ -68,7 +69,7 @@ export default function AmbitoReglaContableSelect({
         <SelectTrigger className={reglasContablesUi.input}>
           <SelectValue
             placeholder={
-              loading ? 'Cargando ámbitos...' : sinOpciones ? 'Sin ámbitos activos' : placeholder
+              loading ? <Precarga variante="linea" mensaje="Cargando ámbitos" /> : sinOpciones ? 'Sin ámbitos activos' : placeholder
             }
           />
         </SelectTrigger>

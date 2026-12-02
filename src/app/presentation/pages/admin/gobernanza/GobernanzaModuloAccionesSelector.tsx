@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -76,8 +77,8 @@ export function GobernanzaModuloAccionesSelector({
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
           {origen === 'gobernanzaModuloConfigs'
-            ? 'Cargando operaciones…'
-            : 'Cargando operaciones del formulario…'}
+            ? <Precarga variante="linea" mensaje="Cargando operaciones" />
+            : <Precarga variante="linea" mensaje="Cargando operaciones del formulario" />}
         </p>
       ) : acciones.length === 0 ? (
         <p className="text-xs text-warning">

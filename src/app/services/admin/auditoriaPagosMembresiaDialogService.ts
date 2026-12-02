@@ -11,6 +11,10 @@ const AUDITORIA_PAGOS_URL = '/api/membresia/seguridad/auditoria/pagos';
  * @param params - Valor que se inserta en la ruta o en la query de la URL. (any)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/auditoria/pagos
+ * Respuesta: { success, filas, total, porEstado, porOrigen }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: membresia/useAuditoriaPagosMembresia
  */
 export const getApi = (params: any) =>
     apiFetch(`${AUDITORIA_PAGOS_URL}?${params.toString()}`, { method: 'GET' });

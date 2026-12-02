@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
@@ -46,7 +47,7 @@ export function UsuarioHerenciaEstado({ tenantSuperAdminId, usuarioId }: Props):
   }, [tenantSuperAdminId, usuarioId, recarga]);
 
   if (!usuarioId) return null;
-  if (estado.cargando) return <p className="text-xs text-muted-foreground">Consultando herencia del usuario…</p>;
+  if (estado.cargando) return <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Consultando herencia del usuario" /></p>;
   if (estado.total == null) return <p className="text-xs text-muted-foreground">No se pudo consultar la herencia del usuario.</p>;
   return estado.total > 0
     ? <p className="text-xs text-success-foreground">El usuario tiene {estado.total} herencia(s) activa(s).</p>

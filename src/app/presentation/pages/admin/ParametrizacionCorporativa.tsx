@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { type ReactElement } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useParametrizacionCorporativa } from './hooks/useParametrizacionCorporativa';
@@ -29,11 +30,7 @@ export default function ParametrizacionCorporativa() {
   } = useParametrizacionCorporativa();
 
   if (loading) {
-    return (
-      <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-        Cargando parametrizacion corporativa...
-      </div>
-    );
+    return <Precarga mensaje="Cargando parametrización corporativa" />;
   }
 
   if (loadError || !visibleTabs.length) {

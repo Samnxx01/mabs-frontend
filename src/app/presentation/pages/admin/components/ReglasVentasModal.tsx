@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Loader2, Tag } from 'lucide-react';
 import { etiquetaTipoReglaVenta, resumenValorReglaVentaCatalogo } from '@/app/services/reglasVentasService';
@@ -289,7 +290,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
               {loading ? (
 
-                <TableRow><TableCell colSpan={6}>Cargando...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6}><Precarga variante="seccion" mensaje="Cargando" /></TableCell></TableRow>
 
               ) : reglas.map((regla) => (
 
