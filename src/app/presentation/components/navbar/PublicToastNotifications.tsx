@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { Bell, CheckCircle2, Info, AlertCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { appendPublicToast, readPublicToastHistory } from '@/app/utils/publicToastHistory';
+import { appendPublicToast, readPublicToastHistory, savePublicToastHistory } from '@/app/utils/publicToastHistory';
 
 function toastText(content: React.ReactNode): string {
     if (typeof content === 'string' || typeof content === 'number') return String(content);
@@ -44,7 +44,7 @@ export default function PublicToastNotifications({ owner }: { owner: string }): 
     }, []);
 
     useEffect(() => {
-        try { sessionStorage.setItem(storageKey, JSON.stringify(history)); } catch { /* Sigue funcionando sin almacenamiento. */ }
+        savePublicToastHistory(storageKey, history);
     }, [history, storageKey]);
 
     return (

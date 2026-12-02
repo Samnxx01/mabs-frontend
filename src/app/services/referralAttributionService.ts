@@ -332,7 +332,6 @@ export async function resolverAccesoUnirmePipelineA(
     ctx: { ref?: string; guestSessionId?: string; originType?: string; originId?: string },
     publicidadId?: string,
 ): Promise<AccesoUnirmePipelineA> {
-    // Un solo plazo para validar la invitación y generar su reemplazo si hace falta.
     const signal = AbortSignal.timeout(30_000);
     const ref = String(ctx.ref || '').trim();
     const guestSessionId = String(ctx.guestSessionId || '').trim();

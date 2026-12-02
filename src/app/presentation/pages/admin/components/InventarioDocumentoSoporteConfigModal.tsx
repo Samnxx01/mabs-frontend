@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { clampSequenceDigits, consumeDocNumero, formatDocNumero, labelDocumentoSoporte, nextDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
 import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import inventarioService from '@/app/services/inventarioService';
@@ -49,7 +50,7 @@ const newId = (): string =>
     ? crypto.randomUUID()
     : `doc-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
-const clampSequenceDigits = (value: unknown): number => Math.max(1, Math.min(12, Number(value) || 6));
+export { formatDocNumero, labelDocumentoSoporte, nextDocNumero, consumeDocNumero };
 
 export const defaultDocumentoSoporteTipos = (): DocumentoSoporteTipoConfig[] => [
   {
@@ -61,39 +62,6 @@ export const defaultDocumentoSoporteTipos = (): DocumentoSoporteTipoConfig[] => 
     activo: true,
   },
 ];
-
-export const formatDocNumero = (cfg: Pick<DocumentoSoporteTipoConfig, 'prefijo' | 'padding'>, n: number): string => {
-  const pref = String(cfg.prefijo || '').trim();
-  const pad = clampSequenceDigits(cfg.padding);
-  const num = Math.max(0, Number(n) || 0);
-  return `${pref}-${String(num).padStart(pad, '0')}`;
-};
-
-export const labelDocumentoSoporte = (tipo: Pick<DocumentoSoporteTipoConfig, 'codigo' | 'prefijo' | 'padding' | 'siguiente'>): string =>
-  `${tipo.codigo} · ${formatDocNumero(tipo, tipo.siguiente)}`;
-
-export const nextDocNumero = (
-  codigo: string,
-  rows: DocumentoSoporteTipoConfig[],
-): { numero: string; tipo: DocumentoSoporteTipoConfig | null } => {
-  const all = Array.isArray(rows) ? rows : [];
-  const tipo = all.find((t) => t.codigo === codigo && t.activo) ?? all.find((t) => t.codigo === codigo) ?? null;
-  if (!tipo) return { numero: '', tipo: null };
-  return { numero: formatDocNumero(tipo, tipo.siguiente), tipo };
-};
-
-export const consumeDocNumero = (
-  codigo: string,
-  rows: DocumentoSoporteTipoConfig[],
-): { numero: string; rows: DocumentoSoporteTipoConfig[] } => {
-  const all = Array.isArray(rows) ? rows.map((row) => ({ ...row })) : [];
-  const idx = all.findIndex((t) => t.codigo === codigo);
-  if (idx < 0) return { numero: '', rows: all };
-  const tipo = all[idx];
-  const numero = formatDocNumero(tipo, tipo.siguiente);
-  all[idx] = { ...tipo, siguiente: Math.max(1, Number(tipo.siguiente || 1)) + 1 };
-  return { numero, rows: all };
-};
 
 type Draft = Omit<DocumentoSoporteTipoConfig, 'id'> & { id?: string };
 

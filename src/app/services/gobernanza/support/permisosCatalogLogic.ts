@@ -306,7 +306,7 @@ export function computePermisosCatalog(deps: PermisosCatalogDeps, endpointId: st
             if (vistasCatalogo.length) {
                 return { vistasCatalogo, accionesCatalogo };
             }
-            // La regla tiene vistas pero todas estÃ¡n inactivas â†’ informar sin catÃ¡logo
+            // La regla tiene vistas pero todas están inactivas → informar sin catálogo
             if (recursoIds.length > 0) {
                 return { vistasCatalogo: [], accionesCatalogo: [] };
             }

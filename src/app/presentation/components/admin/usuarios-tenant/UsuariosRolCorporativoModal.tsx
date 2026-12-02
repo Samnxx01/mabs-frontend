@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     Dialog,
@@ -126,10 +127,7 @@ export const UsuariosRolCorporativoModal = ({
 
                 <div className="flex-1 overflow-y-auto px-6 py-3 min-h-[200px]">
                     {loading && !data ? (
-                        <div className="flex items-center justify-center py-12 text-muted-foreground">
-                            <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                            Cargando...
-                        </div>
+                        <Precarga variante="seccion" mensaje="Cargando" />
                     ) : filtrados.length === 0 ? (
                         <p className="text-sm text-muted-foreground text-center py-8 rounded-lg border border-dashed">
                             No hay usuarios con rol corporativo en tu alcance.

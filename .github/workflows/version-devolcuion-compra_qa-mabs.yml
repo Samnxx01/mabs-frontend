@@ -1,0 +1,88 @@
+# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
+# More GitHub Actions for Azure: https://github.com/Azure/actions
+
+name: Build and deploy React Vite app to Azure Web App - QA-MABS-CO
+
+on:
+  push:
+    branches:
+      - 'version/devolcuion-compra'
+  workflow_dispatch:
+
+concurrency:
+  group: qa-mabs-co-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: QA
+    timeout-minutes: 20
+    permissions:
+      contents: read #This is required for actions/checkout
+
+    steps:
+      - name: Verify Azure publish profile is available in QA
+        env:
+          AZURE_DEPLOY_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_QA }}
+        run: |
+          if [ -z "$AZURE_DEPLOY_PROFILE" ]; then
+            echo "::error::El secreto AZURE_WEBAPP_PUBLISH_PROFILE_QA no esta disponible en el Environment QA. Agrega el perfil de publicacion de QA-MABS-CO a ese Environment."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+
+      # Si el secreto llega vacío, webapps-deploy falla al final con "No credentials found".
+      - name: Verify publish profile secret
+        env:
+          PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_QA }}
+        run: |
+          if [ -z "$PUBLISH_PROFILE" ]; then
+            echo "::error::Falta el secreto AZURE_WEBAPP_PUBLISH_PROFILE_QA (perfil de publicacion de QA-MABS-CO)."
+            exit 1
+          fi
+
+      - name: Set up Node.js version
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+
+      - name: Install dependencies and verify frontend server
+        run: |
+          npm ci
+          node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs scripts/seo-runtime.test.mjs
+
+      - name: Build QA frontend
+        run: npm run build
+        env:
+          VITE_API_URL: /api
+          VITE_API_BASE_URL: /api
+          VITE_SOCKET_URL: ""
+          SiteKey: ${{ vars.SiteKey || secrets.SITEKEY }}
+          VITE_APP_ENV: qa
+          VITE_APP_HOST: qa-azure.mabsbygabs.com
+          VITE_RELEASE_SHA: ${{ github.sha }}
+          VITE_RELEASE_BRANCH: ${{ github.ref_name }}
+
+      - name: Package static site and API proxy
+        run: |
+          npm run package:server
+          cp scripts/azure-startup.sh dist/azure-startup.sh
+          test -f dist/index.html
+          test -f dist/version.json
+          test -f dist/azure-static-server.mjs
+          test -f dist/azure-startup.sh
+          cd dist
+          zip -r ../mabs-frontend-qa.zip .
+
+      - name: 'Deploy to Azure Web App'
+        id: deploy-to-webapp
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'QA-MABS-CO'
+          slot-name: 'Production'
+          package: ./mabs-frontend-qa.zip
+          # Con publish-profile, el comando de inicio se configura en el portal de Azure.
+          # Perfil de publicación descargado de QA-MABS-CO, no de la aplicación anterior.
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_QA }}

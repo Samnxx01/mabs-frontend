@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import RutaDatosForm from './editar-ruta/components/RutaDatosForm';
 import { Loader2, Pencil, RefreshCw, Save, Search, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ export default function EditarRuta(props: EditarRutaProps = {}) {
             <SelectContent>{opcionesRutas.map((item) => <SelectItem key={resolveRouteApiId(item)} value={resolveRouteApiId(item)}>{item.name} · {item.path}</SelectItem>)}</SelectContent>
           </Select>
           {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
-          {(cargando || leyendo) && <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando editor…</p>}
+          {(cargando || leyendo) && <Precarga variante="seccion" mensaje="Cargando editor" />}
         </CardContent>
       </Card>
 

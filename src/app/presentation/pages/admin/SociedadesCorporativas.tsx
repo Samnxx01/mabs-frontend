@@ -1,4 +1,5 @@
 /** @module Vista de SociedadesCorporativas. Renderiza datos del hook y delega sus acciones; no coordina HTTP. */
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useSociedadesCorporativas } from '@/app/hooks/useSociedadesCorporativas';
 import { permisosSociedad } from '@/app/services/admin/sociedadesCorporativasDominioService';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
@@ -35,7 +36,7 @@ export default function SociedadesCorporativas() {
         <CardContent>
           {loading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Verificando registros...
+              <Precarga variante="linea" mensaje="Verificando registros" />
             </div>
           ) : sociedades.length ? (
             <div className="space-y-3">

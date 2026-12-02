@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect, useState } from 'react';
 import { DownloadCloud, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -168,7 +169,7 @@ export default function CatalogoCodigosDianModal({ open, onOpenChange }: Props):
           </div>
 
           {loading ? (
-            <p className="text-sm text-muted-foreground">Cargando catálogo...</p>
+            <Precarga variante="seccion" mensaje="Cargando catálogo" />
           ) : items.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No hay códigos registrados. Usa «Cargar códigos oficiales DIAN» para insertar los del Anexo 20,

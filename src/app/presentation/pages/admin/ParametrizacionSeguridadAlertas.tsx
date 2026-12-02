@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import CatalogoTiemposSeguridadModal from './components/CatalogoTiemposSeguridadModal';
 import SelectorTiempoSeguridad from './components/SelectorTiempoSeguridad';
 import SeguridadAlertasAyudaModal from './components/SeguridadAlertasAyudaModal';
@@ -50,9 +51,7 @@ export default function ParametrizacionSeguridadAlertas() {
 
   if (cargando && !config) {
     return (
-      <div className="flex items-center justify-center gap-2 p-10 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Cargando parametrización…
-      </div>
+      <Precarga variante="seccion" mensaje="Cargando parametrización" />
     );
   }
   if (!config || !alertas || !newRelic) return <div role="alert" className="space-y-3 p-6"><p>{errorCarga || 'No fue posible cargar la parametrización.'}</p><Button onClick={() => void cargar()}>Reintentar</Button></div>;

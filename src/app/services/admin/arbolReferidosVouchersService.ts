@@ -7,6 +7,10 @@ import { apiFetch } from '@/app/services/api';
  * Extraída de `ArbolReferidosVouchers.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/referidos/mi-red
+ * Respuesta: { success, data }
+ * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
+ * Usado por: membresia/useArbolReferidosVouchers
  */
 export const getMembresiaSeguridadReferidosMiRed = () =>
     apiFetch('/api/membresia/seguridad/referidos/mi-red', { method: 'GET' });

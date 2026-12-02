@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -263,7 +264,7 @@ export default function Productos(): React.ReactElement {
           )}
         </div>
         <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-          {loading ? 'Cargando productos…' : `${filteredAndSortedProducts.length} ${filteredAndSortedProducts.length === 1 ? 'producto encontrado' : 'productos encontrados'}`}
+          {loading ? <Precarga variante="linea" mensaje="Cargando productos" /> : `${filteredAndSortedProducts.length} ${filteredAndSortedProducts.length === 1 ? 'producto encontrado' : 'productos encontrados'}`}
         </p>
       </div>
 

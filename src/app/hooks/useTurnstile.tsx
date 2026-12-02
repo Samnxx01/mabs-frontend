@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCaptchaActivo } from '@/app/modules/captcha/hooks/useCaptchaActivo';
+import { useConfiguracionPublica } from '@/app/hooks/useConfiguracionPublica';
 
 type TurnstileApi = {
   ready: (callback: () => void) => void;
@@ -6,8 +8,6 @@ type TurnstileApi = {
   remove: (id: string) => void;
 };
 declare global { interface Window { turnstile?: TurnstileApi } }
-const sitekey = String(import.meta.env.SiteKey || '').trim();
-const required = Boolean(sitekey);
 let loader: Promise<TurnstileApi> | undefined;
 
 function loadTurnstile(): Promise<TurnstileApi> {
@@ -43,8 +43,8 @@ const MENSAJES: Record<Exclude<TurnstileStatus, 'deshabilitada'>, string> = {
   error: 'No pudimos cargar la verificación. Revisa tu conexión y vuelve a intentar.',
 };
 
-function TurnstileWidget({ action, onToken, onRetry, onStatus, compact = false }: {
-  action: string; onToken: (token: string) => void; onRetry: () => void;
+function TurnstileWidget({ sitekey, action, onToken, onRetry, onStatus, compact = false }: {
+  sitekey: string; action: string; onToken: (token: string) => void; onRetry: () => void;
   onStatus?: (status: TurnstileStatus) => void;
   /** Sin mensaje ni botón de reintento: los muestra quien lo contiene (p. ej. el modal). */
   compact?: boolean;
@@ -75,7 +75,7 @@ function TurnstileWidget({ action, onToken, onRetry, onStatus, compact = false }
       setStatus('pendiente');
     }).catch(unavailable);
     return () => { cancelled = true; if (api && widgetId !== undefined) api.remove(widgetId); };
-  }, [action, onToken, setStatus]);
+  }, [sitekey, action, onToken, setStatus]);
   return <div className="space-y-2" aria-label="Verificación de seguridad">
     <div ref={container} />
     {!compact && <p className="text-xs text-muted-foreground" role="status" aria-live="polite">{MENSAJES[status as Exclude<TurnstileStatus, 'deshabilitada'>]}</p>}
@@ -88,18 +88,24 @@ export type TurnstileAction = 'login' | 'register' | 'password-recovery' | 'memb
 export function useTurnstile(action: TurnstileAction) {
   const [token, setToken] = useState('');
   const [revision, setRevision] = useState(0);
-  const [status, setStatus] = useState<TurnstileStatus>(required ? 'pendiente' : 'deshabilitada');
+  const [estadoWidget, setStatus] = useState<TurnstileStatus>('pendiente');
+  // Hace falta SiteKey y que el interruptor de parametrización esté encendido.
+  const activo = useCaptchaActivo();
+  const { siteKey: sitekey, cargada } = useConfiguracionPublica();
+  const required = Boolean(sitekey) && activo;
+  const status: TurnstileStatus = required ? estadoWidget : 'deshabilitada';
   // El widget puede estar desmontado (modal cerrado): al reiniciar se vuelve a «pendiente» sin esperarlo.
-  const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); setStatus(required ? 'pendiente' : 'deshabilitada'); }, []);
+  const reset = useCallback(() => { setToken(''); setRevision(value => value + 1); setStatus('pendiente'); }, []);
   return {
-    token, reset, ready: !required || Boolean(token),
-    /** `false` cuando no hay SiteKey: no se pide verificación. */
+    // Mientras llega la configuración del backend no se da por lista una verificación que quizá se exija.
+    token, reset, ready: required ? Boolean(token) : cargada || !activo,
+    /** `false` sin SiteKey o con el captcha desactivado: no se pide verificación. */
     enabled: required,
     status,
     message: required ? MENSAJES[status as Exclude<TurnstileStatus, 'deshabilitada'>] : '',
-    widget: required ? <TurnstileWidget key={revision} action={action} onToken={setToken} onRetry={reset} onStatus={setStatus} /> : null,
+    widget: required ? <TurnstileWidget key={revision} sitekey={sitekey} action={action} onToken={setToken} onRetry={reset} onStatus={setStatus} /> : null,
     /** Widget sin textos propios, para mostrarlo dentro de CloudflareVerificacionModal. */
-    modalWidget: required ? <TurnstileWidget key={revision} action={action} onToken={setToken} onRetry={reset} onStatus={setStatus} compact /> : null,
+    modalWidget: required ? <TurnstileWidget key={revision} sitekey={sitekey} action={action} onToken={setToken} onRetry={reset} onStatus={setStatus} compact /> : null,
   };
 }
 

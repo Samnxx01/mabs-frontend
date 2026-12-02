@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import Precarga from '@/app/presentation/components/common/Precarga';
+import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from '@/app/presentation/components/navbar/Navbar'
 import Footer from '@/app/presentation/components/footer/Footer'
@@ -25,7 +26,9 @@ export default function PublicLayout() {
             <WompiRetornoRedirect />
             <Navbar />
             <main className="grow bg-background">
-                <Outlet />
+                <Suspense fallback={<Precarga mensaje="Cargando página" />}>
+                    <Outlet />
+                </Suspense>
             </main>
             <Footer />
             <WhatsAppFlotante />

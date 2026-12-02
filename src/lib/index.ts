@@ -2,9 +2,6 @@
 export { cn } from './utils';
 export * from './validators';
 
-// Wompi integration exports
-export { generateCheckout } from './wompi/generateCheckout';
-export { computeIntegrity } from './wompi/generateIntegrity';
 
 // Membership functionality exports
 export { createMembership } from './membership/createMembership';

@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Plus, RotateCcw, Settings2 } from 'lucide-react';
-import inventarioService, {
+import {
   type AjusteInventario,
   type AjustePayload,
   type BodegaInventario,
   type EstadoAjuste,
-  type TipoAjuste,
   getAjusteInventarioId,
 } from '@/app/services/inventarioService';
-import InventarioComprobanteEntradaSelect, { type ComprobanteEntradaSeleccion } from './InventarioComprobanteEntradaSelect';
+import { useAjusteFormulario } from '@/app/hooks/inventario/useAjusteFormulario';
+import InventarioComprobanteEntradaSelect from './InventarioComprobanteEntradaSelect';
 import InventarioCausalAjusteModal from './InventarioCausalAjusteModal';
 import InventarioCausalAjusteSelect from './InventarioCausalAjusteSelect';
 import InventarioTipoAjusteModal from './InventarioTipoAjusteModal';
@@ -21,17 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-
-const CODIGO_CONTEO_ENTRADA = 'ERROR_CONTEO_ENTRADA';
-const CAUSAL_TRASLADO = 'TRASLADO';
-
-const esTipoAjusteNegativo = (codigo?: string, direccion?: TipoAjuste | null): boolean => {
-  if (direccion === 'NEGATIVO') return true;
-  const norm = String(codigo || '').trim().toUpperCase();
-  return ['AJUSTE_NEGATIVO', 'MERMA', 'DANO', 'ERROR_CONTEO_SALIDA'].includes(norm)
-    || norm.includes('NEGATIVO')
-    || norm.includes('SALIDA');
-};
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 
 type InventarioAjustesTabProps = {
   ajusteForm: AjustePayload;
@@ -45,6 +35,8 @@ type InventarioAjustesTabProps = {
   refreshAjustes: (estado?: EstadoAjuste | '') => Promise<void>;
   cambiarEstadoAjuste: (ajuste: AjusteInventario, accion: 'aprobar' | 'rechazar') => Promise<void>;
   estadoBadge: (estado: string) => 'default' | 'secondary' | 'destructive' | 'outline';
+  /** Paginación del listado (la calcula el hook; aquí solo se pinta). */
+  paginacion?: React.ComponentProps<typeof PedidosPagination>;
 };
 
 const etiquetaEstadoAjuste = (estado: string): string => {
@@ -52,6 +44,16 @@ const etiquetaEstadoAjuste = (estado: string): string => {
   return estado;
 };
 
+/**
+ * Pestaña de ajustes de inventario: solicitud y listado.
+ *
+ * Capas y carga:
+ * - Cómo se carga: lazy (React.lazy con Suspense) desde pages/admin/Inventario.tsx, al activar la pestaña.
+ * - Componente -> hook (hooks/inventario/useAjusteFormulario.ts) -> service (services/inventarioService.ts#listarTiposAjusteAdmin) -> cliente HTTP único.
+ * - El listado y las acciones (solicitar, aprobar, rechazar) llegan por props desde hooks/useInventario.ts.
+ * - Peticiones: al montar y al cambiar el tipo elegido se pide el catálogo de tipos; los selectores piden lo suyo.
+ * - Recarga: la dispara el padre (filtro, paginación, evento de socket); aquí no hay caché.
+ */
 export default function InventarioAjustesTab({
   ajusteForm,
   setAjusteForm,
@@ -64,105 +66,22 @@ export default function InventarioAjustesTab({
   refreshAjustes,
   cambiarEstadoAjuste,
   estadoBadge,
+  paginacion,
 }: InventarioAjustesTabProps): React.ReactElement {
   const [tipoAjusteModalOpen, setTipoAjusteModalOpen] = useState(false);
   const [causalAjusteModalOpen, setCausalAjusteModalOpen] = useState(false);
   const [tiposAjusteRefreshKey, setTiposAjusteRefreshKey] = useState(0);
   const [causalesAjusteRefreshKey, setCausalesAjusteRefreshKey] = useState(0);
-  const [tipoAjusteDireccion, setTipoAjusteDireccion] = useState<TipoAjuste | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void inventarioService.listarTiposAjusteAdmin().then((tipos) => {
-      if (cancelled) return;
-      const tipo = tipos.find((item) => item.codigo === ajusteForm.tipoAjusteCodigo);
-      if (tipo?.direccion) {
-        setTipoAjusteDireccion(tipo.direccion);
-        return;
-      }
-      setTipoAjusteDireccion(null);
-      if (ajusteForm.tipoAjusteCodigo) {
-        setAjusteForm((prev) => prev.tipoAjusteCodigo === ajusteForm.tipoAjusteCodigo
-          ? { ...prev, tipoAjusteCodigo: '' }
-          : prev);
-      }
-    }).catch((error) => {
-      console.error('Error resolviendo el tipo de ajuste seleccionado:', error);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [ajusteForm.tipoAjusteCodigo, tiposAjusteRefreshKey, setAjusteForm]);
-
-  const esNegativo = esTipoAjusteNegativo(ajusteForm.tipoAjusteCodigo, tipoAjusteDireccion);
-  const esConteoEntrada = String(ajusteForm.tipoAjusteCodigo || '').trim().toUpperCase() === CODIGO_CONTEO_ENTRADA;
-  const esTraslado = esNegativo
-    || String(ajusteForm.causal || '').trim().toUpperCase() === CAUSAL_TRASLADO;
-
-  useEffect(() => {
-    if (!esNegativo) return;
-    setAjusteForm((prev) => {
-      if (String(prev.causal || '').trim().toUpperCase() === CAUSAL_TRASLADO) return prev;
-      return { ...prev, causal: CAUSAL_TRASLADO };
-    });
-  }, [esNegativo, setAjusteForm]);
-
-  const bodegasActivas = useMemo(
-    () => bodegas.filter((bodega) => bodega.estado !== false),
-    [bodegas],
-  );
-
-  const bodegasDestino = useMemo(
-    () => bodegasActivas.filter((bodega) => String(bodega.nombre || '').trim() !== String(ajusteForm.bodega || '').trim()),
-    [bodegasActivas, ajusteForm.bodega],
-  );
-
-  const handleComprobanteSelect = (seleccion: ComprobanteEntradaSeleccion | null): void => {
-    if (!seleccion) {
-      setAjusteForm((prev) => ({
-        ...prev,
-        recepcionCompraId: '',
-        sku: '',
-        bodega: '',
-        bodegaDestino: '',
-        costoUnitarioReferencia: 0,
-      }));
-      return;
-    }
-    setAjusteForm((prev) => ({
-      ...prev,
-      recepcionCompraId: seleccion.recepcionId,
-      sku: seleccion.sku,
-      bodega: seleccion.bodega,
-      bodegaDestino: prev.bodegaDestino === seleccion.bodega ? '' : prev.bodegaDestino,
-      costoUnitarioReferencia: seleccion.costoUnitario,
-    }));
-  };
-
-  const handleTipoChange = (codigo: string, direccion?: TipoAjuste): void => {
-    const dir = direccion || null;
-    setTipoAjusteDireccion(dir);
-    const negativo = esTipoAjusteNegativo(codigo, dir);
-    setAjusteForm((prev) => ({
-      ...prev,
-      tipoAjusteCodigo: codigo,
-      recepcionCompraId: '',
-      sku: '',
-      bodega: '',
-      costoUnitarioReferencia: 0,
-      causal: negativo ? CAUSAL_TRASLADO : prev.causal,
-      bodegaDestino: negativo ? prev.bodegaDestino : '',
-    }));
-  };
-
-  const handleCausalChange = (codigo: string): void => {
-    const traslado = String(codigo || '').trim().toUpperCase() === CAUSAL_TRASLADO;
-    setAjusteForm((prev) => ({
-      ...prev,
-      causal: codigo,
-      bodegaDestino: traslado ? prev.bodegaDestino : '',
-    }));
-  };
+  const {
+    tipoAjusteDireccion,
+    esConteoEntrada,
+    esTraslado,
+    bodegasDestino,
+    handleComprobanteSelect,
+    handleTipoChange,
+    handleCausalChange,
+  } = useAjusteFormulario({ ajusteForm, setAjusteForm, bodegas, tiposAjusteRefreshKey });
 
   return (
     <div className="space-y-4">
@@ -387,6 +306,7 @@ export default function InventarioAjustesTab({
               </TableBody>
             </Table>
           </div>
+          {paginacion ? <PedidosPagination {...paginacion} etiqueta="ajustes" /> : null}
         </CardContent>
       </Card>
     </div>

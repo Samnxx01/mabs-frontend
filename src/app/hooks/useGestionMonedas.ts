@@ -12,6 +12,10 @@ import { putApi } from '@/app/services/admin/gestionmonedasService';
 type MensajeTipo = 'success' | 'error';
 interface Mensaje { tipo: MensajeTipo; texto: string }
 
+/**
+ * Services: gestionmonedasService. Llama al montar, tras crear y por realtime. Dependencias: listarMonedas estable.
+ * Entrega: monedas, resumen, loading* y mensaje. Limpia: la suscripcion realtime; el temporizador del mensaje no se cancela.
+ */
 export function useGestionMonedas() {
 
     const [monedas, setMonedas] = useState<MonedaRow[]>([]);

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -48,10 +49,7 @@ function ListaUsuarios({
 }): React.ReactElement {
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12 text-muted-foreground">
-        <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-        Cargando usuarios…
-      </div>
+      <Precarga variante="seccion" mensaje="Cargando usuarios" />
     );
   }
 

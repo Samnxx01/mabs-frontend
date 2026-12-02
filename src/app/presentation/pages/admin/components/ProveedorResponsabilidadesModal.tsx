@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { ExternalLink, Loader2, RefreshCw, Save, ShieldCheck } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService, { type InventarioProveedor } from '@/app/services/inventarioService';
-import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
+import { type InventarioProveedor } from '@/app/services/inventarioService';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -15,10 +13,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import {
+  RESPONSABILIDADES_OFICIALES,
+  useProveedorResponsabilidades,
+} from './hooks/useProveedorResponsabilidades';
 
-const DOMINIO_RESPONSABILIDADES = 'DIAN_RESPONSABILIDADES';
-const RESPONSABILIDADES_OFICIALES = ['O-13', 'O-15', 'O-23', 'O-47', 'R-99-PN'] as const;
-const RESPONSABILIDAD_COMODIN = 'R-99-PN';
 const NOMBRE_POR_CODIGO: Record<string, string> = {
   'O-13': 'Gran contribuyente',
   'O-15': 'Autorretenedor',
@@ -40,101 +39,37 @@ type Props = {
   proveedor: InventarioProveedor | null;
 };
 
-const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
-
 /**
  * Parametrización de responsabilidades fiscales DIAN (Lista 48 del RUT) por proveedor.
  * Opciones dinámicas desde el catálogo global `catalogosDian` (dominio DIAN_RESPONSABILIDADES);
  * la asignación se persiste en `responsabilidadesFiscalesProveedor`.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: diálogo abierto desde presentation/pages/admin/Proveedores.tsx; se monta con la página (sin lazy propio).
+ * - Componente → hook (hooks/useProveedorResponsabilidades.ts) → service (inventarioService#listarResponsabilidadesProveedor,
+ *   #guardarResponsabilidadesProveedor; reglasContablesService#listarCatalogoCodigos, #sembrarCatalogoCodigosOficiales) → cliente HTTP único.
+ * - Orden de peticiones: al abrir, catálogo y asignadas en paralelo; guardar y sembrar son acciones del usuario.
+ * - Recarga: al abrir o cambiar de proveedor; sin caché ni socket.
+ * El componente solo pinta y delega eventos al hook.
  */
 export default function ProveedorResponsabilidadesModal({
   open,
   onOpenChange,
   proveedor,
 }: Props): React.ReactElement {
-  const [catalogo, setCatalogo] = useState<CatalogoCodigo[]>([]);
-  const [seleccion, setSeleccion] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [seeding, setSeeding] = useState(false);
-  const [confirmadoRut, setConfirmadoRut] = useState(false);
-
-  const proveedorId = String(proveedor?._id || (proveedor as { iud?: string } | null)?.iud || '');
-
-  const cargar = useCallback(async (): Promise<void> => {
-    if (!proveedorId) return;
-    setLoading(true);
-    try {
-      const [codigos, asignadas] = await Promise.all([
-        reglasContablesService.listarCatalogoCodigos(DOMINIO_RESPONSABILIDADES),
-        inventarioService.listarResponsabilidadesProveedor(proveedorId),
-      ]);
-      setCatalogo(codigos);
-      setSeleccion(asignadas.map((a) => a.responsabilidadCodigo));
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron cargar las responsabilidades fiscales.'));
-      setCatalogo([]);
-      setSeleccion([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [proveedorId]);
-
-  useEffect(() => {
-    if (!open || !proveedorId) return;
-    setConfirmadoRut(false);
-    void cargar();
-  }, [cargar, open, proveedorId]);
-
-  const catalogoOficial = useMemo(
-    () => RESPONSABILIDADES_OFICIALES
-      .map((codigo) => catalogo.find((item) => item.codigo.toUpperCase() === codigo))
-      .filter((item): item is CatalogoCodigo => Boolean(item)),
-    [catalogo]
-  );
-
-  const toggle = (codigo: string): void => {
-    setSeleccion((prev) => {
-      if (prev.includes(codigo)) return prev.filter((c) => c !== codigo);
-      if (codigo === RESPONSABILIDAD_COMODIN) return [RESPONSABILIDAD_COMODIN];
-      return [...prev.filter((c) => c !== RESPONSABILIDAD_COMODIN), codigo];
-    });
-  };
-
-  const cargarCatalogoOficial = async (): Promise<void> => {
-    try {
-      setSeeding(true);
-      const { msg } = await reglasContablesService.sembrarCatalogoCodigosOficiales();
-      toast.success(msg || 'Catálogo oficial DIAN cargado.');
-      await cargar();
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo cargar el catálogo oficial DIAN.'));
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const guardar = async (): Promise<void> => {
-    if (!proveedorId) return;
-    if (!seleccion.length) {
-      toast.warning('Selecciona una responsabilidad o R-99-PN cuando no aplique ninguna de las otras cuatro.');
-      return;
-    }
-    if (!confirmadoRut) {
-      toast.warning('Confirma que verificaste la selección con el RUT vigente del proveedor.');
-      return;
-    }
-    try {
-      setSaving(true);
-      const { msg } = await inventarioService.guardarResponsabilidadesProveedor(proveedorId, seleccion);
-      toast.success(msg || 'Responsabilidades fiscales actualizadas.');
-      onOpenChange(false);
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron guardar las responsabilidades fiscales.'));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const {
+    proveedorId,
+    catalogoOficial,
+    seleccion,
+    loading,
+    saving,
+    seeding,
+    confirmadoRut,
+    setConfirmadoRut,
+    toggle,
+    cargarCatalogoOficial,
+    guardar,
+  } = useProveedorResponsabilidades({ open, onOpenChange, proveedor });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -161,10 +96,7 @@ export default function ProveedorResponsabilidadesModal({
         </Alert>
 
         {loading ? (
-          <p className="flex items-center py-4 text-sm text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Cargando responsabilidades...
-          </p>
+          <Precarga variante="seccion" mensaje="Cargando responsabilidades" />
         ) : catalogoOficial.length === 0 ? (
           <div className="space-y-3 rounded-md border border-dashed p-4">
             <p className="text-sm text-muted-foreground">

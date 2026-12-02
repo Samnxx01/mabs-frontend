@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { toastAjusteError, toastAjusteExito } from './inventarioAjusteAlerts';
-import inventarioService, { type InventarioCausalAjuste, type InventarioTipoMovimiento } from '@/app/services/inventarioService';
+import type { InventarioCausalAjuste } from '@/app/services/inventarioService';
+import { useCausalAjusteForm } from '@/app/hooks/inventario/useCausalAjusteForm';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -16,9 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type InventarioCausalAjusteFormSubmodalProps = {
   open: boolean;
@@ -28,38 +25,13 @@ type InventarioCausalAjusteFormSubmodalProps = {
   onGuardada?: () => void;
 };
 
-type DraftCausal = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  tipoMovimientoId: string;
-  estado: boolean;
-};
-
-const draftInicial: DraftCausal = {
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  tipoMovimientoId: '',
-  estado: true,
-};
-
-const resolverTipoMovimientoId = (causal: InventarioCausalAjuste): string => {
-  if (causal.tipoMovimientoReferenciaId) return causal.tipoMovimientoReferenciaId;
-  if (causal.tipoMovimiento) return String(causal.tipoMovimiento.iud || causal.tipoMovimiento._id || '');
-  const relacion = causal.tipoMovimientoId;
-  if (typeof relacion === 'string') return relacion;
-  return String(relacion?.iud || relacion?._id || '');
-};
-
-const draftDesdeRegistro = (registro: InventarioCausalAjuste): DraftCausal => ({
-  codigo: registro.codigo,
-  nombre: registro.nombre,
-  descripcion: registro.descripcion ?? '',
-  tipoMovimientoId: resolverTipoMovimientoId(registro),
-  estado: registro.estado !== false,
-});
-
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde el selector y el diálogo de causales.
+ * - Componente → hook (hooks/inventario/useCausalAjusteForm) → service (services/inventarioService#listarTiposMovimientoAdmin, #crearCausalAjuste, #actualizarCausalAjuste) → cliente HTTP único (services/api).
+ * - Peticiones: GET /api/inventario/tipos-movimiento/admin cada vez que se abre; POST o PUT al guardar.
+ * - Recarga: NO EXISTE; avisa al padre con onGuardada.
+ */
 export default function InventarioCausalAjusteFormSubmodal({
   open,
   onOpenChange,
@@ -67,64 +39,7 @@ export default function InventarioCausalAjusteFormSubmodal({
   registro = null,
   onGuardada,
 }: InventarioCausalAjusteFormSubmodalProps): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('CAUSAL_AJUSTE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<DraftCausal>(draftInicial);
-  const [submitting, setSubmitting] = useState(false);
-  const [tiposMovimiento, setTiposMovimiento] = useState<InventarioTipoMovimiento[]>([]);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
-    void inventarioService.listarTiposMovimientoAdmin()
-      .then((tipos) => setTiposMovimiento(tipos.filter((tipo) => tipo.estado !== false)))
-      .catch((error) => toastAjusteError(error, 'No se pudieron cargar los tipos de movimiento.'));
-  }, [open, registro]);
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim() || !draft.tipoMovimientoId) {
-      toastAjusteError(null, 'Código, nombre y tipo de movimiento son obligatorios.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      if (esEdicion && registro) {
-        const { msg } = await inventarioService.actualizarCausalAjuste(registro.codigo, {
-          nombre: draft.nombre.trim(),
-          descripcion: draft.descripcion.trim(),
-          tipoMovimientoId: draft.tipoMovimientoId,
-          estado: draft.estado,
-        });
-        toastAjusteExito(msg || `Causal "${registro.codigo}" actualizada.`);
-      } else {
-        const { msg } = await inventarioService.crearCausalAjuste({
-          codigo: draft.codigo.trim(),
-          nombre: draft.nombre.trim(),
-          descripcion: draft.descripcion.trim(),
-          tipoMovimientoId: draft.tipoMovimientoId,
-          estado: draft.estado,
-        });
-        toastAjusteExito(msg || `Causal "${draft.codigo}" registrada correctamente.`);
-      }
-      setDraft(draftInicial);
-      onGuardada?.();
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Error guardando causal:', error);
-      toastAjusteError(
-        error,
-        esEdicion ? 'No se pudo actualizar la causal.' : 'No se pudo registrar la causal.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleOpenChange = (next: boolean): void => {
-    if (!next) setDraft(draftInicial);
-    onOpenChange(next);
-  };
+  const { esEdicion, bloqueo, draft, setDraft, submitting, tiposMovimiento, guardar, handleOpenChange } = useCausalAjusteForm({ open, onOpenChange, registro, onGuardada });
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

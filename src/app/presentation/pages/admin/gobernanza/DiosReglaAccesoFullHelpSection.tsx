@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import type { DiosReglaSaAccesoHelpRow } from './diosReglaAyudaHelpers';
 
@@ -30,7 +31,7 @@ export function DiosReglaAccesoFullHelpSection({
           Tu JWT tiene corporativo en counters: crear/sincronizar totales está bloqueado; solo referencia de regla.
         </p>
       ) : (
-        <p className="text-[11px] text-muted-foreground">Validando alcance JWT…</p>
+        <p className="text-[11px] text-muted-foreground"><Precarga variante="linea" mensaje="Validando alcance JWT" /></p>
       )}
 
       {full.length > 0 ? (

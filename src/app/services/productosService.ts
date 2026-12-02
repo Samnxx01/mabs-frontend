@@ -407,13 +407,23 @@ export interface AdminProductoPayload {
 
 const productosService = {
 
-  /** Lista categorías activas del catálogo */
+  /**
+   * Lista categorías activas del catálogo
+   * Endpoint: GET /api/productos/categorias (público).
+   * Respuesta: BackendCategoria[] con la URL de media resuelta. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, presentation/pages/admin/components/reglas-contables/hooks/useReglaContableFormSubmodal, presentation/pages/home/hooks/useHome, presentation/pages/productos/Productos.
+   */
   async listarCategorias(): Promise<BackendCategoria[]> {
     const resp = await apiFetchPublic('/api/productos/categorias');
     const rows = (resp?.data ?? []) as BackendCategoria[];
     return rows.map(mapCategoriaConMediaUrl);
   },
 
+  /**
+   * Endpoint: POST /api/productos/categorias/{id}/media (multipart).
+   * Respuesta: CategoriaMedia. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos.
+   */
   async subirMediaCategoria(
     categoriaId: string,
     file: File,
@@ -432,12 +442,22 @@ const productosService = {
     return { ...media, url: mediaSrc(media.url) };
   },
 
+  /**
+   * Endpoint: GET /api/productos/tipos (con marca de tiempo anti-caché).
+   * Respuesta: BackendTipoProducto[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario, presentation/pages/admin/components/hooks/useInventarioSkuCatalogoModal, services/admin/membresiaConfiguracionService.
+   */
   async listarTiposProducto(): Promise<BackendTipoProducto[]> {
     // Con sesión: solo la consumen pantallas de administración (productos, inventario, membresía).
     const resp = await apiFetch('/api/productos/tipos?_=' + Date.now());
     return (resp?.data ?? []) as BackendTipoProducto[];
   },
 
+  /**
+   * Endpoint: POST /api/productos/categorias.
+   * Respuesta: BackendCategoria. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos.
+   */
   async crearCategoria(payload: CategoriaPayload): Promise<BackendCategoria> {
     const resp = await apiFetch('/api/productos/categorias', {
       method: 'POST',
@@ -446,6 +466,11 @@ const productosService = {
     return resp?.data as BackendCategoria;
   },
 
+  /**
+   * Endpoint: PUT /api/productos/categorias/{id}.
+   * Respuesta: BackendCategoria. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos.
+   */
   async actualizarCategoria(
     id: string,
     payload: { nombre?: string; descripcion?: string; estado?: boolean }
@@ -457,7 +482,12 @@ const productosService = {
     return resp?.data as BackendCategoria;
   },
 
-  /** Elimina solo si no tiene subcategorías, productos ni reglas contables asociadas (409 si está en uso). */
+  /**
+   * Elimina solo si no tiene subcategorías, productos ni reglas contables asociadas (409 si está en uso).
+   * Endpoint: DELETE /api/productos/categorias/{id}.
+   * Respuesta: { msg }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos.
+   */
   async eliminarCategoria(id: string): Promise<{ msg?: string }> {
     const resp = await apiFetch(`/api/productos/categorias/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -465,6 +495,11 @@ const productosService = {
     return { msg: resp?.msg };
   },
 
+  /**
+   * Endpoint: POST /api/productos/tipos.
+   * Respuesta: BackendTipoProducto. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario.
+   */
   async crearTipoProducto(payload: TipoProductoPayload): Promise<BackendTipoProducto> {
     const resp = await apiFetch('/api/productos/tipos', {
       method: 'POST',
@@ -473,6 +508,11 @@ const productosService = {
     return resp?.data as BackendTipoProducto;
   },
 
+  /**
+   * Endpoint: PUT /api/productos/tipos/{id}.
+   * Respuesta: BackendTipoProducto. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario.
+   */
   async actualizarTipoProducto(id: string, payload: TipoProductoPayload): Promise<BackendTipoProducto> {
     const resp = await apiFetch(`/api/productos/tipos/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -481,11 +521,21 @@ const productosService = {
     return resp?.data as BackendTipoProducto;
   },
 
+  /**
+   * Endpoint: DELETE /api/productos/tipos/{id}.
+   * Respuesta: void. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario.
+   */
   async eliminarTipoProducto(id: string): Promise<void> {
     await apiFetch(`/api/productos/tipos/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  /** Lista productos con filtros opcionales */
+  /**
+   * Lista productos con filtros opcionales
+   * Endpoint: GET /api/productos/listar (público).
+   * Respuesta: BackendProducto[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: NO EXISTE consumidor directo fuera de este service.
+   */
   async listarProductos(filtros: FiltrosProductos = {}): Promise<BackendProducto[]> {
     const params = new URLSearchParams();
     if (filtros.categoria) params.set('categoria', filtros.categoria);
@@ -498,6 +548,11 @@ const productosService = {
     return (resp?.data ?? []) as BackendProducto[];
   },
 
+  /**
+   * Endpoint: GET /api/productos/listar (con sesión).
+   * Respuesta: BackendProducto[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario, presentation/pages/admin/components/hooks/useConfigComprobante.
+   */
   async listarProductosAdmin(filtros: FiltrosProductos = {}): Promise<BackendProducto[]> {
     const params = new URLSearchParams();
     if (filtros.categoria) params.set('categoria', filtros.categoria);
@@ -509,6 +564,11 @@ const productosService = {
     return (resp?.data ?? []) as BackendProducto[];
   },
 
+  /**
+   * Endpoint: GET /api/productos/catalogo (público).
+   * Respuesta: BackendProducto[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: NO EXISTE consumidor directo fuera de este service.
+   */
   async listarCatalogoPublico(filtros: Pick<FiltrosProductos, 'categoria' | 'destacado'> = {}): Promise<BackendProducto[]> {
     const params = new URLSearchParams();
     if (filtros.categoria) params.set('categoria', filtros.categoria);
@@ -518,38 +578,73 @@ const productosService = {
     return (resp?.data ?? []) as BackendProducto[];
   },
 
+  /**
+   * Endpoint: GET /api/productos/admin/ventas/listar.
+   * Respuesta: BackendProducto[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, presentation/pages/admin/components/hooks/useVentaManualModal, services/dashboardVentaService.
+   */
   async listarProductosVentasAdmin(): Promise<BackendProducto[]> {
     const resp = await apiFetch('/api/productos/admin/ventas/listar', { method: 'GET' });
     return (resp?.data ?? []) as BackendProducto[];
   },
 
+  /**
+   * Endpoint: GET /api/productos/detalle/{id} (público).
+   * Respuesta: BackendProducto. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/producto/DetalleProducto, providers/CartProvider.
+   */
   async obtenerProductoPublico(id: string): Promise<BackendProducto> {
     const resp = await apiFetchPublic(`/api/productos/detalle/${id}`, { method: 'GET' });
     return resp?.data as BackendProducto;
   },
 
+  /**
+   * Endpoint: GET /api/productos/admin/{id}.
+   * Respuesta: BackendProducto. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos.
+   */
   async obtenerProductoAdmin(id: string): Promise<BackendProducto> {
     const resp = await apiFetch(`/api/productos/admin/${id}`, { method: 'GET' });
     return resp?.data as BackendProducto;
   },
 
-  /** Detalle completo (producto + categoría + relación de venta + stock disponible) por código de barras escaneado. */
+  /**
+   * Detalle completo (producto + categoría + relación de venta + stock disponible) por código de barras escaneado.
+   * Endpoint: GET /api/productos/admin/buscar-por-codigo?codigoBarras.
+   * Respuesta: ProductoConStock. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/admin/components/ProductoDetalleEscaneoModal.
+   */
   async buscarProductoPorCodigoBarras(codigoBarras: string): Promise<ProductoConStock> {
     const resp = await apiFetch(`/api/productos/admin/buscar-por-codigo?codigoBarras=${encodeURIComponent(codigoBarras)}`, { method: 'GET' });
     return resp?.data as ProductoConStock;
   },
 
+  /**
+   * Endpoint: POST /api/productos/admin/crear.
+   * Respuesta: BackendProducto. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useInventario, services/admin/gestionProductosMediaService.
+   */
   async crearProductoAdmin(payload: AdminProductoPayload): Promise<BackendProducto> {
     const resp = await apiFetch('/api/productos/admin/crear', { method: 'POST', body: payload });
     return resp?.data as BackendProducto;
   },
 
+  /**
+   * Endpoint: PUT /api/productos/admin/{id}.
+   * Respuesta: BackendProductoActualizado. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario, services/admin/gestionProductosMediaService.
+   */
   async actualizarProductoAdmin(id: string, payload: Partial<AdminProductoPayload>): Promise<BackendProductoActualizado> {
     const resp = await apiFetch(`/api/productos/admin/${id}`, { method: 'PUT', body: payload });
     return resp?.data as BackendProductoActualizado;
   },
 
-  /** Activa o desactiva "afecta inventario" en varios productos a la vez. */
+  /**
+   * Activa o desactiva "afecta inventario" en varios productos a la vez.
+   * Endpoint: PUT /api/productos/admin/afecta-inventario/masivo.
+   * Respuesta: resumen { solicitados, actualizados, sinRelacion }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos.
+   */
   async actualizarAfectaInventarioMasivo(
     ids: string[],
     afectaInventario: boolean,
@@ -561,7 +656,12 @@ const productosService = {
     return resp?.data;
   },
 
-  /** Asigna un tipo de producto parametrizado a uno o varios SKU (uno a uno = lista de un id). */
+  /**
+   * Asigna un tipo de producto parametrizado a uno o varios SKU (uno a uno = lista de un id).
+   * Endpoint: PUT /api/productos/admin/tipo/masivo.
+   * Respuesta: resumen { solicitados, actualizados, sinCambio, noEncontrados }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/admin/components/hooks/useInventarioSkuCatalogoModal.
+   */
   async actualizarTipoMasivo(
     ids: string[],
     tipo: string,
@@ -573,21 +673,41 @@ const productosService = {
     return resp?.data;
   },
 
+  /**
+   * Endpoint: GET /api/productos/admin/{id}/historial-precio?limit=50.
+   * Respuesta: { total, data }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/admin/components/InventarioSkuModal.
+   */
   async obtenerHistorialPrecioProducto(id: string): Promise<{ total: number; data: ProductoPrecioHistorialItem[] }> {
     const resp = await apiFetch(`/api/productos/admin/${id}/historial-precio?limit=50`, { method: 'GET' });
     return { total: Number(resp?.total || 0), data: (resp?.data || []) as ProductoPrecioHistorialItem[] };
   },
 
+  /**
+   * Endpoint: GET /api/productos/admin/catalogo-config/limites.
+   * Respuesta: ProductoCatalogoLimites. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useProductoCatalogoConfig.
+   */
   async obtenerLimitesCatalogo(): Promise<ProductoCatalogoLimites> {
     const resp = await apiFetch('/api/productos/admin/catalogo-config/limites', { method: 'GET' });
     return resp?.data as ProductoCatalogoLimites;
   },
 
+  /**
+   * Endpoint: PUT /api/productos/admin/catalogo-config/limites.
+   * Respuesta: ProductoCatalogoLimites. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useProductoCatalogoConfig.
+   */
   async actualizarLimitesCatalogo(payload: Partial<ProductoCatalogoLimites>): Promise<ProductoCatalogoLimites> {
     const resp = await apiFetch('/api/productos/admin/catalogo-config/limites', { method: 'PUT', body: payload });
     return resp?.data as ProductoCatalogoLimites;
   },
 
+  /**
+   * Endpoint: GET /api/productos/catalogo-config/imagen-categorias (sin token).
+   * Respuesta: ImagenCategoriasGlobal. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useImagenCategoriasGlobal.
+   */
   async obtenerImagenCategoriasPublico(): Promise<ImagenCategoriasGlobal> {
     const resp = await apiFetch('/api/productos/catalogo-config/imagen-categorias', {
       method: 'GET',
@@ -600,6 +720,9 @@ const productosService = {
   /**
    * scope 'todos': tamaño global de la entidad (quita los overrides de cada ítem).
    * scope 'item': override en esa categoría/subcategoría; `imagen: null` lo elimina.
+   * Endpoint: PUT /api/productos/admin/catalogo-config/imagen-categorias.
+   * Respuesta: ImagenConfig | null. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/productos/useCategoriaImagenModal.
    */
   async actualizarImagenCategoria(payload: {
     entidad: ImagenEntidad;
@@ -614,6 +737,11 @@ const productosService = {
     return (resp?.data ?? null) as ImagenConfig | null;
   },
 
+  /**
+   * Endpoint: GET /api/productos/catalogo-config/imagen-card (sin token).
+   * Respuesta: ImagenCardConfig. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useImagenCardGlobal.
+   */
   async obtenerImagenCardPublico(): Promise<ImagenCardConfig> {
     const resp = await apiFetch('/api/productos/catalogo-config/imagen-card', {
       method: 'GET',
@@ -626,6 +754,9 @@ const productosService = {
   /**
    * scope 'todos': tamaño global (quita los overrides por producto).
    * scope 'producto': override en esa relación de venta; `imagenCard: null` lo elimina.
+   * Endpoint: PUT /api/productos/admin/catalogo-config/imagen-card.
+   * Respuesta: ImagenCardConfig | null. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/productos/useProductoImagenCardModal.
    */
   async actualizarImagenCard(payload: {
     scope: 'todos' | 'producto';
@@ -639,6 +770,11 @@ const productosService = {
     return (resp?.data ?? null) as ImagenCardConfig | null;
   },
 
+  /**
+   * Endpoint: GET /api/productos/catalogo-config/mini-carrito (sin token).
+   * Respuesta: { sidePanelThreshold, maxVisibleProducts }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: config/miniCartConfig.
+   */
   async obtenerMiniCartConfigPublico(): Promise<{ sidePanelThreshold: number; maxVisibleProducts: number }> {
     const resp = await apiFetch('/api/productos/catalogo-config/mini-carrito', {
       method: 'GET',
@@ -648,6 +784,11 @@ const productosService = {
     return resp?.data as { sidePanelThreshold: number; maxVisibleProducts: number };
   },
 
+  /**
+   * Endpoint: POST /api/productos/admin/ventas/{relacionId}/media (multipart).
+   * Respuesta: ProductoVentaMedia. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: services/admin/gestionProductosMediaService.
+   */
   async subirMediaProductoVenta(
     relacionId: string,
     file: File,
@@ -668,19 +809,39 @@ const productosService = {
     return resp?.data as ProductoVentaMedia;
   },
 
+  /**
+   * Endpoint: DELETE /api/productos/admin/ventas/media/{mediaId}.
+   * Respuesta: void. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: services/admin/gestionProductosMediaService.
+   */
   async eliminarMediaProductoVenta(mediaId: string): Promise<void> {
     await apiFetch(`/api/productos/admin/ventas/media/${mediaId}`, { method: 'DELETE' });
   },
 
+  /**
+   * Endpoint: DELETE /api/productos/admin/desactivar/{id}.
+   * Respuesta: void. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario.
+   */
   async desactivarProductoAdmin(id: string): Promise<void> {
     await apiFetch(`/api/productos/admin/desactivar/${id}`, { method: 'DELETE' });
   },
 
+  /**
+   * Endpoint: DELETE /api/productos/admin/eliminar/{id}.
+   * Respuesta: { eliminadoFisicamente, msg }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useGestionProductos, hooks/useInventario.
+   */
   async eliminarProductoAdmin(id: string): Promise<{ eliminadoFisicamente: boolean; msg?: string }> {
     const resp = await apiFetch(`/api/productos/admin/eliminar/${id}`, { method: 'DELETE' });
     return { eliminadoFisicamente: resp?.eliminadoFisicamente === true, msg: resp?.msg };
   },
 
+  /**
+   * Endpoint: POST /api/productos/admin/exportar/excel (respuesta binaria).
+   * Respuesta: void; descarga el archivo desde el navegador. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useInventario.
+   */
   async exportarProductosExcel(filtros: { tipo?: string; productoIds?: string[] } = {}): Promise<void> {
     const response = await apiFetch('/api/productos/admin/exportar/excel', {
       method: 'POST',
@@ -709,6 +870,11 @@ const productosService = {
     URL.revokeObjectURL(url);
   },
 
+  /**
+   * Endpoint: POST /api/productos/admin/importar/excel (multipart).
+   * Respuesta: { total, insertados, errores, secuencia }. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useInventario.
+   */
   async importarProductosExcel(file: File): Promise<{
     total: number;
     insertados: number;
@@ -729,11 +895,21 @@ const productosService = {
     };
   },
 
+  /**
+   * Endpoint: GET /api/productos/admin/codigos-barras/registrados.
+   * Respuesta: Set de IDs de producto. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useInventario.
+   */
   async listarCodigosBarrasRegistrados(): Promise<Set<string>> {
     const resp = await apiFetch('/api/productos/admin/codigos-barras/registrados', { method: 'GET' }) as { data: string[] };
     return new Set(resp.data);
   },
 
+  /**
+   * Endpoint: DELETE /api/productos/admin/{id}/codigo-barras.
+   * Respuesta: void. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: hooks/useInventario.
+   */
   async eliminarCodigoBarrasAdmin(id: string): Promise<void> {
     await apiFetch(`/api/productos/admin/${id}/codigo-barras`, { method: 'DELETE' });
   },
@@ -741,6 +917,9 @@ const productosService = {
   /**
    * Ids de las categorías (y de sus ancestros) que tienen al menos un producto destacado activo.
    * El Home solo muestra las categorías que estén en este conjunto.
+   * Endpoint: GET /api/productos/catalogo?destacado=true (vía listarCatalogoPublico).
+   * Respuesta: Set de IDs de categoría y ancestros. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: NO EXISTE consumidor directo fuera de este service.
    */
   async listarIdsCategoriasConDestacados(categorias: BackendCategoria[]): Promise<Set<string>> {
     const destacados = await productosService.listarCatalogoPublico({ destacado: true });
@@ -769,7 +948,12 @@ const productosService = {
     return ids;
   },
 
-  /** Lista productos mapeados directamente a ComponentProduct */
+  /**
+   * Lista productos mapeados directamente a ComponentProduct
+   * Endpoint: GET /api/productos/catalogo (vía listarCatalogoPublico).
+   * Respuesta: ComponentProduct[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/home/hooks/useHome.
+   */
   async listarParaHome(categoriaId?: string): Promise<ComponentProduct[]> {
     const productos = await productosService.listarCatalogoPublico({
       categoria: categoriaId,
@@ -778,7 +962,12 @@ const productosService = {
     return productos.map(mapProducto);
   },
 
-  /** Catálogo público (/productos) con filtro opcional por categoría. */
+  /**
+   * Catálogo público (/productos) con filtro opcional por categoría.
+   * Endpoint: GET /api/productos/catalogo (vía listarCatalogoPublico).
+   * Respuesta: ComponentProduct[]. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/productos/Productos.
+   */
   async listarParaCatalogo(categoriaId?: string, { soloDestacados = true }: { soloDestacados?: boolean } = {}): Promise<ComponentProduct[]> {
     const productos = await productosService.listarCatalogoPublico({
       categoria: categoriaId,
@@ -789,7 +978,12 @@ const productosService = {
       .map(mapProducto);
   },
 
-  /** Consolida productos de una categoría padre y sus subcategorías sin duplicados. */
+  /**
+   * Consolida productos de una categoría padre y sus subcategorías sin duplicados.
+   * Endpoint: GET /api/productos/catalogo, una petición en paralelo por categoría.
+   * Respuesta: ComponentProduct[] sin duplicados. Errores: propaga el error del cliente HTTP. Sin caché.
+   * Usado por: presentation/pages/productos/Productos.
+   */
   async listarParaCatalogoCategorias(categoriaIds: string[]): Promise<ComponentProduct[]> {
     const ids = Array.from(new Set(categoriaIds.map(String).filter(Boolean)));
     if (!ids.length) return productosService.listarParaCatalogo();

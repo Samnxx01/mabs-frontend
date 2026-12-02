@@ -7,7 +7,7 @@ import type {
  * Simula el comportamiento del endpoint backend que valida y crea una membresía en estado "pago pendiente".
  * - Valida campos mínimos de personalInfo (específicos para Wompi checkout)
  * - Genera referencia única y redirectUrl
- * - Genera la firma de integridad usando computeIntegrity
+ * - La firma de integridad la genera el backend, nunca el navegador
  * 
  * NOTA: personalInfo contiene datos para Wompi checkout, NO es el modelo User del backend
  * En producción, esta lógica debe vivir en el servidor.

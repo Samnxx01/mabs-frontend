@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Calculator, Loader2, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -111,10 +112,7 @@ export function CalculoNominaForm() {
               Los conceptos se cargan desde la configuración activa del tenant. Solo se calculan los que active con horas mayores a cero.
             </p>
             {loadingConceptos ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando conceptos...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando conceptos" />
             ) : conceptosHoras.length === 0 ? (
               <p className="text-sm text-muted-foreground">No hay conceptos configurados para este periodo.</p>
             ) : (

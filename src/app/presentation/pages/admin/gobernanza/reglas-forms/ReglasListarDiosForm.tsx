@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import {
   type ReglaDios,
   type SaAlcanceDiosItem,
 } from '@/app/services/reglasGobernanzaDiosService';
+import { resumenReglasDios, separarTenantsDios } from '@/app/services/gobernanza/conteosGobernanza';
 
 const ENDPOINT_ID = ENDPOINT_ID_BY_REGLAS_COMPONENT.ReglasListarDiosForm;
 
@@ -79,13 +81,9 @@ function ReglasListarDiosFormContent(): React.ReactElement {
     else { setReglas([]); setFaseReglas('idle'); }
   };
 
-  const tenantsManipulables = tenants.filter((t) => t.puedeManipularDios);
-  const tenantsBloqueados = tenants.filter((t) => !t.puedeManipularDios);
+  const { tenantsManipulables, tenantsBloqueados } = separarTenantsDios(tenants);
 
-  const reglasFiltradas = soloActivas ? reglas.filter((r) => r.estado !== false) : reglas;
-  const totalVistas = reglasFiltradas.reduce((acc, r) => acc + (r.recurso?.length ?? 0), 0);
-  const totalAcciones = reglasFiltradas.reduce((acc, r) => acc + (r.accionesUsu?.length ?? 0), 0);
-  const hayDesactivadas = reglas.some((r) => r.estado === false);
+  const { reglasFiltradas, totalVistas, totalAcciones, hayDesactivadas } = resumenReglasDios(reglas, soloActivas);
 
   return (
     <div className="space-y-4">
@@ -103,7 +101,7 @@ function ReglasListarDiosFormContent(): React.ReactElement {
           Tenant SuperAdmin <span className="text-destructive">*</span>
         </label>
         {faseSa === 'loading' ? (
-          <p className="text-xs text-muted-foreground">Cargando tenants del scope JWT…</p>
+          <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando tenants del scope JWT" /></p>
         ) : faseSa === 'error' ? (
           <p className="text-xs text-destructive">{errorSa}</p>
         ) : (
@@ -147,7 +145,7 @@ function ReglasListarDiosFormContent(): React.ReactElement {
       {tenantSelId && (
         <div className="space-y-3">
           {faseReglas === 'loading' ? (
-            <p className="text-xs text-muted-foreground">Cargando reglas…</p>
+            <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando reglas" /></p>
           ) : faseReglas === 'error' ? (
             <p className="text-xs text-destructive">{errorReglas}</p>
           ) : reglas.length === 0 ? (

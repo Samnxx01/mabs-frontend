@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Loader2 } from 'lucide-react';
 import { useTiposReglaContable } from '@/app/hooks/useTiposReglaContable';
 import type { TipoReglaContableCatalogo } from '@/app/services/reglasContablesService';
@@ -38,7 +39,7 @@ export default function TipoReglaContableSelect({
         disabled={disabled || loading || !tipos.length}
       >
         <SelectTrigger className={reglasContablesUi.input}>
-          <SelectValue placeholder={loading ? 'Cargando...' : 'Selecciona tipo'} />
+          <SelectValue placeholder={loading ? <Precarga variante="linea" mensaje="Cargando" /> : 'Selecciona tipo'} />
         </SelectTrigger>
         <SelectContent>
           {tipos.map((t) => (

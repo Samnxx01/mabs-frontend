@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, UserPlus } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -113,7 +114,7 @@ export function RegisUsuDirectoModal({ open, onClose, perfiles, onCreated }: Pro
               <SelectTrigger><SelectValue placeholder="Selecciona un perfil SuperAdmin" /></SelectTrigger>
               <SelectContent>{options.map((perfil) => <SelectItem key={perfil.id} value={perfil.id} disabled={perfil.disponible === false}>{perfil.label}{perfil.usuarioVinculado ? ` · vinculado a ${perfil.usuarioVinculado}` : ''}</SelectItem>)}</SelectContent>
             </Select>
-            {loadingOptions && <p className="text-xs text-muted-foreground">Cargando perfiles disponibles…</p>}
+            {loadingOptions && <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando perfiles disponibles" /></p>}
             {!loadingOptions && !options.some((perfil) => perfil.disponible !== false) && <p className="text-xs text-destructive">No hay perfiles SuperAdmin activos disponibles.</p>}
           </div>
           {(['estado', 'verificado', 'canReferir'] as const).map((field) => (

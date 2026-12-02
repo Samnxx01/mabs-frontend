@@ -278,6 +278,7 @@ export const GOVERNED_ACTION_CATALOG = [
   governedAction('generations.ventas.scope.save', 'Alcance por roles ventas save', 'generations', 'Generaciones', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'UPDATE'),
   governedAction('multilevel.generations.create', 'Agregar generacion de referidos', 'generations', 'Generaciones', '/admin/parametrizacion/membresia', 'actions', 'Acciones', 'UPDATE'),
   governedAction('membership.purchase', 'Comprar membresia', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
+  governedAction('membership.cash.approve', 'Aprobar pago en efectivo', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),
   governedAction('membership.payment-types.open', 'Tipos de pago', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'VIEW'),
   governedAction('membership.validity.open', 'Vigencias', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'VIEW'),
   governedAction('membership.prices.create', 'Crear parametrizacion', 'membership', 'Membresias', '/admin/parametrizacion/membresia', 'configuration', 'Configuracion', 'UPDATE'),

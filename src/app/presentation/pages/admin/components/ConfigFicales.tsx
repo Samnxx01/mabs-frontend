@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { BookOpenCheck, CalendarDays, CheckCircle2, FileText, Layers, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { type InventarioLibroFiscalConfig } from '@/app/services/inventarioService';
@@ -286,9 +287,7 @@ export default function ConfigFicales(props: ConfigFicalesProps): React.ReactEle
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                    Cargando libros fiscales...
-                  </TableCell>
+                  <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando libros fiscales" /></TableCell>
                 </TableRow>
               ) : rows.length ? (
                 rows.map((row) => (

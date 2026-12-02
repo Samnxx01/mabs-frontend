@@ -108,6 +108,16 @@ const terceroService = {
     };
   },
 
+  /** GET /api/terceros/admin?page&limit — una página de terceros con el total (filtros y búsqueda en el servidor). */
+  async listarAdminPaginado({ q, estado, tipoPersona, page, limit }: ListarTercerosAdminParams & { page: number; limit: number }): Promise<ListarTercerosAdminResultado> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (q) params.set('q', q);
+    if (estado) params.set('estado', estado);
+    if (tipoPersona) params.set('tipoPersona', tipoPersona);
+    const response = await apiFetch(`/api/terceros/admin?${params.toString()}`, { method: 'GET' });
+    return { data: (response?.data as TerceroAdmin[]) || [], total: Number(response?.total || 0) };
+  },
+
   async listarAdmin({ q, estado, tipoPersona, limit }: ListarTercerosAdminParams): Promise<ListarTercerosAdminResultado> {
     const params = new URLSearchParams();
     if (q) params.set('q', q);

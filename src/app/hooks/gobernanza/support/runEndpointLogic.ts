@@ -311,7 +311,7 @@ export async function runEndpointLogic(endpoint: EndpointSpec, deps: RunEndpoint
             const optsActualizar = herenciaAsociadaOptionsByEndpoint[endpoint.id] || [];
             if (optsActualizar.length > 0 && !optsActualizar.some((o) => o.id === herenciaId)) {
                 setFieldValue(endpoint.id, 'herenciaAsociada', '');
-                throw new Error('La herencia seleccionada ya no estÃ¡ disponible. Selecciona otra.');
+                throw new Error('La herencia seleccionada ya no está disponible. Selecciona otra.');
             }
             const herenciaPathId = gobernanzaEntityIdForPath(herenciaId);
             resolvedPath = resolvedPath.replace(':id', herenciaPathId).replace('{id}', herenciaPathId);
@@ -441,7 +441,7 @@ export async function runEndpointLogic(endpoint: EndpointSpec, deps: RunEndpoint
             body.permisos = permisosGenerados;
             delete body.heredaGlobal;
             if (endpoint.id === 'perm-admin-tenant-global' && !permisosGenerados.length) {
-                throw new Error('Debes seleccionar al menos un permiso vÃ¡lido para el tenantGlobal');
+                throw new Error('Debes seleccionar al menos un permiso válido para el tenantGlobal');
             }
         }
         if (endpoint.id === 'tenant-crear-global-reglas' || endpoint.id === 'tenant-actualizar-global-reglas') {

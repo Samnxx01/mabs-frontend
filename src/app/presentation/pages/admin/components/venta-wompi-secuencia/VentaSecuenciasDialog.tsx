@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Download, Hash, Layers, Plus, Radio, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
 import billingSecuencialService from '@/app/services/billingSecuencialService';
@@ -231,7 +232,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                   <SelectTrigger id="tipo-referencia-venta">
                     <SelectValue placeholder={
                       loading
-                        ? 'Cargando...'
+                        ? <Precarga variante="linea" mensaje="Cargando" />
                         : (sinTiposConfigurados ? 'Sin tipos en facturacionSoporteDocumento' : 'Selecciona tipo de referencia')
                     }
                     />

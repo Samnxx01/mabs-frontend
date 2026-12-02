@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Eye, Link as LinkIcon, Loader2, Megaphone, Pencil, Power, Trash2 } from 'lucide-react';
@@ -40,10 +41,7 @@ export function PublicidadListadoCard({ etiquetaDeTipo, activeCount, editarRegis
 
         <CardContent className="p-0">
           {loading ? (
-            <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando publicidades...
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando publicidades" />
           ) : data.length === 0 ? (
             <div className="flex min-h-48 flex-col items-center justify-center gap-2 px-6 text-center">
               <div className="rounded-full bg-muted p-3 text-muted-foreground">

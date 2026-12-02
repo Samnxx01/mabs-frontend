@@ -1,11 +1,10 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
+import { prepararAccionRuta } from '@/app/services/prepararAccionRutaService';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { registeredComponentRoute } from '@/app/router/registeredComponentRoute';
 import MarcadorConsumoVista from '@/app/router/MarcadorConsumoVista';
-import { autoVinculoHabilitado } from '@/app/services/autoVinculoEstado';
-import { obtenerEndpointsEstaticos } from '@/app/services/manifiestoEndpoints';
-import vinculacionesAutomaticasService from '@/app/services/vinculacionesAutomaticasService';
 import type { Route } from '@/app/services/routesService';
 import { resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 
@@ -46,15 +45,7 @@ function AccionRutaModal({ ruta, rutas, componente, tipoNodoId, onClose, onUpdat
       return;
     }
     const preparar = async () => {
-      if (autoVinculoHabilitado()) {
-        const endpoints = await obtenerEndpointsEstaticos(componente);
-        if (!endpoints.length) throw new Error(`El manifiesto de ${componente} no está disponible. Reinicia el frontend para regenerarlo.`);
-        const resultado = await vinculacionesAutomaticasService.sincronizarVista(vista, endpoints);
-        if (!resultado || resultado.fallidas || resultado.invalidas) {
-          const motivo = resultado?.detalle.find((item) => item.estado === 'fallida' || item.estado === 'invalida')?.motivo;
-          throw new Error(motivo || `No se pudieron sincronizar las APIs de ${componente}.`);
-        }
-      }
+      await prepararAccionRuta(vista, componente);
       if (activo) setEstado('listo');
     };
     void preparar().catch((err) => { if (activo) { setError((err as Error).message); setEstado('error'); } });
@@ -63,8 +54,8 @@ function AccionRutaModal({ ruta, rutas, componente, tipoNodoId, onClose, onUpdat
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] w-[min(980px,calc(100vw-2rem))] overflow-y-auto sm:max-w-[980px]">
     <DialogHeader><DialogTitle>{componente === 'CrearRuta' ? 'Crear ruta' : 'Editar ruta'}</DialogTitle></DialogHeader>
-    {estado === 'preparando' && <p role="status">Preparando y sincronizando el editor…</p>}
+    {estado === 'preparando' && <Precarga variante="seccion" mensaje="Preparando y sincronizando el editor" />}
     {estado === 'error' && <div role="alert" className="space-y-3"><p>{error}</p><Button variant="outline" onClick={() => setRevision((value) => value + 1)}>Reintentar</Button></div>}
-    {estado === 'listo' && vista && <MarcadorConsumoVista componente={componente} ruta={vista}><Suspense fallback={<p role="status">Cargando formulario…</p>}>{componente === 'CrearRuta' ? <Creador initialTipoNodoId={tipoNodoId} onCreated={onUpdated} /> : <Editor initialRutaId={resolveRouteApiId(ruta)} onUpdated={onUpdated} />}</Suspense></MarcadorConsumoVista>}
+    {estado === 'listo' && vista && <MarcadorConsumoVista componente={componente} ruta={vista}><Suspense fallback={<Precarga variante="seccion" mensaje="Cargando formulario" />}>{componente === 'CrearRuta' ? <Creador initialTipoNodoId={tipoNodoId} onCreated={onUpdated} /> : <Editor initialRutaId={resolveRouteApiId(ruta)} onUpdated={onUpdated} />}</Suspense></MarcadorConsumoVista>}
   </DialogContent></Dialog>;
 }

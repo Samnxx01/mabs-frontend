@@ -14,7 +14,10 @@ export interface EstadoMiMembresia {
   inactiva: boolean;
 }
 
-/** Membresía del usuario de la sesión; se actualiza en silencio cuando el servidor avisa de un cambio. */
+/**
+ * Membresía del usuario de la sesión; se actualiza en silencio cuando el servidor avisa de un cambio.
+ * Capas y carga: membershipService#getMiMembresia al montar con sesion y ante avisos de membresia o gobernanza. Entrega cargando, datos e inactiva. Limpia las suscripciones (en los hooks de realtime).
+ */
 export function useMiMembresia(): EstadoMiMembresia {
   const { isAuthenticated } = useAuth();
   const [datos, setDatos] = useState<MiMembresiaData | null>(null);

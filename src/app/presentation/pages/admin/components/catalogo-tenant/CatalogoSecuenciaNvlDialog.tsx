@@ -23,7 +23,7 @@ export function CatalogoSecuenciaNvlDialog({ ctx }: { ctx: ParametrizacionCatolo
 
           <div className="grid gap-5">
             <div className="grid gap-3 sm:grid-cols-3">
-              <Card className="border-slate-200 bg-muted">
+              <Card className="border-border bg-muted">
                 <CardHeader className="pb-2">
                   <CardDescription>Contador actual</CardDescription>
                   <CardTitle className="text-2xl">{nvlSequenceState?.current ?? 0}</CardTitle>
@@ -35,7 +35,7 @@ export function CatalogoSecuenciaNvlDialog({ ctx }: { ctx: ParametrizacionCatolo
                   <CardTitle className="text-2xl text-destructive">{nvlSequenceState?.next ?? 1}</CardTitle>
                 </CardHeader>
               </Card>
-              <Card className="border-slate-200 bg-card">
+              <Card className="border-border bg-card">
                 <CardHeader className="pb-2">
                   <CardDescription>Registros relacionados</CardDescription>
                   <CardTitle className="text-2xl">{nvlSequenceState?.totalRegistros ?? 0}</CardTitle>
@@ -43,14 +43,14 @@ export function CatalogoSecuenciaNvlDialog({ ctx }: { ctx: ParametrizacionCatolo
               </Card>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-card p-4">
+            <div className="rounded-lg border border-border bg-card p-4">
               <p className="text-sm font-medium text-foreground">Registros individuales (parametrizacion por NVL)</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Abre cada acordeon para revisar datos del nivel padre, validar ese registro contra el API y administrar securityPlatform / estado.
               </p>
               <div className="mt-3">
                 {nvlSequenceState?.registros?.length ? (
-                  <Accordion type="multiple" className="w-full divide-y rounded-lg border border-slate-100">
+                  <Accordion type="multiple" className="w-full divide-y rounded-lg border border-border">
                     {nvlSequenceState.registros.map((item, idx) => {
                       const cfgId = String(item?.iud || item?._id || `idx-${idx}`);
                       const accordionValue = `${cfgId}-${Number(item?.secuencia ?? idx)}`;
@@ -79,7 +79,7 @@ export function CatalogoSecuenciaNvlDialog({ ctx }: { ctx: ParametrizacionCatolo
                             </span>
                           </AccordionTrigger>
                           <AccordionContent>
-                            <div className="space-y-4 rounded-lg border border-slate-100 bg-muted p-4">
+                            <div className="space-y-4 rounded-lg border border-border bg-muted p-4">
                               <div className="space-y-2 text-xs text-muted-foreground">
                                 <p>
                                   <span className="font-semibold text-foreground">ID parametrizacion: </span>

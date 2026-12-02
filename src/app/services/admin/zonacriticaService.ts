@@ -8,6 +8,10 @@ import { apiFetch } from '@/app/services/api';
  * Extraída de `Zonacritica.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/membresia/seguridad/crear/parametrizacion/membresia
+ * Respuesta: { success, total, data[] }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: NO EXISTE (sin consumidor)
  */
 export const getApi = () =>
     apiFetch(MEMBRESIA_PRECIO_LIST_URL, { method: 'GET' });
@@ -17,6 +21,10 @@ export const getApi = () =>
  * Extraída de `Zonacritica.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: GET /api/monedas/seguridad/listar/monedas
+ * Respuesta: { ok, total, monedas[] }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: NO EXISTE (sin consumidor)
  */
 export const getApi2 = () =>
     apiFetch(MONEDAS_LIST_URL, { method: 'GET' });
@@ -28,6 +36,10 @@ export const getApi2 = () =>
  * @param idDesactivar - Valor que se inserta en la ruta o en la query de la URL. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: DELETE /api/membresia/seguridad/desactivar/parametrizacion/membresia/{id}
+ * Respuesta: { success, msg }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useZonaCriticaMembresia
  */
 export const deleteApi = (idDesactivar: string) =>
     apiFetch(membresiaPrecioDesactivarPath(idDesactivar), { method: 'DELETE' });
@@ -39,6 +51,10 @@ export const deleteApi = (idDesactivar: string) =>
  * @param idEliminar - Valor que se inserta en la ruta o en la query de la URL. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: DELETE /api/membresia/seguridad/eliminar/parametrizacion/membresia/{id}
+ * Respuesta: { success, msg }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useZonaCriticaMembresia
  */
 export const deleteApi2 = (idEliminar: string) =>
     apiFetch(membresiaPrecioEliminarPath(idEliminar), { method: 'DELETE' });
@@ -50,6 +66,10 @@ export const deleteApi2 = (idEliminar: string) =>
  * @param idMonedaEliminar - Valor que se inserta en la ruta o en la query de la URL. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * Endpoint: DELETE /api/monedas/seguridad/delete/{id}
+ * Respuesta: { ok, msg, moneda }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useZonaCriticaMembresia
  */
 export const deleteApi3 = (idMonedaEliminar: string) =>
     apiFetch(monedaEliminarPath(idMonedaEliminar), { method: 'DELETE' });

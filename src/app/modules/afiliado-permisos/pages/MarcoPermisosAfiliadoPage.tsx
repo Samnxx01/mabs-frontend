@@ -5,6 +5,7 @@ import { useMarcoPermisosParametrizacion } from '../hooks/useMarcoPermisosParame
 import { MarcoPermisosPageHeader } from '../components/MarcoPermisosPageHeader';
 import { MarcoPermisosStatsCards } from '../components/MarcoPermisosStatsCards';
 import { MarcoPermisosCatalogCard } from '../components/MarcoPermisosCatalogCard';
+import { UsuariosAfiliadoCard } from '../components/UsuariosAfiliadoCard';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 
@@ -86,6 +87,8 @@ export default function MarcoPermisosAfiliadoPage(): React.ReactElement {
         onSeleccionarAccionesVisibles={vm.seleccionarTodasAccionesVisibles}
         onLimpiarAccionesVisibles={vm.limpiarAccionesVisibles}
       />
+
+      <UsuariosAfiliadoCard />
     </div>
   );
 }

@@ -8,7 +8,6 @@ const source = fs.readFileSync(new URL('../src/app/services/referralAttributionS
 const compiled = ts.transpileModule(source.replaceAll('import.meta.env', '({})'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-
 function load(request, timedOut = false) {
     const controller = new AbortController();
     if (timedOut) controller.abort();
@@ -17,17 +16,14 @@ function load(request, timedOut = false) {
         exports, URLSearchParams,
         AbortSignal: { timeout: ms => { assert.equal(ms, 30_000); return controller.signal; } },
         require: () => ({
-            apiFetch: request,
-            getGovernedPath: () => '/membresia/pago',
+            apiFetch: request, getGovernedPath: () => '/membresia/pago',
             resolvePublicAttributionContext: () => ({}),
-            persistAttributionForReferidosFlow() {},
-            esTokenReferidoAtribucionValido: () => true,
+            persistAttributionForReferidosFlow() {}, esTokenReferidoAtribucionValido: () => true,
         }),
     });
     return exports;
 }
-
-test('tras limpiar sesión, genera el enlace como visitante con plazo y sin credenciales privadas', async () => {
+test('genera el enlace como visitante con plazo y sin sesión privada', async () => {
     const calls = [];
     const service = load(async (url, options) => {
         calls.push({ url, options });
@@ -41,14 +37,11 @@ test('tras limpiar sesión, genera el enlace como visitante con plazo y sin cred
     assert.equal(calls[0].options.useAuth, false);
     assert.ok(calls[0].options.signal);
 });
-
-test('una espera agotada termina con mensaje y permite reintentar', async () => {
-    const service = load(async () => { throw new Error('canceled'); }, true);
-    const result = await service.resolverAccesoUnirmePipelineA({});
+test('la espera agotada devuelve mensaje para reintentar', async () => {
+    const result = await load(async () => { throw new Error('canceled'); }, true).resolverAccesoUnirmePipelineA({});
     assert.equal(result.ok, false);
     assert.match(result.mensaje, /30 segundos/);
 });
-
 test('una respuesta sin token no navega al checkout', async () => {
     const result = await load(async () => ({})).resolverAccesoUnirmePipelineA({});
     assert.equal(result.ok, false);

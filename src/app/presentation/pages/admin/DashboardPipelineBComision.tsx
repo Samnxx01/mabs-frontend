@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -215,10 +216,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           </CardHeader>
           <CardContent>
             {loading && !detalleProductos ? (
-              <div className="flex items-center gap-2 text-sm text-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando productos...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando productos" />
             ) : (
               <TablaProductosConfigurados filas={detalleProductos?.productosConfiguradosConRegla ?? []} />
             )}
@@ -238,10 +236,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           </CardHeader>
           <CardContent>
             {loading && registros.length === 0 ? (
-              <div className="flex items-center gap-2 text-sm text-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando trazabilidad...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando trazabilidad" />
             ) : (
               <TablaTrazabilidadVentasComission
                 filas={registros}
@@ -262,10 +257,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </CardHeader>
         <CardContent className="space-y-4">
           {loading && !detalleProductos?.ventas?.length ? (
-            <div className="flex items-center gap-2 text-sm text-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando ventas...
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando ventas" />
           ) : !detalleProductos?.ventas?.length ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-foreground">
               No hay ventas confirmadas del flujo generador enlace ventas.
@@ -434,10 +426,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           </CardHeader>
           <CardContent className="space-y-4">
             {loading && !dashboard ? (
-              <div className="flex items-center gap-2 text-sm text-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando embudo...
-              </div>
+              <Precarga variante="seccion" mensaje="Cargando embudo" />
             ) : (
               flujo.map((paso, index) => (
                 <div key={paso.clave} className="space-y-2">
@@ -514,10 +503,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </CardHeader>
         <CardContent className="space-y-4">
           {loading && registros.length === 0 ? (
-            <div className="flex items-center gap-2 text-sm text-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando registros...
-            </div>
+            <Precarga variante="seccion" mensaje="Cargando registros" />
           ) : registros.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-foreground">
               Aún no hay comisiones registradas para Pipeline B.

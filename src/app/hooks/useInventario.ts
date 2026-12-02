@@ -2,6 +2,8 @@ import * as inventarioCatalogos from '@/app/services/inventario/inventarioCatalo
 /** @module Estado, efectos y coordinacion visual del inventario. Las reglas y calculos viven en services/inventario. */
 import type { InventarioTabValue } from "@/app/config/inventarioModulosCatalog";
 import { useInventarioRealtime } from "@/app/hooks/inventario/useInventarioRealtime";
+import { useAjustesPaginados } from "@/app/hooks/inventario/useAjustesPaginados";
+import { useListadoPaginado } from "@/app/hooks/useListadoPaginado";
 import { useInventarioTarjetasDinamicas } from "@/app/hooks/inventario/useInventarioTarjetasDinamicas";
 import { useBarcodeScanner } from "@/app/hooks/useBarcodeScanner";
 import { useAuth } from "@/app/providers/AuthProvider";
@@ -59,7 +61,19 @@ export function useInventario(props: InventarioPageProps = {}) {
     const [tipoProductoDraft, setTipoProductoDraft] = useState<TipoProductoDraft>({ nombre: '', codigo: '' });
     const [tipoProductoEditandoId, setTipoProductoEditandoId] = useState<string | null>(null);
     const [unidadesMedida, setUnidadesMedida] = useState<InventarioUnidadMedida[]>([]);
-    const [kardex, setKardex] = useState<InventarioMovimiento[]>([]);
+    const [kardex, setKardexFilas] = useState<InventarioMovimiento[]>([]);
+    const [kardexFiltro, setKardexFiltro] = useState<{ sku?: string; bodega?: string }>({});
+    /** Guarda las filas del kardex junto con el filtro con el que se pidieron (lo necesita la tabla paginada). */
+    const setKardex = (filas: InventarioMovimiento[] | ((previas: InventarioMovimiento[]) => InventarioMovimiento[]), filtro: { sku?: string; bodega?: string } = {}): void => {
+        setKardexFilas(filas);
+        // Una actualización parcial (función) no cambia el filtro con el que se consultó.
+        if (typeof filas !== 'function') setKardexFiltro(filtro);
+    };
+    // Tabla del kardex paginada en el servidor; se vuelve a pedir cuando se refresca el kardex, sin cambiar de página.
+    const paginacionKardex = useListadoPaginado<InventarioMovimiento>(
+        (page, limit) => inventarioService.listarKardexPaginado({ ...kardexFiltro, page, limit }),
+        { clave: `${kardexFiltro.sku ?? ''}|${kardexFiltro.bodega ?? ''}`, senal: kardex, activo: kardex.length > 0, alFallar: (error) => console.error('Error paginando kardex:', error) },
+    );
     const [ajustes, setAjustes] = useState<AjusteInventario[]>([]);
     const [stockConsulta, setStockConsulta] = useState<InventarioSaldo | null>(null);
     const [stockFiltro, setStockFiltro] = useState({ sku: '' });
@@ -159,7 +173,9 @@ export function useInventario(props: InventarioPageProps = {}) {
         setStockActual(stock);
         return stock;
     };
-    const resumen = useMemo(() => inventarioCalculos.resumenInventario(stockActual, ajustes), [ajustes, stockActual]);
+    // La lista de ajustes viene paginada; los pendientes los cuenta el backend sobre todo el filtro, no sobre la página.
+    const ajustesPaginacion = useAjustesPaginados();
+    const resumen = useMemo(() => ({ ...inventarioCalculos.resumenInventario(stockActual, ajustes), pendientes: ajustesPaginacion.pendientes }), [ajustes, stockActual, ajustesPaginacion.pendientes]);
     const bodegaOptions = useMemo(() => bodegas.filter((b) => b.estado).map((bodega) => bodega.nombre), [bodegas]);
     const skuOptions = useMemo(() => productosSku
         .filter((producto) => producto.sku)
@@ -189,7 +205,7 @@ export function useInventario(props: InventarioPageProps = {}) {
     const calcularCostoUnitarioOrdenCompra = (item: InventarioOrdenCompra['items'][number]) => inventarioCalculos.calcularCostoUnitarioOrdenCompra(item);
     const recargarComprobantesEntrada = async (): Promise<void> => {
         try {
-            const data = await inventarioService.listarComprobantesEntradaMovimientos(200);
+            const data = await inventarioService.listarComprobantesEntradaMovimientos();
             setComprobantesEntradaMov(data);
             toast.success('Lista de comprobantes actualizada.');
         }
@@ -225,7 +241,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             // subproceso aparte: se registra con el botón "Registrar en kardex" del formulario
             // de movimiento (endpoint /kardex, no este /confirmar).
             const data = await inventarioService.confirmarRecepcionOrdenCompra(id);
-            const comprobantesActualizados = await inventarioService.listarComprobantesEntradaMovimientos(200);
+            const comprobantesActualizados = await inventarioService.listarComprobantesEntradaMovimientos();
             setComprobantesEntradaMov(comprobantesActualizados);
             const numeroConfirmado = data?.recepcion?.numeroRecepcion || numeroLegible;
             const contable = data?.comprobanteContable;
@@ -389,7 +405,7 @@ export function useInventario(props: InventarioPageProps = {}) {
                 cargarDato('config', inventarioService.obtenerConfig(), null),
                 cargarDato('bodegas', inventarioService.listarBodegas(), []),
                 cargarDato('stock', inventarioService.stockActual(), []),
-                cargarDato('ajustes', inventarioService.listarAjustes({ estado: ajusteFiltro }), []),
+                cargarDato('ajustes', ajustesPaginacion.cargar(ajusteFiltro), []),
                 cargarDato('productos', productosService.listarProductosAdmin({ resumenInventario: true }), []),
                 cargarDato('tipos-movimiento', inventarioService.listarTiposMovimientoAdmin(), []),
                 cargarDato('unidades-medida', inventarioService.listarUnidadesMedidaAdmin(), []),
@@ -450,7 +466,7 @@ export function useInventario(props: InventarioPageProps = {}) {
     };
     const refreshOrdenesCompra = async (): Promise<void> => {
         const [ordenes, stock, kardexActualizado] = await Promise.all([
-            inventarioService.listarOrdenesCompra({ limit: 50 }),
+            inventarioService.listarOrdenesCompraCompletas(),
             inventarioService.stockActual(),
             inventarioService.listarKardex({ limit: 50 }),
         ]);
@@ -461,8 +477,8 @@ export function useInventario(props: InventarioPageProps = {}) {
     const sincronizarTrasCambioComprobante = async (recepcionId: string): Promise<void> => {
         try {
             const [ordenes, comprobantes, stock, kardexActualizado] = await Promise.all([
-                inventarioService.listarOrdenesCompra({ limit: 50 }),
-                inventarioService.listarComprobantesEntradaMovimientos(200),
+                inventarioService.listarOrdenesCompraCompletas(),
+                inventarioService.listarComprobantesEntradaMovimientos(),
                 inventarioService.stockActual(),
                 inventarioService.listarKardex({ limit: 50 }),
             ]);
@@ -506,7 +522,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             try {
                 const [proveedoresResp, ordenesResp] = await Promise.all([
                     inventarioService.listarProveedoresCompra(),
-                    inventarioService.listarOrdenesCompra({ limit: 50 }),
+                    inventarioService.listarOrdenesCompraCompletas(),
                 ]);
                 if (cancelled)
                     return;
@@ -531,8 +547,8 @@ export function useInventario(props: InventarioPageProps = {}) {
         let cancelled = false;
         void Promise.all([
             inventarioService.listarProveedoresCompra(),
-            inventarioService.listarOrdenesCompra({ limit: 50 }),
-            inventarioService.listarComprobantesEntradaMovimientos(200),
+            inventarioService.listarOrdenesCompraCompletas(),
+            inventarioService.listarComprobantesEntradaMovimientos(),
         ]).then(([proveedores, ordenes, comprobantes]) => {
             if (cancelled)
                 return;
@@ -574,8 +590,8 @@ export function useInventario(props: InventarioPageProps = {}) {
         setBodegaCiudades(dep?.ciudades ?? []);
     }, [bodegaForm.depId, bodegaDepartamentos]);
     const refreshAjustes = async (estado: EstadoAjuste | '' = ajusteFiltro): Promise<void> => {
-        const data = await inventarioService.listarAjustes({ estado });
-        setAjustes(data);
+        // Conserva la página actual (p. ej. al refrescar por socket); solo vuelve a la 1 si cambió el filtro.
+        setAjustes(await ajustesPaginacion.cargar(estado));
     };
     const buildResumenStockConsulta = (filas: StockActualItem[]) => inventarioCalculos.buildResumenStockConsulta(filas, stockFiltro, bodegaVistaStock);
     const aplicarFiltroStock = async (filtro?: {
@@ -597,7 +613,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             ]);
             setStockActual(stockFiltrado);
             setStockConsulta(sku ? buildResumenStockConsulta(stockFiltrado) : null);
-            setKardex(kardexData);
+            setKardex(kardexData, { sku: sku || undefined, bodega: bodega || undefined });
         }
         catch (error) {
             console.error('Error consultando stock:', error);
@@ -621,7 +637,7 @@ export function useInventario(props: InventarioPageProps = {}) {
         if (scopes.has('bodegas'))
             tareas.push(inventarioService.listarBodegas().then(setBodegas));
         if (scopes.has('comprobantes'))
-            tareas.push(inventarioService.listarComprobantesEntradaMovimientos(200).then(setComprobantesEntradaMov));
+            tareas.push(inventarioService.listarComprobantesEntradaMovimientos().then(setComprobantesEntradaMov));
         await Promise.all(tareas);
     });
     const consultarStock = async (): Promise<void> => {
@@ -646,6 +662,9 @@ export function useInventario(props: InventarioPageProps = {}) {
             setSaving(false);
         }
     };
+    /**
+     * Bodegas: pasa una bodega de la lista al formulario. Sin peticiones; avisa si no trae identificador.
+     */
     const iniciarEdicionBodega = (doc: BodegaInventario): void => {
         const id = getBodegaId(doc);
         if (!id) {
@@ -666,10 +685,17 @@ export function useInventario(props: InventarioPageProps = {}) {
             estado: doc.estado !== false,
         });
     };
+    /**
+     * Bodegas: vacía el formulario y sale de edición. Sin peticiones.
+     */
     const cancelarEdicionBodega = (): void => {
         setEditingBodegaId(null);
         setBodegaForm(bodegaFormVacio());
     };
+    /**
+     * Bodegas: valida con prepararBodegaInventario y crea (POST /api/inventario/bodegas) o actualiza (PUT .../{id}).
+     * Actualiza la lista local ordenada por nombre sin volver a pedirla; estado `saving`.
+     */
     const guardarBodegaForm = async (): Promise<void> => {
         let municipiosPayload: ReturnType<typeof inventarioCatalogos.prepararBodegaInventario>;
         try {
@@ -715,6 +741,9 @@ export function useInventario(props: InventarioPageProps = {}) {
             setSaving(false);
         }
     };
+    /**
+     * Bodegas: DELETE /api/inventario/bodegas/{id}, retira la fila de la lista local; estado `bodegaDeleteBusy`.
+     */
     const confirmarEliminarBodega = async (): Promise<void> => {
         if (!bodegaDeleteTarget)
             return;
@@ -808,7 +837,7 @@ export function useInventario(props: InventarioPageProps = {}) {
                 const [stock, kardexActualizado, comprobantesActualizados] = await Promise.all([
                     inventarioService.stockActual(),
                     inventarioService.listarKardex({ limit: 100 }),
-                    inventarioService.listarComprobantesEntradaMovimientos(200),
+                    inventarioService.listarComprobantesEntradaMovimientos(),
                 ]);
                 setStockActual(stock);
                 setKardex(kardexActualizado);
@@ -869,7 +898,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             }
             const [stock, comprobantesActualizados] = await Promise.all([
                 inventarioService.stockActual(),
-                inventarioService.listarComprobantesEntradaMovimientos(200),
+                inventarioService.listarComprobantesEntradaMovimientos(),
             ]);
             setStockActual(stock);
             setComprobantesEntradaMov(comprobantesActualizados);
@@ -904,6 +933,7 @@ export function useInventario(props: InventarioPageProps = {}) {
             setSaving(true);
             const { data: created, msg } = await inventarioService.solicitarAjuste(preparado);
             setAjustes((prev) => [created, ...prev]);
+            void refreshAjustes();
             setAjusteForm(ajusteInicial);
             toast.success(msg || 'Solicitud enviada. Queda en espera de aprobación.');
         }
@@ -927,9 +957,10 @@ export function useInventario(props: InventarioPageProps = {}) {
                 ? await inventarioService.aprobarAjuste(ajusteId)
                 : await inventarioService.rechazarAjuste(ajusteId, 'Rechazado desde panel de inventario');
             setAjustes((prev) => prev.map((item) => (getAjusteInventarioId(item) === ajusteId ? resultado.data : item)));
+            void refreshAjustes();
             const [stock, comprobantesActualizados] = await Promise.all([
                 inventarioService.stockActual(),
-                inventarioService.listarComprobantesEntradaMovimientos(200),
+                inventarioService.listarComprobantesEntradaMovimientos(),
             ]);
             setStockActual(stock);
             setComprobantesEntradaMov(comprobantesActualizados);
@@ -1779,6 +1810,7 @@ export function useInventario(props: InventarioPageProps = {}) {
         tipoProductoEditandoId,
         unidadesMedida,
         kardex,
+        paginacionKardex,
         ajustes,
         stockConsulta,
         stockFiltro,
@@ -1882,6 +1914,15 @@ export function useInventario(props: InventarioPageProps = {}) {
         onOrdenCreada,
         onOrdenActualizadaEnPadre,
         refreshAjustes,
+        paginacionAjustes: {
+            pagina: ajustesPaginacion.pagina,
+            tamanoPagina: ajustesPaginacion.tamano,
+            total: ajustesPaginacion.total,
+            filas: ajustes.length,
+            cargando: ajustesPaginacion.cargando,
+            onPaginaChange: (pagina: number): void => { void ajustesPaginacion.cargar(ajusteFiltro, pagina).then(setAjustes); },
+            onTamanoChange: (tamano: number): void => { void ajustesPaginacion.cargar(ajusteFiltro, 1, tamano).then(setAjustes); },
+        },
         consultarStock,
         handleBodegaVistaStockChange,
         guardarMonedaInventario,

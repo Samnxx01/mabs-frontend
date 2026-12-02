@@ -20,10 +20,10 @@ test('seleccionar otro dominio no conserva campos del anterior ni inventa un est
 });
 
 test('el formulario carga el catalogo y usa PATCH para editar, conservando PUT para sincronizar', () => {
-  // La pantalla se separó: datos de endpoints, hook, secciones y vista.
+  // La pantalla se separó: hook, secciones y vista. Las definiciones de los endpoints (p. ej. `dom-actualizar`, PATCH
+  // /api/seguridad/dominio/:id) ya no están en el código del frontend: vienen del catálogo del backend
+  // (server-mabs/src/shared/constants/catalogoTenantSemilla.json). El PATCH se comprueba más abajo en el manifiesto de endpoints.
   const admin = 'src/app/presentation/pages/admin';
-  const datos = readFileSync(`${admin}/parametrizacionCatologTenantDatos.ts`, 'utf8');
-  assert.ok(datos.includes("id: 'dom-actualizar', section: 'dominios', method: 'PATCH'"));
   const fuentes = [`${admin}/ParametrizacionCatologTenant.tsx`, `${admin}/ParametrizacionCatologTenantPartes.tsx`, `${admin}/hooks/useParametrizacionCatologTenant.ts`,
     ...readdirSync(`${admin}/components/catalogo-tenant`).map((f) => `${admin}/components/catalogo-tenant/${f}`)];
   const page = fuentes.map((f) => readFileSync(f, 'utf8')).join('\n');

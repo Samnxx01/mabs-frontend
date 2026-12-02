@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +18,7 @@ export function MapaRolesDialog() {
         <Input value={vm.busqueda} onChange={e => vm.setBusqueda(e.target.value)} placeholder="Buscar rol, fuente, codigo o tenant" className="flex-1" />
         <Button onClick={vm.descargar} disabled={vm.cargando || Boolean(vm.error) || !vm.roles.length}>Descargar mapa JSON</Button>
       </div>
-      <p className="text-sm">{vm.cargando ? 'Cargando mapa...' : vm.roles.length + ' roles en total'} ? {['roles', 'rolesGlobales', 'rolesCorporativos'].map(f => f + ': ' + vm.roles.filter(r => r.fuente === f).length).join(' ? ')}</p>
+      <p className="text-sm">{vm.cargando ? <Precarga variante="linea" mensaje="Cargando mapa" /> : vm.roles.length + ' roles en total'} ? {['roles', 'rolesGlobales', 'rolesCorporativos'].map(f => f + ': ' + vm.roles.filter(r => r.fuente === f).length).join(' ? ')}</p>
       <div className="overflow-auto"><table className="w-full text-sm">
         <thead><tr>{['Fuente / Rol', 'Estado', 'Tenant / Ambito', 'Rol padre', 'Modo / Alcance', 'Acciones'].map(t => <th key={t} className="p-2 text-left">{t}</th>)}</tr></thead>
         <tbody>{vm.filtrados.map(r => <tr key={r.fuente + ':' + r.id} className="border-t">

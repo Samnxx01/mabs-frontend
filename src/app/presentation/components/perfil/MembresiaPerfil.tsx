@@ -1,11 +1,11 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
+import { useMembresiaPerfil } from '@/app/hooks/membresia/useMembresiaPerfil';
 import { Loader2, ShoppingBag, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getMiMembresia, type MiMembresiaData } from '@/app/services/membershipService';
-import { useMembresiaRealtime } from '@/app/realtime/useMembresiaRealtime';
 
 const formatearFecha = (valor?: string | null): string => {
   if (!valor) return '—';
@@ -24,40 +24,22 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode })
   );
 }
 
-/** Pestaña Membresía del perfil: estado de la membresía y quién refirió al usuario. */
+/**
+ * Pestaña Membresía del perfil: estado de la membresía y quién refirió al usuario.
+ * Capas y carga:
+ * - Carga: directa dentro de la pagina de perfil.
+ * - Componente -> hooks (hooks/membresia/useMembresiaPerfil.ts, hooks/useComprarMembresia.ts) -> services (membershipService#getMiMembresia, referralAttributionService) -> cliente HTTP.
+ * - Una consulta al montar; recarga silenciosa por aviso de membresia en tiempo real. Comprar solo pide el acceso de afiliacion al pulsar.
+ * - Cache: 4 s en getMiMembresia.
+ */
 export default function MembresiaPerfil(): React.ReactElement {
-  const [datos, setDatos] = useState<MiMembresiaData | null>(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let activo = true;
-    getMiMembresia()
-      .then((resp) => { if (activo) setDatos(resp); })
-      .catch(() => { if (activo) setError('No se pudo cargar tu membresía. Intenta de nuevo.'); })
-      .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
-  }, []);
-
-  // Tiempo real: si cambia la membresía del usuario (pago aprobado, renovación, vencimiento) se vuelve a consultar en
-  // silencio, sin spinner, y se conserva lo ya mostrado si la consulta falla.
-  const refrescar = useCallback(async () => {
-    try {
-      setDatos(await getMiMembresia(true));
-      setError('');
-    } catch {
-      /* se deja lo que ya se ve */
-    }
-  }, []);
-  useMembresiaRealtime(refrescar);
+  const { datos, cargando, error } = useMembresiaPerfil();
 
   const { comprar, comprando, correoDisponible } = useComprarMembresia(datos);
 
   if (cargando) {
     return (
-      <Card className="shadow-sm border-border bg-card p-6 flex items-center justify-center gap-2 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Cargando membresía…
-      </Card>
+      <Card className="shadow-sm border-border bg-card p-6 flex items-center justify-center gap-2 text-muted-foreground"><Precarga variante="linea" mensaje="Cargando membresía" /></Card>
     );
   }
   if (error || !datos) {

@@ -1,0 +1,61 @@
+/**
+ * Pantalla "Configuración DIAN" (§10 y §12.3 punto 5): emisor, software, certificado, resoluciones con alertas,
+ * recepción e historial de versiones. Ruta de vista esperada: `/admin/dian/configuracion` (la siembra el backend).
+ * Carga diferida: el formulario y el historial son módulos lazy y los datos solo se piden al abrir cada pestaña.
+ * Guardar es contable: sin optimismo, botón bloqueado hasta la respuesta. Página delgada: hook + vistas.
+ * EN: DIAN configuration screen.
+ *
+ * Capas y carga:
+ * - Cómo se carga la pantalla: lazy, por nombre de archivo (router/componentRegistry.ts y router/pageModules.ts); la ruta la define el backend.
+ * - Componente → hook (hooks/compras/useDianConfig.ts, hooks/compras/useComprasRealtime.ts) → service (services/compras/dianConfigService.ts)
+ *   → cliente HTTP (services/api#apiFetch). Socket: eventos de ventana reenviados por realtime/dataRealtime.ts.
+ * - Orden de peticiones: al montar, obtenerConfigDian y listarAlertas en paralelo; listarVersiones solo al abrir la pestaña de historial;
+ *   validarNumeroResolucion y guardarConfigDian por acción del usuario. Las dos vistas son módulos lazy.
+ * - Recarga: caché por clave en stores/comprasCacheStore.ts (TTL 5 min); se invalida tras guardar (prefijo `dian:`) y por eventos de socket.
+ * - validarDocumentoRecibido: NO EXISTE en esta pantalla.
+ */
+import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
+import { lazy, Suspense, useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
+import { useDianConfig } from '@/app/hooks/compras/useDianConfig';
+import { BannerError, EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
+
+const ConfigDianFormView = lazy(() => import('@/app/presentation/components/compras/ConfigDianFormView'));
+const DianHistorialView = lazy(() => import('@/app/presentation/components/compras/DianHistorialView'));
+
+function ContenidoConfiguracionDian(): React.ReactElement {
+  useComprasRealtime();
+  const [pestana, setPestana] = useState('configuracion');
+  const d = useDianConfig(true, pestana === 'historial');
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-6">
+      <EncabezadoPantalla titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. Cada guardado crea una versión nueva e inmutable." />
+      <BannerError mensaje={d.errorCarga?.message} />
+      <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
+        <TabsList><TabsTrigger value="configuracion">Configuración</TabsTrigger><TabsTrigger value="historial">Historial de versiones</TabsTrigger></TabsList>
+        <TabsContent value="configuracion">
+          {d.cargando ? <SkeletonFilas filas={8} /> : (
+            <Suspense fallback={<SkeletonFilas filas={8} />}>
+              <ConfigDianFormView
+                form={d.form} alertas={d.alertas} guardando={d.guardando} sucio={d.sucio} cambioRemoto={d.cambioRemoto}
+                error={d.error?.message} detallesError={(d.error?.errores ?? []).map((e) => e.mensaje).filter((m) => m !== d.error?.message)}
+                exito={d.exito} resultadoNumero={d.resultadoNumero} onEditar={d.editar} onAgregarResolucion={d.agregarResolucion}
+                onQuitarResolucion={d.quitarResolucion} onEditarResolucion={d.editarResolucion} onProbarNumero={(t, n) => void d.probarNumero(t, n)}
+                onGuardar={() => void d.guardar()} onDescartar={d.descartar}
+              />
+            </Suspense>
+          )}
+        </TabsContent>
+        <TabsContent value="historial">
+          <Suspense fallback={<SkeletonFilas />}><DianHistorialView versiones={d.versiones} cargando={d.cargandoVersiones} /></Suspense>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+/** Declara la vista de la pantalla antes de que su contenido pida APIs. */
+export default function ConfiguracionDian(): React.ReactElement {
+  return <VistaPantalla componente="ConfiguracionDian"><ContenidoConfiguracionDian /></VistaPantalla>;
+}

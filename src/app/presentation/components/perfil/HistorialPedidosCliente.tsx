@@ -1,6 +1,7 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { Calendar, Check, Clock3, Loader2, Package, Radio, Truck } from 'lucide-react';
+import { Calendar, Check, Clock3, Package, Radio, Truck } from 'lucide-react';
 import carritoService from '@/app/services/carritoService';
 import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
@@ -144,7 +145,7 @@ export default function HistorialPedidosCliente(): React.ReactElement {
       </CardHeader>
       <CardContent className="space-y-5">
         {loading ? (
-          <div className="py-12 text-center text-muted-foreground"><Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" />Cargando pedidos…</div>
+          <Precarga variante="seccion" mensaje="Cargando pedidos" />
         ) : pedidos.length === 0 ? (
           <div className="rounded-md border border-dashed border-border py-12 text-center text-muted-foreground">
             <Truck className="mx-auto mb-2 h-8 w-8" />Aún no tienes pedidos facturados.

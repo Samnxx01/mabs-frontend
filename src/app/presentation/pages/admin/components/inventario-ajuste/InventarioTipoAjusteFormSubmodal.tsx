@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { toastAjusteError, toastAjusteExito } from './inventarioAjusteAlerts';
-import inventarioService, { type InventarioTipoAjuste, type TipoAjuste } from '@/app/services/inventarioService';
+import type { InventarioTipoAjuste } from '@/app/services/inventarioService';
+import { useTipoAjusteForm } from '@/app/hooks/inventario/useTipoAjusteForm';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -18,9 +17,7 @@ import InventarioCodigoPresetField from './InventarioCodigoPresetField';
 import InventarioDireccionAjusteSelect from './InventarioDireccionAjusteSelect';
 import { CODIGOS_TIPO_AJUSTE_PRESET } from './inventarioAjusteCatalogConstants';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 type InventarioTipoAjusteFormSubmodalProps = {
   open: boolean;
@@ -30,30 +27,13 @@ type InventarioTipoAjusteFormSubmodalProps = {
   onGuardado?: () => void;
 };
 
-type DraftTipo = {
-  codigo: string;
-  nombre: string;
-  direccion: TipoAjuste;
-  descripcion: string;
-  estado: boolean;
-};
-
-const draftInicial: DraftTipo = {
-  codigo: '',
-  nombre: '',
-  direccion: 'POSITIVO',
-  descripcion: '',
-  estado: true,
-};
-
-const draftDesdeRegistro = (registro: InventarioTipoAjuste): DraftTipo => ({
-  codigo: registro.codigo,
-  nombre: registro.nombre,
-  direccion: registro.direccion,
-  descripcion: registro.descripcion ?? '',
-  estado: registro.estado !== false,
-});
-
+/**
+ * Capas y carga:
+ * - Carga: directa (import estático) desde el selector y el diálogo de tipos de ajuste.
+ * - Componente → hook (hooks/inventario/useTipoAjusteForm) → service (services/inventarioService#crearTipoAjuste, #actualizarTipoAjuste) → cliente HTTP único (services/api).
+ * - Peticiones: ninguna al abrir (salvo el bloqueo de edición); POST o PUT al guardar.
+ * - Recarga: NO EXISTE; avisa al padre con onGuardado.
+ */
 export default function InventarioTipoAjusteFormSubmodal({
   open,
   onOpenChange,
@@ -61,60 +41,7 @@ export default function InventarioTipoAjusteFormSubmodal({
   registro = null,
   onGuardado,
 }: InventarioTipoAjusteFormSubmodalProps): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('TIPO_AJUSTE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<DraftTipo>(draftInicial);
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
-  }, [open, registro]);
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toastAjusteError(null, 'Código y nombre son obligatorios.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      if (esEdicion && registro) {
-        const { msg } = await inventarioService.actualizarTipoAjuste(registro.codigo, {
-          nombre: draft.nombre.trim(),
-          direccion: draft.direccion,
-          descripcion: draft.descripcion.trim(),
-          estado: draft.estado,
-        });
-        toastAjusteExito(msg || `Tipo de ajuste "${registro.codigo}" actualizado.`);
-      } else {
-        const { msg } = await inventarioService.crearTipoAjuste({
-          codigo: draft.codigo.trim(),
-          nombre: draft.nombre.trim(),
-          direccion: draft.direccion,
-          descripcion: draft.descripcion.trim(),
-          estado: draft.estado,
-        });
-        toastAjusteExito(msg || `Tipo de ajuste "${draft.codigo}" registrado correctamente.`);
-      }
-      setDraft(draftInicial);
-      onGuardado?.();
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Error guardando tipo de ajuste:', error);
-      toastAjusteError(
-        error,
-        esEdicion ? 'No se pudo actualizar el tipo de ajuste.' : 'No se pudo registrar el tipo de ajuste.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleOpenChange = (next: boolean): void => {
-    if (!next) setDraft(draftInicial);
-    onOpenChange(next);
-  };
+  const { esEdicion, bloqueo, draft, setDraft, submitting, guardar, handleOpenChange } = useTipoAjusteForm({ open, onOpenChange, registro, onGuardado });
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

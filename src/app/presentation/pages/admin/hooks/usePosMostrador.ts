@@ -1,7 +1,10 @@
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import { posService, nuevaIdempotencyKey, type PosCaja, type PosPagoInput, type PosTurno, type PosVenta } from '@/app/services/posService';
 import { cop, errMsg, Linea } from './posMostradorTipos';
+import { efectivoEsperadoPos, recibidoPos, totalVentaPos } from '@/app/services/pos/cobroPos';
 
 /**
  * Estado, efectos y acciones de PosMostrador. Las llamadas HTTP van por los servicios;
@@ -31,7 +34,6 @@ export function usePosMostrador() {
 
   const [ultima, setUltima] = useState<{ venta: PosVenta; duplicada: boolean } | null>(null);
 
-  const [ventas, setVentas] = useState<PosVenta[]>([]);
 
 
   const [cierreOpen, setCierreOpen] = useState(false);
@@ -49,20 +51,26 @@ export function usePosMostrador() {
 
   const cajaDelTurno = useMemo(() => cajas.find((c) => c._id === turno?.cajaId) ?? null, [cajas, turno]);
 
-  const total = useMemo(() => lineas.reduce((a, l) => a + l.cantidad * l.precioUnitario, 0), [lineas]);
+  const total = useMemo(() => totalVentaPos(lineas), [lineas]);
 
-  const recibido = useMemo(() => pagos.reduce((a, p) => a + (Number(p.valor) || 0), 0), [pagos]);
+  const recibido = useMemo(() => recibidoPos(pagos), [pagos]);
 
-  const efectivoEsperado = (turno?.apertura.baseEfectivo ?? 0) + (turno?.totales.efectivo ?? 0);
+  const efectivoEsperado = efectivoEsperadoPos(turno);
 
 
   useEffect(() => { setIdemKey(nuevaIdempotencyKey()); }, [lineas, pagos]);
 
 
+  // Ventas del turno paginadas en el servidor; se vuelven a pedir cuando se refresca el turno (venta, socket) sin cambiar de página.
+  const listadoVentas = useListadoPaginado<PosVenta>(
+    (page, limit) => posService.listarVentasPaginado(turno?._id ?? '', page, limit),
+    { clave: turno?._id ?? '', senal: turno, tamano: 25, activo: Boolean(turno?._id), alFallar: (e) => toast.error(errMsg(e, 'No se pudieron cargar las ventas')) },
+  );
+  const ventas = listadoVentas.filas;
+
+
   const refrescarTurno = useCallback(async (id: string) => {
-    const [t, v] = await Promise.all([posService.obtenerTurno(id), posService.listarVentas(id)]);
-    setTurno(t);
-    setVentas(v);
+    setTurno(await posService.obtenerTurno(id));
   }, []);
 
 
@@ -72,7 +80,6 @@ export function usePosMostrador() {
       const [cs, t] = await Promise.all([posService.listarCajas(), posService.miTurno()]);
       setCajas(cs);
       setTurno(t);
-      if (t) setVentas(await posService.listarVentas(t._id));
     } catch (e) {
       toast.error(errMsg(e, 'No se pudo cargar el POS'));
     } finally {
@@ -82,13 +89,16 @@ export function usePosMostrador() {
 
 
   useEffect(() => { void cargar(); }, [cargar]);
+  // Tiempo real: ventas/turnos del tenant publican el scope 'pos' (INVENTARIO_INVALIDADO); solo se vuelve a consultar.
+  useInventarioRealtime((evento) => {
+    if (evento?.scopes?.includes('pos')) return cargar();
+  });
 
 
   const abrirTurno = async () => {
     try {
       const t = await posService.abrirTurno({ cajaId: cajaSel, baseEfectivo: Number(base) || 0 });
       setTurno(t);
-      setVentas([]);
       toast.success('Turno abierto');
       setTimeout(() => scanRef.current?.focus(), 50);
     } catch (e) {
@@ -195,6 +205,7 @@ export function usePosMostrador() {
     cobrando,
     ultima,
     ventas,
+    paginacionVentas: listadoVentas.controles,
     cierreOpen,
     setCierreOpen,
     contado,

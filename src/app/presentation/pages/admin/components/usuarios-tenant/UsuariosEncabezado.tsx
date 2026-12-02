@@ -12,7 +12,7 @@ import type { UsuariosTenantEstado } from '@/app/presentation/pages/admin/hooks/
 
 /** Sección de usuarios del tenant (UsuariosEncabezado); solo pinta con el ctx que le entrega `useUsuariosTenant`. */
 export function UsuariosEncabezado({ ctx }: { ctx: UsuariosTenantEstado }): React.ReactElement {
-  const { realtimeConnected, scope, setModalGlobal, setModalSuperAdmin, setModalRegisUsu, setModalGobernanza, setModalAuditoriaUsuarios, setRetornoGobernanza, jerarquia, refetch, setModalDominios, setMostrarDesactivados, listarDominios } = ctx;
+  const { realtimeConnected, scope, setModalGlobal, setModalSuperAdmin, setModalRegisUsu, setModalGobernanza, setModalAuditoriaUsuarios, setRetornoGobernanza, jerarquia, refetch, setModalDominios } = ctx;
   return (
       <div className="flex flex-col gap-4">
         <div className="min-w-0">
@@ -103,7 +103,7 @@ export function UsuariosEncabezado({ ctx }: { ctx: UsuariosTenantEstado }): Reac
             </Button>
           )}
           {scope === 'SUPER_ADMIN' && (
-            <GovernedButton actionId={TENANT_USERS_ACTION_IDS.MANAGE_DOMAINS} className={RESPONSIVE_ACTION_BUTTON} size="sm" variant="outline" onClick={() => { setModalDominios(true); setMostrarDesactivados(false); listarDominios(false); }}>
+            <GovernedButton actionId={TENANT_USERS_ACTION_IDS.MANAGE_DOMAINS} className={RESPONSIVE_ACTION_BUTTON} size="sm" variant="outline" onClick={() => setModalDominios(true)}>
               <Globe className="h-4 w-4 mr-2" />
               Dominios
             </GovernedButton>

@@ -5,6 +5,14 @@ import { MembresiaVigenciaDialog } from './configuracion-membresia/MembresiaVige
 import { MembresiaTipoPagoDialog } from './configuracion-membresia/MembresiaTipoPagoDialog';
 import MembresiaDetalleDialog from './MembresiaDetalleDialog';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, como hijo de ParametrizacionMembresia.
+ * - Componente -> hook (hooks/useConfiguracionMembresia.ts) -> services (membresiaConfiguracionService, configuracionmembresiaService, productosService) -> cliente HTTP (services/api).
+ * - Al montar, en paralelo: monedas, precios, opciones de pago, tipos de producto, vigencias, opciones de aprobacion en efectivo y reglas contables (useReglasContables).
+ * - Por accion: crear, editar (pide el detalle por id), eliminar, sincronizar, tipos de pago y vigencias.
+ * - Recarga: tras cada escritura y por realtime (scopes enlace-ventas y membresia-parametrizacion). Cache: NO EXISTE.
+ */
 export default function ConfiguracionMembresia() {
     const {
         actualizarBeneficioCrear,

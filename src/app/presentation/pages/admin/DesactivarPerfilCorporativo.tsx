@@ -1,4 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { Button } from '@/components/ui/button';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -61,6 +63,10 @@ export default function DesactivarPerfilCorporativo(): React.ReactElement {
   useEffect(() => {
     cargarRepresentantes();
   }, []);
+
+  // Tiempo real: el servidor avisa (scopes 'perfil' / 'representantes') cuando cambian; solo se vuelve a consultar.
+  useCorporativoRealtime(() => cargarPerfiles(), ['perfil']);
+  useCorporativoRealtime(() => cargarRepresentantes(), ['representantes']);
 
   const perfilSeleccionado = useMemo(
     () => perfiles.find((p) => String(p._id || p.iud || '') === selectedPerfilId),
@@ -155,10 +161,7 @@ export default function DesactivarPerfilCorporativo(): React.ReactElement {
 
             <div className="mt-3">
               {loadingRepresentantes ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Cargando representantes...
-                </div>
+                <Precarga variante="seccion" mensaje="Cargando representantes" />
               ) : representantes.length > 0 ? (
                 <DesactivarRepresentante
                   idRepresentante={String(representantes[0]?._id || representantes[0]?.iud || '')}

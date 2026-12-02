@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { ChevronLeft, ChevronRight, Loader2, MailCheck, Pencil, RefreshCw, Send } from 'lucide-react';
 import ConfigWebhookBrevoPanel from './ConfigWebhookBrevoPanel';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -9,6 +10,13 @@ import { Input } from '@/components/ui/input';
 import { useAuditoriaCorreoActivacionDialog } from './hooks/useAuditoriaCorreoActivacionDialog';
 import { ETIQUETA, CLASE_ESTADO, ETIQUETA_ENTREGA, CLASE_ENTREGA, ESTADOS_ENTREGA_CON_ERROR, ORIGEN, fecha, monto, Props } from './hooks/auditoriaCorreoActivacionDialogTipos';
 
+/**
+ * Capas y carga:
+ * - Carga: directa (mismo chunk que ParametrizacionMembresia); siempre montado.
+ * - Componente -> hook (ParametrizacionMembresia/hooks/useAuditoriaCorreoActivacionDialog.ts) -> auditoriaCorreoActivacionDialogService -> cliente HTTP / socket.
+ * - Peticiones: solo con el dialogo abierto; por apertura, pagina, filtros y acciones.
+ * - Recarga y cache: tras cada accion y por evento de socket de correo; cache NO EXISTE.
+ */
 export default function AuditoriaCorreoActivacionDialog(props: Props) {
   const { open, onClose } = props;
   const {
@@ -86,7 +94,7 @@ export default function AuditoriaCorreoActivacionDialog(props: Props) {
         {error ? (
           <p role="alert" className="text-sm text-destructive">{error}</p>
         ) : !data ? (
-          <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Cargando auditoría...</p>
+          <Precarga variante="seccion" mensaje="Cargando auditoría" />
         ) : data.filas.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No hay registros para el filtro seleccionado.</p>
         ) : (

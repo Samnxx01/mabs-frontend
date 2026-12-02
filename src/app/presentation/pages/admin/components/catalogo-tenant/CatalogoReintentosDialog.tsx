@@ -19,7 +19,7 @@ export function CatalogoReintentosDialog({ ctx }: { ctx: ParametrizacionCatologT
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="rounded-lg border border-slate-200 bg-muted p-3 text-sm text-muted-foreground">
+            <div className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">
               Valor activo en backend: <span className="font-semibold text-foreground">{currentRetryCount}</span>
             </div>
 
@@ -46,7 +46,7 @@ export function CatalogoReintentosDialog({ ctx }: { ctx: ParametrizacionCatologT
             </Button>
             <Button
               type="button"
-              onClick={() => void applyRetryModalToParent('nvlg-crear')}
+              onClick={() => void applyRetryModalToParent(ctx.selectedEndpoint.id)}
               disabled={!canManageGlobalNvlState || retryModalLoading || retryModalSaving}
             >
               {retryModalSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}

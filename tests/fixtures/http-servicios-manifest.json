@@ -2923,7 +2923,7 @@
     "type": "any"
    }
   ],
-  "originalArgs": "`/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,\n                    {\n                        method: 'GET',\n                        useAuth: true,\n                        logoutOn401: false,\n                        headers,\n                    }"
+  "originalArgs": "`/api/membresia/seguridad/listar/parametrizacion/membresia/referido?ref=${encodeURIComponent(token)}${searchParams.get('membresiaOrigenId') ? '&membresiaOrigenId=' + encodeURIComponent(searchParams.get('membresiaOrigenId')!) : ''}`,\n                    {\n                        method: 'GET',\n                        useAuth: false,\n                        logoutOn401: false,\n                        headers,\n                    }"
  },
  {
   "service": "src/app/services/perfil/perfilService.ts",

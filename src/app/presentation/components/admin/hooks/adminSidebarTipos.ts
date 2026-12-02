@@ -31,6 +31,8 @@ export interface MenuTreeItem extends MenuItem {
     id: string;
     component: string;
     tipoNodo: string;
+    /** Código del catálogo de tipos de nodo (FORMULARIO, SUBFORMULARIO...); lo usa el filtro del menú. */
+    tipoNodoCodigo?: string;
     children: MenuTreeItem[];
 }
 

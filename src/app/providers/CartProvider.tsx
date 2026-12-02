@@ -26,6 +26,7 @@ import carritoService, {
   getCarritoPublicId,
   CARRITO_AJUSTADO_EVENT,
 } from '../services/carritoService';
+import { calcularResumenCarrito, precioUnitarioFinal, totalCantidadesColor } from '../services/carrito/resumenCarrito';
 import { limpiarSesionCarritoObsoleto, clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
 import { toast } from 'react-toastify';
 import productosService from '../services/productosService';
@@ -126,20 +127,11 @@ function mapBackendItem(item: BackendCartItem): CartItem {
   const cacheForProduct = cacheColors[item.productoId] ?? [];
   const coloresItem = colorBackend ? [colorBackend] : cacheForProduct;
   const colorItem = colorBackend ?? (cacheForProduct.length === 1 ? cacheForProduct[0] : undefined);
-  const cantidad = Math.max(1, Number(item.cantidad || 1));
-  const precioFinalGuardado = Number(item.precioFinalUnitario || 0);
-  const precioFinalPersistido = Number(
-    precioFinalGuardado > 0
-      ? precioFinalGuardado
-      : item.totalConImpuestos != null
-        ? Number(item.totalConImpuestos) / cantidad
-        : item.precioUnitario,
-  );
   return {
     id: item.productoId,
     name: item.nombre,
     description: '',
-    price: Number.isFinite(precioFinalPersistido) ? precioFinalPersistido : item.precioUnitario,
+    price: precioUnitarioFinal(item),
     originalPrice: undefined,
     discountType: item.descuentoItem?.tipo || 'NINGUNO',
     discountValue: Number(item.descuentoItem?.valor || 0),
@@ -384,7 +376,7 @@ export default function CartProvider({ children }: CartProviderProps) {
     if (isLegacyMultiColorLine(item)) {
       const baseMap = resolveLegacyColorQtyMap(item) ?? {};
       const qtyMap = { ...baseMap, [color.pantone]: Math.max(0, newQuantity) };
-      const total = Object.values(qtyMap).reduce((acc, n) => acc + Number(n || 0), 0);
+      const total = totalCantidadesColor(qtyMap);
       if (total <= 0) {
         await removeFromCart(item.id, undefined, item.backendItemId);
         clearColorQty(String(item.id));
@@ -524,21 +516,10 @@ export default function CartProvider({ children }: CartProviderProps) {
 
   // ── Resumen local ────────────────────────────────────────────────────────
 
-  const cartSummary = useMemo((): CartSummary => {
-    const subtotal = cartItems.reduce(
-      (acc, item) => acc + Number(item.netSubtotal ?? item.price * item.quantity),
-      0,
-    );
-    const totalItems = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-    const tax = totalImpuestos;
-    const shipping = subtotal > 100000 ? 0 : 15000;
-    const totalLineas = cartItems.reduce(
-      (acc, item) => acc + Number(item.totalConImpuestos ?? item.price * item.quantity),
-      0,
-    );
-    const total = totalBackend > 0 ? totalBackend : totalLineas + shipping;
-    return { totalItems, subtotal, tax, shipping, total };
-  }, [cartItems, totalBackend, totalImpuestos]);
+  const cartSummary = useMemo(
+    (): CartSummary => calcularResumenCarrito(cartItems, totalBackend, totalImpuestos),
+    [cartItems, totalBackend, totalImpuestos],
+  );
 
   // ── Utilidades ───────────────────────────────────────────────────────────
 

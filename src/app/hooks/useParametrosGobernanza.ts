@@ -273,10 +273,10 @@ export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenan
         try {
             const res = await postConfigPermisosCorporativoInicializarCatalogo();
             if (res?.sembrados?.length) {
-                toast.success(`${res.sembrados.length} catÃ¡logo(s) por defecto creados`);
+                toast.success(`${res.sembrados.length} catálogo(s) por defecto creados`);
             }
             else {
-                toast.info(res?.msg || 'Los catÃ¡logos por defecto ya existen');
+                toast.info(res?.msg || 'Los catálogos por defecto ya existen');
             }
             await loadCatalogItems();
         }

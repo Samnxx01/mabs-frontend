@@ -653,6 +653,8 @@ export interface InventarioSaldo {
 }
 
 export interface InventarioMovimiento {
+  /** Kardex paginado: el backend no puede garantizar el saldo de este movimiento. */
+  saldoBodegaNoGarantizado?: boolean;
   _id: string;
   sku: string;
   /** Nombre del producto en catálogo, resuelto por SKU en el backend. Vacío si el SKU no existe. */
@@ -1541,6 +1543,12 @@ const inventarioService = {
     }
   },
 
+  /**
+   * POST /api/inventario/periodos/cerrar
+   * Parámetros: periodo YYYY-MM. Respuesta: periodosCerrados (arreglo).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: presentation/pages/admin/components/hooks/useConfigFicales.ts y hooks/useInventario.ts (vía props).
+   */
   async cerrarPeriodo(periodo: string): Promise<string[]> {
     const resp = await apiFetch('/api/inventario/periodos/cerrar', {
       method: 'POST',
@@ -1549,11 +1557,35 @@ const inventarioService = {
     return (resp?.periodosCerrados ?? []) as string[];
   },
 
+  /**
+   * GET /api/inventario/stock
+   * Parámetros: sku y bodega. Respuesta: data (saldo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: NO EXISTE consumidor.
+   */
   async obtenerStock(params: { sku: string; bodega: string }): Promise<InventarioSaldo> {
     const resp = await apiFetch(`/api/inventario/stock${buildQuery(params)}`, { method: 'GET' });
     return resp?.data as InventarioSaldo;
   },
 
+  /**
+   * GET /api/inventario/kardex
+   * Parámetros: sku?, bodega?, page, limit. Respuesta: { data, total }.
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/useInventario.ts.
+   */
+  async listarKardexPaginado(params: { sku?: string; bodega?: string; page: number; limit: number }): Promise<{ data: InventarioMovimiento[]; total: number }> {
+    const resp = await apiFetch(`/api/inventario/kardex${buildQuery(params)}`, { method: 'GET' });
+    const data = (resp?.data ?? []) as InventarioMovimiento[];
+    return { data, total: Number(resp?.total ?? data.length) };
+  },
+
+  /**
+   * GET /api/inventario/kardex
+   * Parámetros: sku?, bodega?, limit?. Respuesta: data (arreglo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async listarKardex(params: { sku?: string; bodega?: string; limit?: number }): Promise<InventarioMovimiento[]> {
     const resp = await apiFetch(`/api/inventario/kardex${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as InventarioMovimiento[];
@@ -1584,6 +1616,12 @@ const inventarioService = {
     URL.revokeObjectURL(url);
   },
 
+  /**
+   * GET /api/inventario/ledger/by-invoice/{invoiceId}
+   * Parámetros: invoiceId. Respuesta: data (movimientos y documento).
+   * Errores: propaga 400, 401, 403, 500 y red; sin caché.
+   * Lo usan: hooks/inventario/useConciliacionLedger.ts.
+   */
   async obtenerLedgerPorInvoice(invoiceId: string): Promise<LedgerByInvoiceResponse> {
     const resp = await apiFetch(`/api/inventario/ledger/by-invoice/${encodeURIComponent(invoiceId)}`, { method: 'GET' });
     return resp?.data as LedgerByInvoiceResponse;
@@ -1620,16 +1658,34 @@ const inventarioService = {
     return resp?.data as InventoryLedgerMovement;
   },
 
+  /**
+   * POST /api/inventario/movimientos/entrada
+   * Parámetros: MovimientoPayload. Respuesta: data (movimiento).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts (vía services/inventario/inventarioMovimientosService.ts).
+   */
   async registrarEntrada(payload: MovimientoPayload): Promise<InventarioMovimiento> {
     const resp = await apiFetch('/api/inventario/movimientos/entrada', { method: 'POST', body: payload });
     return resp?.data as InventarioMovimiento;
   },
 
+  /**
+   * POST /api/inventario/movimientos/salida
+   * Parámetros: MovimientoPayload. Respuesta: data (movimiento).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts (vía services/inventario/inventarioMovimientosService.ts).
+   */
   async registrarSalida(payload: MovimientoPayload): Promise<InventarioMovimiento> {
     const resp = await apiFetch('/api/inventario/movimientos/salida', { method: 'POST', body: payload });
     return resp?.data as InventarioMovimiento;
   },
 
+  /**
+   * POST /api/inventario/movimientos/reversion/{id}
+   * Parámetros: id y documentoRelacionado?. Respuesta: data (movimiento).
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: NO EXISTE consumidor.
+   */
   async registrarReversion(id: string, documentoRelacionado?: DocumentoRelacionado): Promise<InventarioMovimiento> {
     const resp = await apiFetch(`/api/inventario/movimientos/reversion/${id}`, {
       method: 'POST',
@@ -1638,21 +1694,49 @@ const inventarioService = {
     return resp?.data as InventarioMovimiento;
   },
 
+  /**
+   * Endpoint: GET /api/inventario/tipos-movimiento
+   * Parámetros: naturaleza opcional (query)
+   * Respuesta: InventarioTipoMovimiento[]
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: NO EXISTE consumidor
+   */
   async listarTiposMovimiento(params: { naturaleza?: 'ENTRADA' | 'SALIDA' } = {}): Promise<InventarioTipoMovimiento[]> {
     const resp = await apiFetch(`/api/inventario/tipos-movimiento${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as InventarioTipoMovimiento[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/tipos-movimiento/admin
+   * Parámetros: ninguno
+   * Respuesta: InventarioTipoMovimiento[]
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario, hooks/inventario/useCausalAjusteForm, hooks/inventario/useCausalesAjusteCatalogo, components/hooks/useInventarioEstadoOrdenCompraConfigModal
+   */
   async listarTiposMovimientoAdmin(): Promise<InventarioTipoMovimiento[]> {
     const resp = await apiFetch('/api/inventario/tipos-movimiento/admin', { method: 'GET' });
     return (resp?.data ?? []) as InventarioTipoMovimiento[];
   },
 
+  /**
+   * Endpoint: POST /api/inventario/tipos-movimiento
+   * Parámetros: codigo, nombre, naturaleza, descripcion, estado
+   * Respuesta: InventarioTipoMovimiento
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async crearTipoMovimiento(payload: Omit<InventarioTipoMovimiento, '_id'>): Promise<InventarioTipoMovimiento> {
     const resp = await apiFetch('/api/inventario/tipos-movimiento', { method: 'POST', body: payload });
     return resp?.data as InventarioTipoMovimiento;
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/tipos-movimiento/{id}
+   * Parámetros: id (ruta) y campos
+   * Respuesta: InventarioTipoMovimiento
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async actualizarTipoMovimiento(
     id: string,
     payload: Partial<Omit<InventarioTipoMovimiento, '_id'>>
@@ -1661,25 +1745,60 @@ const inventarioService = {
     return resp?.data as InventarioTipoMovimiento;
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/tipos-movimiento/{id}
+   * Parámetros: id (ruta)
+   * Respuesta: void
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async eliminarTipoMovimiento(id: string): Promise<void> {
     await apiFetch(`/api/inventario/tipos-movimiento/${id}`, { method: 'DELETE' });
   },
 
+  /**
+   * Endpoint: GET /api/inventario/unidades-medida
+   * Parámetros: ninguno
+   * Respuesta: InventarioUnidadMedida[] (activas)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useGestionProductos
+   */
   async listarUnidadesMedida(): Promise<InventarioUnidadMedida[]> {
     const resp = await apiFetch('/api/inventario/unidades-medida', { method: 'GET' });
     return (resp?.data ?? []) as InventarioUnidadMedida[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/unidades-medida/admin
+   * Parámetros: ninguno
+   * Respuesta: InventarioUnidadMedida[] (todas)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async listarUnidadesMedidaAdmin(): Promise<InventarioUnidadMedida[]> {
     const resp = await apiFetch('/api/inventario/unidades-medida/admin', { method: 'GET' });
     return (resp?.data ?? []) as InventarioUnidadMedida[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/tipos-unidad-medida/admin (usa la variante de administración)
+   * Parámetros: ninguno
+   * Respuesta: InventarioTipoUnidadMedida[]
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async listarTiposUnidadMedida(): Promise<InventarioTipoUnidadMedida[]> {
     const resp = await apiFetch('/api/inventario/tipos-unidad-medida/admin', { method: 'GET' });
     return (resp?.data ?? []) as InventarioTipoUnidadMedida[];
   },
 
+  /**
+   * Endpoint: POST /api/inventario/tipos-unidad-medida
+   * Parámetros: codigo, nombre, descripcion
+   * Respuesta: InventarioTipoUnidadMedida
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async crearTipoUnidadMedida(payload: {
     codigo?: string;
     nombre: string;
@@ -1689,11 +1808,25 @@ const inventarioService = {
     return resp?.data as InventarioTipoUnidadMedida;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/unidades-medida
+   * Parámetros: unidad sin _id
+   * Respuesta: InventarioUnidadMedida
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async crearUnidadMedida(payload: Omit<InventarioUnidadMedida, '_id'>): Promise<InventarioUnidadMedida> {
     const resp = await apiFetch('/api/inventario/unidades-medida', { method: 'POST', body: payload });
     return resp?.data as InventarioUnidadMedida;
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/unidades-medida/{id}
+   * Parámetros: id (ruta) y campos
+   * Respuesta: InventarioUnidadMedida
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario (guardar e inactivar)
+   */
   async actualizarUnidadMedida(
     id: string,
     payload: Partial<Omit<InventarioUnidadMedida, '_id'>>
@@ -1702,16 +1835,37 @@ const inventarioService = {
     return resp?.data as InventarioUnidadMedida;
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/unidades-medida/{id}
+   * Parámetros: id (ruta)
+   * Respuesta: void
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async eliminarUnidadMedida(id: string): Promise<void> {
     await apiFetch(`/api/inventario/unidades-medida/${id}`, { method: 'DELETE' });
   },
 
+  /**
+   * Endpoint: GET /api/inventario/compras/proveedores
+   * Parámetros: ninguno
+   * Respuesta: InventarioProveedor[] (activos, sin paginar)
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: hooks/useInventario.ts, presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts, presentation/pages/admin/Proveedores.tsx (directo desde el componente), ParametrizacionContable/hooks/useReglasContablesParametrizacion.ts y services/compras/catalogosDevolucionService.ts
+   */
   async listarProveedoresCompra(): Promise<InventarioProveedor[]> {
     const resp = await apiFetch('/api/inventario/compras/proveedores', { method: 'GET' });
     return listaDesdeResp<InventarioProveedor>(resp);
   },
 
-  /** Responsabilidades fiscales DIAN (Lista 48 del RUT) asignadas al proveedor. */
+  /**
+   * Responsabilidades fiscales DIAN (Lista 48 del RUT) asignadas al proveedor.
+   * Endpoint: GET /api/inventario/compras/proveedores/{id}/responsabilidades
+   * Parámetros: proveedorId (ruta, codificado)
+   * Respuesta: Array<{ responsabilidadCodigo, nombre }>
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioProveedorModal.ts y presentation/pages/admin/components/ProveedorResponsabilidadesModal.tsx (directo desde el componente)
+   */
   async listarResponsabilidadesProveedor(
     proveedorId: string
   ): Promise<Array<{ responsabilidadCodigo: string; nombre: string }>> {
@@ -1722,7 +1876,14 @@ const inventarioService = {
     return (resp?.data ?? []) as Array<{ responsabilidadCodigo: string; nombre: string }>;
   },
 
-  /** Reemplaza el set de responsabilidades fiscales DIAN del proveedor (códigos del catálogo). */
+  /**
+   * Reemplaza el set de responsabilidades fiscales DIAN del proveedor (códigos del catálogo).
+   * Endpoint: PUT /api/inventario/compras/proveedores/{id}/responsabilidades
+   * Parámetros: proveedorId (ruta) y responsabilidades (cuerpo)
+   * Respuesta: { msg }
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/ProveedorResponsabilidadesModal.tsx (directo desde el componente)
+   */
   async guardarResponsabilidadesProveedor(
     proveedorId: string,
     responsabilidades: string[]
@@ -1734,11 +1895,25 @@ const inventarioService = {
     return { msg: resp?.msg };
   },
 
+  /**
+   * Endpoint: GET /api/inventario/compras/proveedores/tipos
+   * Parámetros: ninguno
+   * Respuesta: InventarioTipoProveedor[]
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioProveedorModal.ts y services/compras/catalogosDevolucionService.ts
+   */
   async listarTiposProveedor(): Promise<InventarioTipoProveedor[]> {
     const resp = await apiFetch('/api/inventario/compras/proveedores/tipos', { method: 'GET' });
     return (resp?.data ?? []) as InventarioTipoProveedor[];
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/proveedores/tipos
+   * Parámetros: payload { codigo?, nombre, descripcion? }
+   * Respuesta: InventarioTipoProveedor
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioProveedorModal.ts
+   */
   async crearTipoProveedor(payload: {
     codigo?: string;
     nombre: string;
@@ -1748,6 +1923,13 @@ const inventarioService = {
     return resp?.data as InventarioTipoProveedor;
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/compras/proveedores/tipos/{id}
+   * Parámetros: id (ruta) y payload parcial
+   * Respuesta: InventarioTipoProveedor
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioProveedorModal.ts
+   */
   async actualizarTipoProveedor(
     id: string,
     payload: Partial<Pick<InventarioTipoProveedor, 'codigo' | 'nombre' | 'descripcion' | 'estado'>>
@@ -1756,16 +1938,68 @@ const inventarioService = {
     return resp?.data as InventarioTipoProveedor;
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/compras/proveedores/tipos/{id}
+   * Parámetros: id (ruta)
+   * Respuesta: void
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioProveedorModal.ts
+   */
   async eliminarTipoProveedor(id: string): Promise<void> {
     await apiFetch(`/api/inventario/compras/proveedores/tipos/${id}`, { method: 'DELETE' });
   },
 
+  /**
+   * GET /api/inventario/compras/ordenes?page&limit — una página de órdenes con el total.
+   * Endpoint: GET /api/inventario/compras/ordenes?page&limit&sku
+   * Parámetros: page, limit, sku?
+   * Respuesta: { data: InventarioOrdenCompra[], total }
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts
+   */
+  async listarOrdenesCompraPaginado(params: { page: number; limit: number; sku?: string }): Promise<{ data: InventarioOrdenCompra[]; total: number }> {
+    const resp = await apiFetch(`/api/inventario/compras/ordenes${buildQuery(params)}`, { method: 'GET' });
+    const data = (resp?.data ?? []) as InventarioOrdenCompra[];
+    return { data, total: Number(resp?.total ?? data.length) };
+  },
+
+  /**
+   * TODAS las órdenes (para selectores y validaciones), recorriendo las páginas hasta completar el total: sin truncar en silencio.
+   * Endpoint: GET /api/inventario/compras/ordenes?page&limit=100 (en cascada hasta completar el total)
+   * Parámetros: ninguno
+   * Respuesta: InventarioOrdenCompra[] completas
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: hooks/useInventario.ts y presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts
+   */
+  async listarOrdenesCompraCompletas(): Promise<InventarioOrdenCompra[]> {
+    const todas: InventarioOrdenCompra[] = [];
+    for (let page = 1; ; page += 1) {
+      const respuesta = await this.listarOrdenesCompraPaginado({ page, limit: 100 });
+      todas.push(...respuesta.data);
+      if (!respuesta.data.length || todas.length >= respuesta.total) return todas;
+    }
+  },
+
+  /**
+   * Endpoint: GET /api/inventario/compras/ordenes
+   * Parámetros: limit?, sku?
+   * Respuesta: InventarioOrdenCompra[] (sin paginar)
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: NO EXISTE: ningún hook ni componente la usa hoy
+   */
   async listarOrdenesCompra(params: { limit?: number; sku?: string } = {}): Promise<InventarioOrdenCompra[]> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes${buildQuery(params)}`, { method: 'GET' });
     return listaDesdeResp<InventarioOrdenCompra>(resp);
   },
 
-  /** GET /api/inventario/compras/ordenes/:id/revision — revisión de solo lectura: proveedor de la orden vs kardex. */
+  /**
+   * GET /api/inventario/compras/ordenes/:id/revision — revisión de solo lectura: proveedor de la orden vs kardex.
+   * Endpoint: GET /api/inventario/compras/ordenes/{id}/revision
+   * Parámetros: id (ruta)
+   * Respuesta: RevisionOrdenCompra
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: NO EXISTE: ningún hook ni componente la usa hoy
+   */
   async revisarOrdenCompra(id: string): Promise<RevisionOrdenCompra> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}/revision`, { method: 'GET' });
     return resp?.data as RevisionOrdenCompra;
@@ -1774,35 +2008,75 @@ const inventarioService = {
   /**
    * POST /api/inventario/compras/ordenes/:id/sincronizar-proveedor — sin cuerpo: no cambia datos ni proveedor.
    * Devuelve la revisión y el backend emite el refresco de stock, movimientos y comprobantes.
+   * Endpoint: POST /api/inventario/compras/ordenes/{id}/sincronizar-proveedor
+   * Parámetros: id (ruta), sin cuerpo
+   * Respuesta: RevisionOrdenCompra
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: NO EXISTE: ningún hook ni componente la usa hoy
    */
   async sincronizarProveedorOrdenCompra(id: string): Promise<RevisionOrdenCompra> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}/sincronizar-proveedor`, { method: 'POST' });
     return resp?.data as RevisionOrdenCompra;
   },
 
-  /** GET /api/inventario/compras/movimientos/:movimientoId/revision — misma revisión desde un movimiento de kardex. */
+  /**
+   * GET /api/inventario/compras/movimientos/:movimientoId/revision — misma revisión desde un movimiento de kardex.
+   * Endpoint: GET /api/inventario/compras/movimientos/{movimientoId}/revision
+   * Parámetros: movimientoId (ruta)
+   * Respuesta: RevisionOrdenCompra
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: NO EXISTE: ningún hook ni componente la usa hoy
+   */
   async revisarMovimientoCompra(movimientoId: string): Promise<RevisionOrdenCompra> {
     const resp = await apiFetch(`/api/inventario/compras/movimientos/${movimientoId}/revision`, { method: 'GET' });
     return resp?.data as RevisionOrdenCompra;
   },
 
-  /** GET /api/inventario/compras/ordenes/:id */
+  /**
+   * GET /api/inventario/compras/ordenes/:id
+   * Endpoint: GET /api/inventario/compras/ordenes/{id}
+   * Parámetros: id (ruta)
+   * Respuesta: InventarioOrdenCompra con tarifa vigente por línea
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: hooks/useInventario.ts, presentation/pages/admin/components/InventarioComprobanteEntradaParamModal.tsx y presentation/pages/admin/components/InventarioOrdenCompraDetallesModal.tsx (directo desde los componentes)
+   */
   async obtenerOrdenCompra(id: string): Promise<InventarioOrdenCompra> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}`, { method: 'GET' });
     return resp?.data as InventarioOrdenCompra;
   },
 
-  /** GET /api/inventario/compras/ordenes/:id/conciliacion */
+  /**
+   * GET /api/inventario/compras/ordenes/:id/conciliacion
+   * Endpoint: GET /api/inventario/compras/ordenes/{id}/conciliacion
+   * Parámetros: id (ruta)
+   * Respuesta: reporte de conciliación (sin tipar)
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: NO EXISTE: ningún hook ni componente la usa hoy
+   */
   async obtenerConciliacionOrdenCompra(id: string): Promise<unknown> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}/conciliacion`, { method: 'GET' });
     return resp?.data;
   },
 
+  /**
+   * Endpoint: GET /api/inventario/compras/ordenes/siguiente-numero
+   * Parámetros: ninguno
+   * Respuesta: { year, secuencial, numeroOrden } (vista previa, no reserva)
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenCompraModal.ts
+   */
   async obtenerSiguienteNumeroOrdenCompra(): Promise<SiguienteNumeroOrdenCompra> {
     const resp = await apiFetch('/api/inventario/compras/ordenes/siguiente-numero', { method: 'GET' });
     return resp?.data as SiguienteNumeroOrdenCompra;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/ordenes
+   * Parámetros: payload de la orden (proveedor, concepto, remisión o factura, items)
+   * Respuesta: InventarioOrdenCompra
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenCompraModal.ts
+   */
   async crearOrdenCompra(payload: {
     numeroRemision?: string;
     numeroFacturaElectronico?: string;
@@ -1815,6 +2089,13 @@ const inventarioService = {
     return resp?.data as InventarioOrdenCompra;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/ordenes/importar-json
+   * Parámetros: archivo (multipart, campo archivo)
+   * Respuesta: { total, ordenes }
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 409, 413, 500, 503 y red). Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenCompraModal.ts
+   */
   async importarOrdenesCompraJson(archivo: File): Promise<{
     total: number;
     ordenes: InventarioOrdenCompra[];
@@ -1831,6 +2112,13 @@ const inventarioService = {
     };
   },
 
+  /**
+   * Endpoint: GET /api/inventario/compras/ordenes/importar-json/plantilla?formato
+   * Parámetros: formato xlsx o json
+   * Respuesta: void (descarga el archivo en el navegador)
+   * Errores: lanza Error con el msg del servidor si la respuesta no es ok (400, 401, 403, 500). Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenCompraModal.ts
+   */
   async descargarPlantillaImportacionOrdenes(formato: 'xlsx' | 'json'): Promise<void> {
     const response = await apiFetch(
       `/api/inventario/compras/ordenes/importar-json/plantilla?formato=${formato}`,
@@ -1855,6 +2143,13 @@ const inventarioService = {
     URL.revokeObjectURL(url);
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/compras/ordenes/{id}
+   * Parámetros: id (ruta) y payload con justificacion
+   * Respuesta: InventarioOrdenCompra
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenCompraModal.ts
+   */
   async actualizarOrdenCompra(
     id: string,
     payload: {
@@ -1869,6 +2164,13 @@ const inventarioService = {
     return resp?.data as InventarioOrdenCompra;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/ordenes/{id}/confirmar
+   * Parámetros: id (ruta)
+   * Respuesta: { orden, comprobanteContable }
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/InventarioOrdenCompraDetallesModal.tsx (directo desde el componente)
+   */
   async confirmarOrdenCompra(id: string): Promise<{
     orden: InventarioOrdenCompra;
     comprobanteContable: {
@@ -1892,11 +2194,25 @@ const inventarioService = {
     };
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/compras/ordenes/{id}
+   * Parámetros: id (ruta) y cuerpo { justificacion, confirmarCasoOmiso? }
+   * Respuesta: EliminarOrdenCompraResponse
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts
+   */
   async eliminarOrdenCompra(id: string, payload: { justificacion: string; confirmarCasoOmiso?: boolean }): Promise<EliminarOrdenCompraResponse> {
     const resp = await apiFetch(`/api/inventario/compras/ordenes/${id}`, { method: 'DELETE', body: payload });
     return resp?.data as EliminarOrdenCompraResponse;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/ordenes/{id}/recepciones
+   * Parámetros: id de la orden (ruta) y payload del comprobante
+   * Respuesta: RecepcionOrdenCompraResponse
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/InventarioComprobanteEntradaParamModal.tsx (directo desde el componente) y services/inventario/inventarioMovimientosService.ts
+   */
   async registrarRecepcionOrdenCompra(
     id: string,
     payload: RecepcionOrdenCompraPayload
@@ -1905,6 +2221,13 @@ const inventarioService = {
     return resp?.data as RecepcionOrdenCompraResponse;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/recepciones/{recepcionId}/confirmar
+   * Parámetros: recepcionId (ruta) y cuerpo opcional (el backend lo ignora: /confirmar nunca mueve kardex)
+   * Respuesta: RecepcionOrdenCompraResponse con msg del servidor
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: hooks/useInventario.ts y presentation/pages/admin/components/InventarioComprobanteEntradaModal.tsx (directo desde el componente)
+   */
   async confirmarRecepcionOrdenCompra(
     recepcionId: string,
     payload: { estado?: boolean; confirmar?: boolean; aplicarKardex?: boolean } = {}
@@ -1921,6 +2244,13 @@ const inventarioService = {
     };
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/recepciones/{recepcionId}/kardex
+   * Parámetros: recepcionId (ruta)
+   * Respuesta: RecepcionOrdenCompraResponse con msg del servidor (mueve stock y ledger)
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: services/inventario/inventarioMovimientosService.ts
+   */
   async registrarKardexRecepcionOrdenCompra(
     recepcionId: string,
     payload: { estado?: boolean; confirmar?: boolean; aplicarKardex?: boolean } = {}
@@ -1933,6 +2263,13 @@ const inventarioService = {
     return { ...data, msg: typeof resp?.msg === 'string' ? resp.msg : data.msg };
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/recepciones/{recepcionId}/anular
+   * Parámetros: recepcionId (ruta) y justificacion (cuerpo, mínimo 5 caracteres)
+   * Respuesta: RecepcionOrdenCompraResponse
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioComprobanteEntradaVistaModal.ts y presentation/pages/admin/components/InventarioComprobanteEntradaModal.tsx (directo desde el componente)
+   */
   async anularRecepcionOrdenCompra(
     recepcionId: string,
     justificacion: string
@@ -1944,6 +2281,13 @@ const inventarioService = {
     return (resp?.data || {}) as RecepcionOrdenCompraResponse;
   },
 
+  /**
+   * Endpoint: POST /api/inventario/compras/proveedores
+   * Parámetros: payload del proveedor (nombre, nit y opcionales)
+   * Respuesta: InventarioProveedor
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 500, 503 y red); un NIT repetido llega como 400. Caché: NO EXISTE.
+   * La usan: hooks/useInventario.ts y presentation/pages/admin/Proveedores.tsx (directo desde el componente)
+   */
   async crearProveedorCompra(payload: {
     nombre: string;
     nit: string;
@@ -1962,6 +2306,13 @@ const inventarioService = {
     return resp?.data as InventarioProveedor;
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/compras/recepciones/{recepcionId}
+   * Parámetros: recepcionId (ruta) y payload { items }
+   * Respuesta: RecepcionOrdenCompraResponse
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioComprobanteEntradaVistaModal.ts
+   */
   async actualizarComprobanteEntradaPendiente(
     recepcionId: string,
     payload: { items: Array<{ ordenItemIndex?: number | null; sku: string; cantidadRecibida: number }> },
@@ -1973,6 +2324,13 @@ const inventarioService = {
     return (resp?.data || {}) as RecepcionOrdenCompraResponse;
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/compras/proveedores/{id}
+   * Parámetros: id (ruta) y payload del proveedor
+   * Respuesta: InventarioProveedor
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 500, 503 y red). Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts y presentation/pages/admin/Proveedores.tsx (directo desde el componente)
+   */
   async actualizarProveedorCompra(id: string, payload: {
     nombre: string; nit: string; correo?: string; telefono?: string; direccion?: string;
     aplicaIva?: boolean; tipoProveedorId?: string; paisId?: string; departamentoId?: string; ciudadId?: string;
@@ -1983,15 +2341,36 @@ const inventarioService = {
     return resp?.data as InventarioProveedor;
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/compras/proveedores/{id}
+   * Parámetros: id (ruta)
+   * Respuesta: void (borrado lógico)
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 500, 503 y red). Caché: NO EXISTE.
+   * La usan: presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts y presentation/pages/admin/Proveedores.tsx (directo desde el componente)
+   */
   async eliminarProveedorCompra(id: string): Promise<void> {
     await apiFetch(`/api/inventario/compras/proveedores/${id}`, { method: 'DELETE' });
   },
 
+  /**
+   * Endpoint: GET /api/inventario/bodegas
+   * Parámetros: ninguno
+   * Respuesta: BodegaInventario[] (activas e inactivas)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario (carga inicial y evento de socket "bodegas")
+   */
   async listarBodegas(): Promise<BodegaInventario[]> {
     const resp = await apiFetch('/api/inventario/bodegas', { method: 'GET' });
     return (resp?.data ?? []) as BodegaInventario[];
   },
 
+  /**
+   * Endpoint: POST /api/inventario/bodegas
+   * Parámetros: nombre, descripcion, departamentoId, ciudadId, municipiosSubnodo
+   * Respuesta: BodegaInventario
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async crearBodega(payload: {
     nombre: string;
     descripcion?: string;
@@ -2003,6 +2382,13 @@ const inventarioService = {
     return resp?.data as BodegaInventario;
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/bodegas/{id}
+   * Parámetros: id (ruta) y campos a cambiar
+   * Respuesta: BodegaInventario
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async actualizarBodega(
     id: string,
     payload: {
@@ -2018,21 +2404,48 @@ const inventarioService = {
     return resp?.data as BodegaInventario;
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/bodegas/{id}
+   * Parámetros: id (ruta, codificado)
+   * Respuesta: void
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/useInventario
+   */
   async eliminarBodega(id: string): Promise<void> {
     await apiFetch(`/api/inventario/bodegas/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  async listarComprobantesEntradaAjustes(limit = 200): Promise<ComprobanteEntradaAjuste[]> {
+  /**
+   * GET /api/inventario/ajustes/comprobantes-entrada
+   * Parámetros: limit?. Respuesta: data (arreglo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/inventario/useComprobantesEntradaAjuste.ts.
+   */
+  async listarComprobantesEntradaAjustes(limit?: number): Promise<ComprobanteEntradaAjuste[]> {
     const resp = await apiFetch(`/api/inventario/ajustes/comprobantes-entrada${buildQuery({ limit })}`, { method: 'GET' });
     return (resp?.data ?? []) as ComprobanteEntradaAjuste[];
   },
 
-  /** Comprobantes aprobados con kardex confirmado y stock disponible (salidas / traslados). */
-  async listarComprobantesEntradaMovimientos(limit = 200): Promise<ComprobanteEntradaAjuste[]> {
+  /**
+   * Comprobantes aprobados con kardex confirmado y stock disponible (salidas / traslados).
+   * Endpoint: GET /api/inventario/compras/comprobantes-entrada?limit
+   * Parámetros: limit? (no envía page)
+   * Respuesta: ComprobanteEntradaAjuste[]
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: NO EXISTE.
+   * La usan: hooks/useInventario.ts (varias recargas: carga inicial, eventos de socket y tras cada escritura) y hooks/compras/useDevolucionesCompra.ts
+   */
+  async listarComprobantesEntradaMovimientos(limit?: number): Promise<ComprobanteEntradaAjuste[]> {
     const resp = await apiFetch(`/api/inventario/compras/comprobantes-entrada${buildQuery({ limit })}`, { method: 'GET' });
     return (resp?.data ?? []) as ComprobanteEntradaAjuste[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/compras/recepciones/{recepcionId}/detalle
+   * Parámetros: recepcionId (ruta, codificado)
+   * Respuesta: ComprobanteEntradaDetalle
+   * Errores: propaga el del cliente HTTP (401, 403, 404, 500, 503 y red); sin reintento. Caché: solo comparte la petición en curso del mismo id (sin caché posterior).
+   * La usan: hooks/useInventario.ts, hooks/compras/useDevolucionesCompra.ts, presentation/pages/admin/components/hooks/useInventarioComprobanteEntradaVistaModal.ts y presentation/pages/admin/components/InventarioReporteKardexModal.tsx (directo desde el componente)
+   */
   async obtenerDetalleComprobanteEntrada(recepcionId: string): Promise<ComprobanteEntradaDetalle> {
     const id = String(recepcionId || '').trim();
     const existente = detalleComprobanteEnCurso.get(id);
@@ -2049,6 +2462,12 @@ const inventarioService = {
     }
   },
 
+  /**
+   * POST /api/inventario/movimientos/traslado
+   * Parámetros: sku, bodegas, cantidad y documentoRelacionado. Respuesta: { salida, entrada }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts (vía services/inventario/inventarioMovimientosService.ts).
+   */
   async registrarTraslado(payload: {
     sku: string;
     bodegaOrigen: string;
@@ -2062,16 +2481,37 @@ const inventarioService = {
     return resp?.data as { salida: InventarioMovimiento; entrada: InventarioMovimiento };
   },
 
+  /**
+   * Endpoint: GET /api/inventario/ajustes/tipos
+   * Parámetros: ninguno
+   * Respuesta: InventarioTipoAjuste[] (solo activos)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: solo listarTodosTiposAjuste
+   */
   async listarTiposAjuste(): Promise<InventarioTipoAjuste[]> {
     const resp = await apiFetch('/api/inventario/ajustes/tipos', { method: 'GET' });
     return (resp?.data ?? []) as InventarioTipoAjuste[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/ajustes/tipos/admin
+   * Parámetros: ninguno
+   * Respuesta: InventarioTipoAjuste[] (activos e inactivos)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useTipoAjusteSelect, hooks/inventario/useTiposAjusteCatalogo, components/InventarioAjustesTab (llamada directa, pendiente de mover)
+   */
   async listarTiposAjusteAdmin(): Promise<InventarioTipoAjuste[]> {
     const resp = await apiFetch('/api/inventario/ajustes/tipos/admin', { method: 'GET' });
     return (resp?.data ?? []) as InventarioTipoAjuste[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/ajustes/tipos y GET /api/inventario/ajustes/tipos/admin en paralelo
+   * Parámetros: ninguno
+   * Respuesta: unión por código ordenada por nombre; solo falla si fallan ambas
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: NO EXISTE consumidor
+   */
   async listarTodosTiposAjuste(): Promise<InventarioTipoAjuste[]> {
     const resultados = await Promise.allSettled([
       this.listarTiposAjuste(),
@@ -2100,6 +2540,13 @@ const inventarioService = {
     );
   },
 
+  /**
+   * Endpoint: POST /api/inventario/ajustes/tipos
+   * Parámetros: codigo, nombre, direccion, descripcion, estado
+   * Respuesta: { data, msg }
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useTipoAjusteForm
+   */
   async crearTipoAjuste(payload: {
     codigo?: string;
     nombre: string;
@@ -2112,6 +2559,13 @@ const inventarioService = {
     return { data: resp.data as InventarioTipoAjuste, msg: resp.msg };
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/ajustes/tipos/{codigo}
+   * Parámetros: codigo (ruta) y campos a cambiar
+   * Respuesta: { data, msg }
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useTipoAjusteForm
+   */
   async actualizarTipoAjuste(
     codigo: string,
     payload: {
@@ -2129,6 +2583,13 @@ const inventarioService = {
     return { data: resp.data as InventarioTipoAjuste, msg: resp.msg };
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/ajustes/tipos/{codigo}
+   * Parámetros: codigo (ruta)
+   * Respuesta: { data: { codigo }, msg }
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useTiposAjusteCatalogo
+   */
   async eliminarTipoAjuste(codigo: string): Promise<InventarioApiResult<{ codigo: string }>> {
     const resp = await apiFetch(`/api/inventario/ajustes/tipos/${encodeURIComponent(codigo)}`, {
       method: 'DELETE',
@@ -2136,16 +2597,37 @@ const inventarioService = {
     return { data: resp.data as { codigo: string }, msg: resp.msg };
   },
 
+  /**
+   * Endpoint: GET /api/inventario/ajustes/causales
+   * Parámetros: ninguno
+   * Respuesta: InventarioCausalAjuste[] (solo activas)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useCausalAjusteSelect, hooks/useInventario, components/hooks/useInventarioEstadoOrdenCompraConfigModal
+   */
   async listarCausalesAjuste(): Promise<InventarioCausalAjuste[]> {
     const resp = await apiFetch('/api/inventario/ajustes/causales', { method: 'GET' });
     return (resp?.data ?? []) as InventarioCausalAjuste[];
   },
 
+  /**
+   * Endpoint: GET /api/inventario/ajustes/causales/admin
+   * Parámetros: ninguno
+   * Respuesta: InventarioCausalAjuste[] (todas)
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useCausalesAjusteCatalogo, components/hooks/useInventarioEstadoOrdenCompraConfigModal
+   */
   async listarCausalesAjusteAdmin(): Promise<InventarioCausalAjuste[]> {
     const resp = await apiFetch('/api/inventario/ajustes/causales/admin', { method: 'GET' });
     return (resp?.data ?? []) as InventarioCausalAjuste[];
   },
 
+  /**
+   * Endpoint: POST /api/inventario/ajustes/causales
+   * Parámetros: codigo, nombre, descripcion, tipoMovimientoId (obligatorio en el backend, ausente del tipo TS), estado
+   * Respuesta: { data, msg }
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useCausalAjusteForm
+   */
   async crearCausalAjuste(payload: {
     codigo?: string;
     nombre: string;
@@ -2156,6 +2638,13 @@ const inventarioService = {
     return { data: resp.data as InventarioCausalAjuste, msg: resp.msg };
   },
 
+  /**
+   * Endpoint: PUT /api/inventario/ajustes/causales/{codigo}
+   * Parámetros: codigo (ruta) y campos a cambiar
+   * Respuesta: { data, msg }
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useCausalAjusteForm
+   */
   async actualizarCausalAjuste(
     codigo: string,
     payload: {
@@ -2171,6 +2660,13 @@ const inventarioService = {
     return { data: resp.data as InventarioCausalAjuste, msg: resp.msg };
   },
 
+  /**
+   * Endpoint: DELETE /api/inventario/ajustes/causales/{codigo}
+   * Parámetros: codigo (ruta)
+   * Respuesta: { data: { codigo }, msg }
+   * Errores: propaga el de apiFetch (mensaje con status); lo traduce quien llama. Caché: NO EXISTE.
+   * La usan: hooks/inventario/useCausalesAjusteCatalogo
+   */
   async eliminarCausalAjuste(codigo: string): Promise<InventarioApiResult<{ codigo: string }>> {
     const resp = await apiFetch(`/api/inventario/ajustes/causales/${encodeURIComponent(codigo)}`, {
       method: 'DELETE',
@@ -2178,21 +2674,57 @@ const inventarioService = {
     return { data: resp.data as { codigo: string }, msg: resp.msg };
   },
 
+  /**
+   * GET /api/inventario/ajustes
+   * Parámetros: estado?, sku?. Respuesta: data (arreglo).
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: NO EXISTE consumidor.
+   */
   async listarAjustes(params: { estado?: EstadoAjuste | ''; sku?: string } = {}): Promise<AjusteInventario[]> {
     const resp = await apiFetch(`/api/inventario/ajustes${buildQuery(params)}`, { method: 'GET' });
     return (resp?.data ?? []) as AjusteInventario[];
   },
 
+  /**
+   * GET /api/inventario/ajustes
+   * Parámetros: estado?, sku?, page, limit. Respuesta: { data, total, pendientes }.
+   * Errores: propaga el del cliente HTTP (401, 403, 500 y red); sin caché.
+   * Lo usan: hooks/inventario/useAjustesPaginados.ts.
+   */
+  async listarAjustesPaginado(params: { estado?: EstadoAjuste | ''; sku?: string; page: number; limit: number }): Promise<{ data: AjusteInventario[]; total: number; pendientes: number }> {
+    const resp = await apiFetch(`/api/inventario/ajustes${buildQuery(params)}`, { method: 'GET' });
+    const data = (resp?.data ?? []) as AjusteInventario[];
+    return { data, total: Number(resp?.total ?? data.length), pendientes: Number(resp?.resumen?.pendientes ?? 0) };
+  },
+
+  /**
+   * POST /api/inventario/ajustes
+   * Parámetros: AjustePayload. Respuesta: { data, msg }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async solicitarAjuste(payload: AjustePayload): Promise<InventarioApiResult<AjusteInventario>> {
     const resp = await apiFetch('/api/inventario/ajustes', { method: 'POST', body: payload }) as ApiResponsePayload<AjusteInventario>;
     return { data: resp.data as AjusteInventario, msg: resp.msg };
   },
 
+  /**
+   * POST /api/inventario/ajustes/{id}/aprobar
+   * Parámetros: id. Respuesta: { data, msg }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async aprobarAjuste(id: string): Promise<InventarioApiResult<AjusteInventario>> {
     const resp = await apiFetch(`/api/inventario/ajustes/${id}/aprobar`, { method: 'POST' }) as ApiResponsePayload<AjusteInventario>;
     return { data: resp.data as AjusteInventario, msg: resp.msg };
   },
 
+  /**
+   * POST /api/inventario/ajustes/{id}/rechazar
+   * Parámetros: id y motivoRechazo. Respuesta: { data, msg }.
+   * Errores: propaga el del cliente HTTP (400, 401, 403, 404, 409, 500, 503 y red); sin caché ni reintento.
+   * Lo usan: hooks/useInventario.ts.
+   */
   async rechazarAjuste(id: string, motivoRechazo: string): Promise<InventarioApiResult<AjusteInventario>> {
     const resp = await apiFetch(`/api/inventario/ajustes/${id}/rechazar`, {
       method: 'POST',

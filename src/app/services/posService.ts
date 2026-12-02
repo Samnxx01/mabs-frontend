@@ -159,6 +159,12 @@ export const posService = {
     return r.data;
   },
 
+  /** GET /api/pos/ventas?turnoId&page&limit — una página de ventas del turno con el total. */
+  async listarVentasPaginado(turnoId: string, page: number, limit: number): Promise<{ data: PosVenta[]; total: number }> {
+    const r: ApiEnvelope<{ filas: PosVenta[]; total: number }> = await apiFetch(`/api/pos/ventas${qs({ turnoId })}&page=${page}&limit=${limit}`, { method: 'GET' });
+    return { data: r.data?.filas ?? [], total: Number(r.data?.total ?? 0) };
+  },
+
   async listarVentas(turnoId: string): Promise<PosVenta[]> {
     const r: ApiEnvelope<PosVenta[]> = await apiFetch(`/api/pos/ventas${qs({ turnoId })}`, { method: 'GET' });
     return r.data;

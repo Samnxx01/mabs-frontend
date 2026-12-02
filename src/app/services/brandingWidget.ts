@@ -38,6 +38,10 @@ export interface BrandingConfig {
     loadingBackground?: {
       imageUrl?: string;
       enabled?: boolean;
+      /** Textos de la pantalla de carga; vacíos se completan con el perfil corporativo. */
+      title?: string;
+      publicMessage?: string;
+      privateMessage?: string;
     };
     homeImage?: {
       imageUrl?: string;

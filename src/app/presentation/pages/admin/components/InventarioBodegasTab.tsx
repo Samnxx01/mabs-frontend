@@ -85,6 +85,16 @@ const normalizeBodegaForm = (form?: Partial<BodegaFormState> | null): BodegaForm
 const bodegaId = (bodega: BodegaInventario): string =>
   String(bodega._id || bodega.iud || bodega.nombre || '').trim();
 
+/**
+ * Capas y carga:
+ * - Carga: React.lazy desde pages/admin/Inventario al activar la pestaña "bodegas" (también por InventarioBodegasPage).
+ * - Componente → hook (hooks/useInventario, por props) → service (services/inventarioService#listarBodegas, #crearBodega,
+ *   #actualizarBodega, #eliminarBodega) → cliente HTTP único (services/api). Este componente no llama services.
+ * - Peticiones: las bodegas llegan en la carga inicial de Inventario (en paralelo con el resto) y el catálogo de
+ *   departamentos y ciudades en una petición aparte al montar; no hay peticiones al abrir la pestaña.
+ * - Recarga: evento de socket con scope "bodegas" o recarga completa. Paginación y caché: NO EXISTE.
+ * - Ubicaciones internas (POST y DELETE .../ubicaciones): NO EXISTE consumo en el frontend; solo se muestra el total.
+ */
 export default function InventarioBodegasTab({
   bodegaForm: rawBodegaForm,
   setBodegaForm,

@@ -77,6 +77,11 @@ const INITIAL_EDITAR: EditarForm = {
     reglaContableCodigo: '',
 };
 
+/**
+ * Services: membresiaConfiguracionService (consultas y casos de uso), configuracionmembresiaService (escrituras) y useReglasContables.
+ * Llama al montar (cargas en paralelo; la aprobacion en otro efecto) y ante acciones del usuario o realtime. Los callbacks de carga no tienen dependencias.
+ * Entrega: catalogos, filas, formularios, indicadores loading* y mensajes de error. Limpia: la suscripcion realtime la retira useParametrizacionRealtime; las peticiones no se abortan (el detalle de edicion descarta respuestas obsoletas).
+ */
 export function useConfiguracionMembresia() {
 
     const [loadingAccion, setLoadingAccion] = useState<string | null>(null);

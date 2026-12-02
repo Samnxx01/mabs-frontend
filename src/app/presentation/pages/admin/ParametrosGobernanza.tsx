@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useMemo } from 'react';
 /** @module Vista de parametros de gobernanza: formularios, tarjetas y dialogos. */
 import { GOBERNANZA_MODULO_POLITICA_BYPASS, GOBERNANZA_MODULO_POLITICAS_RUNTIME, GOBERNANZA_MODULO_TENANT } from "@/app/config/gobernanza/support/gobernanzaModuloConfig";
@@ -449,10 +450,7 @@ export default function ParametrosGobernanza(props: ParametrosGobernanzaProps) {
         <div className="p-4 md:p-6">
           {soloEndpoint
                 ? renderForm(soloEndpoint)
-                : (<div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin"/>
-                Cargando formulario...
-              </div>)}
+                : (<Precarga variante="seccion" mensaje="Cargando formulario" />)}
         </div>
       </GobernanzaFlowHelpProvider>
       </ParametrosGobernanzaCtx.Provider>);

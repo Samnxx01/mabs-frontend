@@ -6,8 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { type CatalogoMotorEventoSgItem } from '@/app/services/catalogoSegmentadoService';
 import type { PoliticasRuntimePanelEstado } from '@/app/presentation/pages/admin/hooks/usePoliticasRuntimePanel';
+import { agruparPorPipeline } from '@/app/services/gobernanza/conteosGobernanza';
 
 /** Sección de políticas runtime (PoliticasPipelinesLista); solo pinta con el estado que le entrega `usePoliticasRuntimePanel`. */
 export function PoliticasPipelinesLista({ estado }: { estado: PoliticasRuntimePanelEstado }): React.ReactElement {
@@ -64,14 +64,7 @@ export function PoliticasPipelinesLista({ estado }: { estado: PoliticasRuntimePa
       </div>
     );
 
-    const grupos = Array.from(
-      catalogoMotorEventosSg.reduce((map, item) => {
-        const key = item.pipeline || 'SIN_PIPELINE';
-        if (!map.has(key)) map.set(key, []);
-        map.get(key)!.push(item);
-        return map;
-      }, new Map<string, CatalogoMotorEventoSgItem[]>()),
-    );
+    const grupos = agruparPorPipeline(catalogoMotorEventosSg);
     return (
       <div className="space-y-2">
         <p className="text-[11px] text-muted-foreground">

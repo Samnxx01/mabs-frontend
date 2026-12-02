@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { CalendarDays, CreditCard, DollarSign, RefreshCcw, Save, Settings } from 'lucide-react';
 import { monedaId, monedaLabel } from '@/app/presentation/pages/admin/inventario/monedaInventarioDraft';
@@ -192,9 +193,7 @@ export default function InventarioTrmConfiguracionTab(props: InventarioTrmConfig
               <TableBody>
                 {historialLoading ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-6 text-center text-sm text-muted-foreground">
-                      Cargando historial TRM...
-                    </TableCell>
+                    <TableCell colSpan={4} className="py-6 text-center text-sm text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando historial TRM" /></TableCell>
                   </TableRow>
                 ) : historialTrm.length ? (
                   historialTrm.map((item) => (

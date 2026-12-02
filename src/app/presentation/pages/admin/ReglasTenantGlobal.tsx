@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -200,10 +201,7 @@ export function ReglasTenantGlobalesLista() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground">
-                    <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                    Cargando…
-                  </TableCell>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando" /></TableCell>
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>

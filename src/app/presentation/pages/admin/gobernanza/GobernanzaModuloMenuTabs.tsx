@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,16 +25,7 @@ export function GobernanzaModuloMenuTabs({
 }: GobernanzaModuloMenuTabsProps): React.ReactElement | null {
   if (loading && !tabs.length) {
     return (
-      <div
-        className={cn(
-          'flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-sm text-muted-foreground',
-          className
-        )}
-        role="status"
-      >
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Cargando menú parametrizado…
-      </div>
+      <Precarga variante="seccion" mensaje="Cargando menú parametrizado" />
     );
   }
 

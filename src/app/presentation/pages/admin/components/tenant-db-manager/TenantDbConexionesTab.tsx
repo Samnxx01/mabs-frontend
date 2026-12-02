@@ -57,7 +57,7 @@ export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarCon
                         </TableCell>
                         <TableCell className="text-xs">
                           <div className="space-y-0.5">
-                            <p className="font-medium">{cfg.secuenciaHijoLabel || 'â€”'}</p>
+                            <p className="font-medium">{cfg.secuenciaHijoLabel || '—'}</p>
                             <p className="text-muted-foreground">Nvl {cfg.nivelJerarquico ?? 1}</p>
                           </div>
                         </TableCell>

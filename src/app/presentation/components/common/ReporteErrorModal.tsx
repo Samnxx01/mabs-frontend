@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -174,7 +175,7 @@ export default function ReporteErrorModal(): React.ReactElement {
             <DialogFooter>
               <Button variant="outline" onClick={copiarRadicado}>Copiar radicado</Button>
               <Button variant="outline" onClick={consultarEstado} disabled={consultando}>
-                {consultando ? 'Consultando…' : 'Consultar estado'}
+                {consultando ? <Precarga variante="linea" mensaje="Consultando" /> : 'Consultar estado'}
               </Button>
               <Button onClick={cerrar}>Cerrar</Button>
             </DialogFooter>

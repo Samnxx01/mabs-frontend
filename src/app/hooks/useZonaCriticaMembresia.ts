@@ -13,6 +13,10 @@ import { deleteApi, deleteApi2, deleteApi3 } from '@/app/services/admin/zonacrit
 type MensajeTipo = 'success' | 'error';
 interface Mensaje { tipo: MensajeTipo; texto: string }
 
+/**
+ * Services: membresiaConfiguracionService, gestionmonedasService y zonacriticaService. Llama al montar y tras cada baja.
+ * Entrega: precios, monedas, selecciones, loading* y mensaje; los errores de carga se ignoran. Limpia: NO EXISTE.
+ */
 export function useZonaCriticaMembresia() {
 
     // Precios de membresía

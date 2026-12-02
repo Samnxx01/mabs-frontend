@@ -1,3 +1,5 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,6 +34,7 @@ export default function GestionPersonas() {
     resetForm,
     handleSubmit,
     personasFiltradas,
+    paginacionPersonas,
     actor,
     catalogos,
     tenantGlobales,
@@ -91,7 +94,7 @@ export default function GestionPersonas() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {loadingCatalogos
-                  ? <Badge variant="outline"><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Cargando...</Badge>
+                  ? <Badge variant="outline"><Precarga variante="linea" mensaje="Cargando" /></Badge>
                   : scopeBadge(actor)}
                 {actor?.tenantSuperAdminId && <Badge variant="outline" className="text-xs">TSA: {actor.tenantSuperAdminId.slice(0, 8)}…</Badge>}
                 {actor?.tenantGlobalId && <Badge variant="outline" className="text-xs">TG: {actor.tenantGlobalId.slice(0, 8)}…</Badge>}
@@ -174,7 +177,7 @@ export default function GestionPersonas() {
                           }}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder={loadingCatalogos ? 'Cargando...' : 'Selecciona licencia'} />
+                            <SelectValue placeholder={loadingCatalogos ? <Precarga variante="linea" mensaje="Cargando" /> : 'Selecciona licencia'} />
                           </SelectTrigger>
                           <SelectContent>
                             {tenantGlobales.map((t) => (
@@ -212,7 +215,7 @@ export default function GestionPersonas() {
                         >
                           <SelectTrigger>
                             <SelectValue placeholder={
-                              loadingCorps ? 'Cargando corporativos...'
+                              loadingCorps ? <Precarga variante="linea" mensaje="Cargando corporativos" />
                                 : !form.tenantGlobal ? 'Selecciona licencia primero'
                                 : tenantCorps.length ? 'Selecciona área/corporativo'
                                 : 'Sin corporativos disponibles'
@@ -258,7 +261,7 @@ export default function GestionPersonas() {
                         <Label>Tipo de documento *</Label>
                         <Select value={form.tipoDocumento} onValueChange={(v) => setField('tipoDocumento', v)}>
                           <SelectTrigger>
-                            <SelectValue placeholder={loadingCatalogos ? 'Cargando...' : 'Selecciona tipo'} />
+                            <SelectValue placeholder={loadingCatalogos ? <Precarga variante="linea" mensaje="Cargando" /> : 'Selecciona tipo'} />
                           </SelectTrigger>
                           <SelectContent>
                             {catalogos.tiposDocumento.map((d) => (
@@ -445,13 +448,17 @@ export default function GestionPersonas() {
                 </div>
               ) : (
                 <div className="overflow-auto rounded-lg border border-border">
-                  <table className="w-full min-w-[640px] text-sm">
+                  <table className="w-full min-w-[1200px] text-sm">
                     <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                       <tr>
                         <th className="px-4 py-3 text-left">Nombre</th>
                         <th className="px-4 py-3 text-left">Correo</th>
                         <th className="px-4 py-3 text-left">Documento</th>
                         <th className="px-4 py-3 text-left">Teléfono</th>
+                        <th className="px-4 py-3 text-left">Dirección</th>
+                        <th className="px-4 py-3 text-left">Ubicación</th>
+                        <th className="px-4 py-3 text-left">Rol</th>
+                        <th className="px-4 py-3 text-left">Registro</th>
                         <th className="px-4 py-3 text-left">Corporativo</th>
                         <th className="px-4 py-3 text-center">Estado</th>
                       </tr>
@@ -459,14 +466,14 @@ export default function GestionPersonas() {
                     <tbody className="divide-y divide-slate-100">
                       {personasFiltradas.map((p) => (
                         <tr key={p._id} className="hover:bg-muted/40 transition-colors">
-                          <td className="px-4 py-3 font-medium text-foreground">
-                            {[p.perfil?.nombre_cliente, p.perfil?.apellido].filter(Boolean).join(' ') || '—'}
-                          </td>
+                          <td className="px-4 py-3 font-medium text-foreground">{p.columnas.nombre}</td>
                           <td className="px-4 py-3 text-muted-foreground">{p.correo}</td>
-                          <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
-                            {p.perfil?.documentoIntentidad || '—'}
-                          </td>
-                          <td className="px-4 py-3 text-muted-foreground">{p.perfil?.telefono || '—'}</td>
+                          <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{p.columnas.documento}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{p.columnas.telefono}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{p.columnas.direccion}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">{p.columnas.ubicacion}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">{p.rol || '—'}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">{p.columnas.registro}</td>
                           <td className="px-4 py-3 text-xs text-muted-foreground font-mono">
                             {p.tenantCorporativoId ? `${String(p.tenantCorporativoId).slice(0, 8)}…` : '—'}
                           </td>
@@ -481,7 +488,7 @@ export default function GestionPersonas() {
                   </table>
                 </div>
               )}
-              <p className="mt-2 text-right text-xs text-muted-foreground">{personasFiltradas.length} persona{personasFiltradas.length !== 1 ? 's' : ''}</p>
+              <PedidosPagination {...paginacionPersonas} etiqueta="personas" />
             </CardContent>
           </Card>
         )}

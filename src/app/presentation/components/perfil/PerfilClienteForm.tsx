@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,13 +54,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
   } = usePerfilClienteForm(props);
 
   if (profileLoading) {
-    return (
-      <Card className="shadow-sm border-border bg-card">
-        <CardContent className="py-10 text-center text-muted-foreground">
-          Cargando perfil...
-        </CardContent>
-      </Card>
-    );
+    return <Precarga variante="seccion" mensaje="Cargando perfil" />;
   }
 
   return (

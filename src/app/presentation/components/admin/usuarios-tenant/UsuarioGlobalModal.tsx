@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -171,7 +172,7 @@ export const UsuarioGlobalModal = ({
                                     <div className="space-y-2">
                                         <Label>Tenant SuperAdmin (rama jerárquica) *</Label>
                                         {loadingSaJerarquia ? (
-                                            <p className="text-sm text-muted-foreground">Cargando ramas…</p>
+                                            <Precarga variante="seccion" mensaje="Cargando ramas" />
                                         ) : (
                                             <Select
                                                 value={saJerarquiaAncla}
@@ -210,7 +211,7 @@ export const UsuarioGlobalModal = ({
                                 <div className="space-y-2">
                                     <Label>Tenant Global *</Label>
                                     {!token && loadingGlobJerarquia ? (
-                                        <p className="text-sm text-muted-foreground">Cargando Tenant Global…</p>
+                                        <Precarga variante="seccion" mensaje="Cargando Tenant Global" />
                                     ) : (
                                         <Select
                                             value={form.tenantGlobalId}

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { lazy, Suspense } from 'react';
 import type { EChartsReactProps } from 'echarts-for-react';
 
@@ -7,9 +8,7 @@ const CommissionChart = lazy(() => import('./CommissionChart'));
 export default function DeferredCommissionChart(props: Omit<EChartsReactProps, 'echarts'>) {
   return (
     <Suspense fallback={
-      <div role="status" className="flex items-center justify-center text-xs text-muted-foreground" style={props.style}>
-        Cargando gráfico...
-      </div>
+      <Precarga variante="seccion" mensaje="Cargando gráfico" />
     }>
       <CommissionChart {...props} />
     </Suspense>

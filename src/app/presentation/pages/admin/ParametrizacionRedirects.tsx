@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { GobernanzaModuloSearchableSelect } from './gobernanza/GobernanzaModuloSearchableSelect';
 import { useEffect, useState } from 'react';
 import { adminEntityId } from '@/app/utils/adminEntityId';
@@ -334,13 +335,7 @@ export default function ParametrizacionRedirects({
   }
 
   if (loading) {
-    return (
-      <Card>
-        <CardContent className="py-6 text-sm text-muted-foreground">
-          Cargando parametrizacion de redirects...
-        </CardContent>
-      </Card>
-    );
+    return <Precarga mensaje="Cargando parametrización de redirects" />;
   }
 
   return (

@@ -1,3 +1,5 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
+import { Suspense } from 'react';
 import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import { Outlet, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -32,7 +34,9 @@ export default function AuthLayout() {
             <div
                 className="z-30 relative w-full max-w-[90%] sm:max-w-[450px] mx-auto"
             >
-                <Outlet />
+                <Suspense fallback={<div className="rounded-2xl bg-card shadow-xl"><Precarga variante="seccion" mensaje="Cargando" /></div>}>
+                    <Outlet />
+                </Suspense>
             </div>
         </div>
     )

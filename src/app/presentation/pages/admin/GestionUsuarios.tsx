@@ -38,7 +38,7 @@ interface DataTableColumn {
 
 export const GestionUsuarios = (): React.ReactElement => {
     const {
-        users, loadingList, errorList, deleteUser, isSubmitting, isUpdating, isDeleting, createUser, updateUser
+        users, loadingList, errorList, deleteUser, isSubmitting, isUpdating, isDeleting, createUser, updateUser, paginacion
     } = useUsers();
 
     // Estados de Modales y Confirmación
@@ -184,6 +184,7 @@ export const GestionUsuarios = (): React.ReactElement => {
                         <DataTable
                             data={users}
                             columns={columns}
+                            pagination={{ page: paginacion.pagina, pageSize: paginacion.tamanoPagina, total: paginacion.total, onPageChange: paginacion.onPaginaChange, onPageSizeChange: paginacion.onTamanoChange, pageSizeOptions: [10, 25, 50, 100] }}
                         />
                     </div>
                 </div>

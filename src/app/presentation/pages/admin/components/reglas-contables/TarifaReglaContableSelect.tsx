@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { Loader2 } from 'lucide-react';
 import { useTarifasReglaContable } from '@/app/hooks/useTarifasReglaContable';
 import type { TarifaReglaContable } from '@/app/services/reglasContablesService';
@@ -49,7 +50,7 @@ export default function TarifaReglaContableSelect({
         disabled={disabled || loading}
       >
         <SelectTrigger className={reglasContablesUi.input}>
-          <SelectValue placeholder={loading ? 'Cargando...' : 'Selecciona tarifa'} />
+          <SelectValue placeholder={loading ? <Precarga variante="linea" mensaje="Cargando" /> : 'Selecciona tarifa'} />
         </SelectTrigger>
         <SelectContent>
           {tarifas.map((t) => (

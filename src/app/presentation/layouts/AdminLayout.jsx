@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import Precarga from '@/app/presentation/components/common/Precarga';
+import React, { Suspense, useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/app/providers/AuthProvider'
 import AdminNavbar from '@/app/presentation/components/admin/AdminNavbar'
 import AdminSidebar from '@/app/presentation/components/admin/AdminSidebar'
 import { shouldShowAdminHerenciaSinPermisoAlert } from '@/app/services/routeService'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
-import { AlertTriangle, Loader2 } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { GovernanceButtonScopeProvider } from '@/app/presentation/actions'
 import ContenidoRuta from '@/app/presentation/components/contenido/ContenidoRuta'
 import MembresiaRenovacionModal from '@/app/presentation/components/perfil/MembresiaRenovacionModal'
@@ -38,10 +39,7 @@ export default function AdminLayout() {
 
     if (!user) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Restaurando usuario de la sesión…
-            </div>
+            <Precarga mensaje="Restaurando tu sesión" />
         )
     }
 
@@ -67,10 +65,7 @@ export default function AdminLayout() {
                 )}
 
                 {sinPermisoPorHerencia === null ? (
-                    <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Verificando permisos de la vista…
-                    </div>
+                    <Precarga mensaje="Verificando permisos de la vista" />
                 ) : sinPermisoPorHerencia === true ? (
                     <div className="rounded-lg border border-dashed border-border bg-muted/20 px-6 py-12 text-center text-sm text-muted-foreground">
                         No puedes usar acciones de esta pantalla (editar colores, usuarios, parametrización, etc.)
@@ -78,7 +73,9 @@ export default function AdminLayout() {
                     </div>
                 ) : (
                     <GovernanceButtonScopeProvider>
-                        <Outlet />
+                        <Suspense fallback={<Precarga mensaje="Cargando vista" />}>
+                            <Outlet />
+                        </Suspense>
                         {/* Contenido administrado asociado a la ruta actual: se
                             muestra solo si existe un registro activo para ella. */}
                         <ContenidoRuta />

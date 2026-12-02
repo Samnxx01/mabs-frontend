@@ -1,34 +1,8 @@
-import { useEffect, useState } from 'react';
-import type { Socket } from 'socket.io-client';
-import { getSocket, SOCKET_INSTANCE_CREATED_EVENT } from '@/app/socket/socketService';
+import { useSocketConectado } from '@/app/hooks/useSocketConectado';
 
 /** Indica si el socket de tiempo real esta conectado (colores de la paleta parametrizada). */
 export function RealtimeBadge() {
-  const [conectado, setConectado] = useState<boolean>(() => Boolean(getSocket()?.connected));
-
-  useEffect(() => {
-    let observado: Socket | null = null;
-    const alConectar = (): void => setConectado(true);
-    const alDesconectar = (): void => setConectado(false);
-    const observar = (candidato: Socket | null): void => {
-      if (observado === candidato) return;
-      observado?.off('connect', alConectar);
-      observado?.off('disconnect', alDesconectar);
-      observado = candidato;
-      candidato?.on('connect', alConectar);
-      candidato?.on('disconnect', alDesconectar);
-      setConectado(Boolean(candidato?.connected));
-    };
-    const alCrearSocket = (event: Event): void => observar((event as CustomEvent<Socket>).detail);
-
-    observar(getSocket());
-    window.addEventListener(SOCKET_INSTANCE_CREATED_EVENT, alCrearSocket);
-    return () => {
-      window.removeEventListener(SOCKET_INSTANCE_CREATED_EVENT, alCrearSocket);
-      observado?.off('connect', alConectar);
-      observado?.off('disconnect', alDesconectar);
-    };
-  }, []);
+  const conectado = useSocketConectado();
 
   return (
     <span

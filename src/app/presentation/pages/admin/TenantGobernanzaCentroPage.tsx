@@ -1,6 +1,6 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { useTenantUsuarios } from '@/app/hooks/useTenantUsuarios';
 import { TenantGobernanzaCentroModal } from '@/app/presentation/components/admin/usuarios-tenant/TenantGobernanzaCentroModal';
 import { UsuariosTenantJerarquiaListadoModal } from '@/app/presentation/components/admin/usuarios-tenant/UsuariosTenantJerarquiaListadoModal';
@@ -18,7 +18,7 @@ export default function TenantGobernanzaCentroPage(): React.ReactElement {
   const volver = (): void => setVista('centro');
 
   if (loadingJerarquia) {
-    return <div className="flex min-h-[55vh] items-center justify-center text-muted-foreground"><Loader2 className="mr-2 h-5 w-5 animate-spin" />Cargando gobernanza Tenant…</div>;
+    return <Precarga mensaje="Cargando gobernanza Tenant" />;
   }
   if (errorJerarquia || !jerarquia?.scope) {
     return <div className="mx-auto mt-10 max-w-lg rounded-lg border border-destructive/40 p-5 text-sm text-destructive">No fue posible cargar el alcance de gobernanza Tenant.</div>;

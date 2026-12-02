@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+import Precarga from '@/app/presentation/components/common/Precarga';
+import React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,177 +30,30 @@ import {
     Trash2,
     Wallet,
 } from 'lucide-react';
-import dashboardVentaService, {
-    type PipelineBLevel,
-    type PipelineBOriginConfig,
-} from '@/app/services/dashboardVentaService';
-import type { BackendProducto } from '@/app/services/productosService';
+import { useDashboardVenta } from '@/app/hooks/comisiones/useDashboardVenta';
 import GeneradorEnlaceVentas from './generadorenlaceVentas';
 import DashboardPipelineBComision from './DashboardPipelineBComision';
 
-type EditableLevel = {
-    key: string;
-    gen: string;
-    percent: string;
-};
-
-const makeLevel = (level?: Partial<PipelineBLevel>): EditableLevel => ({
-    key: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    gen: String(level?.gen ?? ''),
-    percent: String(level?.percent ?? ''),
-});
-
-const normalizeLevels = (levels: EditableLevel[]): PipelineBLevel[] =>
-    levels
-        .map((level) => ({
-            gen: Number(level.gen),
-            percent: Number(level.percent),
-        }))
-        .filter((level) => Number.isFinite(level.gen) && level.gen > 0 && Number.isFinite(level.percent))
-        .sort((a, b) => a.gen - b.gen);
-
 export default function DashboardVenta(): React.ReactElement {
-    const [productos, setProductos] = useState<BackendProducto[]>([]);
-    const [configs, setConfigs] = useState<PipelineBOriginConfig[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [selectedProductoId, setSelectedProductoId] = useState<string>('');
-    const [editingConfigId, setEditingConfigId] = useState<string | null>(null);
-    const [levels, setLevels] = useState<EditableLevel[]>([
-        makeLevel({ gen: 1, percent: 10 }),
-        makeLevel({ gen: 2, percent: 3 }),
-    ]);
-
-    const loadData = async (): Promise<void> => {
-        setLoading(true);
-        try {
-            const [productosResp, configsResp] = await Promise.all([
-                dashboardVentaService.listarProductos(),
-                dashboardVentaService.listarConfiguraciones(),
-            ]);
-            setProductos(productosResp);
-            setConfigs(configsResp);
-        } catch (error: any) {
-            toast.error(error?.message || 'No se pudo cargar DashboardVenta.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        void loadData();
-    }, []);
-
-    const configMap = useMemo(() => {
-        const map = new Map<string, PipelineBOriginConfig>();
-        configs.forEach((config) => {
-            map.set(String(config.originId), config);
-        });
-        return map;
-    }, [configs]);
-
-    const selectedProducto = useMemo(
-        () => productos.find((producto) => producto.iud === selectedProductoId) ?? null,
-        [productos, selectedProductoId]
-    );
-
-    const selectedConfig = useMemo(
-        () => (selectedProductoId ? configMap.get(selectedProductoId) ?? null : null),
-        [configMap, selectedProductoId]
-    );
-
-    useEffect(() => {
-        if (!selectedConfig) {
-            setEditingConfigId(null);
-            return;
-        }
-
-        setEditingConfigId(String(selectedConfig._id || selectedConfig.iud || ''));
-        setLevels(
-            selectedConfig.levels.length
-                ? selectedConfig.levels.map((level) => makeLevel(level))
-                : [makeLevel({ gen: 1, percent: 10 })]
-        );
-    }, [selectedConfig]);
-
-    const productosConfigurados = useMemo(
-        () => productos.filter((producto) => configMap.has(producto.iud)),
-        [configMap, productos]
-    );
-
-    const resumen = useMemo(() => {
-        const totalProductos = productos.length;
-        const configurados = productosConfigurados.length;
-        const pendientes = Math.max(totalProductos - configurados, 0);
-        const nivelesActivos = configs.reduce((acc, config) => acc + config.levels.length, 0);
-
-        return { totalProductos, configurados, pendientes, nivelesActivos };
-    }, [configs, productos.length, productosConfigurados.length]);
-
-    const onSelectProducto = (productoId: string): void => {
-        setSelectedProductoId(productoId);
-        const config = configMap.get(productoId);
-
-        if (!config) {
-            setEditingConfigId(null);
-            setLevels([
-                makeLevel({ gen: 1, percent: 10 }),
-                makeLevel({ gen: 2, percent: 3 }),
-            ]);
-            return;
-        }
-
-        setEditingConfigId(String(config._id || config.iud || ''));
-        setLevels(config.levels.map((level) => makeLevel(level)));
-    };
-
-    const addLevel = (): void => {
-        setLevels((prev) => [...prev, makeLevel({ gen: prev.length + 1, percent: 0 })]);
-    };
-
-    const removeLevel = (key: string): void => {
-        setLevels((prev) => prev.filter((level) => level.key !== key));
-    };
-
-    const updateLevel = (key: string, field: 'gen' | 'percent', value: string): void => {
-        setLevels((prev) => prev.map((level) => (
-            level.key === key ? { ...level, [field]: value } : level
-        )));
-    };
-
-    const handleGuardar = async (): Promise<void> => {
-        if (!selectedProductoId) {
-            toast.error('Selecciona un producto para configurar el Pipeline B.');
-            return;
-        }
-
-        const normalizedLevels = normalizeLevels(levels);
-        if (!normalizedLevels.length) {
-            toast.error('Debes configurar al menos un nivel válido.');
-            return;
-        }
-
-        setSaving(true);
-        try {
-            await dashboardVentaService.guardarNivelesOrigen({
-                originType: 'producto',
-                originId: selectedProductoId,
-                levels: normalizedLevels,
-                estado: true,
-            });
-            toast.success(
-                editingConfigId
-                    ? 'Configuración del Pipeline B actualizada.'
-                    : 'Configuración del Pipeline B creada.',
-            );
-
-            await loadData();
-        } catch (error: any) {
-            toast.error(error?.message || 'No se pudo guardar la configuración.');
-        } finally {
-            setSaving(false);
-        }
-    };
+    const {
+        productos,
+        configs,
+        loading,
+        saving,
+        selectedProductoId,
+        editingConfigId,
+        levels,
+        loadData,
+        configMap,
+        selectedProducto,
+        selectedConfig,
+        resumen,
+        onSelectProducto,
+        addLevel,
+        removeLevel,
+        updateLevel,
+        handleGuardar,
+    } = useDashboardVenta();
 
     const pipelineChecklist = [
         {
@@ -474,10 +327,7 @@ export default function DashboardVenta(): React.ReactElement {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             {loading ? (
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Cargando configuraciones...
-                                </div>
+                                <Precarga variante="seccion" mensaje="Cargando configuraciones" />
                             ) : configs.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
                                     Aún no hay configuraciones de comisión por origen.

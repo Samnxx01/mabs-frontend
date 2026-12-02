@@ -1,20 +1,21 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
+import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
 import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Plus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { getParametrizableListarTodasPost, postParametrizableGuardarContenidoPost } from '@/app/services/admin/postsParametrizablesService';
+import { getParametrizableListarPostPaginado, postParametrizableGuardarContenidoPost } from '@/app/services/admin/postsParametrizablesService';
 
 
 export default function PostsParametrizables() {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [form, setForm] = useState<{
     tittle: string;
@@ -38,22 +39,14 @@ export default function PostsParametrizables() {
   const [submitting, setSubmitting] = useState(false);
   const [openModal, setOpenModal] = useState(false);
 
-  // fetchData must be accessible for reload
-  const fetchData = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await getParametrizableListarTodasPost();
-      setData(res?.publicaciones || []);
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar datos');
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    fetchData();
-  }, []);
+  // Listado paginado en el servidor; recargar conserva la página.
+  const listado = useListadoPaginado<any>(getParametrizableListarPostPaginado, {
+    tamano: 12,
+    alFallar: (err) => setError((err as Error)?.message || 'Error al cargar datos'),
+  });
+  const data = listado.filas;
+  const loading = listado.cargando;
+  const fetchData = async () => { setError(''); listado.recargar(); };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -124,7 +117,7 @@ export default function PostsParametrizables() {
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin" /> Cargando...</div>
+              <Precarga variante="seccion" mensaje="Cargando publicaciones" />
             ) : error ? (
               <div className="text-destructive">{error}</div>
             ) : (
@@ -186,6 +179,7 @@ export default function PostsParametrizables() {
                 </form>
               </DialogContent>
             </Dialog>
+            <PedidosPagination {...listado.controles} etiqueta="publicaciones" />
           </CardContent>
         </Card>
       </div>

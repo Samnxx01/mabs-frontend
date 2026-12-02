@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -61,7 +62,7 @@ export default function ReglaProductosMatriz({
   if (categorias.length === 0 && !permiteSinCategorias) return null;
 
   if (loading) {
-    return <p className="text-xs text-muted-foreground">Cargando productos…</p>;
+    return <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando productos" /></p>;
   }
 
   if (productos.length === 0) {

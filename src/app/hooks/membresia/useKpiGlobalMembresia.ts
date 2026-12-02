@@ -1,0 +1,38 @@
+/**
+ * @module
+ * Carga de los indicadores globales de membresia (movido tal cual desde KPIGlobal).
+ * 
+ * Capas y carga:
+ * - Service: kPIGlobalService (GET /api/membresia/seguridad/listar/membresia/usuario).
+ * - Cuando llama: al montar y al pulsar Reintentar. Entrega data, loading, error y fetchData.
+ * - Limpieza: NO EXISTE. Cache: NO EXISTE. Realtime: NO EXISTE.
+ */
+import { useState, useEffect, useCallback } from 'react';
+import { getMembresiaSeguridadListarMembresiaUsuario } from '@/app/services/admin/kPIGlobalService';
+
+export function useKpiGlobalMembresia<KPIGlobalData>() {
+    const [data, setData] = useState<KPIGlobalData | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res = await getMembresiaSeguridadListarMembresiaUsuario();
+            if (res?.success && res?.data) {
+                setData(res.data);
+            } else {
+                setError('No se pudo obtener la información del dashboard.');
+            }
+        } catch (err: any) {
+            setError(err.message || 'Error al cargar los datos.');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => { fetchData(); }, [fetchData]);
+
+    return { data, loading, error, fetchData };
+}

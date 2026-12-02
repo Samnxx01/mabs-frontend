@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import EstadoParametrosDiagnostico from './components/EstadoParametrosDiagnostico';
 import {
     Activity,
     AlertTriangle,
@@ -16,20 +17,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { getHealthStatus, pingDianSoap, type DianPingData, type HealthResponse } from '@/app/services/healthService';
+import { loadHealthCache, saveHealthCache } from '@/app/services/healthCache';
 import ConfigurarEstadoSistema from './components/ConfigurarEstadoSistema';
 
 // Valor de arranque: luego manda el tiempo de validación que parametriza el servidor.
 const REFRESCO_INICIAL_S = 300;
-const CACHE_KEY = 'health_status_cache';
-
-interface HealthCache { data: HealthResponse; savedAt: string; }
-
-function saveHealthCache(data: HealthResponse): void {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, savedAt: new Date().toISOString() })); } catch { /* quota — ignorar */ }
-}
-function loadHealthCache(): HealthCache | null {
-    try { const raw = localStorage.getItem(CACHE_KEY); return raw ? (JSON.parse(raw) as HealthCache) : null; } catch { return null; }
-}
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
 
@@ -172,6 +164,8 @@ export default function EstadoSistema(): React.ReactElement {
                 </Button>
                 </div>
             </div>
+
+            <EstadoParametrosDiagnostico actualizacion={lastUpdated?.getTime()} />
 
             {/* Banner: backend caído pero hay caché */}
             {isBackendDown && cachedAt && (

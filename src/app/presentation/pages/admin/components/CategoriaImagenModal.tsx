@@ -1,24 +1,16 @@
-import { refreshImagenCategoriasGlobal,useImagenCategoriasGlobal } from '@/app/hooks/useImagenCategoriasGlobal';
-import productosService from '@/app/services/productosService';
+import { useCategoriaImagenModal } from '@/app/hooks/productos/useCategoriaImagenModal';
 import type { CategoriaImagenTarget } from '@/app/types/inventarioProductosPresentacion';
 import {
 LIMITES,
-normalizeImagen,
-resolveImagen,
-validateImagen,
-type ImagenCircularConfig,
 type ImagenConfig,
 type ImagenEntidad,
 } from '@/app/utils/imagenCategoria';
 import { Button } from '@/components/ui/button';
 import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from '@/components/ui/dialog';
 import { Loader2,Ruler } from 'lucide-react';
-import React,{ useEffect,useMemo,useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 export type { CategoriaImagenTarget } from '@/app/types/inventarioProductosPresentacion';
 
-/** 'completo' = todas las categorías padre Y todas las subcategorías (solo en el modal). */
-type ModalScope = 'item' | 'todos' | 'completo';
 export type ImagenCategoriaScope = 'item' | 'todos';
 
 
@@ -69,6 +61,14 @@ function Preview({ diametro, anchoCard }: { diametro: number; anchoCard: number 
   );
 }
 
+/**
+ * Capas y carga:
+ * - Carga directa: import estático desde GestionProductos; montado siempre (target null = cerrado).
+ * - Componente → hook (hooks/productos/useCategoriaImagenModal) → service (productosService#actualizarImagenCategoria)
+ *   → cliente HTTP (services/api).
+ * - Peticiones: al montar, la lectura global compartida; al guardar, una o dos escrituras en cascada.
+ * - Recarga: refresca el tamaño global tras "todas"/"completo"; caché de módulo en useImagenCategoriasGlobal.
+ */
 export default function CategoriaImagenModal({
   target,
   onClose,
@@ -76,86 +76,8 @@ export default function CategoriaImagenModal({
   totalItems,
   itemsPersonalizados,
 }: Props): React.ReactElement {
-  const global = useImagenCategoriasGlobal();
-  const entidad: ImagenEntidad = target?.entidad ?? 'categoria';
-  const textos = TEXTOS[entidad];
-
-  const [draft, setDraft] = useState<ImagenCircularConfig>(global.categoria);
-  const [scope, setScope] = useState<ModalScope>('item');
-  const [saving, setSaving] = useState(false);
-  const [confirmando, setConfirmando] = useState(false);
-
-  useEffect(() => {
-    // El alcance SIEMPRE vuelve a "Solo este ítem" al abrir o al cerrar, para que una
-    // selección previa de "Todas" nunca quede pegada en la siguiente edición.
-    setScope('item');
-    setConfirmando(false);
-    if (!target) return;
-    setDraft(resolveImagen(target.entidad, target.imagenCard, global[target.entidad]));
-    // Solo al abrir/cambiar de ítem; `global` puede llegar después sin pisar lo que se esté editando.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
-
-  const errors = useMemo(() => validateImagen(entidad, draft), [entidad, draft]);
-  const valid = Object.keys(errors).length === 0;
-  const tieneOverride = Boolean(target?.imagenCard);
-
-  const handleNumber = (campo: keyof ImagenCircularConfig, value: string): void => {
-    setDraft((prev) => ({ ...prev, [campo]: value === '' ? NaN : Number(value) }));
-  };
-
-  const save = async (
-    payloadScope: ModalScope,
-    imagen: ImagenConfig | null,
-    confirmado = false,
-  ): Promise<void> => {
-    if (!target) return;
-
-    // "Todas" y "Completo" reemplazan el tamaño global y borran los tamaños personalizados de cada ítem:
-    // se pide confirmación explícita, EN el propio diálogo. Una alerta externa (SweetAlert) queda
-    // inerte porque el diálogo modal de Radix bloquea los clics fuera de su contenido.
-    if (payloadScope !== 'item' && !confirmado) {
-      setConfirmando(true);
-      return;
-    }
-
-    setSaving(true);
-    // "Completo": el mismo diámetro a categorías y subcategorías, ajustado a los límites de cada una.
-    const entidades: ImagenEntidad[] = payloadScope === 'completo' ? ['categoria', 'subcategoria'] : [target.entidad];
-    const aplicadas: ImagenEntidad[] = [];
-    try {
-      for (const ent of entidades) {
-        const imagenEnt = imagen && ent !== target.entidad ? normalizeImagen(ent, imagen) : imagen;
-        await productosService.actualizarImagenCategoria({
-          entidad: ent,
-          scope: payloadScope === 'item' ? 'item' : 'todos',
-          itemId: payloadScope === 'item' ? target.itemId : undefined,
-          imagen: imagenEnt,
-        });
-        aplicadas.push(ent);
-      }
-      if (payloadScope !== 'item') await refreshImagenCategoriasGlobal();
-      toast.success(
-        payloadScope === 'completo'
-          ? 'Tamaño aplicado a todas las categorías y subcategorías.'
-          : payloadScope === 'todos'
-            ? `Tamaño aplicado a todas las ${textos.plural}.`
-            : imagen
-              ? 'Tamaño guardado.'
-              : 'Vuelve a usar el tamaño global.'
-      );
-      onClose();
-    } catch (error) {
-      if (aplicadas.length) await refreshImagenCategoriasGlobal();
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tamaño de la imagen.');
-    } finally {
-      // Se notifica lo aplicado aunque la segunda entidad falle, para que la lista local no quede desfasada.
-      aplicadas.forEach((ent) => {
-        onSaved(ent, payloadScope === 'item' ? 'item' : 'todos', target.itemId, imagen ? normalizeImagen(ent, imagen) : null);
-      });
-      setSaving(false);
-    }
-  };
+  const { entidad, textos, draft, scope, setScope, saving, confirmando, setConfirmando, errors, valid, tieneOverride, handleNumber, save } =
+    useCategoriaImagenModal({ target, onClose, onSaved, textosPorEntidad: TEXTOS });
 
   return (
     <Dialog open={!!target} onOpenChange={(open) => { if (!open && !saving) onClose(); }}>

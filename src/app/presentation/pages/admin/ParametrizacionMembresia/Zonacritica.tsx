@@ -3,6 +3,7 @@
  * Vista de acciones criticas de membresias y monedas.
  * Renderiza selectores y confirmaciones; delega las acciones confirmadas a useZonaCriticaMembresia.
  */
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useZonaCriticaMembresia } from '@/app/hooks/useZonaCriticaMembresia';
 import { normalizarPrecioDesdeCentavos } from '@/app/services/admin/membresiaEdicionService';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
@@ -12,6 +13,13 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Loader2, ShieldAlert, PowerOff, Trash2, AlertCircle, CheckCircle, RefreshCcw, Coins } from 'lucide-react';
 import MembresiaHelpButton from './MembresiaHelpButton';
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de ParametrizacionMembresia.
+ * - Componente -> hook (hooks/useZonaCriticaMembresia.ts) -> services (membresiaConfiguracionService, gestionmonedasService, zonacriticaService) -> cliente HTTP (services/api).
+ * - Al montar, en paralelo: precios y monedas. Por accion: desactivar, eliminar precio o eliminar moneda y recarga de esa lista.
+ * - Recarga: boton y tras la accion. Realtime: NO EXISTE. Cache: NO EXISTE.
+ */
 export default function ZonaCritica() {
     const { precios, loadingPrecios, idDesactivar, setIdDesactivar, idEliminar, setIdEliminar, loadingDesactivar, loadingEliminar, monedas, loadingMonedas, idMonedaEliminar, setIdMonedaEliminar, loadingEliminarMoneda, mensaje, cargarPrecios, cargarMonedas, handleDesactivar, handleEliminar, handleEliminarMoneda, labelPrecio, labelMoneda } = useZonaCriticaMembresia();
     return (
@@ -87,7 +95,7 @@ export default function ZonaCritica() {
                         >
                             <SelectTrigger id="select-precio-desactivar-membresia" className="h-9 text-xs bg-background">
                                 <SelectValue placeholder={
-                                    loadingPrecios ? 'Cargando precios...' : 'Selecciona un precio...'
+                                    loadingPrecios ? <Precarga variante="linea" mensaje="Cargando precios" /> : 'Selecciona un precio...'
                                 } />
                             </SelectTrigger>
                             <SelectContent>
@@ -176,7 +184,7 @@ export default function ZonaCritica() {
                         >
                             <SelectTrigger id="select-precio-eliminar-membresia" className="h-9 text-xs bg-background">
                                 <SelectValue placeholder={
-                                    loadingPrecios ? 'Cargando precios...' : 'Selecciona un precio...'
+                                    loadingPrecios ? <Precarga variante="linea" mensaje="Cargando precios" /> : 'Selecciona un precio...'
                                 } />
                             </SelectTrigger>
                             <SelectContent>
@@ -268,7 +276,7 @@ export default function ZonaCritica() {
                         >
                             <SelectTrigger id="select-moneda-eliminar-sistema" className="h-9 text-xs bg-background">
                                 <SelectValue placeholder={
-                                    loadingMonedas ? 'Cargando monedas...' : 'Selecciona una moneda...'
+                                    loadingMonedas ? <Precarga variante="linea" mensaje="Cargando monedas" /> : 'Selecciona una moneda...'
                                 } />
                             </SelectTrigger>
                             <SelectContent>

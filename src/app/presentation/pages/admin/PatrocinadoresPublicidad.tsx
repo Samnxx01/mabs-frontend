@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { usePatrocinadoresPublicidad } from '@/app/hooks/usePatrocinadoresPublicidad';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +19,7 @@ export default function PatrocinadoresPublicidad() {
         <Input id="patrocinadores-buscar" value={buscar} onChange={event => setBuscar(event.target.value)} placeholder="Nombre o correo" />
       </div>
       <Button type="button" variant="outline" disabled={cargando} onClick={actualizar}>Actualizar lista</Button>
-      {cargando ? <p role="status" className="text-sm text-muted-foreground">Consultando usuarios elegibles…</p> : null}
+      {cargando ? <Precarga variante="seccion" mensaje="Consultando usuarios elegibles" /> : null}
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       {!error && datos.corporativos.map(corporativo => {
         const usuarios = datos.usuarios.filter(usuario => usuario.corporativoId === corporativo.id);

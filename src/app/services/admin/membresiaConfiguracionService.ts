@@ -19,7 +19,13 @@ export interface CompraMembresiaForm {
     pagoEfectivoRecibido: boolean;
 }
 
-/** Lista monedas activas habilitadas para Wompi; devuelve null si falta el catalogo para conservar la lista actual. */
+/**
+ * Lista monedas activas habilitadas para Wompi; devuelve null si falta el catalogo para conservar la lista actual.
+ * Endpoint: GET /api/monedas/seguridad/listar/monedas
+ * Respuesta: monedas activas y habilitadas para Wompi, o null
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function listarMonedasMembresia() {
     const res = await api.getApi();
     // null conserva el comportamiento anterior cuando la respuesta no incluye monedas.
@@ -28,25 +34,49 @@ export async function listarMonedasMembresia() {
         .filter((m): m is MonedaRow => m !== null && m.estadoMoneda && m.activoWompi === true);
 }
 
-/** Lista y normaliza precios de membresia; una respuesta sin data produce una lista vacia. */
+/**
+ * Lista y normaliza precios de membresia; una respuesta sin data produce una lista vacia.
+ * Endpoint: GET /api/membresia/seguridad/crear/parametrizacion/membresia
+ * Respuesta: filas normalizadas (precio en centavos)
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia, useZonaCriticaMembresia
+ */
 export async function listarConfiguracionesMembresia() {
     const res = await api.getApi2();
     const raw: MembresiaPrecioApiRow[] = Array.isArray(res?.data) ? res.data : [];
     return raw.map(normalizeMembresiaPrecioFromApi).filter((m): m is MembresiaPrecioRow => m !== null);
 }
 
-/** Consulta tipos de producto y excluye los desactivados. */
+/**
+ * Consulta tipos de producto y excluye los desactivados.
+ * Endpoint: GET del catalogo de tipos de producto (productosService#listarTiposProducto)
+ * Respuesta: tipos activos
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function listarTiposProductoMembresia() {
     return (await productosService.listarTiposProducto()).filter(tipo => tipo.estado !== false);
 }
 
-/** Adapta iud o _id a id para los consumidores del catalogo de vigencias. */
+/**
+ * Adapta iud o _id a id para los consumidores del catalogo de vigencias.
+ * Endpoint: GET /api/membresia/seguridad/parametrizacion/membresia/vigencias?soloActivas=true
+ * Respuesta: vigencias con id
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function listarVigenciasMembresia() {
     const res = await api.getApi4();
     return Array.isArray(res?.data) ? res.data.map((v: Record<string, unknown>) => ({ ...v, id: v.iud || v._id })) : [];
 }
 
-/** Obtiene referidores y politicas disponibles; normaliza campos ausentes a listas vacias. */
+/**
+ * Obtiene referidores y politicas disponibles; normaliza campos ausentes a listas vacias.
+ * Endpoint: GET /api/membresia/seguridad/aprobacion-efectivo/opciones
+ * Respuesta: { referidores, politicas }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function cargarAprobacionMembresia() {
     const res = await api.getMembresiaSeguridadAprobacionEfectivoOpciones();
     const data = res?.data ?? {};
@@ -56,7 +86,13 @@ export async function cargarAprobacionMembresia() {
     };
 }
 
-/** Carga el detalle por id y construye su formulario en pesos. Lanza error si el detalle no existe. */
+/**
+ * Carga el detalle por id y construye su formulario en pesos. Lanza error si el detalle no existe.
+ * Endpoint: GET /api/membresia/seguridad/crear/parametrizacion/membresia/{id}
+ * Respuesta: { detalle, formulario }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function cargarEdicionMembresia(id: string) {
     const response = await api.getApi6({ id });
     const detalle = response?.data && normalizeMembresiaPrecioFromApi(response.data);
@@ -72,6 +108,8 @@ export async function crearCompraMembresia(form: CompraMembresiaForm, aprobacion
     }
     const token = getAuthToken();
     if (!token) throw new Error('No hay sesión activa. Inicia sesión nuevamente.');
+    // El efectivo tiene su propia ruta de administrador; la compra publica lo rechaza.
+    if (form.pagoEfectivoRecibido) return api.postMembresiaSeguridadAprobacionEfectivo(form.emailInvitado);
     return api.postMembresiaSeguridadCrearCrearmembresia(token, form);
 }
 
@@ -93,10 +131,22 @@ export function prepararAltaMembresia(form: MembresiaEdicionForm) {
     return body;
 }
 
-/** Valida y envia una nueva configuracion de membresia al adaptador HTTP. */
+/**
+ * Valida y envia una nueva configuracion de membresia al adaptador HTTP.
+ * Endpoint: POST /api/membresia/seguridad/crear/parametrizacion/membresia/moneda
+ * Respuesta: 201 { success, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export const crearConfiguracionMembresia = (form: MembresiaEdicionForm) => api.postApi(prepararAltaMembresia(form));
 
-/** Valida la edicion y escribe solo las diferencias. Devuelve false sin HTTP cuando no hay cambios. */
+/**
+ * Valida la edicion y escribe solo las diferencias. Devuelve false sin HTTP cuando no hay cambios.
+ * Endpoint: PUT /api/membresia/seguridad/crear/parametrizacion/membresia/{id}
+ * Respuesta: false sin cambios; true si guardo
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function guardarEdicionMembresia(id: string, actual: MembresiaEdicionForm, original: MembresiaEdicionForm) {
     if (!actual.nombreMembresia.trim()) throw new Error('El nombre es obligatorio.');
     if (!actual.precioMembresia || Number(actual.precioMembresia) <= 0) throw new Error('Ingresa un precio válido mayor a cero.');
@@ -107,7 +157,13 @@ export async function guardarEdicionMembresia(id: string, actual: MembresiaEdici
     return true;
 }
 
-/** Valida el nombre y guarda un tipo de pago mediante su codigo normalizado. */
+/**
+ * Valida el nombre y guarda un tipo de pago mediante su codigo normalizado.
+ * Endpoint: POST|PUT /api/membresia/seguridad/parametrizacion/tipos-pago
+ * Respuesta: { ok, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function guardarTipoPagoMembresia(form: TipoPagoOption) {
     if (!form.nombre.trim()) throw new Error('El nombre del tipo de pago es obligatorio.');
     return api.getMembresiaSeguridadParametrizacionTiposPago(form.codigo.trim(), form);
@@ -120,7 +176,13 @@ export interface VigenciaMembresiaForm {
     unidad: 'MINUTOS' | 'HORAS' | 'DIAS';
 }
 
-/** Valida el nombre y crea o actualiza una vigencia segun la presencia del id. */
+/**
+ * Valida el nombre y crea o actualiza una vigencia segun la presencia del id.
+ * Endpoint: POST|PUT /api/membresia/seguridad/parametrizacion/membresia/vigencias
+ * Respuesta: { success, msg, data }
+ * Errores: apiFetch lanza ante respuestas no 2xx y fallo de red; no los captura. Cache: NO EXISTE (apiFetch solo comparte GET identicos en vuelo).
+ * Usado por: useConfiguracionMembresia
+ */
 export async function guardarVigenciaMembresia(id: string | null, form: VigenciaMembresiaForm) {
     if (!form.nombre.trim()) throw new Error('Escribe el nombre de la vigencia.');
     return api.getApi5(Boolean(id), id, form);

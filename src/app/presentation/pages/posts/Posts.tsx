@@ -1,8 +1,8 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useState, useEffect } from 'react';
 import { GalleryPost } from '@/types/posts';
 import { postsService } from '@/app/services/postsService';
 import PostCard from '@/app/presentation/components/posts/PostCard';
-import { Loader2 } from 'lucide-react';
 
 /**
  * Página principal de Posts
@@ -29,14 +29,7 @@ export default function Posts() {
     };
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="text-center">
-                    <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
-                    <p className="text-muted-foreground">Cargando posts...</p>
-                </div>
-            </div>
-        );
+        return <Precarga mensaje="Cargando publicaciones" />;
     }
 
     return (

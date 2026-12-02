@@ -65,6 +65,16 @@
         "path": "/api/membresia/seguridad/auditoria/pagos"
       }
     ],
+    "AuditoriaRuta": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/auditorias/crud/:id/:id"
+      }
+    ],
     "CambiarContrasenaProvisional": [
       {
         "method": "PATCH",
@@ -240,6 +250,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      },
+      {
+        "method": "GET",
         "path": "/api/terceros/buscar"
       },
       {
@@ -253,6 +271,88 @@
       {
         "method": "POST",
         "path": "/api/terceros/verificacion/validar"
+      }
+    ],
+    "ClavesSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
       }
     ],
     "Comisiones": [
@@ -269,6 +369,240 @@
         "path": "/api/membresia/seguridad/listar/membresia/usuario"
       }
     ],
+    "ConceptosNotaCompra": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "ConfigDevolucionAlcance": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listar/especifico/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/permisos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      }
+    ],
+    "ConfigDevolucionEstados": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionGeneral": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/flujo/validacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/general"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/general"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      }
+    ],
+    "ConfigDevolucionMotivos": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionPoliticas": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/proveedores"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/proveedores/tipos"
+      }
+    ],
+    "ConfigDevolucionReglasAprobacion": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionTipos": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
+    "ConfigDevolucionTransiciones": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      }
+    ],
     "ConfigWebhookBrevoPanel": [
       {
         "method": "GET",
@@ -283,6 +617,100 @@
         "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
       }
     ],
+    "ConfiguracionDevolucionesCompra": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listar/especifico/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/permisos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      }
+    ],
+    "ConfiguracionDiagnostico": [
+      {
+        "method": "GET",
+        "path": "/api/health/configuracion-dominios"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/health/configuracion-dominios"
+      }
+    ],
+    "ConfiguracionDian": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/alertas"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion/resoluciones/:id/validar-numero"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/versiones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "Configuracionmembresia": [
       {
         "method": "GET",
@@ -291,6 +719,10 @@
       {
         "method": "GET",
         "path": "/api/inventario/config/reglas-contables/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/aprobacion-efectivo"
       },
       {
         "method": "GET",
@@ -745,6 +1177,56 @@
         "path": "/api/productos/detalle/:id"
       }
     ],
+    "DevolucionesCompra": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/comprobantes-entrada"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/:id/acciones/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/recepciones/:id/disponible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "DianConsulta": [
       {
         "method": "GET",
@@ -941,6 +1423,10 @@
       {
         "method": "GET",
         "path": "/api/health"
+      },
+      {
+        "method": "GET",
+        "path": "/api/health/configuracion-dominios"
       },
       {
         "method": "GET",
@@ -1395,6 +1881,14 @@
       {
         "method": "DELETE",
         "path": "/api/seguridad/rutas/catalogo-codigo/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/importar-json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/importar-json/capacidad"
       },
       {
         "method": "DELETE",
@@ -3717,6 +4211,12 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "GoogleSignInButton": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "HereciasGeneralSa": [
@@ -8962,6 +9462,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
       },
       {
@@ -9019,6 +9527,10 @@
       {
         "method": "GET",
         "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/listarRegistro"
       },
       {
         "method": "GET",
@@ -9115,6 +9627,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       },
       {
         "method": "GET",
@@ -9273,6 +9793,64 @@
         "path": "/api/nomina/simular"
       }
     ],
+    "NotasCompra": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion/validar-documento"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/config/transiciones/permitidas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/:id/acciones/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/config/conceptos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/facturas/:id/resumen"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/importar-xml"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "PaletaRutasPage": [
       {
         "method": "PUT",
@@ -9315,6 +9893,88 @@
         "path": "/api/front/imgFondo/:id"
       }
     ],
+    "PanelParametrizacion": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
+      }
+    ],
     "Parametrizacion": [
       {
         "method": "GET",
@@ -9322,6 +9982,22 @@
       }
     ],
     "ParametrizacionCatologTenant": [
+      {
+        "method": "GET",
+        "path": "/api/catalogo-tenant"
+      },
+      {
+        "method": "POST",
+        "path": "/api/catalogo-tenant/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/catalogo-tenant/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/catalogo-tenant/:id/:id"
+      },
       {
         "method": "GET",
         "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles"
@@ -9385,10 +10061,6 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/listar/dominios"
       }
     ],
     "ParametrizacionDiseno": [
@@ -9469,6 +10141,10 @@
       {
         "method": "GET",
         "path": "/api/inventario/config/reglas-contables/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/aprobacion-efectivo"
       },
       {
         "method": "GET",
@@ -9649,6 +10325,88 @@
       {
         "method": "GET",
         "path": "/api/seo/configuracion/admin"
+      }
+    ],
+    "ParametrizacionSistema": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominio"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
       }
     ],
     "ParametrosGobernanza": [
@@ -12661,6 +13419,14 @@
       {
         "method": "POST",
         "path": "/api/recuperacion/seguridad/password/todos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "RecuperarContrasenaEntry": [
@@ -12679,6 +13445,14 @@
       {
         "method": "GET",
         "path": "/api/recuperacion/seguridad/password/validar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "RecuperarContrasenaToken": [
@@ -12711,6 +13485,14 @@
       {
         "method": "GET",
         "path": "/api/registro/correo-disponible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "ReglasActualizarDiosForm": [
@@ -18427,6 +19209,38 @@
         "path": "/api/registro/usuario/superadmin"
       },
       {
+        "method": "GET",
+        "path": "/api/seguridad/captcha"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/captcha/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/claves-sistema/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/claves-sistema/sincronizacion"
+      },
+      {
         "method": "POST",
         "path": "/api/seguridad/dominio"
       },
@@ -18441,6 +19255,14 @@
       {
         "method": "PUT",
         "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/dominios-parametros/sincronizacion"
       },
       {
         "method": "GET",
@@ -18537,6 +19359,32 @@
       {
         "method": "DELETE",
         "path": "/api/usuarios/inactivousuario/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/mensajes/:id/leido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/whatsapp/suscripcion"
+      }
+    ],
+    "VistaPreviaRuta": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
       }
     ],
     "VouchersRedMembresia": [
@@ -19979,6 +20827,26 @@
         "path": "/api/inventario/auditorias/crud/catalogo-formularios"
       }
     ],
+    "useCatalogoAdmin": [
+      {
+        "method": "POST",
+        "path": "/api/catalogo-tenant/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/catalogo-tenant/:id/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/catalogo-tenant/:id/:id"
+      }
+    ],
+    "useCatalogoTenant": [
+      {
+        "method": "GET",
+        "path": "/api/catalogo-tenant"
+      }
+    ],
     "useCatalogosCorporativos": [
       {
         "method": "DELETE",
@@ -20041,6 +20909,14 @@
       {
         "method": "GET",
         "path": "/api/referido/attribution/session/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       },
       {
         "method": "GET",
@@ -20457,6 +21333,16 @@
         "path": "/api/productos/categorias"
       }
     ],
+    "useImportarRutasJson": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/importar-json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/importar-json/capacidad"
+      }
+    ],
     "useLogin": [
       {
         "method": "GET",
@@ -20473,6 +21359,14 @@
       {
         "method": "GET",
         "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       },
       {
         "method": "GET",
@@ -20525,6 +21419,16 @@
         "path": "/api/config/parametrizacion/publico/logos/coporativa/:id"
       }
     ],
+    "useMembershipDashboard": [
+      {
+        "method": "GET",
+        "path": "/api/referido/listarMiMembresia"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/membresias/:id/enviar-renovacion"
+      }
+    ],
     "useMembershipPayment": [
       {
         "method": "GET",
@@ -20557,6 +21461,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       },
       {
         "method": "GET",
@@ -20646,6 +21558,10 @@
       }
     ],
     "useParametrizacionCatologTenant": [
+      {
+        "method": "GET",
+        "path": "/api/catalogo-tenant"
+      },
       {
         "method": "GET",
         "path": "/api/config/tenant/tipo/acceso/globales/jerarquia/roles"
@@ -21103,6 +22019,14 @@
       {
         "method": "GET",
         "path": "/api/registro/correo-disponible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "useReglasContablesParametrizacion": [
@@ -21209,6 +22133,12 @@
       {
         "method": "GET",
         "path": "/api/perfil/seguridad/tipo/documentos"
+      }
+    ],
+    "useRutaRowModal": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
       }
     ],
     "useTenantDbManager": [
@@ -21323,32 +22253,18 @@
         "path": "/api/registro/usuario/superadmin"
       },
       {
-        "method": "POST",
-        "path": "/api/seguridad/dominio"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "PATCH",
-        "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/seguridad/dominio/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/listar/dominios"
-      },
-      {
         "method": "PUT",
         "path": "/api/seguridad/pruebas/actualizar/registro/:id"
       },
       {
         "method": "DELETE",
         "path": "/api/usuarios/inactivousuario/:id"
+      }
+    ],
+    "useVistaPreviaRuta": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/preview/:id"
       }
     ]
   }

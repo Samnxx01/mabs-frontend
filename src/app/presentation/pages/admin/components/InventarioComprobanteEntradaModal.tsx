@@ -1,12 +1,9 @@
+import { subtotalRecepcionItem, resumenRecepcion, totalRecepcion } from '@/app/services/inventario/desgloseCompra';
 import {
 estadoComprobanteEntradaBadgeClass,
 labelEstadoComprobanteEntrada,
 } from '@/app/presentation/pages/admin/utils/estadoComprobanteEntradaUi';
 import { getRecepcionCompraId,textoUsuarioAuditoria } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
-import {
-subtotalLineaComprobanteEntrada,
-subtotalLineaRecepcion,
-} from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
 import type { InventarioOrdenCompra,RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
 import inventarioService from '@/app/services/inventarioService';
 import type { DocumentoSoporte } from '@/app/types/inventarioProductosPresentacion';
@@ -62,45 +59,6 @@ const nombreProductoRecepcion = (sku: string, ordenItems: InventarioOrdenCompra[
   ordenItems?.find((item) => String(item.sku || '').toUpperCase() === String(sku || '').toUpperCase())?.nombreProducto
   || 'Producto sin nombre';
 
-const subtotalRecepcionItem = (
-  it: { sku: string; cantidadRecibida: number; costoUnitario: number; subtotal?: number },
-  ordenItems: InventarioOrdenCompra['items'] | undefined,
-): number => {
-  if (it.subtotal != null && it.subtotal > 0) {
-    return subtotalLineaComprobanteEntrada(it.cantidadRecibida, it.costoUnitario, it.subtotal);
-  }
-  const ordenItem = (ordenItems || []).find((row) => String(row.sku || '').toUpperCase() === String(it.sku || '').toUpperCase());
-  if (ordenItem) return subtotalLineaRecepcion(ordenItem, it.cantidadRecibida);
-  return subtotalLineaComprobanteEntrada(it.cantidadRecibida, it.costoUnitario);
-};
-
-const desgloseRecepcionItem = (
-  it: { sku: string; cantidadRecibida: number; costoUnitario: number; subtotal?: number },
-  ordenItems: InventarioOrdenCompra['items'] | undefined,
-) => {
-  const ordenItem = (ordenItems || []).find((row) => String(row.sku || '').toUpperCase() === String(it.sku || '').toUpperCase());
-  const total = subtotalRecepcionItem(it, ordenItems);
-  if (!ordenItem || Number(ordenItem.cantidadOrdenada || 0) <= 0) {
-    return { subtotalBruto: total, descuento: 0, baseGravable: total, iva: 0, total };
-  }
-  const proporcion = Number(it.cantidadRecibida || 0) / Number(ordenItem.cantidadOrdenada);
-  const brutoOrden = Number(ordenItem.cantidadOrdenada) * Number(ordenItem.costoUnitario || 0);
-  const descuentoOrden = Number(ordenItem.descuento || 0)
-    || brutoOrden * (Number(ordenItem.descuentoPorcentaje || 0) / 100);
-  const baseOrden = ordenItem.baseImpuestoAlGuardar != null
-    ? Number(ordenItem.baseImpuestoAlGuardar)
-    : Math.max(0, brutoOrden - descuentoOrden);
-  const ivaOrden = ordenItem.impuestos != null
-    ? Number(ordenItem.impuestos)
-    : baseOrden * (Number(ordenItem.tarifaReglaAlGuardar ?? ordenItem.impuestoPorcentaje ?? 0) / 100);
-  return {
-    subtotalBruto: brutoOrden * proporcion,
-    descuento: descuentoOrden * proporcion,
-    baseGravable: baseOrden * proporcion,
-    iva: ivaOrden * proporcion,
-    total,
-  };
-};
 
 export default function InventarioComprobanteEntradaModal({
   open,
@@ -131,22 +89,8 @@ export default function InventarioComprobanteEntradaModal({
     if (open) setDataLocal(data);
   }, [open, data]);
 
-  const total = useMemo(() => {
-    const items = dataUi?.recepcion?.items ?? [];
-    return items.reduce(
-      (acc, it) => acc + subtotalRecepcionItem(it, orden?.items),
-      0,
-    );
-  }, [dataUi, orden?.items]);
-  const resumen = useMemo(() => (dataUi?.recepcion?.items ?? []).reduce((acc, item) => {
-    const linea = desgloseRecepcionItem(item, orden?.items);
-    acc.subtotalBruto += linea.subtotalBruto;
-    acc.descuento += linea.descuento;
-    acc.baseGravable += linea.baseGravable;
-    acc.iva += linea.iva;
-    acc.total += linea.total;
-    return acc;
-  }, { subtotalBruto: 0, descuento: 0, baseGravable: 0, iva: 0, total: 0 }), [dataUi, orden?.items]);
+  const total = useMemo(() => totalRecepcion(dataUi?.recepcion?.items ?? [], orden?.items), [dataUi, orden?.items]);
+  const resumen = useMemo(() => resumenRecepcion(dataUi?.recepcion?.items ?? [], orden?.items), [dataUi, orden?.items]);
 
   const reporteKardex = dataUi?.reporteKardex ?? [];
   const kardexRegistrado = reporteKardex.length > 0

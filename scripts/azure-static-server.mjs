@@ -1,12 +1,14 @@
 import '../src/app/observability/instalarConsolaPrivada.js';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { pipeline } from 'node:stream';
+import { pipeline, Readable } from 'node:stream';
 import { createBrotliCompress, createGzip, constants as zlibConstants } from 'node:zlib';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import http, { createServer } from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createSeoRuntime } from './seo-runtime.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const compressibleExtensions = new Set(['.js', '.css', '.html', '.json', '.svg', '.xml', '.txt', '.webmanifest']);
@@ -72,6 +74,7 @@ export function createFrontendServer({
   root = process.env.STATIC_ROOT || path.resolve(directory, '..', 'dist'),
   backendOrigin = process.env.BACKEND_ORIGIN,
   timeoutMs = 65000,
+  seoTtlMs,
 } = {}) {
   root = path.resolve(root);
   let backend;
@@ -82,6 +85,34 @@ export function createFrontendServer({
       throw new Error('BACKEND_ORIGIN debe ser un origen HTTP(S), sin ruta ni credenciales.');
     }
   }
+
+  const seo = backend ? createSeoRuntime({ backend, ttlMs: seoTtlMs }) : null;
+
+  // Contenido generado en memoria (SEO): misma negociacion de compresion y revalidacion que los archivos.
+  const enviar = (req, res, { status = 200, tipo, cuerpo }) => {
+    const compressible = cuerpo.length >= 1024 && !/^image\/(?!svg)/.test(tipo);
+    const encoding = selectEncoding(req.headers['accept-encoding'], compressible);
+    if (compressible) res.setHeader('Vary', 'Accept-Encoding');
+    if (!encoding) return reply(res, 406, 'Codificacion de respuesta no aceptable.');
+    const cacheHeaders = {
+      'Cache-Control': 'no-cache',
+      ETag: `W/"${createHash('sha1').update(cuerpo).digest('base64url')}"`,
+    };
+    if (status === 200 && isNotModified(req, cacheHeaders)) {
+      res.writeHead(304, cacheHeaders);
+      return res.end();
+    }
+    const headers = { ...cacheHeaders, 'Content-Type': tipo };
+    if (encoding === 'identity') headers['Content-Length'] = cuerpo.length;
+    else headers['Content-Encoding'] = encoding;
+    res.writeHead(status, headers);
+    if (req.method === 'HEAD') return res.end();
+    if (encoding === 'identity') return res.end(cuerpo);
+    const compresor = encoding === 'br'
+      ? createBrotliCompress({ params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } })
+      : createGzip();
+    pipeline(Readable.from([cuerpo]), compresor, res, (error) => { if (error) res.destroy(); });
+  };
 
   const reply = (res, status, message) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -209,6 +240,9 @@ export function createFrontendServer({
         return reply(res, 405, 'Metodo no permitido.');
       }
       const decoded = decodeURIComponent(pathname).replace(/^\/+/, '');
+      // robots.txt, sitemap.xml y favicon salen de lo parametrizado; si no hay dato, del archivo publicado.
+      const dinamico = seo ? await seo.archivo(decoded) : null;
+      if (dinamico) return enviar(req, res, dinamico);
       let asset = path.resolve(root, decoded || 'index.html');
       if (asset !== root && !asset.startsWith(`${root}${path.sep}`)) return reply(res, 403, 'Forbidden');
       try {
@@ -219,6 +253,10 @@ export function createFrontendServer({
       } catch {
         if (decoded.startsWith('assets/')) return reply(res, 404, 'Archivo no encontrado.');
         asset = path.join(root, 'index.html');
+      }
+      if (seo && asset === path.join(root, 'index.html')) {
+        const html = await seo.html(await readFile(asset, 'utf8'), pathname);
+        return enviar(req, res, { tipo: contentTypes['.html'], cuerpo: Buffer.from(html) });
       }
       const info = await stat(asset);
       const compressible = info.size >= 1024 && compressibleExtensions.has(path.extname(asset).toLowerCase());

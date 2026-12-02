@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Download, FileSpreadsheet, Loader2, Printer } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -114,10 +115,7 @@ export default function InventarioReporteKardexModal({
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Cargando reporte...
-          </div>
+          <Precarga variante="seccion" mensaje="Cargando reporte" />
         ) : !detalle ? (
           <div className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
             No hay información del reporte.

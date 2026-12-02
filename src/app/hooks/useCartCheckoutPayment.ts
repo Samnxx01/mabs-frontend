@@ -1,7 +1,8 @@
+import { obtenerConfiguracionPublica } from '@/app/services/configuracionPublicaService';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
-import { axiosClient } from '@/app/services/api';
+import { tokenizarTarjetaWompi } from '@/app/services/wompiTokenizacionService';
 import { useTurnstile } from '@/app/hooks/useTurnstile';
 import carritoService, {
   CARRITO_AJUSTADO_EVENT,
@@ -579,14 +580,13 @@ export function useCartCheckoutPayment(
           paymentMethod: 'pse',
         };
       } else if (paymentInfo.paymentMethod === 'card') {
-        const wompiPublicKey = import.meta.env.VITE_WOMPI_PUBLIC_KEY;
+        const { wompiPublicKey } = await obtenerConfiguracionPublica();
         if (!wompiPublicKey) throw new Error('Clave pública de Wompi no configurada');
 
         const expiry = normalizarExpiryTarjeta(paymentInfo.expiryDate);
         if (!expiry) throw new Error('Fecha de expiración inválida (usa MM/AA)');
 
-        const tokenizeResponse = await axiosClient.post(
-          'https://production.wompi.co/v1/tokens/cards',
+        const tokenizeResponse = await tokenizarTarjetaWompi(
           {
             number: paymentInfo.cardNumber?.replace(/\s/g, ''),
             cvc: paymentInfo.cvv,
@@ -594,10 +594,7 @@ export function useCartCheckoutPayment(
             exp_year: expiry.expYear,
             card_holder: paymentInfo.cardName,
           },
-          {
-            headers: { Authorization: `Bearer ${wompiPublicKey}` },
-            validateStatus: () => true,
-          },
+          wompiPublicKey,
         );
 
         if (tokenizeResponse.status < 200 || tokenizeResponse.status >= 300) {

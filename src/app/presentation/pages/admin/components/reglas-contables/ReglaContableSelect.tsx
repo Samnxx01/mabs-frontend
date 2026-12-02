@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { useMemo } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useReglasContables } from '@/app/hooks/useReglasContables';
@@ -83,7 +84,7 @@ export default function ReglaContableSelect({
           <SelectValue
             placeholder={
               loading
-                ? 'Cargando reglas...'
+                ? <Precarga variante="linea" mensaje="Cargando reglas" />
                 : sinOpciones
                   ? 'Sin reglas activas parametrizadas'
                   : placeholder

@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
 import { PERFIL_CORPORATIVO_NUEVO_ID, type PerfilCorporativoScopeOpcion } from '@/app/services/routesService';
@@ -44,10 +45,7 @@ const SelectorRazonSocialPerfil = ({
         >
             <SelectTrigger>
                 {loading ? (
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Cargando perfiles…
-                    </span>
+                    <span className="flex items-center gap-2 text-muted-foreground"><Precarga variante="linea" mensaje="Cargando perfiles" /></span>
                 ) : (
                     <SelectValue placeholder="Seleccione razón social" />
                 )}

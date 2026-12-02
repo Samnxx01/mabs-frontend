@@ -432,7 +432,7 @@ export const buildVistaLocationMap = (rutasJerarquia: NodoRuta[] = []): {
         const suiteId = getEntityId(suite);
         const suiteName = String(suite?.name || '').trim();
         const suitePath = String((suite as any)?.path || '').trim();
-        // La suite misma puede ser una vista heredada (p. ej. "Inicio" en raÃ­z)
+        // La suite misma puede ser una vista heredada (p. ej. "Inicio" en raíz)
         reg(suiteId, suitePath, { suiteId, suiteName, moduloId: '', moduloName: '' });
         (suite.children || []).forEach((child: any) => {
             const childId = getEntityId(child);
@@ -442,7 +442,7 @@ export const buildVistaLocationMap = (rutasJerarquia: NodoRuta[] = []): {
                 reg(childId, childPath, { suiteId, suiteName, moduloId: '', moduloName: '' });
                 return;
             }
-            // MÃ³dulo con hijos â†' mapear cada descendiente y el mÃ³dulo mismo
+            // Módulo con hijos → mapear cada descendiente y el módulo mismo
             collectAllNodes(child.children || []).forEach((node: any) => {
                 const nodeId = getEntityId(node);
                 const nodePath = String(node?.path || '').trim();

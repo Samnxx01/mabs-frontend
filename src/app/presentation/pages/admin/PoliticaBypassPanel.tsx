@@ -1,3 +1,4 @@
+import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -305,12 +306,7 @@ export function PoliticaBypassPanel({ className, compact = false }: PoliticaBypa
   }, [catalogo?.dominios, dominioActivo]);
 
   if (loading && !catalogo) {
-    return (
-      <div className={cn('flex items-center justify-center gap-2 py-12 text-muted-foreground', className)}>
-        <Loader2 className="h-5 w-5 animate-spin" />
-        Cargando políticas de bypass…
-      </div>
-    );
+    return <Precarga variante="seccion" mensaje="Cargando políticas de bypass" className={className} />;
   }
 
   if (error && !catalogo) {

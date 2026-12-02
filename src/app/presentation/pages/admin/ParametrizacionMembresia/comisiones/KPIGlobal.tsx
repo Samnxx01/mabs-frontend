@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import Precarga from '@/app/presentation/components/common/Precarga';
 import ReactECharts from '@/app/presentation/components/charts/DeferredCommissionChart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,7 @@ import {
     Loader2, TrendingUp, CheckCircle2, Clock,
     XCircle, DollarSign, AlertCircle, RefreshCcw,
 } from 'lucide-react';
-import { getMembresiaSeguridadListarMembresiaUsuario } from '@/app/services/admin/kPIGlobalService';
+import { useKpiGlobalMembresia } from '@/app/hooks/membresia/useKpiGlobalMembresia';
 
 
 interface Dataset { label: string; data: number[] }
@@ -198,34 +198,20 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
     );
 }
 
+/**
+ * Capas y carga:
+ * - Carga: directa, hijo de Comisiones.
+ * - Componente -> hook (hooks/membresia/useKpiGlobalMembresia.ts) -> kPIGlobalService -> cliente HTTP.
+ * - Peticiones: una al montar.
+ * - Recarga y cache: boton Reintentar; cache NO EXISTE.
+ */
 export default function KPIGlobal() {
-    const [data, setData] = useState<KPIGlobalData | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const res = await getMembresiaSeguridadListarMembresiaUsuario();
-            if (res?.success && res?.data) {
-                setData(res.data);
-            } else {
-                setError('No se pudo obtener la información del dashboard.');
-            }
-        } catch (err: any) {
-            setError(err.message || 'Error al cargar los datos.');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => { fetchData(); }, [fetchData]);
+    const { data, loading, error, fetchData } = useKpiGlobalMembresia<KPIGlobalData>();
 
     if (loading) return (
         <div className="flex items-center justify-center py-16 gap-2 text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span className="text-xs">Cargando resumen global...</span>
+            <span className="text-xs"><Precarga variante="linea" mensaje="Cargando resumen global" /></span>
         </div>
     );
 
