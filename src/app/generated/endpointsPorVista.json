@@ -10061,6 +10061,10 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/dominio/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
       }
     ],
     "ParametrizacionDiseno": [

@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { createFrontendServer } from './azure-static-server.mjs';
 
 // Reproducible cold-profile CDP measurement. No interactions, credentials or package installs.
-const output = process.argv[2] || 'stats-browser.json';
+// Sin argumento, la medición queda en reports/stats (ignorado por Git).
+const output = process.argv[2] || 'reports/stats/stats-browser.json';
 const pathname = process.argv[3] || '/public/render/home';
 const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -98,6 +99,7 @@ try {
     metrics: Object.fromEntries(performance.metrics.filter((metric) => ['ScriptDuration', 'TaskDuration', 'JSHeapUsedSize'].includes(metric.name)).map((metric) => [metric.name, metric.value])),
     executedCharacters, exceptions,
   };
+  await mkdir(dirname(output), { recursive: true });
   await writeFile(output, JSON.stringify(result, null, 2));
   console.log(JSON.stringify({ output, scripts: result.scripts.length, pathname: result.page.pathname, fcp: result.page.fcp, lcp: result.page.vitals?.lcp, exceptions }));
 } finally {

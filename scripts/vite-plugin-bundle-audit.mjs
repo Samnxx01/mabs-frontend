@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 
 // Local diagnostics only: never publish source module paths with the site.
@@ -27,7 +27,9 @@ export default function bundleAuditPlugin() {
         chunk.imports.forEach(visit);
       };
       chunks.filter((item) => item.entry).forEach((item) => visit(item.file));
-      await writeFile('stats.json', JSON.stringify({
+      // Los reportes locales se agrupan en reports/stats (ignorado por Git).
+      await mkdir('reports/stats', { recursive: true });
+      await writeFile('reports/stats/stats.json', JSON.stringify({
         buildMs: Math.round(performance.now() - started),
         initial: [...initial],
         initialBytes: chunks.filter((item) => initial.has(item.file)).reduce((sum, item) => sum + item.bytes, 0),

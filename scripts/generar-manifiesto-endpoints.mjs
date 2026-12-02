@@ -31,6 +31,7 @@ const MAX_PROFUNDIDAD_LOCAL = 6;
 const PREFIJOS_EXCLUIDOS = ['/api/seguridad/vinculaciones-automaticas'];
 const ENVOLTURAS_DE_COMPONENTE = new Set(['memo', 'forwardRef', 'observer']);
 const METODOS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+const REGISTRO_COMPLETO = '[registro]';
 const METODO_DE_AXIOS = { get: 'GET', post: 'POST', put: 'PUT', patch: 'PATCH', delete: 'DELETE' };
 
 // ── Utilidades de archivos ─────────────────────────────────────────────────────────────────────────────────
@@ -398,6 +399,13 @@ export function generarManifiesto({ silencioso = false, depurarPagina = process.
     if (exp?.tipo === 'reexport') fusionar(resultado, endpointsDeExport(exp.archivo, exp.importado, miembro));
     else if (exp?.tipo === 'fn') recorrerNodo(info, exp.nodo, resultado, new Set(), 0);
     else if (exp?.tipo === 'obj' && miembro && exp.miembros.has(miembro)) recorrerNodo(info, exp.miembros.get(miembro), resultado, new Set(), 0);
+    else if (exp?.tipo === 'obj' && miembro === REGISTRO_COMPLETO) {
+      // Registro de componentes consultado con una clave dinámica: cualquiera de sus componentes puede renderizarse.
+      for (const valor of exp.miembros.values()) {
+        const nodo = desenvolver(valor);
+        if (nodo && ts.isIdentifier(nodo) && /^[A-Z]/.test(nodo.text)) recorrerNodo(info, nodo, resultado, new Set(), 0);
+      }
+    }
 
     enProceso.delete(clave);
     cacheExports.set(clave, resultado);
@@ -445,6 +453,12 @@ export function generarManifiesto({ silencioso = false, depurarPagina = process.
             }
           }
         }
+      } else if (ts.isElementAccessExpression(actual) && ts.isIdentifier(actual.expression) && info.imports.has(actual.expression.text)
+        && !ts.isStringLiteral(actual.argumentExpression)) {
+        // `REGISTRO[clave]` sobre un objeto importado de componentes.
+        usarImport(info, actual.expression.text, REGISTRO_COMPLETO, resultado);
+        visitar(actual.argumentExpression);
+        return;
       } else if (ts.isPropertyAccessExpression(actual) && ts.isIdentifier(actual.expression) && info.imports.has(actual.expression.text)) {
         // `servicio.metodo` / `ns.funcion`: solo ese miembro del símbolo importado.
         usarImport(info, actual.expression.text, actual.name.text, resultado);

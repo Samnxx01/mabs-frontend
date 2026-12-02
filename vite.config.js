@@ -37,7 +37,7 @@ export default defineConfig(({ mode, command }) => {
         manifiestoEndpointsPlugin(),
         seoHtmlPlugin(resolveSeoBuildApi(mode, process.cwd())),
         ...(process.env.ANALYZE === "true" ? [
-            visualizer({ filename: "stats.html", gzipSize: true, brotliSize: true, open: false }),
+            visualizer({ filename: "reports/stats/stats.html",gzipSize: true, brotliSize: true, open: false }),
             bundleAuditPlugin(),
         ] : []),
     ],
