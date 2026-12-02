@@ -25,3 +25,18 @@ export const getBackendVivo = () =>
         cache: 'no-store',
         headers: { Accept: 'application/json' },
       });
+
+/**
+ * Comprueba que Azure ya sirve la aplicación completa: el HTML responde y su script de entrada existe como JavaScript
+ * (durante una publicación a medias el HTML puede apuntar a un archivo que aún no está).
+ *
+ * @returns Promesa con true si la aplicación publicada está completa.
+ */
+export const verificarFrontendServido = async (): Promise<boolean> => {
+    const pagina = await fetch(`/index.html?t=${Date.now()}`, { cache: 'no-store' });
+    if (!pagina.ok) return false;
+    const script = /<script[^>]+type="module"[^>]+src="([^"]+\.js)"/i.exec(await pagina.text())?.[1];
+    if (!script) return false;
+    const recurso = await fetch(script, { method: 'HEAD', cache: 'no-store' });
+    return recurso.ok && /javascript/i.test(recurso.headers.get('content-type') || '');
+};
