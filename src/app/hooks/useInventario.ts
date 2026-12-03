@@ -627,6 +627,8 @@ export function useInventario(props: InventarioPageProps = {}) {
             return;
         }
         const tareas: Promise<unknown>[] = [];
+        if (scopes.has('proveedores'))
+            tareas.push(inventarioService.listarProveedoresCompra().then(setProveedoresCompra));
         const refrescaCompras = scopes.has('compras');
         if (refrescaCompras)
             tareas.push(refreshOrdenesCompra());

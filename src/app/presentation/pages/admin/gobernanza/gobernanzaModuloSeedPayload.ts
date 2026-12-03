@@ -6,13 +6,11 @@ import {
   catalogoAccionesPorModuloSlug,
   endpointSpecToAccionPayload,
   endpointsPorSection,
-  ENDPOINTS_BY_ID,
   resolverMetodoHttpEndpoint,
 } from './gobernanzaEndpointCatalog';
 import type { GobernanzaModuloConfigApi, GobernanzaModuloFiltrosVistaApi } from './gobernanzaModuloApiTypes';
 import type { GobernanzaAccionCatalogItem } from './gobernanzaModuloParametrizarOpciones';
 import { accionesCatalogDesdeConfig } from './gobernanzaModuloParametrizarOpciones';
-import type { EndpointSpec } from './parametrosGobernanzaTypes';
 
 /** Métodos equivalentes entre rutasSeguridad.acciones y catálogo ENDPOINTS. */
 const HTTP_METHOD_ALIASES: Record<string, readonly string[]> = {
@@ -39,16 +37,6 @@ function accionesDesdeSection(
   return endpointsPorSection(slug, { excludeHidden: false }).map((e, idx) =>
     endpointSpecToAccionPayload(e, (idx + 1) * 10)
   );
-}
-
-function catalogEndpointsParaSlug(
-  slug: string,
-  inlineTenantEndpointIds: string[] = []
-): EndpointSpec[] {
-  if (slug === 'tenant' && inlineTenantEndpointIds.length) {
-    return inlineTenantEndpointIds.map((id) => ENDPOINTS_BY_ID[id]).filter(Boolean) as EndpointSpec[];
-  }
-  return endpointsPorSection(slug, { excludeHidden: false });
 }
 
 export type GobernanzaModuloRutaBinding = {
@@ -213,22 +201,6 @@ function indexPathPorAccionId(
     for (const item of accionesCatalogDesdeConfig(cfg)) push(item);
   }
   return byId;
-}
-
-function pathPorMetodoEnConfigsSeed(
-  method: string,
-  configs: GobernanzaModuloConfigApi[] = []
-): string {
-  const meta = String(method || '').trim().toUpperCase();
-  if (!meta) return '';
-  for (const cfg of configs) {
-    for (const item of cfg.accionesCatalog ?? []) {
-      if (String(item.method || '').trim().toUpperCase() === meta && item.path) {
-        return String(item.path).trim();
-      }
-    }
-  }
-  return '';
 }
 
 /** Payload de upsert desde colección acciones (+ metadatos publicados en configs). */

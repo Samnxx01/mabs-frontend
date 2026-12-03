@@ -1,3 +1,4 @@
+import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -35,6 +36,11 @@ export default function Proveedores(): React.ReactElement {
   useEffect(() => {
     void cargarProveedores();
   }, []);
+  // Altas y cambios de proveedores hechos en otra sesión: se actualiza la lista sin mostrar la carga.
+  useInventarioRealtime(async (evento) => {
+    if (!(evento.scopes || []).includes('proveedores')) return;
+    await inventarioService.listarProveedoresCompra().then(setProveedores).catch(() => undefined);
+  });
 
   const proveedoresFiltrados = useMemo(() => {
     const term = search.trim().toLowerCase();

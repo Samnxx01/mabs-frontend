@@ -36,7 +36,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
 
-  const { tipos, loading: loadingTipos, labelPorCodigo, comportamientoPorCodigo } = useTiposReglaVenta({
+  const { tipos, loading: loadingTipos, labelPorCodigo } = useTiposReglaVenta({
 
     admin: true,
 

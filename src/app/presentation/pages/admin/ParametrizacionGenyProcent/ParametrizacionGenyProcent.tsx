@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin, esAlcanceTenantGlobal } from '@/app/services/acceso/alcanceUsuarios';
 import AlcanceGeneracionesButton from '../components/AlcanceGeneracionesButton';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -198,7 +199,7 @@ export default function ParametrizacionGenyProcent(props: Props) {
           )}
 
           {/* Origen de los niveles: propios del tenant o heredados */}
-          {(conAlcanceTenant || scope === 'TENANT_GLOBAL') && (
+          {(conAlcanceTenant || esAlcanceTenantGlobal(scope)) && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <Badge variant={propios ? 'secondary' : 'outline'}>{ORIGEN_LABEL[origen]}</Badge>
               {!propios && (
@@ -239,7 +240,7 @@ export default function ParametrizacionGenyProcent(props: Props) {
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-            {scope === 'SUPER_ADMIN' && (
+            {esAlcanceSuperAdmin(scope) && (
               <GovernedButton
                 actionId={MULTILEVEL_ACTION_IDS.MANAGE_TENANT_SCOPE}
                 type="button"
@@ -437,11 +438,11 @@ export default function ParametrizacionGenyProcent(props: Props) {
           <p className="text-sm">
             {importTerminado?.creados} nivel(es) creado(s) y {importTerminado?.actualizados} actualizado(s)
             en <strong>{importTerminado?.destino}</strong>.
-            {scope === 'SUPER_ADMIN' ? ' ¿Quieres dar alcance a los tenants ahora?' : ''}
+            {esAlcanceSuperAdmin(scope) ? ' ¿Quieres dar alcance a los tenants ahora?' : ''}
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setImportTerminado(null)}>Cerrar</Button>
-            {scope === 'SUPER_ADMIN' && (
+            {esAlcanceSuperAdmin(scope) && (
               <Button onClick={() => { setImportTerminado(null); setAlcanceDialogOpen(true); }}>
                 Dar alcance SA / TG
               </Button>

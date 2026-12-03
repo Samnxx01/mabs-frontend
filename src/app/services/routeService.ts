@@ -115,6 +115,8 @@ interface HerenciaUsuarioResponse {
 
 export interface AdminRouteConfig {
     path: string;
+    /** Path completo de la ruta en base de datos; `path` va relativo y sin `/admin` para React Router. */
+    pathGuardado?: string;
     component: string;
     children?: AdminRouteConfig[];
 }
@@ -1226,6 +1228,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
 
             const mapNode = (node: AdminNavTreeItem): AdminRouteConfig => ({
                 path: toRelativeRoutePath(node.path.replace(/^\/admin\/?/i, '')),
+                pathGuardado: node.path,
                 component: normalizeComponent(node.component, node.path),
                 ...(node.children?.length ? { children: node.children.map(mapNode) } : {}),
             });
@@ -1301,6 +1304,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
             if (tree.length === 0) {
                 adminRoutes = adminFiltrado.map((r) => ({
                     path: toRelativeRoutePath(String(r.path || '').replace(/^\/admin\/?/i, '')),
+                    pathGuardado: String(r.path || ''),
                     component: normalizeComponent(r.component, r.path),
                 }));
             } else {
@@ -1311,6 +1315,7 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
                 const rutasFaltantes = adminFiltrado
                     .map((r) => ({
                         path: toRelativeRoutePath(String(r.path || '').replace(/^\/admin\/?/i, '')),
+                        pathGuardado: String(r.path || ''),
                         component: normalizeComponent(r.component, r.path),
                     }))
                     .filter((r) => {

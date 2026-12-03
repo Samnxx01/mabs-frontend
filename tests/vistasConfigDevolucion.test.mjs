@@ -16,6 +16,11 @@ test('usa el path guardado aunque cuelgue de un padre con otro prefijo (evita «
   assert.equal(pathRegistrado(rutas, 'ConfiguracionDevolucionesCompra'), '/admin/x/configuracion');
 });
 
+test('en el árbol del panel (sin /admin) usa el path guardado en base de datos', () => {
+  const recortada = { path: 'inventario/compras/devoluciones', pathGuardado: '/admin/inventario/compras/devoluciones', component: 'DevolucionesCompra' };
+  assert.equal(pathRegistrado([recortada], 'DevolucionesCompra'), '/admin/inventario/compras/devoluciones');
+});
+
 test('la pestaña prefiere su propia vista y si no existe usa la de la pantalla', () => {
   const pantalla = { path: '/admin/cfg', component: 'ConfiguracionDevolucionesCompra' };
   const propia = { path: '/admin/cfg/estados', component: 'ConfigDevolucionEstados.tsx' };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -31,7 +32,7 @@ export function PanelClaves(): React.ReactElement {
       await accion();
       toast.success(exito);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo completar la operación.');
+      toast.error(mensajeVisible(e, 'No se pudo completar la operación.'));
     }
   };
 
@@ -55,7 +56,7 @@ export function PanelClaves(): React.ReactElement {
         toast.success(`${await vm.deClaves.sincronizar()} valor(es) sincronizados.`);
         void vm.recargar();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'No se pudo sincronizar.');
+        toast.error(mensajeVisible(e, 'No se pudo sincronizar.'));
       }
     },
   });

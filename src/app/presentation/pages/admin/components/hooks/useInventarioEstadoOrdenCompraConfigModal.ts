@@ -167,21 +167,6 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
   };
 
 
-  const toggleField = (codigo: string, field: keyof EstadoOrdenCompraConfig): void => {
-    setRows((prev) => prev.map((r) => {
-      if (r.codigo !== codigo) {
-        if (field === 'esEstadoInicial') return { ...r, esEstadoInicial: false };
-        return r;
-      }
-      const nextVal = !(r[field] as boolean);
-      if (field === 'esEstadoInicial' && nextVal) {
-        return { ...r, esEstadoInicial: true };
-      }
-      return { ...r, [field]: nextVal };
-    }));
-  };
-
-
   const save = async (): Promise<void> => {
     const rowsFlujo = dominio === 'INVENTORY_LEDGER'
       ? rows.filter((row) => codigosRelacionados.has(row.codigo))

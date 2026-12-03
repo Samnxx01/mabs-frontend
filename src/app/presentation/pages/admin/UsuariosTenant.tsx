@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { RefreshCw, Shield, Globe } from 'lucide-react';
@@ -339,7 +340,7 @@ export default function UsuariosTenant(): React.ReactElement {
         onClose={() => cerrarSubmodalGobernanza(() => setEditUserModal(false))}
         usuario={editUserTarget}
         tenantGlobalActual={editUserTG}
-        tenantsGlobales={scope === 'SUPER_ADMIN' ? tenantsGlobalesInfo : []}
+        tenantsGlobales={esAlcanceSuperAdmin(scope) ? tenantsGlobalesInfo : []}
         scope={scope as 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO'}
         permitirUsuarioPrincipal={permitirUsuarioPrincipal}
         onSave={handleGuardarGlobal}

@@ -1,6 +1,8 @@
 import { type PedidoEstadoCatalogo } from '@/app/services/carritoService';
 import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
 
+export { ESTADOS_AUDITORIA_PRODUCTO } from '@/app/services/pagos/conciliacionPago';
+
 /** Tipos, constantes y utilidades de PedidosAprobadosCarrito, separados del componente y de su hook. */
 export interface PedidosHelpButtonProps {
   actionId: string;

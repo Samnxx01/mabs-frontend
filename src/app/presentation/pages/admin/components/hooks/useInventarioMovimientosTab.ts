@@ -1,5 +1,5 @@
 import React from 'react';
-import { type InventarioMotivoMovimiento, type InventarioOrdenCompra, type StockActualItem } from '@/app/services/inventarioService';
+import { type InventarioMotivoMovimiento, type StockActualItem } from '@/app/services/inventarioService';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { esIdTipoMovimientoValido, idTipoMovimiento, resolverIdTipoEntradaCompra } from '@/app/presentation/pages/admin/inventario/inventarioTipoMovimientoKardex';
 import { MovimientoForm, movimientoFallback, noop, lineaKeyDeItem, esTrasladoBodega, esEntradaCompraTipo, comprobanteTieneKardex, InventarioMovimientosTabProps } from './inventarioMovimientosTabTipos';
@@ -104,10 +104,6 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
     }
     return [...map.values()];
   }, [esTraslado, form.bodega, saldosKardex]);
-
-
-  const ordenTienePendiente = (oc: InventarioOrdenCompra): boolean =>
-    (oc.items || []).some((item) => Number(item.cantidadOrdenada || 0) - Number(item.cantidadRecibida || 0) > 0);
 
 
   const lineasOrdenCompra = (ordenSeleccionada?.items || [])

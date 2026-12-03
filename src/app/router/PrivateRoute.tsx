@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { ReactNode } from 'react';
 import { useAuth } from '../providers/AuthProvider';
+import { puedeEntrarPanelAdmin } from '@/app/services/acceso/permisosPantalla';
 import { getGovernedLoginPath, getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 
 interface PrivateRouteProps {
@@ -13,7 +14,7 @@ interface PrivateRouteProps {
 export const PrivateRoute = ({ children, requireAdmin = true }: PrivateRouteProps) => {
   const { isAuthenticated, user } = useAuth();
   const location = useLocation();
-  const sinPermisoAdmin = requireAdmin && user?.role !== 'ADMIN' && user?.role !== 'DESARROLLADOR' && user?.role !== 'DIOS';
+  const sinPermisoAdmin = requireAdmin && !puedeEntrarPanelAdmin(user?.role);
 
   useEffect(() => {
     if (isAuthenticated && sinPermisoAdmin) {
@@ -26,7 +27,7 @@ export const PrivateRoute = ({ children, requireAdmin = true }: PrivateRouteProp
   }
   
   // Solo verificar rol de admin si requireAdmin es true
-  if (requireAdmin && user?.role !== 'ADMIN' && user?.role !== 'DESARROLLADOR' && user?.role !== 'DIOS') {
+  if (sinPermisoAdmin) {
     return <Navigate to={getGovernedPublicHomePath()} replace />;
   }
 

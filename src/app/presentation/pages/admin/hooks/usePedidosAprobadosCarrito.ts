@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { conDetalleConciliacion } from '@/app/services/pagos/conciliacionPago';
 import { toast } from 'react-toastify';
 import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
 import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
@@ -147,7 +148,7 @@ export function usePedidosAprobadosCarrito() {
     try {
       if (!silencioso) setAuditoriaLoading(true);
       const resp = await carritoService.listarAuditoriasProducto({ ...auditoriaFiltros, limit: 200 });
-      setAuditorias(resp.data);
+      setAuditorias(conDetalleConciliacion(resp.data));
       setAuditoriaTotal(resp.total);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las auditorías.');

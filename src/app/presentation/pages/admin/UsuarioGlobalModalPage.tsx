@@ -15,21 +15,12 @@ export default function UsuarioGlobalModalPage(): React.ReactElement {
         crearUsuarioGlobal,
         isCreatingGlobal,
         errorCrearGlobal,
-        sincronizarCanReferirUsuarios,
-        isSincronizandoCanReferir,
-        errorSincronizarCanReferir,
     } = useTenantUsuarios();
 
     const scope = jerarquia?.scope ?? 'SUPER_ADMIN';
     const tenantsGlobales: TenantGlobalInfo[] = (jerarquia?.tenantsGlobales ?? [])
         .map((tg) => tg.tenantGlobal)
         .filter((tg): tg is TenantGlobalInfo => tg !== null);
-
-    const sincronizarGlobal = async (canReferir: boolean): Promise<any> => {
-        const tenantGlobalId = jerarquia?.tenantsGlobales[0]?.tenantGlobal?.iud;
-        if (!tenantGlobalId) throw new Error('No se pudo determinar el tenant global');
-        return sincronizarCanReferirUsuarios({ tenantGlobalId, canReferir });
-    };
 
     const handleClose = (): void => {
         setOpen(false);

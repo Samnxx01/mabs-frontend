@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const provider = readFileSync('src/app/providers/CartProvider.tsx', 'utf8');
-const ast = ts.createSourceFile('CartProvider.tsx', provider, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const provider = readFileSync('src/app/hooks/carrito/useEstadoCarrito.ts', 'utf8');
+const ast = ts.createSourceFile('useEstadoCarrito.ts', provider, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 function find(root, predicate) {
   if (predicate(root)) return root;
   let found;

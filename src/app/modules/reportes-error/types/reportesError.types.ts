@@ -31,6 +31,13 @@ export interface ReporteUsuario {
   descripcionUsuario: string;
   severidad: SeveridadReporte;
   estado: EstadoReporte;
+  /** SISTEMA: registrado solo por el backend al fallar; USUARIO (o ausente): enviado desde el modal. */
+  origen?: 'USUARIO' | 'SISTEMA';
+  /** Causa real del fallo tomada del servidor. */
+  logServidor?: string;
+  /** Veces que se repitió el mismo fallo automático. */
+  ocurrencias?: number;
+  ultimaOcurrenciaEn?: string;
   createdAt?: string;
   updatedAt?: string;
 }

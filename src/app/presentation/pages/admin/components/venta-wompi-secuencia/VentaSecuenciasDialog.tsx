@@ -1,3 +1,4 @@
+import { proximoTrasRecalculo } from '@/app/services/billing/proximoConsecutivo';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { Download, Hash, Layers, Plus, Radio, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -413,7 +414,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                     const recalculado = await billingSecuencialService.recalcularTipoConfig(codigo);
                     validarCodigoRespuestaApi(recalculado, codigo, 'El recálculo');
                     await loadConfig(codigo);
-                    const proximoRecalc = Math.max(0, Number(recalculado.proximoConsecutivo) ?? Number(recalculado.siguiente) ?? 0);
+                    const proximoRecalc = proximoTrasRecalculo(recalculado);
                     toast.success(
                       `${etiquetaSeleccionada} (${codigo}) recalculado: próximo=${proximoRecalc}.`,
                     );

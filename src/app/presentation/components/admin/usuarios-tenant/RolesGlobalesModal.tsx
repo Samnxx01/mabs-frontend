@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin, rolVisibleEnAlcance } from '@/app/services/acceso/alcanceUsuarios';
 import AccionesRolEditor from './AccionesRolEditor';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -21,6 +22,7 @@ import {
     renombrarRolAdmin,
 } from '@/app/services/rolesTenantService';
 import { toast } from 'react-toastify';
+import { esRolDiosExacto, esRolDiosRecortado, esRolDiosSinRecortar } from '@/app/utils/esDios';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
 const BOOTSTRAP_DIOS_TOAST_ID = 'bootstrap-dios-rol';
@@ -62,7 +64,7 @@ const ConfirmDeleteModal = ({
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-destructive">
                     <AlertTriangle className="h-5 w-5" />
-                    {scope === 'SUPER_ADMIN' ? 'Acción sobre rol' : 'Desactivar rol'}
+                    {esAlcanceSuperAdmin(scope) ? 'Acción sobre rol' : 'Desactivar rol'}
                 </DialogTitle>
             </DialogHeader>
 
@@ -71,7 +73,7 @@ const ConfirmDeleteModal = ({
                     Rol: <span className="font-mono font-semibold text-foreground">{rol?.nombreRol}</span>
                 </p>
 
-                {scope === 'SUPER_ADMIN' ? (
+                {esAlcanceSuperAdmin(scope) ? (
                     <p className="text-sm text-muted-foreground">
                         Selecciona la acción a realizar sobre este rol.
                     </p>
@@ -105,7 +107,7 @@ const ConfirmDeleteModal = ({
                 </Button>
 
                 {/* Eliminar definitivo — solo SA */}
-                {scope === 'SUPER_ADMIN' && (
+                {esAlcanceSuperAdmin(scope) && (
                     <Button
                         variant="destructive"
                         onClick={onEliminar}
@@ -166,7 +168,7 @@ export const RolesGlobalesModal = ({
         const nombre = nuevoRol.trim().toUpperCase();
         if (!nombre) { toast.error('El nombre del rol es obligatorio'); return; }
         setCreando(true);
-        const esBootstrapDios = nombre === 'DIOS';
+        const esBootstrapDios = esRolDiosExacto(nombre);
         if (esBootstrapDios) {
             toast.info('Inicializando DIOS, catálogos NVL y tenant SA-0001… puede tardar hasta 2 minutos.', {
                 toastId: BOOTSTRAP_DIOS_TOAST_ID,
@@ -266,7 +268,7 @@ export const RolesGlobalesModal = ({
                         {/* Crear nuevo rol */}
                         <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
                             <p className="text-sm font-semibold">Nuevo rol global</p>
-                            {nuevoRol.trim().toUpperCase() === 'DIOS' ? (
+                            {esRolDiosRecortado(nuevoRol) ? (
                                 <p className="text-xs text-muted-foreground">
                                     La primera vez crea catálogos NVL, tenant SuperAdmin SA-0001 y counters jerárquicos (operación pesada).
                                 </p>
@@ -313,13 +315,13 @@ export const RolesGlobalesModal = ({
                             ) : (
                                 <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                                     {roles
-                                        .filter(r => scope !== 'TENANT_GLOBAL' || r.nombreRol !== 'DIOS')
+                                        .filter(r => rolVisibleEnAlcance(scope, r.nombreRol))
                                         .map(r => {
                                         const id = resolveEntityPublicId(r);
                                         const enEdicion = id !== '' && editandoId === id;
                                         const ocupado = procesandoId === id;
                                         // Solo evita el intento en pantalla; el backend protege a DIOS de todas formas.
-                                        const esSuper = String(r.nombreRol).toUpperCase() === 'DIOS';
+                                        const esSuper = esRolDiosSinRecortar(r.nombreRol);
                                         return (
                                         <div
                                             key={id}

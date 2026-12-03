@@ -1,10 +1,6 @@
 const ENCRYPTED_PUBLIC_ID = /^pid2_[A-Za-z0-9_-]{38}$/;
-type MongoIdLike =
-  | string
-  | number
-  | null
-  | undefined
-  | { _id?: unknown; iud?: unknown; id?: unknown; $oid?: unknown; oid?: unknown };
+/** Forma de un id que llega envuelto en un objeto. */
+type MongoIdLike = { _id?: unknown; iud?: unknown; id?: unknown; $oid?: unknown; oid?: unknown };
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 const PUBLIC_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

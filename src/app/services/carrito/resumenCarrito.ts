@@ -75,3 +75,31 @@ export const lineaTieneDescuento = (item: LineaCarrito): boolean =>
 /** Monto del descuento de la línea (usar solo si `lineaTieneDescuento`). */
 export const descuentoLineaCarrito = (item: LineaCarrito): number =>
     Number(item.grossSubtotal) - Number(item.netSubtotal);
+
+/**
+ * Total e impuestos que pinta la página del carrito: si el backend trae total (> 0) mandan sus cifras;
+ * si no, las del resumen local.
+ */
+export const montosVisiblesCarrito = (
+    resumen: CartSummary,
+    totalBackend: number,
+    totalImpuestos: number,
+): { subtotal: number; totalFinal: number; impuestos: number } => ({
+    subtotal: resumen.subtotal,
+    totalFinal: totalBackend > 0 ? totalBackend : resumen.total,
+    impuestos: totalBackend > 0 ? totalImpuestos : resumen.tax,
+});
+
+/** Cantidad máxima de una línea: el menor entre disponible y límite por compra; si falta uno manda el otro. */
+export const maximoCantidadLinea = (line: { stock?: number | null; purchaseLimit?: number | null }): number | null =>
+    line.stock != null && line.purchaseLimit != null
+        ? Math.min(line.stock, line.purchaseLimit)
+        : line.purchaseLimit ?? line.stock ?? null;
+
+/** true si alguna línea no está disponible (stock insuficiente): avisa en el grupo y bloquea el pago. */
+export const hayLineaSinDisponibilidad = (lines: Array<{ available?: unknown }>): boolean =>
+    lines.some((line) => !line.available);
+
+/** Primera alerta de sincronización cuyo SKU coincide con alguna línea del grupo. */
+export const alertaDeLineas = <A extends { sku?: unknown }>(alertas: A[], lines: object[]): A | undefined =>
+    alertas.find((a) => lines.some((line) => a.sku === (line as { sku?: string }).sku));

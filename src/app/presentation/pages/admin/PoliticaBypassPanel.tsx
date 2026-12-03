@@ -1,6 +1,8 @@
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { esRolDiosExacto } from '@/app/utils/esDios';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -87,9 +89,11 @@ function RolesEditor({
   const [draft, setDraft] = useState(roles.join(', '));
   const [saving, setSaving] = useState(false);
 
+  // Depende del contenido y no de la referencia: una recarga en vivo no borra lo escrito si los roles no cambiaron.
+  const rolesTexto = roles.join(', ');
   useEffect(() => {
-    setDraft(roles.join(', '));
-  }, [roles]);
+    setDraft(rolesTexto);
+  }, [rolesTexto]);
 
   const guardar = async () => {
     const parsed = draft
@@ -260,8 +264,8 @@ export function PoliticaBypassPanel({ className, compact = false }: PoliticaBypa
     }
   }, []);
 
-  const cargar = useCallback(async () => {
-    setLoading(true);
+  const cargar = useCallback(async (silencioso = false) => {
+    if (!silencioso) setLoading(true);
     setError(null);
     try {
       const [cat, ses] = await Promise.all([
@@ -274,6 +278,8 @@ export function PoliticaBypassPanel({ className, compact = false }: PoliticaBypa
         setDominioActivo(cat.dominios[0].dominio);
       }
     } catch (e: unknown) {
+      // Un refresco en vivo que falla conserva lo que ya se ve.
+      if (silencioso) return;
       const msg = e instanceof Error ? e.message : 'No se pudo cargar políticas de bypass';
       setError(msg);
     } finally {
@@ -289,7 +295,9 @@ export function PoliticaBypassPanel({ className, compact = false }: PoliticaBypa
     void cargar();
   }, [cargar]);
 
-  const canEditDios = sesion?.rol === 'DIOS';
+  useGobernanzaRealtime(() => cargar(true));
+
+  const canEditDios = esRolDiosExacto(sesion?.rol);
 
   const alcancesCatalogo = useMemo(
     () => filterAlcances(catalogo?.alcances),

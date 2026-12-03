@@ -195,9 +195,14 @@ export default function ReporteErrorModal(): React.ReactElement {
                 <dd className="break-all">{componente}</dd>
                 <dt className="font-medium">Ruta</dt>
                 <dd className="break-all">{error.ruta || '—'}</dd>
-                <dt className="font-medium">Servicio {error.ambitoApi === 'PUBLICA' ? 'publico' : error.ambitoApi === 'PRIVADA' ? 'privado' : ''}</dt>
-                <dd className="break-all">{error.metodo} {error.endpoint} ({error.status})</dd>
-                {error.mensajeServidor && (<><dt className="font-medium">Detalle</dt><dd className="break-words">{error.mensajeServidor}</dd></>)}
+                {/* En fallos del servidor (5xx) la causa solo se ve en la central de reportes. */}
+                {error.status < 500 && (
+                  <>
+                    <dt className="font-medium">Servicio {error.ambitoApi === 'PUBLICA' ? 'publico' : error.ambitoApi === 'PRIVADA' ? 'privado' : ''}</dt>
+                    <dd className="break-all">{error.metodo} {error.endpoint} ({error.status})</dd>
+                    {error.mensajeServidor && (<><dt className="font-medium">Detalle</dt><dd className="break-words">{error.mensajeServidor}</dd></>)}
+                  </>
+                )}
                 {error.requestId && (<><dt className="font-medium">Referencia</dt><dd className="break-all font-mono text-xs">{error.requestId}</dd></>)}
               </dl>
             )}

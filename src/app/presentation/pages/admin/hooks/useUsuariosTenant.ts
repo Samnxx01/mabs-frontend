@@ -6,6 +6,7 @@ import { deactivateUser, updateUser } from '@/app/services/adminService';
 import { type PerfilSuperAdminOption } from '@/app/presentation/components/admin/usuarios-tenant/RegisUsuDirectoModal';
 import { type CorpNode, type TenantGlobalInfo } from '@/app/services/tenantUsuariosService';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esUsuarioDios } from '@/app/utils/esDios';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { countTenantSuperSaTree } from './usuariosTenantTipos';
@@ -18,11 +19,7 @@ export function useUsuariosTenant() {
   const { token, user: usuarioSesion } = useAuth();
 
   // El rol de la sesión puede venir en varios campos según cómo se armó el usuario; DIOS en cualquiera cuenta.
-  const esRolDios = (() => {
-    const u = usuarioSesion as any;
-    return [u?.rolInfo?.nombre, u?.auth?.rol?.nombre, u?.auth?.tenantScope?.rol?.nombre, u?.rol, u?.role]
-      .some((valor) => typeof valor === 'string' && valor.trim().toUpperCase() === 'DIOS');
-  })();
+  const esRolDios = esUsuarioDios(usuarioSesion);
 
   const realtimeConnected = useRealtimeConnectionStatus();
 
@@ -113,17 +110,6 @@ export function useUsuariosTenant() {
   const tenantsGlobalesInfo: TenantGlobalInfo[] = (jerarquia?.tenantsGlobales ?? [])
     .map(tg => tg.tenantGlobal)
     .filter((tg): tg is TenantGlobalInfo => tg !== null);
-
-
-  // Funciones de sincronización
-  const sincronizarGlobal = async (canReferir: boolean) => {
-    const tenantGlobalId = resolveEntityPublicId(jerarquia?.tenantsGlobales[0]?.tenantGlobal);
-    if (!tenantGlobalId) throw new Error('No se pudo determinar el tenant global');
-    return sincronizarCanReferirUsuarios({
-      tenantGlobalId: normalizePublicIdForApi(tenantGlobalId),
-      canReferir,
-    });
-  };
 
 
   const sincronizarCorporativo = async (canReferir: boolean) => {

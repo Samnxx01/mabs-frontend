@@ -1,13 +1,17 @@
+import { useManejadoresCarrito } from '@/app/hooks/carrito/useManejadoresCarrito';
 import { itemsConDescuento, totalGrupoCarrito } from '@/app/services/carrito/totalesCarrito';
+import {
+  alertaDeLineas,
+  hayLineaSinDisponibilidad,
+  maximoCantidadLinea,
+  montosVisiblesCarrito,
+} from '@/app/services/carrito/resumenCarrito';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useState } from 'react';
-import { themeColor } from '@/app/utils/themeColors';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { swalFire as Swal } from '@/lib/sweetalert';
 import { useCart } from '../../../providers/CartProvider';
+import { useCheckoutCarrito } from '@/app/hooks/carrito/useCheckoutCarrito';
 import { useAuth } from '../../../providers/AuthProvider';
 
 import { Button } from '@/components/ui/button';
@@ -16,23 +20,8 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { getGovernedLoginPath } from '@/app/services/governedNavigation';
-import {
-  buildCheckoutNavigationState,
-  CHECKOUT_PAYMENT_PATH,
-  getCheckoutPaymentPath,
-} from '@/app/services/checkoutNavigation';
-import { beginCheckoutLoginFlow } from '@/app/services/checkoutLoginFlowService';
 import { formatCOP } from '@/lib/utils';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import carritoService, { getCarritoPublicId } from '@/app/services/carritoService';
-import terceroService from '@/app/services/terceroService';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';
-import {
-  persistCarritoIdPago,
-  persistCheckoutFacturacionHandoff,
-} from '@/app/utils/checkoutSessionCache';
 
 import CartItemVariantQuantities from '@/app/presentation/components/carrito/CartItemVariantQuantities';
 import { groupCartItemsByProduct } from '@/app/presentation/components/carrito/cartColorQtyCache';
@@ -71,167 +60,29 @@ export default function Carrito(): React.ReactElement {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [codigoInput, setCodigoInput] = useState('');
-  const [applyingCode, setApplyingCode] = useState(false);
-  const [billingGuestOpen, setBillingGuestOpen] = useState(false);
-  const [datosSugeridos, setDatosSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
-  const [removingProductId, setRemovingProductId] = useState<string | null>(null);
-  const [pendingVariant, setPendingVariant] = useState<{ itemId: string; pantone: string } | null>(null);
+  const {
+    billingGuestOpen,
+    setBillingGuestOpen,
+    datosSugeridos,
+    handleProceedToCheckout,
+    guardarFacturacionInvitado,
+  } = useCheckoutCarrito({ user, backendCartId, ensureBackendCart, navigate });
 
-  // Usar total del backend cuando está disponible, si no calcular local
-  const subtotal = cartSummary.subtotal;
-  const totalFinal = totalBackend > 0 ? totalBackend : cartSummary.total;
-  const impuestos = totalBackend > 0 ? totalImpuestos : cartSummary.tax;
+  const {
+    codigoInput, setCodigoInput, applyingCode, removingProductId,
+    handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo,
+  } = useManejadoresCarrito({ removeFromCart, updateVariantQuantity, addColorVariant, aplicarDescuento, removerDescuento });
 
-  // ── Handlers ─────────────────────────────────────────────────────────────
-
-  const handleVariantQuantityChange = async (
-    line: CartItem,
-    color: NonNullable<CartItem['color']>,
-    newQuantity: number,
-  ): Promise<void> => {
-    const key = { itemId: line.backendItemId || String(line.id), pantone: color.pantone };
-    if (pendingVariant && pendingVariant.itemId === key.itemId && pendingVariant.pantone === key.pantone) {
-      return; // ya hay una petición en curso para esta línea: ignora el clic extra
-    }
-    setPendingVariant(key);
-    try {
-      await updateVariantQuantity(line, color, newQuantity);
-      if (newQuantity < 1) {
-        toast.success('Tono eliminado del carrito', { autoClose: 1000 });
-      } else {
-        toast.success('Cantidad actualizada', { autoClose: 1000 });
-      }
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error actualizando cantidad');
-    } finally {
-      setPendingVariant(null);
-    }
-  };
-
-  const handleAddColorVariant = async (
-    line: CartItem,
-    color: NonNullable<CartItem['color']>,
-  ): Promise<void> => {
-    const key = { itemId: line.backendItemId || String(line.id), pantone: color.pantone };
-    if (pendingVariant && pendingVariant.itemId === key.itemId && pendingVariant.pantone === key.pantone) return;
-    setPendingVariant(key);
-    try {
-      await addColorVariant(line, color, 1);
-      toast.success(`Se agregó ${color.name} al carrito`, { autoClose: 1500 });
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error agregando el color');
-    } finally {
-      setPendingVariant(null);
-    }
-  };
-
-  const handleRemoveGroup = async (productId: string, lines: CartItem[]): Promise<void> => {
-    if (removingProductId) return; // ya hay una eliminación en curso: evita disparos duplicados
-    const result = await Swal({
-      title: '¿Estás seguro?',
-      text: `¿Deseas eliminar ${lines[0]?.name || 'este producto'} del carrito?`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: themeColor('primary'),
-      cancelButtonColor: themeColor('destructive'),
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-    });
-
-    if (result.isConfirmed) {
-      setRemovingProductId(productId);
-      try {
-        for (const line of lines) {
-          await removeFromCart(line.id, line.color?.pantone, line.backendItemId);
-        }
-        toast.success('Producto eliminado del carrito');
-      } catch {
-        toast.error('Error eliminando producto');
-      } finally {
-        setRemovingProductId(null);
-      }
-    }
-  };
+  const { subtotal, totalFinal, impuestos } = montosVisiblesCarrito(cartSummary, totalBackend, totalImpuestos);
 
   const cartGroups = groupCartItemsByProduct(cartItems);
-
-  const handleAplicarCodigo = async (): Promise<void> => {
-    if (!codigoInput.trim()) return;
-    setApplyingCode(true);
-    try {
-      await aplicarDescuento(codigoInput.trim());
-      toast.success('Código de descuento aplicado');
-      setCodigoInput('');
-    } catch (err: any) {
-      toast.error(err.message || 'Código inválido o expirado');
-    } finally {
-      setApplyingCode(false);
-    }
-  };
-
-  const handleRemoverCodigo = async (): Promise<void> => {
-    try {
-      await removerDescuento();
-      toast.info('Código de descuento removido');
-    } catch {
-      toast.error('Error removiendo descuento');
-    }
-  };
-
-  const handleProceedToCheckout = async (): Promise<void> => {
-    if (!user) {
-      const esGenerador = await hydrateGeneradorEnlaceVentasAttribution(getNavigationSearch());
-      if (esGenerador) {
-        setBillingGuestOpen(true);
-        return;
-      }
-
-      const result = await Swal({
-        title: 'Iniciar Sesión Requerido',
-        text: 'Necesitas iniciar sesión para continuar con la compra.',
-        icon: 'info',
-        showCloseButton: true,
-        showCancelButton: true,
-        confirmButtonColor: themeColor('primary'),
-        cancelButtonColor: themeColor('destructive'),
-        confirmButtonText: 'Ir a Login',
-        cancelButtonText: 'Seguir sin registrarse',
-      });
-      if (result.isConfirmed) {
-        const flow = beginCheckoutLoginFlow('carrito', '/checkout');
-        navigate(getGovernedLoginPath(), { state: { checkoutFlowId: flow?.flowId } });
-      }
-      if (result.isDismissed && result.dismiss === 'cancel') setBillingGuestOpen(true);
-      return;
-    }
-    try {
-      const contexto = await terceroService.obtenerMiContextoFacturacion();
-      if (contexto.existeTercero && contexto.datosFacturacion) {
-        const datosRegistrados = {
-          ...contexto.datosFacturacion,
-          esTerceroAlterno: false as const,
-        };
-        persistCheckoutFacturacionHandoff(datosRegistrados);
-        if (backendCartId) persistCarritoIdPago(backendCartId);
-        navigate(getCheckoutPaymentPath(), {
-          state: buildCheckoutNavigationState({ datosFacturacion: datosRegistrados }),
-        });
-        return;
-      }
-      setDatosSugeridos(contexto.datosSugeridos || null);
-      setBillingGuestOpen(true);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
-    }
-  };
 
   // ── Item component ────────────────────────────────────────────────────────
 
   const CartProductGroupRow = ({ lines, name, image, removing, onRemove }: CartProductGroupProps): React.ReactElement => {
     const groupTotal = totalGrupoCarrito(lines);
-    const stockAlert = lines.some((line) => !line.available);
-    const alerta = alertas.find((a) => lines.some((line) => a.sku === (line as { sku?: string }).sku));
+    const stockAlert = hayLineaSinDisponibilidad(lines);
+    const alerta = alertaDeLineas(alertas, lines);
     return (
       <div className="p-4 flex items-start sm:items-center gap-4 border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors">
         <ImagenDinamica
@@ -266,11 +117,7 @@ export default function Carrito(): React.ReactElement {
                 <CartItemVariantQuantities
                   key={line.backendItemId || `${line.id}-${line.color?.pantone || 'default'}`}
                   item={line}
-                  max={
-                    line.stock != null && line.purchaseLimit != null
-                      ? Math.min(line.stock, line.purchaseLimit)
-                      : line.purchaseLimit ?? line.stock ?? null
-                  }
+                  max={maximoCantidadLinea(line)}
                   onQuantityChange={(color, newQuantity) => {
                     void handleVariantQuantityChange(line, color, newQuantity);
                   }}
@@ -310,29 +157,7 @@ export default function Carrito(): React.ReactElement {
         onOpenChange={setBillingGuestOpen}
         persistDraft={false}
         initialData={datosSugeridos}
-        onContinue={async (datosFacturacion) => {
-          try {
-            const carritoId = backendCartId || await ensureBackendCart();
-            if (!carritoId) throw new Error('No se encontró el carrito para guardar la facturación.');
-            const datosRegistrados = { ...datosFacturacion, esTerceroAlterno: false };
-            const carritoActualizado = await carritoService.guardarDatosFacturacion(
-              carritoId,
-              datosRegistrados,
-            );
-            const datosPersistidos = carritoActualizado.datosFacturacion || datosRegistrados;
-            const carritoIdPersistido = getCarritoPublicId(carritoActualizado) || carritoId;
-            persistCarritoIdPago(carritoIdPersistido);
-            persistCheckoutFacturacionHandoff(datosPersistidos);
-            setBillingGuestOpen(false);
-            navigate(getCheckoutPaymentPath(), {
-              state: buildCheckoutNavigationState({
-                datosFacturacion: datosPersistidos,
-              }),
-            });
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.');
-          }
-        }}
+        onContinue={guardarFacturacionInvitado}
       />
 
       <div className="flex items-center gap-3 mb-8 border-b pb-4">
@@ -487,7 +312,7 @@ export default function Carrito(): React.ReactElement {
                 <Button
                   onClick={handleProceedToCheckout}
                   className="w-full h-12 text-base font-semibold"
-                  disabled={cartItems.length === 0 || cartItems.some(i => !i.available)}
+                  disabled={cartItems.length === 0 || hayLineaSinDisponibilidad(cartItems)}
                 >
                   Proceder al Pago
                 </Button>

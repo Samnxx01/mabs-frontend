@@ -89,11 +89,6 @@
       "lineas": 743,
       "useState": 17,
       "httpDirecto": false
-    },
-    "app/providers/CartProvider.tsx": {
-      "lineas": 574,
-      "useState": 10,
-      "httpDirecto": false
     }
   }
 }

@@ -1,7 +1,7 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Shield, Users, Zap, Target, Eye, Building2, Loader2 } from 'lucide-react';
+import { Target, Eye, Building2, Loader2 } from 'lucide-react';
 import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 

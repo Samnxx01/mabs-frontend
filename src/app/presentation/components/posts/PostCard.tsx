@@ -14,7 +14,8 @@ interface PostCardProps {
  * Componente de tarjeta de post estilo redes sociales
  */
 export default function PostCard({ post }: PostCardProps) {
-    const [likes, setLikes] = useState(Math.floor(Math.random() * 100) + 10);
+    // Las publicaciones aún no traen contadores del backend: se parte de 0 (el «me gusta» es solo de esta vista).
+    const [likes, setLikes] = useState(0);
     const [liked, setLiked] = useState(false);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -152,9 +153,6 @@ export default function PostCard({ post }: PostCardProps) {
 
                         <Button variant="ghost" size="sm" className="gap-2">
                             <MessageCircle className="h-5 w-5" />
-                            <span className="text-sm font-medium">
-                                {Math.floor(Math.random() * 20)}
-                            </span>
                         </Button>
                     </div>
 

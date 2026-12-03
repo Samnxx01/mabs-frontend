@@ -4,6 +4,7 @@ import { Boxes } from 'lucide-react';
 import { type InventarioComprasConfig, type MetodoValuacion } from '@/app/services/inventarioService';
 import inventarioService from '@/app/services/inventarioService';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esRolPrincipalSesionDios } from '@/app/utils/esDios';
 import { useAmbitosReglaContable } from '@/app/hooks/useAmbitosReglaContable';
 import { inventarioModulosParaGridConfig, inventarioTabsDesdeCatalogo, inventarioTenantSuperAdminIdDesdeUsuario, inventarioUsuarioTieneAnclaScope, type InventarioTabValue } from '../../inventario/inventarioModulosCatalog';
 import { resolveMenuPathForCatalogModule } from '../../inventario/inventarioFormularioPathMatch';
@@ -34,7 +35,7 @@ export function useConfigInventario(props: ConfigInventarioProps) {
 
   const tenantSuperAdminId = inventarioTenantSuperAdminIdDesdeUsuario(user);
 
-  const esDios = String(user?.role ?? (user as { rol?: string } | null)?.rol ?? '').toUpperCase() === 'DIOS';
+  const esDios = esRolPrincipalSesionDios(user);
 
   const [recepcionAutomaticaLocal, setRecepcionAutomaticaLocal] = useState(false);
 

@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import { History, RefreshCw, Shield, Globe, Plus, CircleHelp, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
@@ -97,12 +98,12 @@ export function UsuariosEncabezado({ ctx }: { ctx: UsuariosTenantEstado }): Reac
             onCreateSuperAdmin={() => setModalSuperAdmin(true)}
             onCreateGlobal={() => setModalGlobal(true)}
           />
-          {scope === 'SUPER_ADMIN' && (
+          {esAlcanceSuperAdmin(scope) && (
             <Button className={RESPONSIVE_ACTION_BUTTON} variant="outline" size="sm" onClick={() => setModalRegisUsu(true)}>
               <Plus className="mr-2 h-4 w-4" />Crear RegisUsu
             </Button>
           )}
-          {scope === 'SUPER_ADMIN' && (
+          {esAlcanceSuperAdmin(scope) && (
             <GovernedButton actionId={TENANT_USERS_ACTION_IDS.MANAGE_DOMAINS} className={RESPONSIVE_ACTION_BUTTON} size="sm" variant="outline" onClick={() => setModalDominios(true)}>
               <Globe className="h-4 w-4 mr-2" />
               Dominios

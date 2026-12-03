@@ -410,30 +410,6 @@ export function useParametrizacionMenu() {
   };
 
 
-  const saveSlot = async (key: MenuKey) => {
-    const slot = slots[key];
-    if (!slot.route) return;
-
-    setSlots((prev) => ({ ...prev, [key]: { ...prev[key], saving: true, saved: false } }));
-    try {
-      await updateRoute(slot.route.iud, {
-        mostrarEnMenuUsuario: slot.enabled,
-        tiquetaNavb: slot.enabled ? key : null,
-        menuUsuarioLabel: slot.enabled ? slot.label.trim() || null : null,
-        menuUsuarioOrder: slot.enabled ? slot.order : 0,
-      } as any);
-      setSlots((prev) => ({ ...prev, [key]: { ...prev[key], saving: false, saved: true } }));
-      setTimeout(() => {
-        setSlots((prev) => ({ ...prev, [key]: { ...prev[key], saved: false } }));
-      }, 2500);
-    } catch (error) {
-      console.error(error);
-      setSlots((prev) => ({ ...prev, [key]: { ...prev[key], saving: false } }));
-      toast.error('No se pudo guardar el slot legacy.');
-    }
-  };
-
-
   const saveNavbarItem = async (index: number, enabled: boolean) => {
     const item = navbarItems[index];
     if (!item) return;
@@ -517,49 +493,6 @@ export function useParametrizacionMenu() {
         )
       );
       toast.error('No se pudo guardar el sidebar privado.');
-    }
-  };
-
-
-  const removeAccion = async (
-    routeIud: string,
-    field: 'accionesPublicas' | 'accionesPrivadas',
-    method: string
-  ) => {
-    const route = routeCatalog.find((r) => r.iud === routeIud);
-    if (!route) return;
-    const current: string[] = Array.isArray((route as any)[field]) ? [...(route as any)[field]] : [];
-    const next = current.filter((m) => m !== method);
-    setSavingAcciones((prev) => ({ ...prev, [`${routeIud}_${field}`]: true }));
-    try {
-      await updateRoute(routeIud, { [field]: next } as any);
-      setRouteCatalog((prev) =>
-        prev.map((r) => r.iud === routeIud ? { ...r, [field]: next } : r)
-      );
-    } catch (error) {
-      console.error(error);
-      toast.error('No se pudo eliminar la accion.');
-    } finally {
-      setSavingAcciones((prev) => ({ ...prev, [`${routeIud}_${field}`]: false }));
-    }
-  };
-
-
-  const clearAcciones = async (
-    routeIud: string,
-    field: 'accionesPublicas' | 'accionesPrivadas'
-  ) => {
-    setSavingAcciones((prev) => ({ ...prev, [`${routeIud}_${field}`]: true }));
-    try {
-      await updateRoute(routeIud, { [field]: [] } as any);
-      setRouteCatalog((prev) =>
-        prev.map((r) => r.iud === routeIud ? { ...r, [field]: [] } : r)
-      );
-    } catch (error) {
-      console.error(error);
-      toast.error('No se pudo limpiar las acciones.');
-    } finally {
-      setSavingAcciones((prev) => ({ ...prev, [`${routeIud}_${field}`]: false }));
     }
   };
 

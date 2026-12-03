@@ -459,31 +459,6 @@ export function useTenantDbManager() {
   };
 
 
-  const abrirDlgEditarUrl = (config: TenantDbConfig) => {
-    const corporativoId = typeof config.corporativo === 'string'
-      ? config.corporativo
-      : config.corporativo?.iud ?? '';
-
-    setDialogoConexionModo('editar');
-    setConfigEditando(config);
-    setShowUri(false);
-    setDbOptions([]);
-    setDbModoNueva(false);
-    setForm({
-      configId: config.iud,
-      corporativoId,
-      contenedorId: resolveContenedorId(config.contenedorId),
-      parentTenantDbConfigId: '',
-      poolName: config.poolName || '',
-      mongoUri: '',
-      dbName: config.dbName || '',
-      urlBase: config.urlBase || '',
-      backupReplicaDbName: config.backupReplicaDbName?.trim() || '',
-    });
-    setDlgConexion(true);
-  };
-
-
   const abrirDlgEditarConexion = async (config: TenantDbConfig) => {
     const configId = String(config.iud || '').trim();
     if (!configId) {
@@ -845,13 +820,6 @@ export function useTenantDbManager() {
   }
 
 
-  const abrirEstadoSync = async (config: TenantDbConfig) => {
-    setEstadoSyncConfig(config);
-    setDlgEstadoSync(true);
-    await cargarPool();
-  };
-
-
   const abrirDlgSync = (config: TenantDbConfig) => {
     const currentId = resolverConfigId(config);
     const sourcePreferido =
@@ -906,31 +874,6 @@ export function useTenantDbManager() {
   }, []);
 
 
-  const handlePreviewSync = async () => {
-    if (!tenantSeleccionado || !syncForm.sourceConfigId || !syncForm.coleccion) {
-      toast.warning('Selecciona conexión padre y colección');
-      return;
-    }
-
-    setSyncPreviewLoading(true);
-    try {
-      const filtro = parseSyncFiltro(syncForm.filtroTexto);
-      const res = await tenantDbService.previewSync(resolverConfigId(tenantSeleccionado), {
-        sourceConfigId: syncForm.sourceConfigId,
-        coleccion: syncForm.coleccion,
-        modo: syncForm.modo,
-        filtro,
-      });
-      setSyncPreview(res.data);
-      toast.success('Preview generado');
-    } catch (err: any) {
-      toast.error(err?.message ?? 'No se pudo generar el preview');
-    } finally {
-      setSyncPreviewLoading(false);
-    }
-  };
-
-
   const handleGuardarSync = async () => {
     if (!tenantSeleccionado || !syncForm.sourceConfigId || !syncForm.coleccion) {
       toast.warning('Nombre de colección obligatorio');
@@ -954,30 +897,6 @@ export function useTenantDbManager() {
       toast.error(err?.message ?? 'Error configurando sync');
     } finally {
       setSyncSaving(false);
-    }
-  };
-
-
-  const handleSyncManual = async (config: TenantDbConfig, col: SyncColeccion) => {
-    const id = resolverConfigId(config);
-    const key = `${id}:${col.coleccion}`;
-    setSyncManualLoading(key);
-    try {
-      const sourceConfigId = typeof col.sourceConfigId === 'string'
-        ? col.sourceConfigId
-        : col.sourceConfigId?.iud || col.sourceConfigId?._id || '';
-      const res = await tenantDbService.ejecutarSync(id, {
-        sourceConfigId,
-        coleccion: col.coleccion,
-        modo: col.modo,
-        filtro: col.filtro,
-      });
-      toast.success(`Sync completado: ${res.data?.copiados ?? 0} documentos copiados`);
-      void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error ejecutando sync');
-    } finally {
-      setSyncManualLoading(null);
     }
   };
 
@@ -1116,19 +1035,6 @@ export function useTenantDbManager() {
     if (!syncMasivoRunning) {
       setSyncMasivoTarget(null);
       setSyncMasivoItems([]);
-    }
-  };
-
-
-  const handleRemoverSyncLegacy = async (config: TenantDbConfig, coleccion: string) => {
-    if (!window.confirm(`¿Remover "${coleccion}" del sync?`)) return;
-    const id = resolverConfigId(config);
-    try {
-      await tenantDbService.removerSync(id, coleccion);
-      toast.success('Colección removida del sync');
-      void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error removiendo sync');
     }
   };
 
