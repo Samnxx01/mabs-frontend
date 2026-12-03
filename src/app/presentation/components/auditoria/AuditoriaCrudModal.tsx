@@ -24,7 +24,7 @@ export default function AuditoriaCrudModal(props: AuditoriaCrudModalProps): Reac
       <DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[92dvh] overflow-hidden border-primary/25 p-4 sm:p-6">
         <DialogHeader><DialogTitle className="flex items-center gap-2 text-foreground"><History className="h-5 w-5 text-primary" />{titulo || 'Historial de auditoría'}</DialogTitle><DialogDescription className="text-primary">Registro inmutable de acciones realizadas sobre este formulario.</DialogDescription></DialogHeader>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <Select value={accion} onValueChange={setAccion}><SelectTrigger className="w-full border-primary/30 sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="TODAS">Todas las acciones</SelectItem>{['CREAR','MODIFICAR','DESACTIVAR','REACTIVAR','ELIMINAR'].map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent></Select>
+          <Select value={accion} onValueChange={setAccion}><SelectTrigger className="w-full border-primary/30 sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="TODAS">Todas las acciones</SelectItem>{['CREAR','MODIFICAR','DESACTIVAR','REACTIVAR','ELIMINAR','CONSULTAR'].map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent></Select>
           <Button type="button" variant="outline" onClick={() => void cargar()} disabled={loading}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Actualizar</Button>
         </div>
         {entidadId && data.total > 0 ? (

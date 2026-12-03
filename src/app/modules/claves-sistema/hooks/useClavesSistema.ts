@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
 import {
   cambiarEstadoClave,
   consultarSincronizacion,
+  consultarValorClave,
   eliminarClaveSistema,
   guardarClaveSistema,
   listarClavesSistema,
@@ -9,12 +11,13 @@ import {
 } from '../api/clavesSistema.api';
 import type { ClaveSistema } from '../types/clavesSistema.types';
 import { useSincronizacion } from './useSincronizacion';
+import { useSeleccionClaves } from './useSeleccionClaves';
 import { CLAVES_SISTEMA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);
 
 /**
- * Estado y acciones de la pantalla de claves del sistema. El valor escrito solo vive aquí mientras se edita una clave:
+ * Estado y acciones de la pantalla de claves del sistema. El valor (consultado o escrito) solo vive aquí mientras se edita:
  * se descarta al guardar, al cancelar o al pasar a otra.
  */
 export function useClavesSistema() {
@@ -27,6 +30,11 @@ export function useClavesSistema() {
   const [valor, setValor] = useState('');
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [ocupada, setOcupada] = useState<string | null>(null);
+  const [hayActual, setHayActual] = useState(false);
+  const [cargandoValor, setCargandoValor] = useState(false);
+  const [avisoValor, setAvisoValor] = useState<string | null>(null);
+  // Descarta la respuesta de una consulta si mientras tanto se cerró o se abrió otra variable.
+  const turno = useRef(0);
 
   const recargar = useCallback(async () => {
     setCargando(true);
@@ -49,12 +57,31 @@ export function useClavesSistema() {
     return () => window.removeEventListener(CLAVES_SISTEMA_BROWSER_EVENT, alAvisar);
   }, [recargar]);
 
-  /** Abre la edición de una clave ('' agrega una variable nueva; null cierra), siempre con los campos vacíos. */
+  /** Abre la edición de una variable cargando su valor actual ('' agrega una nueva; null cierra). */
   const editar = useCallback((nombre: string | null) => {
+    const propio = ++turno.current;
     setEditando(nombre);
     setValor('');
     setNombreNuevo('');
-  }, []);
+    setHayActual(false);
+    setAvisoValor(null);
+    const clave = claves.find((item) => item.nombre === nombre);
+    const tieneValor = Boolean(clave && (clave.parametrizada || clave.origen === 'ENTORNO'));
+    setCargandoValor(tieneValor);
+    if (!clave || !tieneValor) return;
+    consultarValorClave(clave.nombre)
+      .then((actual) => {
+        if (turno.current !== propio) return;
+        setValor(actual);
+        setHayActual(true);
+      })
+      .catch((e) => {
+        if (turno.current === propio) setAvisoValor(mensajeVisible(e, 'No se pudo consultar el valor actual.'));
+      })
+      .finally(() => {
+        if (turno.current === propio) setCargandoValor(false);
+      });
+  }, [claves]);
 
   /** Guarda la clave en edición o la nueva y devuelve su nombre; lanza el error para que la pantalla lo avise. */
   const guardar = useCallback(async (): Promise<string> => {
@@ -85,6 +112,8 @@ export function useClavesSistema() {
     }
   }, [recargar]);
 
+  const seleccion = useSeleccionClaves(claves, setOcupada, recargar);
+
   /** Activa o desactiva una clave. */
   const cambiarEstado = useCallback(async (nombre: string, estado: boolean) => {
     setOcupada(nombre);
@@ -96,5 +125,5 @@ export function useClavesSistema() {
     }
   }, [recargar]);
 
-  return { cambiarEstado, deClaves, claves, cargando, error, editando, valor, nombreNuevo, ocupada, setValor, setNombreNuevo, editar, guardar, quitar, recargar };
+  return { seleccion, cambiarEstado, deClaves, claves, cargando, error, editando, valor, hayActual, cargandoValor, avisoValor, nombreNuevo, ocupada, setValor, setNombreNuevo, editar, guardar, quitar, recargar };
 }

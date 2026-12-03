@@ -12,6 +12,12 @@ export interface EstadoSincronizacion {
   parametros?: string[];
 }
 
+/** Resultado de activar o desactivar varias variables. */
+export interface ResultadoEnBloque {
+  cambiadas: string[];
+  fallidas: { nombre: string; motivo: string }[];
+}
+
 export interface ClaveSistema {
   nombre: string;
   /** Variable agregada desde el panel (fuera del catálogo del backend). */

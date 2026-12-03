@@ -5,8 +5,10 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useConfirmacion } from '@/app/modules/parametrizacion-sistema/components/DialogoConfirmacion';
 import { ModalClave } from './ModalClave';
+import { BarraSeleccion } from './BarraSeleccion';
 import { TarjetaSincronizacion } from './TarjetaSincronizacion';
 import { useClavesSistema } from '../hooks/useClavesSistema';
 import type { OrigenClave } from '../types/clavesSistema.types';
@@ -21,7 +23,7 @@ const formatearFecha = (valor?: string | null): string => (valor ? new Date(valo
 
 /**
  * Claves y secretos del sistema. Muestra de dónde lee el backend cada clave y permite guardarla o quitarla.
- * Los valores nunca se muestran: solo se escriben.
+ * El valor actual solo se ve al editar y solo para el DIOS raíz.
  */
 export function PanelClaves(): React.ReactElement {
   const vm = useClavesSistema();
@@ -69,6 +71,27 @@ export function PanelClaves(): React.ReactElement {
     }
   };
 
+  const cambiarSeleccion = (estado: boolean) => confirmacion.pedir({
+    titulo: `${estado ? 'Activar' : 'Desactivar'} variables seleccionadas`,
+    descripcion: estado
+      ? 'El backend pasará a usar estos valores en lugar de los del .env.'
+      : 'El backend volverá a leer estas variables del .env.',
+    elementos: vm.seleccion.nombres,
+    aviso: vm.seleccion.nombres.some((nombre) => nombre.startsWith('JWT_')) ? 'Cambiar variables JWT_ puede cerrar las sesiones abiertas.' : undefined,
+    textoConfirmar: estado ? 'Activar' : 'Desactivar',
+    accion: async () => {
+      try {
+        const { cambiadas, fallidas } = await vm.seleccion.aplicar(estado);
+        if (cambiadas.length) toast.success(`${cambiadas.length} variable(s) ${estado ? 'activadas' : 'desactivadas'}.`);
+        if (fallidas.length) {
+          toast.error(`${fallidas.length} sin cambiar`, { description: fallidas.map((f) => `${f.nombre}: ${f.motivo}`).join(' · ') });
+        }
+      } catch (e) {
+        toast.error(mensajeVisible(e, 'No se pudo cambiar el estado.'));
+      }
+    },
+  });
+
   const enEdicion = vm.claves.find((clave) => clave.nombre === vm.editando);
 
   return (
@@ -79,6 +102,9 @@ export function PanelClaves(): React.ReactElement {
         reemplaza={Boolean(enEdicion?.parametrizada)}
         valor={vm.valor}
         nombreNuevo={vm.nombreNuevo}
+        hayActual={vm.hayActual}
+        cargandoValor={vm.cargandoValor}
+        avisoValor={vm.avisoValor}
         ocupado={vm.ocupada !== null}
         onValor={vm.setValor}
         onNombreNuevo={vm.setNombreNuevo}
@@ -87,8 +113,8 @@ export function PanelClaves(): React.ReactElement {
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-          Una clave activa se usa en lugar de la del archivo .env. Los valores se guardan cifrados y no se pueden volver a
-          consultar.
+          Una clave activa se usa en lugar de la del archivo .env. Los valores se guardan cifrados; solo el DIOS raíz puede
+          verlos al editar.
         </p>
         <Button size="sm" onClick={() => vm.editar('')} disabled={vm.ocupada !== null}>
           <Plus className="mr-2 h-4 w-4" />
@@ -116,16 +142,27 @@ export function PanelClaves(): React.ReactElement {
         />
       ) : null}
 
+      <BarraSeleccion seleccion={vm.seleccion} ocupado={vm.ocupada !== null} onCambiar={cambiarSeleccion} />
+
       <ul className="divide-y rounded-md border">
         {vm.claves.map((clave) => (
           <li key={clave.nombre} className="space-y-3 p-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-start gap-3">
+                <Checkbox
+                  className="mt-0.5"
+                  aria-label={`Seleccionar ${clave.nombre}`}
+                  checked={vm.seleccion.estaMarcada(clave.nombre)}
+                  disabled={!vm.seleccion.esSeleccionable(clave) || vm.ocupada !== null}
+                  onCheckedChange={() => vm.seleccion.alternar(clave.nombre)}
+                />
+                <div className="min-w-0">
                 <p className="break-all font-mono text-sm font-medium">{clave.nombre}</p>
                 <p className="text-xs text-muted-foreground">Actualizada: {formatearFecha(clave.actualizadoEl)}</p>
                 {clave.nombre === 'MONGODB_URI' || clave.nombre === 'DBNAME' ? (
                   <p className="text-xs text-destructive">Solo DIOS raíz. Cambia la base de datos al reiniciar el backend.</p>
                 ) : null}
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {clave.personalizada ? <Badge variant="outline">Agregada</Badge> : null}

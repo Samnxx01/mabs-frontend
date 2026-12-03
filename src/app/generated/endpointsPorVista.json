@@ -300,6 +300,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/claves-sistema/:id/valor"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/claves-sistema/sincronizacion"
       },
       {
@@ -9920,6 +9928,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/seguridad/claves-sistema/:id/valor"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
+      },
+      {
+        "method": "GET",
         "path": "/api/seguridad/claves-sistema/sincronizacion"
       },
       {
@@ -10355,6 +10371,14 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/:id/valor"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
       },
       {
         "method": "GET",
@@ -19235,6 +19259,14 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/claves-sistema/:id/valor"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
       },
       {
         "method": "GET",

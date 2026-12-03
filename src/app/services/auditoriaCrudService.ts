@@ -1,6 +1,6 @@
 import { apiFetch } from '@/app/services/api';
 
-export type AccionAuditoria = 'CREAR' | 'MODIFICAR' | 'DESACTIVAR' | 'REACTIVAR' | 'ELIMINAR';
+export type AccionAuditoria = 'CREAR' | 'MODIFICAR' | 'DESACTIVAR' | 'REACTIVAR' | 'ELIMINAR' | 'CONSULTAR';
 export interface AuditoriaCrudRegistro {
   _id: string;
   entidad: string;

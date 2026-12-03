@@ -19,6 +19,11 @@ interface Props {
   reemplaza: boolean;
   valor: string;
   nombreNuevo: string;
+  /** El campo trae el valor que ya tenía la variable. */
+  hayActual: boolean;
+  cargandoValor: boolean;
+  /** Por qué no se pudo mostrar el valor actual. */
+  avisoValor: string | null;
   ocupado: boolean;
   onValor: (valor: string) => void;
   onNombreNuevo: (nombre: string) => void;
@@ -26,12 +31,14 @@ interface Props {
   onCerrar: () => void;
 }
 
-/** Modal para agregar, parametrizar o editar una variable. El valor solo se escribe: nunca se consulta. */
-export function ModalClave({ nombre, reemplaza, valor, nombreNuevo, ocupado, onValor, onNombreNuevo, onGuardar, onCerrar }: Props): React.ReactElement {
+/** Modal para agregar, parametrizar o editar una variable, con su valor actual cuando se puede consultar. */
+export function ModalClave({ nombre, reemplaza, valor, nombreNuevo, hayActual, cargandoValor, avisoValor, ocupado, onValor, onNombreNuevo, onGuardar, onCerrar }: Props): React.ReactElement {
   const esNueva = nombre === '';
-  const [visible, setVisible] = useState(false);
+  // null: sin elección del usuario; el valor actual se muestra y uno nuevo se escribe oculto.
+  const [eleccion, setVisible] = useState<boolean | null>(null);
+  const visible = eleccion ?? hayActual;
   const advertencia = nombre ? advertenciaDe(nombre) : null;
-  const cerrar = () => { setVisible(false); onCerrar(); };
+  const cerrar = () => { setVisible(null); onCerrar(); };
 
   return (
     <Dialog open={nombre !== null} onOpenChange={(abierto) => { if (!abierto && !ocupado) cerrar(); }}>
@@ -44,7 +51,7 @@ export function ModalClave({ nombre, reemplaza, valor, nombreNuevo, ocupado, onV
               : 'Se guarda cifrada e inactiva: actívala después para que se use.'}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setVisible(false); onGuardar(); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setVisible(null); onGuardar(); }}>
           {esNueva ? (
             <div className="space-y-1">
               <Label htmlFor="clave-nombre">Nombre</Label>
@@ -63,22 +70,24 @@ export function ModalClave({ nombre, reemplaza, valor, nombreNuevo, ocupado, onV
             <p className="break-all rounded-md border bg-muted/30 p-2 font-mono text-sm">{nombre}</p>
           )}
           <div className="space-y-1">
-            <Label htmlFor="clave-valor">Nuevo valor</Label>
+            <Label htmlFor="clave-valor">{hayActual ? 'Valor' : 'Nuevo valor'}</Label>
             <div className="flex gap-2">
               <Input
                 id="clave-valor"
                 type={visible ? 'text' : 'password'}
                 autoComplete="new-password"
                 autoFocus={!esNueva}
-                placeholder="Pega el nuevo valor"
+                placeholder={cargandoValor ? 'Cargando valor actual…' : 'Pega el nuevo valor'}
+                disabled={cargandoValor}
                 value={valor}
                 onChange={(e) => onValor(e.target.value)}
               />
-              <Button type="button" variant="outline" aria-pressed={visible} aria-label={visible ? 'Ocultar valor' : 'Mostrar valor'} onClick={() => setVisible((v) => !v)}>
+              <Button type="button" variant="outline" aria-pressed={visible} aria-label={visible ? 'Ocultar valor' : 'Mostrar valor'} onClick={() => setVisible(!visible)}>
                 {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </Button>
             </div>
           </div>
+          {avisoValor ? <p className="text-xs text-muted-foreground">{avisoValor}</p> : null}
           {advertencia ? <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm">{advertencia}</p> : null}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={cerrar} disabled={ocupado}>Cancelar</Button>

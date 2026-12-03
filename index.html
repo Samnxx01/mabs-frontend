@@ -94,7 +94,16 @@
 
 <body>
   <!-- Fondo = COLOR_BG por defecto (servidor) mientras llega JS y el fetch de paleta -->
-  <div id="root"><div id="__mabs_boot_shell" style="min-height:100vh;background-color:hsl(var(--background))"></div></div>
+  <style>
+    #__mabs_boot_shell { min-height: 100vh; background-color: hsl(var(--background, 0 0% 100%)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; box-sizing: border-box; }
+    .mabs-boot-giro { width: 52px; height: 52px; border-radius: 50%; border: 3px solid hsl(var(--primary, 0 0% 60%) / .18); border-top-color: hsl(var(--primary, 0 0% 60%)); animation: mabs-boot-giro .9s linear infinite; }
+    .mabs-boot-linea { width: min(280px, 70vw); height: 10px; border-radius: 999px; background: hsl(var(--primary, 0 0% 60%) / .14); animation: mabs-boot-pulso 1.4s ease-in-out infinite; }
+    .mabs-boot-linea + .mabs-boot-linea { width: min(180px, 45vw); margin-top: -8px; }
+    @keyframes mabs-boot-giro { to { transform: rotate(360deg); } }
+    @keyframes mabs-boot-pulso { 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .mabs-boot-giro, .mabs-boot-linea { animation: none; } }
+  </style>
+  <div id="root"><div id="__mabs_boot_shell" role="status" aria-label="Cargando"><div class="mabs-boot-giro"></div><div class="mabs-boot-linea"></div><div class="mabs-boot-linea"></div></div></div>
   <!--
     Red de seguridad (ES5, sin dependencias): si la app no llega a montarse —navegador/WebView antiguo que no interpreta
     el bundle, error al cargar un archivo, red lenta— el usuario ve un aviso con opción de recargar en vez de una
