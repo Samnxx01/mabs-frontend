@@ -72,38 +72,38 @@ export function PoliticasPipelinesLista({ estado }: { estado: PoliticasRuntimePa
         </p>
         {motorEventoSgDraft ? (
           <div className="space-y-3 rounded-md border border-primary/40 bg-muted/30 p-3">
-            <p className="text-xs font-medium">{motorEventoSgDraft.esNuevo ? 'Nuevo' : 'Editar'} motor evento</p>
+            <p className="text-xs font-medium">{motorEventoSgDraft!.esNuevo ? 'Nuevo' : 'Editar'} motor evento</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label className="text-xs">Código *</Label>
                 <Input
-                  value={motorEventoSgDraft.codigo}
-                  disabled={!motorEventoSgDraft.esNuevo}
+                  value={motorEventoSgDraft!.codigo}
+                  disabled={!motorEventoSgDraft!.esNuevo}
                   placeholder="EJ: REFERIDOS"
-                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft, codigo: e.target.value.toUpperCase() })}
+                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft!, codigo: e.target.value.toUpperCase() })}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Etiqueta</Label>
                 <Input
-                  value={motorEventoSgDraft.label ?? ''}
+                  value={motorEventoSgDraft!.label ?? ''}
                   placeholder="Referidos y membresía"
-                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft, label: e.target.value })}
+                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft!, label: e.target.value })}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Pipeline</Label>
                 <Input
-                  value={motorEventoSgDraft.pipeline ?? ''}
+                  value={motorEventoSgDraft!.pipeline ?? ''}
                   placeholder="EJ: PIPELINE_A"
-                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft, pipeline: e.target.value.toUpperCase() })}
+                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft!, pipeline: e.target.value.toUpperCase() })}
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Semántica</Label>
                 <Select
-                  value={motorEventoSgDraft.semantica ?? 'NEUTRO'}
-                  onValueChange={(v) => setMotorEventoSgDraft({ ...motorEventoSgDraft, semantica: v })}
+                  value={motorEventoSgDraft!.semantica ?? 'NEUTRO'}
+                  onValueChange={(v) => setMotorEventoSgDraft({ ...motorEventoSgDraft!, semantica: v })}
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -114,9 +114,9 @@ export function PoliticasPipelinesLista({ estado }: { estado: PoliticasRuntimePa
               <div className="space-y-1 sm:col-span-2">
                 <Label className="text-xs">Descripción</Label>
                 <Input
-                  value={motorEventoSgDraft.descripcion ?? ''}
+                  value={motorEventoSgDraft!.descripcion ?? ''}
                   placeholder="Para qué sirve este motor"
-                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft, descripcion: e.target.value })}
+                  onChange={(e) => setMotorEventoSgDraft({ ...motorEventoSgDraft!, descripcion: e.target.value })}
                 />
               </div>
             </div>

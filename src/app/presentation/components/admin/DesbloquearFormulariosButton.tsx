@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { History, Loader2, LockOpen, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { puedeDesbloquearFormularios } from '@/app/services/acceso/permisosPantalla';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import formularioBloqueoService, { type FormularioBloqueo } from '@/app/services/formularioBloqueoService';
@@ -27,10 +28,7 @@ const formatearFecha = (valor: string): string => {
  */
 export default function DesbloquearFormulariosButton(): React.ReactElement | null {
   const { user } = useAuth();
-  const u = user as any;
-  const esDios = [u?.rolInfo?.nombre, u?.auth?.rol?.nombre, u?.auth?.tenantScope?.rol?.nombre, u?.rol, u?.role]
-    .some((valor) => typeof valor === 'string' && valor.trim().toUpperCase() === 'DIOS');
-  const autorizado = Boolean(user) && (esDios || u?.usuarioPrincipalRol === true);
+  const autorizado = puedeDesbloquearFormularios(user);
 
   const [abierto, setAbierto] = useState(false);
 

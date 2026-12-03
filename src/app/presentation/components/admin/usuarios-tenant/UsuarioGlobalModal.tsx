@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -87,7 +88,7 @@ export const UsuarioGlobalModal = ({
             setGlobalesJerarquia([]);
             return;
         }
-        if (scope !== 'SUPER_ADMIN' || token) return;
+        if (!esAlcanceSuperAdmin(scope) || token) return;
 
         setLoadingSaJerarquia(true);
         getTenantsSuperAdmin(false)
@@ -97,7 +98,7 @@ export const UsuarioGlobalModal = ({
     }, [open, scope, token]);
 
     useEffect(() => {
-        if (!open || scope !== 'SUPER_ADMIN' || token) return;
+        if (!open || !esAlcanceSuperAdmin(scope) || token) return;
         const ancla = saJerarquiaAncla.trim();
         if (!ancla) {
             setGlobalesJerarquia([]);
@@ -133,10 +134,10 @@ export const UsuarioGlobalModal = ({
             rh: form.rh,
             fecha_nacimiento: form.fecha_nacimiento,
         };
-        if (scope === 'SUPER_ADMIN' && form.tenantGlobalId) {
+        if (esAlcanceSuperAdmin(scope) && form.tenantGlobalId) {
             payload.tenantGlobalId = normalizePublicIdForApi(form.tenantGlobalId);
         }
-        if (scope === 'SUPER_ADMIN' && !payload.tenantGlobalId) {
+        if (esAlcanceSuperAdmin(scope) && !payload.tenantGlobalId) {
             toast.error(
                 !token && !saJerarquiaAncla.trim()
                     ? 'Selecciona la rama Tenant SuperAdmin y luego el Tenant Global.'
@@ -166,7 +167,7 @@ export const UsuarioGlobalModal = ({
                     <div className="py-4 space-y-4">
 
                         {/* SUPER_ADMIN: con JWT usa lista del padre; sin JWT elige rama SA → TG vía API jerárquica */}
-                        {scope === 'SUPER_ADMIN' && (
+                        {esAlcanceSuperAdmin(scope) && (
                             <div className="space-y-4">
                                 {!token && (
                                     <div className="space-y-2">

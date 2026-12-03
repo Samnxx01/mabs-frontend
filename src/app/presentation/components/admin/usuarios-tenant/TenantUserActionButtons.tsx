@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin, esAlcanceSuperAdminOTenantGlobal } from '@/app/services/acceso/alcanceUsuarios';
 import React from 'react';
 import { Shield, UserPlus } from 'lucide-react';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
@@ -14,14 +15,14 @@ export const TenantUserActionButtons = ({
     onCreateGlobal,
 }: TenantUserActionButtonsProps): React.ReactElement => (
     <>
-        {scope === 'SUPER_ADMIN' && (
+        {esAlcanceSuperAdmin(scope) && (
             <GovernedButton actionId={TENANT_USERS_ACTION_IDS.CREATE_SUPER_ADMIN} className="w-full justify-center whitespace-normal text-center sm:w-auto" size="sm" onClick={onCreateSuperAdmin}>
                 <Shield className="h-4 w-4 mr-2" />
                 Usuario SuperAdmin
             </GovernedButton>
         )}
 
-        {(scope === 'SUPER_ADMIN' || scope === 'TENANT_GLOBAL') && (
+        {(esAlcanceSuperAdminOTenantGlobal(scope)) && (
             <GovernedButton actionId={TENANT_USERS_ACTION_IDS.CREATE_GLOBAL} className="w-full justify-center whitespace-normal text-center sm:w-auto" size="sm" onClick={onCreateGlobal}>
                 <UserPlus className="h-4 w-4 mr-2" />
                 Usuario Global

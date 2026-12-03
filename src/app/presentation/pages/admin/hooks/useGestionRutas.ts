@@ -574,19 +574,6 @@ export function useGestionRutas() {
     return String(route?.tipoNodo || '').trim().toUpperCase();
   };
 
-  const resolveRouteNodeTypeOrder = (route: Route): number => {
-    const populatedTipo = (route as any)?.tipoNodoId;
-    if (typeof populatedTipo === 'object' && populatedTipo != null && populatedTipo.order != null) {
-      return Number(populatedTipo.order);
-    }
-    const typeId = normalizeMongoId(populatedTipo) || normalizeMongoId(route?.tipoNodoId);
-    if (typeId) {
-      const typeDoc = getTypeById(typeId);
-      if (typeDoc) return Number(typeDoc.order ?? 0);
-    }
-    return getTypeOrderByCode(String(route?.tipoNodo || ''));
-  };
-
   /** Nombre del tipo (SUITE, MODULO, …) alineado al catálogo y profundidad jerárquica. */
   const resolveRouteNodeTypeNombre = (route: Route): string => {
     const effective = resolveEffectiveRouteTypeDoc(route);
@@ -671,13 +658,6 @@ export function useGestionRutas() {
       if (orderByCode > 0) return orderByCode;
     }
     return inferRouteTypeOrderFromDepth(route);
-  };
-
-  const isRootSuiteRoute = (route: Route): boolean => {
-    if (!isSuiteTypeRoute(route)) return false;
-    if (resolveParentId(route)) return false;
-    const suiteOrderValue = Number(suiteType?.order ?? 1);
-    return resolveRouteTypeOrderLikeBackend(route) === suiteOrderValue;
   };
 
   const inferSuiteIdFromPath = (path: string): string => {

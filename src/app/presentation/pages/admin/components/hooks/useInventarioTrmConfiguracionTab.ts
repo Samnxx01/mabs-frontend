@@ -129,11 +129,6 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
   };
 
 
-  const patchMonedaDraft = (partial: Partial<MonedaInventarioDraft>): void => {
-    setMonedaDraft((prev) => ({ ...prev, ...partial }));
-  };
-
-
   const guardarMonedaInventario = async (): Promise<void> => {
     const decimales = Number(monedaDraft.decimales);
     const monedaBase = monedasPorId.get(monedaDraft.monedaBaseId);

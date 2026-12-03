@@ -678,11 +678,14 @@ export interface VentaReferenciaAdmin {
   auditoriaPagoId?: { id?: string; referenciaPersonalizada?: string; transactionId?: string; emailCliente?: string; clienteNombre?: string; clienteDocumento?: string; estado?: string } | null;
 }
 
+import type { ConciliacionCobro } from '@/app/services/pagos/conciliacionPago';
+
 export type AuditoriaProductoFiltros = {
   q?: string; estado?: string; fechaDesde?: string; fechaHasta?: string; limit?: number; skip?: number;
 };
 
 export interface AuditoriaProductoCheck {
+  conciliacion?: ConciliacionCobro | null; detalleConciliacion?: string;
   _id?: string; iud?: string; referenciaPersonalizada: string; referencia?: string | null;
   transactionId?: string | null; estado: string; emailCliente: string; clienteDocumento?: string | null;
   clienteNombre?: string | null; monto: number; montoCentavos: number; moneda: string; procesado: boolean; endpoint?: string;

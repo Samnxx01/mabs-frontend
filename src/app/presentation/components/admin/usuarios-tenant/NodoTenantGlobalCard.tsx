@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Users, Edit, Globe, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -133,7 +134,7 @@ export const NodoTenantGlobalCard = ({
                             </Badge>
                         )}
 
-                        {scope === 'SUPER_ADMIN' && onEditTG && (
+                        {esAlcanceSuperAdmin(scope) && onEditTG && (
                             <GovernedButton
                                 actionId={TENANT_USERS_ACTION_IDS.EDIT_TENANT_GLOBAL}
                                 variant="ghost"
@@ -194,7 +195,7 @@ export const NodoTenantGlobalCard = ({
                                         key={u.iud}
                                         usuario={u}
                                         onEdit={
-                                            scope === 'SUPER_ADMIN' && onEditUsuario
+                                            esAlcanceSuperAdmin(scope) && onEditUsuario
                                                 ? () => onEditUsuario(u, tenantGlobal)
                                                 : undefined
                                         }
@@ -216,7 +217,7 @@ export const NodoTenantGlobalCard = ({
                                     <UsuarioRow
                                         key={u.iud}
                                         usuario={u}
-                                        onEdit={scope === 'SUPER_ADMIN' && onEditUsuario
+                                        onEdit={esAlcanceSuperAdmin(scope) && onEditUsuario
                                             ? () => onEditUsuario(u, tenantGlobal)
                                             : undefined
                                         }

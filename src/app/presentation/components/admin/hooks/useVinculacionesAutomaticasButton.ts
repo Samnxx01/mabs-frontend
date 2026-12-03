@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esUsuarioDios } from '@/app/utils/esDios';
 import { getSocket } from '@/app/socket/socketService';
 import { SOCKET_INSTANCE_CREATED_EVENT } from '@/app/socket/socketService';
 import vinculacionesAutomaticasService, { VINCULACION_AUTOMATICA_EVENTO, type VinculacionAutomatica } from '@/app/services/vinculacionesAutomaticasService';
@@ -12,10 +13,7 @@ import { MAXIMO_EN_LISTA, AVISO_MS, leerVisto, guardarVisto, leerDescartadas, gu
 export function useVinculacionesAutomaticasButton() {
   const { user } = useAuth();
 
-  const u = user as any;
-
-  const esDios = [u?.rolInfo?.nombre, u?.auth?.rol?.nombre, u?.auth?.tenantScope?.rol?.nombre, u?.rol, u?.role]
-    .some((valor) => typeof valor === 'string' && valor.trim().toUpperCase() === 'DIOS');
+  const esDios = esUsuarioDios(user);
 
 
   const [abierto, setAbierto] = useState(false);

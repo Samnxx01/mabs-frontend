@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Database, Loader2, Settings2 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esRolPrincipalSesionDios } from '@/app/utils/esDios';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -38,8 +39,7 @@ export function GobernanzaModuloParametrizarButton({
   size = 'default',
 }: GobernanzaModuloParametrizarButtonProps): React.ReactElement {
   const { user } = useAuth();
-  const esDios =
-    String(user?.role ?? (user as { rol?: string } | null)?.rol ?? '').toUpperCase() === 'DIOS';
+  const esDios = esRolPrincipalSesionDios(user);
 
   const [open, setOpen] = useState(false);
   const [sembrando, setSembrando] = useState(false);

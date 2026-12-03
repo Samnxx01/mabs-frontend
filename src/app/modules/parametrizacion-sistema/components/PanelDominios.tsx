@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
 import { Loader2, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { TarjetaSincronizacion } from '@/app/modules/claves-sistema/components/TarjetaSincronizacion';
@@ -19,7 +20,7 @@ const avisar = async (accion: () => Promise<unknown>, exito: string) => {
     await accion();
     toast.success(exito);
   } catch (e) {
-    toast.error(e instanceof Error ? e.message : 'No se pudo completar la operación.');
+    toast.error(mensajeVisible(e, 'No se pudo completar la operación.'));
   }
 };
 

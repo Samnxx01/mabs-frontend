@@ -77,6 +77,17 @@ export function ReportesErrorTabla({ reportes, actualizandoId, onCambiarEstado }
                   {reporte.mensajeServidor ? (
                     <p className="mt-1 break-words text-xs text-muted-foreground">Servidor: {reporte.mensajeServidor}</p>
                   ) : null}
+                  {reporte.origen === 'SISTEMA' ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Ocurrencias: {reporte.ocurrencias ?? 1} · última: {formatearFecha(reporte.ultimaOcurrenciaEn)}
+                    </p>
+                  ) : null}
+                  {reporte.logServidor ? (
+                    <details className="mt-1 text-xs">
+                      <summary className="cursor-pointer font-medium">Ver log del servidor</summary>
+                      <pre className="mt-1 max-h-64 max-w-[32rem] overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-2 font-mono text-[11px]">{reporte.logServidor}</pre>
+                    </details>
+                  ) : null}
                 </TableCell>
                 <TableCell className="align-top">
                   <Select

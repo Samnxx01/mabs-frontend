@@ -1,3 +1,4 @@
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -23,9 +24,6 @@ export const consumidoresApi = { agregarAlCarrito: carritoService.agregarItem };
 
 const PLACEHOLDER = 'https://placehold.co/500x500/f3f4f6/a3a3a3?text=IMG';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
-
-const backendId = (row: { _id?: string; iud?: string; id?: string } | null | undefined): string =>
-  String(row?.iud || row?._id || row?.id || '');
 
 const mediaSrc = (url: string): string => {
   const value = String(url || '').trim();
@@ -84,6 +82,12 @@ export default function DetalleProducto(): React.ReactElement {
       })
       .finally(() => setLoading(false));
   }, [id, navigate]);
+
+  // Cambio de catálogo (precio, stock, datos): se refresca el producto sin tocar la cantidad, el color ni la imagen elegidos.
+  useContenidoPublicoEnVivo('catalogo', () => {
+    if (!id) return;
+    void productosService.obtenerProductoPublico(id).then(setProducto).catch(() => undefined);
+  });
 
   const productoCard = useMemo(() => (producto ? mapProducto(producto) : null), [producto]);
   const descripcionCompleta = useMemo(

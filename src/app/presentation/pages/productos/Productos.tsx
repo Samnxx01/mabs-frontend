@@ -1,3 +1,4 @@
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -91,12 +92,16 @@ export default function Productos(): React.ReactElement {
     return categorias.filter((categoria) => getCategoriaPadreId(categoria) === padreId);
   }, [categorias, categoriaActiva, categoriaActivaId]);
 
-  useEffect(() => {
+  const cargarCategorias = useCallback(() => {
     productosService
       .listarCategorias()
       .then((data) => setCategorias(data.filter((c) => c.estado !== false)))
       .catch(() => toast.error('No se pudieron cargar las categorías'));
   }, []);
+
+  useEffect(() => { cargarCategorias(); }, [cargarCategorias]);
+  // El admin cambió el catálogo: al recargar las categorías cambia `cargarProductos` y se vuelven a pedir los productos.
+  useContenidoPublicoEnVivo('catalogo', cargarCategorias);
 
   const cargarProductos = useCallback(async (categoriaId?: string) => {
     setLoading(true);

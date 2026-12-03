@@ -1,6 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
-import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,32 +9,46 @@ import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
 import type { EndpointSpec } from './parametrosGobernanzaTypes';
 import {
   renderTenantGlobalSelectOptionGroups,
-  collectAllNodes,
-  collectFormularioLikeNodes,
-  esNvl12ParametrosResueltosDesdeJwt,
   findReglaPlataformaPorSuperAdmin,
-  idsPermisoRefsCoinciden,
   isTenantSuperAdminScopeOption,
   normalizePermisoRefId,
-  buildVistaLocationMap,
   getEntityId,
-  getTipoNodoLabel,
-  resolveContextoIdFromRegla,
-  resolverNvlGeneracionMeta,
-  type GenericSelectOption,
   type HeredaGlobalOption,
 } from './parametrosGobernanzaPureHelpers';
-import { esEndpointCreacionSaDocumento } from './tenantSuperAdminInsertEndpoints';
-import { mergeSelectOptionForValue } from './tenantGlobalSelectHelpers';
-import { type DiosRecursoRow, formatDiosRecursoJerarquiaTipo } from './diosReglaRecursosJerarquia';
 import { resolverSecurityPlatformDesdeTenantSa } from './diosReglaAyudaHelpers';
 import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
 import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
 import { ReglasActualizarSaAlcancePanel } from './ReglasActualizarSaAlcancePanel';
 import { UsuariosNoPrincipalesSelect } from './UsuariosNoPrincipalesSelect';
 import { UsuarioHerenciaEstado } from './UsuarioHerenciaEstado';
-import { gobernanzaEntityId } from './gobernanzaEntityId';
 import { rutasPendientesSincronizar } from '@/app/services/gobernanza/conteosGobernanza';
+import { esRolDiosRecortado } from '@/app/utils/esDios';
+import { alternarIds, calcularTablaReglaDios, contarMarcados, idsAlSeleccionarTodas } from '@/app/services/gobernanza/formulario/tablaReglaDios';
+import { opcionesContextoRegla } from '@/app/services/gobernanza/formulario/contextoRegla';
+import {
+  herenciasDeUsuario,
+  idsDePoliticas,
+  politicaMarcada,
+  primerUsuarioDe,
+  resumenHerenciaExistente,
+  resumenJwtActor,
+  saIdDeOpcionScope,
+  separarOpcionesPorScope,
+  soloTenantGlobalesReales,
+  suitesConVistasDeHerencia,
+  superAdminConUsuario,
+  tenantGlobalesConElPropio,
+  tenantsDeHerencias,
+  unirOpcionesHerencia,
+  valorSegunScope,
+} from '@/app/services/gobernanza/formulario/camposTenant';
+import { estadoSelectorTenant, usaSelectoresDeTenant } from '@/app/services/gobernanza/formulario/nivelTenant';
+import { estadoReglaActualizar } from '@/app/services/gobernanza/formulario/reglaActualizar';
+import { crearManejadoresFormulario } from '@/app/hooks/gobernanza/formulario/crearManejadoresFormulario';
+import {
+  esActorDiosRaizPorAlgunaFila,
+  politicasSegunReglaTecho,
+} from '@/app/services/gobernanza/reglasRolDios';
 
 export const GobernanzaFormFieldsInner: React.FC<{
   endpoint: EndpointSpec;
@@ -68,7 +81,6 @@ export const GobernanzaFormFieldsInner: React.FC<{
     saFilterByEndpoint,
     suiteSelByEndpoint,
     syncInfoByEndpoint,
-    syncRunningByEndpoint,
     tenantActualizarPrefillLoading,
     tenantCorpErrorByEndpoint,
     tenantCorpLoadingByEndpoint,
@@ -124,7 +136,6 @@ export const GobernanzaFormFieldsInner: React.FC<{
     getCorporativoByHerencia,
     getCorporativosDelTG,
     resolveSaJerarquiaMetasVisibles,
-    runHerenciaSyncCheck,
     fetchHerenciasAsociadasByTenantGlobal,
     fetchHerenciasConReglasParaTenant,
     fetchTenantCorporativosByGlobal,
@@ -163,6 +174,41 @@ export const GobernanzaFormFieldsInner: React.FC<{
     actorEsTenantSuperAdmin,
   } = useParametrosGobernanzaCtx();
   const [filtroRutasDios, setFiltroRutasDios] = React.useState('');
+  const manejadores = crearManejadoresFormulario(endpoint, {
+    setFieldValue,
+    setHerenciaAsociadaOptionsByEndpoint,
+    setHerenciaAsociadaDataByEndpoint,
+    fetchHerenciasAsociadasByTenantGlobal,
+    applyHerenciaAsociadaSelection,
+    fetchHerenciasConReglasParaTenant,
+    setVistasDesactivarSeleccion,
+    setUsuariosDestinoSel,
+    sincronizarContextoTenantGlobalPermUsuario,
+    setCatalogSelectionFor,
+    setDiosReglaUsuariosPorTenantFor,
+    setPermisos,
+    aplicarUsuariosDesdeJerarquiaRef,
+    cargarUsuariosParaEndpoint,
+    herenciaAsociadaDataByEndpoint,
+    resolveSaIdCanonicoParaReglas,
+    setSaFilterByEndpoint,
+    limpiarActualizarReglasAlCambiarSa,
+    refreshReglasCatalogoPorSaActualizar,
+    actualizarReglasGlobalesSoloLectura,
+    seleccionarReglaJerarquiaPorSaActualizar,
+    getTenantGlobalesOpcionesPorSaActualizar,
+    setTenantFilterByEndpoint,
+    seleccionarReglaParametrizadaPorTenantActualizar,
+    setDeltaByEndpoint,
+    setReglasPoliticasRuntimeSel,
+    herenciasExistentesPorTG,
+    cargarHerenciasPorUsuario,
+    tenantGlobalSelects,
+    tenantGlobalActor,
+    ruleCatalog,
+    herenciasUsuario,
+    setSuiteSelByEndpoint,
+  });
 
   return (    <>
       {(PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS.has(endpoint.id) || endpoint.id === 'perm-admin-tenant-global') ? (
@@ -207,10 +253,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
       {endpoint.id === 'perm-listar-herencias' ? (() => {
         const tenantOptions = getTenantGlobalOptions(endpoint.id);
         const tenantGlobalSelected = getFieldValue(endpoint.id, 'tenantGlobal').trim();
-        const actorRolJwt = String(tenantGlobalActor?.rol || '').trim();
-        const actorTsaJwt = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-        const actorTgJwt = String(tenantGlobalActor?.tenantGlobalId || '').trim();
-        const actorTcJwt = String(tenantGlobalActor?.tenantCorporativoId || '').trim();
+        const resumenJwt = resumenJwtActor(tenantGlobalActor);
         const herenciaSelected = getFieldValue(endpoint.id, 'herenciaAsociada').trim();
         const herenciaOptions = herenciaAsociadaOptionsByEndpoint[endpoint.id] || [];
         const herenciaById = herenciaAsociadaDataByEndpoint[endpoint.id] || {};
@@ -230,15 +273,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                   value={tenantGlobalSelected}
-                  onChange={(e) => {
-                    const nextValue = e.target.value;
-                    setFieldValue(endpoint.id, 'tenantGlobal', nextValue);
-                    setFieldValue(endpoint.id, 'herenciaAsociada', '');
-                    setFieldValue(endpoint.id, 'tenantCorporativo', '');
-                    setHerenciaAsociadaOptionsByEndpoint((prev) => ({ ...prev, [endpoint.id]: [] }));
-                    setHerenciaAsociadaDataByEndpoint((prev) => ({ ...prev, [endpoint.id]: {} }));
-                    if (nextValue) fetchHerenciasAsociadasByTenantGlobal(endpoint.id, nextValue);
-                  }}
+                  onChange={(e) => manejadores.alCambiarTenantListarHerencias(e)}
                 >
                   <option value="">
                     Sin filtro TG/SA explícito en la URL (el servidor aplica solo el alcance del JWT)
@@ -254,9 +289,9 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   SA-0002, sufijo …id). Un usuario puede administrar varias ramas. Los TG (SA-0002-TG-0004…) son
                   tenants globales bajo esa rama.
                 </p>
-                {(actorRolJwt || actorTsaJwt || actorTgJwt || actorTcJwt) ? (
+                {resumenJwt ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {`JWT: ${actorRolJwt || 'SIN_ROL'} | TSA:${actorTsaJwt || '-'} | TG:${actorTgJwt || '-'} | TC:${actorTcJwt || '-'}`}
+                    {resumenJwt}
                   </p>
                 ) : null}
               </div>
@@ -265,14 +300,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm disabled:opacity-50"
                   value={herenciaSelected}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setFieldValue(endpoint.id, 'herenciaAsociada', nextId);
-                    const row = herenciaById[nextId];
-                    const tc = String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '').trim();
-                    setFieldValue(endpoint.id, 'tenantCorporativo', tc);
-                    if (nextId) applyHerenciaAsociadaSelection(endpoint.id, nextId);
-                  }}
+                  onChange={(e) => manejadores.alCambiarHerenciaListada(e, herenciaById)}
                   disabled={!tenantGlobalSelected}
                 >
                   <option value="">
@@ -321,8 +349,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
         );
       })() : null}
       {endpoint.id === 'perm-admin-tenant-global-listar' ? (() => {
-        // Solo tenantGlobales reales (sin opción tenantSuperAdmin DIOS)
-        const tenantOptions = getTenantGlobalOptions(endpoint.id).filter((t) => !isTenantSuperAdminScopeOption(t.id));
+        const tenantOptions = soloTenantGlobalesReales(getTenantGlobalOptions(endpoint.id));
         const tenantGlobalSelected = getFieldValue(endpoint.id, 'tenantGlobal').trim();
         const herenciaSelected = getFieldValue(endpoint.id, 'herenciaAsociada').trim();
         const herenciaOptions = herenciaAsociadaOptionsByEndpoint[endpoint.id] || [];
@@ -334,15 +361,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                 value={tenantGlobalSelected}
-                onChange={(e) => {
-                  const nextValue = e.target.value;
-                  setFieldValue(endpoint.id, 'tenantGlobal', nextValue);
-                  setFieldValue(endpoint.id, 'herenciaAsociada', '');
-                  setFieldValue(endpoint.id, 'tenantCorporativo', '');
-                  setHerenciaAsociadaOptionsByEndpoint((prev) => ({ ...prev, [endpoint.id]: [] }));
-                  setHerenciaAsociadaDataByEndpoint((prev) => ({ ...prev, [endpoint.id]: {} }));
-                  if (nextValue) fetchHerenciasConReglasParaTenant(endpoint.id, nextValue);
-                }}
+                onChange={(e) => manejadores.alCambiarTenantListarAsignaciones(e)}
               >
                 <option value="">Todos los tenant globales del contexto JWT</option>
                 {tenantOptions.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
@@ -353,13 +372,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                 value={herenciaSelected}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setFieldValue(endpoint.id, 'herenciaAsociada', nextId);
-                  const row = herenciaById[nextId];
-                  const tc = String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '').trim();
-                  setFieldValue(endpoint.id, 'tenantCorporativo', tc);
-                }}
+                onChange={(e) => manejadores.alCambiarHerenciaVisual(e, herenciaById)}
                 disabled={!tenantGlobalSelected}
               >
                 <option value="">
@@ -389,18 +402,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                 value={tenantGlobalSelected}
-                onChange={(e) => {
-                  const nextValue = e.target.value;
-                  setFieldValue(endpoint.id, 'tenantGlobal', nextValue);
-                  setFieldValue(endpoint.id, 'herenciaAsociada', '');
-                  setFieldValue(endpoint.id, 'tenantCorporativo', '');
-                  setFieldValue(endpoint.id, 'vistaObjetivoId', '');
-                  setFieldValue(endpoint.id, 'id', '');
-                  setHerenciaAsociadaOptionsByEndpoint((prev) => ({ ...prev, [endpoint.id]: [] }));
-                  setHerenciaAsociadaDataByEndpoint((prev) => ({ ...prev, [endpoint.id]: {} }));
-                  setVistasDesactivarSeleccion((prev) => ({ ...prev, [endpoint.id]: [] }));
-                  if (nextValue) fetchHerenciasConReglasParaTenant(endpoint.id, nextValue, { notify: true });
-                }}
+                onChange={(e) => manejadores.alCambiarTenantBaja(e)}
               >
                 <option value="">Selecciona tenant global</option>
                 {tenantOptions.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
@@ -424,15 +426,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                         name={`herencia-${endpoint.id}`}
                         value={h.id}
                         checked={herenciaSelected === h.id}
-                        onChange={() => {
-                          setFieldValue(endpoint.id, 'herenciaAsociada', h.id);
-                          setFieldValue(endpoint.id, 'id', h.id);
-                          setFieldValue(endpoint.id, 'vistaObjetivoId', '');
-                          setVistasDesactivarSeleccion((prev) => ({ ...prev, [endpoint.id]: [] }));
-                          const row = herenciaById[h.id];
-                          const tc = String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '').trim();
-                          setFieldValue(endpoint.id, 'tenantCorporativo', tc);
-                        }}
+                        onChange={() => manejadores.alElegirHerenciaBaja(h, herenciaById)}
                         className="accent-primary"
                       />
                       <span className="flex-1 truncate">{h.label}</span>
@@ -611,9 +605,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           // (no el catálogo completo). El DIOS raíz sigue viendo todas para poder asignarlas.
           const actorSaIdPoliticas = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
           const actorEsDiosRaizPoliticas =
-            String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS'
-            && jerarquiaSaCounters.some((fila) =>
-              String(fila?.tenantSuperAdminId || '').trim() === actorSaIdPoliticas && !String(fila?.codigoPadre || '').trim());
+            esActorDiosRaizPorAlgunaFila(tenantGlobalActor?.rol, jerarquiaSaCounters, actorSaIdPoliticas);
           const reglaPoliticasId = endpoint.id === 'tenant-actualizar-global-reglas'
             ? getFieldValue(endpoint.id, 'x-regla-id').trim()
             : '';
@@ -623,18 +615,9 @@ export const GobernanzaFormFieldsInner: React.FC<{
             : (endpoint.id === 'tenant-crear-dios-reglas' && actorSaIdPoliticas
               ? findReglaPlataformaPorSuperAdmin(ruleCatalog, actorSaIdPoliticas)
               : null);
-          const idsPoliticasRegla: string[] | null = reglaPoliticas && !actorEsDiosRaizPoliticas
-            ? (Array.isArray(reglaPoliticas?.politicasRuntimeIds) ? reglaPoliticas.politicasRuntimeIds : [])
-                .map((item: any) => String(item?.iud ?? item?._id ?? item ?? '').trim())
-                .filter(Boolean)
-            : null;
-          const politicasListadas = idsPoliticasRegla
-            ? politicasRuntimeCatalog.filter((politica) => {
-                const idPolitica = politicaRuntimeId(politica);
-                return Boolean(idPolitica)
-                  && idsPoliticasRegla.some((idRegla) => idRegla === idPolitica || idsPermisoRefsCoinciden(idRegla, idPolitica));
-              })
-            : politicasRuntimeCatalog;
+          const { idsPoliticasRegla, politicasListadas } = politicasSegunReglaTecho(
+            reglaPoliticas, actorEsDiosRaizPoliticas, politicasRuntimeCatalog, politicaRuntimeId,
+          );
           const esReglasConCatalogoCompleto =
             endpoint.id === 'tenant-crear-global-reglas' ||
             endpoint.id === 'tenant-actualizar-global-reglas' ||
@@ -668,7 +651,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     onClick={() => {
                       setReglasPoliticasRuntimeSel((prev) => ({
                         ...prev,
-                        [endpoint.id]: politicasListadas.map((p) => politicaRuntimeId(p)).filter(Boolean),
+                        [endpoint.id]: idsDePoliticas(politicasListadas, politicaRuntimeId),
                       }));
                     }}
                   >
@@ -707,9 +690,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                         <input
                           type="checkbox"
                           className="accent-success mt-0.5 shrink-0"
-                          checked={seleccionadas.some(
-                            (sid) => sid === id || idsPermisoRefsCoinciden(sid, id),
-                          )}
+                          checked={politicaMarcada(seleccionadas, id)}
                           disabled={politicasDeshabilitadas}
                           onChange={(e) => toggleReglaPoliticaRuntime(endpoint.id, id, e.target.checked)}
                         />
@@ -754,13 +735,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                   value={tgSelected}
-                  onChange={(e) => {
-                    const nextTg = e.target.value;
-                    setFieldValue(endpoint.id, 'tenantGlobalScope', nextTg);
-                    setFieldValue(endpoint.id, 'heredaGlobal', '');
-                    setUsuariosDestinoSel((prev) => ({ ...prev, [endpoint.id]: [] }));
-                    if (nextTg) void sincronizarContextoTenantGlobalPermUsuario(endpoint.id, nextTg);
-                  }}
+                  onChange={(e) => manejadores.alCambiarTgPermisoPropio(e)}
                 >
                   <option value="">{tgOptions.length ? 'Selecciona tenantGlobal' : 'Sin tenantGlobal asignado'}</option>
                   {tgOptions.map((opt) => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
@@ -816,17 +791,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                 value={tsaSelected}
-                  onChange={(e) => {
-                    const nextTg = e.target.value;
-                    if (!nextTg) {
-                      setFieldValue(endpoint.id, 'tenantGlobalScope', '');
-                      setFieldValue(endpoint.id, 'heredaGlobal', '');
-                      setUsuariosDestinoSel((prev) => ({ ...prev, [endpoint.id]: [] }));
-                      setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                      return;
-                    }
-                    void sincronizarContextoTenantGlobalPermUsuario(endpoint.id, nextTg);
-                  }}
+                  onChange={(e) => manejadores.alCambiarTgPermisoListado(e)}
                   disabled={!esSuperAdmin}
               >
                 <option value="">{esSuperAdmin ? 'Selecciona tenantGlobal' : 'Sin acceso'}</option>
@@ -849,14 +814,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               {(() => {
                 const selectedHereda = getFieldValue(endpoint.id, field.name).trim();
                 const { vistasCatalogo: vcSuite } = selectedHereda ? getPermisosCatalog(endpoint.id) : { vistasCatalogo: [] };
-                const vistaIdsEnHerencia = new Set((vcSuite as { id: string }[]).map((v) => v.id));
-                // Suites que contengan al menos un nodo (cualquier tipo) cuyo _id esté en las vistas de la herencia
-                const suitesConJerarquia = rutasJerarquia.filter((s) => {
-                  if (!Array.isArray(s.children) || s.children.length === 0) return false;
-                  if (!selectedHereda) return false;
-                  if (vistaIdsEnHerencia.size === 0) return false;
-                  return collectAllNodes(s.children).some((node) => vistaIdsEnHerencia.has(String(node._id)));
-                });
+                const suitesConJerarquia = suitesConVistasDeHerencia(rutasJerarquia, vcSuite as { id: string }[], selectedHereda);
                 const suiteDisabled = !esSuperAdmin || !tsaSelected || !selectedHereda;
                 return (
                   <>
@@ -903,15 +861,10 @@ export const GobernanzaFormFieldsInner: React.FC<{
             field.name === 'tenantGlobal'
           ) {
             const tenantOptions = getTenantGlobalOptions(endpoint.id);
-            const scopeOpts = tenantOptions.filter((t) => isTenantSuperAdminScopeOption(String(t.id)));
-            const tgOpts = tenantOptions.filter((t) => !isTenantSuperAdminScopeOption(String(t.id)));
+            const { scopeOpts } = separarOpcionesPorScope(tenantOptions);
             const current = getFieldValue(endpoint.id, field.name).trim();
-            const scopeVal = isTenantSuperAdminScopeOption(current) ? current : '';
-            const tgVal = current && !isTenantSuperAdminScopeOption(current) ? current : '';
-            const actorRolJwt = String(tenantGlobalActor?.rol || '').trim();
-            const actorTsaJwt = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-            const actorTgJwt = String(tenantGlobalActor?.tenantGlobalId || '').trim();
-            const actorTcJwt = String(tenantGlobalActor?.tenantCorporativoId || '').trim();
+            const { scopeVal } = valorSegunScope(current);
+            const resumenJwt = resumenJwtActor(tenantGlobalActor);
             const usarComboJerarquiaUnificado =
               endpoint.id === 'perm-admin-tenant-global-actualizar-sa' ||
               (PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS.has(endpoint.id) &&
@@ -939,9 +892,9 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       )}
                     </select>
                   </div>
-                  {(actorRolJwt || actorTsaJwt || actorTgJwt || actorTcJwt) ? (
+                  {resumenJwt ? (
                     <p className="text-xs text-muted-foreground">
-                      {`JWT: ${actorRolJwt || 'SIN_ROL'} | TSA:${actorTsaJwt || '-'} | TG:${actorTgJwt || '-'} | TC:${actorTcJwt || '-'}`}
+                      {resumenJwt}
                     </p>
                   ) : null}
                   {!loadingData && tenantOptions.length === 0 ? (
@@ -973,8 +926,8 @@ export const GobernanzaFormFieldsInner: React.FC<{
                     {(() => {
                       if (!scopeVal || !isTenantSuperAdminScopeOption(scopeVal)) return null;
                       const saId = scopeVal.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length);
-                      const meta = tenantSuperAdminsJerarquiaCounters.find((x) => String(x.id) === saId);
-                      if (!meta?.usuarioNombre && !meta?.usuarioCorreo) return null;
+                      const meta = superAdminConUsuario(tenantSuperAdminsJerarquiaCounters, saId);
+                      if (!meta) return null;
                       return (
                         <p className="mt-2 text-xs text-muted-foreground">
                           Usuario del SuperAdmin (RegisUsu · perfilSuperAdmin):{' '}
@@ -987,30 +940,21 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   </div>
                 ) : null}
                 {(() => {
-                  const saIdUsuarios = scopeVal && isTenantSuperAdminScopeOption(scopeVal)
-                    ? scopeVal.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length)
-                    : '';
-                  const usuarioHerencia = String((getDiosReglaUsuariosPorTenantSel(endpoint.id)[saIdUsuarios] ?? [])[0] || '');
+                  const saIdUsuarios = saIdDeOpcionScope(scopeVal, TENANT_SUPERADMIN_SCOPE_PREFIX);
+                  const usuarioHerencia = primerUsuarioDe(getDiosReglaUsuariosPorTenantSel(endpoint.id), saIdUsuarios);
                   return (
                     <div className="space-y-2 rounded-lg border border-success/80 bg-success/50 p-3">
                       <UsuariosNoPrincipalesSelect
                         tenantSuperAdminId={saIdUsuarios}
-                        onChange={(usuarioId) => {
-                          setDiosReglaUsuariosPorTenantFor(endpoint.id, saIdUsuarios, usuarioId ? [usuarioId] : []);
-                          // La lista de herencias asociadas pasa a ser la del usuario elegido (o la del SA si se limpia).
-                          if (saIdUsuarios) {
-                            setFieldValue(endpoint.id, 'herenciaAsociada', '');
-                            fetchHerenciasConReglasParaTenant(endpoint.id, scopeVal, { notify: false, usuarioId });
-                          }
-                        }}
+                        onChange={(usuarioId) => manejadores.alElegirUsuarioHerencia(usuarioId, saIdUsuarios, scopeVal)}
                       />
                       <UsuarioHerenciaEstado tenantSuperAdminId={saIdUsuarios} usuarioId={usuarioHerencia} />
                     </div>
                   );
                 })()}
-                {(actorRolJwt || actorTsaJwt || actorTgJwt || actorTcJwt) ? (
+                {resumenJwt ? (
                   <p className="text-xs text-muted-foreground">
-                    {`JWT: ${actorRolJwt || 'SIN_ROL'} | TSA:${actorTsaJwt || '-'} | TG:${actorTgJwt || '-'} | TC:${actorTcJwt || '-'}`}
+                    {resumenJwt}
                   </p>
                 ) : null}
                 {!loadingData && tenantOptions.length === 0 ? (
@@ -1032,24 +976,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   !endpointDisponibleParaScope(endpoint)
                 }
                 value={getFieldValue(endpoint.id, field.name)}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setFieldValue(endpoint.id, field.name, v);
-                  if (endpoint.id === 'tenant-crear-global-reglas') {
-                    setFieldValue(endpoint.id, 'reglaPlantillaId', '');
-                    setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                    setPermisos(endpoint.id, [{ vistaId: '', accionId: [] }]);
-                  }
-                  const trimmed = v.trim();
-                  if (
-                    endpoint.id === 'tenant-crear-global-reglas' &&
-                    trimmed &&
-                    !isTenantSuperAdminScopeOption(trimmed)
-                  ) {
-                    aplicarUsuariosDesdeJerarquiaRef(endpoint.id, trimmed);
-                    void cargarUsuariosParaEndpoint(endpoint.id, trimmed);
-                  }
-                }}
+                onChange={(e) => manejadores.alCambiarTenantCampo(e, field)}
               >
                 <option value="">
                   {loadingData ? 'Cargando tenants...' : 'Selecciona tenant'}
@@ -1069,8 +996,8 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 const saId = tgSel.startsWith(TENANT_SUPERADMIN_SCOPE_PREFIX)
                   ? tgSel.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length)
                   : '';
-                const meta = tenantSuperAdminsJerarquiaCounters.find((x) => String(x.id) === saId);
-                if (!meta?.usuarioNombre && !meta?.usuarioCorreo) return null;
+                const meta = superAdminConUsuario(tenantSuperAdminsJerarquiaCounters, saId);
+                if (!meta) return null;
                 return (
                   <p className="mt-1 text-xs text-muted-foreground">
                     Usuario del SuperAdmin seleccionado (RegisUsu · perfilSuperAdmin):{' '}
@@ -1253,14 +1180,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                 value={selectedId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setFieldValue(endpoint.id, 'herenciaAsociada', nextId);
-                  const row = (herenciaAsociadaDataByEndpoint[endpoint.id] || {})[nextId];
-                  const tc = String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '').trim();
-                  setFieldValue(endpoint.id, 'tenantCorporativo', tc);
-                  applyHerenciaAsociadaSelection(endpoint.id, nextId);
-                }}
+                onChange={(e) => manejadores.alCambiarHerenciaConCorporativo(e)}
                 disabled={!tenantGlobalSelected}
               >
                 <option value="">
@@ -1319,28 +1239,9 @@ export const GobernanzaFormFieldsInner: React.FC<{
           );
         }
         if (field.name === 'contextoDefi') {
-          const soloContextoViewTenant =
-            endpoint.id === 'tenant-crear-global-reglas' || endpoint.id === 'tenant-actualizar-global-reglas';
-          const opcionesBase = soloContextoViewTenant
-            ? contextos.filter((c) => String(c.tipoContexto || '').toLowerCase() === 'view')
-            : contextos;
-          const ctxRaw = getFieldValue(endpoint.id, field.name).trim();
-          const ruleIdCtx = getFieldValue(endpoint.id, 'x-regla-id').trim();
-          const ruleCtx = ruleIdCtx ? ruleCatalog[ruleIdCtx] : null;
-          const ctxDesdeRegla = ruleCtx ? resolveContextoIdFromRegla(ruleCtx, contextos) : '';
-          const opcionesCtx = [...opcionesBase];
-          const ensureCtxOption = (id: string) => {
-            const norm = normalizePermisoRefId(id);
-            if (!norm) return;
-            if (opcionesCtx.some((c) => c.id === norm || idsPermisoRefsCoinciden(c.id, norm))) return;
-            opcionesCtx.push({ id: norm, label: `Contexto regla | ${norm}`, tipoContexto: 'view' });
-          };
-          if (ctxDesdeRegla) ensureCtxOption(ctxDesdeRegla);
-          if (ctxRaw) ensureCtxOption(ctxRaw);
-          const ctxResolved =
-            opcionesCtx.find((c) => c.id === ctxRaw || idsPermisoRefsCoinciden(c.id, ctxRaw))?.id ||
-            ctxDesdeRegla ||
-            ctxRaw;
+          const { soloContextoViewTenant, opcionesCtx, ctxResolved } = opcionesContextoRegla({
+            endpointId: endpoint.id, fieldName: field.name, contextos, getFieldValue, ruleCatalog,
+          });
           return (
             <div key={field.name}>
               <Label>{field.label} {field.required ? '*' : ''}</Label>
@@ -1413,10 +1314,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
         if (endpoint.id === 'tenant-global-actualizar-propio' && field.name === 'id') {
           const actorTenantGlobalId = String(tenantGlobalActor?.tenantGlobalId || '').trim();
           const actorEsTgPuro = Boolean(actorTenantGlobalId) && !actorEsTenantSuperAdmin();
-          const opciones = tenantGlobales.filter((item) => !isTenantSuperAdminScopeOption(item.id));
-          const opcionesConPropio = actorTenantGlobalId && !opciones.some((item) => item.id === actorTenantGlobalId)
-            ? [{ id: actorTenantGlobalId, label: 'Mi Tenant Global', corporativo: '' }, ...opciones]
-            : opciones;
+          const opcionesConPropio = tenantGlobalesConElPropio(tenantGlobales, actorTenantGlobalId);
           return (
             <div key={field.name} className="rounded-xl border border-border bg-card/60 p-4">
               <Label>{actorEsTgPuro ? 'Tenant Global autenticado' : 'Tenant Global a actualizar'} *</Label>
@@ -1445,171 +1343,46 @@ export const GobernanzaFormFieldsInner: React.FC<{
             </div>
           );
         }
-        const usesTenantGlobalSelects =
-          (
-            endpoint.id === 'tenant-crear-global-usuario' ||
-            endpoint.id === 'tenant-crear-global-admin' ||
-            esEndpointCreacionSaDocumento(endpoint.id) ||
-            endpoint.id === 'tenant-actualizar-global' ||
-            endpoint.id === 'tenant-global-actualizar-propio'
-          ) &&
-          ['tipo_tenant', 'ownerType', 'nvlGeneracionTenant', 'apisDominios', 'apis', 'accionesUsu', 'rolesMabs', 'rolGlobal', 'coporativo', 'tenantGlobalRef'].includes(field.name);
-        if (usesTenantGlobalSelects) {
-          const options = field.name === 'rolGlobal'
-            ? (tenantGlobalSelects.rolesGlobales || [])
-            : (tenantGlobalSelects[field.name] || []);
-          const actorEsTenantGlobal = actorEsTenantGlobalScope();
-          const actorEsTenantCorporativo = actorEsTenantCorporativoScope();
-          const selectedNvl = getFieldValue(endpoint.id, 'nvlGeneracionTenant').trim();
-          const selectedNvlOpt = (tenantGlobalSelects.nvlGeneracionTenant || []).find((opt) => opt.id === selectedNvl);
-          const nvlLabel = selectedNvlOpt?.label || '';
-          const nvlMeta = (selectedNvlOpt as GenericSelectOption & { meta?: Record<string, string> })?.meta;
-          const nvlResolved = resolverNvlGeneracionMeta(selectedNvlOpt);
-          const _nvlMetaNum = String(nvlMeta?.nvl ?? '').trim(); void _nvlMetaNum;
-          const _nvlTexto = String(nvlLabel).toLowerCase(); void _nvlTexto;
-          const nvlMetaEsCero = nvlResolved.esLibre;
-          const nvlEsLibre = nvlResolved.esLibre;
-          const nvlEsTenantGlobal = nvlResolved.esTenantGlobal;
-          const nvlEsTenantCorporativo = nvlResolved.esTenantCorporativo;
-          /**
-           * NVL 0 (LIBRE/DIOS): corporativo solo si scope tenantSuperAdmin — jerarquía/secuencia las resuelve el backend.
-           * NVL 1/2: si el SA ya tiene corporativo en counters → no pedir selector; si no → listar opciones.
-           */
-          const nvlPermiteCorporativo =
-            nvlEsTenantGlobal ||
-            nvlEsTenantCorporativo ||
-            (nvlMetaEsCero && actorEsTenantSuperAdmin());
-          const corporativoResueltoJerarquiaSa =
-            esNvl12ParametrosResueltosDesdeJwt(
-              endpoint.id,
-              selectedNvl,
-              tenantGlobalSelects.nvlGeneracionTenant || [],
-              saJerarquiaConCorporativo,
-              actorEsTenantSuperAdmin(),
-            );
-
-          if (field.name === 'tipo_tenant' && corporativoResueltoJerarquiaSa) {
-            return null;
-          }
-
-          if (field.name === 'coporativo' && corporativoResueltoJerarquiaSa) {
-            const autoCorpId =
-              String(tenantGlobalActor?.corporativoJerarquiaAutoId || '').trim() ||
-              String(getFieldValue(endpoint.id, 'coporativo') || '').trim() ||
-              (tenantGlobalSelects.coporativo?.length === 1
-                ? String(tenantGlobalSelects.coporativo[0]?.id || '').trim()
-                : '');
-            const autoCorpLabel =
-              tenantGlobalSelects.coporativo?.find((o) => o.id === autoCorpId)?.label || autoCorpId;
-            if (!autoCorpLabel) return null;
+        if (usaSelectoresDeTenant(endpoint.id, field.name)) {
+          const estado = estadoSelectorTenant({
+            endpointId: endpoint.id,
+            field,
+            tenantGlobalSelects,
+            actorEsTenantGlobalScope,
+            actorEsTenantCorporativoScope,
+            actorEsTenantSuperAdmin,
+            getFieldValue,
+            saJerarquiaConCorporativo,
+            tenantGlobalActor,
+            jerarquiaSaCounters,
+            tenantActualizarLabelsRef,
+            loadingData,
+            tenantActualizarPrefillLoading,
+          });
+          if (estado.oculto) return null;
+          if (estado.autoCorpLabel !== undefined) {
             return (
               <div key={field.name}>
                 <p className="mt-1 rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success-foreground">
-                  Se usará: <span className="font-medium">{autoCorpLabel}</span>
+                  Se usará: <span className="font-medium">{estado.autoCorpLabel}</span>
                 </p>
               </div>
             );
           }
-          const actorEsTenantSuperAdminScope = actorEsTenantSuperAdmin();
-          const actorEsTenantGlobalPuro = actorEsTenantGlobal && !actorEsTenantSuperAdminScope;
-          const actorSaId = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-          const actorCounter = jerarquiaSaCounters.find(
-            (row) => String(row?.tenantSuperAdminId || '').trim() === actorSaId,
-          );
-          const actorEsDiosRaiz =
-            String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' &&
-            Boolean(actorCounter) &&
-            actorCounter?.codigoPadre == null;
-          const nvlBloqueaRolDios =
-            !actorEsDiosRaiz &&
-            endpoint.id !== 'tenant-crear-global-usuario' &&
-            (nvlEsTenantGlobal || nvlEsTenantCorporativo);
-          const opcionesRolesPorNivel = field.name === 'rolesMabs'
-            ? (tenantGlobalSelects.rolesMabs || [])
-            : options;
-          const optionsRoles = field.name === 'rolesMabs'
-            ? opcionesRolesPorNivel.filter(
-                (opt) => !nvlBloqueaRolDios || String(opt.rol || '').trim().toUpperCase() !== 'DIOS',
-              )
-            : opcionesRolesPorNivel;
-          const ownerTypeBloqueadoPorScope =
-            (endpoint.id === 'tenant-actualizar-global' || endpoint.id === 'tenant-global-actualizar-propio') &&
-            field.name === 'ownerType' &&
-            !actorEsTenantSuperAdmin();
-          // NVL 0 (acceso libre) solo lo ve el rol DIOS.
-          const actorEsDios = String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS';
-          const filtrarNivelesPorScope = (opts: GenericSelectOption[]): GenericSelectOption[] => {
-            const filtered = opts.filter((opt) => {
-              const { esLibre, esTenantCorporativo } = resolverNvlGeneracionMeta(opt);
-
-              if (!actorEsDios && resolverNvlGeneracionMeta(opt).nvlNum === 0) return false;
-              if (actorEsTenantSuperAdmin()) {
-                return true;
-              }
-              if (actorEsTenantGlobal) return !esLibre;
-              if (actorEsTenantCorporativo) return esTenantCorporativo;
-              return !esLibre;
-            });
-            if (filtered.length > 0) return filtered;
-            const sinLibre = opts.filter((opt) => !resolverNvlGeneracionMeta(opt).esLibre);
-            if (!actorEsDios) return sinLibre;
-            return sinLibre.length > 0 ? sinLibre : opts;
-          };
-          const optionsNivelPorScope =
-            field.name === 'nvlGeneracionTenant' ? filtrarNivelesPorScope(options) : options;
-          const optionsFiltradas = field.name === 'coporativo'
-            ? endpoint.id === 'tenant-crear-global-usuario'
-              ? options
-              : nvlPermiteCorporativo
-                ? options
-                : []
-            : field.name === 'nvlGeneracionTenant'
-            ? optionsNivelPorScope
-            : field.name === 'tenantGlobalRef'
-            ? endpoint.id === 'tenant-crear-global-usuario'
-              ? actorEsTenantSuperAdminScope || actorEsTenantGlobal
-                ? options
-                : []
-              : nvlEsTenantCorporativo
-                ? options
-                : []
-            : optionsRoles;
-          const disabled =
-            field.name === 'coporativo'
-              ? endpoint.id === 'tenant-crear-global-usuario'
-                ? false
-                : corporativoResueltoJerarquiaSa
-                  ? true
-                  : !selectedNvl || !nvlPermiteCorporativo
-              : field.name === 'tenantGlobalRef'
-              ? endpoint.id === 'tenant-crear-global-usuario'
-                ? actorEsTenantGlobalPuro
-                : !selectedNvl || !nvlEsTenantCorporativo || actorEsTenantGlobalPuro
-              : ownerTypeBloqueadoPorScope
-              ? true
-              : false;
-          const isAccionUsuarioMulti =
-            field.name === 'accionesUsu' &&
-            (
-              endpoint.id === 'tenant-crear-global-usuario' ||
-              esEndpointCreacionSaDocumento(endpoint.id) ||
-              endpoint.id === 'tenant-actualizar-global' ||
-              endpoint.id === 'tenant-global-actualizar-propio'
-            );
-          const selectedMultiValues = isAccionUsuarioMulti
-            ? getFieldValue(endpoint.id, field.name).split(',').map((v) => v.trim()).filter(Boolean)
-            : [];
-          const currentFieldValue = getFieldValue(endpoint.id, field.name);
-          const prefillLabels = tenantActualizarLabelsRef.current;
-          const optionsRender =
-            (endpoint.id === 'tenant-actualizar-global' || endpoint.id === 'tenant-global-actualizar-propio') &&
-            ['tipo_tenant', 'apisDominios', 'rolesMabs', 'rolGlobal', 'nvlGeneracionTenant'].includes(field.name)
-              ? mergeSelectOptionForValue(optionsFiltradas, currentFieldValue, prefillLabels[field.name])
-              : optionsFiltradas;
-          const selectsLoading =
-            loadingData ||
-            ((endpoint.id === 'tenant-actualizar-global' || endpoint.id === 'tenant-global-actualizar-propio') &&
-              tenantActualizarPrefillLoading);
+          const {
+            actorEsTenantSuperAdminScope,
+            actorEsTenantGlobalPuro,
+            nvlMetaEsCero,
+            nvlEsLibre,
+            nvlEsTenantGlobal,
+            nvlEsTenantCorporativo,
+            ownerTypeBloqueadoPorScope,
+            disabled,
+            isAccionUsuarioMulti,
+            selectedMultiValues,
+            optionsRender,
+            selectsLoading,
+          } = estado;
 
           return (
             <div key={field.name}>
@@ -1646,10 +1419,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                             type="checkbox"
                             checked={checked}
                             onChange={(e) => {
-                              const set = new Set(selectedMultiValues);
-                              if (e.target.checked) set.add(opt.id);
-                              else set.delete(opt.id);
-                              setFieldValue(endpoint.id, field.name, Array.from(set).join(','));
+                              setFieldValue(endpoint.id, field.name, alternarIds(selectedMultiValues, [opt.id], e.target.checked).join(','));
                             }}
                           />
                           <span>{opt.label}</span>
@@ -1667,23 +1437,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   }`}
                   value={getFieldValue(endpoint.id, field.name)}
                   onChange={(e) => {
-                    setFieldValue(endpoint.id, field.name, e.target.value);
-                    if (field.name === 'nvlGeneracionTenant') {
-                      const nextOpt = (tenantGlobalSelects.nvlGeneracionTenant || []).find((opt) => opt.id === e.target.value);
-                      const nextNvl = resolverNvlGeneracionMeta(nextOpt);
-                      const nextNvlEsLibre = nextNvl.esLibre;
-                      const nextNvlEsTenantCorporativo = nextNvl.esTenantCorporativo;
-                      setFieldValue(endpoint.id, 'coporativo', '');
-                      if (actorEsTenantGlobalPuro && nextNvlEsTenantCorporativo) {
-                        const autoRef = String(tenantGlobalActor?.tenantGlobalId || '').trim();
-                        setFieldValue(endpoint.id, 'tenantGlobalRef', autoRef);
-                      } else {
-                        setFieldValue(endpoint.id, 'tenantGlobalRef', '');
-                      }
-                      if (nextNvlEsLibre) setFieldValue(endpoint.id, 'ownerType', '');
-                    }
-                    if (field.name === 'coporativo') {
-                    }
+                    manejadores.alCambiarSelectorTenant(field.name, e.target.value, actorEsTenantGlobalPuro);
                   }}
                   disabled={disabled}
                 >
@@ -1757,46 +1511,34 @@ export const GobernanzaFormFieldsInner: React.FC<{
           const actorTcJwt = String(tenantGlobalActor?.tenantCorporativoId || '').trim();
 
           if (endpoint.id === 'tenant-actualizar-global-reglas') {
-            const saSel = String(
-              saFilterByEndpoint[endpoint.id] || actorTsaJwt || '',
-            ).trim();
-            if (!permiteReglaDiosEnActualizarReglasGlobales(saSel)) {
-              reglasFiltradas = reglasFiltradas.filter((regla) => {
-                const doc = ruleCatalog[regla.id];
-                return doc?.securityPlatform !== true;
-              });
-            }
-            const tenantFiltro = tenantFilterByEndpoint[endpoint.id] || '';
-            const soloLecturaActualizarGlobales = actualizarReglasGlobalesSoloLectura();
-            const opcionesTenantGlobal = saSel
-              ? getTenantGlobalesOpcionesPorSaActualizar(saSel)
-              : [];
-            const reglaCargadaId = getFieldValue(endpoint.id, 'x-regla-id').trim();
-            const reglaPorSa = soloLecturaActualizarGlobales
-              ? undefined
-              : (saSel ? findReglaJerarquiaPorSa(saSel, undefined, endpoint.id) : undefined);
-            if (reglaPorSa?.id && !reglasFiltradas.some((regla) => regla.id === reglaPorSa.id)) {
-              // La recarga por SA actualiza ruleCatalog antes que el índice resumido `reglas`.
-              // Mantener la regla encontrada como opción evita mostrar un falso "no hay regla".
-              reglasFiltradas = [reglaPorSa, ...reglasFiltradas];
-            }
-            const reglaCargadaDoc = reglaCargadaId ? ruleCatalog[reglaCargadaId] : null;
-            const docReglaSa = reglaCargadaDoc
-              || (reglaPorSa ? ruleCatalog[reglaPorSa.id] : null);
-            const esReglaDiosSaSinTg = Boolean(
-              !soloLecturaActualizarGlobales
-              && docReglaSa?.securityPlatform === true
-              && reglaSinTenantGlobalMaterializado(docReglaSa),
-            );
-            const modoSaSinTg = Boolean(
-              !soloLecturaActualizarGlobales
-              && docReglaSa
-              && reglaSinTenantGlobalMaterializado(docReglaSa),
-            );
-            const tenantComboBloqueado =
-              !saSel ||
-              (!loadingData && opcionesTenantGlobal.length === 0 && !modoSaSinTg);
-            const saOpciones = resolveSaJerarquiaMetasVisibles(endpoint.id);
+            const estadoRegla = estadoReglaActualizar({
+              endpointId: endpoint.id,
+              reglasIniciales: reglasFiltradas,
+              actorTsaJwt,
+              saFilterByEndpoint,
+              tenantFilterByEndpoint,
+              ruleCatalog,
+              loadingData,
+              permiteReglaDiosEnActualizarReglasGlobales,
+              actualizarReglasGlobalesSoloLectura,
+              getTenantGlobalesOpcionesPorSaActualizar,
+              getFieldValue,
+              findReglaJerarquiaPorSa,
+              reglaSinTenantGlobalMaterializado,
+              resolveSaJerarquiaMetasVisibles,
+            });
+            reglasFiltradas = estadoRegla.reglasFiltradas;
+            const {
+              saSel,
+              tenantFiltro,
+              soloLecturaActualizarGlobales,
+              opcionesTenantGlobal,
+              reglaCargadaId,
+              reglaPorSa,
+              modoSaSinTg,
+              tenantComboBloqueado,
+              saOpciones,
+            } = estadoRegla;
             return (
               <div key={field.name} className="space-y-3">
                 <ReglasActualizarSaAlcancePanel
@@ -1808,38 +1550,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   tenantSuperAdminsJerarquiaCounters={tenantSuperAdminsJerarquiaCounters}
                   saOptions={saOpciones}
                   selectedSaId={saSel}
-                  onSaChange={(nextSa) => {
-                    const canonico = resolveSaIdCanonicoParaReglas(nextSa);
-                    setSaFilterByEndpoint((prev) => ({ ...prev, [endpoint.id]: canonico || nextSa }));
-                    limpiarActualizarReglasAlCambiarSa(endpoint.id);
-                    void refreshReglasCatalogoPorSaActualizar(endpoint.id, canonico || nextSa).then(
-                      ({ rulesMap }) => {
-                        const catalogMerged = { ...ruleCatalog, ...rulesMap };
-                        if (!actualizarReglasGlobalesSoloLectura()) {
-                          seleccionarReglaJerarquiaPorSaActualizar(
-                            endpoint.id,
-                            canonico || nextSa,
-                            rulesMap,
-                          );
-                        }
-                        if (actualizarReglasGlobalesSoloLectura()) {
-                          const opts = getTenantGlobalesOpcionesPorSaActualizar(
-                            canonico || nextSa,
-                            catalogMerged,
-                          );
-                          const autoTg = String(opts[0]?.id || '').trim();
-                          if (autoTg) {
-                            setTenantFilterByEndpoint((prev) => ({ ...prev, [endpoint.id]: autoTg }));
-                            seleccionarReglaParametrizadaPorTenantActualizar(
-                              endpoint.id,
-                              autoTg,
-                              catalogMerged,
-                            );
-                          }
-                        }
-                      },
-                    );
-                  }}
+                  onSaChange={(nextSa) => manejadores.alCambiarSaReglas(nextSa)}
                   tenantGlobales={tenantGlobales}
                   tenantGlobalRefs={tenantGlobalSelects.tenantGlobalRef || []}
                   selectedTenantGlobalId={tenantFiltro}
@@ -1975,23 +1686,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   <select
                     className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                     value={tenantFiltro}
-                    onChange={(e) => {
-                      const nextTenant = e.target.value;
-                      setTenantFilterByEndpoint((prev) => ({ ...prev, [endpoint.id]: nextTenant }));
-                      setFieldValue(endpoint.id, field.name, '');
-                      setDeltaByEndpoint((prev) => {
-                        const next = { ...prev };
-                        delete next[endpoint.id];
-                        return next;
-                      });
-                      setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                      setPermisos(endpoint.id, [{ vistaId: '', accionId: [] }]);
-                      setReglasPoliticasRuntimeSel((prev) => ({ ...prev, [endpoint.id]: [] }));
-                      if (nextTenant && !isTenantSuperAdminScopeOption(nextTenant)) {
-                        aplicarUsuariosDesdeJerarquiaRef(endpoint.id, nextTenant);
-                        void cargarUsuariosParaEndpoint(endpoint.id, nextTenant);
-                      }
-                    }}
+                    onChange={(e) => manejadores.alCambiarTenantFiltroReglas(e, field)}
                   >
                     <option value="">
                       {loadingData ? 'Cargando tenants…' : 'Selecciona tenant global'}
@@ -2072,14 +1767,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
           const tsaSelected = getFieldValue(endpoint.id, 'tenantGlobalScope').trim() || String(tgOptionsAll[0]?.id || '');
           const herenciasPorUsuario = getHerenciasUsuariosSeleccionadosParaPermUsuario(tsaSelected);
           const herenciasYReglasTenant = getHeredaOptionsPermitidasPorTenantGlobal(tsaSelected);
-          const herenciaParamOptions = (() => {
-            const m = new Map<string, HeredaGlobalOption>();
-            herenciasYReglasTenant.forEach((o) => m.set(o.id, o));
-            herenciasPorUsuario.forEach((o) => {
-              if (!m.has(o.id)) m.set(o.id, o);
-            });
-            return Array.from(m.values());
-          })();
+          const herenciaParamOptions = unirOpcionesHerencia(herenciasYReglasTenant, herenciasPorUsuario);
           const herenciaSel = getFieldValue(endpoint.id, 'heredaGlobal').trim();
           const suitesConJerarquia = herenciaParamOptions.map((h) => ({ _id: h.id, name: h.label }));
           const usuariosDestinoOk = (usuariosDestinoSel[endpoint.id] || []).length > 0;
@@ -2090,17 +1778,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <select
                   className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                   value={tsaSelected}
-                  onChange={(e) => {
-                    const nextTg = e.target.value;
-                    if (!nextTg) {
-                      setFieldValue(endpoint.id, 'tenantGlobalScope', '');
-                      setFieldValue(endpoint.id, 'heredaGlobal', '');
-                      setUsuariosDestinoSel((prev) => ({ ...prev, [endpoint.id]: [] }));
-                      setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                      return;
-                    }
-                    void sincronizarContextoTenantGlobalPermUsuario(endpoint.id, nextTg);
-                  }}
+                  onChange={(e) => manejadores.alCambiarTgPermisoListado(e)}
                 >
                   <option value="">Selecciona tenantGlobal</option>
                   {tgOptionsAll.map((opt) => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
@@ -2112,36 +1790,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                   value={herenciaSel}
                   disabled={!tsaSelected || !usuariosDestinoOk || herenciaParamOptions.length === 0}
-                  onChange={(e) => {
-                    const herenciaId = e.target.value;
-                    setFieldValue(endpoint.id, 'heredaGlobal', herenciaId);
-                    setSuiteSelByEndpoint((prev) => ({ ...prev, [endpoint.id]: '' }));
-                    if (!herenciaId) {
-                      setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                      return;
-                    }
-                    const rows = [
-                      ...herenciasUsuario,
-                      ...(herenciasExistentesPorTG[tsaSelected] || []),
-                    ];
-                    const h = rows.find((row: any) => String(row?.iud || row?._id || '').trim() === herenciaId);
-                    if (h) {
-                      const vistasIds = (Array.isArray(h?.vistas) ? h.vistas : [])
-                        .map((v: any) => String(v?._id || v || '').trim())
-                        .filter(Boolean);
-                      const accionesIds = (Array.isArray(h?.acciones) ? h.acciones : [])
-                        .map((a: any) => String(a?._id || a || '').trim())
-                        .filter(Boolean);
-                      setCatalogSelectionFor(endpoint.id, { vistas: vistasIds, acciones: accionesIds });
-                      return;
-                    }
-                    const rule = ruleCatalog[herenciaId];
-                    if (rule) {
-                      setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                      return;
-                    }
-                    setCatalogSelectionFor(endpoint.id, { vistas: [], acciones: [] });
-                  }}
+                  onChange={(e) => manejadores.alElegirHerenciaParametrizada(e, tsaSelected)}
                 >
                   <option value="">
                     {!tsaSelected
@@ -2205,12 +1854,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
                   value={corpSelVal}
                   disabled={loadingCorp}
-                  onChange={(e) => {
-                    const nextCorp = e.target.value;
-                    setFieldValue(endpoint.id, 'tenantCorporativoScope', nextCorp);
-                    setUsuariosDestinoSel((prev) => ({ ...prev, [endpoint.id]: [] }));
-                    if (nextCorp && tgId) cargarUsuariosParaEndpoint(endpoint.id, tgId);
-                  }}
+                  onChange={(e) => manejadores.alCambiarCorporativoDestino(e, tgId)}
                 >
                   <option value="">
                     {loadingCorp ? 'Cargando corporativos...' : corporativosDelTG.length ? 'Selecciona corporativo' : 'Sin corporativos disponibles'}
@@ -2278,9 +1922,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
             ) : (
               <div className="max-h-48 overflow-auto rounded-md border border-info/20 bg-card p-2 space-y-2">
                 {disponibles.map((u) => {
-                  const herenciasUsu = herenciasDelTG.filter(
-                    (h: any) => String(h?.usuarioId?._id || h?.usuarioId || '').trim() === u.id
-                  );
+                  const herenciasUsu = herenciasDeUsuario(herenciasDelTG, u.id);
                   const tieneHerencia = herenciasUsu.length > 0;
                   return (
                     <div key={u.id} className="space-y-1">
@@ -2288,13 +1930,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                         <input
                           type="checkbox"
                           checked={seleccionados.includes(u.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) cargarHerenciasPorUsuario(u.id);
-                            setUsuariosDestinoSel((prev) => {
-                              const curr = prev[endpointId] || [];
-                              return { ...prev, [endpointId]: e.target.checked ? [...curr, u.id] : curr.filter((id) => id !== u.id) };
-                            });
-                          }}
+                          onChange={(e) => manejadores.alMarcarUsuarioDestino(e, u, endpointId)}
                         />
                         <span className="flex-1 text-foreground">{u.label}</span>
                         {tieneHerencia && (
@@ -2306,18 +1942,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       {seleccionados.includes(u.id) && (() => {
                         const hxUsu = herenciasPorUsuario[u.id] || [];
                         const loadingUsu = loadingHerenciasPorUsuario[u.id];
-                        const tgsMap = new Map();
-                        hxUsu.forEach((h) => {
-                          const tgId = String(h?.tenantGlobal?._id || h?.tenantGlobal || '').trim();
-                          if (!tgId || tgsMap.has(tgId)) return;
-                          tgsMap.set(tgId, {
-                            id: tgId,
-                            label: String(h?.tenantGlobal?.correo || h?.tenantGlobal?.label || tgId),
-                            vistas: Array.isArray(h?.vistas) ? h.vistas.length : 0,
-                            acciones: Array.isArray(h?.acciones) ? h.acciones.length : 0,
-                          });
-                        });
-                        const tgsUsu = Array.from(tgsMap.values());
+                        const tgsUsu = tenantsDeHerencias(hxUsu);
                         if (loadingUsu) return <p className="ml-5 text-[10px] text-muted-foreground/90"><Precarga variante="linea" mensaje="Validando tenants" /></p>;
                         if (!tgsUsu.length) return null;
                         return (
@@ -2340,11 +1965,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                         <div className="ml-5 rounded-md border border-warning/20 bg-warning/10 px-2 py-1.5 space-y-1">
                           <p className="text-[10px] font-semibold text-warning-foreground uppercase tracking-wide">Herencias existentes</p>
                           {herenciasUsu.map((h: any) => {
-                            const hId = String(h?.iud || h?._id || '');
-                            const vistas = Array.isArray(h?.vistas) ? h.vistas.length : 0;
-                            const acciones = Array.isArray(h?.acciones) ? h.acciones.length : 0;
-                            const tgRef = String(h?.tenantGlobal?.label || h?.tenantGlobal?.correo || h?.tenantGlobal || '');
-                            const tcRef = String(h?.tenantCorporativo?.label || h?.tenantCorporativo?.correo || h?.tenantCorporativo || '');
+                            const { hId, vistas, acciones, tgRef, tcRef } = resumenHerenciaExistente(h);
                             return (
                               <div key={hId} className="text-[10px] text-warning-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                                 <span>Vistas: <strong>{vistas}</strong></span>
@@ -2372,169 +1993,35 @@ export const GobernanzaFormFieldsInner: React.FC<{
       })() : null}
       {endpoint.id === 'perm-usuario-tenant-global' ? renderHerenciaSelectionBuilder(endpoint) : null}
       {(endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') ? (() => {
-        const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-        const tenantsMarcados = getDiosReglaTenantsSel(endpoint.id);
-        const effectiveSaParaRegla = tenantsMarcados[0] || getFieldValue(endpoint.id, 'tenantSuperAdmin').trim() || jwtSa;
-        const reglaDiosJerarquia = findReglaPlataformaPorSuperAdmin(ruleCatalog, effectiveSaParaRegla) as any;
-        // Techo del padre: quien no es DIOS raíz parametriza solo dentro de la regla que él mismo tiene en su
-        // alcance (la de su tenant SA), no de todo el catálogo.
-        const actorEsDiosRaizTecho =
-          String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS'
-          && jerarquiaSaCounters.some((fila) =>
-            String(fila?.tenantSuperAdminId || '').trim() === jwtSa && !String(fila?.codigoPadre || '').trim());
-        const reglaTechoActor = endpoint.id === 'tenant-crear-dios-reglas' && !actorEsDiosRaizTecho && jwtSa
-          ? (findReglaPlataformaPorSuperAdmin(ruleCatalog, jwtSa) as any)
-          : null;
-        const reglaTecho = reglaTechoActor ?? reglaDiosJerarquia;
-        const recursoIdSet = new Set(
-          (Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [])
-            .map((v: any) => gobernanzaEntityId(v))
-            .filter(Boolean)
-        );
-        const accionReglaIdSet = new Set(
-          (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
-            .map((a: any) => gobernanzaEntityId(a))
-            .filter(Boolean)
-        );
-        const acotarPorRegla =
-          (modoSoloLecturaReglasDios(endpoint) || Boolean(reglaTechoActor)) && recursoIdSet.size > 0;
-        const soloLecturaDios = modoSoloLecturaReglasDios(endpoint);
-        const etiquetaReglaRol = String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' ? 'DIOS' : 'SA';
-        const mostrarTablaRutasArbolDios =
-          (endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') &&
-          ((esJwtSoloTenantSuperAdmin && !saJerarquiaConCorporativo) || Boolean(reglaTechoActor));
-        const nodes = collectAllNodes(rutasJerarquia);
-        const nodeById = new Map<string, any>();
-        nodes.forEach((n: any) => {
-          const id = String(n?._id || '').trim();
-          if (id) nodeById.set(id, n);
+        const {
+          soloLecturaDios,
+          acotarPorRegla,
+          etiquetaReglaRol,
+          mostrarTablaRutasArbolDios,
+          tableRows,
+          rowsFromGetSorted,
+          recursosMostrar,
+          recursosJerarquiaTree,
+          accionesMostrar,
+          mostrarBloqueTablaReferenciaCorp,
+        } = calcularTablaReglaDios({
+          endpoint,
+          tenantGlobalActor,
+          getDiosReglaTenantsSel,
+          getFieldValue,
+          ruleCatalog,
+          jerarquiaSaCounters,
+          modoSoloLecturaReglasDios,
+          esJwtSoloTenantSuperAdmin,
+          saJerarquiaConCorporativo,
+          rutasJerarquia,
+          diosRecursosJerarquiaFlat,
+          diosRecursosByFormId,
+          vistas,
+          diosReglaRecursosSeleccion,
+          diosRecursosJerarquiaTree,
+          acciones,
         });
-        type DiosRow = { _id: string; name: string; path: string; tipo: string; accionesText: string };
-        const accionesTextFromNode = (n: any): string => {
-          if (!n || !Array.isArray(n?.acciones)) return '—';
-          const joined = (n.acciones as any[])
-            .map((a: any) => String(a?.etiquetas || a?.method || a?._id || '').trim())
-            .filter(Boolean)
-            .join(', ');
-          return joined || '—';
-        };
-        const counterSource = diosRecursosJerarquiaFlat.length > 0;
-        const locMapCounter = buildVistaLocationMap(rutasJerarquia);
-
-        const buildRowFromCounter = (r: DiosRecursoRow): DiosRow => ({
-          _id: r._id,
-          name: r.name,
-          path: r.path || '—',
-          tipo: formatDiosRecursoJerarquiaTipo(r),
-          accionesText: accionesTextFromNode(nodeById.get(r._id)),
-        });
-
-        let catalogRows: DiosRow[] = counterSource
-          ? diosRecursosJerarquiaFlat.map(buildRowFromCounter)
-          : collectFormularioLikeNodes(rutasJerarquia).map((n: any) => {
-            const id = String(n?._id || '').trim();
-            const loc = locMapCounter.byId.get(id);
-            return {
-              _id: id,
-              name: String(n?.name || '—'),
-              path: String(n?.path || '—'),
-              tipo: loc
-                ? `${loc.suiteName || '—'} · ${loc.moduloName || 'Directo'}`
-                : getTipoNodoLabel(n) || '—',
-              accionesText: accionesTextFromNode(n),
-            };
-          });
-
-        if (!catalogRows.length && vistas.length) {
-          catalogRows = vistas.map((v) => ({
-            _id: v.id,
-            name: v.label,
-            path: v.path || '—',
-            tipo: '—',
-            accionesText: 'Ver catálogo global de acciones abajo',
-          }));
-        }
-
-        if (acotarPorRegla) {
-          catalogRows = catalogRows.filter((row) => recursoIdSet.has(String(row._id || '').trim()));
-        }
-        const recursosReglaArr = Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [];
-        const rowsFromGet: DiosRow[] = recursosReglaArr
-          .map((v: any) => {
-            const id = gobernanzaEntityId(v);
-            if (!id) return null;
-            const counterMeta = diosRecursosByFormId[id];
-            const n = nodeById.get(id);
-            return {
-              _id: id,
-              name: counterMeta?.name || (n ? String(n?.name || '—') : String(v?.name || v?.label || '—')),
-              path: counterMeta?.path || (n ? String(n?.path || '—') : String(v?.path || '—')),
-              tipo: counterMeta
-                ? formatDiosRecursoJerarquiaTipo(counterMeta)
-                : (() => {
-                  const loc = locMapCounter.byId.get(id);
-                  if (loc) return `${loc.suiteName || '—'} · ${loc.moduloName || 'Directo'}`;
-                  return n ? getTipoNodoLabel(n) || '—' : '—';
-                })(),
-              accionesText: accionesTextFromNode(n),
-            };
-          })
-          .filter(Boolean) as DiosRow[];
-        const rowsFromGetSorted = counterSource
-          ? rowsFromGet
-          : [...rowsFromGet].sort((a, b) =>
-            String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' })
-          );
-        const tablaFuenteGet = mostrarTablaRutasArbolDios && rowsFromGetSorted.length > 0;
-        let tableRows: DiosRow[] = [];
-        if (mostrarTablaRutasArbolDios) {
-          tableRows = tablaFuenteGet ? rowsFromGetSorted : catalogRows;
-          if (
-            (endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') &&
-            !soloLecturaDios
-          ) {
-            const rawSel = diosReglaRecursosSeleccion[endpoint.id] ?? [];
-            const selSet = new Set(rawSel.map((id) => String(id).trim()).filter(Boolean));
-            if (selSet.size > 0) {
-              tableRows = catalogRows.filter((row) => selSet.has(String(row._id || '').trim()));
-            }
-          }
-        } else if (soloLecturaDios) {
-          tableRows = rowsFromGetSorted.length ? rowsFromGetSorted : catalogRows;
-        } else {
-          tableRows = catalogRows;
-        }
-        const recursosMostrar = acotarPorRegla && !catalogRows.length && rowsFromGetSorted.length
-          ? rowsFromGetSorted
-          : catalogRows;
-        const recursosJerarquiaTree = acotarPorRegla
-          ? diosRecursosJerarquiaTree
-              .map((suite) => ({
-                ...suite,
-                modulos: suite.modulos
-                  .map((mod) => ({
-                    ...mod,
-                    formularios: mod.formularios.filter((f) => recursoIdSet.has(f._id)),
-                  }))
-                  .filter((mod) => mod.formularios.length > 0),
-              }))
-              .filter((suite) => suite.modulos.length > 0)
-          : diosRecursosJerarquiaTree;
-        const accionesMostrar = acotarPorRegla && accionReglaIdSet.size > 0
-          ? (() => {
-            const filtradas = acciones.filter((a) => accionReglaIdSet.has(a.id));
-            if (filtradas.length) return filtradas;
-            // Los ids de la regla no coinciden con el catálogo: se listan las acciones tal como las trae la regla.
-            return (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
-              .map((a: any) => ({
-                id: gobernanzaEntityId(a),
-                label: String(a?.etiquetas || a?.nombre || a?.method || gobernanzaEntityId(a)).trim(),
-                method: String(a?.method || '').trim(),
-              }))
-              .filter((a: any) => a.id) as typeof acciones;
-          })()
-          : acciones;
-        const mostrarBloqueTablaReferenciaCorp = soloLecturaDios && !mostrarTablaRutasArbolDios;
         return (
           <div className="space-y-2">
             {soloLecturaDios ? (
@@ -2542,7 +2029,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                 <span className="font-semibold">Modo referencia (jerarquía con corporativo): </span>
                 vistas y acciones acotadas a la regla DIOS parametrizada para tu tenantSuperAdmin. Ejecutar está deshabilitado; el servidor también bloquea crear/sincronizar totales en este perfil.
               </div>
-            ) : scopeJwtSaAlcanceJerarquiaValidado && String(tenantGlobalActor?.rol || '').trim().toUpperCase() === 'DIOS' ? (
+            ) : scopeJwtSaAlcanceJerarquiaValidado && esRolDiosRecortado(tenantGlobalActor?.rol) ? (
               <div className="rounded-md border border-success/20 bg-success/10 px-3 py-2 text-xs text-success-foreground">
                 Alcance JWT validado en{' '}
                 <code className="rounded bg-card/80 px-1">tenantJerarquiaCounter</code>. Puedes crear la regla DIOS y
@@ -2592,7 +2079,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                   <div className="text-[11px] font-semibold text-foreground">
                     Recursos parametrizables (vistas/rutas){' '}
                     {endpoint.id === 'tenant-crear-dios-reglas' ? `para crear la regla ${etiquetaReglaRol}` : '— vista previa / filtro (PUT sincroniza todas las rutas activas en servidor)'} (
-                    {recursosMostrar.filter((r) => (diosReglaRecursosSeleccion[endpoint.id] ?? []).includes(r._id)).length} / {recursosMostrar.length}
+                    {contarMarcados(recursosMostrar, diosReglaRecursosSeleccion[endpoint.id])} / {recursosMostrar.length}
                     {acotarPorRegla ? ' · techo regla' : ''}
                     {diosRecursosJerarquiaTree.length ? ' · jerarquía countertiponodorutas' : ''})
                   </div>
@@ -2611,15 +2098,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       onClick={() =>
                         setDiosReglaRecursosSeleccion((p) => ({
                           ...p,
-                          // Con filtro activo se suman solo las rutas visibles a lo ya marcado.
-                          [endpoint.id]: filtroRutasDios.trim()
-                            ? Array.from(new Set([
-                              ...(p[endpoint.id] ?? []),
-                              ...recursosMostrar
-                                .filter((r) => `${r.name} ${r.path}`.toLocaleLowerCase('es').includes(filtroRutasDios.trim().toLocaleLowerCase('es')))
-                                .map((r) => r._id),
-                            ]))
-                            : recursosMostrar.map((r) => r._id),
+                                          [endpoint.id]: idsAlSeleccionarTodas(p[endpoint.id], recursosMostrar, filtroRutasDios),
                         }))
                       }
                     >
@@ -2650,11 +2129,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                       setDiosReglaRecursosSeleccion((prev) => ({ ...prev, [endpoint.id]: ids }))
                     }
                     onToggleIds={(ids, on) =>
-                      setDiosReglaRecursosSeleccion((prev) => {
-                        const next = new Set(prev[endpoint.id] ?? []);
-                        ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
-                        return { ...prev, [endpoint.id]: Array.from(next) };
-                      })
+                      setDiosReglaRecursosSeleccion((prev) => ({ ...prev, [endpoint.id]: alternarIds(prev[endpoint.id], ids, on) }))
                     }
                     disabled={soloLecturaDios}
                     search={filtroRutasDios}
@@ -2710,10 +2185,7 @@ export const GobernanzaFormFieldsInner: React.FC<{
                               const on = e.target.checked;
                               setDiosReglaAccionesSeleccion((prev) => {
                                 const k = 'tenant-crear-dios-reglas';
-                                const set = new Set(prev[k] ?? []);
-                                if (on) set.add(a.id);
-                                else set.delete(a.id);
-                                return { ...prev, [k]: Array.from(set) };
+                                return { ...prev, [k]: alternarIds(prev[k], [a.id], on) };
                               });
                             }}
                           />

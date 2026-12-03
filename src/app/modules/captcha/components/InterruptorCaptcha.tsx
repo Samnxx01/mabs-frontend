@@ -1,4 +1,5 @@
 import React from 'react';
+import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
 import { toast } from 'sonner';
 import { useConfirmacion } from '@/app/modules/parametrizacion-sistema/components/DialogoConfirmacion';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,7 @@ export function InterruptorCaptcha(): React.ReactElement | null {
       await vm.cambiar(valor);
       toast.success(valor ? 'Captcha activado.' : 'Captcha desactivado.');
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo cambiar el captcha.');
+      toast.error(mensajeVisible(e, 'No se pudo cambiar el captcha.'));
     }
   };
 

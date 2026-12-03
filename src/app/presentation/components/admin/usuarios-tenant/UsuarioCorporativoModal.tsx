@@ -1,3 +1,4 @@
+import { esAlcanceCorporativo } from '@/app/services/acceso/alcanceUsuarios';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -115,7 +116,7 @@ export const UsuarioCorporativoModal = ({
         if (tieneEstudios && form.estudios) payload.estudios = form.estudios;
 
         // Pasar el tenantCorporativoId solo cuando no es CORPORATIVO (para el scope CORPORATIVO se resuelve por JWT)
-        if (scope !== 'CORPORATIVO' && tenantCorporativo) {
+        if (!esAlcanceCorporativo(scope) && tenantCorporativo) {
             payload.tenantCorporativoId = normalizePublicIdForApi(resolveEntityPublicId(tenantCorporativo));
         }
 

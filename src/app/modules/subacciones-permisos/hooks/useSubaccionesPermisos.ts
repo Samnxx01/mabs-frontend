@@ -1,3 +1,4 @@
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -107,6 +108,14 @@ export function useSubaccionesPermisos() {
 
   /** Recarga la matriz del rol elegido. */
   const recargar = useCallback(() => cargarMatriz(rolId, fuente), [cargarMatriz, rolId, fuente]);
+
+  // Cambios de roles o permisos hechos en otra sesión: se vuelve a pedir la matriz sin mostrar la carga.
+  useGobernanzaRealtime(async () => {
+    if (!rolId) return;
+    const turno = ++secuencia.current;
+    const data = await obtenerMatrizSubacciones(rolId, fuente);
+    if (turno === secuencia.current) setMatriz(data);
+  });
 
   /**
    * Bloquea la API si estaba permitida o quita el bloqueo si estaba bloqueada. Tras guardar recarga la matriz.

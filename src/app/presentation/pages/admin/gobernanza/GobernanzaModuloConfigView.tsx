@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esRolPrincipalSesionDios } from '@/app/utils/esDios';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -164,8 +165,7 @@ function mergeUsuarios(listas: GobernanzaFiltroUsuarioOpcion[][]): GobernanzaFil
 export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfigViewProps): React.ReactElement {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const esDios =
-    String(user?.role ?? (user as { rol?: string } | null)?.rol ?? '').toUpperCase() === 'DIOS';
+  const esDios = esRolPrincipalSesionDios(user);
 
   const { grid, loading, modulosDesdeApi, refresh } = useGobernanzaModulosCatalogo();
   const parametrizarSectionSlug = useMemo(

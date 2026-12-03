@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+# Reportes locales de bundle y rendimiento (contienen rutas internas)
+reports/
 stats*.html
 stats*.json
 

@@ -1,10 +1,8 @@
-import type { CartItem, ProductColor } from '@/types/common';
+import type { CartItem } from '@/types/common';
+import { resolveCartItemColores } from '@/app/services/carrito/coloresLinea';
 
-export function resolveCartItemColores(item: Pick<CartItem, 'color' | 'colors'>): ProductColor[] {
-  if (Array.isArray(item.colors) && item.colors.length > 0) return item.colors;
-  if (item.color) return [item.color];
-  return [];
-}
+// La implementación vive en services/carrito; se reexporta para los imports existentes.
+export { resolveCartItemColores };
 
 type Props = {
   item: Pick<CartItem, 'color' | 'colors'>;

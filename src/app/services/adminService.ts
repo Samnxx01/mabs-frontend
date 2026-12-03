@@ -1,6 +1,6 @@
 import { apiFetch } from './api';
 import type { UserId, ApiResponse } from '../../types/common';
-import { encodePublicIdForPath, normalizePublicIdForApi } from '@/app/utils/entityPublicId';
+import { encodePublicIdForPath } from '@/app/utils/entityPublicId';
 
 /** GET /api/registro/listarRegistro?page&limit — una página de usuarios visibles con el total (calculado tras los permisos). */
 export const listUsersPaginado = async (page: number, limit: number) => {

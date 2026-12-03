@@ -6,7 +6,7 @@ import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVist
 
 
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Plus } from 'lucide-react';

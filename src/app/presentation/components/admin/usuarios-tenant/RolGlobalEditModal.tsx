@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -181,7 +182,7 @@ export const RolGlobalEditModal = ({
             .catch(() => setRoles([]))
             .finally(() => setLoadingRoles(false));
 
-        if (scope === 'SUPER_ADMIN') {
+        if (esAlcanceSuperAdmin(scope)) {
             setLoadingTenants(true);
             getTenantsSuperAdmin(true)
                 .then((res) => setTenantsSuperAdmin(res.tenants))
@@ -268,7 +269,7 @@ export const RolGlobalEditModal = ({
         }
         // Siempre enviar el tenant seleccionado. Aunque visualmente sea el actual,
         // el backend debe poder reparar/materializar relaciones históricas faltantes.
-        if (scope === 'SUPER_ADMIN' && form.parametrizarTenant && form.tenantDestinoId) {
+        if (esAlcanceSuperAdmin(scope) && form.parametrizarTenant && form.tenantDestinoId) {
             body.parametrizarTenant = 'true';
             body.tenantDestinoTipo = form.tenantDestinoTipo;
             if (form.tenantDestinoTipo === 'SA') {
@@ -430,7 +431,7 @@ export const RolGlobalEditModal = ({
                         )}
 
                         {/* Reasignar Tenant Global — solo SUPER_ADMIN */}
-                        {scope === 'SUPER_ADMIN' && (
+                        {esAlcanceSuperAdmin(scope) && (
                             <div className="space-y-4 rounded-md border border-border p-3">
                                 <label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/30 p-3">
                                     <input

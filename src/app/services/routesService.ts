@@ -1,6 +1,6 @@
 import { apiFetch, apiFetchPublic, getHybridSpaFrontendPath, resolveSeguridadRutasFetchOptions } from './api';
 import { fetchAllSecurityRoutes } from './routeService';
-import { normalizeMongoId, normalizeMongoIdList, normalizeMongoIdOrNull, resolveApiEntityId } from '../utils/normalizeMongoId';
+import { normalizeMongoIdList, normalizeMongoIdOrNull, resolveApiEntityId } from '../utils/normalizeMongoId';
 import { resolveEntityPublicId } from '../utils/entityPublicId';
 import { fetchResolvedMenuTags, ofuscarMenuTipo } from './menuTagsRequest';
 import { getAuthToken } from '@/app/services/sesionService';

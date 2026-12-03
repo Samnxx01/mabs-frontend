@@ -136,6 +136,7 @@ export default function AuditoriaPagosMembresiaDialog({ open, onClose }: Props) 
                       <Badge variant="outline" className={CLASE_ESTADO[fila.estado] || CLASE_ESTADO_NEGATIVO}>
                         {ETIQUETA_ESTADO[fila.estado] || fila.estado}
                       </Badge>
+                      {fila.detalleConciliacion && <div className="mt-1 max-w-64 text-xs text-destructive">{fila.detalleConciliacion}</div>}
                     </td>
                     <td className="px-3 py-2">{fila.procesado ? 'Sí' : 'No'}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">{monto(fila)}</td>

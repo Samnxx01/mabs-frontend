@@ -1,3 +1,4 @@
+import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import pipelineBComisionService, { type PipelineBComisionDashboard, type PipelineBComisionQuery, type PipelineBComisionRegistro } from '@/app/services/pipelineBComisionService';
@@ -25,8 +26,8 @@ export function useDashboardPipelineBComision() {
   const [page, setPage] = useState(1);
 
 
-  const loadDashboard = useCallback(async (options?: { sincronizar?: boolean }): Promise<void> => {
-    setLoading(true);
+  const loadDashboard = useCallback(async (options?: { sincronizar?: boolean; silencioso?: boolean }): Promise<void> => {
+    if (!options?.silencioso) setLoading(true);
     try {
       const data = await pipelineBComisionService.obtenerDashboard({
         page,
@@ -58,6 +59,8 @@ export function useDashboardPipelineBComision() {
         }
       }
     } catch (error: any) {
+      // Un refresco en vivo que falla conserva lo que ya se ve.
+      if (options?.silencioso) return;
       toast.error(error?.message || 'No se pudo cargar el dashboard de comisiones Pipeline B.');
       setDashboard(null);
     } finally {
@@ -69,6 +72,8 @@ export function useDashboardPipelineBComision() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  useComisionesRealtime(() => loadDashboard({ silencioso: true }));
 
 
   useEffect(() => {

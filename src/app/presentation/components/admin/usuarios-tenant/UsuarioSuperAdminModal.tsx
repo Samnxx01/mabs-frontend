@@ -1,3 +1,4 @@
+import { esAlcanceSuperAdminOTenantGlobal } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -149,7 +150,7 @@ export const UsuarioSuperAdminModal = ({
         }
 
         const puedeListarTenants =
-            !token || scope === 'SUPER_ADMIN' || scope === 'TENANT_GLOBAL';
+            !token || esAlcanceSuperAdminOTenantGlobal(scope);
 
         if (!puedeListarTenants) {
             setPublicTenants([]);
@@ -265,7 +266,7 @@ export const UsuarioSuperAdminModal = ({
     };
 
     const muestraSelectorTenant =
-        !token || scope === 'SUPER_ADMIN' || scope === 'TENANT_GLOBAL';
+        !token || esAlcanceSuperAdminOTenantGlobal(scope);
 
     const contenidoFormulario = (
         <>

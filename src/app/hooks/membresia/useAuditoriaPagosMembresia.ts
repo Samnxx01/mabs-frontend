@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
 import { getApi } from '@/app/services/admin/auditoriaPagosMembresiaDialogService';
+import { conDetalleConciliacion, type ConciliacionCobro } from '@/app/services/pagos/conciliacionPago';
 
 const POR_PAGINA = 15;
 
@@ -32,6 +33,8 @@ export type FilaPago = {
   metodoPagoCodigo?: string | null;
   aprobacionManual?: boolean;
   fecha?: string | null;
+  conciliacion?: ConciliacionCobro | null;
+  detalleConciliacion?: string;
 };
 
 export type Respuesta = {
@@ -76,7 +79,7 @@ export function useAuditoriaPagosMembresia(open: boolean) {
       const json = await getApi(params);
       if (consultaId !== ultimaConsulta.current) return;
       setData({
-        filas: Array.isArray(json?.filas) ? json.filas : [],
+        filas: Array.isArray(json?.filas) ? conDetalleConciliacion<FilaPago>(json.filas) : [],
         total: Number(json?.total) || 0,
         porEstado: json?.porEstado || {},
         porOrigen: json?.porOrigen || {},

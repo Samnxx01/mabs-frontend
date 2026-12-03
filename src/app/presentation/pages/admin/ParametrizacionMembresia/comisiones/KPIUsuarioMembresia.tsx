@@ -7,7 +7,6 @@ import {
     BarChart2, CheckCircle2, XCircle, Mail, Hash,
 } from 'lucide-react';
 import { useKpiUsuarioMembresia } from '@/app/hooks/membresia/useKpiUsuarioMembresia';
-import type { MembresiasSinReferidoItem } from '@/app/hooks/membresia/kpiUsuarioMembresiaTipos';
 
 const C_PRIMARY = 'hsl(346.8 77.2% 49.8%)';
 const C_SUCCESS = '#10b981';
@@ -88,9 +87,6 @@ const hBarUsuarioOption = (labels: string[], values: number[]) => ({
     }],
 });
 
-const abreviarCorreo = (correo: string, maxLen = 28): string =>
-    correo.length > maxLen ? `${correo.slice(0, maxLen)}…` : correo;
-
 function EstadoBadge({ activa }: { activa: boolean }) {
     return activa ? (
         <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-success/10 dark:bg-success/30 text-success dark:text-success">
@@ -100,38 +96,6 @@ function EstadoBadge({ activa }: { activa: boolean }) {
         <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
             <XCircle className="w-2.5 h-2.5" /> Inactiva
         </span>
-    );
-}
-
-function MembresiaFila({ item }: { item: MembresiasSinReferidoItem }) {
-    const { membresia } = item;
-    const correo = membresia.usuarioId?.correo ?? '—';
-    const rol = membresia.usuarioId?.rol?.rol ?? '';
-
-    return (
-        <div className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/20 transition-colors">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-6 h-6 rounded-full bg-muted/60 flex items-center justify-center shrink-0">
-                    <Mail className="w-3 h-3 text-muted-foreground" />
-                </div>
-                <div className="min-w-0">
-                    <p className="text-xs font-medium text-foreground truncate" title={correo}>
-                        {abreviarCorreo(correo)}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-mono truncate" title={membresia.referenciaPersonalizada}>
-                        {membresia.referenciaPersonalizada}
-                    </p>
-                </div>
-            </div>
-            <div className="flex items-center gap-2 ml-3 shrink-0">
-                {rol && (
-                    <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">
-                        {rol}
-                    </span>
-                )}
-                <EstadoBadge activa={membresia.estadoMembresia} />
-            </div>
-        </div>
     );
 }
 

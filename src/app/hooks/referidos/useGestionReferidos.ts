@@ -81,6 +81,7 @@ export function useGestionReferidos() {
         }
     };
 
+    // DEFECTO CONOCIDO: GestionReferidos no usa este manejador, así que el detalle del recibo no se puede abrir.
     const handleVoucherClick = async (voucher: Voucher, usuarioPropietarioId: string, usuarioPropietarioEmail: string): Promise<void> => {
         setLoadingVoucherDetail(true);
         setModalOpen(true);

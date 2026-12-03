@@ -41,6 +41,8 @@ export const PANTALLAS_COMPRAS: PestanaConfigDevolucion[] = [
 /** Ruta mínima que se necesita para resolver (sirve tanto el árbol autorizado como el listado administrativo). */
 export interface RutaConComponente {
   path?: string;
+  /** Path en base de datos cuando `path` llega recortado (árbol del panel, sin `/admin`). */
+  pathGuardado?: string;
   component?: string;
   children?: RutaConComponente[];
 }
@@ -61,7 +63,7 @@ export function pathRegistrado(rutas: RutaConComponente[], componente: string): 
   const paths = new Set(
     aplanarRutas(rutas)
       .filter((r) => r.path && sinExtension(r.component) === componente)
-      .map((r) => conBarra(r.path)),
+      .map((r) => conBarra(r.pathGuardado || r.path)),
   );
   return paths.size === 1 ? [...paths][0] : undefined;
 }

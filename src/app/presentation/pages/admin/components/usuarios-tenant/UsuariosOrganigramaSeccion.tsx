@@ -1,3 +1,4 @@
+import { esAlcanceDeJerarquia, esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import { Edit, Users, List } from 'lucide-react';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
 import { BTN_GHOST_ACCENT } from '@/app/utils/buttonStyles';
@@ -61,7 +62,7 @@ export function UsuariosOrganigramaSeccion({ ctx }: { ctx: UsuariosTenantEstado 
                           </div>
                           <div className="flex items-center gap-2">
                             <Badge variant="default" className="text-xs">{sa.rol ?? 'SUPER_ADMIN'}</Badge>
-                            {scope === 'SUPER_ADMIN' && (
+                            {esAlcanceSuperAdmin(scope) && (
                               <GovernedButton
                                 actionId={TENANT_USERS_ACTION_IDS.EDIT_USER}
                                 variant="ghost"
@@ -162,7 +163,7 @@ export function UsuariosOrganigramaSeccion({ ctx }: { ctx: UsuariosTenantEstado 
                         <Badge variant="secondary" className="text-xs max-w-[12rem] truncate" title={u.rol ?? ''}>
                           {u.rol ?? 'ROL_CORP'}
                         </Badge>
-                        {(scope === 'SUPER_ADMIN' || scope === 'TENANT_GLOBAL' || scope === 'CORPORATIVO') && (
+                        {(esAlcanceDeJerarquia(scope)) && (
                           <GovernedButton
                             actionId={TENANT_USERS_ACTION_IDS.EDIT_USER}
                             variant="ghost"

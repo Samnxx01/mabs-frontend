@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ClipboardList, Copy, Loader2, Search } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
-import { formatCOP, formatFecha } from '../../hooks/pedidosAprobadosCarritoTipos';
+import { ESTADOS_AUDITORIA_PRODUCTO, formatCOP, formatFecha } from '../../hooks/pedidosAprobadosCarritoTipos';
 import { PedidosHelpButton } from './PedidosPartes';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
@@ -43,7 +43,7 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
               onChange={(e) => setAuditoriaFiltros((prev) => ({ ...prev, estado: e.target.value }))}
             >
               <option value="">Todos los estados</option>
-              {['CREATED', 'PENDING', 'APPROVED', 'DECLINED', 'VOIDED'].map((estado) => <option key={estado}>{estado}</option>)}
+              {ESTADOS_AUDITORIA_PRODUCTO.map(({ valor, etiqueta }) => <option key={valor} value={valor}>{etiqueta}</option>)}
             </select>
             <Input type="date" value={auditoriaFiltros.fechaDesde} onChange={(e) => setAuditoriaFiltros((prev) => ({ ...prev, fechaDesde: e.target.value }))} />
             <Input type="date" value={auditoriaFiltros.fechaHasta} onChange={(e) => setAuditoriaFiltros((prev) => ({ ...prev, fechaHasta: e.target.value }))} />
@@ -116,7 +116,10 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
                       </div>
                     </TableCell>
                     <TableCell><div>{audit.clienteNombre || '—'}</div><div className="text-xs text-muted-foreground">{audit.emailCliente}</div><div className="text-xs text-muted-foreground">{audit.clienteDocumento || ''}</div></TableCell>
-                    <TableCell><Badge variant={audit.estado === 'APPROVED' ? 'default' : 'outline'}>{audit.estado}</Badge></TableCell>
+                    <TableCell>
+                      <Badge variant={audit.estado === 'APPROVED' ? 'default' : audit.estado === 'ERROR' ? 'destructive' : 'outline'}>{audit.estado}</Badge>
+                      {audit.detalleConciliacion && <div className="mt-1 max-w-64 text-xs text-destructive">{audit.detalleConciliacion}</div>}
+                    </TableCell>
                     <TableCell>
                       {audit.estado === 'APPROVED' && !audit.procesado
                         ? <Badge variant="destructive" title="Aprobada en Wompi pero aún no aplicada al pedido">Sin sincronizar</Badge>
