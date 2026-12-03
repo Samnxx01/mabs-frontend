@@ -25,6 +25,7 @@ export function useClavesSistema() {
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [valor, setValor] = useState('');
+  const [nombreNuevo, setNombreNuevo] = useState('');
   const [ocupada, setOcupada] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
@@ -48,24 +49,30 @@ export function useClavesSistema() {
     return () => window.removeEventListener(CLAVES_SISTEMA_BROWSER_EVENT, alAvisar);
   }, [recargar]);
 
-  /** Abre (o cierra con null) la edición de una clave, siempre con el campo vacío. */
+  /** Abre la edición de una clave ('' agrega una variable nueva; null cierra), siempre con los campos vacíos. */
   const editar = useCallback((nombre: string | null) => {
     setEditando(nombre);
     setValor('');
+    setNombreNuevo('');
   }, []);
 
-  /** Guarda la clave en edición; lanza el error para que la pantalla lo avise. */
-  const guardar = useCallback(async () => {
-    if (!editando || !valor.trim()) return;
-    setOcupada(editando);
+  /** Guarda la clave en edición o la nueva y devuelve su nombre; lanza el error para que la pantalla lo avise. */
+  const guardar = useCallback(async (): Promise<string> => {
+    const nombre = editando || nombreNuevo.trim();
+    if (editando === null || !nombre || !valor.trim()) throw new Error('Escribe el nombre y el valor.');
+    if (editando === '' && claves.some((clave) => clave.nombre === nombre)) {
+      throw new Error(`${nombre} ya está en la lista: usa Editar.`);
+    }
+    setOcupada(nombre);
     try {
-      await guardarClaveSistema(editando, valor);
+      await guardarClaveSistema(nombre, valor);
       editar(null);
       await recargar();
+      return nombre;
     } finally {
       setOcupada(null);
     }
-  }, [editando, valor, editar, recargar]);
+  }, [editando, nombreNuevo, valor, claves, editar, recargar]);
 
   /** Quita una clave de la colección. */
   const quitar = useCallback(async (nombre: string) => {
@@ -89,5 +96,5 @@ export function useClavesSistema() {
     }
   }, [recargar]);
 
-  return { cambiarEstado, deClaves, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
+  return { cambiarEstado, deClaves, claves, cargando, error, editando, valor, nombreNuevo, ocupada, setValor, setNombreNuevo, editar, guardar, quitar, recargar };
 }

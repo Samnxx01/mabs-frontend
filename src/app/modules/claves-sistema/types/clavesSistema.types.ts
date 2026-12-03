@@ -14,6 +14,8 @@ export interface EstadoSincronizacion {
 
 export interface ClaveSistema {
   nombre: string;
+  /** Variable agregada desde el panel (fuera del catálogo del backend). */
+  personalizada?: boolean;
   origen: OrigenClave;
   /** Existe en la colección. */
   parametrizada: boolean;

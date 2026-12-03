@@ -1,6 +1,6 @@
 import React from 'react';
 import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -61,6 +61,14 @@ export function PanelClaves(): React.ReactElement {
     },
   });
 
+  const guardar = async () => {
+    try {
+      toast.success(`${await vm.guardar()} guardada.`);
+    } catch (e) {
+      toast.error(mensajeVisible(e, 'No se pudo guardar la variable.'));
+    }
+  };
+
   const enEdicion = vm.claves.find((clave) => clave.nombre === vm.editando);
 
   return (
@@ -70,9 +78,11 @@ export function PanelClaves(): React.ReactElement {
         nombre={vm.editando}
         reemplaza={Boolean(enEdicion?.parametrizada)}
         valor={vm.valor}
+        nombreNuevo={vm.nombreNuevo}
         ocupado={vm.ocupada !== null}
         onValor={vm.setValor}
-        onGuardar={() => void ejecutar(vm.guardar, `${vm.editando} guardada.`)}
+        onNombreNuevo={vm.setNombreNuevo}
+        onGuardar={() => void guardar()}
         onCerrar={() => vm.editar(null)}
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -80,6 +90,10 @@ export function PanelClaves(): React.ReactElement {
           Una clave activa se usa en lugar de la del archivo .env. Los valores se guardan cifrados y no se pueden volver a
           consultar.
         </p>
+        <Button size="sm" onClick={() => vm.editar('')} disabled={vm.ocupada !== null}>
+          <Plus className="mr-2 h-4 w-4" />
+          Agregar variable
+        </Button>
         <Button size="sm" variant="outline" onClick={() => void vm.recargar()} disabled={vm.cargando}>
           {vm.cargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
           Recargar
@@ -114,10 +128,11 @@ export function PanelClaves(): React.ReactElement {
                 ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {clave.personalizada ? <Badge variant="outline">Agregada</Badge> : null}
                 <Badge variant={ORIGEN[clave.origen].variante}>{ORIGEN[clave.origen].texto}</Badge>
                 {clave.parametrizada && !clave.estado ? <Badge variant="outline">Parametrizada sin activar</Badge> : null}
                 <Button size="sm" variant="outline" onClick={() => vm.editar(clave.nombre)} disabled={vm.ocupada !== null}>
-                  {clave.parametrizada ? 'Reemplazar' : 'Parametrizar'}
+                  {clave.parametrizada ? 'Editar' : 'Parametrizar'}
                 </Button>
                 {!clave.parametrizada && clave.origen === 'ENTORNO' ? (
                   <Button

@@ -14,18 +14,21 @@ const advertenciaDe = (nombre: string): string | null => {
 };
 
 interface Props {
-  /** Clave en edición; null cierra el modal. */
+  /** Clave en edición; '' agrega una variable nueva; null cierra el modal. */
   nombre: string | null;
   reemplaza: boolean;
   valor: string;
+  nombreNuevo: string;
   ocupado: boolean;
   onValor: (valor: string) => void;
+  onNombreNuevo: (nombre: string) => void;
   onGuardar: () => void;
   onCerrar: () => void;
 }
 
-/** Modal para parametrizar o reemplazar una clave. El valor solo se escribe: nunca se consulta. */
-export function ModalClave({ nombre, reemplaza, valor, ocupado, onValor, onGuardar, onCerrar }: Props): React.ReactElement {
+/** Modal para agregar, parametrizar o editar una variable. El valor solo se escribe: nunca se consulta. */
+export function ModalClave({ nombre, reemplaza, valor, nombreNuevo, ocupado, onValor, onNombreNuevo, onGuardar, onCerrar }: Props): React.ReactElement {
+  const esNueva = nombre === '';
   const [visible, setVisible] = useState(false);
   const advertencia = nombre ? advertenciaDe(nombre) : null;
   const cerrar = () => { setVisible(false); onCerrar(); };
@@ -34,7 +37,7 @@ export function ModalClave({ nombre, reemplaza, valor, ocupado, onValor, onGuard
     <Dialog open={nombre !== null} onOpenChange={(abierto) => { if (!abierto && !ocupado) cerrar(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{reemplaza ? 'Reemplazar clave' : 'Parametrizar clave'}</DialogTitle>
+          <DialogTitle>{esNueva ? 'Agregar variable' : reemplaza ? 'Editar variable' : 'Parametrizar variable'}</DialogTitle>
           <DialogDescription>
             {reemplaza
               ? 'El valor nuevo sustituye al guardado y conserva su estado.'
@@ -42,7 +45,23 @@ export function ModalClave({ nombre, reemplaza, valor, ocupado, onValor, onGuard
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setVisible(false); onGuardar(); }}>
-          <p className="break-all rounded-md border bg-muted/30 p-2 font-mono text-sm">{nombre}</p>
+          {esNueva ? (
+            <div className="space-y-1">
+              <Label htmlFor="clave-nombre">Nombre</Label>
+              <Input
+                id="clave-nombre"
+                className="font-mono"
+                autoComplete="off"
+                autoFocus
+                maxLength={64}
+                placeholder="Ej.: WOMPI_REDIRECT_URL"
+                value={nombreNuevo}
+                onChange={(e) => onNombreNuevo(e.target.value.replace(/[^A-Za-z0-9_]/g, '_'))}
+              />
+            </div>
+          ) : (
+            <p className="break-all rounded-md border bg-muted/30 p-2 font-mono text-sm">{nombre}</p>
+          )}
           <div className="space-y-1">
             <Label htmlFor="clave-valor">Nuevo valor</Label>
             <div className="flex gap-2">
@@ -50,7 +69,7 @@ export function ModalClave({ nombre, reemplaza, valor, ocupado, onValor, onGuard
                 id="clave-valor"
                 type={visible ? 'text' : 'password'}
                 autoComplete="new-password"
-                autoFocus
+                autoFocus={!esNueva}
                 placeholder="Pega el nuevo valor"
                 value={valor}
                 onChange={(e) => onValor(e.target.value)}
@@ -63,7 +82,7 @@ export function ModalClave({ nombre, reemplaza, valor, ocupado, onValor, onGuard
           {advertencia ? <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm">{advertencia}</p> : null}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={cerrar} disabled={ocupado}>Cancelar</Button>
-            <Button type="submit" disabled={!valor.trim() || ocupado}>
+            <Button type="submit" disabled={!valor.trim() || (esNueva && !nombreNuevo.trim()) || ocupado}>
               {ocupado ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Guardar
             </Button>
