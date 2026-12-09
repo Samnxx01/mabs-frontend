@@ -44,13 +44,14 @@ export interface TenantDbConfigEditable extends TenantDbConfig {
   mongoUri: string;
 }
 
+/** Al crear todo es obligatorio; al editar (con `configId`) lo que no se envía se conserva del registro guardado. */
 export interface GuardarConexionPayload {
   configId?: string;
-  corporativoId: string;
-  contenedorId: string;
+  corporativoId?: string;
+  contenedorId?: string;
   parentTenantDbConfigId?: string | null;
   poolName: string;
-  mongoUri: string;
+  mongoUri?: string;
   dbName: string;
   urlBase?: string | null;
   backupReplicaDbName?: string | null;

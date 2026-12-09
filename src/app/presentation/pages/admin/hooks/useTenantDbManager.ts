@@ -386,19 +386,24 @@ export function useTenantDbManager() {
   // ─── Conexión ─────────────────────────────────────────────────────────────
 
   const handleGuardar = async () => {
-    if (!form.corporativoId || !form.contenedorId || !form.poolName.trim() || !form.mongoUri || !form.dbName) {
-      toast.warning('Completa empresa, contenedor y todos los campos obligatorios');
+    // Al editar, empresa, contenedor y URI no son obligatorios: si se dejan como están (o vacíos) el servidor conserva lo guardado.
+    const editando = Boolean(form.configId);
+    const faltaObligatorio = editando
+      ? !form.poolName.trim() || !form.dbName
+      : !form.corporativoId || !form.contenedorId || !form.poolName.trim() || !form.mongoUri || !form.dbName;
+    if (faltaObligatorio) {
+      toast.warning(editando ? 'Indica el nombre del pool y la base de datos' : 'Completa empresa, contenedor y todos los campos obligatorios');
       return;
     }
     setSaving(true);
     try {
       const res = await tenantDbService.guardarConexion({
         configId: form.configId || undefined,
-        corporativoId: form.corporativoId,
-        contenedorId: form.contenedorId,
+        corporativoId: form.corporativoId || undefined,
+        contenedorId: form.contenedorId || undefined,
         parentTenantDbConfigId: form.parentTenantDbConfigId || null,
         poolName:      form.poolName.trim(),
-        mongoUri:      form.mongoUri,
+        mongoUri:      form.mongoUri || undefined,
         dbName:        form.dbName,
         urlBase:       form.urlBase || null,
         backupReplicaDbName: form.parentTenantDbConfigId ? (form.backupReplicaDbName?.trim() || null) : null,

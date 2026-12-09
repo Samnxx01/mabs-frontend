@@ -26,15 +26,20 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Database className="w-5 h-5" />
-              Registrar conexión de BD
+              {dialogoConexionModo === 'editar' ? 'Editar conexión de BD' : 'Registrar conexión de BD'}
             </DialogTitle>
+            {dialogoConexionModo === 'editar' && (
+              <p className="text-sm text-muted-foreground">
+                Se cargaron los datos ya parametrizados. Cambia solo lo que necesites: lo demás se conserva tal como está guardado.
+              </p>
+            )}
           </DialogHeader>
 
           <div className="space-y-4 py-2">
 
             {/* Empresa — lista perfilesCorporativos (todos los estados) */}
             <div className="space-y-2">
-              <Label htmlFor="tenant-select">Empresa <span className="text-destructive">*</span></Label>
+              <Label htmlFor="tenant-select">Empresa {dialogoConexionModo !== 'editar' && <span className="text-destructive">*</span>}</Label>
               <div className="flex gap-2">
                 <select
                   id="tenant-select"
@@ -152,7 +157,7 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
             {/* Cadena de conexión */}
             <div className="space-y-1">
               <Label htmlFor="mongoUri">
-                Cadena de conexión (MongoDB URI) <span className="text-destructive">*</span>
+                Cadena de conexión (MongoDB URI) {dialogoConexionModo !== 'editar' && <span className="text-destructive">*</span>}
               </Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
