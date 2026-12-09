@@ -1,7 +1,4 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
-
-name: Build and deploy Node.js app to Azure Web App - QA-MABS-CO
+name: Build and deploy React Vite app to Azure Web App - QA-MABS-CO
 
 on:
   push:
@@ -9,45 +6,67 @@ on:
       - 'merge/devolucion-a-master'
   workflow_dispatch:
 
+concurrency:
+  group: qa-mabs-co-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Backend de QA (web app Server-mabs-qa). Solo origen: sin ruta ni barra final.
+      QA_BACKEND_ORIGIN: https://server-mabs-qa-h8a2auexhge7avg6.centralus-01.azurewebsites.net
+
+    # Sin "environment": la credencial federada que creó Azure está ligada a la rama.
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
+      id-token: write
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up Node.js version
-        uses: actions/setup-node@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: '26.x'
+          node-version: '26'
+          cache: npm
 
-      - name: npm install, build, and test
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify frontend server
+        run: node --test scripts/azure-static-server.test.mjs scripts/azure-static-compression.test.mjs scripts/azure-static-cache.test.mjs scripts/package-frontend-server.test.mjs scripts/seo-runtime.test.mjs tests/turnstile.test.mjs
+
+      - name: Build QA frontend
+        run: npm run build
+        env:
+          # El bundle llama a /api del propio dominio; el servidor Node de Azure reenvía al backend (BACKEND_ORIGIN).
+          VITE_API_URL: /api
+          VITE_API_BASE_URL: /api
+          # Vacío: el socket usa el mismo dominio y el servidor Node reenvía /socket.io.
+          VITE_SOCKET_URL: ""
+          SiteKey: ${{ vars.SiteKey || secrets.SITEKEY }}
+          # Solo para generar SEO durante el build (no entra al bundle del navegador).
+          SEO_API_URL: ${{ env.QA_BACKEND_ORIGIN }}/api
+          VITE_APP_ENV: qa
+          VITE_APP_HOST: qa-mabs-co-bva4bzcmbhhhhqh9.centralus-01.azurewebsites.net
+          VITE_RELEASE_SHA: ${{ github.sha }}
+          VITE_RELEASE_BRANCH: ${{ github.ref_name }}
+
+      - name: Package static site and API proxy
         run: |
-          npm install
-          npm run build --if-present
-          npm run test --if-present
+          npm run package:server
+          cp scripts/azure-startup.sh dist/azure-startup.sh
+          test -f dist/index.html
+          test -f dist/version.json
+          test -f dist/azure-static-server.mjs
+          test -f dist/azure-startup.sh
+          cd dist
+          zip -r ../mabs-frontend-qa.zip .
 
-      - name: Upload artifact for deployment job
-        uses: actions/upload-artifact@v4
-        with:
-          name: node-app
-          path: .
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: build
-    permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
-
-    steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v4
-        with:
-          name: node-app
-      
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -55,11 +74,11 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_307AD90D95064656B83F8A4B5CDF15E0 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_433AC975177A4FF7AE84C8BE8826C070 }}
 
-      - name: 'Deploy to Azure Web App'
-        id: deploy-to-webapp
+      - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'QA-MABS-CO'
-          slot-name: 'Production'
-          package: .
-          
+          app-name: QA-MABS-CO
+          slot-name: Production
+          package: ./mabs-frontend-qa.zip
+          # Fija el backend de QA al arrancar; sin esto azure-startup.sh usa su valor por defecto.
+          startup-command: env BACKEND_ORIGIN=${{ env.QA_BACKEND_ORIGIN }} bash /home/site/wwwroot/azure-startup.sh
