@@ -1,3 +1,4 @@
+import { optimizarImagenSubida } from '@/app/utils/optimizarImagen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Publicidad, type PublicidadForm, type DiapositivaForm } from '@/app/presentation/components/admin/publicidadFormTypes';
 import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
@@ -674,7 +675,7 @@ export function usePublicidadPanel() {
       // Los primeros archivos son la galeria del registro; los siguientes
       // pertenecen a cada diapositiva y no deben tocar la imagen principal.
       body.append('galeriaCount', String(form.imgs.length));
-      archivos.forEach((archivo) => body.append('img', archivo));
+      (await Promise.all(archivos.map(optimizarImagenSubida))).forEach((archivo) => body.append('img', archivo));
 
       if (editandoId) {
         await putApi(UPDATE_URL, editandoId, body);

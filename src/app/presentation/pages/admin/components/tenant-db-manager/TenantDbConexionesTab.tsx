@@ -1,4 +1,4 @@
-import { Database, Trash2, Radio, CheckCircle2, XCircle, Loader2, Pencil } from 'lucide-react';
+import { Database, Trash2, Radio, CheckCircle2, XCircle, Loader2, Pencil, ShieldAlert } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,10 +8,10 @@ import { BTN_ROW_EDIT, BTN_ROW_PROBE, BTN_ROW_DELETE } from '@/app/utils/buttonS
 import { MigrationBadge } from './TenantDbPartes';
 import type { TenantDbManagerEstado } from '@/app/presentation/pages/admin/hooks/useTenantDbManager';
 
-type Props = Pick<TenantDbManagerEstado, 'abrirDlgNuevaConexion' | 'abrirDlgEditarConexion' | 'handleDesactivar' | 'handleProbarConectividad' | 'configs' | 'loading' | 'connectivityLoadingId' | 'esSuperAdmin' | 'resolverConfigId'>;
+type Props = Pick<TenantDbManagerEstado, 'abrirDlgNuevaConexion' | 'abrirDlgEditarConexion' | 'handleDesactivar' | 'handleCambiarEntorno' | 'handleProbarConectividad' | 'configs' | 'loading' | 'connectivityLoadingId' | 'esSuperAdmin' | 'resolverConfigId'>;
 
 /** Sección de Conexiones de BD por Tenant (TenantDbConexionesTab); solo pinta con el estado que le entrega `useTenantDbManager`. */
-export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarConexion, handleDesactivar, handleProbarConectividad, configs, loading, connectivityLoadingId, esSuperAdmin, resolverConfigId }: Props) {
+export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarConexion, handleDesactivar, handleCambiarEntorno, handleProbarConectividad, configs, loading, connectivityLoadingId, esSuperAdmin, resolverConfigId }: Props) {
   return (
       <TabsContent value="conexiones" className="mt-4">
         <Card>
@@ -39,6 +39,7 @@ export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarCon
                     <TableHead>Pool</TableHead>
                     <TableHead>Jerarquía</TableHead>
                     <TableHead>Base de datos</TableHead>
+                    <TableHead>Entorno</TableHead>
                     <TableHead>URL parametrizada</TableHead>
                     <TableHead>Migración</TableHead>
                     <TableHead>Colecciones sync</TableHead>
@@ -69,6 +70,14 @@ export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarCon
                             </p>
                           ) : null}
                         </TableCell>
+                        <TableCell>
+                          <Badge variant={cfg.productivo ? 'destructive' : 'outline'}>
+                            {cfg.productivo ? 'PRODUCTIVA' : 'No productiva'}
+                          </Badge>
+                          {cfg.productivo && (
+                            <p className="text-[11px] text-muted-foreground mt-0.5">Solo lectura para sync</p>
+                          )}
+                        </TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate" title={cfg.urlBase ?? '—'}>
                           {cfg.urlBase
                             ? <a href={cfg.urlBase} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">{cfg.urlBase}</a>
@@ -85,7 +94,7 @@ export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarCon
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {cfg.coleccionesSync?.filter(c => c.estado).length ?? 0} activas
+                            {cfg.coleccionesSync?.filter(c => c.estado).length ?? 0} activas · {cfg.coleccionesSync?.filter(c => c.estado && c.autoSync).length ?? 0} auto
                           </Badge>
                         </TableCell>
                         <TableCell>
@@ -124,6 +133,17 @@ export function TenantDbConexionesTab({ abrirDlgNuevaConexion, abrirDlgEditarCon
                               ? <Loader2 className="w-4 h-4 animate-spin" />
                               : <Radio className="w-4 h-4" />
                             }
+                          </Button>
+                          <Button
+                            id={`tenant-db-entorno-${id}`}
+                            variant="outline"
+                            size="icon"
+                            className={BTN_ROW_EDIT}
+                            title={cfg.productivo ? 'Quitar marca de productiva' : 'Marcar como productiva'}
+                            onClick={() => void handleCambiarEntorno(cfg)}
+                            disabled={!esSuperAdmin}
+                          >
+                            <ShieldAlert className="w-4 h-4" />
                           </Button>
                           <Button
                             id={`tenant-db-eliminar-${id}`}

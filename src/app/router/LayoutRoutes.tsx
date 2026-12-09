@@ -3,7 +3,7 @@ import { Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
 import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import MarcadorConsumoVista from './MarcadorConsumoVista';
-import { registeredComponentRoute } from './registeredComponentRoute';
+import { registeredComponentRoute, rutaVistaConsumidora } from './registeredComponentRoute';
 import { getPrivateHomeRoute, normalizeAdminRouteComponent, readCachedPrivateHomeRoute } from '@/app/services/routeService';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
@@ -356,7 +356,7 @@ export default function LayoutRoutes(): ReactElement {
     <DynamicRouteFallback routePath={route.path} componentName={route.component} />
   );
 
-  const renderRoutes = (routes: RouteConfig[], parentPath = ''): ReactElement[] => {
+  const renderRoutes = (routes: RouteConfig[], parentPath = '', prefijoVista = ''): ReactElement[] => {
     return routes.map(route => {
       const normalizedParentPath = String(parentPath || '').replace(/^\/+|\/+$/g, '');
       const normalizedRoutePath = String(route.path || '').replace(/^\/+|\/+$/g, '');
@@ -381,7 +381,7 @@ export default function LayoutRoutes(): ReactElement {
       const leafElement = LazyComponent
         ? (
           <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
-            <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={routeFullPath} enabled={!hasChildren}>
+            <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={rutaVistaConsumidora(route.pathGuardado, routeFullPath, prefijoVista)} enabled={!hasChildren}>
               <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
             </MarcadorConsumoVista>
           </DynamicPageErrorBoundary>
@@ -400,7 +400,7 @@ export default function LayoutRoutes(): ReactElement {
       return (
         <Route key={route.path} path={relativePath} element={<Outlet />}>
           <Route index element={leafElement} />
-          {renderRoutes(route.children!, routeFullPath)}
+          {renderRoutes(route.children!, routeFullPath, prefijoVista)}
         </Route>
       );
     }).filter(Boolean) as ReactElement[];
@@ -412,6 +412,7 @@ export default function LayoutRoutes(): ReactElement {
         <Route path="/" element={<RootRedirect user={user} />} />
 
         <Route element={<PublicLayout />}>
+          <Route path="public/render/estado-sistema" element={<EstadoSistema />} />
           <Route path="public/render" element={<Navigate to={getGovernedPublicHomePath()} replace />} />
           <Route path="public/render/home" element={<Home />} />
           <Route path="productos" element={<Productos />} />
@@ -456,11 +457,11 @@ export default function LayoutRoutes(): ReactElement {
               catálogo se refresca o el árbol de sidebar omite nodos no visibles.
             */}
             <Route path="dinamic/rutas/auditoria-vistas" element={<AuditoriaCrudPage />} />
-            {renderRoutes(authorizedRoutes?.adminRoutes ?? [])}
+            {renderRoutes(authorizedRoutes?.adminRoutes ?? [], '', 'admin')}
             {renderRoutes(menuTagRoutes.map((route) => ({
               ...route,
               path: route.path.replace(/^\/admin\/?/, ''),
-            })))}
+            })), '', 'admin')}
             <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
           </Route>
         )}

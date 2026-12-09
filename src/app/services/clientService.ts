@@ -1,6 +1,7 @@
 import { apiFetch } from './api';
 import { buildImgPerfilVerUrl } from '@/app/utils/normalizeImageRenderUrl';
 import type { UserId, ImageId, ApiResponse } from '../../types/common';
+import type { RegistroClienteResponse } from '@/app/types/acceso/registro';
 
 interface ClientData {
     turnstileToken?: string;
@@ -37,6 +38,7 @@ export interface ProfileShippingAddress {
 }
 
 export interface ProfileShippingAddressResponse extends ApiResponse {
+    msg?: string;
     ok: boolean;
     direccion: ProfileShippingAddress;
     requiereDireccion: boolean;
@@ -45,7 +47,7 @@ export interface ProfileShippingAddressResponse extends ApiResponse {
 
 export const registerClient = async (
     clientData: ClientData & { correo?: string; fecha_nacimiento?: string }
-): Promise<ApiResponse> => {
+): Promise<RegistroClienteResponse> => {
 
     const payload = {
         turnstileToken: clientData.turnstileToken,

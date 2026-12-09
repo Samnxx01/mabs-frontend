@@ -9,6 +9,8 @@ export type ComponentMapType = Record<string, React.LazyExoticComponent<any>>;
 
 export interface RouteConfig {
     path: string;
+    /** Path completo de la ruta en base de datos (las rutas admin llevan `path` relativo). */
+    pathGuardado?: string;
     component: string;
     children?: RouteConfig[];
 }

@@ -10,7 +10,7 @@ import { apiFetch } from '@/app/services/api';
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPerfilSeguridadListarBancosColombia = (API_BASE_URL: string) =>
+export const getPerfilSeguridadListarBancosColombia = (API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api') =>
     apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, {
                 method: 'GET',
             });
@@ -23,7 +23,7 @@ export const getPerfilSeguridadListarBancosColombia = (API_BASE_URL: string) =>
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postPerfilSeguridadSincronizacionBancosColombia = (API_BASE_URL: string) =>
+export const postPerfilSeguridadSincronizacionBancosColombia = (API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api') =>
     apiFetch(`${API_BASE_URL}/perfil/seguridad/sincronizacion/bancos-colombia`, {
                 method: 'POST',
             });

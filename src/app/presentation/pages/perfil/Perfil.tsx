@@ -1,21 +1,17 @@
+import { usePerfilDatos } from '@/app/hooks/perfil/usePerfilDatos';
+import { useFotoPerfil } from '@/app/hooks/perfil/useFotoPerfil';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React,{ useState,useEffect } from 'react';
+import { Navigate,useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
 // Importar servicios y providers con la ruta relativa ajustada
 import { useAuth } from '../../../providers/AuthProvider';
-import {
-    uploadProfileImage,
-    getProfileImageBlobUrl,
-    getProfileShippingAddress,
-    saveProfileShippingAddress,
-    type ProfileShippingAddress,
-} from '../../../services/clientService';
+
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
-import type { User, ClientProfile } from '../../../../types/common';
+
 import PerfilClienteForm from '../../components/perfil/PerfilClienteForm';
-import { mapPerfilClienteFromApi } from '@/app/utils/mapPerfilClienteFromApi';
+
 import CuentaBancariaForm from '../../components/perfil/CuentaBancariaForm';
 import BancosCatalogoAdmin from '../../components/perfil/BancosCatalogoAdmin';
 import HistorialPedidosCliente from '../../components/perfil/HistorialPedidosCliente';
@@ -23,25 +19,24 @@ import MembresiaPerfil from '../../components/perfil/MembresiaPerfil';
 import GeneradorEnlaceSeccion from '../../components/perfil/GeneradorEnlaceSeccion';
 
 // Shadcn UI components
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card,CardContent,CardHeader,CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar,AvatarFallback,AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter
+Dialog,
+DialogContent,
+DialogHeader,
+DialogTitle,
+DialogFooter
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 
 // Lucide icons
-import { Camera, MapPin, User as UserIcon, Edit, Save, X, Trash2, ArrowLeft, LogOut, AlertTriangle, Loader2, Building, Calendar, Landmark, Link2, Users } from 'lucide-react';
+import { Camera,MapPin,User as UserIcon,Edit,Save,X,Trash2,ArrowLeft,LogOut,AlertTriangle,Loader2,Building,Calendar,Landmark,Link2,Users } from 'lucide-react';
 import { getAuthToken } from '@/app/services/sesionService';
-import { getSeguridadRutasMisVistasMarco, getPerfilSeguridadVisualizandoUsuario } from '@/app/services/perfil/perfilService';
 
 // --- INTERFACES ---
 
@@ -75,309 +70,66 @@ const CONFIRM_LOGOUT_TITLE = 'Cerrar Sesión';
 const CONFIRM_LOGOUT_MESSAGE = '¿Estás seguro de que quieres cerrar tu sesión actual?';
 
 // Datos de usuario de ejemplo
-const DEFAULT_USER_DATA: User = {
-    _id: '',
-    nombre: '',
-    apellido: '',
-    correo: '',
-    rol: 'CLIENTE',
-    estado: 'activo',
-    role: 'CLIENTE',
-    telefono: '',
-    direccion: '',
-};
+
+// --- COMPONENTES AUXILIARES (fuera de Perfil para que React no los vuelva a montar en cada render) ---
+
+const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, itemKey, activeNavItem, setActiveNavItem }) => (
+    <Button
+        variant={activeNavItem === itemKey ? 'default' : 'ghost'}
+        className={`w-full h-auto min-h-10 justify-start whitespace-normal text-left font-semibold py-2 ${activeNavItem === itemKey ? '' : 'text-muted-foreground hover:bg-muted'
+            }`}
+        onClick={() => setActiveNavItem(itemKey)}
+    >
+        <Icon className="h-4 w-4 mr-3 shrink-0" />
+        <span className="min-w-0 break-words">{label}</span>
+    </Button>
+);
+
+const FieldDisplay: React.FC<FieldDisplayProps> = ({ id, name, label, defaultValue, readOnly, inputRef, type = 'text' }) => (
+    <div className="space-y-1">
+        <Label htmlFor={id} className="text-foreground">{label}</Label>
+        <Input
+            ref={inputRef}
+            id={id}
+            name={name}
+            type={type}
+            defaultValue={defaultValue}
+            readOnly={readOnly}
+            key={`${id}-${readOnly}-${defaultValue}`}
+            className={readOnly
+                ? "border-none shadow-none text-base pl-0 h-auto bg-transparent focus-visible:ring-0 text-foreground"
+                : "text-base bg-background border-border text-foreground"
+            }
+        />
+    </div>
+);
 
 export default function Perfil(): React.ReactElement {
     const { user, logout, isAuthenticated, loading, syncClientProfile } = useAuth();
     const navigate = useNavigate();
 
-
-
     // --- ESTADOS DE GESTIÓN DE UI Y DATOS ---
-    const [localUser, setLocalUser] = useState<User>(user || DEFAULT_USER_DATA);
-    const [isEditingAddress, setIsEditingAddress] = useState<boolean>(false);
-    const [activeNavItem, setActiveNavItem] = useState<string>('personal');
-    const [clientProfile, setClientProfile] = useState<ClientProfile | null | undefined>(undefined);
-    const [profileLoading, setProfileLoading] = useState(true);
-    const [shippingAddress, setShippingAddress] = useState<ProfileShippingAddress | null>(null);
-    const [addressLoading, setAddressLoading] = useState(false);
-    const [addressSaving, setAddressSaving] = useState(false);
-    const addressAlertShownRef = useRef(false);
-    // Vistas del techo del rol (donde está parametrizado el marco afiliado); no depende de los menu tags.
-    const [vistasMenuUsuario, setVistasMenuUsuario] = useState<string[]>([]);
-
-    useEffect(() => {
-        let activo = true;
-        const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '/api';
-        getSeguridadRutasMisVistasMarco(apiBaseUrl)
-            .then((res: { data?: Array<{ path?: string }> } | null) => {
-                if (!activo) return;
-                const paths = (Array.isArray(res?.data) ? res.data : [])
-                    .map((v) => String(v?.path || '').trim().replace(/\/+$/, '').toLowerCase())
-                    .filter(Boolean);
-                setVistasMenuUsuario(paths);
-            })
-            .catch(() => { if (activo) setVistasMenuUsuario([]); });
-        return () => { activo = false; };
-    }, [user]);
-
-    // Refs para inputs no controlados (solo dirección)
-    const direccionRef = useRef<HTMLInputElement>(null);
-
-    // Estados de Foto de Perfil
-    const [openPhotoDialog, setOpenPhotoDialog] = useState<boolean>(false);
-    const [previewImage, setPreviewImage] = useState<string | null>(null);
-    const [imageFile, setImageFile] = useState<File | null>(null);
-    const [isUploading, setIsUploading] = useState<boolean>(false);
-    const [cacheBuster, setCacheBuster] = useState<number>(Date.now());
-    const [profileImageBlobUrl, setProfileImageBlobUrl] = useState<string | null>(null);
-    const [openConfirmDialog, setOpenConfirmDialog] = useState<boolean>(false);
-    const [imageLoading, setImageLoading] = useState<boolean>(false);
-
-    const tenantSuperAdminScopeId = String(
-        user?.auth?.tenantScope?.tenantSuperAdminId ||
-        user?.tenantSuperAdminId ||
-        ''
-    ).trim();
-    const isTenantSuperAdmin = Boolean(tenantSuperAdminScopeId);
-
-    // Redirección si el usuario no existe
-    if (loading) {
-        return <Precarga mensaje="Cargando tu perfil" />;
-    }
-
-    if (!user) {
-        navigate(getGovernedLoginPath());
-        return <></>;
-    }
-
-    // Sincronizar localUser con el AuthProvider.user
-    useEffect(() => {
-        if (user) {
-            setLocalUser(user);
-        }
-    }, [user]);
-
-    // --- LÓGICA DE CARGA DE IMAGEN DEL SERVIDOR ---
-    useEffect(() => {
-  if (loading || !isAuthenticated) return;
-
-  let isMounted = true;
-
-  const loadImage = async () => {
-    try {
-      setImageLoading(true);
-      const blobUrl = await getProfileImageBlobUrl();  // ⬅️ aquí pega a /api/imgPerfil/ver
-      if (isMounted) setProfileImageBlobUrl(blobUrl);
-    } catch (err) {
-      console.error("❌ Error cargando imagen:", err);
-      if (isMounted) setProfileImageBlobUrl(null);
-    } finally {
-      if (isMounted) setImageLoading(false);
-    }
-  };
-
-  loadImage();
-
-  return () => {
-    isMounted = false;
-  };
-}, [loading, isAuthenticated, cacheBuster]); // ⬅️ sin user._id
-
-    // --- CARGAR DATOS DEL PERFIL DEL CLIENTE ---
-    const loadClientProfile = async () => {
-        setProfileLoading(true);
-        try {
-            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-            const data = await getPerfilSeguridadVisualizandoUsuario(API_BASE_URL);
-
-            if (data?.ok && data.perfil) {
-                const mapped = mapPerfilClienteFromApi(data.perfil);
-                setClientProfile(mapped);
-                syncClientProfile(mapped);
-            } else {
-                setClientProfile(null);
-            }
-        } catch (error) {
-            console.error('Error al cargar perfil del cliente:', error);
-            setClientProfile(null);
-        } finally {
-            setProfileLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (isAuthenticated && !loading) {
-            loadClientProfile();
-        }
-    }, [isAuthenticated, loading]);
-
-    useEffect(() => {
-        if (!isAuthenticated || loading || !clientProfile?._id) return;
-
-        let active = true;
-        const loadAddress = async () => {
-            setAddressLoading(true);
-            try {
-                const response = await getProfileShippingAddress();
-                if (!active) return;
-                setShippingAddress(response.direccion);
-                setLocalUser((prev) => ({
-                    ...prev,
-                    direccion: response.direccion?.nomenclatura || '',
-                }));
-                if (response.requiereDireccion && !addressAlertShownRef.current) {
-                    addressAlertShownRef.current = true;
-                    toast.warning(response.alerta || 'Debes parametrizar una dirección de envío.');
-                }
-            } catch (error) {
-                if (!active) return;
-                console.error('[Perfil] Error cargando la dirección relacionada al tercero:', error);
-                setShippingAddress(null);
-            } finally {
-                if (active) setAddressLoading(false);
-            }
-        };
-
-        void loadAddress();
-        return () => {
-            active = false;
-        };
-    }, [
-        isAuthenticated,
-        loading,
-        clientProfile?._id,
-        clientProfile?.paisId,
-        clientProfile?.departamentoId,
-        clientProfile?.ciudadId,
-    ]);
-
-    // --- HANDLERS DE EDICIÓN DE DATOS ---
-
-    const handleEditAddress = () => {
-        if (!clientProfile?._id) {
-            toast.warning('Primero debes crear la información personal del perfil.');
-            return;
-        }
-        setIsEditingAddress(true);
-    };
-
-    const handleSaveAddress = async () => {
-        const direccion = direccionRef.current?.value?.trim() || '';
-        if (!direccion) {
-            toast.warning('Ingresa la nomenclatura completa de la dirección.');
-            direccionRef.current?.focus();
-            return;
-        }
-
-        setAddressSaving(true);
-        try {
-            const response = await saveProfileShippingAddress({ direccion });
-            setShippingAddress(response.direccion);
-            setLocalUser(prev => ({ ...prev, direccion: response.direccion.nomenclatura }));
-            addressAlertShownRef.current = true;
-            setIsEditingAddress(false);
-            toast.success(response.msg || 'Dirección de envío actualizada y relacionada con terceros.');
-        } catch (error) {
-            console.error('[Perfil] Error guardando la dirección relacionada al tercero:', error);
-            toast.error((error as Error).message || 'No fue posible guardar la dirección de envío.');
-        } finally {
-            setAddressSaving(false);
-        }
-    };
-
-    const handleCancelAddress = () => {
-        setIsEditingAddress(false);
-    };
-
-    // --- LOGOUT Y FOTO DE PERFIL ---
-
+    const [activeNavItem, setActiveNavItem] = useState('personal');
+    const [openConfirmDialog, setOpenConfirmDialog] = useState(false);
+    const {
+        contextoKey, localUser, clientProfile, profileLoading, shippingAddress,
+        addressLoading, addressSaving, isEditingAddress, direccionRef, vistasMenuUsuario,
+        handleEditAddress, handleSaveAddress, handleCancelAddress, onProfileUpdate,
+    } = usePerfilDatos({ user, habilitado: isAuthenticated && !loading, syncClientProfile });
+    const {
+        openPhotoDialog, setOpenPhotoDialog, previewImage, profileImageBlobUrl,
+        imageLoading, isUploading, handleFileSelect, handleUploadImage, handleDeletePhoto, hasImage,
+    } = useFotoPerfil({ contextoKey, habilitado: isAuthenticated && !loading });
+    const isTenantSuperAdmin = Boolean(String(user?.auth?.tenantScope?.tenantSuperAdminId || user?.tenantSuperAdminId || '').trim());
     const confirmLogout = () => setOpenConfirmDialog(true);
-
     const handlePerformLogout = async () => {
         setOpenConfirmDialog(false);
         try {
             await logout();
-            toast.success('Sesión cerrada exitosamente.');
-            setTimeout(() => navigate(getGovernedLoginPath()), 500);
-        } catch (error) {
-            toast.error((error as Error).message || 'Error al cerrar sesión.');
-        }
+            toast.success('Sesion cerrada exitosamente.');
+            navigate(getGovernedLoginPath());
+        } catch (error) { toast.error((error as Error).message || 'Error al cerrar sesion.'); }
     };
-
-    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            setPreviewImage(URL.createObjectURL(file));
-            setImageFile(file);
-            setOpenPhotoDialog(true);
-        }
-    };
-
-    const handleUploadImage = async () => {
-        if (!imageFile) {
-            toast.error('Error: No se seleccionó ningún archivo.');
-            return;
-        }
-
-        setIsUploading(true);
-        setOpenPhotoDialog(false);
-
-        const formData = new FormData();
-        formData.append('img', imageFile);
-
-        try {
-            await uploadProfileImage(formData);
-            setCacheBuster(Date.now());
-            toast.success('Foto de perfil actualizada.');
-        } catch (error) {
-            toast.error((error as Error).message || 'Error al subir la imagen.');
-        } finally {
-            setIsUploading(false);
-            setPreviewImage(null);
-            setImageFile(null);
-        }
-    };
-
-    const handleDeletePhoto = () => {
-        setPreviewImage(null);
-        setImageFile(null);
-        setOpenPhotoDialog(false);
-        toast.success("Foto de perfil eliminada.");
-    };
-
-    // --- COMPONENTES AUXILIARES ---
-
-    const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, itemKey, activeNavItem, setActiveNavItem }) => (
-        <Button
-            variant={activeNavItem === itemKey ? 'default' : 'ghost'}
-            className={`w-full h-auto min-h-10 justify-start whitespace-normal text-left font-semibold py-2 ${activeNavItem === itemKey ? '' : 'text-muted-foreground hover:bg-muted'
-                }`}
-            onClick={() => setActiveNavItem(itemKey)}
-        >
-            <Icon className="h-4 w-4 mr-3 shrink-0" />
-            <span className="min-w-0 break-words">{label}</span>
-        </Button>
-    );
-
-    const FieldDisplay: React.FC<FieldDisplayProps> = ({ id, name, label, defaultValue, readOnly, inputRef, type = 'text' }) => (
-        <div className="space-y-1">
-            <Label htmlFor={id} className="text-foreground">{label}</Label>
-            <Input
-                ref={inputRef}
-                id={id}
-                name={name}
-                type={type}
-                defaultValue={defaultValue}
-                readOnly={readOnly}
-                key={`${id}-${readOnly}-${defaultValue}`}
-                className={readOnly
-                    ? "border-none shadow-none text-base pl-0 h-auto bg-transparent focus-visible:ring-0 text-foreground"
-                    : "text-base bg-background border-border text-foreground"
-                }
-            />
-        </div>
-    );
 
     // Los generadores de enlace se muestran si el techo del rol incluye su vista (parametrizable en «Permisos del techo»).
     const generadorVentasVisible = vistasMenuUsuario.some((p) => p.endsWith('/parametros-ventas/generador-enlace'));
@@ -404,6 +156,15 @@ export default function Perfil(): React.ReactElement {
         }
     }, [activeNavItem, visibleSections]);
 
+    // Los retornos anticipados van después de todos los hooks: así su orden no cambia al cerrar sesión.
+    if (loading) {
+        return <Precarga mensaje="Cargando tu perfil" />;
+    }
+
+    if (!user) {
+        return <Navigate to={getGovernedLoginPath()} />;
+    }
+
     return (
         <div className="min-h-screen bg-background flex flex-col items-center py-6 md:py-10 px-4">
             <div className="w-full max-w-6xl">
@@ -414,9 +175,9 @@ export default function Perfil(): React.ReactElement {
                         <div className="relative mb-4 group">
                             <Avatar className="h-24 w-24 md:h-32 md:w-32 border-4 border-background shadow-lg">
                                 <AvatarImage
-                                    key={previewImage || profileImageBlobUrl}
+                                    key={previewImage || profileImageBlobUrl || undefined}
                                     src={previewImage || profileImageBlobUrl || ""}
-                                    alt={localUser.nombre}
+                                    alt={localUser.nombre ?? ''}
                                     onError={(e) => {
                                         (e.target as HTMLImageElement).src =
                                             "https://placehold.co/120x120/E8E8E8/5C5C5C?text=U";
@@ -541,14 +302,11 @@ export default function Perfil(): React.ReactElement {
                         {/* --- Tarjeta de Información Personal --- */}
                         {activeNavItem === 'personal' && (
                             <PerfilClienteForm
+                                key={contextoKey}
+                                scopeKey={contextoKey}
                                 profile={clientProfile ?? null}
                                 profileLoading={profileLoading}
-                                onProfileUpdate={async (updatedProfile) => {
-                                    setClientProfile(updatedProfile);
-                                    syncClientProfile(updatedProfile);
-                                    // Recargar el perfil desde el servidor para obtener datos actualizados
-                                    await loadClientProfile();
-                                }}
+                                onProfileUpdate={onProfileUpdate}
                                 token={getAuthToken() || undefined}
                             />
                         )}
@@ -616,10 +374,10 @@ export default function Perfil(): React.ReactElement {
 
                         {/* Otras secciones pendientes */}
                         {activeNavItem === 'banking' && (
-                            <CuentaBancariaForm token={getAuthToken() || undefined} />
+                            <CuentaBancariaForm token={getAuthToken() || undefined} scopeKey={contextoKey} />
                         )}
                         {activeNavItem === 'bankCatalog' && isTenantSuperAdmin && (
-                            <BancosCatalogoAdmin token={getAuthToken() || undefined} />
+                            <BancosCatalogoAdmin token={getAuthToken() || undefined} scopeKey={contextoKey} />
                         )}
                         {activeNavItem === 'history' && (
                             <HistorialPedidosCliente />
@@ -722,7 +480,7 @@ export default function Perfil(): React.ReactElement {
                         </Button>
                         <Button
                             onClick={handleUploadImage}
-                            disabled={isUploading || !imageFile}
+                            disabled={isUploading || !hasImage}
                             className="w-full md:w-auto"
                         >
                             {isUploading ? (

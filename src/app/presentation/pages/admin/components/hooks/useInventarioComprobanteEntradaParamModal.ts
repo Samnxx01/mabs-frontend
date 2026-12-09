@@ -3,7 +3,9 @@ import inventarioService from '@/app/services/inventarioService';
 import { type InventarioOrdenCompra } from '@/app/services/inventarioService';
 import { TIPO_DOCUMENTO_ENTRADA_FISICA } from '../../inventario/inventarioComprasMensajes';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
-import { nextDocNumero, type DocumentoSoporteTipoConfig } from '../InventarioDocumentoSoporteConfigModal';
+import { nextDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
+import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
+
 import { InventarioComprobanteEntradaParamValues, buildRecepcionItems, ordenCompraTienePendienteRecepcion, ordenCompraEstaConfirmada, tiposCatalogoActivos, resolverTipoDocumentoDefault, numeroRecepcionParaOrden, consecutivoOrdenCompra, InventarioComprobanteEntradaParamModalProps } from './inventarioComprobanteEntradaParamModalTipos';
 
 /**

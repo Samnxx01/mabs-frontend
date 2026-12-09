@@ -2,7 +2,7 @@ import type { CartItem, ProductColor } from '@/types/common';
 import CartQuantityInput from '@/app/presentation/components/carrito/CartQuantityInput';
 import { resolveCartItemColores } from '@/app/presentation/components/carrito/CartItemColores';
 import { resolveLegacyColorQtyMap } from '@/app/presentation/components/carrito/cartColorQtyCache';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronDown } from 'lucide-react';
 
 export type CartVariantLine = {
@@ -53,6 +53,8 @@ type Props = {
   availableColors?: ProductColor[];
   /** Se dispara al elegir un tono distinto al actual desde el selector. */
   onAddColor?: (color: ProductColor) => void;
+  /** Ver CartQuantityInput: restablece los campos cuando una cantidad no se pudo guardar. */
+  revision?: number;
 };
 
 export default function CartItemVariantQuantities({
@@ -62,6 +64,7 @@ export default function CartItemVariantQuantities({
   onQuantityChange,
   availableColors = [],
   onAddColor,
+  revision,
 }: Props): React.ReactElement {
   const lines = resolveCartVariantLines(item).filter(
     (line) => line.quantity > 0 || !resolveLegacyColorQtyMap(item),
@@ -120,8 +123,8 @@ export default function CartItemVariantQuantities({
                     <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Agregar otro color</p>
                     <div className="space-y-0.5">
                       {otrosColores.map((color) => (
+                        <PopoverClose key={color.pantone} asChild>
                         <button
-                          key={color.pantone}
                           type="button"
                           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
                           onClick={() => onAddColor(color)}
@@ -135,6 +138,7 @@ export default function CartItemVariantQuantities({
                             <Check className="ml-auto h-3.5 w-3.5 text-primary" />
                           )}
                         </button>
+                        </PopoverClose>
                       ))}
                     </div>
                   </PopoverContent>
@@ -147,6 +151,7 @@ export default function CartItemVariantQuantities({
               max={max}
               size="sm"
               className="rounded-md"
+              revision={revision}
               onChange={(newQuantity) => onQuantityChange(line.color, newQuantity)}
             />
           </div>

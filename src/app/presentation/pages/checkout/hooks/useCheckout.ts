@@ -12,8 +12,10 @@ import { CHECKOUT_PAYMENT_PATH } from '@/app/services/checkoutNavigation';
 import { beginCheckoutLoginFlow } from '@/app/services/checkoutLoginFlowService';
 import { useCartCheckoutPayment } from '@/app/hooks/useCartCheckoutPayment';
 import { useCloudflareGate } from '@/app/hooks/useCloudflareGate';
-import { type ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
-import { type DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { ResultadoPago } from '@/app/types/pagos/resultadoPago';
+
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+
 import { clearCachesTrasCompraAprobada, clearCheckoutFacturacionHandoff, clearDatosFacturacionInvitado, clearWompiRetornoContext, isCheckoutDeclinadoActivo, limpiarSesionCarritoObsoleto, persistWompiRetornoContext, persistCarritoIdPago, readCheckoutFacturacionHandoff, readCarritoIdPagoPersistido, readWompiRetornoContext } from '@/app/utils/checkoutSessionCache';
 import { syncCartSessionWithAttribution } from '@/app/utils/cartSessionAttribution';
 import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';

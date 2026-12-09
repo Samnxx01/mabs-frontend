@@ -1,3 +1,4 @@
+import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
 import { esAlcanceSuperAdminOTenantGlobal } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useMemo, useState, useEffect } from 'react';
@@ -201,7 +202,9 @@ export const UsuarioSuperAdminModal = ({
         setForm(prev => ({ ...prev, [field]: value }));
     };
 
+    const capturarCierre = useCierreAltaVigente({ open, onClose });
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        const cerrarAlConfirmar = capturarCierre();
         e.preventDefault();
         const payload: CreateUsuarioSuperAdminData = {
             correo: form.correo,
@@ -242,11 +245,8 @@ export const UsuarioSuperAdminModal = ({
         }
         try {
             const result = await onSubmit(payload);
-            const msg =
-                String(result?.msg || result?.message || '').trim() ||
-                'Usuario SuperAdmin creado correctamente.';
-            toast.success(msg);
-            onClose();
+            // El hook notifica una sola vez y devuelve undefined si la identidad ya cambio.
+            if (result) cerrarAlConfirmar();
         } catch (err) {
             toast.error(mensajeErrorApi(err, 'No se pudo crear el usuario SuperAdmin.'));
         }
@@ -292,6 +292,7 @@ export const UsuarioSuperAdminModal = ({
             )}
 
                 <form onSubmit={handleSubmit}>
+                    <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 border-0 p-0 m-0">
                     <div className="py-4 space-y-4">
                         {muestraSelectorTenant && (
                             <div className="space-y-2">
@@ -540,6 +541,7 @@ export const UsuarioSuperAdminModal = ({
                                 : 'Crear Usuario'}
                         </Button>
                     </DialogFooter>
+                    </fieldset>
                 </form>
         </>
     );

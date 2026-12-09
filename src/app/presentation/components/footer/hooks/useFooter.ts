@@ -160,6 +160,7 @@ export function useFooter(props: FooterProps) {
 
 
   const razonSocial = perfil?.razon_social;
+  const textoDerechosAutor = perfil?.textoDerechosAutor?.trim() || razonSocial;
 
   const descripcion =
     perfil?.descripcion;
@@ -183,6 +184,7 @@ export function useFooter(props: FooterProps) {
     redesVisibles,
     linksToRender,
     razonSocial,
+    textoDerechosAutor,
     correo,
     telefono,
     prefijo,

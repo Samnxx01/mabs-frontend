@@ -1,5 +1,6 @@
 import type { CartItem } from '@/types/common';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+
 
 export const CHECKOUT_CONFIRMACION_STORAGE_KEY = 'mabs_checkout_confirmacion_v1';
 

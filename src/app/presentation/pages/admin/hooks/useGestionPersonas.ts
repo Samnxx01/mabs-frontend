@@ -4,6 +4,7 @@ import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoGenero, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, getCreacionUsuTenantGlobalSelects, getTipoListarGlobalesContextoRoles, getPermisosCreacionAdminTenantCorporativos, listarPersonasPaginado, postRegistroClient } from '@/app/services/admin/gestionPersonasService';
+import { notificarResultadoAlta } from '@/app/services/acceso/resultadoCorreo';
 import { TenantActor, SelectOption, TenantGlobalOption, TenantCorpOption, CatalogoData, PersonaForm, PersonaListItem, EMPTY_FORM } from './gestionPersonasTipos';
 
 /**
@@ -235,9 +236,8 @@ export function useGestionPersonas() {
         rol: 'CLIENTE',
       };
 
-      await postRegistroClient(API, payload);
-
-      toast.success('Persona creada correctamente. Se envió correo de verificación.');
+      const resultado = await postRegistroClient(API, payload);
+      notificarResultadoAlta(resultado, 'Persona creada correctamente.');
       resetForm();
       if (tab === 'lista') void cargarPersonas();
     } catch (err: any) {

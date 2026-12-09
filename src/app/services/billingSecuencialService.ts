@@ -1,5 +1,6 @@
 import { apiFetch } from './api';
-import type { DocumentoSoporteTipoConfig } from '@/app/presentation/pages/admin/components/InventarioDocumentoSoporteConfigModal';
+import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
+
 
 export type TipoLimiteRegistros = 'CON_LIMITE' | 'SIN_LIMITE';
 export type TipoSecuenciaEmision = string;

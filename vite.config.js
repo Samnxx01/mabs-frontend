@@ -1,4 +1,3 @@
-import { instalarConsolaPrivada } from './src/app/observability/consolaPrivada.js';
 import { defineConfig, loadEnv } from "vite";
 import { crearLoggerVitePrivado } from './scripts/vite-logger-privado.mjs';
 import react from "@vitejs/plugin-react";
@@ -25,10 +24,9 @@ const versionManifestPlugin = {
 };
 
 export default defineConfig(({ mode, command }) => {
-    // El proxy de desarrollo conserva la politica de privacidad; el build usa diagnosticos saneados.
-    if (command === 'serve') instalarConsolaPrivada();
     return ({
-    customLogger: crearLoggerVitePrivado(),
+    // En desarrollo la terminal se muestra completa (logger propio de Vite); el build usa diagnósticos saneados.
+    customLogger: command === 'serve' ? undefined : crearLoggerVitePrivado(),
     // Etiquetas SEO estáticas en index.html (título, descripción, verificación): leen la API del entorno de build.
     plugins: [
         react(),
@@ -56,6 +54,18 @@ export default defineConfig(({ mode, command }) => {
         cssTarget: "chrome80",
         // Sin mapas de código: no se publica el código fuente original.
         sourcemap: false,
+        // Librerías que ya forman parte del arranque, en archivos propios: se descargan en paralelo y siguen en
+        // caché tras un despliegue que solo cambia código de la aplicación. No agrupar aquí librerías diferidas.
+        rollupOptions: {
+            output: {
+                manualChunks: (id) => {
+                    const paquete = id.split(String.fromCharCode(92)).join('/').split('node_modules/').pop().split('/')[0];
+                    if (['react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom'].includes(paquete)) return 'base-react';
+                    if (['axios', 'socket.io-client', 'socket.io-parser', 'engine.io-client', 'engine.io-parser'].includes(paquete)) return 'base-red';
+                    return undefined;
+                },
+            },
+        },
     },
     // En producción se eliminan log/info/debug (imprimen ids, sesión y diagnósticos). warn y error se conservan.
     esbuild: mode === "production"

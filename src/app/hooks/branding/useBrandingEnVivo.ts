@@ -3,7 +3,8 @@ import { useEffect, type MutableRefObject } from 'react';
 import { obtenerBrandingPublico, type BrandingConfig } from '@/app/services/brandingWidget';
 import { aplicarPaletaEnApp, restaurarPaletaLocal, type ColoresPaleta } from '@/app/utils/ColorUtils';
 import { fusionarColoresApp, type ColoresApp } from '@/app/services/coloresAppService';
-import { getSocket } from '@/app/socket/socketService';
+import type { Socket } from 'socket.io-client';
+import { getSocket, SOCKET_INSTANCE_CREATED_EVENT } from '@/app/socket/socketService';
 import { applyBranding, cargarYAplicarPaletaActiva } from '@/app/services/branding/aplicacionBranding';
 import { applyRouteOverrides } from '@/app/services/branding/overridesRuta';
 
@@ -16,23 +17,26 @@ export function usePaletaPorSocket(): void {
       aplicarPaletaEnApp(fusionarColoresApp(data.colores as Partial<ColoresApp>) as ColoresPaleta);
     };
 
-    let detach: (() => void) | undefined;
-    const tick = (): void => {
-      const s = getSocket();
-      if (s && !detach) {
-        s.on('paleta-colores-actualizada', handler);
-        detach = () => {
-          s.off('paleta-colores-actualizada', handler);
-          detach = undefined;
-        };
-      }
+    let observado: Socket | null = null;
+    const observar = (candidato: Socket | null): void => {
+      if (observado === candidato) return;
+      observado?.off('paleta-colores-actualizada', handler);
+      observado = candidato;
+      candidato?.on('paleta-colores-actualizada', handler);
     };
+    // Al cerrar e iniciar sesión se crea otra instancia: hay que pasar la escucha a la nueva.
+    const alCrearSocket = (event: Event): void => observar((event as CustomEvent<Socket>).detail);
 
-    tick();
-    const id = window.setInterval(tick, 1000);
+    const revisar = (): void => observar(getSocket());
+
+    revisar();
+    window.addEventListener(SOCKET_INSTANCE_CREATED_EVENT, alCrearSocket);
+    // Respaldo: cubre un socket que aparezca o desaparezca sin aviso. Solo compara la referencia.
+    const intervalo = window.setInterval(revisar, 1000);
     return () => {
-      window.clearInterval(id);
-      detach?.();
+      window.clearInterval(intervalo);
+      window.removeEventListener(SOCKET_INSTANCE_CREATED_EVENT, alCrearSocket);
+      observado?.off('paleta-colores-actualizada', handler);
     };
   }, []);
 }

@@ -1,5 +1,6 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useRef } from 'react';
+import { Silueta } from '@/app/presentation/components/common/Precarga';
 import { useNavigate } from 'react-router-dom';
 
 import type { CategoryCardProps } from '@/types/components';
@@ -16,6 +17,17 @@ const PLACEHOLDER = 'https://placehold.co/300x300/f3f4f6/a3a3a3?text=IMG';
  * Categoría padre o subcategoría: siempre un círculo con el nombre debajo. Cada variante tiene su
  * propio diámetro global y su propio override por ítem, independientes entre sí.
  */
+/** Silueta con el mismo diámetro y alto que una categoría, para reservar su espacio mientras se consulta. */
+export function CategoryCardSkeleton(): React.ReactElement {
+  const global = useImagenCategoriasGlobal();
+  return (
+    <div style={getCircularStyle(global.categoria)} className="flex flex-col items-center gap-3" aria-hidden="true">
+      <Silueta className="h-[var(--circ-d-m)] w-[var(--circ-d-m)] shrink-0 !rounded-full md:h-[var(--circ-d-d)] md:w-[var(--circ-d-d)]" />
+      <Silueta className="h-6 w-24" />
+    </div>
+  );
+}
+
 export default function CategoryCard({ category, variant = 'categoria' }: CategoryCardProps): React.ReactElement {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);

@@ -1,14 +1,19 @@
 import React from 'react';
-import inventarioService, { type CrearComprobanteContablePayload, type InventarioComprobanteContable } from '@/app/services/inventarioService';
+import inventarioService, { type BodegaInventario, type CrearComprobanteContablePayload, type FiltroPeriodoContable, type InventarioComprobanteContable } from '@/app/services/inventarioService';
 import productosService, { type BackendProducto } from '@/app/services/productosService';
-import { type DocumentoSoporteTipoConfig } from '../InventarioDocumentoSoporteConfigModal';
+import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
+
 import { emptyForm } from './configComprobanteTipos';
 
 /**
  * Estado, efectos y acciones de ConfigComprobante. Las llamadas HTTP van por los servicios;
  * el componente solo pinta con lo que devuelve este hook.
  */
-export function useConfigComprobante() {
+export function useConfigComprobante(periodo: FiltroPeriodoContable | null = {}) {
+  /** null = el periodo aún no está resuelto. */
+  const listo = periodo !== null;
+  const anio = periodo?.anio;
+  const mes = periodo?.mes;
   const [rows, setRows] = React.useState<InventarioComprobanteContable[]>([]);
 
   const [loading, setLoading] = React.useState(false);
@@ -31,6 +36,8 @@ export function useConfigComprobante() {
 
   const [productosLoading, setProductosLoading] = React.useState(false);
 
+  const [bodegas, setBodegas] = React.useState<BodegaInventario[]>([]);
+
 
   const productosConSku = React.useMemo(
     () => productos.filter((p) => String(p.sku || '').trim()),
@@ -39,10 +46,11 @@ export function useConfigComprobante() {
 
 
   const cargarComprobantes = React.useCallback(async () => {
+    if (!listo) return;
     setLoading(true);
     setError('');
     try {
-      const result = await inventarioService.listarComprobantesContables();
+      const result = await inventarioService.listarComprobantesContables({ anio, mes });
       setRows(result.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar los comprobantes contables.');
@@ -50,7 +58,7 @@ export function useConfigComprobante() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [listo, anio, mes]);
 
 
   const cargarTiposDocumento = React.useCallback(async () => {
@@ -71,6 +79,16 @@ export function useConfigComprobante() {
       setProductos([]);
     } finally {
       setProductosLoading(false);
+    }
+  }, []);
+
+
+  const cargarBodegas = React.useCallback(async () => {
+    try {
+      setBodegas((await inventarioService.listarBodegas()).filter((b) => b.estado !== false));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudieron cargar las bodegas.');
+      setBodegas([]);
     }
   }, []);
 
@@ -108,7 +126,7 @@ export function useConfigComprobante() {
     if (!modalOpen) return;
     let cancelled = false;
     void (async () => {
-      const [activos] = await Promise.all([cargarTiposDocumento(), cargarProductos()]);
+      const [activos] = await Promise.all([cargarTiposDocumento(), cargarProductos(), cargarBodegas()]);
       if (cancelled) return;
       const codigo = activos[0]?.codigo || 'COMPROBANTE_CONTABLE';
       setForm(emptyForm(codigo));
@@ -117,7 +135,7 @@ export function useConfigComprobante() {
     return () => {
       cancelled = true;
     };
-  }, [modalOpen, cargarTiposDocumento, cargarProductos, refrescarSiguienteNumero]);
+  }, [modalOpen, cargarTiposDocumento, cargarProductos, cargarBodegas, refrescarSiguienteNumero]);
 
 
   const guardarComprobante = async (): Promise<void> => {
@@ -167,5 +185,6 @@ export function useConfigComprobante() {
     setForm,
     productos,
     productosLoading,
+    bodegas,
   };
 }

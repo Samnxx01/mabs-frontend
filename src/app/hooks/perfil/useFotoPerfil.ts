@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { toast } from 'react-toastify';
+import { getProfileImageBlobUrl, uploadProfileImage } from '@/app/services/clientService';
+
+/** Gestiona carga/subida y propiedad de blob URLs; cambiar de cuenta invalida las operaciones visuales. */
+export function useFotoPerfil({ contextoKey, habilitado }: { contextoKey: string; habilitado: boolean }) {
+  const scope = useRef({ key: contextoKey, habilitado });
+  if (scope.current.key !== contextoKey || scope.current.habilitado !== habilitado) scope.current = { key: contextoKey, habilitado };
+  const contexto = scope.current, activo = useRef(false), subiendo = useRef(false), imagenScope = useRef<object | null>(null), previewScope = useRef<object | null>(null);
+  const [openPhotoDialog, setOpenPhotoDialog] = useState(false), [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null), [isUploading, setIsUploading] = useState(false);
+  const [version, setVersion] = useState(0), [profileImageBlobUrl, setProfileImageBlobUrl] = useState<string | null>(null), [imageLoading, setImageLoading] = useState(false);
+  const actual = () => activo.current && scope.current === contexto;
+  useEffect(() => { activo.current = true; return () => { activo.current = false; }; }, []);
+  useEffect(() => { setPreviewImage(null); setImageFile(null); setOpenPhotoDialog(false); setProfileImageBlobUrl(null); }, [contextoKey, habilitado]);
+  useEffect(() => {
+    let vigente = true;
+    if (!habilitado) { setImageLoading(false); return; }
+    setImageLoading(true);
+    void getProfileImageBlobUrl().then(url => {
+      if (!vigente || !actual()) { if (url) URL.revokeObjectURL(url); return; }
+      imagenScope.current = contexto; setProfileImageBlobUrl(url);
+    }).catch(() => { if (vigente && actual()) setProfileImageBlobUrl(null); })
+      .finally(() => { if (vigente && actual()) setImageLoading(false); });
+    return () => { vigente = false; };
+  }, [contextoKey, habilitado, version]);
+  useEffect(() => () => { if (profileImageBlobUrl) URL.revokeObjectURL(profileImageBlobUrl); }, [profileImageBlobUrl]);
+  useEffect(() => () => { if (previewImage) URL.revokeObjectURL(previewImage); }, [previewImage]);
+  const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!actual()) return;
+    const file = event.target.files?.[0]; if (!file) return;
+    previewScope.current = contexto; setPreviewImage(URL.createObjectURL(file)); setImageFile(file); setOpenPhotoDialog(true);
+  };
+  const handleUploadImage = async () => {
+    if (!actual() || !habilitado || subiendo.current) return;
+    if (!imageFile) { toast.error('Error: No se seleccionó ningún archivo.'); return; }
+    subiendo.current = true; setIsUploading(true); setOpenPhotoDialog(false);
+    const formData = new FormData(); formData.append('img', imageFile);
+    try {
+      await uploadProfileImage(formData); if (!actual()) return;
+      setVersion(v => v + 1); toast.success('Foto de perfil actualizada.');
+    } catch (error) { if (actual()) toast.error(error instanceof Error ? error.message : 'Error al subir la imagen.'); }
+    finally {
+      subiendo.current = false;
+      if (activo.current) setIsUploading(false);
+      if (actual()) { setPreviewImage(null); setImageFile(null); }
+    }
+  };
+  const handleDeletePhoto = () => {
+    if (!actual()) return;
+    setPreviewImage(null); setImageFile(null); setOpenPhotoDialog(false);
+    toast.success('Selección de foto descartada.');
+  };
+  return {
+    openPhotoDialog, setOpenPhotoDialog, previewImage: previewScope.current === contexto ? previewImage : null,
+    profileImageBlobUrl: imagenScope.current === contexto ? profileImageBlobUrl : null,
+    imageLoading, isUploading, handleFileSelect, handleUploadImage, handleDeletePhoto,
+    hasImage: previewScope.current === contexto && Boolean(imageFile),
+  };
+}

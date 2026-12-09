@@ -1,3 +1,5 @@
+/** Base de transporte de la consola; no pertenece al contrato de tipos. */
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 // Servicio HTTP de CuentaBancariaForm.tsx (extraído del componente para centralizar las llamadas a la API).
 // Cada función conserva la URL, el método y el cuerpo originales; el componente solo la invoca.
 import { apiFetch } from '@/app/services/api';

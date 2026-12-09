@@ -1,4 +1,6 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
+import { Silueta } from '@/app/presentation/components/common/Precarga';
+import { bannerEstabaVacio, recordarBannerVacio, recordarImagenBanner } from '@/app/utils/espacioBanner';
 import React, { useState, useEffect } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -67,6 +69,8 @@ export default function HeroBanner({
 }: HeroBannerProps & { previewPath?: string } = {}): React.ReactElement | null {
     const [activeSlide, setActiveSlide] = useState<number>(0);
     const [slides, setSlides] = useState<Slide[]>([]);
+    // Ruta cuya consulta ya terminó: mientras no coincida con la actual se reserva el espacio del carrusel.
+    const [rutaResuelta, setRutaResuelta] = useState<string | null>(null);
     const navigate = useNavigate();
     const location = useLocation();
     // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
@@ -90,13 +94,17 @@ export default function HeroBanner({
                 comoVisitante,
             });
 
-            // Primero el carrusel propio de la ruta; si no hay, el que no tiene ruta.
+            // El carrusel propio de la ruta tiene prioridad sobre el que no tiene ruta; se piden a la vez para
+            // no sumar dos esperas cuando la ruta no tiene uno propio.
             const intentar = async (comoVisitante: boolean): Promise<PublicidadModal[]> => {
+                const sinRuta = consultar(comoVisitante, false);
+                sinRuta.catch(() => { /* solo importa si la ruta no tiene carrusel propio */ });
                 const porRuta = await consultar(comoVisitante, true);
-                return porRuta.length ? porRuta : consultar(comoVisitante, false);
+                return porRuta.length ? porRuta : sinRuta;
             };
 
             let publicidades: PublicidadModal[] = [];
+            let fallo = false;
             try {
                 publicidades = await intentar(false);
             } catch (error) {
@@ -107,12 +115,19 @@ export default function HeroBanner({
                 try {
                     publicidades = await intentar(true);
                 } catch (error) {
+                    fallo = true;
                     console.error('No se pudo cargar el carrusel:', error);
                 }
             }
 
             if (!activo) return;
-            setSlides(publicidades.flatMap(toSlides).filter((slide) => Boolean(slide.image)));
+            const nuevas = publicidades.flatMap(toSlides).filter((slide) => Boolean(slide.image));
+            if (!fallo) {
+                recordarBannerVacio(rutaConsulta, !nuevas.length);
+                recordarImagenBanner(rutaConsulta, nuevas[0]?.image || '');
+            }
+            setSlides(nuevas);
+            setRutaResuelta(rutaConsulta);
             setActiveSlide(0);
         };
 
@@ -150,8 +165,19 @@ export default function HeroBanner({
         return () => clearInterval(interval);
     }, [activeSlide, slides.length]);
 
-    // Sin contenidos activos el carrusel no se muestra.
-    if (!slides.length) return null;
+    // Sin contenidos activos el carrusel no se muestra. Mientras se consulta se reserva su mismo espacio
+    // (imagen y fila de puntos) para que la página no salte al llegar la respuesta.
+    if (!slides.length) {
+        if (rutaResuelta === rutaConsulta || bannerEstabaVacio(rutaConsulta)) return null;
+        return (
+            <div className="relative w-full overflow-hidden bg-background py-4 md:py-8" aria-busy="true">
+                <div className="relative mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-8">
+                    <Silueta className="aspect-[152/65] w-full" />
+                    <div className="mt-4 h-4 sm:mt-6" />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="relative w-full overflow-hidden bg-background py-4 md:py-8">
@@ -215,7 +241,7 @@ export default function HeroBanner({
                     ) : null}
                 </div>
 
-                <div className="mt-4 flex justify-center gap-2 sm:mt-6">
+                <div className="mt-4 flex h-4 items-center justify-center gap-2 sm:mt-6">
                     {(slides.length > 1 ? slides : []).map((_, index) => (
                         <button
                             type="button"

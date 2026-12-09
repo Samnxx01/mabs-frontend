@@ -1,10 +1,7 @@
-import { Fragment } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Fragment, type ReactNode } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { UserPlus, Briefcase } from 'lucide-react';
-import type { ModeloNegocioBoton, ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
+import type { ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
 
 /** Resalta con <strong> los fragmentos escritos como **texto** en el admin. */
 const renderTextoEnriquecido = (texto: string) =>
@@ -14,21 +11,14 @@ const renderTextoEnriquecido = (texto: string) =>
             : <Fragment key={i}>{parte}</Fragment>,
     );
 
-const BotonCta = ({ boton, icono, variant }: { boton: ModeloNegocioBoton; icono: React.ReactNode; variant?: 'outline' }) => {
-    if (!boton.texto || !boton.ruta) return null;
-    const esExterno = /^https?:\/\//i.test(boton.ruta);
-    return (
-        <Button asChild size="lg" variant={variant} className="text-lg px-8">
-            {esExterno
-                ? <a href={boton.ruta} target="_blank" rel="noopener noreferrer">{icono}{boton.texto}</a>
-                : <Link to={boton.ruta}>{icono}{boton.texto}</Link>}
-        </Button>
-    );
-};
-
 /** Render puro del contenido de /modelo-negocio; lo usan la página pública y el previsualizador del admin. */
-export default function ModeloNegocioVista({ contenido, compacto = false }: { contenido: ModeloNegocioContenido; compacto?: boolean }) {
-    const { hero, resumen, flujo, cta } = contenido;
+export default function ModeloNegocioVista({ contenido, compacto = false, trasResumen }: {
+    contenido: ModeloNegocioContenido;
+    compacto?: boolean;
+    /** Bloque que la página inserta entre el resumen y el flujo económico. */
+    trasResumen?: ReactNode;
+}) {
+    const { hero, resumen, flujo } = contenido;
 
     return (
         <div className={compacto ? 'bg-background' : 'min-h-screen bg-background'}>
@@ -78,6 +68,8 @@ export default function ModeloNegocioVista({ contenido, compacto = false }: { co
                 </section>
             )}
 
+            {trasResumen}
+
             {/* Flujo económico */}
             {flujo.pasos.length > 0 && (
                 <section className="py-16 md:py-24">
@@ -110,26 +102,6 @@ export default function ModeloNegocioVista({ contenido, compacto = false }: { co
                 </section>
             )}
 
-            {/* CTA Final */}
-            {(cta.titulo || cta.botonPrimario.texto || cta.botonSecundario.texto) && (
-                <section className="py-20 md:py-32 bg-gradient-to-br from-primary/10 via-background to-background">
-                    <div className="container mx-auto px-4 max-w-4xl text-center space-y-8">
-                        {cta.titulo && (
-                            <h2 className="text-3xl md:text-5xl font-bold text-foreground">{cta.titulo}</h2>
-                        )}
-                        {cta.subtitulo && (
-                            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">{cta.subtitulo}</p>
-                        )}
-
-                        <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-                            <BotonCta boton={cta.botonPrimario} icono={<UserPlus className="mr-2 h-5 w-5" />} />
-                            <BotonCta boton={cta.botonSecundario} icono={<Briefcase className="mr-2 h-5 w-5" />} variant="outline" />
-                        </div>
-
-                        {cta.nota && <p className="text-sm text-muted-foreground pt-4">{cta.nota}</p>}
-                    </div>
-                </section>
-            )}
         </div>
     );
 }

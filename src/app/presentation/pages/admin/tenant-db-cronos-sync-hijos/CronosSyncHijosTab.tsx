@@ -24,6 +24,7 @@ import { CronosSyncJerarquiaScheduleSection } from './CronosSyncJerarquiaSchedul
 import { CronosSyncJerarquiaModoSection } from './CronosSyncJerarquiaModoSection';
 import { CronosSyncJerarquiaAlcanceSection } from './CronosSyncJerarquiaAlcanceSection';
 import { CronosSyncJerarquiaDestinosSection } from './CronosSyncJerarquiaDestinosSection';
+import { CronosSyncSeguimientoSection } from './CronosSyncSeguimientoSection';
 
 const DEFAULT_FORM: CronSyncHijosSettings = {
   limiteOperacionSegundos: 30,
@@ -35,6 +36,7 @@ const DEFAULT_FORM: CronSyncHijosSettings = {
   habilitadoSubidaJerarquia: false,
   cronExpresionSubidaJerarquia: '0 4 * * *',
   modoSubidaJerarquia: 'incremental',
+  origenesSubidaJerarquia: [],
   soloColeccionesSyncGuardadas: true,
   zonaHoraria: 'America/Bogota',
   actualizadoEl: null,
@@ -50,7 +52,8 @@ function mapApiToForm(d: CronSyncHijosSettings): CronSyncHijosSettings {
     incluirColeccionesAutoSync: d.incluirColeccionesAutoSync,
     habilitadoSubidaJerarquia: d.habilitadoSubidaJerarquia ?? false,
     cronExpresionSubidaJerarquia: d.cronExpresionSubidaJerarquia ?? '0 4 * * *',
-    modoSubidaJerarquia: d.modoSubidaJerarquia === 'full' ? 'full' : 'incremental',
+    modoSubidaJerarquia: d.modoSubidaJerarquia ?? 'incremental',
+    origenesSubidaJerarquia: d.origenesSubidaJerarquia ?? [],
     soloColeccionesSyncGuardadas: d.soloColeccionesSyncGuardadas !== false,
     zonaHoraria: d.zonaHoraria || 'America/Bogota',
     actualizadoEl: d.actualizadoEl ?? null,
@@ -111,6 +114,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
         habilitadoSubidaJerarquia: form.habilitadoSubidaJerarquia,
         cronExpresionSubidaJerarquia: form.cronExpresionSubidaJerarquia.trim(),
         modoSubidaJerarquia: form.modoSubidaJerarquia,
+        origenesSubidaJerarquia: form.origenesSubidaJerarquia,
         soloColeccionesSyncGuardadas: form.soloColeccionesSyncGuardadas,
         zonaHoraria: form.zonaHoraria,
       });
@@ -176,7 +180,11 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
 
           <CronosSyncJerarquiaIntro />
 
-          <CronosSyncJerarquiaDestinosSection />
+          <CronosSyncJerarquiaDestinosSection
+            origenes={form.origenesSubidaJerarquia}
+            disabled={editDisabled}
+            onChange={(origenesSubidaJerarquia) => setForm((f) => ({ ...f, origenesSubidaJerarquia }))}
+          />
 
           <CronosSyncJerarquiaToggleSection
             habilitadoSubidaJerarquia={form.habilitadoSubidaJerarquia}
@@ -219,6 +227,8 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
             disabled={editDisabled}
             onGuardar={guardar}
           />
+
+          <CronosSyncSeguimientoSection disabled={editDisabled} />
 
           <CronosSyncHijosHelpSection />
         </>

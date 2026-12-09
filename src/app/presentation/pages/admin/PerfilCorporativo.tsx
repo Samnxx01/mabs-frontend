@@ -250,6 +250,12 @@ const FormularioEmpresa = ({
                 <Textarea value={data.descripcion} onChange={(e) => updateField('descripcion', e.target.value)} rows={2} />
             </div>
 
+            <div className="space-y-2 md:col-span-2">
+                <label className="text-sm font-semibold">Texto de derechos de autor del pie de página</label>
+                <Input maxLength={120} value={data.textoDerechosAutor} onChange={(e) => updateField('textoDerechosAutor', e.target.value)} placeholder={data.razon_social || 'Razón social de la empresa'} />
+                <p className="text-xs text-muted-foreground">Se muestra después del año actual en el pie de página. Si se deja vacío, se usa la razón social.</p>
+            </div>
+
             <div className="grid grid-cols-1 gap-4 pt-2 md:col-span-2 md:grid-cols-2">
                 <div className="space-y-2">
                     <label className="flex items-center gap-2 text-sm font-semibold text-primary">

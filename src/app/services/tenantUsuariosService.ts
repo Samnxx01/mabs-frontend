@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchPublic } from './api';
+import type { ResultadoAltaUsuario } from '@/app/types/acceso/resultadoCorreo';
 import type { HerenciaClienteRelacion } from '@/app/modules/afiliado-permisos/types/marco.types';
 import { encodePublicIdForPath, normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 
@@ -315,6 +316,15 @@ export interface CreateUsuarioSuperAdminData {
     canReferir?: boolean;
 }
 
+/** El backend recibe objetos de estudios/contrato, no los textos de los Select de la pantalla. */
+export interface CreateUsuarioCorporativoData extends Omit<CreateUsuarioGlobalData, 'tenantGlobalId'> {
+    tenantCorporativoId?: string;
+    cargo?: string;
+    tieneEstudios: boolean;
+    estudios?: { nivel: string; institucion: string; titulo?: string; anioGraduacion?: number; tarjetaProfesional?: string };
+    tipoContrato: { tipo: string; fechaInicio: string; fechaFin?: string | null };
+}
+
 export interface SincronizarCanReferirData {
     tenantId?: string;
     tenantGlobalId?: string;
@@ -384,7 +394,7 @@ export function sortTenantsSuperAdminOptions(
 /** Solo `auth.tenantScope.tenantSuperAdminId` del JWT (no fallback a rol.tenantSuperAdmin). */
 export function resolverTenantSuperAdminIdDesdeJwtScope(
     token: string | null | undefined,
-    user?: { auth?: { tenantScope?: { tenantSuperAdminId?: string } } } | null,
+    user?: { auth?: { tenantScope?: { tenantSuperAdminId?: string | null } } } | null,
 ): string {
     const fromUser = String(user?.auth?.tenantScope?.tenantSuperAdminId || '').trim();
     if (fromUser) return fromUser;
@@ -508,7 +518,8 @@ export const getJerarquiaUsuarios = async (
     const promise = fetcher('/api/registro/jerarquia/usuarios', { method: 'GET' })
         .then((res) => {
             const data = normalizeJerarquiaResponse(res as JerarquiaResponse);
-            jerarquiaUsuariosCache.set(key, { at: Date.now(), data });
+            // Un refresh o cambio de identidad invalida el vuelo anterior; su respuesta no puede repoblar la cache.
+            if (jerarquiaUsuariosCache.get(key)?.promise === promise) jerarquiaUsuariosCache.set(key, { at: Date.now(), data });
             return data;
         })
         .catch((error) => {
@@ -519,7 +530,7 @@ export const getJerarquiaUsuarios = async (
     return promise;
 };
 
-export const createUsuarioGlobal = async (data: CreateUsuarioGlobalData): Promise<any> => {
+export const createUsuarioGlobal = async (data: CreateUsuarioGlobalData): Promise<ResultadoAltaUsuario> => {
     const body = { ...data };
     if (body.tenantGlobalId) body.tenantGlobalId = normalizePublicIdForApi(body.tenantGlobalId);
     return apiFetch('/api/registro/usuario/global', {
@@ -528,7 +539,7 @@ export const createUsuarioGlobal = async (data: CreateUsuarioGlobalData): Promis
     });
 };
 
-export const createUsuarioCorporativo = async (data: CreateUsuarioCorporativoData): Promise<any> => {
+export const createUsuarioCorporativo = async (data: CreateUsuarioCorporativoData): Promise<ResultadoAltaUsuario> => {
     const body = { ...data };
     if (body.tenantCorporativoId) {
         body.tenantCorporativoId = normalizePublicIdForApi(body.tenantCorporativoId);
@@ -542,7 +553,7 @@ export const createUsuarioCorporativo = async (data: CreateUsuarioCorporativoDat
 export const createUsuarioSuperAdmin = async (
     data: CreateUsuarioSuperAdminData,
     opts?: { useAuth?: boolean }
-): Promise<any> => {
+): Promise<ResultadoAltaUsuario> => {
     const useAuth = opts?.useAuth ?? true;
     const body = { ...data };
     if (body.tenantSuperAdminId) {

@@ -16,6 +16,9 @@ export function useManejadoresCarrito({ removeFromCart, updateVariantQuantity, a
   const [applyingCode, setApplyingCode] = useState(false);
   const [removingProductId, setRemovingProductId] = useState<string | null>(null);
   const [pendingVariant, setPendingVariant] = useState<{ itemId: string; pantone: string } | null>(null);
+  /** Aumenta cuando una cantidad escrita no se guarda, para que el campo vuelva al valor confirmado. */
+  const [revisionCantidades, setRevisionCantidades] = useState(0);
+  const descartarCantidadEscrita = (): void => setRevisionCantidades((revision) => revision + 1);
 
   const handleVariantQuantityChange = async (
     line: CartItem,
@@ -24,6 +27,7 @@ export function useManejadoresCarrito({ removeFromCart, updateVariantQuantity, a
   ): Promise<void> => {
     const key = { itemId: line.backendItemId || String(line.id), pantone: color.pantone };
     if (pendingVariant && pendingVariant.itemId === key.itemId && pendingVariant.pantone === key.pantone) {
+      descartarCantidadEscrita();
       return; // ya hay una petición en curso para esta línea: ignora el clic extra
     }
     setPendingVariant(key);
@@ -35,6 +39,7 @@ export function useManejadoresCarrito({ removeFromCart, updateVariantQuantity, a
         toast.success('Cantidad actualizada', { autoClose: 1000 });
       }
     } catch (err: unknown) {
+      descartarCantidadEscrita();
       toast.error(err instanceof Error ? err.message : 'Error actualizando cantidad');
     } finally {
       setPendingVariant(null);
@@ -110,7 +115,7 @@ export function useManejadoresCarrito({ removeFromCart, updateVariantQuantity, a
   };
 
   return {
-    codigoInput, setCodigoInput, applyingCode, removingProductId, pendingVariant,
+    codigoInput, setCodigoInput, applyingCode, removingProductId, pendingVariant, revisionCantidades,
     handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo,
   };
 }

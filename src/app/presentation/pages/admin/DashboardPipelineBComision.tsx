@@ -32,6 +32,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
     reencolarModalOpen,
     setReencolarModalOpen,
     aprobandoId,
+    operacionPendiente,
     voucherDetalle,
     setVoucherDetalle,
     dashboard,
@@ -41,7 +42,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
   } = useDashboardPipelineBComision();
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 max-w-full space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 rounded-full border border-info/20 bg-info/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-foreground">
@@ -61,7 +62,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           <Button
             className="gap-2 bg-info text-button-foreground hover:bg-info"
             onClick={() => setReencolarModalOpen(true)}
-            disabled={loading || reencolando}
+            disabled={loading || operacionPendiente}
           >
             {reencolando ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
             Reencolar
@@ -86,13 +87,13 @@ export default function DashboardPipelineBComision(): React.ReactElement {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="min-w-0 border-slate-200 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription>Comisiones registradas</CardDescription>
             <CardTitle className="text-foreground text-2xl">{kpi?.comisionesRegistradas ?? '—'}</CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-success/20 bg-success/60 shadow-sm">
+        <Card className="min-w-0 border-success/20 bg-success/60 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription>Procesadas</CardDescription>
             <CardTitle className="flex items-center justify-between text-2xl text-foreground">
@@ -101,7 +102,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-warning/20 bg-warning/60 shadow-sm">
+        <Card className="min-w-0 border-warning/20 bg-warning/60 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription>Pendientes</CardDescription>
             <CardTitle className="flex items-center justify-between text-2xl text-foreground">
@@ -110,7 +111,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-info/20 bg-info/60 shadow-sm">
+        <Card className="min-w-0 border-info/20 bg-info/60 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription>Base comisionable</CardDescription>
             <CardTitle className="text-xl text-foreground">
@@ -121,7 +122,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
             </p>
           </CardHeader>
         </Card>
-        <Card className="border-info/20 bg-info/60 shadow-sm">
+        <Card className="min-w-0 border-info/20 bg-info/60 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription>Monto comisiones</CardDescription>
             <CardTitle className="flex items-center justify-between text-xl text-foreground">
@@ -140,7 +141,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-info/20 bg-info/50 shadow-sm">
+        <Card className="min-w-0 border-info/20 bg-info/50 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
               <Package className="h-4 w-4" />
@@ -154,7 +155,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
             {kpiProductos?.reglasVentasConfiguradas ?? 0} regla(s) de venta parametrizada(s)
           </CardContent>
         </Card>
-        <Card className="border-success/20 bg-success/50 shadow-sm">
+        <Card className="min-w-0 border-success/20 bg-success/50 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
@@ -175,7 +176,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
               : `Registrada: ${formatPesos(kpiProductos?.comisionMaterializadaTotal ?? 0)}`}
           </CardContent>
         </Card>
-        <Card className="border-warning/20 bg-warning/50 shadow-sm">
+        <Card className="min-w-0 border-warning/20 bg-warning/50 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
               <Ban className="h-4 w-4" />
@@ -189,7 +190,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
             {kpiProductos?.lineasSinRegla ?? 0} líneas · {formatPesos(kpiProductos?.montoCobradoSinRegla ?? 0)} cobrado
           </CardContent>
         </Card>
-        <Card className="border-info/20 bg-info/50 shadow-sm">
+        <Card className="min-w-0 border-info/20 bg-info/50 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription>Ventas en flujo Pipeline B</CardDescription>
             <CardTitle className="text-2xl text-foreground">
@@ -203,7 +204,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card className="border-success/80 shadow-sm">
+        <Card className="min-w-0 border-success/80 shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-foreground">
               <CheckCircle2 className="h-5 w-5" />
@@ -223,7 +224,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           </CardContent>
         </Card>
 
-        <Card className="border-info/80 shadow-sm">
+        <Card className="min-w-0 border-info/80 shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-foreground">
               <GitBranch className="h-5 w-5" />
@@ -241,6 +242,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
               <TablaTrazabilidadVentasComission
                 filas={registros}
                 aprobandoId={aprobandoId}
+                ocupado={operacionPendiente}
                 onAprobar={(row) => void aprobarComision(row)}
               />
             )}
@@ -248,7 +250,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </Card>
       </div>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="min-w-0 border-slate-200 shadow-sm">
         <CardHeader>
           <CardTitle className="text-foreground flex items-center justify-between gap-2">Detalle por venta confirmada<ModuleHelpButton compact id="btn-ayuda-detalle-venta-pipeline-b" title="Detalle por venta" description="Desglosa productos cobrados, reglas aplicadas y comisión potencial o materializada." /></CardTitle>
           <CardDescription>
@@ -417,7 +419,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="min-w-0 border-slate-200 shadow-sm">
           <CardHeader>
             <CardTitle className="text-foreground flex items-center justify-between gap-2">Embudo del flujo<ModuleHelpButton compact id="btn-ayuda-embudo-pipeline-b" title="Embudo Pipeline B" description="Compara los conteos de atribución, checkout, pago aprobado y comisión materializada." /></CardTitle>
             <CardDescription>
@@ -459,7 +461,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="min-w-0 border-slate-200 shadow-sm">
           <CardHeader>
             <CardTitle className="text-foreground flex items-center justify-between gap-2">Atribuciones Pipeline B<ModuleHelpButton compact id="btn-ayuda-atribuciones-pipeline-b" title="Atribuciones Pipeline B" description="Resume sesiones activas, resueltas y expiradas originadas en enlaces de producto." /></CardTitle>
             <CardDescription>Sesiones con metadata.flow=pipeline_b y originType=producto.</CardDescription>
@@ -494,7 +496,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </Card>
       </div>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="min-w-0 border-slate-200 shadow-sm">
         <CardHeader>
           <CardTitle className="text-foreground flex items-center justify-between gap-2">Registros ventasComission<ModuleHelpButton compact id="btn-ayuda-registros-pipeline-b" title="Registros ventasComission" description="Consulta los documentos persistidos, su estado, comprador, rama y valor distribuido." /></CardTitle>
           <CardDescription>
@@ -657,7 +659,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           <AlertDialogFooter className="border-t border-info/10 bg-info/40">
             <AlertDialogCancel disabled={reencolando}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              disabled={reencolando}
+              disabled={operacionPendiente}
               className="gap-2 bg-info text-button-foreground hover:bg-info"
               onClick={(event) => {
                 event.preventDefault();

@@ -1,10 +1,17 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+type Modo = 'full' | 'incremental' | 'nuevos';
 export interface CronosSyncJerarquiaModoSectionProps {
-  modoSubidaJerarquia: 'full' | 'incremental';
+  modoSubidaJerarquia: Modo;
   disabled: boolean;
-  onChange: (modo: 'full' | 'incremental') => void;
+  onChange: (modo: Modo) => void;
 }
+
+const MODOS: Record<Modo, { titulo: string; detalle: string }> = {
+  nuevos: { titulo: 'Solo nuevos', detalle: 'Inserta lo que no existe en el destino; lo existente no se modifica.' },
+  incremental: { titulo: 'Incremental', detalle: 'Inserta lo nuevo y actualiza lo que el origen tenga más reciente.' },
+  full: { titulo: 'Full', detalle: 'Reemplaza por _id con upsert (más pesado).' },
+};
 
 export function CronosSyncJerarquiaModoSection({
   modoSubidaJerarquia,
@@ -16,11 +23,11 @@ export function CronosSyncJerarquiaModoSection({
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Modo de copia hacia el padre</CardTitle>
         <CardDescription>
-          Igual que en sync manual entre servidores: incremental suele ser mejor para corridas frecuentes.
+          Ningún modo borra documentos en el destino.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
-        {(['incremental', 'full'] as const).map((m) => (
+        {(['nuevos', 'incremental', 'full'] as const).map((m) => (
           <button
             key={m}
             type="button"
@@ -30,13 +37,11 @@ export function CronosSyncJerarquiaModoSection({
               ${modoSubidaJerarquia === m ? 'border-primary bg-primary/10 font-medium' : 'border-border bg-background hover:border-primary/40'}`}
           >
             <span className="flex items-center gap-2">
-              {m === 'incremental' ? 'Incremental' : 'Full'}
+              {MODOS[m].titulo}
               {modoSubidaJerarquia === m && <Badge variant="secondary" className="text-[10px]">activo</Badge>}
             </span>
             <span className="text-xs font-normal text-muted-foreground">
-              {m === 'incremental'
-                ? 'Actualiza si el hijo tiene updatedAt más reciente o falta el doc en el padre.'
-                : 'Reemplaza por _id con upsert (más pesado).'}
+              {MODOS[m].detalle}
             </span>
           </button>
         ))}

@@ -16,6 +16,7 @@ export default function CuentaBancariaForm(props: CuentaBancariaFormProps): Reac
     cuentaPrincipal,
     resetForm,
     handleInputChange,
+    handleBancoChange,
     handleCreate,
     handleEdit,
     handleSubmit,
@@ -159,11 +160,7 @@ export default function CuentaBancariaForm(props: CuentaBancariaFormProps): Reac
                 <Label htmlFor="banco">Banco</Label>
                 <Select
                   value={form.banco_codigo}
-                  onValueChange={(value) => {
-                    const banco = bancosCatalogo.find((item) => item.wompiBankId === value);
-                    handleInputChange('banco_codigo', value);
-                    handleInputChange('banco', banco?.nombre || '');
-                  }}
+                  onValueChange={handleBancoChange}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecciona un banco" />

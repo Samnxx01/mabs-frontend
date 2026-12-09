@@ -8,8 +8,10 @@ import carritoService, {
   CARRITO_AJUSTADO_EVENT,
   CARRITO_AJUSTADO_POR_REGLAS,
 } from '@/app/services/carritoService';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+
+import type { ResultadoPago } from '@/app/types/pagos/resultadoPago';
+
 import {
   extraerEstadoWompiDeRespuestaCarrito,
   extraerMontoCopDeRespuestaCarrito,

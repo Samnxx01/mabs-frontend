@@ -1,0 +1,6 @@
+{
+  "fecha": "2026-12-05",
+  "archivosTypeScriptVerificados": 27,
+  "diagnosticos": [],
+  "alcance": "Solo los archivos TS del refactor, no todo el repositorio"
+}

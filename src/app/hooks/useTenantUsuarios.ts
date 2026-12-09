@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAltaUsuarioTenant } from '@/app/hooks/acceso/useAltaUsuarioTenant';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import {
     getJerarquiaUsuarios,
+    invalidarCacheJerarquiaUsuarios,
     createUsuarioGlobal,
     createUsuarioCorporativo,
     createUsuarioSuperAdmin,
@@ -18,7 +20,12 @@ import type {
 } from '../services/tenantUsuariosService';
 
 export const useTenantUsuarios = () => {
-    const { token } = useAuth();
+    const { token, user } = useAuth();
+    const scopeKey = JSON.stringify([user?._id, user?.auth?.tenantScope, Boolean(token)]);
+    const contexto = useRef({ key: scopeKey });
+    if (contexto.current.key !== scopeKey) contexto.current = { key: scopeKey };
+    const scope = contexto.current, activo = useRef(false), lectura = useRef(0), datosScope = useRef<object | null>(null);
+    useEffect(() => { activo.current = true; return () => { activo.current = false; ++lectura.current; }; }, []);
 
     // --- Estados de JERARQUÍA ---
     const [jerarquia, setJerarquia] = useState<JerarquiaResponse | null>(null);
@@ -26,16 +33,10 @@ export const useTenantUsuarios = () => {
     const [errorJerarquia, setErrorJerarquia] = useState<Error | null>(null);
 
     // --- Estados de CREAR usuario global ---
-    const [isCreatingGlobal, setIsCreatingGlobal] = useState(false);
-    const [errorCrearGlobal, setErrorCrearGlobal] = useState<Error | null>(null);
 
     // --- Estados de CREAR usuario corporativo ---
-    const [isCreatingCorp, setIsCreatingCorp] = useState(false);
-    const [errorCrearCorp, setErrorCrearCorp] = useState<Error | null>(null);
 
     // --- Estados de CREAR usuario SuperAdmin ---
-    const [isCreatingSuperAdmin, setIsCreatingSuperAdmin] = useState(false);
-    const [errorCrearSuperAdmin, setErrorCrearSuperAdmin] = useState<Error | null>(null);
 
     // --- Estados de SINCRONIZAR canReferir ---
     const [isSincronizandoCanReferir, setIsSincronizandoCanReferir] = useState(false);
@@ -47,12 +48,16 @@ export const useTenantUsuarios = () => {
 
     // --- LÓGICA DE CARGA DE JERARQUÍA ---
     const fetchJerarquia = useCallback(async () => {
+        if (!activo.current || contexto.current !== scope) return;
+        const secuencia = ++lectura.current;
+        const vigente = () => activo.current && contexto.current === scope && secuencia === lectura.current;
         try {
             setLoadingJerarquia(true);
             setErrorJerarquia(null);
             const data = await getJerarquiaUsuarios({ useAuth: Boolean(token), forceRefresh: true });
-            setJerarquia(data);
+            if (vigente()) { datosScope.current = scope; setJerarquia(data); }
         } catch (err: any) {
+            if (!vigente()) return;
             const status = err?.status ?? err?.response?.status ?? null;
             if (status === 401) {
                 setJerarquia(null);
@@ -60,12 +65,13 @@ export const useTenantUsuarios = () => {
                 setErrorJerarquia(err as Error);
             }
         } finally {
-            setLoadingJerarquia(false);
+            if (vigente()) setLoadingJerarquia(false);
         }
-    }, [token]);
+    }, [token, scope]);
 
     useEffect(() => {
-        fetchJerarquia();
+        invalidarCacheJerarquiaUsuarios(); setJerarquia(null);
+        void fetchJerarquia();
     }, [fetchJerarquia]);
 
     useGobernanzaRealtime(async (evento) => {
@@ -76,54 +82,13 @@ export const useTenantUsuarios = () => {
     });
 
     // --- LÓGICA DE CREAR USUARIO GLOBAL ---
-    const crearUsuarioGlobal = async (data: CreateUsuarioGlobalData) => {
-        try {
-            setIsCreatingGlobal(true);
-            setErrorCrearGlobal(null);
-            const result = await createUsuarioGlobal(data);
-            await fetchJerarquia();
-            return result;
-        } catch (err) {
-            setErrorCrearGlobal(err as Error);
-            throw err;
-        } finally {
-            setIsCreatingGlobal(false);
-        }
-    };
+    const global = useAltaUsuarioTenant<CreateUsuarioGlobalData>({ crear: createUsuarioGlobal, scopeKey, despues: fetchJerarquia, mensaje: 'Usuario TenantGlobal creado correctamente.' });
+    const corporativo = useAltaUsuarioTenant<CreateUsuarioCorporativoData>({ crear: createUsuarioCorporativo, scopeKey, despues: fetchJerarquia, mensaje: 'Usuario TenantCorporativo creado correctamente.' });
+    const superadmin = useAltaUsuarioTenant<CreateUsuarioSuperAdminData>({ crear: data => createUsuarioSuperAdmin(data, { useAuth: Boolean(token) }), scopeKey, despues: fetchJerarquia, mensaje: 'Usuario SuperAdmin creado correctamente.' });
+    const { ejecutar: crearUsuarioGlobal, cargando: isCreatingGlobal, error: errorCrearGlobal } = global;
+    const { ejecutar: crearUsuarioCorporativo, cargando: isCreatingCorp, error: errorCrearCorp } = corporativo;
+    const { ejecutar: crearUsuarioSuperAdmin, cargando: isCreatingSuperAdmin, error: errorCrearSuperAdmin } = superadmin;
 
-    // --- LÓGICA DE CREAR USUARIO CORPORATIVO ---
-    const crearUsuarioCorporativo = async (data: CreateUsuarioCorporativoData) => {
-        try {
-            setIsCreatingCorp(true);
-            setErrorCrearCorp(null);
-            const result = await createUsuarioCorporativo(data);
-            await fetchJerarquia();
-            return result;
-        } catch (err) {
-            setErrorCrearCorp(err as Error);
-            throw err;
-        } finally {
-            setIsCreatingCorp(false);
-        }
-    };
-
-    // --- LÓGICA DE CREAR USUARIO SUPERADMIN ---
-    const crearUsuarioSuperAdmin = async (data: CreateUsuarioSuperAdminData) => {
-        try {
-            setIsCreatingSuperAdmin(true);
-            setErrorCrearSuperAdmin(null);
-            const result = await createUsuarioSuperAdmin(data, { useAuth: Boolean(token) });
-            await fetchJerarquia();
-            return result;
-        } catch (err) {
-            setErrorCrearSuperAdmin(err as Error);
-            throw err;
-        } finally {
-            setIsCreatingSuperAdmin(false);
-        }
-    };
-
-    // --- LÓGICA DE SINCRONIZAR canReferir ---
     const sincronizarCanReferirUsuarios = async (data: SincronizarCanReferirData) => {
         try {
             setIsSincronizandoCanReferir(true);
@@ -156,7 +121,7 @@ export const useTenantUsuarios = () => {
     };
 
     return {
-        jerarquia,
+        jerarquia: datosScope.current === scope ? jerarquia : null,
         loadingJerarquia,
         errorJerarquia,
         refetch: fetchJerarquia,

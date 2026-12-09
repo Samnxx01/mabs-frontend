@@ -25,6 +25,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
     handleSave,
     handleCancel,
     isEditing,
+    saving,
     tiposDocumento,
     generos,
     nacionalidades,
@@ -70,23 +71,24 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
           )}
         </CardTitle>
         {!isEditing ? (
-          <Button variant="outline" size="sm" onClick={handleEdit}>
+          <Button variant="outline" size="sm" onClick={handleEdit} disabled={saving}>
             <Edit className="h-4 w-4 mr-2" /> Editar
           </Button>
         ) : (
           <div className="flex gap-2">
             {profile && (
-              <Button variant="outline" size="sm" onClick={handleCancel}>
+              <Button variant="outline" size="sm" onClick={handleCancel} disabled={saving}>
                 <X className="h-4 w-4 mr-2" /> Cancelar
               </Button>
             )}
-            <Button size="sm" onClick={handleSave}>
-              <Save className="h-4 w-4 mr-2" /> {profile?._id ? 'Guardar' : 'Crear Perfil'}
+            <Button size="sm" onClick={handleSave} disabled={saving}>
+              <Save className="h-4 w-4 mr-2" /> {saving ? 'Guardando…' : profile?._id ? 'Guardar' : 'Crear Perfil'}
             </Button>
           </div>
         )}
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
+        <fieldset disabled={saving} className="min-w-0 space-y-4 border-0 p-0 m-0">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1">
             <Label htmlFor="nombre_cliente" className="text-foreground">Nombre</Label>
@@ -379,6 +381,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
             )}
           </div>
         </div>
+        </fieldset>
       </CardContent>
     </Card>
   );

@@ -45,6 +45,7 @@ export default function TenantDbManager() {
     syncCollectionsFiltradas,
     syncMasivoItemsFiltrados,
     handleDesactivar,
+    handleCambiarEntorno,
     handleProbarConectividad,
     abrirDlgSync,
     cargarColeccionesSync,
@@ -179,7 +180,7 @@ export default function TenantDbManager() {
         </TabsList>
 
         {/* ── TAB: CONEXIONES ── */}
-        <TenantDbConexionesTab abrirDlgNuevaConexion={abrirDlgNuevaConexion} abrirDlgEditarConexion={abrirDlgEditarConexion} handleDesactivar={handleDesactivar} handleProbarConectividad={handleProbarConectividad} configs={configs} loading={loading} connectivityLoadingId={connectivityLoadingId} esSuperAdmin={esSuperAdmin} resolverConfigId={resolverConfigId} />
+        <TenantDbConexionesTab abrirDlgNuevaConexion={abrirDlgNuevaConexion} abrirDlgEditarConexion={abrirDlgEditarConexion} handleDesactivar={handleDesactivar} handleCambiarEntorno={handleCambiarEntorno} handleProbarConectividad={handleProbarConectividad} configs={configs} loading={loading} connectivityLoadingId={connectivityLoadingId} esSuperAdmin={esSuperAdmin} resolverConfigId={resolverConfigId} />
 
         {/* ── TAB: SINCRONIZACIÓN ── */}
         <TenantDbSincronizacionTab abrirDlgSync={abrirDlgSync} abrirDlgSyncMasivo={abrirDlgSyncMasivo} handleRemoverSync={handleRemoverSync} handleRevisarNovedades={handleRevisarNovedades} handleAbrirSyncDatos={handleAbrirSyncDatos} toggleExpand={toggleExpand} configs={configs} connectivityLoadingId={connectivityLoadingId} expandedRows={expandedRows} syncFiltroPorConfig={syncFiltroPorConfig} setSyncFiltroPorConfig={setSyncFiltroPorConfig} novedadesPorConfig={novedadesPorConfig} novedadesLoadingId={novedadesLoadingId} syncManualLoading={syncManualLoading} resolverConfigId={resolverConfigId} />

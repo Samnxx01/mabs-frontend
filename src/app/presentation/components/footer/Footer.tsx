@@ -13,6 +13,7 @@ export default function Footer(props: FooterProps = {}): React.ReactElement {
     redesVisibles,
     linksToRender,
     razonSocial,
+    textoDerechosAutor,
     correo,
     telefono,
     prefijo,
@@ -30,7 +31,7 @@ export default function Footer(props: FooterProps = {}): React.ReactElement {
       <footer className="bg-muted py-4 mt-8">
         <div className="container mx-auto px-4 text-center">
           <p className="text-xs md:text-sm text-muted-foreground">
-            © {new Date().getFullYear()} {razonSocial}. Todos los derechos reservados.
+            © {new Date().getFullYear()} {textoDerechosAutor}. Todos los derechos reservados.
           </p>
         </div>
       </footer>
@@ -145,7 +146,7 @@ export default function Footer(props: FooterProps = {}): React.ReactElement {
 
         <div className="border-t border-border mt-8 md:mt-12 pt-6">
           <p className="text-xs md:text-sm text-muted-foreground text-center">
-            © {new Date().getFullYear()} {razonSocial}. Todos los derechos reservados.
+            © {new Date().getFullYear()} {textoDerechosAutor}. Todos los derechos reservados.
           </p>
         </div>
       </div>

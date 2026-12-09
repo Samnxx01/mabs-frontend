@@ -6,7 +6,7 @@ import App from './App';
 import './index.css';
 import LoadingProvider from './app/providers/LoadingProvider.jsx';
 import { ThemeProvider } from 'next-themes';
-import { sincronizarPaletaAntesDeMontarReact } from '@/app/bootstrap/sincronizarPaletaBootstrap';
+import { sincronizarPaletaAlArrancar } from '@/app/bootstrap/sincronizarPaletaBootstrap';
 import { instalarGuardiaDominios } from '@/app/services/dominiosPermitidosService';
 import { reportarErrorFrontend, registrarEntornoNewRelic } from '@/app/observability/newRelicBrowser';
 
@@ -40,44 +40,42 @@ registrarEntornoNewRelic();
 // Guardia de dominios del cliente HTTP único: valida hosts salientes contra apisdominios y se refresca por socket.
 instalarGuardiaDominios();
 
-void (async (): Promise<void> => {
-  /** Evita pintar pantallas públicas/login con valores del stylesheet antes de corroborar servidor. */
-  await sincronizarPaletaAntesDeMontarReact(15000);
+/** La paleta en caché se aplica al instante y se confirma con el servidor sin retrasar el primer pintado. */
+void sincronizarPaletaAlArrancar(15000);
 
-  const root = createRoot(rootElement, {
-    onUncaughtError: (error, errorInfo) => {
-      reportarErrorFrontend(error, {
-        reactErrorType: 'uncaught',
-        reactComponentStack: errorInfo.componentStack || 'no-disponible',
-        browserPathname: window.location.pathname,
-        browserUrl: window.location.href,
-      });
-    },
-    onCaughtError: (error, errorInfo) => {
-      reportarErrorFrontend(error, {
-        reactErrorType: 'caught',
-        reactComponentStack: errorInfo.componentStack || 'no-disponible',
-        browserPathname: window.location.pathname,
-        browserUrl: window.location.href,
-      });
-    },
-    onRecoverableError: (error, errorInfo) => {
-      reportarErrorFrontend(error, {
-        reactErrorType: 'recoverable',
-        reactComponentStack: errorInfo.componentStack || 'no-disponible',
-        browserPathname: window.location.pathname,
-        browserUrl: window.location.href,
-      });
-    },
-  });
+const root = createRoot(rootElement, {
+  onUncaughtError: (error, errorInfo) => {
+    reportarErrorFrontend(error, {
+      reactErrorType: 'uncaught',
+      reactComponentStack: errorInfo.componentStack || 'no-disponible',
+      browserPathname: window.location.pathname,
+      browserUrl: window.location.href,
+    });
+  },
+  onCaughtError: (error, errorInfo) => {
+    reportarErrorFrontend(error, {
+      reactErrorType: 'caught',
+      reactComponentStack: errorInfo.componentStack || 'no-disponible',
+      browserPathname: window.location.pathname,
+      browserUrl: window.location.href,
+    });
+  },
+  onRecoverableError: (error, errorInfo) => {
+    reportarErrorFrontend(error, {
+      reactErrorType: 'recoverable',
+      reactComponentStack: errorInfo.componentStack || 'no-disponible',
+      browserPathname: window.location.pathname,
+      browserUrl: window.location.href,
+    });
+  },
+});
 
-  root.render(
-    <StrictMode>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-        <LoadingProvider>
-          <App />
-        </LoadingProvider>
-      </ThemeProvider>
-    </StrictMode>,
-  );
-})();
+root.render(
+  <StrictMode>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <LoadingProvider>
+        <App />
+      </LoadingProvider>
+    </ThemeProvider>
+  </StrictMode>,
+);

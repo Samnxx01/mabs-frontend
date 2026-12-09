@@ -7,8 +7,12 @@ import { useGovernanceButtonScope } from './useGovernanceButtonScope';
  * Si el catálogo aún no está parametrizado o el servicio falla, mantiene
  * compatibilidad y no bloquea la aplicación.
  */
-export function GovernanceButtonScopeProvider({ children }: { children: React.ReactNode }): React.ReactElement {
-  const { scope, allowedActionIds } = useGovernanceButtonScope();
+export function GovernanceButtonScopeProvider({ children, revision }: {
+  children: React.ReactNode;
+  /** Al cambiar (p. ej. la ruta) se vuelve a leer el catálogo sin desmontar ni perder el alcance vigente. */
+  revision?: string;
+}): React.ReactElement {
+  const { scope, allowedActionIds } = useGovernanceButtonScope(revision);
 
   return (
     <GovernanceButtonProvider

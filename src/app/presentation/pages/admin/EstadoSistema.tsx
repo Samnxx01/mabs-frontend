@@ -4,6 +4,7 @@ import {
     Activity,
     AlertTriangle,
     Building2,
+    Mail,
     CheckCircle2,
     Database,
     Loader2,
@@ -19,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { getHealthStatus, pingDianSoap, type DianPingData, type HealthResponse } from '@/app/services/healthService';
 import { loadHealthCache, saveHealthCache } from '@/app/services/healthCache';
 import ConfigurarEstadoSistema from './components/ConfigurarEstadoSistema';
+import { useAuth } from '@/app/providers/AuthProvider';
 
 // Valor de arranque: luego manda el tiempo de validación que parametriza el servidor.
 const REFRESCO_INICIAL_S = 300;
@@ -73,6 +75,7 @@ function ServiceRow({
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function EstadoSistema(): React.ReactElement {
+    const { user } = useAuth();
     const [data, setData] = useState<HealthResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -165,7 +168,7 @@ export default function EstadoSistema(): React.ReactElement {
                 </div>
             </div>
 
-            <EstadoParametrosDiagnostico actualizacion={lastUpdated?.getTime()} />
+            {user ? <EstadoParametrosDiagnostico actualizacion={lastUpdated?.getTime()} /> : null}
 
             {/* Banner: backend caído pero hay caché */}
             {isBackendDown && cachedAt && (
@@ -269,6 +272,13 @@ export default function EstadoSistema(): React.ReactElement {
                                 label="Wompi"
                                 status={data?.servicios_externos.wompi.status ?? 'error'}
                                 detail="Pasarela de pagos"
+                            />
+                            <Separator />
+                            <ServiceRow
+                                icon={<Mail className="w-4 h-4" />}
+                                label="Brevo"
+                                status={data?.servicios_externos.brevo.status ?? 'error'}
+                                detail="Servicio de correo transaccional"
                             />
                             <Separator />
                             <div className="flex flex-col gap-2 py-3">

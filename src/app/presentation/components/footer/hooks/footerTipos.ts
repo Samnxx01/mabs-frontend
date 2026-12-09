@@ -15,6 +15,7 @@ export const ICONOS_REDES: Record<RedSocial, { icono: LucideIcon; etiqueta: stri
 
 export interface PerfilData {
     razon_social: string;
+    textoDerechosAutor?: string;
     descripcion: string;
     titulo: string;
     regisUsuario?: {

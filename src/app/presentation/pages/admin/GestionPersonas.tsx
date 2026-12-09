@@ -26,6 +26,36 @@ const scopeBadge = (actor: TenantActor | null) => {
 
 
 
+// ─── Encabezado de sección colapsable (fuera de la pantalla para no volver a montarse) ───
+
+interface SectionHeaderProps {
+  id: string;
+  icon: React.ReactNode;
+  title: string;
+  hint?: string;
+  sectionOpen: Record<string, boolean>;
+  onToggle: (id: string) => void;
+}
+
+const SectionHeader = ({ id, icon, title, hint, sectionOpen, onToggle }: SectionHeaderProps) => (
+  <button
+    type="button"
+    className="flex w-full items-center justify-between gap-2 py-1 text-left"
+    onClick={() => onToggle(id)}
+  >
+    <span className="flex items-center gap-2 font-semibold text-foreground">
+      {icon}
+      {title}
+      {hint && (
+        <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+          <HelpCircle className="h-3 w-3" /> {hint}
+        </span>
+      )}
+    </span>
+    {sectionOpen[id] ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+  </button>
+);
+
 export default function GestionPersonas() {
   const {
     cargarPersonas,
@@ -51,26 +81,6 @@ export default function GestionPersonas() {
     setTab,
   } = useGestionPersonas();
 
-  // ─── Render sección colapsable ──────────────────────────────────────────────
-
-  const SectionHeader = ({ id, icon, title, hint }: { id: string; icon: React.ReactNode; title: string; hint?: string }) => (
-    <button
-      type="button"
-      className="flex w-full items-center justify-between gap-2 py-1 text-left"
-      onClick={() => toggleSection(id)}
-    >
-      <span className="flex items-center gap-2 font-semibold text-foreground">
-        {icon}
-        {title}
-        {hint && (
-          <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
-            <HelpCircle className="h-3 w-3" /> {hint}
-          </span>
-        )}
-      </span>
-      {sectionOpen[id] ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-    </button>
-  );
 
 
   // ─── JSX ────────────────────────────────────────────────────────────────────
@@ -154,7 +164,7 @@ export default function GestionPersonas() {
             {/* Sección 1: Asignación Tenant (primero para contexto) */}
             <Card className="border-border">
               <CardContent className="pt-4">
-                <SectionHeader
+                <SectionHeader sectionOpen={sectionOpen} onToggle={toggleSection}
                   id="tenant"
                   icon={<Building2 className="h-4 w-4 text-info" />}
                   title="Asignación Tenant"
@@ -238,7 +248,7 @@ export default function GestionPersonas() {
             {/* Sección 2: Datos personales */}
             <Card className="border-border">
               <CardContent className="pt-4">
-                <SectionHeader
+                <SectionHeader sectionOpen={sectionOpen} onToggle={toggleSection}
                   id="personal"
                   icon={<User className="h-4 w-4 text-muted-foreground" />}
                   title="Datos personales"
@@ -303,7 +313,7 @@ export default function GestionPersonas() {
             {/* Sección 3: Contacto */}
             <Card className="border-border">
               <CardContent className="pt-4">
-                <SectionHeader
+                <SectionHeader sectionOpen={sectionOpen} onToggle={toggleSection}
                   id="contacto"
                   icon={<Users className="h-4 w-4 text-muted-foreground" />}
                   title="Contacto"
@@ -357,7 +367,7 @@ export default function GestionPersonas() {
             {/* Sección 4: Acceso */}
             <Card className="border-border">
               <CardContent className="pt-4">
-                <SectionHeader
+                <SectionHeader sectionOpen={sectionOpen} onToggle={toggleSection}
                   id="acceso"
                   icon={<Shield className="h-4 w-4 text-muted-foreground" />}
                   title="Credenciales de acceso"

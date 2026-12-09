@@ -42,6 +42,8 @@ export function usePosMostrador() {
 
   const [cerrando, setCerrando] = useState(false);
 
+  const [observacion, setObservacion] = useState('');
+
 
   const scanRef = useRef<HTMLInputElement>(null);
 
@@ -163,8 +165,9 @@ export function usePosMostrador() {
     if (!turno) return;
     setCerrando(true);
     try {
-      const t = await posService.cerrarTurno(turno._id, { efectivoContado: Number(contado) || 0 });
-      toast.success(`Turno cerrado. Diferencia: ${cop(t.cierre?.diferencia)}`);
+      const t = await posService.cerrarTurno(turno._id, { efectivoContado: Number(contado) || 0, observacion: observacion.trim() || undefined });
+      toast.success(t.saldoOculto ? 'Turno cerrado.' : `Turno cerrado. Diferencia: ${cop(t.cierre?.diferencia)}`);
+      setObservacion('');
       setCierreOpen(false);
       setTurno(null);
       setLineas([]);
@@ -210,6 +213,9 @@ export function usePosMostrador() {
     setCierreOpen,
     contado,
     setContado,
+    observacion,
+    setObservacion,
+    abrirCierre: () => { setContado(turno?.saldoOculto ? '' : String(efectivoEsperado)); setCierreOpen(true); },
     cerrando,
   };
 }

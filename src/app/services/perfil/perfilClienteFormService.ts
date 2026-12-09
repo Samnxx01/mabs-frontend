@@ -2,6 +2,14 @@
 // Cada función conserva la URL, el método y el cuerpo originales; el componente solo la invoca.
 import { apiFetch } from '@/app/services/api';
 
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+
+/** Guarda el perfil con el contrato de transporte del dominio; el hook solo decide crear o actualizar. */
+export const guardarPerfilCliente = (isCreating: boolean, profileData: object) => {
+    if (isCreating) return apiFetch(`${API_BASE_URL}/perfil/seguridad/usuario`, { method: 'POST', body: profileData });
+    return apiFetch(`${API_BASE_URL}/perfil/seguridad/actualizar/PerfilUsuario`, { method: 'PUT', body: profileData });
+};
+
 /**
  * Ejecuta `GET {API_BASE_URL}/perfil/seguridad/tipo/documentos` (cliente apiFetch).
  * Extraída de `PerfilClienteForm.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.

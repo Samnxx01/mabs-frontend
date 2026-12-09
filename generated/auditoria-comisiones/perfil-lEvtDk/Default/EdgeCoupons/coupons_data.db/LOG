@@ -1,0 +1,5 @@
+2026/12/05-23:19:59.140 81b8 Creating DB C:\Users\User\Desktop\software-mabs\mabs-frontend\generated\auditoria-comisiones\perfil-lEvtDk\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/12/05-23:19:59.160 81b8 Reusing MANIFEST C:\Users\User\Desktop\software-mabs\mabs-frontend\generated\auditoria-comisiones\perfil-lEvtDk\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/05-23:19:59.491 78ac Level-0 table #5: started
+2026/12/05-23:19:59.495 78ac Level-0 table #5: 683284 bytes OK
+2026/12/05-23:19:59.500 78ac Delete type=0 #3

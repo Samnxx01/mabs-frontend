@@ -12,6 +12,7 @@ import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import type { EndpointSpec, RunEndpointOpts } from '@/app/types/gobernanza/support/parametrosGobernanzaTypes';
 import React from 'react';
 import { toast } from 'react-toastify';
+import { notificarResultadoAlta } from '@/app/services/acceso/resultadoCorreo';
 /** El usuario principal (padre) del tenant siempre forma parte del alcance de la regla que se crea. */
 async function incluirPrincipalesEnAlcances(alcances: Array<{
     tenantSuperAdmin: string;
@@ -701,7 +702,12 @@ export async function runEndpointLogic(endpoint: EndpointSpec, deps: RunEndpoint
             ...(optionalAuth ? { useAuth: hasToken, logoutOn401: hasToken } : {}),
         });
         setResultData((prev) => ({ ...prev, [endpoint.id]: response }));
-        if (opts?.diosSyncCompleta && endpoint.id === 'tenant-actualizar-dios-reglas') {
+        if (response?.configuracionAlta?.estado === 'pendiente' || response?.correoEnvio?.estado === 'fallido' || response?.correoVerificacionEnviado === false) {
+            // Se conserva el resultado confirmado y el refresco posterior, mostrando advertencia de correo.
+            setResult((prev) => ({ ...prev, [endpoint.id]: JSON.stringify(response, null, 2) }));
+            notificarResultadoAlta(response, `${endpoint.title} ejecutado`);
+        }
+        else if (opts?.diosSyncCompleta && endpoint.id === 'tenant-actualizar-dios-reglas') {
             setResult((prev) => ({ ...prev, [endpoint.id]: '' }));
             setReglasPoliticasRuntimeSel((prev) => ({ ...prev, [diosFormSourceId]: [] }));
             const jwtSaSync = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();

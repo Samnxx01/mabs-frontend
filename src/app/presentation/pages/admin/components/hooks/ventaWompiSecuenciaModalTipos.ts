@@ -1,6 +1,8 @@
 import { type TipoLimiteRegistros, type TipoSecuenciaEmision } from '@/app/services/billingSecuencialService';
 import { type FacturacionSoporteDocumentoCatalogo } from '@/app/services/facturacionSoporteDocumentoService';
-import { type DocumentoSoporteTipoConfig, formatDocNumero } from '@/app/presentation/pages/admin/components/InventarioDocumentoSoporteConfigModal';
+import { formatDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
+import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
+
 import { normalizarClasificacionEmision, type ClasificacionEmision } from '@/app/utils/tiposSecuenciaClasificacion';
 
 /** Tipos, constantes y utilidades de VentaWompiSecuenciaModal, separados del componente y de su hook. */

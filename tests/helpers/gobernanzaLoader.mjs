@@ -51,7 +51,7 @@ export function crearGobernanzaLoader(stubs = {}) {
       require(name) {
         const clave = clavesDeStub(name).find((k) => k in stubs);
         if (clave !== undefined) return stubs[clave];
-        if (name.startsWith('@/app/') && /\/gobernanza\//.test(name)) {
+        if (name.startsWith('@/app/') && (/\/gobernanza\//.test(name) || name === '@/app/services/acceso/resultadoCorreo')) {
           const real = resolverAlias(name);
           if (real) return load(real);
         }

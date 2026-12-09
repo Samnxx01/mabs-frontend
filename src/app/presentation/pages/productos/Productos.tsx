@@ -1,6 +1,6 @@
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useCart } from '../../../providers/CartProvider';
@@ -103,7 +103,11 @@ export default function Productos(): React.ReactElement {
   // El admin cambió el catálogo: al recargar las categorías cambia `cargarProductos` y se vuelven a pedir los productos.
   useContenidoPublicoEnVivo('catalogo', cargarCategorias);
 
+  // Solo la última consulta puede pintar: al cambiar rápido de categoría las respuestas llegan en desorden.
+  const consultaVigente = useRef(0);
+
   const cargarProductos = useCallback(async (categoriaId?: string) => {
+    const consulta = ++consultaVigente.current;
     setLoading(true);
     try {
       const categoria = categorias.find((item) => getCategoriaId(item) === categoriaId);
@@ -119,12 +123,13 @@ export default function Productos(): React.ReactElement {
       const data = esPadre
         ? await productosService.listarParaCatalogoCategorias(ids)
         : await productosService.listarParaCatalogo(categoriaId, { soloDestacados: false });
-      setProductos(data);
+      if (consulta === consultaVigente.current) setProductos(data);
     } catch {
+      if (consulta !== consultaVigente.current) return;
       toast.error('Error cargando productos');
       setProductos([]);
     } finally {
-      setLoading(false);
+      if (consulta === consultaVigente.current) setLoading(false);
     }
   }, [categorias]);
 

@@ -1,6 +1,7 @@
 import { type InventarioOrdenCompra, type RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
 import { TIPO_DOCUMENTO_ENTRADA_FISICA } from '../../inventario/inventarioComprasMensajes';
-import { type DocumentoSoporteTipoConfig } from '../InventarioDocumentoSoporteConfigModal';
+import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
+
 
 /** Tipos, constantes y utilidades de InventarioComprobanteEntradaParamModal, separados del componente y de su hook. */
 export type InventarioComprobanteEntradaParamValues = {

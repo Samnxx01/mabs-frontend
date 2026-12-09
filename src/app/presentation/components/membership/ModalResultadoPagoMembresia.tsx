@@ -3,7 +3,8 @@ import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica'
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Clock, XCircle, Receipt, ArrowRightCircle, RefreshCw, X } from 'lucide-react';
 import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
-import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
+import type { ResultadoPago } from '@/app/types/pagos/resultadoPago';
+
 type EstadoTx = ResultadoPago['estado'];
 
 interface ModalResultadoProps {

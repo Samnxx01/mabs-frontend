@@ -1,7 +1,9 @@
 import { apiFetch, axiosClient } from './api';
 import type { MetodoPagoPadre } from './metodoPagoService';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+
 import {
+  CART_ATTRIBUTION_SESSION_KEY,
   CART_SESSION_KEY,
   isGuestSessionIdMisusedAsCarritoId,
   resolveAttributionGuestSessionId,
@@ -13,17 +15,18 @@ const getCartSessionId = (): string => {
   syncCartSessionWithAttribution();
 
   const attributionGuest = resolveAttributionGuestSessionId();
-  if (attributionGuest) {
-    localStorage.setItem(CART_SESSION_KEY, attributionGuest);
-    return attributionGuest;
-  }
+  const current = localStorage.getItem(CART_SESSION_KEY)?.trim() || '';
+  const previousAttribution = localStorage.getItem(CART_ATTRIBUTION_SESSION_KEY)?.trim() || '';
+  const isLegacySharedSession = Boolean(
+    current && (current === attributionGuest || current === previousAttribution),
+  );
+  if (current.startsWith('cart-session-v2_') && !isLegacySharedSession) return current;
 
-  const current = localStorage.getItem(CART_SESSION_KEY);
-  if (current) return current;
-
-  const generated = typeof crypto.randomUUID === 'function'
+  // Las credenciales antiguas podían ser el guestSessionId público de un enlace compartido.
+  const randomPart = typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
-    : `cart-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    : Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const generated = `cart-session-v2_${randomPart}`;
   localStorage.setItem(CART_SESSION_KEY, generated);
   return generated;
 };
@@ -37,8 +40,10 @@ export const CARRITO_AJUSTADO_POR_REGLAS = 'CARRITO_AJUSTADO_POR_REGLAS';
 /** Evento de ventana: el CartProvider lo escucha para recargar el carrito ya ajustado. */
 export const CARRITO_AJUSTADO_EVENT = 'carrito-ajustado-por-reglas';
 
-const cartFetch = (endpoint: string, options: Parameters<typeof apiFetch>[1]) => {
+/** Conserva opciones obligatorias de la petición mientras agrega las dos identidades separadas. */
+const cartFetch = (endpoint: string, options: NonNullable<Parameters<typeof apiFetch>[1]>) => {
   const hasToken = Boolean(getAuthToken());
+  const guestSessionId = resolveAttributionGuestSessionId();
   return apiFetch(endpoint, {
     ...options,
     useAuth: options.useAuth ?? hasToken,
@@ -46,6 +51,8 @@ const cartFetch = (endpoint: string, options: Parameters<typeof apiFetch>[1]) =>
     headers: {
       ...(options.headers || {}),
       'x-session-id': getCartSessionId(),
+      // La atribución del enlace viaja separada; no concede acceso al carrito.
+      ...(guestSessionId ? { 'x-guest-session-id': guestSessionId } : {}),
     },
   });
 };

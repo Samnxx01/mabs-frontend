@@ -47,6 +47,9 @@ export default function PosMostrador() {
     setCierreOpen,
     contado,
     setContado,
+    observacion,
+    setObservacion,
+    abrirCierre,
     cerrando,
   } = usePosMostrador();
 
@@ -93,7 +96,7 @@ export default function PosMostrador() {
             {turno.totales.cantidadVentas} ventas · {cop(turno.totales.ventas)}
           </span>
         </div>
-        <Button variant="outline" onClick={() => { setContado(String(efectivoEsperado)); setCierreOpen(true); }}>
+        <Button variant="outline" onClick={abrirCierre}>
           <Lock className="mr-2 h-4 w-4" /> Cerrar turno
         </Button>
       </div>
@@ -226,17 +229,29 @@ export default function PosMostrador() {
           <DialogHeader><DialogTitle>Cerrar turno</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <div className="flex justify-between"><span>Base</span><span>{cop(turno.apertura.baseEfectivo)}</span></div>
-            <div className="flex justify-between"><span>Efectivo neto de ventas</span><span>{cop(turno.totales.efectivo)}</span></div>
-            <div className="flex justify-between font-medium"><span>Efectivo esperado</span><span>{cop(efectivoEsperado)}</span></div>
+            {turno.saldoOculto ? (
+              <p className="text-muted-foreground">Arqueo ciego: cuenta el efectivo y digita el valor.</p>
+            ) : (
+              <>
+                <div className="flex justify-between"><span>Efectivo neto de ventas</span><span>{cop(turno.totales.efectivo)}</span></div>
+                <div className="flex justify-between font-medium"><span>Efectivo esperado</span><span>{cop(efectivoEsperado)}</span></div>
+              </>
+            )}
             <div className="space-y-1">
               <Label htmlFor="pos-contado">Efectivo contado</Label>
               <Input id="pos-contado" type="number" min={0} value={contado} onChange={(e) => setContado(e.target.value)} />
             </div>
-            <div className="flex justify-between">
-              <span>Diferencia</span>
-              <span className={(Number(contado) || 0) - efectivoEsperado !== 0 ? 'font-semibold text-destructive' : ''}>
-                {cop((Number(contado) || 0) - efectivoEsperado)}
-              </span>
+            {turno.saldoOculto ? null : (
+              <div className="flex justify-between">
+                <span>Diferencia</span>
+                <span className={(Number(contado) || 0) - efectivoEsperado !== 0 ? 'font-semibold text-destructive' : ''}>
+                  {cop((Number(contado) || 0) - efectivoEsperado)}
+                </span>
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor="pos-observacion">Observación</Label>
+              <Input id="pos-observacion" value={observacion} onChange={(e) => setObservacion(e.target.value)} />
             </div>
             <Button className="w-full" onClick={cerrarTurno} disabled={cerrando || contado === ''}>
               {cerrando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Confirmar cierre

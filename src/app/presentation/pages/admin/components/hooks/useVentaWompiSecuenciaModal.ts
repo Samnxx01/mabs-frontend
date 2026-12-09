@@ -5,7 +5,9 @@ import billingSecuencialService, { type TipoSecuenciaEmision } from '@/app/servi
 import facturacionSoporteDocumentoService, { type FacturacionSoporteDocumentoCatalogo } from '@/app/services/facturacionSoporteDocumentoService';
 import { useInventarioRealtime } from '@/app/presentation/pages/admin/inventario/useInventarioRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
-import { type DocumentoSoporteTipoConfig, formatDocNumero } from '@/app/presentation/pages/admin/components/InventarioDocumentoSoporteConfigModal';
+import { formatDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
+import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
+
 import { esCodigoClasificacionValido, type ClasificacionEmision } from '@/app/utils/tiposSecuenciaClasificacion';
 import { CodigoReferenciaVenta, filtrarTiposSecuenciaVenta, etiquetaTipo, validarCodigoRespuestaApi, normalizarTipoLimite, normalizarTipoSecuencia, metaDesdeConfig, clampSequenceDigits, toContadorNoNegativo, capacidadMaximaSecuencia, derivarPrefijoDesdeCodigo, defaultConfig, NuevoTipoDraft, VALOR_NUEVO_TIPO_MODAL, blankNuevoTipoDraft, blankClasificacionDraft, mergeTiposModalOpciones, draftDesdeConfig, FilaResumenSecuencia, filaResumenDesdeTipo, resolverMaxRegistrosEfectivo, Props } from './ventaWompiSecuenciaModalTipos';
 

@@ -1,0 +1,107 @@
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+import { esRolDiosExacto } from '@/app/utils/esDios';
+import { filterAlcances } from '@/app/utils/politicaBypass';
+import { fetchPoliticaBypassCatalogo, fetchPoliticaBypassFiltrosOpciones, fetchPoliticaBypassSesion, type PoliticaBypassCatalogo, type PoliticaBypassFiltrosOpciones, type PoliticaBypassFiltrosQuery, type PoliticaBypassSesion } from '@/app/services/politicaBypassService';
+
+/** Coordina consulta, filtros y refresco realtime del panel; la selecci?n visual no dispara HTTP. */
+export function usePoliticaBypassPanel() {
+  const [catalogo, setCatalogo] = useState<PoliticaBypassCatalogo | null>(null);
+  const [sesion, setSesion] = useState<PoliticaBypassSesion | null>(null);
+  const [filtrosOpciones, setFiltrosOpciones] = useState<PoliticaBypassFiltrosOpciones | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingFiltros, setLoadingFiltros] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dominioActivo, setDominioActivo] = useState<string>('RUTAS');
+  const [filterTenantSA, setFilterTenantSA] = useState('');
+  const [filterTenantGlobal, setFilterTenantGlobal] = useState('');
+  const [filterUsuario, setFilterUsuario] = useState('');
+  const [filterApisDominios, setFilterApisDominios] = useState('');
+  const activo = useRef(false);
+  const solicitudCatalogo = useRef(0);
+  const solicitudFiltros = useRef(0);
+  useEffect(() => {
+    activo.current = true;
+    return () => { activo.current = false; ++solicitudCatalogo.current; ++solicitudFiltros.current; };
+  }, []);
+
+  const filtrosQuery = useMemo<PoliticaBypassFiltrosQuery>(() => ({
+    tenantSuperAdminId: filterTenantSA || undefined,
+    tenantGlobalId: filterTenantGlobal || undefined,
+    usuarioId: filterUsuario || undefined,
+    apisDominiosId: filterApisDominios || undefined,
+  }), [filterTenantSA, filterTenantGlobal, filterUsuario, filterApisDominios]);
+  const filtrosActuales = useRef(filtrosQuery);
+  filtrosActuales.current = filtrosQuery;
+
+  const cargarFiltros = useCallback(async (query: PoliticaBypassFiltrosQuery = {}) => {
+    if (!activo.current) return null;
+    const solicitud = ++solicitudFiltros.current;
+    setLoadingFiltros(true);
+    try {
+      const filtros = await fetchPoliticaBypassFiltrosOpciones(query);
+      if (!activo.current || solicitud !== solicitudFiltros.current) return null;
+      setFiltrosOpciones(filtros);
+      return filtros;
+    } catch {
+      return null;
+    } finally {
+      if (activo.current && solicitud === solicitudFiltros.current) setLoadingFiltros(false);
+    }
+  }, []);
+
+  const cargar = useCallback(async (silencioso = false) => {
+    // Un guardado iniciado en otro scope no puede recargar su catálogo sobre el filtro actual.
+    if (!activo.current || filtrosActuales.current !== filtrosQuery) return;
+    const solicitud = ++solicitudCatalogo.current;
+    if (!silencioso) setLoading(true);
+    setError(null);
+    try {
+      const [cat, ses] = await Promise.all([
+        fetchPoliticaBypassCatalogo(filtrosQuery),
+        fetchPoliticaBypassSesion(),
+      ]);
+      if (!activo.current || solicitud !== solicitudCatalogo.current || filtrosActuales.current !== filtrosQuery) return;
+      setCatalogo(cat);
+      setSesion(ses);
+      // Leer la selección actual con el setter evita acoplar la carga a cada cambio de pestaña.
+      setDominioActivo(actual => cat.dominios?.length && !cat.dominios.some(d => d.dominio === actual)
+        ? cat.dominios[0].dominio : actual);
+    } catch (e: unknown) {
+      // Un refresco en vivo que falla conserva lo que ya se ve.
+      if (silencioso || !activo.current || solicitud !== solicitudCatalogo.current || filtrosActuales.current !== filtrosQuery) return;
+      const msg = e instanceof Error ? e.message : 'No se pudo cargar políticas de bypass';
+      setError(msg);
+    } finally {
+      if (activo.current && solicitud === solicitudCatalogo.current) setLoading(false);
+    }
+  }, [filtrosQuery]);
+
+  useEffect(() => {
+    void cargarFiltros(filtrosQuery);
+  }, [cargarFiltros, filterTenantSA, filterTenantGlobal, filterUsuario]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  useGobernanzaRealtime(() => cargar(true));
+
+  const canEditDios = esRolDiosExacto(sesion?.rol);
+
+  const alcancesCatalogo = useMemo(
+    () => filterAlcances(catalogo?.alcances),
+    [catalogo?.alcances]
+  );
+
+  const dominioSeleccionado = useMemo(() => {
+    const grupo = catalogo?.dominios?.find((d) => d.dominio === dominioActivo) ?? null;
+    if (!grupo) return null;
+    return {
+      ...grupo,
+      alcances: filterAlcances(grupo.alcances),
+    };
+  }, [catalogo?.dominios, dominioActivo]);
+
+  return { catalogo, sesion, filtrosOpciones, loading, loadingFiltros, error, dominioActivo, setDominioActivo, filterTenantSA, setFilterTenantSA, filterTenantGlobal, setFilterTenantGlobal, filterUsuario, setFilterUsuario, filterApisDominios, setFilterApisDominios, filtrosQuery, cargar, canEditDios, alcancesCatalogo, dominioSeleccionado };
+}

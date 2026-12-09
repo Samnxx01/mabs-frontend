@@ -3,6 +3,24 @@
 import { apiFetch, axiosClient } from '@/app/services/api';
 
 /**
+ * Inicia compra autenticada o de invitado con el payload y las cabeceras preparados por el flujo.
+ * Devuelve status/data sin rechazar estados HTTP; propaga fallos de transporte.
+ */
+export const iniciarCompraMembresia = (
+    compraConSesion: boolean,
+    token: string,
+    body: Record<string, unknown>,
+    headers: Record<string, string>,
+) => {
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+    return axiosClient.post(
+        `${API_BASE_URL}/membresia/seguridad/crear/${compraConSesion ? 'mi-membresia' : 'crearmembresia'}/${token}`,
+        body,
+        { headers, validateStatus: () => true },
+    );
+};
+
+/**
  * Ejecuta `POST /api/membresia/seguridad/cancelar/enlace-pago` (cliente apiFetch; con sesión, no cierra sesión en 401, cabeceras propias, envía cuerpo).
  * Extraída de `MembershipPayment.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *

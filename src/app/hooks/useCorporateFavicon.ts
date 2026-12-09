@@ -118,7 +118,13 @@ export function useCorporateFavicon(): void {
     void refreshFavicon();
 
     // Navegación interna de la SPA (pushState/replaceState/atrás): recalcula canonical y robots de la ruta nueva.
-    const onRouteChange = (): void => { void refreshFavicon(); };
+    // Si solo cambian la consulta o el hash (p. ej. al teclear en un buscador) no hay nada que recalcular.
+    let rutaAplicada = window.location.pathname;
+    const onRouteChange = (): void => {
+      if (window.location.pathname === rutaAplicada) return;
+      rutaAplicada = window.location.pathname;
+      void refreshFavicon();
+    };
     const originalPush = window.history.pushState;
     const originalReplace = window.history.replaceState;
     window.history.pushState = function (...args) { const r = originalPush.apply(this, args); onRouteChange(); return r; };

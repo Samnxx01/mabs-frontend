@@ -1,3 +1,7 @@
+import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
+import { toast } from 'react-toastify';
+import { construirAltaCorporativa } from '@/app/services/acceso/altaCorporativa';
+import { FORMULARIO_CORPORATIVO_VACIO as EMPTY_FORM, type FormularioAltaCorporativa as FormState } from '@/app/types/acceso/altaCorporativa';
 import { esAlcanceCorporativo } from '@/app/services/acceso/alcanceUsuarios';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -38,37 +42,9 @@ interface UsuarioCorporativoModalProps {
     sincronizarError?: Error | null;
 }
 
-interface FormState {
-    correo: string;
-    password: string;
-    nombre: string;
-    apellido: string;
-    cc: string;
-    telefono: string;
-    direccion: string;
-    rh: string;
-    fecha_nacimiento: string;
-    cargo: string;
-    tieneEstudios: string; // 'si' | 'no'
-    estudios: string;
-    tipoContrato: string;
-}
 
-const EMPTY_FORM: FormState = {
-    correo: '',
-    password: '',
-    nombre: '',
-    apellido: '',
-    cc: '',
-    telefono: '',
-    direccion: '',
-    rh: '',
-    fecha_nacimiento: '',
-    cargo: '',
-    tieneEstudios: 'no',
-    estudios: '',
-    tipoContrato: '',
-};
+
+
 
 export const UsuarioCorporativoModal = ({
     open,
@@ -96,35 +72,19 @@ export const UsuarioCorporativoModal = ({
         setForm(prev => ({ ...prev, [field]: value }));
     };
 
+    const capturarCierre = useCierreAltaVigente({ open, onClose });
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        const cerrarAlConfirmar = capturarCierre();
         e.preventDefault();
-        const tieneEstudios = form.tieneEstudios === 'si';
-        const payload: CreateUsuarioCorporativoData = {
-            correo: form.correo,
-            password: form.password,
-            nombre: form.nombre,
-            apellido: form.apellido,
-            cc: form.cc,
-            telefono: form.telefono,
-            direccion: form.direccion,
-            rh: form.rh,
-            fecha_nacimiento: form.fecha_nacimiento,
-            tieneEstudios,
-            tipoContrato: form.tipoContrato,
-        };
-        if (form.cargo) payload.cargo = form.cargo;
-        if (tieneEstudios && form.estudios) payload.estudios = form.estudios;
-
-        // Pasar el tenantCorporativoId solo cuando no es CORPORATIVO (para el scope CORPORATIVO se resuelve por JWT)
-        if (!esAlcanceCorporativo(scope) && tenantCorporativo) {
-            payload.tenantCorporativoId = normalizePublicIdForApi(resolveEntityPublicId(tenantCorporativo));
-        }
-
         try {
-            await onSubmit(payload);
-            onClose();
-        } catch {
-            // error manejado en el hook
+            const payload = construirAltaCorporativa(form);
+            if (!esAlcanceCorporativo(scope) && tenantCorporativo) {
+                payload.tenantCorporativoId = normalizePublicIdForApi(resolveEntityPublicId(tenantCorporativo));
+            }
+            const result = await onSubmit(payload);
+            if (result) cerrarAlConfirmar();
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'No se pudo crear el usuario corporativo.');
         }
     };
 
@@ -148,6 +108,7 @@ export const UsuarioCorporativoModal = ({
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit}>
+                    <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 border-0 p-0 m-0">
                     <div className="py-4 space-y-4">
 
                         {/* Correo */}
@@ -299,6 +260,19 @@ export const UsuarioCorporativoModal = ({
                             </Select>
                         </div>
 
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="uc-inicio">Inicio del contrato *</Label>
+                                <Input id="uc-inicio" name="fechaInicio" type="date" value={form.fechaInicio} onChange={handleChange} required />
+                            </div>
+                            {form.tipoContrato && form.tipoContrato !== 'INDEFINIDO' && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="uc-fin">Fin del contrato *</Label>
+                                    <Input id="uc-fin" name="fechaFin" type="date" value={form.fechaFin} onChange={handleChange} required />
+                                </div>
+                            )}
+                        </div>
+
                         {/* ¿Tiene Estudios? */}
                         <div className="space-y-2">
                             <Label>¿Tiene Estudios? *</Label>
@@ -327,6 +301,21 @@ export const UsuarioCorporativoModal = ({
                                         ))}
                                     </SelectContent>
                                 </Select>
+                            </div>
+                        )}
+
+                        {form.tieneEstudios === 'si' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="uc-institucion">Institución educativa *</Label>
+                                    <Input id="uc-institucion" name="institucion" value={form.institucion} onChange={handleChange} required />
+                                </div>
+                                {form.estudios === 'PREGRADO' && (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="uc-titulo">Título profesional *</Label>
+                                        <Input id="uc-titulo" name="titulo" value={form.titulo} onChange={handleChange} required />
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -394,6 +383,7 @@ export const UsuarioCorporativoModal = ({
                                 : 'Crear Usuario'}
                         </Button>
                     </DialogFooter>
+                    </fieldset>
                 </form>
             </DialogContent>
         </Dialog>

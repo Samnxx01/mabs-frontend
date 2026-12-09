@@ -56,6 +56,7 @@ export const labelTipoMovimientoLedger = (tipo: string): string =>
 
 export const emptyForm = (codigo = 'COMPROBANTE_CONTABLE'): CrearComprobanteContablePayload => ({
   sku: '',
+  bodega: '',
   direction: 'IN',
   quantity: 1,
   unitCost: 0,

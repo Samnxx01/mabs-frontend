@@ -15,7 +15,7 @@ type ScopeState = {
 };
 
 /** Alcance vigente y la lista de acciones permitidas (indefinida si no hay catálogo). */
-export function useGovernanceButtonScope() {
+export function useGovernanceButtonScope(revision?: string) {
   const [scope, setScope] = useState<ScopeState>(ALCANCE_SIN_CONFIGURAR as ScopeState);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function useGovernanceButtonScope() {
       active = false;
       window.removeEventListener('governance-buttons-updated', load);
     };
-  }, []);
+  }, [revision]);
 
   const allowedActionIds = useMemo(
     () => scope.configured ? scope.allowedIds : undefined,

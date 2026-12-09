@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import * as membershipService from '../services/membershipService';
 import type { 
     MembershipPaymentResponse, 
@@ -26,7 +26,7 @@ const MembershipContext = createContext<MembershipContextType | null>(null);
 
 export function MembershipProvider({ children }: MembershipProviderProps) {
     const [actionLoading, setActionLoading] = useState<boolean>(false);
-    const [dataLoading, setDataLoading] = useState<boolean>(true);
+    const [dataLoading, setDataLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [membershipData, setMembershipData] = useState<CurrentMembershipData | null>(null);
 
@@ -43,10 +43,6 @@ export function MembershipProvider({ children }: MembershipProviderProps) {
             setDataLoading(false);
         }
     }, []);
-
-    useEffect(() => {
-        loadMembershipData();
-    }, [loadMembershipData]);
 
     const handlePurchaseMembership = async (paymentData: PaymentData, token: string): Promise<MembershipPaymentResponse> => {
         setActionLoading(true);

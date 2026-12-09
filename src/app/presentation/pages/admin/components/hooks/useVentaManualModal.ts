@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatDocNumero } from '../InventarioDocumentoSoporteConfigModal';
 import { toast } from 'react-toastify';
 import carritoService from '@/app/services/carritoService';
 import productosService, { type BackendProducto } from '@/app/services/productosService';
 import inventarioService, { type StockActualItem } from '@/app/services/inventarioService';
 import metodoPagoService, { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
-import billingSecuencialService, { type BillingSecuencialTipoConfig } from '@/app/services/billingSecuencialService';
 import terceroService from '@/app/services/terceroService';
 import { getCarritoCatalogosFacturacion } from '@/app/services/admin/ventaManualModalService';
 import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esDocumentoEmpresa, esMetodoEfectivo, Props } from './ventaManualModalTipos';
@@ -25,12 +23,6 @@ export function useVentaManualModal(props: Props) {
 
   const [metodoPagoCodigo, setMetodoPagoCodigo] = useState('');
 
-  const [configSecuenciasOpen, setConfigSecuenciasOpen] = useState(false);
-
-  const [secuenciasFactura, setSecuenciasFactura] = useState<BillingSecuencialTipoConfig[]>([]);
-
-  const [facturaCodigoConfig, setFacturaCodigoConfig] = useState('');
-
   const [departamentos, setDepartamentos] = useState<DepartamentoCatalogo[]>([]);
 
   const [tiposDocumento, setTiposDocumento] = useState<TipoDocumentoCatalogo[]>([]);
@@ -46,8 +38,6 @@ export function useVentaManualModal(props: Props) {
   const [saving, setSaving] = useState(false);
 
   const [pipelineB, setPipelineB] = useState(false);
-
-  const [pagoYaRecibido, setPagoYaRecibido] = useState(false);
 
   const [busquedasProducto, setBusquedasProducto] = useState<Record<number, string>>({});
 
@@ -80,23 +70,12 @@ export function useVentaManualModal(props: Props) {
       productosService.listarProductosVentasAdmin(),
       inventarioService.stockActual(),
       metodoPagoService.listarPadres(),
-      billingSecuencialService.listarTiposConfig(),
       getCarritoCatalogosFacturacion(),
-    ]).then(([p, s, metodos, secuencias, catalogos]) => {
+    ]).then(([p, s, metodos, catalogos]) => {
       const metodosActivos = metodos.filter((metodo) => metodo.estado !== false);
       setProductos(p);
       setStock(s);
       setMetodosPago(metodosActivos);
-      const facturas = secuencias.filter((row) => {
-        const clasificacion = String(row.tipoSecuencia || '').trim().toUpperCase();
-        return row.activo !== false && ['FACTURA_POS', 'FACTURA_CONTADOR', 'FACTURA_VENTAS_B', 'FACTURAS_POS', 'FAC'].includes(clasificacion);
-      });
-      setSecuenciasFactura(facturas);
-      setFacturaCodigoConfig((actual) => {
-        if (actual && facturas.some((row) => String(row.codigo || '').toUpperCase() === actual)) return actual;
-        const preferida = facturas.find((row) => String(row.codigo || '').toUpperCase() === 'FACTURA_POS');
-        return String(preferida?.codigo || facturas[0]?.codigo || '').toUpperCase();
-      });
       setDepartamentos(Array.isArray(catalogos?.data?.departamentos) ? catalogos.data.departamentos : []);
       const documentos = Array.isArray(catalogos?.data?.tiposDocumento) ? catalogos.data.tiposDocumento : [];
       setTiposDocumento(documentos);
@@ -112,12 +91,13 @@ export function useVentaManualModal(props: Props) {
       .finally(() => setLoading(false));
   }, [open]);
 
-  useEffect(() => {
-    if (!metodoPagoCodigo) return;
-    if (esMetodoEfectivo(metodosPago.find((metodo) => metodo.codigo === metodoPagoCodigo))) {
-      setPagoYaRecibido(true);
-    }
-  }, [metodoPagoCodigo, metodosPago]);
+  /** Método de pago en efectivo activo en metodopagos, si existe. */
+  const metodoEfectivo = useMemo(() => metodosPago.find(esMetodoEfectivo), [metodosPago]);
+
+  /** Solo el efectivo se da por recibido al crear la venta; los demás métodos generan enlace de pago. */
+  const pagoYaRecibido = esMetodoEfectivo(metodosPago.find((metodo) => metodo.codigo === metodoPagoCodigo));
+
+  const alternarPagoEfectivo = (activo: boolean) => setMetodoPagoCodigo(activo ? metodoEfectivo?.codigo || '' : '');
 
   const ciudades = useMemo(
     () => departamentos.find((item) => item.departamentoId === cliente.departamentoId)?.ciudades || [],
@@ -270,11 +250,10 @@ export function useVentaManualModal(props: Props) {
     if (!cliente.numeroDocumento || !cliente.email || !cliente.telefono || !cliente.direccion || !cliente.ciudad || !cliente.departamento || !cliente.ciudadId || !cliente.departamentoId) return toast.error('Completa los datos obligatorios y códigos geográficos del cliente.');
     if (pipelineB && !sponsorUserId.trim()) return toast.error('Indica el ID del usuario referidor para Pipeline B.');
     if (!metodoPagoCodigo) return toast.error('Selecciona el método de pago de la factura manual.');
-    if (!facturaCodigoConfig) return toast.error('Selecciona la secuencia de la factura manual.');
     setSaving(true);
     try {
       const resp = await carritoService.crearVentaManual({
-        items: lineas, metodoPagoCodigo, facturaCodigoConfig, datosFacturacion: {
+        items: lineas, metodoPagoCodigo, datosFacturacion: {
           ...cliente,
           ciudadId: cliente.ciudadId || cliente.ciudad,
           departamentoId: cliente.departamentoId || cliente.departamento,
@@ -301,19 +280,6 @@ export function useVentaManualModal(props: Props) {
   };
 
 
-  const secuenciaSeleccionada = secuenciasFactura.find((row) => String(row.codigo || '').toUpperCase() === facturaCodigoConfig);
-
-  const numeroProximo = (row: BillingSecuencialTipoConfig) => formatDocNumero(row, row.proximoConsecutivo ?? (Number(row.siguiente || 0) + 1));
-
-  const recargarSecuencias = async () => {
-    try {
-      const rows = await billingSecuencialService.listarTiposConfig();
-      const facturas = rows.filter((row) => row.activo !== false && ['FACTURA_POS', 'FACTURA_CONTADOR', 'FACTURA_VENTAS_B', 'FACTURAS_POS', 'FAC'].includes(String(row.tipoSecuencia || '').trim().toUpperCase()));
-      setSecuenciasFactura(facturas);
-      setFacturaCodigoConfig((actual) => facturas.some((row) => String(row.codigo).toUpperCase() === actual) ? actual : String(facturas[0]?.codigo || '').toUpperCase());
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las secuencias.'); }
-  };
-
   return {
     ciudades,
     tiposDocumentoDisponibles,
@@ -324,19 +290,11 @@ export function useVentaManualModal(props: Props) {
     previewPorProducto,
     total,
     guardar,
-    secuenciaSeleccionada,
-    numeroProximo,
-    recargarSecuencias,
     productos,
     stock,
     metodosPago,
     metodoPagoCodigo,
     setMetodoPagoCodigo,
-    configSecuenciasOpen,
-    setConfigSecuenciasOpen,
-    secuenciasFactura,
-    facturaCodigoConfig,
-    setFacturaCodigoConfig,
     departamentos,
     tiposDocumento,
     buscandoTercero,
@@ -349,7 +307,8 @@ export function useVentaManualModal(props: Props) {
     pipelineB,
     setPipelineB,
     pagoYaRecibido,
-    setPagoYaRecibido,
+    metodoEfectivo,
+    alternarPagoEfectivo,
     busquedasProducto,
     setBusquedasProducto,
     selectorProductoAbierto,

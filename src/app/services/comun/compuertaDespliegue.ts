@@ -20,7 +20,7 @@ export interface EstadoCompuerta {
 
 export const LECTURAS_ESTABLES = 3;
 /** Veces que, como máximo, se muestra el aviso de una misma versión (contando recargas y pestañas). */
-export const MAXIMO_AVISOS = 2;
+export const MAXIMO_AVISOS = 1;
 
 export interface RegistroAviso {
   clave: string;

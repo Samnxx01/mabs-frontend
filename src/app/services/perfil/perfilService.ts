@@ -10,7 +10,7 @@ import { apiFetch } from '@/app/services/api';
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getSeguridadRutasMisVistasMarco = (apiBaseUrl: string) =>
+export const getSeguridadRutasMisVistasMarco = (apiBaseUrl: string = import.meta.env.VITE_API_BASE_URL ?? '/api') =>
     apiFetch(`${apiBaseUrl}/seguridad/rutas/mis-vistas-marco`, { method: 'GET', useAuth: true, logoutOn401: false });
 
 /**
@@ -21,7 +21,7 @@ export const getSeguridadRutasMisVistasMarco = (apiBaseUrl: string) =>
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPerfilSeguridadVisualizandoUsuario = (API_BASE_URL: string) =>
+export const getPerfilSeguridadVisualizandoUsuario = (API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api') =>
     apiFetch(`${API_BASE_URL}/perfil/seguridad/visualizando/usuario`, {
                 method: 'GET',
                 // Un perfil aún no creado/no autorizado se maneja en esta pantalla;

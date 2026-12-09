@@ -2,9 +2,10 @@ import { obtenerConfiguracionPublica } from '@/app/services/configuracionPublica
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
-import { axiosClient } from '@/app/services/api';
+import { iniciarCompraMembresia } from '@/app/services/membresia/membershipPaymentService';
 import { tokenizarTarjetaWompi } from '@/app/services/wompiTokenizacionService';
-import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
+import type { ResultadoPago } from '@/app/types/pagos/resultadoPago';
+
 import { getPrivateHomeRoute } from '@/app/services/routeService';
 import { getAuthToken, TOKEN_CENTINELA } from '@/app/services/sesionService';
 import { persistMembershipPaymentReturn } from '@/app/utils/membershipPaymentReturn';
@@ -300,7 +301,6 @@ export function useMembershipPaymentForm({
       }
 
       // Llamada al backend
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
       const guestSessionId = resolveGuestSessionId?.()?.trim()
         || sessionStorage.getItem('mabs_guest_session_id')?.trim()
         || '';
@@ -329,8 +329,9 @@ export function useMembershipPaymentForm({
         paymentHeaders['x-guest-session-id'] = guestSessionId;
       }
 
-      const response = await axiosClient.post(
-        `${API_BASE_URL}/membresia/seguridad/crear/${compraConSesion ? 'mi-membresia' : 'crearmembresia'}/${token}`,
+      const response = await iniciarCompraMembresia(
+        compraConSesion,
+        token,
         {
           ...paymentData,
           turnstileToken: captcha.token,
@@ -338,10 +339,7 @@ export function useMembershipPaymentForm({
           ...(membresiaOrigenId ? { membresiaOrigenId, cotizacionRenovacion } : {}),
           ...(guestSessionId ? { guestSessionId } : {}),
         },
-        {
-          headers: paymentHeaders,
-          validateStatus: () => true,
-        }
+        paymentHeaders,
       );
 
       const responseOk = response.status >= 200 && response.status < 300;

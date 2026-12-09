@@ -21,6 +21,8 @@ export function useHome() {
 
   const [categorias, setCategorias] = useState<BackendCategoria[]>([]);
 
+  const [loadingCategorias, setLoadingCategorias] = useState(true);
+
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string>('todas');
 
   const categoriaSeleccionadaRef = useRef(categoriaSeleccionada);
@@ -48,7 +50,8 @@ export function useHome() {
       .then((data) => {
         setCategorias(data.filter(c => c.estado !== false));
       })
-      .catch(() => {/* falla silenciosa */});
+      .catch(() => {/* falla silenciosa */})
+      .finally(() => setLoadingCategorias(false));
   }, []);
 
 
@@ -139,6 +142,7 @@ export function useHome() {
   return {
     navigate,
     categoriasPadre,
+    loadingCategorias,
     maxPage,
     visibleProductos,
     handleSelectCategoria,

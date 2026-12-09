@@ -18,7 +18,7 @@ export type { ResultadoPago } from './hooks/membershipPaymentTipos';
  * Capas y carga:
  * - Carga: lazy desde router/MembershipRoutes (ruta de pago de membresia); MembershipRoutes tambien es lazy.
  * - Componente -> hook (pages/membresia/hooks/useMembershipPayment.ts -> hooks/useMembershipPaymentForm.ts) -> services (membershipPaymentService, brandingWidget, wompiTokenizacionService).
- * - Excepcion a las capas: useMembershipPaymentForm envia la compra con el cliente HTTP directamente (POST .../crear/{crearmembresia|mi-membresia}/{token}), sin service.
+ * - Compra: useMembershipPaymentForm prepara el pago y membershipPaymentService ejecuta POST .../crear/{crearmembresia|mi-membresia}/{token}.
  * - Al montar: resuelve el enlace corto, pide el texto de beneficios y, con token completo, los planes. Los metodos de pago los pide el contenido del paso.
  * - Por accion: pagar, cancelar enlace, refrescar estado. Sondeo: GET consultar/estado con espera creciente (5 a 30 s, maximo 60) mientras el pago siga pendiente; ademas el modal escucha avisos de pagos en tiempo real.
  * - Cache: NO EXISTE.
@@ -59,7 +59,8 @@ export default function MembershipPayment(): React.ReactElement {
   } = useMembershipPayment();
 
   // Sección de selección de membresía (solo visible en step 1)
-  const SelectorMembresia = () => {
+  // Es una función de render, no un componente: declarada aquí como componente se volvería a montar en cada render.
+  const renderSelectorMembresia = () => {
     if (loadingPrice) {
       return (
         <div className="flex justify-center items-center py-16">
@@ -265,7 +266,7 @@ export default function MembershipPayment(): React.ReactElement {
                 {/* En el step 1 (Resumen) renderizar el selector de plan
                   encima del contenido — el precio en MembershipStepContent
                   ya reacciona al planSeleccionado?.precioMembresia */}
-                {activeStep === 1 && <SelectorMembresia />}
+                {activeStep === 1 && renderSelectorMembresia()}
 
                 {activeStep === 1 && loadingPrice ? null : (
                   <MembershipStepContent

@@ -11,7 +11,8 @@ import carritoService from '../../../services/carritoService';
 import MembershipStepContent from '@/components/membership/MembershipStepContent';
 import CloudflareVerificacionModal, { CloudflareEstadoBadge } from '@/app/presentation/components/common/CloudflareVerificacionModal';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import { type DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+
 import { clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
 import CheckoutConfirmacionDetalle from '@/app/presentation/components/checkout/CheckoutConfirmacionDetalle';
 import CheckoutCarritoVacio from '@/app/presentation/components/checkout/CheckoutCarritoVacio';

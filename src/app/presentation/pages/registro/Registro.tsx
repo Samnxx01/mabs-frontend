@@ -10,15 +10,18 @@ import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import { Loader2, AlertTriangle, UserPlus, Eye, EyeOff } from 'lucide-react';
 import { useRegistro } from './hooks/useRegistro';
 import { CRITICAL_ERROR_TITLE } from './hooks/registroTipos';
+import TerminosRegistro from './TerminosRegistro';
 
 // --- Interfaces ---
 
 export default function Registro(): React.ReactElement {
   const {
     captcha,
+    terminos,
     fondoListo,
     form,
     comprobarCorreo,
+    invalidarCorreo,
     handleCloseDialog,
     onFormInvalid,
     onValidSubmit,
@@ -122,8 +125,8 @@ export default function Registro(): React.ReactElement {
                         placeholder="ejemplo@correo.com" 
                         className="bg-background border-input focus:border-primary focus:ring-primary"
                         {...field}
-                        onBlur={() => { field.onBlur(); void comprobarCorreo().catch(() => form.setError("email", { type: "manual", message: "No se pudo validar el correo. Intenta nuevamente." })); }}
-                        onChange={(e) => { field.onChange(e); form.clearErrors("email"); }} 
+                        onBlur={() => { field.onBlur(); void comprobarCorreo(); }}
+                        onChange={(e) => { field.onChange(e); invalidarCorreo(); }}
                       />
                     </FormControl>
                     <FormMessage />
@@ -179,10 +182,11 @@ export default function Registro(): React.ReactElement {
 
               {/* Botón de Enviar */}
               {captcha.widget}
+              <TerminosRegistro terminos={terminos} />
               <Button
                 type="submit"
                 className="w-full h-12 text-base font-semibold mt-6 transition-colors"
-                disabled={isSubmitting || checkingEmail || !captcha.ready}
+                disabled={isSubmitting || checkingEmail || !captcha.ready || !terminos.documento || !terminos.aceptado || terminos.cargando || Boolean(terminos.error)}
               >
                 {isSubmitting ? (
                   <>

@@ -12,6 +12,8 @@ interface CartQuantityInputProps {
   size?: 'sm' | 'md';
   disabled?: boolean;
   className?: string;
+  /** Al cambiar, descarta lo escrito y vuelve a mostrar `value`. */
+  revision?: number;
 }
 
 export default function CartQuantityInput({
@@ -22,12 +24,13 @@ export default function CartQuantityInput({
   size = 'md',
   disabled = false,
   className,
+  revision = 0,
 }: CartQuantityInputProps): React.ReactElement {
   const [draft, setDraft] = useState(String(value));
 
   useEffect(() => {
     setDraft(String(value));
-  }, [value]);
+  }, [value, revision]);
 
   const normalize = (raw: string): number => {
     const parsed = Number.parseInt(String(raw).trim(), 10);

@@ -136,9 +136,10 @@ export const TablaLineasSinRegla = ({ filas }: { filas: PipelineBComisionLineaPr
     );
 };
 
-export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar }: {
+export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar, ocupado = false }: {
     filas: PipelineBComisionRegistro[];
     aprobandoId: string | null;
+    ocupado?: boolean;
     onAprobar: (row: PipelineBComisionRegistro) => void;
 }): React.ReactElement => {
     if (!filas.length) return <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-foreground">No hay documentos ventasComission para Pipeline B.</div>;
@@ -157,9 +158,9 @@ export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar
                         <TableCell className="whitespace-nowrap align-top">{estadoBadge(row.estado)}<div className="mt-1 text-xs text-foreground">{formatDate(row.fecha)}</div></TableCell>
                         <TableCell className="min-w-[190px] align-top">
                             {row.aprobacion?.estado === 'APROBADA' ? (
-                                <div className="space-y-2"><Badge className="bg-success/10 text-foreground">Aprobada</Badge><div className="text-xs font-semibold">{formatMoney(row.aprobacion.comisionCalculada)}</div><Button variant="outline" size="sm" onClick={() => onAprobar(row)} disabled={aprobandoId === row.id}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Recalcular Gen 1</Button></div>
+                                <div className="space-y-2"><Badge className="bg-success/10 text-foreground">Aprobada</Badge><div className="text-xs font-semibold">{formatMoney(row.aprobacion.comisionCalculada)}</div><Button variant="outline" size="sm" onClick={() => onAprobar(row)} disabled={ocupado || Boolean(aprobandoId)}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Recalcular Gen 1</Button></div>
                             ) : row.omisionCodigo === 'AUTORREFERENCIA' ? (
-                                <div className="space-y-2"><Badge className="bg-warning/10 text-foreground">Requiere aprobación</Badge><Button size="sm" onClick={() => onAprobar(row)} disabled={aprobandoId === row.id}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Aprobar y calcular</Button></div>
+                                <div className="space-y-2"><Badge className="bg-warning/10 text-foreground">Requiere aprobación</Badge><Button size="sm" onClick={() => onAprobar(row)} disabled={ocupado || Boolean(aprobandoId)}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Aprobar y calcular</Button></div>
                             ) : <span className="text-xs text-foreground">No aplica</span>}
                         </TableCell>
                     </TableRow>

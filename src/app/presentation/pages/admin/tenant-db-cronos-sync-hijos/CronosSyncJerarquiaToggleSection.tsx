@@ -27,7 +27,9 @@ export function CronosSyncJerarquiaToggleSection({
             Job subida jerarquía habilitado
           </Label>
           <p className="text-xs text-muted-foreground">
-            Desactivado: no se ejecutan corridas automáticas hacia el padre (el endpoint manual sigue disponible).
+            {habilitadoSubidaJerarquia
+              ? 'Activado: se ejecuta según la programación guardada.'
+              : 'Desactivado: no hay corridas automáticas; puedes usar «Sincronizar ahora».'}
           </p>
         </div>
         <Switch

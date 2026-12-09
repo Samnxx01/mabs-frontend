@@ -16,11 +16,14 @@ export interface HealthResponse {
     servicios_externos: {
         wompi: HealthStatusItem;
         dian: HealthStatusItem;
+        brevo: HealthStatusItem;
     };
 }
 
 export const getHealthStatus = async (): Promise<HealthResponse> => {
-    return apiFetch('/api/health', { method: 'GET', useAuth: false, logoutOn401: false });
+    // Endpoint público; permite que el navegador adjunte una sesión cookie si existe,
+    // pero no envía token de cabecera ni provoca cierre de sesión ante 401.
+    return apiFetch('/api/health', { method: 'GET', logoutOn401: false });
 };
 
 export interface DianPingData {

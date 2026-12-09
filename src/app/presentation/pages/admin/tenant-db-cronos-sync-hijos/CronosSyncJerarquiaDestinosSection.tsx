@@ -7,12 +7,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 const idDe = (v: TenantDbConfig['parentTenantDbConfig']): string =>
   v && typeof v === 'object' ? String(v.iud ?? v._id ?? '') : String(v ?? '');
 
+const alternarOrigen = (origenes: string[], id: string): string[] =>
+  origenes.includes(id) ? origenes.filter((o) => o !== id) : [...origenes, id];
+
 /**
- * Panel de solo lectura: por cada conexión hija muestra qué cluster/BD del padre
+ * Panel: por cada conexión hija muestra qué cluster/BD del padre
  * recibe la copia y en qué base de backup se escribirá. Las hijas sin
  * backupReplicaDbName se marcan como omitidas por el cron.
  */
-export function CronosSyncJerarquiaDestinosSection() {
+export interface CronosSyncJerarquiaDestinosSectionProps {
+  /** Ids de las hijas elegidas como origen; vacío = todas. */
+  origenes: string[];
+  disabled: boolean;
+  onChange: (origenes: string[]) => void;
+}
+
+export function CronosSyncJerarquiaDestinosSection({ origenes, disabled, onChange }: CronosSyncJerarquiaDestinosSectionProps) {
   const [configs, setConfigs] = useState<TenantDbConfig[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +40,7 @@ export function CronosSyncJerarquiaDestinosSection() {
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Destinos de la copia (qué cluster y qué BD se afecta)</CardTitle>
         <CardDescription>
-          Una fila por conexión hija. Para cambiar el nombre de la BD backup edita la conexión en la pestaña de conexiones.
+          Marca desde qué bases quieres replicar (sin ninguna marcada se replican todas las que tengan BD backup). Para cambiar el nombre de la BD backup edita la conexión en la pestaña de conexiones.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -47,8 +57,15 @@ export function CronosSyncJerarquiaDestinosSection() {
           const choca = Boolean(backup && padre?.dbName && backup === padre.dbName);
           return (
             <div key={h.iud} className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                aria-label={`Replicar desde ${h.dbName}`}
+                checked={origenes.includes(h.iud)}
+                disabled={disabled}
+                onChange={() => onChange(alternarOrigen(origenes, h.iud))}
+              />
               <div>
-                <div className="font-medium">{h.poolName}</div>
+                <div className="font-medium">{h.poolName}{h.productivo ? ' · PRODUCTIVA (solo lectura)' : ''}</div>
                 <div className="font-mono text-muted-foreground">origen: {h.dbName}</div>
               </div>
               <ArrowRight className="h-4 w-4 text-muted-foreground" />

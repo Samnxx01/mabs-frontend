@@ -69,7 +69,23 @@
 })();
   </script>
 
-  <script type="text/javascript" src="https://checkout.wompi.co/widget.js"></script>
+  <!-- Precarga la imagen del carrusel vista en la visita anterior, sin esperar a la aplicación ni a la consulta. -->
+  <script>
+(function () {
+  try {
+    var ruta = location.pathname === '/' ? '/public/render/home' : location.pathname;
+    var url = localStorage.getItem('mabs_banner_imagen:' + ruta);
+    if (!url || !/^(\/|https?:)/.test(url)) return;
+    var enlace = document.createElement('link');
+    enlace.rel = 'preload';
+    enlace.as = 'image';
+    enlace.href = url;
+    enlace.setAttribute('fetchpriority', 'high');
+    document.head.appendChild(enlace);
+  } catch (e) {}
+})();
+  </script>
+
   <title></title>
   <meta name="description" content="" />
   <meta name="application-name" content="" />

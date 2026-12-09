@@ -29,6 +29,10 @@ export interface TenantDbConfig {
   dbName: string;
   /** BD en cluster del padre donde se replica la data del hijo (backup); no es la BD operativa del padre */
   backupReplicaDbName?: string | null;
+  /** Marca guardada (null = se deduce por el nombre). */
+  esProductivo?: boolean | null;
+  /** Entorno efectivo calculado por el backend: true = no admite escrituras de sync. */
+  productivo?: boolean;
   urlBase: string | null;
   estado: boolean;
   migrationStatus: 'pendiente' | 'en_proceso' | 'completada' | 'fallida';
@@ -194,7 +198,9 @@ export interface CronSyncHijosSettings {
   incluirColeccionesAutoSync: boolean;
   habilitadoSubidaJerarquia: boolean;
   cronExpresionSubidaJerarquia: string;
-  modoSubidaJerarquia: 'full' | 'incremental';
+  modoSubidaJerarquia: 'full' | 'incremental' | 'nuevos';
+  /** Conexiones hijas elegidas como origen de la réplica; vacío = todas. */
+  origenesSubidaJerarquia: string[];
   soloColeccionesSyncGuardadas: boolean;
   /** Zona horaria IANA con la que se interpreta el cron (por defecto America/Bogota). */
   zonaHoraria: string;
@@ -210,6 +216,7 @@ export type CronSyncHijosSettingsPayload = Partial<
     | 'habilitadoSubidaJerarquia'
     | 'cronExpresionSubidaJerarquia'
     | 'modoSubidaJerarquia'
+    | 'origenesSubidaJerarquia'
     | 'soloColeccionesSyncGuardadas'
     | 'zonaHoraria'
     | 'limiteOperacionSegundos'
@@ -217,6 +224,38 @@ export type CronSyncHijosSettingsPayload = Partial<
     | 'limiteLatenciaNodeMs'
   >
 >;
+
+export interface ConexionReplicaSeguimiento {
+  configId: string;
+  nombre: string;
+  origen: string;
+  respaldo: string;
+  estado: 'pendiente' | 'en_curso' | 'completada' | 'con_errores' | 'fallida';
+  totalColecciones: number | null;
+  procesadas: number;
+  fallidas: number;
+  documentosCopiados: number;
+  coleccionActual: string | null;
+  documentosColeccionActual: number;
+  errores: { coleccion: string | null; error: string }[];
+}
+
+export interface CorridaReplica {
+  id: string;
+  disparador: 'cron' | 'manual';
+  modo: string;
+  estado: 'en_curso' | 'completada' | 'con_errores' | 'fallida' | 'sin_origenes';
+  iniciadaEl: string;
+  finalizadaEl: string | null;
+  mensaje: string;
+  totalConexiones: number;
+  conexiones: ConexionReplicaSeguimiento[];
+}
+
+export interface SeguimientoReplica {
+  actual: CorridaReplica | null;
+  historial: CorridaReplica[];
+}
 
 // ─── Servicio ─────────────────────────────────────────────────────────────────
 // Los ids que circulan por este servicio son el `iud` público (UUID camuflado,
@@ -254,6 +293,13 @@ export const tenantDbService = {
       method: 'PUT',
       body: { urlBase: urlBase || null },
     }),
+
+  /** Marca la conexión como productiva (bloquea escrituras y apaga auto-sync) o no productiva. */
+  marcarEntorno: (
+    configId: string,
+    esProductivo: boolean
+  ): Promise<{ ok: boolean; msg: string; data: TenantDbConfig }> =>
+    apiFetch(`/api/tenant-db/config/id/${configId}/entorno`, { method: 'PUT', body: { esProductivo } }),
 
   /** Desactiva la config y cierra la conexión del corporativo */
   desactivar: (configId: string): Promise<{ ok: boolean; msg: string }> =>
@@ -327,6 +373,14 @@ export const tenantDbService = {
     payload: CronSyncHijosSettingsPayload
   ): Promise<{ ok: boolean; msg: string; data: CronSyncHijosSettings }> =>
     apiFetch('/api/tenant-db/cron-sync-hijos/settings', { method: 'PUT', body: payload }),
+
+  /** Avance de la réplica hijo → padre. */
+  obtenerSeguimientoReplica: (): Promise<{ ok: boolean; data: SeguimientoReplica }> =>
+    apiFetch('/api/tenant-db/cron-sync-hijos/seguimiento', { method: 'GET' }),
+
+  /** Lanza la réplica hijo → padre con la configuración guardada. */
+  ejecutarReplicaAhora: (): Promise<{ ok: boolean; msg: string; data: SeguimientoReplica }> =>
+    apiFetch('/api/tenant-db/cron-sync-hijos/ejecutar', { method: 'POST' }),
 
   // ─── CONTENEDOR PARAMETRIZACION ─────────────────────────────────────────────
 

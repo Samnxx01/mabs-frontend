@@ -1,10 +1,10 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { Suspense, useState, useEffect } from 'react'
+import React, { Suspense, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/app/providers/AuthProvider'
 import AdminNavbar from '@/app/presentation/components/admin/AdminNavbar'
 import AdminSidebar from '@/app/presentation/components/admin/AdminSidebar'
-import { shouldShowAdminHerenciaSinPermisoAlert } from '@/app/services/routeService'
+import { useAvisoHerencia } from '@/app/hooks/useAvisoHerencia'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { AlertTriangle } from 'lucide-react'
 import { GovernanceButtonScopeProvider } from '@/app/presentation/actions'
@@ -15,27 +15,7 @@ export default function AdminLayout() {
     const { user } = useAuth()
     const location = useLocation()
     const [mobileOpen, setMobileOpen] = useState(false)
-    const [sinPermisoPorHerencia, setSinPermisoPorHerencia] = useState(null)
-
-    useEffect(() => {
-        setSinPermisoPorHerencia(null)
-        let active = true
-        void (async () => {
-            try {
-                const show = await shouldShowAdminHerenciaSinPermisoAlert(location.pathname)
-                if (active) setSinPermisoPorHerencia(show)
-            } catch (error) {
-                console.error('[MABS][AdminLayout] Error verificando permisos', {
-                    pathname: location.pathname,
-                    error,
-                })
-                if (active) setSinPermisoPorHerencia(false)
-            }
-        })()
-        return () => {
-            active = false
-        }
-    }, [location.pathname])
+    const sinPermisoPorHerencia = useAvisoHerencia(location.pathname)
 
     if (!user) {
         return (
@@ -64,23 +44,30 @@ export default function AdminLayout() {
                     </Alert>
                 )}
 
-                {sinPermisoPorHerencia === null ? (
-                    <Precarga mensaje="Verificando permisos de la vista" />
-                ) : sinPermisoPorHerencia === true ? (
-                    <div className="rounded-lg border border-dashed border-border bg-muted/20 px-6 py-12 text-center text-sm text-muted-foreground">
-                        No puedes usar acciones de esta pantalla (editar colores, usuarios, parametrización, etc.)
-                        hasta que tu herencia incluya esta vista y las acciones correspondientes.
-                    </div>
-                ) : (
-                    <GovernanceButtonScopeProvider>
-                        <Suspense fallback={<Precarga mensaje="Cargando vista" />}>
-                            <Outlet />
-                        </Suspense>
-                        {/* Contenido administrado asociado a la ruta actual: se
-                            muestra solo si existe un registro activo para ella. */}
-                        <ContenidoRuta />
-                    </GovernanceButtonScopeProvider>
-                )}
+                {/* El proveedor queda montado entre rutas (por usuario): así los botones no reaparecen
+                    sin restricción en cada navegación. Solo se sustituye el contenido. */}
+                <GovernanceButtonScopeProvider
+                    key={String(user.id || user._id || user.iud || user.uid || '')}
+                    revision={location.pathname}
+                >
+                    {sinPermisoPorHerencia === null ? (
+                        <Precarga mensaje="Verificando permisos de la vista" />
+                    ) : sinPermisoPorHerencia === true ? (
+                        <div className="rounded-lg border border-dashed border-border bg-muted/20 px-6 py-12 text-center text-sm text-muted-foreground">
+                            No puedes usar acciones de esta pantalla (editar colores, usuarios, parametrización, etc.)
+                            hasta que tu herencia incluya esta vista y las acciones correspondientes.
+                        </div>
+                    ) : (
+                        <>
+                            <Suspense fallback={<Precarga mensaje="Cargando vista" />}>
+                                <Outlet />
+                            </Suspense>
+                            {/* Contenido administrado asociado a la ruta actual: se
+                                muestra solo si existe un registro activo para ella. */}
+                            <ContenidoRuta />
+                        </>
+                    )}
+                </GovernanceButtonScopeProvider>
 
             </main>
         </div>

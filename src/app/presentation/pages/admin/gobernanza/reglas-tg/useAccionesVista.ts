@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { apiFetch } from '@/app/services/api';
+import { obtenerMetodosVistaTg } from '@/app/services/gobernanza/reglasTgService';
 import type { ModoReglasTg } from './useReglasTg';
 
 /** Submenú (vista hija) de cada operación; la acción puede estar heredada en la vista del módulo o en la del submenú. */
@@ -37,15 +37,15 @@ export function useAccionesVista(modo: ModoReglasTg) {
 
   useEffect(() => {
     let activo = true;
+    const controller = new AbortController();
     setEstado({ cargando: true, metodos: null });
-    apiFetch(`/api/seguridad/rutas/mis-acciones?paths=${encodeURIComponent(paths.join(','))}`, { method: 'GET' })
-      .then((res: any) => {
+    obtenerMetodosVistaTg(paths, controller.signal)
+      .then((lista) => {
         if (!activo) return;
-        const lista: string[] = Array.isArray(res?.data?.metodos) ? res.data.metodos : [];
-        setEstado({ cargando: false, metodos: new Set(lista.map((m) => String(m).toUpperCase())) });
+        setEstado({ cargando: false, metodos: new Set(lista) });
       })
       .catch(() => { if (activo) setEstado({ cargando: false, metodos: null }); });
-    return () => { activo = false; };
+    return () => { activo = false; controller.abort(); };
   }, [paths]);
 
   const requerido = METODO_POR_MODO[modo];

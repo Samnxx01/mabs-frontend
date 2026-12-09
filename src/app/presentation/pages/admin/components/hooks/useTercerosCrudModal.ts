@@ -5,6 +5,7 @@ import terceroService, { type TerceroAdmin } from '@/app/services/terceroService
 import tipoPersonaService, { type TipoPersonaAdmin } from '@/app/services/tipoPersonaService';
 import { type TipoPersonaSeleccionado } from '../TipoPersonaCrudSubModal';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { getCarritoCatalogosFacturacion } from '@/app/services/admin/tercerosCrudModalService';
 import { Catalogos, Draft, vacio, idTercero, esEmpresa, Props } from './tercerosCrudModalTipos';
 
@@ -68,6 +69,9 @@ export function useTercerosCrudModal(props: Props) {
       alFallar: (error) => toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los terceros.'),
     },
   );
+
+  // Solo se invalida la lista; cada recarga vuelve a autorizarse con la sesion activa.
+  useParametrizacionRealtime(['terceros'], () => listado.recargar(), open && !saving);
 
   const rows = listado.filas;
 

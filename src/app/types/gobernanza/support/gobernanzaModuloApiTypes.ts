@@ -27,6 +27,8 @@ export type GobernanzaModuloMenuAccion = {
     };
 };
 export type GobernanzaModuloConfigApi = {
+    /** Catalogo opcional publicado junto con la configuracion; comparte el contrato operativo. */
+    botonesCatalogo?: GobernanzaModuloCatalogoItemApi['botonesCatalogo'];
     filtrosVista?: GobernanzaModuloFiltrosVistaApi | null;
     id?: string | null;
     slug: string;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { getCategoriaId } from '../../../services/productosService';
 import HeroBanner from '../../components/hero/HeroBanner';
-import CategoryCard from '../../components/common/CategoryCard';
+import CategoryCard, { CategoryCardSkeleton } from '../../components/common/CategoryCard';
 import ProductCard from '../../components/common/ProductCard';
 import AffiliateBanner from '../../components/affiliate/AffiliateBanner';
 import AboutUs from '../../components/about/AboutUs';
@@ -27,6 +27,7 @@ export default function Home(): React.ReactElement {
   const {
     navigate,
     categoriasPadre,
+    loadingCategorias,
     maxPage,
     visibleProductos,
     handleSelectCategoria,
@@ -50,7 +51,11 @@ export default function Home(): React.ReactElement {
               Soluciones a tus necesidades
             </h2>
 
-            {categoriasPadre.length > 0 ? (
+            {loadingCategorias && categoriasPadre.length === 0 ? (
+              <div className="flex flex-wrap items-start justify-center gap-x-12 gap-y-10" role="status" aria-label="Cargando categorías">
+                {[0, 1, 2, 3].map((i) => <CategoryCardSkeleton key={i} />)}
+              </div>
+            ) : categoriasPadre.length > 0 ? (
               // Solo categorías padre (círculos). Las subcategorías se ven en /productos al elegir una categoría.
               <div className="flex flex-wrap items-start justify-center gap-x-12 gap-y-10">
                 {categoriasPadre.map((cat, index) => {
@@ -106,6 +111,9 @@ export default function Home(): React.ReactElement {
             </div>
 
             {/* Tabs de categorías (cargadas desde backend) */}
+            {loadingCategorias && categoriasPadre.length === 0 && (
+              <div className="mb-6 h-8" aria-hidden="true" />
+            )}
             {categoriasPadre.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-6">
                 <button

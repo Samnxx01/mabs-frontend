@@ -1,4 +1,4 @@
-import { BrowserAgent } from '@newrelic/browser-agent/loaders/browser-agent';
+import type { BrowserAgent } from '@newrelic/browser-agent/loaders/browser-agent';
 
 const env = import.meta.env;
 
@@ -15,8 +15,9 @@ const allowedOrigins = (env.VITE_NEW_RELIC_DISTRIBUTED_TRACING_ORIGINS || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-export const newRelicBrowser = enabled && licenseKey && applicationID
-  ? new BrowserAgent({
+const configurado = Boolean(enabled && licenseKey && applicationID);
+
+const opcionesAgente = (): ConstructorParameters<typeof BrowserAgent>[0] => ({
       init: {
         distributed_tracing: {
           enabled: true,
@@ -55,19 +56,50 @@ export const newRelicBrowser = enabled && licenseKey && applicationID
       info: {
         beacon: env.VITE_NEW_RELIC_BEACON || 'bam.nr-data.net',
         errorBeacon: env.VITE_NEW_RELIC_ERROR_BEACON || 'bam.nr-data.net',
-        licenseKey,
-        applicationID,
+        licenseKey: licenseKey as string,
+        applicationID: applicationID as string,
         sa: 1,
       },
       loader_config: {
         accountID: env.VITE_NEW_RELIC_ACCOUNT_ID?.trim(),
         trustKey: env.VITE_NEW_RELIC_TRUST_KEY?.trim(),
         agentID: env.VITE_NEW_RELIC_AGENT_ID?.trim() || applicationID,
-        licenseKey,
-        applicationID,
+        licenseKey: licenseKey as string,
+        applicationID: applicationID as string,
       },
+});
+
+// El agente pesa cerca de una cuarta parte del arranque: se descarga aparte para no retrasar el primer pintado.
+// Lo que se reporte antes de que llegue queda en cola.
+const MAXIMO_EN_COLA = 50;
+const enCola: Array<(agente: BrowserAgent) => void> = [];
+let agente: BrowserAgent | null = null;
+let carga: Promise<void> | null = null;
+
+const cargarAgente = (): Promise<void> => {
+  carga ??= import('@newrelic/browser-agent/loaders/browser-agent')
+    .then(({ BrowserAgent: Agente }) => {
+      agente = new Agente(opcionesAgente());
+      for (const accion of enCola.splice(0)) accion(agente);
     })
-  : null;
+    .catch(() => {
+      enCola.length = 0;
+      console.warn('[New Relic Browser] No se pudo descargar el agente.');
+    });
+  return carga;
+};
+
+const conAgente = (accion: (listo: BrowserAgent) => void): void => {
+  if (!configurado) return;
+  if (agente) {
+    accion(agente);
+    return;
+  }
+  if (enCola.length < MAXIMO_EN_COLA) enCola.push(accion);
+  void cargarAgente();
+};
+
+if (configurado) void cargarAgente();
 
 /**
  * Registra atributos globales del entorno/despliegue en toda la telemetría del navegador
@@ -75,17 +107,19 @@ export const newRelicBrowser = enabled && licenseKey && applicationID
  *   SELECT * FROM JavaScriptError WHERE environment = 'production'
  */
 export function registrarEntornoNewRelic(): void {
-  if (!newRelicBrowser) {
+  if (!configurado) {
     if (enabled) console.warn('[New Relic Browser] Agente no disponible: no se registran atributos de entorno.');
     return;
   }
 
-  newRelicBrowser.setCustomAttribute('environment', env.VITE_APP_ENV || env.MODE || 'unknown');
-  newRelicBrowser.setCustomAttribute('configuredHost', env.VITE_APP_HOST || 'unknown');
-  newRelicBrowser.setCustomAttribute('browserHostname', window.location.hostname);
-  newRelicBrowser.setCustomAttribute('browserOrigin', window.location.origin);
-  newRelicBrowser.setCustomAttribute('releaseSha', env.VITE_RELEASE_SHA || 'unknown');
-  newRelicBrowser.setCustomAttribute('releaseBranch', env.VITE_RELEASE_BRANCH || 'unknown');
+  conAgente((listo) => {
+    listo.setCustomAttribute('environment', env.VITE_APP_ENV || env.MODE || 'unknown');
+    listo.setCustomAttribute('configuredHost', env.VITE_APP_HOST || 'unknown');
+    listo.setCustomAttribute('browserHostname', window.location.hostname);
+    listo.setCustomAttribute('browserOrigin', window.location.origin);
+    listo.setCustomAttribute('releaseSha', env.VITE_RELEASE_SHA || 'unknown');
+    listo.setCustomAttribute('releaseBranch', env.VITE_RELEASE_BRANCH || 'unknown');
+  });
 }
 
 /**
@@ -96,21 +130,18 @@ export function registrarEntornoNewRelic(): void {
 export function reportarPeticionLentaFrontend(
   atributos: Record<string, string | number | boolean>,
 ): void {
-  if (!newRelicBrowser) return;
-  newRelicBrowser.addPageAction('PeticionLentaFrontend', atributos);
+  conAgente((listo) => listo.addPageAction('PeticionLentaFrontend', atributos));
 }
 
 export function reportarErrorFrontend(
   error: unknown,
   atributos: Record<string, string | number | boolean> = {},
 ): void {
-  if (!newRelicBrowser) return;
-
   const normalizedError = error instanceof Error
     ? error
     : new Error(typeof error === 'string' ? error : 'Error desconocido en frontend');
 
-  newRelicBrowser.noticeError(normalizedError, atributos);
+  conAgente((listo) => listo.noticeError(normalizedError, atributos));
 }
 
 if (enabled && (!licenseKey || !applicationID)) {

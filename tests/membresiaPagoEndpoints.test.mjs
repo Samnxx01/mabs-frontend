@@ -13,6 +13,23 @@ const metodos = await cargarServicio('src/app/services/metodoPagoService.ts');
 const M = '/api/membresia/seguridad';
 const REF = `${M}/listar/parametrizacion/membresia/referido`;
 
+test('inicio de compra conserva endpoint, payload, cabeceras y status HTTP para sesión e invitado', async () => {
+  const body = { membresiaId: 'plan', turnstileToken: 'captcha-simulado', emailInvitado: 'prueba@example.test' };
+  for (const conSesion of [true, false]) {
+    const headers = conSesion ? { Authorization: 'Bearer simulado', referidos: 'token' } : { 'x-sin-sesion': '1', referidos: 'token' };
+    prepararRed({ status: 422, data: { success: false, msg: 'validación' } });
+    const resultado = await pago.iniciarCompraMembresia(conSesion, 'token', body, headers);
+    assert.equal(resultado.status, 422);
+    const llamada = llamadasSerializadas()[0];
+    assert.equal(llamada.fn, 'axiosClient.post');
+    assert.match(llamada.a[0], conSesion ? /crear\/mi-membresia\/token$/ : /crear\/crearmembresia\/token$/);
+    assert.deepEqual(llamada.a[1], body);
+    assert.deepEqual(llamada.a[2].headers, headers);
+  }
+  prepararRed(null, new Error('transporte caído'));
+  await assert.rejects(pago.iniciarCompraMembresia(false, 'token', body, {}), /transporte caído/);
+});
+
 const conFallo = async (llamar, statuses) => {
   for (const status of [...statuses, 0]) {
     const fallo = Object.assign(new Error(`status ${status}`), { status: status || undefined });

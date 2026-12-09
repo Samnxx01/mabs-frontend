@@ -1,10 +1,16 @@
 import type { Socket } from 'socket.io-client';
+import { BANCOS_SOCKET_EVENT, BANCOS_BROWSER_EVENT } from './bancosRealtimeEvents';
+import { RECUPERACION_ALTA_SOCKET_EVENT, RECUPERACION_ALTA_BROWSER_EVENT } from './recuperacionAltaEvents';
+export { BANCOS_SOCKET_EVENT, BANCOS_BROWSER_EVENT } from './bancosRealtimeEvents';
 import type { ComisionesInvalidadasEvent, CorporativoInvalidadoEvent, GobernanzaInvalidadaEvent, InventarioInvalidadoEvent, MembresiaInvalidadaEvent, NivelesReferidoInvalidadoEvent, PagosMembresiaInvalidadoEvent, PedidosAprobadosInvalidadoEvent } from './realtimeEventTypes';
 
 export const PARAMETRIZACION_SOCKET_EVENT = 'parametrizacion:invalidada';
 export const PARAMETRIZACION_BROWSER_EVENT = 'mabs:parametrizacion-invalidada';
 export const INVENTARIO_SOCKET_EVENT = 'inventario:invalidado';
 export const INVENTARIO_BROWSER_EVENT = 'mabs:inventario-invalidado';
+// Diario contable de ventas y membresías (señal sin datos; solo llega a superusuarios).
+export const ASIENTOS_SOCKET_EVENT = 'asientos-contables:invalidado';
+export const ASIENTOS_BROWSER_EVENT = 'mabs:asientos-contables-invalidado';
 export const GOBERNANZA_SOCKET_EVENT = 'gobernanza:invalidada';
 export const GOBERNANZA_BROWSER_EVENT = 'mabs:gobernanza-invalidada';
 export const PEDIDOS_APROBADOS_SOCKET_EVENT = 'pedidos-aprobados:invalidado';
@@ -89,6 +95,20 @@ export const observarDatosRealtime = (socket: Socket): void => {
       }));
       window.dispatchEvent(new CustomEvent(USUARIOS_AFILIADOS_BROWSER_EVENT, { detail: { scopes: ['usuarios-afiliados'] } }));
       window.dispatchEvent(new CustomEvent(WHATSAPP_BROWSER_EVENT));
+      window.dispatchEvent(new CustomEvent(ASIENTOS_BROWSER_EVENT));
+      // Corporativo, niveles, herencia, auditoría, dominios, captcha y claves: el aviso perdido se compensa consultando.
+      window.dispatchEvent(new CustomEvent<CorporativoInvalidadoEvent>(CORPORATIVO_BROWSER_EVENT, {
+        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['representantes', 'sociedades', 'sectores', 'perfil'], method: 'RECONNECT', resource: 'socket', changedBy: null },
+      }));
+      window.dispatchEvent(new CustomEvent<NivelesReferidoInvalidadoEvent>(NIVELES_REFERIDO_BROWSER_EVENT, {
+        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['niveles', 'alcance'], alcance: 'GLOBAL', method: 'RECONNECT', resource: 'socket', changedBy: null },
+      }));
+      [HERENCIA_GLOBAL_BROWSER_EVENT, AUDITORIA_CRUD_BROWSER_EVENT, CAPTCHA_BROWSER_EVENT, CLAVES_SISTEMA_BROWSER_EVENT].forEach((nombre) => {
+        window.dispatchEvent(new CustomEvent(nombre));
+      });
+      [DOMINIOS_BROWSER_EVENT, API_CONSUMOS_BROWSER_EVENT].forEach((nombre) => {
+        window.dispatchEvent(new CustomEvent(nombre, { detail: { scopes: ['dominios', 'api-consumos'] } }));
+      });
       // Tras una reconexión pudo perderse un aviso de bloqueo de formularios.
       window.dispatchEvent(new CustomEvent(FORMULARIO_BLOQUEO_BROWSER_EVENT, { detail: { accion: 'RECONNECT' } }));
       // Tras una reconexión pudo perderse un cambio de comisiones: el dashboard de referidos vuelve a consultar.
@@ -101,7 +121,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
   // Tras reconectar se pudo perder un cambio: el store de compras descarta toda su caché (scope '*').
   socket.on('connect', () => {
     if (!reconectado) { reconectado = true; return; }
-    [DEVOLUCION_COMPRA_BROWSER_EVENT, NOTA_COMPRA_BROWSER_EVENT, DIAN_CONFIG_BROWSER_EVENT].forEach((nombre) => {
+    [DEVOLUCION_COMPRA_BROWSER_EVENT, NOTA_COMPRA_BROWSER_EVENT, DIAN_CONFIG_BROWSER_EVENT, BANCOS_BROWSER_EVENT, RECUPERACION_ALTA_BROWSER_EVENT].forEach((nombre) => {
       window.dispatchEvent(new CustomEvent(nombre, { detail: { scopes: ['*'] } }));
     });
   });
@@ -110,6 +130,8 @@ export const observarDatosRealtime = (socket: Socket): void => {
     [NOTA_COMPRA_SOCKET_EVENT, NOTA_COMPRA_BROWSER_EVENT],
     [DIAN_CONFIG_SOCKET_EVENT, DIAN_CONFIG_BROWSER_EVENT],
     [DIAN_ALERTA_SOCKET_EVENT, DIAN_ALERTA_BROWSER_EVENT],
+    [BANCOS_SOCKET_EVENT, BANCOS_BROWSER_EVENT],
+    [RECUPERACION_ALTA_SOCKET_EVENT, RECUPERACION_ALTA_BROWSER_EVENT],
   ].forEach(([socketEvent, browserEvent]) => {
     socket.on(socketEvent, (evento: unknown) => {
       window.dispatchEvent(new CustomEvent(browserEvent, { detail: evento }));
@@ -124,6 +146,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
   socket.on(INVENTARIO_SOCKET_EVENT, (evento: InventarioInvalidadoEvent) => {
     window.dispatchEvent(new CustomEvent<InventarioInvalidadoEvent>(INVENTARIO_BROWSER_EVENT, { detail: evento }));
   });
+  socket.on(ASIENTOS_SOCKET_EVENT, () => { window.dispatchEvent(new CustomEvent(ASIENTOS_BROWSER_EVENT)); });
   socket.on(GOBERNANZA_SOCKET_EVENT, (evento: GobernanzaInvalidadaEvent) => {
     window.dispatchEvent(new CustomEvent<GobernanzaInvalidadaEvent>(GOBERNANZA_BROWSER_EVENT, { detail: evento }));
   });

@@ -1,3 +1,4 @@
+import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
 import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React, { useState, useEffect } from 'react';
@@ -121,7 +122,9 @@ export const UsuarioGlobalModal = ({
         setForm(prev => ({ ...prev, [field]: value }));
     };
 
+    const capturarCierre = useCierreAltaVigente({ open, onClose });
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        const cerrarAlConfirmar = capturarCierre();
         e.preventDefault();
         const payload: CreateUsuarioGlobalData = {
             correo: form.correo,
@@ -146,8 +149,8 @@ export const UsuarioGlobalModal = ({
             return;
         }
         try {
-            await onSubmit(payload);
-            onClose();
+            const result = await onSubmit(payload);
+            if (result) cerrarAlConfirmar();
         } catch {
             // error manejado en el hook
         }
@@ -164,6 +167,7 @@ export const UsuarioGlobalModal = ({
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit}>
+                    <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 border-0 p-0 m-0">
                     <div className="py-4 space-y-4">
 
                         {/* SUPER_ADMIN: con JWT usa lista del padre; sin JWT elige rama SA → TG vía API jerárquica */}
@@ -393,6 +397,7 @@ export const UsuarioGlobalModal = ({
                                 : 'Crear Usuario'}
                         </Button>
                     </DialogFooter>
+                    </fieldset>
                 </form>
             </DialogContent>
         </Dialog>

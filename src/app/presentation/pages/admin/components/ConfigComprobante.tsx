@@ -12,6 +12,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import InventarioDocumentoSoporteConfigModal from './InventarioDocumentoSoporteConfigModal';
 import { useConfigComprobante } from './hooks/useConfigComprobante';
+import { useAsientosContables, type VistaContable } from './hooks/useAsientosContables';
+import AsientosPeriodoPanel from './asientos/AsientosPeriodoPanel';
+import FiltroPeriodoAsientos from './asientos/FiltroPeriodoAsientos';
+import VisorContableConfigModal from './asientos/VisorContableConfigModal';
+import { AYUDA_ASIENTOS } from './asientos/asientosUtils';
+import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { money, qty, shortHash, textoUsuarioComprobante, formatDate, labelTipoMovimientoLedger } from './hooks/configComprobanteTipos';
 
 export type ConfigComprobanteProps = {
@@ -22,6 +29,7 @@ export type ConfigComprobanteProps = {
 
 
 export default function ConfigComprobante({ embedded = false }: ConfigComprobanteProps = {}): React.ReactElement {
+  const asientos = useAsientosContables();
   const {
     productosConSku,
     cargarComprobantes,
@@ -41,9 +49,10 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
     form,
     setForm,
     productosLoading,
-  } = useConfigComprobante();
+    bodegas,
+  } = useConfigComprobante(asientos.periodo);
 
-  const cuerpoComprobantes = (
+  const tablaComprobantes = (
     <>
       {error ? (
         <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
@@ -143,6 +152,28 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
   );
 
 
+  const cuerpoComprobantes = (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs value={asientos.vista} onValueChange={(valor) => asientos.cambiarVista(valor as VistaContable)}>
+          <TabsList className="h-auto flex-wrap">
+            <TabsTrigger value="asientos">Asientos por movimiento</TabsTrigger>
+            <TabsTrigger value="ingresos">Ventas y membresías</TabsTrigger>
+            <TabsTrigger value="comprobantes">Resumen por comprobante</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-2">
+          <VisorContableConfigModal estado={asientos} />
+          <ModuleHelpButton compact id="btn-ayuda-asientos-contables" title={AYUDA_ASIENTOS.title} description={AYUDA_ASIENTOS.description} details={AYUDA_ASIENTOS.details} />
+        </div>
+      </div>
+      {asientos.errorVisor ? <p className="text-xs text-destructive">{asientos.errorVisor}</p> : null}
+      <FiltroPeriodoAsientos estado={asientos} />
+      {asientos.vista === 'comprobantes' ? tablaComprobantes : <AsientosPeriodoPanel estado={asientos} />}
+    </div>
+  );
+
+
   const acciones = (
     <div className="flex flex-wrap justify-end gap-2">
       <Button type="button" variant="outline" size="sm" onClick={() => setConfigOpen(true)}>
@@ -153,7 +184,7 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
         <Plus className="h-4 w-4" />
         Nuevo
       </Button>
-      <Button type="button" variant="outline" size="sm" onClick={() => void cargarComprobantes()} disabled={loading}>
+      <Button type="button" variant="outline" size="sm" onClick={() => { void cargarComprobantes(); void asientos.cargar(); }} disabled={loading || asientos.loading}>
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         Actualizar
       </Button>
@@ -236,6 +267,16 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
               </p>
             </div>
             <div className="space-y-2">
+              <Label>Bodega</Label>
+              <Select value={form.bodega} onValueChange={(value) => setForm((prev) => ({ ...prev, bodega: value }))} disabled={saving}>
+                <SelectTrigger aria-label="Bodega"><SelectValue placeholder="Selecciona la bodega" /></SelectTrigger>
+                <SelectContent className="max-h-72">
+                  {bodegas.map((b) => <SelectItem key={b.nombre} value={b.nombre}>{b.nombre}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">El asiento contable queda relacionado con esta bodega.</p>
+            </div>
+            <div className="space-y-2">
               <Label>Direccion</Label>
               <Select
                 value={form.direction}
@@ -296,7 +337,7 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="button" onClick={() => void guardarComprobante()} disabled={saving || !form.sku}>
+            <Button type="button" onClick={() => void guardarComprobante()} disabled={saving || !form.sku || !form.bodega}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               Guardar
             </Button>

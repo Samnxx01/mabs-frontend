@@ -8,6 +8,11 @@ const code = ts.transpileModule(readFileSync('src/app/hooks/useMembershipPayment
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ').replace(/import\.meta\.env/g, '({})');
 
+// El hook delega HTTP; se ejecuta el Service real contra el axiosClient simulado del escenario.
+const codigoService = ts.transpileModule(readFileSync('src/app/services/membresia/membershipPaymentService.ts', 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export const /g, 'const ').replace(/import\.meta\.env/g, '({})');
+
 function hook({ session = 'sesion', loggedIn = true, email = 'cuenta@ejemplo.com' } = {}) {
   const states = [];
   const requests = [];
@@ -47,7 +52,7 @@ function hook({ session = 'sesion', loggedIn = true, email = 'cuenta@ejemplo.com
     sessionStorage: { getItem: () => '' },
     axiosClient: { post: async (...args) => { requests.push(args); return { status: 201, data: { success: true, reference: 'pago', status: 'PENDING' } }; } },
   });
-  vm.runInContext(`${code}\nglobalThis.hook = useMembershipPaymentForm;`, context);
+  vm.runInContext(`${codigoService}\n${code}\nglobalThis.hook = useMembershipPaymentForm;`, context);
   const renderUna = () => {
     cursor = 0;
     refCursor = 0;

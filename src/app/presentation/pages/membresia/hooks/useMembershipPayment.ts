@@ -14,7 +14,9 @@ import { useMembershipPaymentForm } from '@/app/hooks/useMembershipPaymentForm';
 import { useCloudflareGate } from '@/app/hooks/useCloudflareGate';
 import { invalidateAttributionAttempt } from '@/app/services/attributionInvalidation';
 import { consultarEstadoPagoMembresia, postMembresiaSeguridadCancelarEnlacePago, getSeguridadListarParametrizacionMembresiaReferido } from '@/app/services/membresia/membershipPaymentService';
-import { ResultadoPago, normalizeMembershipPriceFromApiLegacy, steps } from './membershipPaymentTipos';
+import { normalizeMembershipPriceFromApiLegacy, steps } from './membershipPaymentTipos';
+import type { ResultadoPago } from '@/app/types/pagos/resultadoPago';
+
 
 /**
  * Estado, efectos y acciones de MembershipPayment. Las llamadas HTTP van por los servicios;

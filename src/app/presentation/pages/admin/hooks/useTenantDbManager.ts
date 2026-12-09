@@ -798,6 +798,29 @@ export function useTenantDbManager() {
   };
 
 
+  /** Cambia el entorno de una conexión previa confirmación. */
+  const handleCambiarEntorno = async (config: TenantDbConfig) => {
+    const aProductiva = !config.productivo;
+    const confirmacion = await Swal({
+      title: aProductiva ? '¿Marcar como PRODUCTIVA?' : '¿Quitar la marca de productiva?',
+      text: aProductiva
+        ? 'Se apagan sus auto-sync y se bloquea toda escritura de sincronización sobre esta base. No se borra nada.'
+        : 'La base volverá a admitir escrituras desde la conexión padre. Hazlo solo si no contiene datos productivos.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, continuar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmacion.isConfirmed) return;
+    try {
+      const res = await tenantDbService.marcarEntorno(resolverConfigId(config), aProductiva);
+      toast.success(res.msg);
+      await Promise.all([cargarConfigs(), cargarPool()]);
+    } catch (err: any) {
+      toast.error(err?.message ?? 'No se pudo cambiar el entorno');
+    }
+  };
+
   // ─── Sync ─────────────────────────────────────────────────────────────────
 
   const handleProbarConectividad = async (config: TenantDbConfig) => {
@@ -1373,6 +1396,7 @@ export function useTenantDbManager() {
     syncCollectionsFiltradas,
     syncMasivoItemsFiltrados,
     handleDesactivar,
+    handleCambiarEntorno,
     handleProbarConectividad,
     abrirDlgSync,
     cargarColeccionesSync,

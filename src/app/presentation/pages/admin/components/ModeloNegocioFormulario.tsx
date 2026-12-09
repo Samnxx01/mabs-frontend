@@ -40,7 +40,7 @@ interface ModeloNegocioFormularioProps {
 export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegocioFormularioProps) {
     const actualizar = (fn: (d: ModeloNegocioContenido) => ModeloNegocioContenido) => onChange(fn(data));
 
-    const { hero, resumen, flujo, cta } = data;
+    const { hero, resumen, flujo } = data;
 
     return (
         <div className="space-y-4">
@@ -151,40 +151,6 @@ export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegoci
                     <Plus className="mr-1 h-4 w-4" /> Agregar paso
                 </Button>
             </Seccion>
-
-            <Seccion titulo="Llamado a la acción final">
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo label="Título">
-                        <Input value={cta.titulo} maxLength={150}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, titulo: e.target.value } }))} />
-                    </Campo>
-                    <Campo label="Subtítulo">
-                        <Input value={cta.subtitulo}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, subtitulo: e.target.value } }))} />
-                    </Campo>
-                    <Campo label="Botón principal — texto">
-                        <Input value={cta.botonPrimario.texto} maxLength={120}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonPrimario: { ...d.cta.botonPrimario, texto: e.target.value } } }))} />
-                    </Campo>
-                    <Campo label="Botón principal — ruta (/registro o https://…)">
-                        <Input value={cta.botonPrimario.ruta}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonPrimario: { ...d.cta.botonPrimario, ruta: e.target.value } } }))} />
-                    </Campo>
-                    <Campo label="Botón secundario — texto">
-                        <Input value={cta.botonSecundario.texto} maxLength={120}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonSecundario: { ...d.cta.botonSecundario, texto: e.target.value } } }))} />
-                    </Campo>
-                    <Campo label="Botón secundario — ruta">
-                        <Input value={cta.botonSecundario.ruta}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonSecundario: { ...d.cta.botonSecundario, ruta: e.target.value } } }))} />
-                    </Campo>
-                </div>
-                <Campo label="Nota al pie">
-                    <Input value={cta.nota}
-                        onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, nota: e.target.value } }))} />
-                </Campo>
-            </Seccion>
-
         </div>
     );
 }

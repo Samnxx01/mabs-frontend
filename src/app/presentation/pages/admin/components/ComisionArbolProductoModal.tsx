@@ -1,24 +1,18 @@
+import { Button } from '@/components/ui/button';
+import { useComisionArbolProducto } from '@/app/hooks/comisiones/useComisionArbolProducto';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import AlcanceGeneracionesButton from './AlcanceGeneracionesButton';
-import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+
+import React from 'react';
+
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import dashboardVentaService, { VENTA_REFERIDO_ARBOL } from '@/app/services/dashboardVentaService';
-import {
-    actualizarNivel,
-    idConfiguracion,
-    makeLevel,
-    nivelesVistaArbol,
-    normalizeLevels,
-    siguienteGeneracion,
-    type EditableLevel,
-} from '@/app/services/comisiones/nivelesPipelineB';
+import { VENTA_REFERIDO_ARBOL } from '@/app/services/dashboardVentaService';
+
 import { GitBranch, Loader2, Network, Plus, Save, Trash2, UserRound, Users } from 'lucide-react';
 
 export type ComisionArbolProductoModalProps = {
@@ -46,113 +40,9 @@ export default function ComisionArbolProductoModal({
     onOpenChange,
     onSaved,
 }: ComisionArbolProductoModalProps): React.ReactElement {
-    const [puedeConfigurarAlcance, setPuedeConfigurarAlcance] = useState(false);
-    const [puedeAgregarGeneracion, setPuedeAgregarGeneracion] = useState(false);
-    const [dirty, setDirty] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [editingConfigId, setEditingConfigId] = useState<string | null>(null);
-    const [configCargada, setConfigCargada] = useState(false);
-    const [levels, setLevels] = useState<EditableLevel[]>([
-        makeLevel({ gen: 1, percent: 10 }),
-        makeLevel({ gen: 2, percent: 5 }),
-    ]);
-
-    const loadData = async (): Promise<void> => {
-        setLoading(true);
-        setPuedeAgregarGeneracion(false);
-        setPuedeConfigurarAlcance(false);
-        try {
-            const [config, capacidades] = await Promise.all([
-                dashboardVentaService.obtenerConfiguracionArbolReferido(),
-                dashboardVentaService.obtenerCapacidadesArbolReferido(),
-            ]);
-            setPuedeAgregarGeneracion(capacidades.puedeAgregarGeneracion);
-            setPuedeConfigurarAlcance(capacidades.puedeConfigurarAlcance);
-            if (!config) {
-                setEditingConfigId(null);
-                setConfigCargada(false);
-                setLevels([
-                    makeLevel({ gen: 1, percent: 10 }),
-                    makeLevel({ gen: 2, percent: 5 }),
-                ]);
-                return;
-            }
-
-            setEditingConfigId(idConfiguracion(config));
-            setConfigCargada(true);
-            setLevels(
-                config.levels.length
-                    ? config.levels.map((level) => makeLevel(level))
-                    : [makeLevel({ gen: 1, percent: 10 })]
-            );
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : 'No se pudo cargar la configuración del árbol.';
-            toast.error(message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (!open) return;
-        setDirty(false);
-        void loadData();
-    }, [open]);
-
-    useParametrizacionRealtime(['arbol-ventas'], loadData, open && !saving, dirty);
-    const treePreview = useMemo(() => nivelesVistaArbol(levels), [levels]);
-
-    const addLevel = (): void => {
-        if (!puedeAgregarGeneracion) return;
-        setDirty(true);
-        setLevels((prev) => {
-            const nextGen = siguienteGeneracion(prev);
-            return [...prev, makeLevel({ gen: nextGen, percent: 0 })];
-        });
-    };
-
-    const removeLevel = (key: string): void => {
-        setDirty(true);
-        setLevels((prev) => prev.filter((level) => level.key !== key));
-    };
-
-    const updateLevel = (key: string, field: 'gen' | 'percent', value: string): void => {
-        setDirty(true);
-        setLevels((prev) => actualizarNivel(prev, key, field, value));
-    };
-
-    const handleGuardar = async (): Promise<void> => {
-        const normalizedLevels = normalizeLevels(levels);
-        if (!normalizedLevels.length) {
-            toast.error('Configura al menos un nivel válido del árbol.');
-            return;
-        }
-
-        setSaving(true);
-        try {
-            await dashboardVentaService.guardarNivelesOrigen({
-                originType: VENTA_REFERIDO_ARBOL.originType,
-                originId: VENTA_REFERIDO_ARBOL.originId,
-                levels: normalizedLevels,
-                estado: true,
-            });
-            toast.success(
-                configCargada
-                    ? 'Porcentajes del árbol de referidos actualizados.'
-                    : 'Porcentajes del árbol de referidos creados.',
-            );
-
-            await loadData();
-            setConfigCargada(true);
-            onSaved?.();
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : 'No se pudo guardar la configuración.';
-            toast.error(message);
-        } finally {
-            setSaving(false);
-        }
-    };
+    const { puedeConfigurarAlcance, puedeAgregarGeneracion, loading, saving, cargada, editingConfigId,
+        configCargada, levels, loadData, treePreview, addLevel, removeLevel, updateLevel, handleGuardar,
+    } = useComisionArbolProducto({ open, onSaved });
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -168,6 +58,7 @@ export default function ComisionArbolProductoModal({
                     </DialogDescription>
                 </DialogHeader>
 
+                <fieldset disabled={saving || loading || !cargada} className="min-w-0 border-0 p-0">
                 <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
                     <div className="space-y-4">
                         <div className="rounded-2xl border border-info/20 bg-info/70 p-4">
@@ -305,6 +196,8 @@ export default function ComisionArbolProductoModal({
                     </div>
                 </div>
 
+                </fieldset>
+                {!cargada && !loading && <Button variant="outline" onClick={() => { void loadData(); }}>Reintentar carga de configuracion</Button>}
                 <Separator />
 
                 <DialogFooter className="gap-2 sm:justify-between">
@@ -317,7 +210,7 @@ export default function ComisionArbolProductoModal({
                         <GovernedButton actionId="sales.generations.cancel" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
                             Cancelar
                         </GovernedButton>
-                        <GovernedButton actionId="sales.generations.save" className="gap-2" onClick={() => void handleGuardar()} disabled={saving || loading}>
+                        <GovernedButton actionId="sales.generations.save" className="gap-2" onClick={() => void handleGuardar()} disabled={saving || loading || !cargada}>
                             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             Guardar árbol
                         </GovernedButton>

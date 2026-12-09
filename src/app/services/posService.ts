@@ -27,6 +27,8 @@ export interface PosTurno {
   estado: 'ABIERTO' | 'CERRADO';
   apertura: { fecha: string; baseEfectivo: number };
   totales: PosTurnoTotales;
+  /** Arqueo ciego o rol sin consulta: el backend no envía el efectivo esperado ni la diferencia. */
+  saldoOculto?: boolean;
   cierre?: {
     fecha: string | null;
     efectivoEsperado: number | null;

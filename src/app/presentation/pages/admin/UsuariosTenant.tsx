@@ -23,6 +23,7 @@ import { UsuariosEncabezado } from './components/usuarios-tenant/UsuariosEncabez
 import { UsuariosOrganigramaSeccion } from './components/usuarios-tenant/UsuariosOrganigramaSeccion';
 import { UsuariosDominiosDialog } from './components/usuarios-tenant/UsuariosDominiosDialog';
 import { UsuariosEditarTenantGlobalDialog } from './components/usuarios-tenant/UsuariosEditarTenantGlobalDialog';
+import { RecuperacionAltasPanel } from '@/app/presentation/components/admin/usuarios-tenant/RecuperacionAltasPanel';
 
 export default function UsuariosTenant(): React.ReactElement {
   const ctx = useUsuariosTenant();
@@ -196,6 +197,7 @@ export default function UsuariosTenant(): React.ReactElement {
     <div className="min-h-full p-4 md:p-6 lg:p-8 space-y-6 bg-background text-foreground">
       {/* Encabezado */}
       <UsuariosEncabezado ctx={ctx} />
+      <RecuperacionAltasPanel />
 
       {sesionEsPrincipal && (
         <p role="status" className="mx-auto max-w-5xl rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
@@ -297,9 +299,6 @@ export default function UsuariosTenant(): React.ReactElement {
         }}
         onAbrirRolesCorporativos={() => {
           abrirDesdeGobernanza(setModalRolesCorporativos);
-        }}
-        onAbrirModulosRutas={() => {
-          abrirDesdeGobernanza(setModalParametrizacionMarco);
         }}
       />
 

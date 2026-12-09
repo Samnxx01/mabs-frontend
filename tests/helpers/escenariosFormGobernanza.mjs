@@ -1,12 +1,12 @@
 // Renderiza GobernanzaFormFieldsInner SIN navegador con contextos aleatorios (pero reproducibles) y deja, por
 // escenario, el árbol pintado y la traza de lo que hace cada manejador. Sirve para comparar antes y después de
 // sacarle lógica: los valores que devuelve el contexto dependen solo de (semilla, nombre, argumentos).
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { cargarProveedor } from './trazaProveedor.mjs';
 
 const carpeta = path.join(process.cwd(), 'src', 'app', 'presentation', 'pages', 'admin', 'gobernanza');
-const REALES = /services\/gobernanza\/|utils\/(esDios|entityPublicId)|hooks\/gobernanza\/formulario\/|pages\/admin\/gobernanza\/(parametrosGobernanzaPureHelpers|gobernanzaEntityId|diosReglaRecursosJerarquia|diosReglaAyudaHelpers|tenantGlobalSelectHelpers|tenantSuperAdminInsertEndpoints)\./;
+const REALES = /pages\/admin\/gobernanza\/campos-formulario\/|services\/gobernanza\/|utils\/(esDios|entityPublicId)|hooks\/gobernanza\/formulario\/|pages\/admin\/gobernanza\/(parametrosGobernanzaPureHelpers|gobernanzaEntityId|diosReglaRecursosJerarquia|diosReglaAyudaHelpers|tenantGlobalSelectHelpers|tenantSuperAdminInsertEndpoints)\./;
 
 export const cargarFormulario = (rutaFuente = path.join(carpeta, 'GobernanzaFormFieldsInner.tsx')) =>
   cargarProveedor(readFileSync(rutaFuente, 'utf8'), carpeta, { reales: REALES, exportar: 'GobernanzaFormFieldsInner' });
@@ -125,6 +125,14 @@ function fabricarContexto(semilla, claves, anotar, endpoint) {
   return contexto;
 }
 
+/** Expande los componentes de campos reales extraidos del formulario; los controles externos siguen simulados. */
+function expandirCampos(nodo) {
+ if(Array.isArray(nodo))return nodo.map(expandirCampos);
+ if(!nodo||typeof nodo!=='object'||!nodo.props)return nodo;
+ if(typeof nodo.type==='function'&&/^GobernanzaCampo/.test(nodo.type.name))return expandirCampos(nodo.type(nodo.props));
+ return {...nodo,props:{...nodo.props,children:expandirCampos(nodo.props.children)}};
+}
+
 const serializar = (v) => {
   if (typeof v === 'function') return `[fn ${v.name}]`;
   if (v instanceof Set) return { set: [...v] };
@@ -172,8 +180,9 @@ const argumentos = (m, semilla) => {
 
 /** Claves que el componente toma del contexto (leídas del propio fuente original). */
 export const clavesDeContexto = (fuente) => {
-  const bloque = fuente.slice(fuente.indexOf('  const {\n'), fuente.indexOf('} = useParametrosGobernanzaCtx();'));
-  return bloque.replace(/^\s*const \{/, '').split(',').map((s) => s.trim()).filter(Boolean);
+  const fuentes=[fuente,...readdirSync(path.join(carpeta,'campos-formulario')).filter(n=>n.endsWith('.tsx')).map(n=>readFileSync(path.join(carpeta,'campos-formulario',n),'utf8'))];
+  const claves=fuentes.flatMap(texto=>[...texto.matchAll(/const\s*\{([^}]+)\}\s*=\s*(?:contexto|useParametrosGobernanzaCtx\(\))/g)].flatMap(m=>m[1].split(',').map(x=>x.trim()).filter(Boolean)));
+  if(!claves.length)throw new Error('No se encontraron campos del contexto.');return [...new Set(claves)];
 };
 
 /** Ejecuta un escenario: pinta, y dispara cada manejador del árbol anotando sus efectos. */
@@ -193,7 +202,7 @@ export async function ejecutarEscenario(Componente, claves, semilla) {
   const resultado = { endpoint: idEndpoint };
   try {
     runtime.slots[0] = r.si(40) ? r.de(['a', 'ZETA', '/b', ' ']) : '';
-    const arbol = pintar();
+    const arbol = expandirCampos(pintar());
     resultado.arbol = serializar(arbol);
     resultado.alPintar = traza;
     resultado.eventos = [];
@@ -204,7 +213,7 @@ export async function ejecutarEscenario(Componente, claves, semilla) {
         let error;
         try { m.fn(...args); } catch (e) { error = e.message; }
         await new Promise((s) => setImmediate(s));
-        resultado.eventos.push({ nombre: m.nombre, traza, error, ref: contexto.tenantActualizarLoadedIdRef.current });
+        resultado.eventos.push({ nombre: m.nombre, traza, error, ref: contexto.tenantActualizarLoadedIdRef?.current });
       }
     }
   } catch (e) {

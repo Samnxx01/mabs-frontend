@@ -1,3 +1,5 @@
+import { Silueta } from '@/app/presentation/components/common/Precarga';
+import { bannerEstabaVacio, recordarBannerVacio } from '@/app/utils/espacioBanner';
 import React, { useEffect, useRef, useState } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -50,6 +52,7 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
     const [searchParams] = useSearchParams();
     /** Todos los contenidos de la ruta: cada registro se dibuja por separado. */
     const [bloques, setBloques] = useState<BloqueContenido[]>([]);
+    const [rutaResuelta, setRutaResuelta] = useState<string | null>(null);
 
     useEffect(() => {
         let activo = true;
@@ -83,6 +86,7 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
                 .filter((bloque) => tieneContenidoRenderizable(bloque.contenido));
 
             let encontrados: BloqueContenido[] = [];
+            let fallo = false;
 
             // Con sesión, el contenido puede venir personalizado por tenant.
             try {
@@ -97,15 +101,21 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
                 try {
                     encontrados = aBloques(await consultar(true));
                 } catch (error) {
+                    fallo = true;
                     console.error('No se pudo cargar el contenido público de la sección:', error);
                 }
             }
 
             if (!activo) return;
+            if (!fallo) recordarBannerVacio(`nosotros:${rutaConsulta}`, !encontrados.length);
             setBloques(encontrados);
+            setRutaResuelta(rutaConsulta);
         };
 
-        void cargarContenido();
+        cargarContenido().catch((error) => {
+            console.error('No se pudo preparar el contenido de la sección:', error);
+            if (activo) setRutaResuelta(rutaConsulta);
+        });
 
         return () => {
             activo = false;
@@ -113,7 +123,16 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
     }, [rutaConsulta, versionContenido]);
 
     // Sin registros activos no se muestra nada: no hay contenido de respaldo.
-    if (!bloques.length) return null;
+    if (!bloques.length) {
+        if (rutaResuelta === rutaConsulta || bannerEstabaVacio(`nosotros:${rutaConsulta}`)) return null;
+        return (
+            <div className="bg-background py-12 md:py-24" aria-busy="true">
+                <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <Silueta className="h-[420px] w-full !rounded-xl" />
+                </div>
+            </div>
+        );
+    }
 
     const esCtaInscripcionMembresia = (contenido: AboutUsContenido): boolean => {
         if (contenido.buttonAction === 'REFERIDOS') return true;

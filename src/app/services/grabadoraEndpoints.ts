@@ -107,4 +107,8 @@ export const suscribirConsumidor = (fn: () => void): (() => void) => {
   return () => { oyentesConsumidor.delete(fn); };
 };
 export const getComponenteActual = (): string | null => consumidores[consumidores.length - 1]?.componente ?? componenteActual;
+/** Cadena de consumidores, del más interno a la página: permite heredar la vista del padre a un subcomponente sin ruta. */
+export const getCadenaComponentes = (): string[] => [...new Set(
+  [...consumidores.map((item) => item.componente).reverse(), componenteActual].filter((n): n is string => Boolean(n)),
+)].slice(0, 10);
 export const getVistaConsumidoraActual = (): string => consumidores[consumidores.length - 1]?.ruta || rutaRegistradaActual || vistaDeLaVentana();

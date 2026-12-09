@@ -1,4 +1,5 @@
 import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
+import PublicarTerminosRegistro from '@/app/presentation/components/admin/PublicarTerminosRegistro';
 import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React, { useEffect, useState, useRef } from 'react';
@@ -138,6 +139,7 @@ export default function DocumentosCorporativos() {
 
   return (
     <>
+      <PublicarTerminosRegistro />
       <Card className="max-w-4xl mx-auto mt-8 shadow-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

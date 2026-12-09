@@ -1,3 +1,5 @@
+import { Silueta } from '@/app/presentation/components/common/Precarga';
+import { bannerEstabaVacio, recordarBannerVacio } from '@/app/utils/espacioBanner';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
@@ -33,6 +35,15 @@ interface BannerContenido {
     imagen: string;
 }
 
+/** Textos e imagen que se usan cuando la consulta termina sin publicidad administrada. */
+export interface BannerRespaldo {
+    badge: string;
+    titulo: string;
+    descripcion: string;
+    ctaText: string;
+    imagen: string;
+}
+
 /** Compara rutas ignorando barra final, para validar el destino parametrizado. */
 const mismaRuta = (a: string, b: string): boolean => {
     const norm = (valor: string) => String(valor || '').split('?')[0].replace(/\/+$/, '') || '/';
@@ -45,7 +56,9 @@ export default function AffiliateBanner({
     ctaText,
     onCtaClick,
     previewPath,
-}: AffiliateBannerProps & { previewPath?: string } = {}): React.ReactElement | null {
+    rutaRespaldo,
+    respaldo,
+}: AffiliateBannerProps & { previewPath?: string; rutaRespaldo?: string; respaldo?: BannerRespaldo } = {}): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
     // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
@@ -57,6 +70,7 @@ export default function AffiliateBanner({
     const [loading, setLoading] = useState(false);
     const [contenido, setContenido] = useState<BannerContenido | null>(null);
     const [imagenFallida, setImagenFallida] = useState(false);
+    const [rutaResuelta, setRutaResuelta] = useState<string | null>(null);
 
     // Todo el contenido proviene del registro de Publicidad de tipo BANNER
     // asociado a esta ruta: no hay textos ni imagen por defecto en el código.
@@ -70,19 +84,25 @@ export default function AffiliateBanner({
                     tipos.find((tipo) => tipo.codigo === codigo)?.visual?.render === 'BANNER'
                     || codigo === 'BANNER';
 
-                const consultar = (comoVisitante: boolean) => obtenerPublicidadesActivas({
-                    path: rutaConsulta,
-                    seccionPath: rutaConsulta,
+                const consultar = (ruta: string, comoVisitante: boolean) => obtenerPublicidadesActivas({
+                    path: ruta,
+                    seccionPath: ruta,
                     comoVisitante,
                 });
 
                 const elegir = (lista: PublicidadModal[]): PublicidadModal | null =>
                     lista.find((item) => item.estado && esBanner(item.presentacion)) || null;
 
-                let publicidad = elegir(await consultar(false));
-                if (!publicidad) publicidad = elegir(await consultar(true));
+                const buscar = async (ruta: string): Promise<PublicidadModal | null> =>
+                    elegir(await consultar(ruta, false)) || elegir(await consultar(ruta, true));
+
+                // El banner propio de la ruta tiene prioridad; sin él se usa el de la ruta de respaldo.
+                let publicidad = await buscar(rutaConsulta);
+                if (!publicidad && rutaRespaldo) publicidad = await buscar(rutaRespaldo);
                 if (!activo) return;
 
+                recordarBannerVacio(`afiliados:${rutaConsulta}`, !publicidad);
+                setRutaResuelta(rutaConsulta);
                 setContenido(publicidad ? {
                     publicidadId: String(publicidad.iud || publicidad._id || ''),
                     badge: String(publicidad.subtittle || '').trim(),
@@ -96,6 +116,7 @@ export default function AffiliateBanner({
                 if (!activo) return;
                 console.error('No se pudo cargar el banner de afiliados:', error);
                 setContenido(null);
+                setRutaResuelta(rutaConsulta);
             }
         };
 
@@ -104,7 +125,7 @@ export default function AffiliateBanner({
         return () => {
             activo = false;
         };
-    }, [rutaConsulta, versionContenido]);
+    }, [rutaConsulta, rutaRespaldo, versionContenido]);
 
     const handleCtaClick = async (): Promise<void> => {
         if (onCtaClick) {
@@ -174,14 +195,27 @@ export default function AffiliateBanner({
     };
 
     // Las props siguen permitiendo un override puntual desde quien lo monte.
-    const tituloHtml = contenido?.tituloHtml || (title ? sanitizeRichText(title) : '');
-    const descripcionHtml = contenido?.descripcionHtml || (description ? sanitizeRichText(description) : '');
-    const textoBoton = contenido?.ctaText || ctaText || '';
-    const imagen = contenido?.imagen || '';
+    // El respaldo entra solo con la consulta ya resuelta, para no mostrarlo y reemplazarlo enseguida.
+    const porDefecto = !contenido && rutaResuelta === rutaConsulta ? respaldo : undefined;
+    const titulo = porDefecto?.titulo || title;
+    const descripcion = porDefecto?.descripcion || description;
+    const tituloHtml = contenido?.tituloHtml || (titulo ? sanitizeRichText(titulo) : '');
+    const descripcionHtml = contenido?.descripcionHtml || (descripcion ? sanitizeRichText(descripcion) : '');
+    const textoBoton = contenido?.ctaText || porDefecto?.ctaText || ctaText || '';
+    const imagen = contenido?.imagen || porDefecto?.imagen || '';
+    const badge = contenido?.badge || porDefecto?.badge || '';
 
     // Sin contenido administrado el banner no se muestra: nada queda quemado.
     if (!richTextToPlain(tituloHtml) && !richTextToPlain(descripcionHtml)) {
-        return null;
+        if (rutaResuelta === rutaConsulta || (!respaldo && bannerEstabaVacio(`afiliados:${rutaConsulta}`))) return null;
+        // Mientras se consulta se reserva el espacio para que lo de abajo no salte.
+        return (
+            <div className="bg-background py-12 md:py-24" aria-busy="true">
+                <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <Silueta className="h-[560px] w-full !rounded-xl md:h-[420px]" />
+                </div>
+            </div>
+        );
     }
 
     const hayImagen = Boolean(imagen) && !imagenFallida;
@@ -204,12 +238,12 @@ export default function AffiliateBanner({
                     ) : null}
 
                     <div className="order-2 space-y-4 p-6 text-center md:p-12 md:text-left">
-                        {contenido?.badge ? (
+                        {badge ? (
                             <Badge
                                 className="mb-2 border-primary/20 bg-primary/20 font-semibold text-primary transition-colors hover:bg-primary/30"
                                 variant="outline"
                             >
-                                {contenido.badge}
+                                {badge}
                             </Badge>
                         ) : null}
 

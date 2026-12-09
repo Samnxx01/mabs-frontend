@@ -678,7 +678,7 @@
     "type": "string"
    }
   ],
-  "originalArgs": "`https://server-mabs-xo9s.onrender.com/api/usuarios/inactivousuario/${userId}`,\n        {\n          method: 'DELETE',\n        }"
+  "originalArgs": "`/api/usuarios/inactivousuario/${userId}`,\n        {\n          method: 'DELETE',\n        }"
  },
  {
   "service": "src/app/services/admin/gestionPersonasService.ts",

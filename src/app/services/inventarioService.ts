@@ -1017,8 +1017,95 @@ export interface InventarioComprobantesContablesPage {
   limit: number;
 }
 
+/** Vistas del diario: un asiento por movimiento de inventario o los ingresos por ventas y membresías. */
+export type VistaAsientos = 'asientos' | 'ingresos';
+
+export interface AsientoContable {
+  id: string;
+  origen: string;
+  fecha: string;
+  tipo: string;
+  direccion: 'IN' | 'OUT' | null;
+  secuencias: Array<{ rol: string; tipo: string; numero: string }>;
+  producto: { nombre: string | null; sku: string | null } | null;
+  /** Bodega cuyo stock afectó el movimiento; null en asientos de ingreso. */
+  bodega?: string | null;
+  cantidad: number | null;
+  costoUnitario: number | null;
+  total: number;
+  lineas: Array<{ concepto: string; cuenta: string | null; debito: number; credito: number; bodega?: string }>;
+  motivo: string | null;
+  usuario: { nombre: string | null; correo: string | null } | null;
+  ip: string | null;
+  hash: string | null;
+  hashAnterior: string | null;
+  esReversa: boolean;
+}
+
+export interface AsientoPendiente {
+  id: string;
+  origen: string | null;
+  documento: string | null;
+  fecha: string;
+  total: number;
+  estado: string;
+  motivo: string | null;
+  intentos: number;
+  esReversa: boolean;
+}
+
+export interface AsientosPage {
+  data: AsientoContable[];
+  total: number;
+  page: number;
+  limit: number;
+  resumen: { totalAsientos: number; valorEntrada?: number; valorSalida?: number; cantidadEntrada?: number; cantidadSalida?: number;
+    porBodega?: Array<{ bodega: string | null; valorEntrada: number; valorSalida: number; cantidadEntrada: number; cantidadSalida: number }>;
+  };
+  pendientes: AsientoPendiente[];
+}
+
+export type CodigoTotalVisor =
+  | 'ASIENTOS' | 'DEBITOS_CREDITOS' | 'ENTRADAS_VALOR' | 'SALIDAS_VALOR'
+  | 'ENTRADAS_CANTIDAD' | 'SALIDAS_CANTIDAD' | 'SIN_CONTABILIZAR';
+
+export type PeriodoInicialVisor = 'MES_ACTUAL' | 'MES_ANTERIOR' | 'ANIO_ACTUAL' | 'FIJO';
+
+export interface TotalVisorContable {
+  codigo: CodigoTotalVisor;
+  etiqueta: string;
+  visible: boolean;
+  orden: number;
+}
+
+/** Parametrización editable del visualizador de asientos. */
+export interface VisorContableParametros {
+  zonaNombre: string;
+  desfaseHorarioHoras: number;
+  aniosHaciaAtras: number;
+  periodoInicial: PeriodoInicialVisor;
+  anioFijo: number | null;
+  /** 0 = todo el año. */
+  mesFijo: number | null;
+  permitirTodoElAnio: boolean;
+  totales: TotalVisorContable[];
+}
+
+/** Parametrización vigente más lo que resuelve el backend: periodo inicial y años ofrecidos. */
+export interface VisorContable extends VisorContableParametros {
+  periodo: { anio: number; mes: number };
+  anios: number[];
+}
+
+export interface FiltroPeriodoContable {
+  anio?: number;
+  mes?: number;
+}
+
 export interface CrearComprobanteContablePayload {
   sku: string;
+  /** Bodega cuyo stock afecta el comprobante (obligatoria). */
+  bodega: string;
   direction: 'IN' | 'OUT';
   quantity: number;
   unitCost?: number;
@@ -1628,7 +1715,7 @@ const inventarioService = {
   },
 
   async listarComprobantesContables(
-    params: { page?: number; limit?: number; q?: string } = {},
+    params: { page?: number; limit?: number; q?: string; anio?: number; mes?: number } = {},
   ): Promise<InventarioComprobantesContablesPage> {
     const resp = await apiFetch(
       `/api/inventario/config/comprobantes-contables${buildQuery(params)}`,
@@ -1639,6 +1726,36 @@ const inventarioService = {
       total: Number(resp?.total || 0),
       page: Number(resp?.page || params.page || 1),
       limit: Number(resp?.limit || params.limit || 20),
+    };
+  },
+
+  /** Asientos del periodo (año y mes en hora Colombia) para el visualizador contable. */
+  /** GET /api/inventario/config/visor-contable. Lo usa: hooks/useVisorContable.ts. */
+  async obtenerVisorContable(): Promise<VisorContable> {
+    const resp = await apiFetch('/api/inventario/config/visor-contable', { method: 'GET' });
+    return resp?.data as VisorContable;
+  },
+
+  /** PUT /api/inventario/config/visor-contable. Propaga 400, 401, 403 y 409. Lo usa: hooks/useVisorContable.ts. */
+  async guardarVisorContable(parametros: VisorContableParametros): Promise<VisorContable> {
+    const resp = await apiFetch('/api/inventario/config/visor-contable', { method: 'PUT', body: parametros });
+    return resp?.data as VisorContable;
+  },
+
+  async listarAsientosContables(
+    params: { vista: VistaAsientos; page?: number; limit?: number; q?: string } & FiltroPeriodoContable,
+  ): Promise<AsientosPage> {
+    const resp = await apiFetch(
+      `/api/inventario/config/comprobantes-contables${buildQuery({ ...params })}`,
+      { method: 'GET' },
+    );
+    return {
+      data: Array.isArray(resp?.data) ? resp.data as AsientosPage['data'] : [],
+      total: Number(resp?.total || 0),
+      page: Number(resp?.page || params.page || 1),
+      limit: Number(resp?.limit || params.limit || 50),
+      resumen: (resp?.resumen || { totalAsientos: 0 }) as AsientosPage['resumen'],
+      pendientes: Array.isArray(resp?.pendientes) ? resp.pendientes as AsientosPage['pendientes'] : [],
     };
   },
 

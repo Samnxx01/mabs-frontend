@@ -35,12 +35,12 @@ test('si el frontend aún no responde no se ofrece recargar', () => {
   assert.deepEqual(correr([['f1', 'b1'], [null, 'b2'], [null, 'b2'], [null, 'b2']]), [false, false, false, false]);
 });
 
-test('el aviso de una versión se muestra máximo dos veces y una versión nueva vuelve a contar', () => {
+test('el aviso de una versión se muestra una sola vez y una versión nueva vuelve a contar', () => {
   let registro = null;
   const vistos = ['v2', 'v2', 'v2', 'v2', 'v3'].map((clave) => {
     const r = registrarAviso(registro, clave);
     registro = r.registro;
     return r.mostrar;
   });
-  assert.deepEqual(vistos, [true, true, false, false, true]);
+  assert.deepEqual(vistos, [true, false, false, false, true]);
 });

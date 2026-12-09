@@ -3,15 +3,16 @@
 import { apiFetch } from '@/app/services/api';
 
 /**
- * Ejecuta `DELETE https://server-mabs-xo9s.onrender.com/api/usuarios/inactivousuario/{userId}` (cliente apiFetch).
- * Extraída de `EstadoUsuarios.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ * Ejecuta `DELETE /api/usuarios/inactivousuario/{userId}` (cliente apiFetch) contra el backend del entorno.
+ * Antes apuntaba a un servidor fijo de Render, sin importar dónde corriera la aplicación. El nombre de la
+ * función se conserva porque lo registra el manifiesto de pruebas de equivalencia.
  *
- * @param userId - Valor que se inserta en la ruta o en la query de la URL. (string)
+ * @param userId - Valor que se inserta en la ruta. (string)
  *
- * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * @returns Promesa con la respuesta del servidor.
  */
 export const deleteHttpsServerMabsXo9sOnrenderComUsuariosInactivousuario = (userId: string) =>
-    apiFetch(`https://server-mabs-xo9s.onrender.com/api/usuarios/inactivousuario/${userId}`,
+    apiFetch(`/api/usuarios/inactivousuario/${userId}`,
         {
           method: 'DELETE',
         });

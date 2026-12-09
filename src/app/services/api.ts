@@ -6,7 +6,7 @@ import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
 import { validarHostSaliente } from '@/app/services/comun/guardiaHostSaliente';
-import { grabarConsumo, getVistaConsumidoraActual } from '@/app/services/grabadoraEndpoints';
+import { grabarConsumo, getCadenaComponentes, getVistaConsumidoraActual } from '@/app/services/grabadoraEndpoints';
 import {
     AUTH_COOKIE_MODE,
     TOKEN_CENTINELA,
@@ -153,6 +153,9 @@ const resolveSpaContext = (endpoint: string): string => {
     return String(sessionStorage.getItem(HYBRID_SPA_PATH_STORAGE_KEY) || '').trim();
 };
 
+/** Las cabeceras HTTP solo admiten ASCII; un nombre con tildes haría fallar la petición completa. */
+const esNombreEnviable = (nombre: string): boolean => /^[A-Za-z][A-Za-z0-9_]*$/.test(nombre);
+
 const buildSafeHeaders = (
     headers: ApiHeaders | undefined,
     useAuth: boolean,
@@ -183,7 +186,11 @@ const buildSafeHeaders = (
     }
 
     // Vista desde la que se consume la API: el backend la usa para registrar APIs nuevas (el Referer cross-site llega sin ruta).
-    if (typeof window !== 'undefined') safeHeaders['x-mabs-vista'] = getVistaConsumidoraActual();
+    if (typeof window !== 'undefined') {
+        safeHeaders['x-mabs-vista'] = getVistaConsumidoraActual();
+        const componentes = getCadenaComponentes().filter(esNombreEnviable).join(',');
+        if (componentes) safeHeaders['x-mabs-componente'] = componentes;
+    }
 
     if (spaFrontendPath) {
         safeHeaders['x-mabs-frontend-path'] = spaFrontendPath;
@@ -237,6 +244,8 @@ axiosClient.interceptors.request.use((config) => {
     if (esUrlApiPropia(config.url) && config.mabsProposito !== 'sesion') {
         if (typeof window !== 'undefined' && !config.headers.has('x-mabs-vista')) {
             config.headers.set('x-mabs-vista', getVistaConsumidoraActual());
+            const componentes = getCadenaComponentes().filter(esNombreEnviable).join(',');
+            if (componentes) config.headers.set('x-mabs-componente', componentes);
         }
         grabarConsumo(config.method, config.url, String(config.headers.get('x-mabs-vista') || getVistaConsumidoraActual()));
     }
@@ -284,6 +293,7 @@ const apiFetchDirecto = async (
     requestOptions.headers = buildSafeHeaders(requestOptions.headers, useAuth, token, spaFrontendPath);
     if (options.proposito === 'sesion') {
         delete requestOptions.headers['x-mabs-vista'];
+        delete requestOptions.headers['x-mabs-componente'];
         delete requestOptions.headers['x-mabs-frontend-path'];
     }
 
@@ -349,7 +359,11 @@ const apiFetchDirecto = async (
                 respuesta: axiosResponse.data,
             });
         }
-        if (status === 401 && useAuth && logoutOn401) {
+        // El backend niega todo acceso privado a una cuenta sin rol ni tenant: se cierra la sesión local para que
+        // no pueda quedarse en una ruta privada (aunque la llamada tenga logoutOn401 en false).
+        const cuentaSinAlcance = status === 403 && useAuth && typeof axiosResponse.data === 'string'
+            && axiosResponse.data.includes('USUARIO_SIN_ROL_NI_TENANT');
+        if (cuentaSinAlcance || (status === 401 && useAuth && logoutOn401)) {
             invalidateSplashLogoCache();
             localStorage.removeItem('user');
             limpiarSesion();
@@ -359,11 +373,13 @@ const apiFetchDirecto = async (
             localStorage.removeItem('mabs_private_home_route');
             const sesionRevocada = typeof axiosResponse.data === 'string' && axiosResponse.data.includes('SESSION_REVOKED');
             guardarAvisoRedireccion(
-                sesionRevocada
-                    ? 'Un administrador cerró tu sesión. Inicia sesión nuevamente.'
-                    : 'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente.',
+                cuentaSinAlcance
+                    ? 'Tu usuario no tiene rol ni tenant asignado. Contacta al administrador.'
+                    : sesionRevocada
+                        ? 'Un administrador cerró tu sesión. Inicia sesión nuevamente.'
+                        : 'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente.',
             );
-            registrarRedireccion('api-401-sesion-invalida', {
+            registrarRedireccion(cuentaSinAlcance ? 'api-403-cuenta-sin-rol-ni-tenant' : 'api-401-sesion-invalida', {
                 endpoint,
                 metodo: requestOptions.method ?? 'GET',
                 sesionRevocada,

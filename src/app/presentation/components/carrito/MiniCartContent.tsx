@@ -18,7 +18,9 @@ import type { CartProductGroup } from '@/app/presentation/components/carrito/car
 import MiniCartQuantityRow from '@/app/presentation/components/carrito/MiniCartQuantityRow';
 import type { MiniCartConfig } from '@/app/config/miniCartConfig';
 import terceroService from '@/app/services/terceroService';
-import DatosFacturacionInvitadoModal, { type DatosFacturacionInvitado } from './DatosFacturacionInvitadoModal';
+import DatosFacturacionInvitadoModal from './DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+
 import { persistCheckoutFacturacionHandoff } from '@/app/utils/checkoutSessionCache';
 import { getAuthToken } from '@/app/services/sesionService';
 
