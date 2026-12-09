@@ -25,15 +25,16 @@ export const getPerfilSeguridadListarTipoCuentaBancaria = (API_BASE_URL: string)
     apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/tipo/cuenta-bancaria`, { method: 'GET' });
 
 /**
- * Ejecuta `GET {API_BASE_URL}/perfil/seguridad/listar/bancos-wompi` (cliente apiFetch).
- * Extraída de `CuentaBancariaForm.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
+ * Ejecuta `GET {API_BASE_URL}/perfil/seguridad/listar/bancos-colombia` (cliente apiFetch): el catálogo ÚNICO de bancos
+ * (lista oficial SFC con el ID de Wompi cuando hay equivalencia). Es la misma lista que muestra la pestaña de
+ * catálogo; antes este formulario leía solo el catálogo de Wompi, que quedaba vacío sin credenciales de Pagos a Terceros.
  *
- * @param API_BASE_URL - Valor que se inserta en la ruta o en la query de la URL. (string)
+ * @param API_BASE_URL - Valor que se inserta en la ruta de la URL. (string)
  *
- * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
+ * @returns Promesa con `{ ok, total, conIdWompi, bancos }`.
  */
-export const getPerfilSeguridadListarBancosWompi = (API_BASE_URL: string) =>
-    apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/bancos-wompi`, { method: 'GET' });
+export const getPerfilSeguridadListarBancosCatalogo = (API_BASE_URL: string) =>
+    apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, { method: 'GET' });
 
 /**
  * Ejecuta `GET {API_BASE_URL}/perfil/seguridad/cuenta-bancaria` (cliente apiFetch).

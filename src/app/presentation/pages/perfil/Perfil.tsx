@@ -391,7 +391,7 @@ export default function Perfil(): React.ReactElement {
         { key: 'linkVentas', label: 'Generador enlace ventas', icon: Link2, isVisible: generadorVentasVisible },
         { key: 'linkReferidos', label: 'Generador enlace referidos', icon: Users, isVisible: generadorReferidosVisible },
         { key: 'banking', label: 'Cuenta Bancaria', icon: Landmark, isVisible: true },
-        { key: 'bankCatalog', label: 'Bancos Wompi', icon: Landmark, isVisible: isTenantSuperAdmin },
+        { key: 'bankCatalog', label: 'Catálogo de bancos', icon: Landmark, isVisible: isTenantSuperAdmin },
         { key: 'history', label: 'Historial de Pedidos', icon: Calendar, isVisible: true },
     ];
 

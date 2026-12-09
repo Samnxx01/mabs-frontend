@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { type BankAccount, type BankAccountType, type WompiBankCatalogItem } from '@/types/common';
-import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoCuentaBancaria, getPerfilSeguridadListarBancosWompi, getPerfilSeguridadCuentaBancaria, getApi, deletePerfilSeguridadCuentaBancaria } from '@/app/services/perfil/cuentaBancariaFormService';
-import { TipoDocumento, FormState, EMPTY_FORM, API_BASE_URL, CuentaBancariaFormProps } from './cuentaBancariaFormTipos';
+import { type BankAccount, type BankAccountType, type ColombiaBankCatalogItem } from '@/types/common';
+import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoCuentaBancaria, getPerfilSeguridadListarBancosCatalogo, getPerfilSeguridadCuentaBancaria, getApi, deletePerfilSeguridadCuentaBancaria } from '@/app/services/perfil/cuentaBancariaFormService';
+import { TipoDocumento, FormState, EMPTY_FORM, API_BASE_URL, CuentaBancariaFormProps, nombreBancoVisible, claveBanco } from './cuentaBancariaFormTipos';
 
 /**
  * Estado, efectos y acciones de CuentaBancariaForm. Las llamadas HTTP van por los servicios;
@@ -15,7 +15,7 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
 
   const [tiposCuenta, setTiposCuenta] = useState<BankAccountType[]>([]);
 
-  const [bancosCatalogo, setBancosCatalogo] = useState<WompiBankCatalogItem[]>([]);
+  const [bancosCatalogo, setBancosCatalogo] = useState<ColombiaBankCatalogItem[]>([]);
 
   const [cuentas, setCuentas] = useState<BankAccount[]>([]);
 
@@ -38,6 +38,12 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
   );
 
 
+  const bancoSeleccionado = useMemo(
+    () => bancosCatalogo.find((item) => item.iud === form.banco_ref) || null,
+    [bancosCatalogo, form.banco_ref]
+  );
+
+
   const resetForm = () => {
     setForm({
       ...EMPTY_FORM,
@@ -54,7 +60,7 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
       const [tiposDocRes, tiposCuentaRes, bancosRes, cuentasRes] = await Promise.all([
         getPerfilSeguridadTipoDocumentos(API_BASE_URL),
         getPerfilSeguridadListarTipoCuentaBancaria(API_BASE_URL),
-        getPerfilSeguridadListarBancosWompi(API_BASE_URL),
+        getPerfilSeguridadListarBancosCatalogo(API_BASE_URL),
         getPerfilSeguridadCuentaBancaria(API_BASE_URL),
       ]);
 
@@ -84,6 +90,18 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
   };
 
 
+  /** Elige un banco del catálogo único: fija nombre, referencia y, si existe, el ID de Wompi (vacío si aún no hay equivalencia). */
+  const handleSeleccionarBanco = (bancoRef: string) => {
+    const banco = bancosCatalogo.find((item) => item.iud === bancoRef);
+    setForm((prev) => ({
+      ...prev,
+      banco_ref: bancoRef,
+      banco: banco ? nombreBancoVisible(banco) : '',
+      banco_codigo: banco?.wompiBankId || '',
+    }));
+  };
+
+
   const handleCreate = () => {
     setEditingId(null);
     setForm({
@@ -100,16 +118,18 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
         ? (cuenta.tipo_documento?._id || cuenta.tipo_documento?.iud || '')
         : '';
 
-    const bancoSeleccionado = bancosCatalogo.find(
-      (item) => item.wompiBankId === cuenta.banco_codigo
-    );
+    // La cuenta guardada se reconoce primero por su ID de Wompi y, si no lo tiene, por el nombre del banco.
+    const bancoSeleccionado =
+      (cuenta.banco_codigo ? bancosCatalogo.find((item) => item.wompiBankId === cuenta.banco_codigo) : undefined)
+      || bancosCatalogo.find((item) => claveBanco(nombreBancoVisible(item)) === claveBanco(cuenta.banco || ''));
 
     setEditingId(cuenta.iud);
     setForm({
       nombre_titular: cuenta.nombre_titular || '',
       tipo_documento: tipoDocumentoId,
       numero_documento: cuenta.numero_documento || '',
-      banco: bancoSeleccionado?.nombre || cuenta.banco || '',
+      banco: bancoSeleccionado ? nombreBancoVisible(bancoSeleccionado) : (cuenta.banco || ''),
+      banco_ref: bancoSeleccionado?.iud || '',
       banco_codigo: bancoSeleccionado?.wompiBankId || cuenta.banco_codigo || '',
       tipo_cuenta_codigo: cuenta.tipo_cuenta_codigo || 'AHORROS',
       numero_cuenta: cuenta.numero_cuenta || '',
@@ -125,12 +145,13 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
   const handleSubmit = async () => {
     try {
       setSaving(true);
-      const bancoSeleccionado = bancosCatalogo.find((item) => item.wompiBankId === form.banco_codigo);
+      const bancoSeleccionado = bancosCatalogo.find((item) => item.iud === form.banco_ref);
+      const { banco_ref: _bancoRef, ...formSinReferencia } = form;
       const payload = {
-        ...form,
+        ...formSinReferencia,
         nombre_titular: form.nombre_titular.trim(),
         numero_documento: form.numero_documento.trim(),
-        banco: bancoSeleccionado?.nombre || form.banco.trim(),
+        banco: bancoSeleccionado ? nombreBancoVisible(bancoSeleccionado) : form.banco.trim(),
         banco_codigo: bancoSeleccionado?.wompiBankId || form.banco_codigo.trim() || undefined,
         numero_cuenta: form.numero_cuenta.replace(/\s+/g, ''),
         correo_titular: form.correo_titular.trim() || undefined,
@@ -189,6 +210,8 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
     cuentaPrincipal,
     resetForm,
     handleInputChange,
+    handleSeleccionarBanco,
+    bancoSeleccionado,
     handleCreate,
     handleEdit,
     handleSubmit,

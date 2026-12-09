@@ -205,18 +205,26 @@ export interface WompiBankCatalogItem {
   estado: boolean;
 }
 
+/**
+ * Banco del catálogo ÚNICO: lista oficial de la Superfinanciera (SFC) con el ID de Wompi Pagos a Terceros cuando hay
+ * equivalencia. Los bancos que solo existen en Wompi (p. ej. billeteras) vienen con `fuente: 'WOMPI_PAYOUTS'` y sin
+ * datos SFC (`sfcId`, `tipoEntidad`, `codigoEntidad` en null).
+ */
 export interface ColombiaBankCatalogItem {
   iud: string;
-  sfcId: string;
-  tipoEntidad: string;
-  codigoEntidad: string;
+  sfcId: string | null;
+  tipoEntidad: string | null;
+  codigoEntidad: string | null;
   nombre: string;
   nombreCorto?: string | null;
   nit?: string | null;
   ciudad?: string | null;
   sitioWeb?: string | null;
-  fuente: 'SUPERFINANCIERA_DATOS_ABIERTOS';
+  fuente: 'SUPERFINANCIERA_DATOS_ABIERTOS' | 'WOMPI_PAYOUTS';
   estado: boolean;
+  /** ID del banco en Wompi Pagos a Terceros; null si aún no hay equivalencia. */
+  wompiBankId?: string | null;
+  wompiNombre?: string | null;
 }
 
 export interface BankAccount {

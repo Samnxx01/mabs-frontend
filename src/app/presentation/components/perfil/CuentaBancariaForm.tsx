@@ -9,13 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useCuentaBancariaForm } from './hooks/useCuentaBancariaForm';
-import { CuentaBancariaFormProps } from './hooks/cuentaBancariaFormTipos';
+import { CuentaBancariaFormProps, nombreBancoVisible } from './hooks/cuentaBancariaFormTipos';
 
 export default function CuentaBancariaForm(props: CuentaBancariaFormProps): React.ReactElement {
   const {
     cuentaPrincipal,
     resetForm,
     handleInputChange,
+    handleSeleccionarBanco,
+    bancoSeleccionado,
     handleCreate,
     handleEdit,
     handleSubmit,
@@ -157,29 +159,38 @@ export default function CuentaBancariaForm(props: CuentaBancariaFormProps): Reac
               </div>
               <div className="space-y-1">
                 <Label htmlFor="banco">Banco</Label>
-                <Select
-                  value={form.banco_codigo}
-                  onValueChange={(value) => {
-                    const banco = bancosCatalogo.find((item) => item.wompiBankId === value);
-                    handleInputChange('banco_codigo', value);
-                    handleInputChange('banco', banco?.nombre || '');
-                  }}
-                >
+                <Select value={form.banco_ref} onValueChange={handleSeleccionarBanco}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un banco" />
+                    <SelectValue placeholder={bancosCatalogo.length ? 'Selecciona un banco' : 'No hay bancos cargados'} />
                   </SelectTrigger>
                   <SelectContent>
                     {bancosCatalogo.map((banco) => (
-                      <SelectItem key={banco.iud} value={banco.wompiBankId}>
-                        {banco.nombre}
+                      <SelectItem key={banco.iud} value={banco.iud}>
+                        {nombreBancoVisible(banco)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {bancosCatalogo.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    El catálogo de bancos está vacío. Un administrador debe sincronizarlo en la pestaña «Catálogo de bancos».
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="banco_codigo">ID de banco Wompi</Label>
-                <Input id="banco_codigo" value={form.banco_codigo} readOnly className="bg-muted" />
+                <Input
+                  id="banco_codigo"
+                  value={form.banco_codigo}
+                  placeholder={bancoSeleccionado ? 'Sin equivalencia en Wompi' : 'Se completa al elegir el banco'}
+                  readOnly
+                  className="bg-muted"
+                />
+                {bancoSeleccionado && !bancoSeleccionado.wompiBankId && (
+                  <p className="text-xs text-muted-foreground">
+                    Este banco aún no tiene ID de Wompi, por lo que no se podrá usar para el pago automático hasta que un administrador sincronice el catálogo.
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="tipo_cuenta_codigo">Tipo de cuenta</Label>
