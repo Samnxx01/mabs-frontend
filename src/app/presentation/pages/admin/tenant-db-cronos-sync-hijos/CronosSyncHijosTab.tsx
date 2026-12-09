@@ -25,6 +25,8 @@ import { CronosSyncJerarquiaModoSection } from './CronosSyncJerarquiaModoSection
 import { CronosSyncJerarquiaAlcanceSection } from './CronosSyncJerarquiaAlcanceSection';
 import { CronosSyncJerarquiaDestinosSection } from './CronosSyncJerarquiaDestinosSection';
 import { CronosSyncJerarquiaDestinosEditor } from './CronosSyncJerarquiaDestinosEditor';
+import { CronosSyncSeguimientoReplica } from './CronosSyncSeguimientoReplica';
+import type { SeguimientoReplicaEstado } from '@/app/presentation/pages/admin/hooks/useSeguimientoReplica';
 import { useConfigsReplica } from '@/app/presentation/pages/admin/hooks/useConfigsReplica';
 import { validarDestinosUi } from '@/app/presentation/pages/admin/hooks/destinosReplicaCron';
 
@@ -72,6 +74,8 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
   const [form, setForm] = useState<CronSyncHijosSettings>(DEFAULT_FORM);
   // La confirmación no se guarda: hay que darla en cada sesión para activar el interruptor.
   const [destinosConfirmados, setDestinosConfirmados] = useState(false);
+  // Corrida de la réplica que trajo la API (la activa o la última guardada); el hook del seguimiento la completa por socket.
+  const [seguimientoInicial, setSeguimientoInicial] = useState<SeguimientoReplicaEstado | null>(null);
   const { configs, cargando: cargandoConfigs, error: errorConfigs } = useConfigsReplica(esSuperAdmin);
   // Mientras cargan las conexiones no se pueden resolver los ids: no se muestran errores falsos y no se permite activar.
   const validacionDestinos = useMemo(
@@ -97,6 +101,8 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
     try {
       const res = await tenantDbService.obtenerCronSyncHijosSettings();
       setForm(mapApiToForm(res.data));
+      const corrida = res.data.ejecucionActivaSubida ?? res.data.ultimaEjecucionSubida ?? null;
+      setSeguimientoInicial(corrida ? { run: corrida, viva: Boolean(res.data.ejecucionActivaSubida) } : null);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'No se pudo cargar la configuración';
       toast.error(msg);
@@ -227,6 +233,8 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
             disabled={editDisabled}
             onChange={(valor) => cambiarEstado('habilitadoSubidaJerarquia', valor, valor ? 'Copia hijo → padre seleccionada como activa' : 'Copia hijo → padre seleccionada como inactiva')}
           />
+
+          <CronosSyncSeguimientoReplica inicial={seguimientoInicial} />
 
           <CronosSyncJerarquiaScheduleSection
             cronExpresionSubidaJerarquia={form.cronExpresionSubidaJerarquia}

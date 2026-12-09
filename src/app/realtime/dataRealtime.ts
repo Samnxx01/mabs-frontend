@@ -38,6 +38,12 @@ export const WHATSAPP_BROWSER_EVENT = 'mabs:whatsapp-invalidado';
 // Diagnóstico de entorno del arranque del backend (producción/local contra apisdominios); solo llega a superusuarios.
 export const ENTORNO_AVISO_SOCKET_EVENT = 'entorno:aviso';
 export const ENTORNO_AVISO_BROWSER_EVENT = 'mabs:entorno-aviso';
+// Ejecución del cron de réplica hijo → padre (inicio y fin); solo llega a superusuarios y no lleva datos de conexión.
+export const REPLICA_CRON_SOCKET_EVENT = 'replica-cron:ejecucion';
+export const REPLICA_CRON_BROWSER_EVENT = 'mabs:replica-cron-ejecucion';
+// Seguimiento detallado de la corrida (fases por conexión y avance por colección), solo superusuarios.
+export const REPLICA_CRON_PROGRESO_SOCKET_EVENT = 'replica-cron:progreso';
+export const REPLICA_CRON_PROGRESO_BROWSER_EVENT = 'mabs:replica-cron-progreso';
 // Bloqueo de formularios: el servidor avisa a todos cuando un formulario se toma, libera o desbloquea.
 export const FORMULARIO_BLOQUEO_SOCKET_EVENT = 'formulario-bloqueo-actualizado';
 export const FORMULARIO_BLOQUEO_BROWSER_EVENT = 'mabs:formulario-bloqueo-actualizado';
@@ -159,6 +165,12 @@ export const observarDatosRealtime = (socket: Socket): void => {
   });
   socket.on(ENTORNO_AVISO_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(ENTORNO_AVISO_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(REPLICA_CRON_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(REPLICA_CRON_BROWSER_EVENT, { detail: evento }));
+  });
+  socket.on(REPLICA_CRON_PROGRESO_SOCKET_EVENT, (evento: unknown) => {
+    window.dispatchEvent(new CustomEvent(REPLICA_CRON_PROGRESO_BROWSER_EVENT, { detail: evento }));
   });
   socket.on(API_CONSUMOS_SOCKET_EVENT, (evento: unknown) => {
     window.dispatchEvent(new CustomEvent(API_CONSUMOS_BROWSER_EVENT, { detail: evento }));

@@ -22308,6 +22308,12 @@
         "method": "GET",
         "path": "/api/seguridad/rutas/preview/:id"
       }
+    ],
+    "useWompiResponseAuditoria": [
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/auditorias-productos"
+      }
     ]
   }
 }

@@ -629,7 +629,7 @@ const carritoService = {
   },
 
   async obtenerWompiResponseAuditoria(auditoriaId: string): Promise<AuditoriaWompiResponse> {
-    const resp = await apiFetch(`/api/carrito/admin/auditorias-productos/${encodeURIComponent(auditoriaId)}/wompi-response`, { method: 'GET' });
+    const resp = await apiFetch(`/api/carrito/admin/auditorias-productos?auditoriaId=${encodeURIComponent(auditoriaId)}`, { method: 'GET' });
     return {
       referenciaPersonalizada: String(resp.referenciaPersonalizada || ''),
       transactionId: resp.transactionId ?? null,

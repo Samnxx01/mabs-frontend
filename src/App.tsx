@@ -11,6 +11,7 @@ import { Toaster } from './components/ui/sonner';
 import CorporateFavicon from './app/presentation/components/common/CorporateFavicon';
 import DeploymentUpdateNotice from './app/presentation/components/common/DeploymentUpdateNotice';
 import EntornoAvisoNotice from './app/presentation/components/common/EntornoAvisoNotice';
+import ReplicaCronAvisos from './app/presentation/components/common/ReplicaCronAvisos';
 import NotificacionesEnlaceReferido from './app/presentation/components/common/NotificacionesEnlaceReferido';
 import ContenidoPublicoRealtimeBridge from './app/presentation/components/common/ContenidoPublicoRealtimeBridge';
 import ReporteErrorModal from './app/presentation/components/common/ReporteErrorModal';
@@ -24,6 +25,7 @@ function App(): React.ReactElement {
       <NotificacionesEnlaceReferido />
       <DeploymentUpdateNotice />
       <EntornoAvisoNotice />
+      <ReplicaCronAvisos />
       <CartProvider>
         <MembershipProvider>
           <BrowserRouter>

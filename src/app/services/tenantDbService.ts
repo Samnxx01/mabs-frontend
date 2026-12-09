@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import type { ReplicaEjecucion } from '@/app/realtime/realtimeEventTypes';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -208,6 +209,10 @@ export interface CronSyncHijosSettings {
   /** Zona horaria IANA con la que se interpreta el cron (por defecto America/Bogota). */
   zonaHoraria: string;
   actualizadoEl: string | null;
+  /** Corrida de la réplica que está en curso ahora en el servidor (null si no hay). */
+  ejecucionActivaSubida?: ReplicaEjecucion | null;
+  /** Resumen guardado de la última corrida de la réplica (null si nunca se ejecutó). */
+  ultimaEjecucionSubida?: ReplicaEjecucion | null;
 }
 
 export type CronSyncHijosSettingsPayload = Partial<

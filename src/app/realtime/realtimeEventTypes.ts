@@ -83,6 +83,71 @@ export interface EntornoAvisoEvent {
   generadoEl: string;
 }
 
+/** Aviso de la corrida del cron de réplica hijo → padre (solo superusuarios): fase, modo y contadores, sin datos de conexión. */
+export interface ReplicaCronEvent {
+  fase: 'INICIO' | 'FIN';
+  modo: 'full' | 'incremental';
+  conexiones: number;
+  ok: number;
+  fallidas: number;
+  duracionMs: number;
+  error: boolean;
+  hora: string;
+}
+
+export type ReplicaEstadoPaso = 'PENDIENTE' | 'EN_CURSO' | 'OK' | 'ERROR';
+
+/** Una fase de la línea de tiempo de una conexión (planificar, validar, preparar la BD backup, copiar, cerrar). */
+export interface ReplicaFaseSeguimiento {
+  codigo: string;
+  etiqueta: string;
+  estado: ReplicaEstadoPaso;
+  inicio: string;
+  fin: string | null;
+  detalle: string;
+}
+
+/** Avance de una colección dentro de la copia. */
+export interface ReplicaColeccionSeguimiento {
+  nombre: string;
+  estado: ReplicaEstadoPaso;
+  revisados: number;
+  totalOrigen: number | null;
+  copiados: number;
+  error: string | null;
+  inicio: string | null;
+  fin: string | null;
+}
+
+/** Una BD productiva (origen) hacia su BD backup, con sus fases y colecciones. */
+export interface ReplicaConexionSeguimiento {
+  poolName: string;
+  destinoPoolName: string | null;
+  backupDbName: string | null;
+  estado: 'EN_CURSO' | 'OK' | 'PARCIAL' | 'ERROR';
+  /** true: la BD backup se creó en esta corrida; false: ya existía; null: aún no se sabe. */
+  baseNueva: boolean | null;
+  inicio: string;
+  fin: string | null;
+  error: string | null;
+  fases: ReplicaFaseSeguimiento[];
+  colecciones: ReplicaColeccionSeguimiento[];
+}
+
+/** Estado completo de una corrida del cron de réplica (por socket «replica-cron:progreso» o guardado en la configuración). */
+export interface ReplicaEjecucion {
+  runId: string;
+  estado: 'EN_CURSO' | 'OK' | 'PARCIAL' | 'ERROR';
+  modo: 'full' | 'incremental';
+  soloColeccionesSyncGuardadas: boolean;
+  inicio: string;
+  fin: string | null;
+  duracionMs: number | null;
+  error: string | null;
+  conexiones: ReplicaConexionSeguimiento[];
+  resumen: { conexiones: number; colecciones: number; coleccionesOk: number; coleccionesError: number; coleccionesEnCurso: number; documentosCopiados: number };
+}
+
 /** Señal de la guardia de dominios: cambió `apisdominios` o `apiconsumosfrontend`. No lleva datos; el cliente reconsulta. */
 export interface DominiosInvalidadosEvent {
   eventId?: string;

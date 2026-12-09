@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import carritoService, { type AuditoriaWompiResponse } from '@/app/services/carritoService';
 
 /**
- * Consulta bajo demanda la respuesta cruda de Wompi de una auditoría de pago (GET .../wompi-response).
+ * Consulta bajo demanda la respuesta cruda de Wompi de una auditoría de pago (GET auditorias-productos?auditoriaId=, misma ruta que el listado).
  * No viaja en el listado porque el objeto puede ser grande; solo se pide al abrir el visor.
  * Ignora respuestas atrasadas si el usuario abre otra auditoría antes de que termine la anterior.
  */
