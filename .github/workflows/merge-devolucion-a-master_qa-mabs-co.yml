@@ -18,6 +18,7 @@ jobs:
     env:
       # Backend de QA (web app Server-mabs-qa). Solo origen: sin ruta ni barra final.
       QA_BACKEND_ORIGIN: https://server-mabs-qa-h8a2auexhge7avg6.centralus-01.azurewebsites.net
+      QA_FRONTEND_URL: https://qa-mabs-co-bva4bzcmbhhhhqh9.centralus-01.azurewebsites.net
 
     # Sin "environment": la credencial federada que creó Azure está ligada a la rama.
     permissions:
@@ -60,6 +61,11 @@ jobs:
         run: |
           npm run package:server
           cp scripts/azure-startup.sh dist/azure-startup.sh
+          # El valor por defecto del script es otro backend (api-azure...): en este paquete se reemplaza por el de QA,
+          # de modo que no dependa del comando de inicio ni de variables del portal. Una variable BACKEND_ORIGIN del
+          # portal, si existe, tiene prioridad.
+          sed -i "s|https://api-azure.mabsbygabs.com|${QA_BACKEND_ORIGIN}|" dist/azure-startup.sh
+          grep -qF "${QA_BACKEND_ORIGIN}" dist/azure-startup.sh
           test -f dist/index.html
           test -f dist/version.json
           test -f dist/azure-static-server.mjs
@@ -82,3 +88,15 @@ jobs:
           package: ./mabs-frontend-qa.zip
           # Fija el backend de QA al arrancar; sin esto azure-startup.sh usa su valor por defecto.
           startup-command: env BACKEND_ORIGIN=${{ env.QA_BACKEND_ORIGIN }} bash /home/site/wwwroot/azure-startup.sh
+
+      # El proxy /api del frontend debe llegar al backend: 200 aquí significa que el enrutado funciona.
+      - name: Verify frontend reaches the backend
+        run: |
+          for intento in $(seq 1 18); do
+            codigo=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$QA_FRONTEND_URL/api/health/vivo" || true)
+            echo "Intento $intento: HTTP $codigo"
+            [ "$codigo" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::QA-MABS-CO no llega al backend (/api/health/vivo no responde 200). Revisa BACKEND_ORIGIN en las variables de entorno de QA-MABS-CO."
+          exit 1
