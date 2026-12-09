@@ -90,6 +90,8 @@ export interface FormConexion {
   dbName: string;
   urlBase: string;
   backupReplicaDbName?: string;
+  /** Pide migrar esquemas (colecciones e índices) a la BD del tenant al guardar. Apagado por defecto: guardar no migra. */
+  migrar?: boolean;
 }
 
 
@@ -103,6 +105,7 @@ export const FORM_VACIO: FormConexion = {
   dbName: '',
   urlBase: '',
   backupReplicaDbName: '',
+  migrar: false,
 };
 
 export type DialogoConexionModo = 'crear' | 'editar';

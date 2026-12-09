@@ -407,6 +407,7 @@ export function useTenantDbManager() {
         dbName:        form.dbName,
         urlBase:       form.urlBase || null,
         backupReplicaDbName: form.parentTenantDbConfigId ? (form.backupReplicaDbName?.trim() || null) : null,
+        migrar: form.migrar === true,
       });
       toast.success(res.msg ?? 'Conexión guardada');
       setDlgConexion(false);
@@ -502,6 +503,7 @@ export function useTenantDbManager() {
         dbName: editable.dbName || '',
         urlBase: editable.urlBase || '',
         backupReplicaDbName: editable.backupReplicaDbName?.trim() || '',
+        migrar: false,
       });
       setDlgConexion(true);
       toast.info(`Conexión temporal cargada para edición: ${editable.poolName || editable.dbName}`);

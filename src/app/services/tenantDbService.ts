@@ -55,6 +55,8 @@ export interface GuardarConexionPayload {
   dbName: string;
   urlBase?: string | null;
   backupReplicaDbName?: string | null;
+  /** true = además de guardar, migra los esquemas (colecciones e índices) a la BD del tenant. Por defecto no migra. */
+  migrar?: boolean;
 }
 
 export interface ConfigurarSyncPayload {

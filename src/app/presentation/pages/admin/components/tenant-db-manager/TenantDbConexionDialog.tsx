@@ -4,6 +4,7 @@ import { tenantDbService } from '../../../../../services/tenantDbService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { getConfigJerarquiaLabel, FORM_VACIO } from '../../hooks/tenantDbManagerTipos';
 import { ContenedorSelect } from './TenantDbPartes';
@@ -292,10 +293,26 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
               </p>
             </div>
 
+            {/* Migración de esquemas: solo si se pide; guardar por sí solo no toca la estructura de la BD */}
+            <div className="flex items-center justify-between gap-3 rounded-md border p-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="migrarEsquemas" className="text-sm">Migrar esquemas al guardar</Label>
+                <p className="text-xs text-muted-foreground">
+                  Crea colecciones e índices en la BD del tenant. Déjalo apagado para solo guardar y conectar.
+                </p>
+              </div>
+              <Switch
+                id="migrarEsquemas"
+                checked={form.migrar === true}
+                onCheckedChange={v => setForm(f => ({ ...f, migrar: v }))}
+              />
+            </div>
+
             <div className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground space-y-1">
               <p className="font-medium text-foreground">¿Qué ocurre al guardar?</p>
               <ul className="list-disc pl-4 space-y-0.5">
                 <li>Se abre la conexión al MongoDB del tenant.</li>
+                <li>{form.migrar === true ? 'Se migran los esquemas (colecciones e índices) a esa base.' : 'No se migra ningún esquema.'}</li>
                 <li>La cadena de conexión no se expone en respuestas futuras.</li>
               </ul>
             </div>
