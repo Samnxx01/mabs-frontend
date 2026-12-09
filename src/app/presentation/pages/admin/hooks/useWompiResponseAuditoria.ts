@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import carritoService, { type AuditoriaWompiResponse } from '@/app/services/carritoService';
+import { resumirRespuestaWompi } from './wompiRespuestaResumen';
 
 /**
  * Consulta bajo demanda la respuesta cruda de Wompi de una auditoría de pago (GET auditorias-productos?auditoriaId=, misma ruta que el listado).
@@ -34,5 +35,8 @@ export function useWompiResponseAuditoria() {
   /** JSON con sangría para mostrar; cadena vacía si la auditoría no guardó respuesta. */
   const json = detalle?.wompiResponse ? JSON.stringify(detalle.wompiResponse, null, 2) : '';
 
-  return { abierto, cargando, error, detalle, json, abrir, cerrar };
+  /** Resumen en lenguaje claro de la respuesta (null si la auditoría no guardó respuesta). */
+  const resumen = useMemo(() => (detalle?.wompiResponse ? resumirRespuestaWompi(detalle.wompiResponse) : null), [detalle]);
+
+  return { abierto, cargando, error, detalle, json, resumen, abrir, cerrar };
 }

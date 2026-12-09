@@ -151,7 +151,7 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
           />
         </DialogContent>
       </Dialog>
-      <PedidosWompiResponseDialog abierto={wompi.abierto} cargando={wompi.cargando} error={wompi.error} detalle={wompi.detalle} json={wompi.json} cerrar={wompi.cerrar} />
+      <PedidosWompiResponseDialog abierto={wompi.abierto} cargando={wompi.cargando} error={wompi.error} detalle={wompi.detalle} json={wompi.json} resumen={wompi.resumen} cerrar={wompi.cerrar} />
       </>
   );
 }
