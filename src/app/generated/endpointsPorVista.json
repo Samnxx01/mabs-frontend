@@ -20973,6 +20973,12 @@
         "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
       }
     ],
+    "useConfigsReplica": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config"
+      }
+    ],
     "useContenedorParametrizacion": [
       {
         "method": "GET",

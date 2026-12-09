@@ -185,6 +185,13 @@ export interface TenantDisponible {
   estado: boolean;
 }
 
+/** Par «BD productiva (origen, solo lectura) → conexión destino + nombre de BD backup nueva en su cluster». */
+export interface DestinoReplica {
+  origenId: string;
+  destinoId: string;
+  backupDbName: string;
+}
+
 export interface CronSyncHijosSettings {
   limiteOperacionSegundos: number;
   limiteCorridaMinutos: number;
@@ -196,6 +203,8 @@ export interface CronSyncHijosSettings {
   cronExpresionSubidaJerarquia: string;
   modoSubidaJerarquia: 'full' | 'incremental';
   soloColeccionesSyncGuardadas: boolean;
+  /** Destinos de la copia hijo → padre. Vacío: se usa el padre jerárquico y el backupReplicaDbName de cada hija. */
+  destinosSubidaJerarquia: DestinoReplica[];
   /** Zona horaria IANA con la que se interpreta el cron (por defecto America/Bogota). */
   zonaHoraria: string;
   actualizadoEl: string | null;
@@ -211,6 +220,7 @@ export type CronSyncHijosSettingsPayload = Partial<
     | 'cronExpresionSubidaJerarquia'
     | 'modoSubidaJerarquia'
     | 'soloColeccionesSyncGuardadas'
+    | 'destinosSubidaJerarquia'
     | 'zonaHoraria'
     | 'limiteOperacionSegundos'
     | 'limiteCorridaMinutos'

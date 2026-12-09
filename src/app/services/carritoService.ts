@@ -628,6 +628,16 @@ const carritoService = {
     return { total: Number(resp.total || 0), data: (resp.data || []) as AuditoriaProductoCheck[] };
   },
 
+  async obtenerWompiResponseAuditoria(auditoriaId: string): Promise<AuditoriaWompiResponse> {
+    const resp = await apiFetch(`/api/carrito/admin/auditorias-productos/${encodeURIComponent(auditoriaId)}/wompi-response`, { method: 'GET' });
+    return {
+      referenciaPersonalizada: String(resp.referenciaPersonalizada || ''),
+      transactionId: resp.transactionId ?? null,
+      estado: String(resp.estado || ''),
+      wompiResponse: (resp.wompiResponse ?? null) as Record<string, unknown> | null,
+    };
+  },
+
   async listarVentasReferencias(params: { q?: string; estado?: string; limit?: number; skip?: number } = {}): Promise<{ total: number; data: VentaReferenciaAdmin[] }> {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
@@ -690,6 +700,12 @@ export interface AuditoriaProductoCheck {
   transactionId?: string | null; estado: string; emailCliente: string; clienteDocumento?: string | null;
   clienteNombre?: string | null; monto: number; montoCentavos: number; moneda: string; procesado: boolean; endpoint?: string;
   carritoId?: string | null; fechaCreacion: string; fechaActualizacion?: string | null;
+}
+
+/** Respuesta cruda de Wompi guardada en una auditoría de pago (se consulta aparte por su tamaño). */
+export interface AuditoriaWompiResponse {
+  referenciaPersonalizada: string; transactionId: string | null; estado: string;
+  wompiResponse: Record<string, unknown> | null;
 }
 
 export interface ProcesoCarrito {

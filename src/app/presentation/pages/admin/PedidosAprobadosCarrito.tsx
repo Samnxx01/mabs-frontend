@@ -64,6 +64,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     auditoriaLoading,
     auditoriaFiltros,
     setAuditoriaFiltros,
+    auditoriaPagina,
+    auditoriaTamano,
     ventasOpen,
     setVentasOpen,
     ventaDetalleId,
@@ -118,7 +120,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         venta={ventasOpen ? ventas.find((venta) => venta.id === ventaDetalleId) ?? null : null}
         onClose={() => setVentaDetalleId(null)}
       />
-      <PedidosAuditoriaDialog cargarAuditorias={cargarAuditorias} auditoriaOpen={auditoriaOpen} setAuditoriaOpen={setAuditoriaOpen} auditorias={auditorias} auditoriaTotal={auditoriaTotal} auditoriaLoading={auditoriaLoading} auditoriaFiltros={auditoriaFiltros} setAuditoriaFiltros={setAuditoriaFiltros} />
+      <PedidosAuditoriaDialog cargarAuditorias={cargarAuditorias} auditoriaOpen={auditoriaOpen} setAuditoriaOpen={setAuditoriaOpen} auditorias={auditorias} auditoriaTotal={auditoriaTotal} auditoriaLoading={auditoriaLoading} auditoriaFiltros={auditoriaFiltros} setAuditoriaFiltros={setAuditoriaFiltros} auditoriaPagina={auditoriaPagina} auditoriaTamano={auditoriaTamano} />
       <PedidosFacturaPreviewDialog facturaPreview={facturaPreview} setFacturaPreview={setFacturaPreview} />
     </div>
   );

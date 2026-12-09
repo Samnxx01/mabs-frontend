@@ -3,18 +3,23 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ClipboardList, Copy, Loader2, Search } from 'lucide-react';
+import { Braces, ClipboardList, Copy, Loader2, Search } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { ESTADOS_AUDITORIA_PRODUCTO, formatCOP, formatFecha } from '../../hooks/pedidosAprobadosCarritoTipos';
 import { PedidosHelpButton } from './PedidosPartes';
+import PedidosPagination from '../PedidosPagination';
+import { PedidosWompiResponseDialog } from './PedidosWompiResponseDialog';
+import { useWompiResponseAuditoria } from '../../hooks/useWompiResponseAuditoria';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
-type Props = Pick<PedidosAprobadosCarritoEstado, 'cargarAuditorias' | 'auditoriaOpen' | 'setAuditoriaOpen' | 'auditorias' | 'auditoriaTotal' | 'auditoriaLoading' | 'auditoriaFiltros' | 'setAuditoriaFiltros'>;
+type Props = Pick<PedidosAprobadosCarritoEstado, 'cargarAuditorias' | 'auditoriaOpen' | 'setAuditoriaOpen' | 'auditorias' | 'auditoriaTotal' | 'auditoriaLoading' | 'auditoriaFiltros' | 'setAuditoriaFiltros' | 'auditoriaPagina' | 'auditoriaTamano'>;
 
 /** Sección de Pedidos aprobados (PedidosAuditoriaDialog); solo pinta con el estado que le entrega `usePedidosAprobadosCarrito`. */
-export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAuditoriaOpen, auditorias, auditoriaTotal, auditoriaLoading, auditoriaFiltros, setAuditoriaFiltros }: Props) {
+export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAuditoriaOpen, auditorias, auditoriaTotal, auditoriaLoading, auditoriaFiltros, setAuditoriaFiltros, auditoriaPagina, auditoriaTamano }: Props) {
+  const wompi = useWompiResponseAuditoria();
   return (
+      <>
       <Dialog open={auditoriaOpen} onOpenChange={setAuditoriaOpen}>
         <DialogContent className="flex max-h-[92vh] w-[calc(100vw-1rem)] max-w-6xl flex-col overflow-hidden bg-card p-4 text-card-foreground sm:w-[95vw] sm:p-6">
           <DialogHeader className="pr-8">
@@ -62,26 +67,26 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
               <Button type="button" variant="outline" onClick={() => {
                 setAuditoriaFiltros({ q: '', estado: '', fechaDesde: '', fechaHasta: '' });
               }}>Limpiar</Button>
-              <Button type="button" onClick={() => void cargarAuditorias()} disabled={auditoriaLoading}>
+              <Button type="button" onClick={() => void cargarAuditorias({ pagina: 1 })} disabled={auditoriaLoading}>
                 {auditoriaLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
                 Filtrar
               </Button>
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border bg-card">
-            <Table className="min-w-[900px]">
+            <Table className="min-w-[1000px]">
               <TableHeader className="sticky top-0 z-10 bg-muted/95 backdrop-blur">
                 <TableRow>
                   <TableHead>Fecha</TableHead><TableHead>Referencia personalizada Wompi</TableHead><TableHead>Transacción</TableHead>
                   <TableHead>Cliente</TableHead><TableHead>Estado</TableHead><TableHead>Procesado</TableHead>
-                  <TableHead className="text-right">Monto</TableHead>
+                  <TableHead className="text-right">Monto</TableHead><TableHead className="text-center">Respuesta Wompi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {auditoriaLoading ? (
-                  <TableRow><TableCell colSpan={7} className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
                 ) : auditorias.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">No hay auditorías para los filtros seleccionados.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No hay auditorías para los filtros seleccionados.</TableCell></TableRow>
                 ) : auditorias.map((audit) => (
                   <TableRow key={audit._id || audit.iud || audit.referenciaPersonalizada}>
                     <TableCell className="whitespace-nowrap">{formatFecha(audit.fechaActualizacion || audit.fechaCreacion)}</TableCell>
@@ -126,12 +131,27 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
                         : (audit.procesado ? 'Sí' : 'No')}
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">{formatCOP(audit.monto || 0)}</TableCell>
+                    <TableCell className="text-center">
+                      <Button
+                        type="button" variant="outline" size="sm" disabled={!(audit._id || audit.iud)}
+                        aria-label="Ver respuesta de Wompi" title="Ver respuesta de Wompi"
+                        onClick={() => void wompi.abrir(String(audit._id || audit.iud))}
+                      ><Braces className="mr-1 h-4 w-4" />Ver</Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
+          <PedidosPagination
+            pagina={auditoriaPagina} tamanoPagina={auditoriaTamano} total={auditoriaTotal} filas={auditorias.length} cargando={auditoriaLoading}
+            onPaginaChange={(pagina) => void cargarAuditorias({ pagina })}
+            onTamanoChange={(tamano) => void cargarAuditorias({ pagina: 1, tamano })}
+            etiqueta="auditorias"
+          />
         </DialogContent>
       </Dialog>
+      <PedidosWompiResponseDialog abierto={wompi.abierto} cargando={wompi.cargando} error={wompi.error} detalle={wompi.detalle} json={wompi.json} cerrar={wompi.cerrar} />
+      </>
   );
 }

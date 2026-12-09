@@ -24,7 +24,7 @@ export function PedidosBarraAcciones({ cargarVentasReferencias, cargarAuditorias
         <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.CREATE_MANUAL_INVOICE} className="w-full sm:w-auto" type="button" onClick={() => setVentaManualOpen(true)}>
           <Plus className="mr-2 h-4 w-4" /> Factura manual
         </GovernedButton>
-        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_PAYMENT_AUDIT} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setAuditoriaOpen(true); void cargarAuditorias(); }}>
+        <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_PAYMENT_AUDIT} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setAuditoriaOpen(true); void cargarAuditorias({ pagina: 1 }); }}>
           <ClipboardList className="mr-2 h-4 w-4" /> Auditoría de pagos
         </GovernedButton>
         <GovernedButton actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_REFERENCED_SALES} className="w-full sm:w-auto" type="button" variant="outline" onClick={() => { setVentasOpen(true); void cargarVentasReferencias(); }}>

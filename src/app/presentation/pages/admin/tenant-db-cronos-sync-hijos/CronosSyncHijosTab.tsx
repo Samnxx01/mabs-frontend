@@ -1,5 +1,5 @@
 import { CronosSyncLimitesSection } from './CronosSyncLimitesSection';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2 } from 'lucide-react';
 
@@ -24,6 +24,9 @@ import { CronosSyncJerarquiaScheduleSection } from './CronosSyncJerarquiaSchedul
 import { CronosSyncJerarquiaModoSection } from './CronosSyncJerarquiaModoSection';
 import { CronosSyncJerarquiaAlcanceSection } from './CronosSyncJerarquiaAlcanceSection';
 import { CronosSyncJerarquiaDestinosSection } from './CronosSyncJerarquiaDestinosSection';
+import { CronosSyncJerarquiaDestinosEditor } from './CronosSyncJerarquiaDestinosEditor';
+import { useConfigsReplica } from '@/app/presentation/pages/admin/hooks/useConfigsReplica';
+import { validarDestinosUi } from '@/app/presentation/pages/admin/hooks/destinosReplicaCron';
 
 const DEFAULT_FORM: CronSyncHijosSettings = {
   limiteOperacionSegundos: 30,
@@ -36,6 +39,7 @@ const DEFAULT_FORM: CronSyncHijosSettings = {
   cronExpresionSubidaJerarquia: '0 4 * * *',
   modoSubidaJerarquia: 'incremental',
   soloColeccionesSyncGuardadas: true,
+  destinosSubidaJerarquia: [],
   zonaHoraria: 'America/Bogota',
   actualizadoEl: null,
 };
@@ -52,6 +56,7 @@ function mapApiToForm(d: CronSyncHijosSettings): CronSyncHijosSettings {
     cronExpresionSubidaJerarquia: d.cronExpresionSubidaJerarquia ?? '0 4 * * *',
     modoSubidaJerarquia: d.modoSubidaJerarquia === 'full' ? 'full' : 'incremental',
     soloColeccionesSyncGuardadas: d.soloColeccionesSyncGuardadas !== false,
+    destinosSubidaJerarquia: Array.isArray(d.destinosSubidaJerarquia) ? d.destinosSubidaJerarquia : [],
     zonaHoraria: d.zonaHoraria || 'America/Bogota',
     actualizadoEl: d.actualizadoEl ?? null,
   };
@@ -65,6 +70,23 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<CronSyncHijosSettings>(DEFAULT_FORM);
+  // La confirmación no se guarda: hay que darla en cada sesión para activar el interruptor.
+  const [destinosConfirmados, setDestinosConfirmados] = useState(false);
+  const { configs, cargando: cargandoConfigs, error: errorConfigs } = useConfigsReplica(esSuperAdmin);
+  // Mientras cargan las conexiones no se pueden resolver los ids: no se muestran errores falsos y no se permite activar.
+  const validacionDestinos = useMemo(
+    () => (cargandoConfigs
+      ? { valido: false, errores: [], global: undefined }
+      : validarDestinosUi(form.destinosSubidaJerarquia, configs)),
+    [cargandoConfigs, form.destinosSubidaJerarquia, configs],
+  );
+  const hayDestinos = form.destinosSubidaJerarquia.length > 0;
+  const puedeActivarSubida = hayDestinos && validacionDestinos.valido && destinosConfirmados;
+  const motivoBloqueoSubida = !hayDestinos
+    ? 'Agrega al menos una BD productiva → BD backup para poder activarla.'
+    : !validacionDestinos.valido
+      ? 'Corrige los destinos marcados en rojo.'
+      : 'Confirma la vista previa de los destinos.';
 
   const cargar = useCallback(async () => {
     if (!esSuperAdmin) {
@@ -99,6 +121,10 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
       toast.warning('Revisa los l\u00edmites de copia: deben ser enteros dentro de los rangos indicados.');
       return;
     }
+    if ((form.habilitadoSubidaJerarquia || hayDestinos) && !validacionDestinos.valido) {
+      toast.warning('Revisa los destinos de la copia hijo → padre: hay campos inválidos.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await tenantDbService.guardarCronSyncHijosSettings({
@@ -112,6 +138,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
         cronExpresionSubidaJerarquia: form.cronExpresionSubidaJerarquia.trim(),
         modoSubidaJerarquia: form.modoSubidaJerarquia,
         soloColeccionesSyncGuardadas: form.soloColeccionesSyncGuardadas,
+        destinosSubidaJerarquia: form.destinosSubidaJerarquia.map((d) => ({ ...d, backupDbName: d.backupDbName.trim() })),
         zonaHoraria: form.zonaHoraria,
       });
       toast.success(res.msg ?? 'Configuración guardada');
@@ -176,10 +203,27 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
 
           <CronosSyncJerarquiaIntro />
 
-          <CronosSyncJerarquiaDestinosSection />
+          <CronosSyncJerarquiaDestinosEditor
+            configs={configs}
+            cargando={cargandoConfigs}
+            error={errorConfigs}
+            destinos={form.destinosSubidaJerarquia}
+            validacion={validacionDestinos}
+            confirmado={destinosConfirmados}
+            disabled={editDisabled}
+            onChange={(destinosSubidaJerarquia) => {
+              setDestinosConfirmados(false);
+              setForm((f) => ({ ...f, destinosSubidaJerarquia }));
+            }}
+            onConfirmadoChange={setDestinosConfirmados}
+          />
+
+          {!hayDestinos && <CronosSyncJerarquiaDestinosSection />}
 
           <CronosSyncJerarquiaToggleSection
             habilitadoSubidaJerarquia={form.habilitadoSubidaJerarquia}
+            puedeActivar={puedeActivarSubida}
+            motivoBloqueo={motivoBloqueoSubida}
             disabled={editDisabled}
             onChange={(valor) => cambiarEstado('habilitadoSubidaJerarquia', valor, valor ? 'Copia hijo → padre seleccionada como activa' : 'Copia hijo → padre seleccionada como inactiva')}
           />

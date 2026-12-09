@@ -68,6 +68,11 @@ export function usePedidosAprobadosCarrito() {
 
   const [auditoriaFiltros, setAuditoriaFiltros] = useState({ q: '', estado: '', fechaDesde: '', fechaHasta: '' });
 
+  /** Paginación de la auditoría de pagos: la página se pide al servidor (limit/skip), nunca se corta en el cliente. */
+  const [auditoriaPagina, setAuditoriaPagina] = useState(1);
+
+  const [auditoriaTamano, setAuditoriaTamano] = useState(25);
+
   const [ventasOpen, setVentasOpen] = useState(false);
 
   const [ventaDetalleId, setVentaDetalleId] = useState<string | null>(null);
@@ -144,10 +149,21 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  const cargarAuditorias = async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+  /**
+   * Carga una página de la auditoría de pagos. `pagina` y `tamano` se pueden forzar (p. ej. Filtrar vuelve a la 1);
+   * si no se indican se usan los del estado. Si la página pedida quedó fuera de rango (bajó el total), pide la última.
+   */
+  const cargarAuditorias = async ({ silencioso = false, pagina = auditoriaPagina, tamano = auditoriaTamano }: { silencioso?: boolean; pagina?: number; tamano?: number } = {}): Promise<void> => {
     try {
       if (!silencioso) setAuditoriaLoading(true);
-      const resp = await carritoService.listarAuditoriasProducto({ ...auditoriaFiltros, limit: 200 });
+      const resp = await carritoService.listarAuditoriasProducto({ ...auditoriaFiltros, limit: tamano, skip: (pagina - 1) * tamano });
+      const ultima = Math.max(1, Math.ceil(resp.total / tamano));
+      if (pagina > ultima) {
+        setAuditoriaPagina(ultima);
+        return cargarAuditorias({ silencioso, pagina: ultima, tamano });
+      }
+      setAuditoriaPagina(pagina);
+      setAuditoriaTamano(tamano);
       setAuditorias(conDetalleConciliacion(resp.data));
       setAuditoriaTotal(resp.total);
     } catch (error) {
@@ -475,6 +491,8 @@ export function usePedidosAprobadosCarrito() {
     auditoriaLoading,
     auditoriaFiltros,
     setAuditoriaFiltros,
+    auditoriaPagina,
+    auditoriaTamano,
     ventasOpen,
     setVentasOpen,
     ventaDetalleId,
