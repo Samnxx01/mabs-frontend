@@ -5,8 +5,18 @@ export interface ModeloNegocioBoton {
   ruta: string;
 }
 
+/** Banner de invitación al final de la vista; sin título ni descripción no se muestra. */
+export interface ModeloNegocioBanner {
+  badge: string;
+  titulo: string;
+  descripcion: string;
+  textoBoton: string;
+  imagen: string;
+}
+
 export interface ModeloNegocioContenido {
-  hero: { badge: string; tituloLinea1: string; tituloLinea2: string; subtitulo: string };
+  banner?: ModeloNegocioBanner;
+  hero: { badge: string; tituloLinea1: string; tituloLinea2: string; subtitulo: string; videoUrl?: string };
   resumen: { titulo: string; parrafos: { texto: string }[] };
   flujo: { titulo: string; subtitulo: string; pasos: { titulo: string; descripcion: string }[] };
   cta: {

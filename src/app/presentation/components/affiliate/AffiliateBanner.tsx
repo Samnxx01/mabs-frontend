@@ -33,6 +33,15 @@ interface BannerContenido {
     imagen: string;
 }
 
+/** Contenido entregado por quien monta el banner (p. ej. la parametrización de Modelo de Negocio). */
+export interface BannerFijo {
+    badge: string;
+    titulo: string;
+    descripcion: string;
+    textoBoton: string;
+    imagen: string;
+}
+
 /** Compara rutas ignorando barra final, para validar el destino parametrizado. */
 const mismaRuta = (a: string, b: string): boolean => {
     const norm = (valor: string) => String(valor || '').split('?')[0].replace(/\/+$/, '') || '/';
@@ -45,7 +54,8 @@ export default function AffiliateBanner({
     ctaText,
     onCtaClick,
     previewPath,
-}: AffiliateBannerProps & { previewPath?: string } = {}): React.ReactElement | null {
+    contenidoFijo,
+}: AffiliateBannerProps & { previewPath?: string; contenidoFijo?: BannerFijo } = {}): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
     // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
@@ -55,12 +65,22 @@ export default function AffiliateBanner({
     useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
     const [searchParams] = useSearchParams();
     const [loading, setLoading] = useState(false);
-    const [contenido, setContenido] = useState<BannerContenido | null>(null);
+    const [publicidadBanner, setContenido] = useState<BannerContenido | null>(null);
     const [imagenFallida, setImagenFallida] = useState(false);
+    const usaContenidoFijo = Boolean(contenidoFijo);
+    const contenido: BannerContenido | null = contenidoFijo ? {
+        badge: contenidoFijo.badge.trim(),
+        tituloHtml: sanitizeRichText(contenidoFijo.titulo),
+        descripcionHtml: sanitizeRichText(contenidoFijo.descripcion),
+        ctaText: contenidoFijo.textoBoton.trim(),
+        ctaLink: '',
+        imagen: contenidoFijo.imagen.trim(),
+    } : publicidadBanner;
 
-    // Todo el contenido proviene del registro de Publicidad de tipo BANNER
+    // Sin `contenidoFijo`, todo proviene del registro de Publicidad de tipo BANNER
     // asociado a esta ruta: no hay textos ni imagen por defecto en el código.
     useEffect(() => {
+        if (usaContenidoFijo) return undefined;
         let activo = true;
 
         const cargar = async (): Promise<void> => {
@@ -104,7 +124,7 @@ export default function AffiliateBanner({
         return () => {
             activo = false;
         };
-    }, [rutaConsulta, versionContenido]);
+    }, [rutaConsulta, versionContenido, usaContenidoFijo]);
 
     const handleCtaClick = async (): Promise<void> => {
         if (onCtaClick) {

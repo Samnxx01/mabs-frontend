@@ -46,6 +46,7 @@ const CONTENIDO_EN_BLANCO: ModeloNegocioContenido = {
         botonSecundario: { texto: '', ruta: '' },
         nota: '',
     },
+    banner: { badge: '', titulo: '', descripcion: '', textoBoton: '', imagen: '' },
 };
 
 const mensajeError = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);

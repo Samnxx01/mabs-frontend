@@ -4,6 +4,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
+import { urlReproductorYoutube } from '@/app/utils/youtube';
+import { BANNER_RESPALDO } from '@/app/presentation/pages/modelo-negocio/components/ModeloNegocioVista';
 
 const MAX_PARRAFOS = 12;
 const MAX_PASOS = 20;
@@ -40,7 +42,9 @@ interface ModeloNegocioFormularioProps {
 export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegocioFormularioProps) {
     const actualizar = (fn: (d: ModeloNegocioContenido) => ModeloNegocioContenido) => onChange(fn(data));
 
-    const { hero, resumen, flujo, cta } = data;
+    const { hero, resumen, flujo } = data;
+    const banner = data.banner ?? { badge: '', titulo: '', descripcion: '', textoBoton: '', imagen: '' };
+    const cambiarBanner = (cambios: Partial<typeof banner>) => actualizar((d) => ({ ...d, banner: { ...banner, ...cambios } }));
 
     return (
         <div className="space-y-4">
@@ -64,6 +68,13 @@ export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegoci
                     <Textarea rows={2} value={hero.subtitulo}
                         onChange={(e) => actualizar((d) => ({ ...d, hero: { ...d.hero, subtitulo: e.target.value } }))} />
                 </Campo>
+                <Campo label="Video de YouTube (URL)">
+                    <Input type="url" value={hero.videoUrl ?? ''} maxLength={300} placeholder="https://www.youtube.com/watch?v=…"
+                        onChange={(e) => actualizar((d) => ({ ...d, hero: { ...d.hero, videoUrl: e.target.value } }))} />
+                </Campo>
+                {hero.videoUrl?.trim() && !urlReproductorYoutube(hero.videoUrl) ? (
+                    <p className="text-xs text-destructive">No parece un enlace de video de YouTube.</p>
+                ) : null}
             </Seccion>
 
             <Seccion titulo="Resumen ejecutivo">
@@ -152,36 +163,25 @@ export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegoci
                 </Button>
             </Seccion>
 
-            <Seccion titulo="Llamado a la acción final">
+            <Seccion titulo="Banner final (antes del footer)">
+                <p className="text-xs text-muted-foreground">Es lo último antes del footer. Cada campo vacío usa el valor por defecto. El botón lleva al registro del programa de afiliados.</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo label="Título">
-                        <Input value={cta.titulo} maxLength={150}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, titulo: e.target.value } }))} />
+                    <Campo label="Texto del chip">
+                        <Input value={banner.badge} maxLength={80} placeholder={BANNER_RESPALDO.badge} onChange={(e) => cambiarBanner({ badge: e.target.value })} />
                     </Campo>
-                    <Campo label="Subtítulo">
-                        <Input value={cta.subtitulo}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, subtitulo: e.target.value } }))} />
-                    </Campo>
-                    <Campo label="Botón principal — texto">
-                        <Input value={cta.botonPrimario.texto} maxLength={120}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonPrimario: { ...d.cta.botonPrimario, texto: e.target.value } } }))} />
-                    </Campo>
-                    <Campo label="Botón principal — ruta (/registro o https://…)">
-                        <Input value={cta.botonPrimario.ruta}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonPrimario: { ...d.cta.botonPrimario, ruta: e.target.value } } }))} />
-                    </Campo>
-                    <Campo label="Botón secundario — texto">
-                        <Input value={cta.botonSecundario.texto} maxLength={120}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonSecundario: { ...d.cta.botonSecundario, texto: e.target.value } } }))} />
-                    </Campo>
-                    <Campo label="Botón secundario — ruta">
-                        <Input value={cta.botonSecundario.ruta}
-                            onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, botonSecundario: { ...d.cta.botonSecundario, ruta: e.target.value } } }))} />
+                    <Campo label="Texto del botón">
+                        <Input value={banner.textoBoton} maxLength={120} placeholder={BANNER_RESPALDO.textoBoton} onChange={(e) => cambiarBanner({ textoBoton: e.target.value })} />
                     </Campo>
                 </div>
-                <Campo label="Nota al pie">
-                    <Input value={cta.nota}
-                        onChange={(e) => actualizar((d) => ({ ...d, cta: { ...d.cta, nota: e.target.value } }))} />
+                <Campo label="Título">
+                    <Input value={banner.titulo} maxLength={150} placeholder={BANNER_RESPALDO.titulo} onChange={(e) => cambiarBanner({ titulo: e.target.value })} />
+                </Campo>
+                <Campo label="Descripción">
+                    <Textarea rows={3} value={banner.descripcion} placeholder={BANNER_RESPALDO.descripcion} onChange={(e) => cambiarBanner({ descripcion: e.target.value })} />
+                </Campo>
+                <Campo label="Imagen (URL https://… o ruta /assets/…)">
+                    <Input value={banner.imagen} maxLength={300} placeholder={BANNER_RESPALDO.imagen}
+                        onChange={(e) => cambiarBanner({ imagen: e.target.value })} />
                 </Campo>
             </Seccion>
 
