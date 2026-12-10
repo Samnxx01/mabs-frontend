@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { ModeloNegocioBanner, ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
+import { urlImagenBanner, type ModeloNegocioBanner, type ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
 import VideoYoutube from './VideoYoutube';
 import AffiliateBanner from '@/app/presentation/components/affiliate/AffiliateBanner';
 
@@ -30,7 +30,7 @@ export default function ModeloNegocioVista({ contenido, compacto = false }: { co
         titulo: banner?.titulo || BANNER_RESPALDO.titulo,
         descripcion: banner?.descripcion || BANNER_RESPALDO.descripcion,
         textoBoton: banner?.textoBoton || BANNER_RESPALDO.textoBoton,
-        imagen: banner?.imagen || BANNER_RESPALDO.imagen,
+        imagen: urlImagenBanner(banner?.imagen || BANNER_RESPALDO.imagen),
     };
 
     return (

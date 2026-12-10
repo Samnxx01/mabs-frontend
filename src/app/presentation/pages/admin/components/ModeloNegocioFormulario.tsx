@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
 import { urlReproductorYoutube } from '@/app/utils/youtube';
+import CampoImagenBanner from './CampoImagenBanner';
 import { BANNER_RESPALDO } from '@/app/presentation/pages/modelo-negocio/components/ModeloNegocioVista';
 
 const MAX_PARRAFOS = 12;
@@ -179,9 +180,9 @@ export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegoci
                 <Campo label="Descripción">
                     <Textarea rows={3} value={banner.descripcion} placeholder={BANNER_RESPALDO.descripcion} onChange={(e) => cambiarBanner({ descripcion: e.target.value })} />
                 </Campo>
-                <Campo label="Imagen (URL https://… o ruta /assets/…)">
-                    <Input value={banner.imagen} maxLength={300} placeholder={BANNER_RESPALDO.imagen}
-                        onChange={(e) => cambiarBanner({ imagen: e.target.value })} />
+                <Campo label="Imagen">
+                    <CampoImagenBanner imagen={banner.imagen} imagenRespaldo={BANNER_RESPALDO.imagen}
+                        onCambiar={(imagen) => cambiarBanner({ imagen })} />
                 </Campo>
             </Seccion>
 

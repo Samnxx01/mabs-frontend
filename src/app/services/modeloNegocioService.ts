@@ -1,4 +1,8 @@
 import { apiFetch, apiFetchPublic } from './api';
+import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
+
+/** Ruta pública que sirve las imágenes subidas. */
+const RUTA_MEDIOS = '/api/configuration/contenido/destacado/media/';
 
 export interface ModeloNegocioBoton {
   texto: string;
@@ -59,6 +63,18 @@ interface ModeloNegocioItemResponse {
 }
 
 const BASE = '/api/modelo-negocio';
+
+/** Dirección para pintar la imagen del banner: las subidas se piden al origen de la API. */
+export const urlImagenBanner = (imagen: string): string =>
+  (imagen.startsWith('/api/') ? normalizeImageRenderUrl(imagen) : imagen);
+
+/** Sube la imagen del banner y devuelve la ruta que se guarda en el contenido. */
+export const subirImagenBanner = async (archivo: File): Promise<string> => {
+  const cuerpo = new FormData();
+  cuerpo.append('img', archivo);
+  const res = await apiFetch(`${BASE}/banner/imagen`, { method: 'POST', body: cuerpo });
+  return `${RUTA_MEDIOS}${encodeURIComponent(res.id)}`;
+};
 
 // Sin JWT — para la página pública /modelo-negocio (versión activa)
 export const obtenerModeloNegocioPublico = (): Promise<ModeloNegocioPublicoResponse> =>
