@@ -11,6 +11,11 @@ export interface ModeloNegocioBoton {
 
 /** Banner de invitación al final de la vista; sin título ni descripción no se muestra. */
 export interface ModeloNegocioBanner {
+  /** COMPLETA: la imagen ocupa todo el bloque. */
+  imagenModo?: 'LATERAL' | 'COMPLETA';
+  ajusteImagen?: 'CONTAIN' | 'COVER';
+  /** Qué se muestra sobre la imagen en modo COMPLETA. */
+  sobreImagen?: 'NADA' | 'BOTON' | 'TEXTOS';
   badge: string;
   titulo: string;
   descripcion: string;

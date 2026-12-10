@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
 import { urlReproductorYoutube } from '@/app/utils/youtube';
 import CampoImagenBanner from './CampoImagenBanner';
@@ -184,6 +185,38 @@ export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegoci
                     <CampoImagenBanner imagen={banner.imagen} imagenRespaldo={BANNER_RESPALDO.imagen}
                         onCambiar={(imagen) => cambiarBanner({ imagen })} />
                 </Campo>
+                <Campo label="Presentación de la imagen">
+                    <Select value={banner.imagenModo ?? 'LATERAL'} onValueChange={(imagenModo) => cambiarBanner({ imagenModo: imagenModo as typeof banner.imagenModo })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="LATERAL">A un lado, con los textos</SelectItem>
+                            <SelectItem value="COMPLETA">Ocupando todo el banner</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </Campo>
+                {banner.imagenModo === 'COMPLETA' ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <Campo label="Ajuste de la imagen">
+                            <Select value={banner.ajusteImagen ?? 'CONTAIN'} onValueChange={(ajusteImagen) => cambiarBanner({ ajusteImagen: ajusteImagen as typeof banner.ajusteImagen })}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="CONTAIN">Mostrar la imagen entera</SelectItem>
+                                    <SelectItem value="COVER">Rellenar el bloque (puede recortar bordes)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Campo>
+                        <Campo label="Sobre la imagen">
+                            <Select value={banner.sobreImagen ?? 'NADA'} onValueChange={(sobreImagen) => cambiarBanner({ sobreImagen: sobreImagen as typeof banner.sobreImagen })}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="NADA">Nada (toda la imagen es el botón)</SelectItem>
+                                    <SelectItem value="BOTON">Solo el botón</SelectItem>
+                                    <SelectItem value="TEXTOS">Textos y botón</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Campo>
+                    </div>
+                ) : null}
             </Seccion>
 
         </div>

@@ -31,6 +31,9 @@ export default function ModeloNegocioVista({ contenido, compacto = false }: { co
         descripcion: banner?.descripcion || BANNER_RESPALDO.descripcion,
         textoBoton: banner?.textoBoton || BANNER_RESPALDO.textoBoton,
         imagen: urlImagenBanner(banner?.imagen || BANNER_RESPALDO.imagen),
+        imagenModo: banner?.imagenModo,
+        ajusteImagen: banner?.ajusteImagen,
+        sobreImagen: banner?.sobreImagen,
     };
 
     return (

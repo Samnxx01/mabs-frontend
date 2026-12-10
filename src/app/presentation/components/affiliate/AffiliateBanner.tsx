@@ -40,6 +40,11 @@ export interface BannerFijo {
     descripcion: string;
     textoBoton: string;
     imagen: string;
+    /** COMPLETA: la imagen ocupa todo el banner. */
+    imagenModo?: 'LATERAL' | 'COMPLETA';
+    ajusteImagen?: 'CONTAIN' | 'COVER';
+    /** Contenido sobre la imagen completa; con NADA toda la imagen es el botón. */
+    sobreImagen?: 'NADA' | 'BOTON' | 'TEXTOS';
 }
 
 /** Compara rutas ignorando barra final, para validar el destino parametrizado. */
@@ -206,6 +211,102 @@ export default function AffiliateBanner({
 
     const hayImagen = Boolean(imagen) && !imagenFallida;
 
+    const boton = textoBoton ? (
+        <Button
+            id="btn-cta-banner-afiliados"
+            onClick={() => void handleCtaClick()}
+            disabled={loading}
+            className="h-auto rounded-lg px-6 py-3 text-base font-semibold"
+        >
+            {loading ? (
+                <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Precarga variante="linea" mensaje="Validando enlace" />
+                </>
+            ) : (
+                <>
+                    {textoBoton}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+            )}
+        </Button>
+    ) : null;
+
+    const textos = (
+        <>
+            {contenido?.badge ? (
+                <Badge
+                    className="mb-2 border-primary/20 bg-primary/20 font-semibold text-primary transition-colors hover:bg-primary/30"
+                    variant="outline"
+                >
+                    {contenido.badge}
+                </Badge>
+            ) : null}
+
+            {tituloHtml ? (
+                <h2
+                    className="text-2xl font-extrabold leading-tight text-foreground dark:text-foreground sm:text-3xl md:text-4xl"
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichText(tituloHtml) }}
+                />
+            ) : null}
+
+            {descripcionHtml ? (
+                <div
+                    className="mx-auto max-w-xl pb-4 text-sm text-muted-foreground dark:text-muted-foreground sm:text-base md:mx-0"
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichText(descripcionHtml) }}
+                />
+            ) : null}
+        </>
+    );
+
+    // Imagen ocupando todo el banner.
+    if (contenidoFijo?.imagenModo === 'COMPLETA' && hayImagen) {
+        const sobreImagen = contenidoFijo.sobreImagen ?? 'NADA';
+        const fondo = (
+            <ImagenDinamica
+                src={imagen}
+                alt={richTextToPlain(tituloHtml)}
+                className={contenidoFijo.ajusteImagen === 'COVER'
+                    ? 'h-[320px] w-full object-cover sm:h-[440px] md:h-[520px]'
+                    : 'block h-auto w-full'}
+                onError={() => setImagenFallida(true)}
+            />
+        );
+
+        return (
+            <div className="bg-background py-12 md:py-24">
+                <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    {/* Imagen y contenido comparten celda: si el texto es más alto, el bloque crece y nada se corta. */}
+                    <div className="grid overflow-hidden rounded-xl bg-card shadow-2xl [&>*]:col-start-1 [&>*]:row-start-1">
+                        {sobreImagen === 'NADA' ? (
+                            <button
+                                type="button"
+                                id="btn-cta-banner-afiliados"
+                                onClick={() => void handleCtaClick()}
+                                disabled={loading}
+                                aria-label={textoBoton || richTextToPlain(tituloHtml)}
+                                className="block w-full cursor-pointer disabled:cursor-wait"
+                            >
+                                {fondo}
+                            </button>
+                        ) : fondo}
+
+                        {sobreImagen === 'BOTON' ? (
+                            <div className="self-end justify-self-center p-3 sm:p-6">{boton}</div>
+                        ) : null}
+
+                        {sobreImagen === 'TEXTOS' ? (
+                            <div className="m-3 max-w-xl space-y-4 self-end rounded-lg bg-card/90 p-5 backdrop-blur-sm sm:m-6">
+                                {textos}
+                                {boton}
+                            </div>
+                        ) : null}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="bg-background py-12 md:py-24">
             <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -224,49 +325,8 @@ export default function AffiliateBanner({
                     ) : null}
 
                     <div className="order-2 space-y-4 p-6 text-center md:p-12 md:text-left">
-                        {contenido?.badge ? (
-                            <Badge
-                                className="mb-2 border-primary/20 bg-primary/20 font-semibold text-primary transition-colors hover:bg-primary/30"
-                                variant="outline"
-                            >
-                                {contenido.badge}
-                            </Badge>
-                        ) : null}
-
-                        {tituloHtml ? (
-                            <h2
-                                className="text-2xl font-extrabold leading-tight text-foreground dark:text-foreground sm:text-3xl md:text-4xl"
-                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(tituloHtml) }}
-                            />
-                        ) : null}
-
-                        {descripcionHtml ? (
-                            <div
-                                className="mx-auto max-w-xl pb-4 text-sm text-muted-foreground dark:text-muted-foreground sm:text-base md:mx-0"
-                                dangerouslySetInnerHTML={{ __html: sanitizeRichText(descripcionHtml) }}
-                            />
-                        ) : null}
-
-                        {textoBoton ? (
-                            <Button
-                                id="btn-cta-banner-afiliados"
-                                onClick={() => void handleCtaClick()}
-                                disabled={loading}
-                                className="h-auto rounded-lg px-6 py-3 text-base font-semibold"
-                            >
-                                {loading ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        <Precarga variante="linea" mensaje="Validando enlace" />
-                                    </>
-                                ) : (
-                                    <>
-                                        {textoBoton}
-                                        <ArrowRight className="ml-2 h-4 w-4" />
-                                    </>
-                                )}
-                            </Button>
-                        ) : null}
+                        {textos}
+                        {boton}
                     </div>
                 </div>
             </div>
