@@ -5,6 +5,7 @@ import CategoryCard from '../../components/common/CategoryCard';
 import ProductCard from '../../components/common/ProductCard';
 import AffiliateBanner from '../../components/affiliate/AffiliateBanner';
 import AboutUs from '../../components/about/AboutUs';
+import EncabezadoDestacado from '../../components/encabezado/EncabezadoDestacado';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useHome } from './hooks/useHome';
@@ -76,6 +77,9 @@ export default function Home(): React.ReactElement {
               </p>
             )}
           </div>
+
+          {/* ── ENCABEZADO PARAMETRIZABLE (Publicidad) ────────────────── */}
+          <EncabezadoDestacado />
 
           {/* ── PRODUCTOS DESTACADOS ──────────────────────────────────── */}
           <div className="mb-16">

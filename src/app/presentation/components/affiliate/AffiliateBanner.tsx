@@ -1,6 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
+import { useUbicarBoton } from './useUbicarBoton';
 import React, { useEffect, useState } from "react";
 import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -45,6 +46,9 @@ export interface BannerFijo {
     ajusteImagen?: 'CONTAIN' | 'COVER';
     /** Contenido sobre la imagen completa; con NADA toda la imagen es el botón. */
     sobreImagen?: 'NADA' | 'BOTON' | 'TEXTOS';
+    /** Posición del botón sobre la imagen, en porcentaje; por defecto abajo al centro. */
+    botonX?: number;
+    botonY?: number;
 }
 
 /** Compara rutas ignorando barra final, para validar el destino parametrizado. */
@@ -60,7 +64,13 @@ export default function AffiliateBanner({
     onCtaClick,
     previewPath,
     contenidoFijo,
-}: AffiliateBannerProps & { previewPath?: string; contenidoFijo?: BannerFijo } = {}): React.ReactElement | null {
+    onUbicarBoton,
+}: AffiliateBannerProps & {
+    previewPath?: string;
+    contenidoFijo?: BannerFijo;
+    /** Solo en la vista previa del admin: habilita acomodar el botón arrastrándolo. */
+    onUbicarBoton?: (x: number, y: number) => void;
+} = {}): React.ReactElement | null {
     const navigate = useNavigate();
     const location = useLocation();
     // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
@@ -73,6 +83,7 @@ export default function AffiliateBanner({
     const [publicidadBanner, setContenido] = useState<BannerContenido | null>(null);
     const [imagenFallida, setImagenFallida] = useState(false);
     const usaContenidoFijo = Boolean(contenidoFijo);
+    const arrastreBoton = useUbicarBoton(onUbicarBoton);
     const contenido: BannerContenido | null = contenidoFijo ? {
         badge: contenidoFijo.badge.trim(),
         tituloHtml: sanitizeRichText(contenidoFijo.titulo),
@@ -262,6 +273,7 @@ export default function AffiliateBanner({
     // Imagen ocupando todo el banner.
     if (contenidoFijo?.imagenModo === 'COMPLETA' && hayImagen) {
         const sobreImagen = contenidoFijo.sobreImagen ?? 'NADA';
+        const { botonX = 50, botonY = 95 } = contenidoFijo;
         const fondo = (
             <ImagenDinamica
                 src={imagen}
@@ -292,7 +304,15 @@ export default function AffiliateBanner({
                         ) : fondo}
 
                         {sobreImagen === 'BOTON' ? (
-                            <div className="self-end justify-self-center p-3 sm:p-6">{boton}</div>
+                            <div className={`relative ${arrastreBoton ? 'cursor-move touch-none' : ''}`} {...arrastreBoton}>
+                                {/* En pantallas pequeñas el botón se reduce para no tapar la imagen. */}
+                                <div
+                                    className="absolute w-max max-w-full [&_button]:px-3 [&_button]:py-1.5 [&_button]:text-xs sm:[&_button]:px-6 sm:[&_button]:py-3 sm:[&_button]:text-base"
+                                    style={{ left: `${botonX}%`, top: `${botonY}%`, transform: `translate(-${botonX}%, -${botonY}%)` }}
+                                >
+                                    {boton}
+                                </div>
+                            </div>
                         ) : null}
 
                         {sobreImagen === 'TEXTOS' ? (

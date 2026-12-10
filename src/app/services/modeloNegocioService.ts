@@ -16,6 +16,9 @@ export interface ModeloNegocioBanner {
   ajusteImagen?: 'CONTAIN' | 'COVER';
   /** Qué se muestra sobre la imagen en modo COMPLETA. */
   sobreImagen?: 'NADA' | 'BOTON' | 'TEXTOS';
+  /** Posición del botón sobre la imagen, en porcentaje. */
+  botonX?: number;
+  botonY?: number;
   badge: string;
   titulo: string;
   descripcion: string;

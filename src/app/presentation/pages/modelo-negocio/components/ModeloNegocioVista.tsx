@@ -22,19 +22,27 @@ export const BANNER_RESPALDO: ModeloNegocioBanner = {
     imagen: '/assets/images/banner.jpg',
 };
 
+/** Posición predeterminada del botón sobre la imagen: abajo al centro. */
+export const POSICION_BOTON = { botonX: 50, botonY: 95 };
+
+/** Completa los campos vacíos del banner; lo usan la página pública y la vista previa del admin. */
+export const resolverBannerFinal = (banner?: ModeloNegocioBanner) => ({
+    badge: banner?.badge || BANNER_RESPALDO.badge,
+    titulo: banner?.titulo || BANNER_RESPALDO.titulo,
+    descripcion: banner?.descripcion || BANNER_RESPALDO.descripcion,
+    textoBoton: banner?.textoBoton || BANNER_RESPALDO.textoBoton,
+    imagen: urlImagenBanner(banner?.imagen || BANNER_RESPALDO.imagen),
+    imagenModo: banner?.imagenModo,
+    ajusteImagen: banner?.ajusteImagen,
+    sobreImagen: banner?.sobreImagen,
+    botonX: banner?.botonX ?? POSICION_BOTON.botonX,
+    botonY: banner?.botonY ?? POSICION_BOTON.botonY,
+});
+
 /** Render puro del contenido de /modelo-negocio; lo usan la página pública y el previsualizador del admin. */
 export default function ModeloNegocioVista({ contenido, compacto = false }: { contenido: ModeloNegocioContenido; compacto?: boolean }) {
     const { hero, resumen, flujo, banner } = contenido;
-    const bannerFinal: ModeloNegocioBanner = {
-        badge: banner?.badge || BANNER_RESPALDO.badge,
-        titulo: banner?.titulo || BANNER_RESPALDO.titulo,
-        descripcion: banner?.descripcion || BANNER_RESPALDO.descripcion,
-        textoBoton: banner?.textoBoton || BANNER_RESPALDO.textoBoton,
-        imagen: urlImagenBanner(banner?.imagen || BANNER_RESPALDO.imagen),
-        imagenModo: banner?.imagenModo,
-        ajusteImagen: banner?.ajusteImagen,
-        sobreImagen: banner?.sobreImagen,
-    };
+    const bannerFinal = resolverBannerFinal(banner);
 
     return (
         <div className={compacto ? 'bg-background' : 'min-h-screen bg-background'}>

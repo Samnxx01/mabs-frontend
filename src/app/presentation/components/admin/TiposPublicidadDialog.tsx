@@ -75,6 +75,7 @@ const RENDER_LABELS: Record<PublicidadRender, string> = {
   MODAL: 'Modal emergente',
   CARRUSEL: 'Diapositiva del banner principal',
   BANNER: 'Banner de invitacion (imagen + llamado a la accion)',
+  ENCABEZADO: 'Encabezado de texto (sin imagen)',
 };
 
 const POSICION_LABELS: Record<PublicidadPosicion, string> = {

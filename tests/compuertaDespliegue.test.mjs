@@ -20,8 +20,22 @@ test('sin cambios no se avisa', () => {
   assert.deepEqual(correr([['f1', 'b1'], ['f1', 'b1'], ['f1', 'b1'], ['f1', 'b1']]), [false, false, false, false]);
 });
 
-test('avisa solo tras varias lecturas estables con la versión nueva', () => {
-  assert.deepEqual(correr([['f1', 'b1'], ['f2', 'b1'], ['f2', 'b1'], ['f2', 'b1']]), [false, false, false, true]);
+const veces = (n, muestra) => Array.from({ length: n }, () => muestra);
+
+test('si cambiaron ambos, avisa tras tres lecturas estables', () => {
+  assert.deepEqual(correr([['f1', 'b1'], ['f2', 'b2'], ['f2', 'b2'], ['f2', 'b2']]), [false, false, false, true]);
+});
+
+test('si solo cambió uno, espera quince lecturas por si el otro viene en camino', () => {
+  for (const muestra of [['f2', 'b1'], ['f1', 'b2']]) {
+    const listos = correr([['f1', 'b1'], ...veces(15, muestra)]);
+    assert.equal(listos.indexOf(true), 15);
+  }
+});
+
+test('backend y luego frontend producen un solo aviso, con los dos ya publicados', () => {
+  const listos = correr([['f1', 'b1'], ...veces(9, ['f1', 'b2']), ...veces(3, ['f2', 'b2'])]);
+  assert.equal(listos.indexOf(true), listos.length - 1);
 });
 
 test('mientras el backend no responde o vuelve a cambiar, se sigue esperando', () => {

@@ -63,11 +63,11 @@ export default function AboutUs({ previewPath }: { previewPath?: string } = {}):
         const cargarContenido = async (): Promise<void> => {
             const tipos = await obtenerTiposPublicidad();
 
-            // El carrusel y el banner tienen sus propios componentes en la página.
+            // El carrusel, el banner y el encabezado tienen sus propios componentes en la página.
             const tieneOtroComponente = (codigo?: string): boolean => {
                 const render = tipos.find((tipo) => tipo.codigo === codigo)?.visual?.render;
-                return render === 'CARRUSEL' || render === 'BANNER'
-                    || codigo === 'CARRUSEL' || codigo === 'BANNER';
+                return render === 'CARRUSEL' || render === 'BANNER' || render === 'ENCABEZADO'
+                    || codigo === 'CARRUSEL' || codigo === 'BANNER' || codigo === 'ENCABEZADO';
             };
 
             const aBloques = (publicidades: PublicidadModal[]): BloqueContenido[] => publicidades

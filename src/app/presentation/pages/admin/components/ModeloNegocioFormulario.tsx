@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
 import { urlReproductorYoutube } from '@/app/utils/youtube';
 import CampoImagenBanner from './CampoImagenBanner';
+import CampoVistaBanner from './CampoVistaBanner';
 import { BANNER_RESPALDO } from '@/app/presentation/pages/modelo-negocio/components/ModeloNegocioVista';
 
 const MAX_PARRAFOS = 12;
@@ -217,6 +218,7 @@ export default function ModeloNegocioFormulario({ data, onChange }: ModeloNegoci
                         </Campo>
                     </div>
                 ) : null}
+                <CampoVistaBanner banner={banner} onCambiar={cambiarBanner} />
             </Seccion>
 
         </div>

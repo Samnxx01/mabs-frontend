@@ -15,7 +15,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 export type PublicidadPresentacion = 'SECCION' | 'WIDGET' | 'MODAL' | 'CARRUSEL' | (string & {});
 
 /** Layout base con el que se dibuja un tipo de publicidad. */
-export type PublicidadRender = 'SECCION' | 'TARJETA' | 'MODAL' | 'CARRUSEL' | 'BANNER';
+export type PublicidadRender = 'SECCION' | 'TARJETA' | 'MODAL' | 'CARRUSEL' | 'BANNER' | 'ENCABEZADO';
 
 /** Anclaje en pantalla del contenido flotante (cuadrícula de 9 posiciones). */
 export type PublicidadPosicion =

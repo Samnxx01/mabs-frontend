@@ -17,10 +17,10 @@ import { MAX_IMAGENES_PUBLICIDAD, MAX_DIAPOSITIVAS_PUBLICIDAD } from '@/app/serv
 import { NONE_VALUE, NUEVA_ETIQUETA_VALUE, MEDIDAS_BANNER_CARRUSEL } from '../../hooks/publicidadPanelTipos';
 import type { PublicidadPanelEstado } from '@/app/presentation/pages/admin/hooks/usePublicidadPanel';
 
-type Props = Pick<PublicidadPanelEstado, 'etiquetasExistentes' | 'tenantGlobalOptions' | 'currentFormRoutes' | 'filteredSecurityRoutes' | 'filteredDiapoRoutes' | 'filteredSeccionRoutes' | 'filteredTenantGlobalOptions' | 'filteredFormRoutes' | 'handleChange' | 'handleFileChange' | 'quitarImagenSeleccionada' | 'agregarDiapositiva' | 'actualizarDiapositiva' | 'quitarDiapositiva' | 'usaDiapositivas' | 'selectedRouteValue' | 'selectRoute' | 'selectSeccionRuta' | 'selectButtonLinkRoute' | 'cancelarEdicion' | 'handleRenombrarEtiqueta' | 'handleSubmit' | 'setSuccess' | 'form' | 'setForm' | 'submitting' | 'securityRoutes' | 'tenantSuperAdmins' | 'tenantCorporativos' | 'buttonRouteSearch' | 'setButtonRouteSearch' | 'seccionRouteSearch' | 'setSeccionRouteSearch' | 'diapoRouteSearch' | 'setDiapoRouteSearch' | 'tiposPublicidad' | 'renombrandoEtiqueta' | 'formularioAbierto' | 'etiquetaNueva' | 'setEtiquetaNueva' | 'editandoId' | 'imagenesActuales' | 'tenantGlobalSearch' | 'setTenantGlobalSearch' | 'formRouteSearch' | 'setFormRouteSearch'>;
+type Props = Pick<PublicidadPanelEstado, 'etiquetasExistentes' | 'tenantGlobalOptions' | 'currentFormRoutes' | 'filteredSecurityRoutes' | 'filteredDiapoRoutes' | 'filteredSeccionRoutes' | 'filteredTenantGlobalOptions' | 'filteredFormRoutes' | 'handleChange' | 'handleFileChange' | 'quitarImagenSeleccionada' | 'agregarDiapositiva' | 'actualizarDiapositiva' | 'quitarDiapositiva' | 'usaDiapositivas' | 'esSoloTexto' | 'selectedRouteValue' | 'selectRoute' | 'selectSeccionRuta' | 'selectButtonLinkRoute' | 'cancelarEdicion' | 'handleRenombrarEtiqueta' | 'handleSubmit' | 'setSuccess' | 'form' | 'setForm' | 'submitting' | 'securityRoutes' | 'tenantSuperAdmins' | 'tenantCorporativos' | 'buttonRouteSearch' | 'setButtonRouteSearch' | 'seccionRouteSearch' | 'setSeccionRouteSearch' | 'diapoRouteSearch' | 'setDiapoRouteSearch' | 'tiposPublicidad' | 'renombrandoEtiqueta' | 'formularioAbierto' | 'etiquetaNueva' | 'setEtiquetaNueva' | 'editandoId' | 'imagenesActuales' | 'tenantGlobalSearch' | 'setTenantGlobalSearch' | 'formRouteSearch' | 'setFormRouteSearch'>;
 
 /** Sección de Publicidad (PublicidadFormularioDialog); solo pinta con el estado que le entrega `usePublicidadPanel`. */
-export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOptions, currentFormRoutes, filteredSecurityRoutes, filteredDiapoRoutes, filteredSeccionRoutes, filteredTenantGlobalOptions, filteredFormRoutes, handleChange, handleFileChange, quitarImagenSeleccionada, agregarDiapositiva, actualizarDiapositiva, quitarDiapositiva, usaDiapositivas, selectedRouteValue, selectRoute, selectSeccionRuta, selectButtonLinkRoute, cancelarEdicion, handleRenombrarEtiqueta, handleSubmit, setSuccess, form, setForm, submitting, securityRoutes, tenantSuperAdmins, tenantCorporativos, buttonRouteSearch, setButtonRouteSearch, seccionRouteSearch, setSeccionRouteSearch, diapoRouteSearch, setDiapoRouteSearch, tiposPublicidad, renombrandoEtiqueta, formularioAbierto, etiquetaNueva, setEtiquetaNueva, editandoId, imagenesActuales, tenantGlobalSearch, setTenantGlobalSearch, formRouteSearch, setFormRouteSearch }: Props) {
+export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOptions, currentFormRoutes, filteredSecurityRoutes, filteredDiapoRoutes, filteredSeccionRoutes, filteredTenantGlobalOptions, filteredFormRoutes, handleChange, handleFileChange, quitarImagenSeleccionada, agregarDiapositiva, actualizarDiapositiva, quitarDiapositiva, usaDiapositivas, esSoloTexto, selectedRouteValue, selectRoute, selectSeccionRuta, selectButtonLinkRoute, cancelarEdicion, handleRenombrarEtiqueta, handleSubmit, setSuccess, form, setForm, submitting, securityRoutes, tenantSuperAdmins, tenantCorporativos, buttonRouteSearch, setButtonRouteSearch, seccionRouteSearch, setSeccionRouteSearch, diapoRouteSearch, setDiapoRouteSearch, tiposPublicidad, renombrandoEtiqueta, formularioAbierto, etiquetaNueva, setEtiquetaNueva, editandoId, imagenesActuales, tenantGlobalSearch, setTenantGlobalSearch, formRouteSearch, setFormRouteSearch }: Props) {
   return (
       <Dialog
         open={formularioAbierto}
@@ -42,8 +42,8 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Con diapositivas, cada una lleva su imagen: la galeria del registro sobra. */}
-            {usaDiapositivas ? null : (
+            {/* Con diapositivas, cada una lleva su imagen; el encabezado es solo texto: la galeria sobra. */}
+            {usaDiapositivas || esSoloTexto ? null : (
             <div className="space-y-2">
               <Label htmlFor="img">
                 Imagenes {editandoId ? '' : '*'} (maximo {MAX_IMAGENES_PUBLICIDAD})
@@ -296,14 +296,14 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="subtittle">{form.seccionRutaId ? 'Texto del chip / badge *' : 'Subtitulo *'}</Label>
+              <Label htmlFor="subtittle">{esSoloTexto ? 'Subtitulo (opcional, no se muestra)' : form.seccionRutaId ? 'Texto del chip / badge *' : 'Subtitulo *'}</Label>
               <Input
                 id="subtittle"
                 name="subtittle"
                 value={form.subtittle}
                 onChange={handleChange}
                 placeholder={form.seccionRutaId ? 'Ej. Programa de Afiliados' : 'Mensaje corto para destacar'}
-                required
+                required={!esSoloTexto}
               />
             </div>
 

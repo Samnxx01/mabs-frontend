@@ -8,10 +8,12 @@ import { adminEntityId, adminEntityIdForPath, sameAdminEntityId } from '@/app/ut
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { GovernedButton, USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import type { DashboardEstado } from '@/app/presentation/pages/admin/hooks/useDashboard';
+import { OPCIONES_POR_PAGINA, usePaginacionLocal } from '@/app/presentation/pages/admin/hooks/usePaginacionLocal';
 
 /** Sección de Dashboard de administración (DashboardUsuariosCard); solo pinta con el ctx que le entrega `useDashboard`. */
 export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.ReactElement {
   const { soloConsulta, tituloSoloConsulta, onlineUserKeys, getUsuarioNombre, getUsuarioRol, getUsuarioPerfil, getUltimaConexion, loadUsuarios, filteredUsuarios, usuariosOnlineCount, openEditUser, openEmailHistory, abrirCaducidadPassword, usuariosLoading, usuarioSearch, setUsuarioSearch, deletingUserId, setDeleteCandidate, setSessionCloseCandidate, closingSessionUserId, setParametrizacionCierreOpen, setPerfilesOpen, capacidadCerrarSesiones, capacidadParametrizarCierreSesiones, user } = ctx;
+  const paginacion = usePaginacionLocal(filteredUsuarios, usuarioSearch);
   return (
       <Card className="shadow-lg border-border">
         <CardHeader className="pb-4">
@@ -78,7 +80,7 @@ export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsuarios.map((u, i) => {
+                {paginacion.visibles.map((u, i) => {
                   const uid = adminEntityId(u) || `usuario-${i}`;
                   const online = onlineUserKeys.has(uid.trim().toLowerCase())
                     || onlineUserKeys.has(String(u?.correo || u?.email || '').trim().toLowerCase());
@@ -167,6 +169,30 @@ export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.
               </TableBody>
             </Table>
           </div>
+          {paginacion.total > 0 ? (
+            <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <span>{paginacion.desde}-{paginacion.hasta} de {paginacion.total}</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2">
+                  Filas por página:
+                  <select
+                    className="h-9 rounded-md border border-border bg-card px-2 text-foreground"
+                    value={paginacion.porPagina}
+                    onChange={(e) => paginacion.setPorPagina(Number(e.target.value))}
+                  >
+                    {OPCIONES_POR_PAGINA.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+                  </select>
+                </label>
+                <Button type="button" variant="outline" size="sm" disabled={paginacion.pagina <= 1} onClick={() => paginacion.irA(paginacion.pagina - 1)}>
+                  Anterior
+                </Button>
+                <span>Página {paginacion.pagina} de {paginacion.totalPaginas}</span>
+                <Button type="button" variant="outline" size="sm" disabled={paginacion.pagina >= paginacion.totalPaginas} onClick={() => paginacion.irA(paginacion.pagina + 1)}>
+                  Siguiente
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
   );

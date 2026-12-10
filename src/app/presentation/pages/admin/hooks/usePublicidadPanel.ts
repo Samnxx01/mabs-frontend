@@ -433,6 +433,11 @@ export function usePublicidadPanel() {
   const usaDiapositivas = form.presentacion === 'CARRUSEL' && form.diapositivas.length > 0;
 
 
+  /** El tipo ENCABEZADO es solo texto: no pide imagen ni subtítulo. */
+  const esSoloTexto = form.presentacion === 'ENCABEZADO'
+    || tiposPublicidad.find((tipo) => tipo.codigo === form.presentacion)?.visual?.render === 'ENCABEZADO';
+
+
   const selectedRouteValue = form.routeIds[0] || NONE_VALUE;
 
 
@@ -621,7 +626,7 @@ export function usePublicidadPanel() {
     try {
       // Al editar, la imagen actual se conserva si no se elige una nueva.
       const totalImagenesNuevas = form.imgs.length + form.diapositivas.filter((d) => d.archivo).length;
-      if (!totalImagenesNuevas && !editandoId) {
+      if (!totalImagenesNuevas && !editandoId && !esSoloTexto) {
         throw new Error('Selecciona al menos una imagen.');
       }
       if (form.imgs.length > MAX_IMAGENES_PUBLICIDAD) {
@@ -748,6 +753,7 @@ export function usePublicidadPanel() {
     actualizarDiapositiva,
     quitarDiapositiva,
     usaDiapositivas,
+    esSoloTexto,
     selectedRouteValue,
     selectRoute,
     selectSeccionRuta,

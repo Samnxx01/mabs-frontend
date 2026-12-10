@@ -1,6 +1,7 @@
 /**
- * Decide cuándo ofrecer «Recargar ahora»: solo si cambió el frontend o el backend y, además, ambos responden con las
- * mismas versiones durante varias comprobaciones seguidas (el despliegue ya terminó). Es lógica pura, sin React.
+ * Decide cuándo ofrecer «Recargar ahora»: un solo aviso cuando frontend y backend ya terminaron de desplegarse.
+ * Si ambos cambiaron basta con que respondan igual unas pocas veces; si solo cambió uno se espera más, por si el
+ * otro viene en camino. Es lógica pura, sin React.
  */
 export interface MuestraDespliegue {
   /** buildId publicado en version.json; null si el frontend no respondió. */
@@ -18,7 +19,10 @@ export interface EstadoCompuerta {
   repeticiones: number;
 }
 
+/** Lecturas iguales para avisar cuando ya cambiaron frontend y backend (≈1 minuto). */
 export const LECTURAS_ESTABLES = 3;
+/** Lecturas iguales para avisar cuando solo cambió uno de los dos (≈5 minutos esperando al otro). */
+export const LECTURAS_UN_SOLO_LADO = 15;
 /** Veces que, como máximo, se muestra el aviso de una misma versión (contando recargas y pestañas). */
 export const MAXIMO_AVISOS = 2;
 
@@ -57,6 +61,7 @@ export function evaluarDespliegue(
     estado: { backInicial, anterior: huella ?? (estado.anterior === null ? null : ''), repeticiones },
     hayCambio,
     clave: huella,
-    listo: (frontCambio || backCambio) && repeticiones >= LECTURAS_ESTABLES,
+    listo: (frontCambio || backCambio)
+      && repeticiones >= (frontCambio && backCambio ? LECTURAS_ESTABLES : LECTURAS_UN_SOLO_LADO),
   };
 }
