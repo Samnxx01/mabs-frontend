@@ -33,7 +33,7 @@ export default function ModeloNegocio() {
     return (
         <ModeloNegocioVista
             contenido={contenido}
-            trasResumen={<AffiliateBanner rutaRespaldo={getGovernedPublicHomePath()} respaldo={BANNER_AFILIADOS_RESPALDO} />}
+            alFinal={<AffiliateBanner rutaRespaldo={getGovernedPublicHomePath()} respaldo={BANNER_AFILIADOS_RESPALDO} />}
         />
     );
 }

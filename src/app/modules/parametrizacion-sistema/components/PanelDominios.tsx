@@ -12,6 +12,7 @@ import { useDominiosParametros } from '../hooks/useDominiosParametros';
 import { PREFIJO_PARAMETRO, esParametro, type Dominio } from '../types/parametrizacion.types';
 import { useConfirmacion } from './DialogoConfirmacion';
 import { FormularioDominio } from './FormularioDominio';
+import { ValorEnmascarado } from './ValorEnmascarado';
 
 export type VistaDominios = 'parametros' | 'dominios';
 
@@ -122,7 +123,7 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
             <li key={resolveEntityPublicId(fila) || indice} className="flex flex-wrap items-center justify-between gap-2 p-3">
               <div className="min-w-0 flex-1">
                 <p className="break-all text-sm font-medium">{String(fila.etiquetas ?? '-')}</p>
-                <p className="break-all font-mono text-xs text-muted-foreground">{String(fila.dominio ?? '-')}</p>
+                <ValorEnmascarado valor={String(fila.dominio ?? '-')} bloqueado={fila.valorOculto === true} />
                 <p className="text-xs text-muted-foreground">Proveedor: {String(fila.proovedor ?? '-')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

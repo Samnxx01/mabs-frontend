@@ -12,11 +12,11 @@ const renderTextoEnriquecido = (texto: string) =>
     );
 
 /** Render puro del contenido de /modelo-negocio; lo usan la página pública y el previsualizador del admin. */
-export default function ModeloNegocioVista({ contenido, compacto = false, trasResumen }: {
+export default function ModeloNegocioVista({ contenido, compacto = false, alFinal }: {
     contenido: ModeloNegocioContenido;
     compacto?: boolean;
-    /** Bloque que la página inserta entre el resumen y el flujo económico. */
-    trasResumen?: ReactNode;
+    /** Bloque que la página inserta al final de la vista, antes del footer. */
+    alFinal?: ReactNode;
 }) {
     const { hero, resumen, flujo } = contenido;
 
@@ -68,8 +68,6 @@ export default function ModeloNegocioVista({ contenido, compacto = false, trasRe
                 </section>
             )}
 
-            {trasResumen}
-
             {/* Flujo económico */}
             {flujo.pasos.length > 0 && (
                 <section className="py-16 md:py-24">
@@ -102,6 +100,7 @@ export default function ModeloNegocioVista({ contenido, compacto = false, trasRe
                 </section>
             )}
 
+            {alFinal}
         </div>
     );
 }

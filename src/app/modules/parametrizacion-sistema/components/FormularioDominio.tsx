@@ -1,5 +1,5 @@
-import React from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,8 @@ interface Props {
 /** Modal de alta y edición de una fila de apisdominios (dominio o URL parametrizada). */
 export function FormularioDominio({ edicion, ocupado, onCambiar, onGuardar, onCancelar }: Props): React.ReactElement {
   const parametro = edicion.etiquetas.trim().toUpperCase().startsWith(PREFIJO_PARAMETRO);
+  // El valor empieza oculto cada vez que se abre el modal.
+  const [visible, setVisible] = useState(false);
   const alternarBypass = (opcion: string) => onCambiar({
     bypassDominios: edicion.bypassDominios.includes(opcion)
       ? edicion.bypassDominios.filter((item) => item !== opcion)
@@ -46,11 +48,18 @@ export function FormularioDominio({ edicion, ocupado, onCambiar, onGuardar, onCa
       </div>
       <div className="space-y-1">
         <Label htmlFor="param-valor">{parametro ? 'Valor del parámetro' : 'Dominio o URL'}</Label>
-        <Input
-          id="param-valor"
-          autoFocus
-          placeholder={edicion.oculto ? 'Valor oculto: escribe solo para reemplazarlo' : undefined}
-          value={edicion.dominio} onChange={(e) => onCambiar({ dominio: e.target.value })} />
+        <div className="flex gap-2">
+          <Input
+            id="param-valor"
+            type={visible ? 'text' : 'password'}
+            autoComplete="new-password"
+            autoFocus
+            placeholder={edicion.oculto ? 'Valor oculto: escribe solo para reemplazarlo' : undefined}
+            value={edicion.dominio} onChange={(e) => onCambiar({ dominio: e.target.value })} />
+          <Button type="button" variant="outline" aria-pressed={visible} aria-label={visible ? 'Ocultar valor' : 'Mostrar valor'} onClick={() => setVisible((v) => !v)}>
+            {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </Button>
+        </div>
         <p className="text-xs text-muted-foreground">Varios valores van separados por coma (salvo parámetros de una sola URL).</p>
       </div>
       {edicion.id && !parametro ? (
