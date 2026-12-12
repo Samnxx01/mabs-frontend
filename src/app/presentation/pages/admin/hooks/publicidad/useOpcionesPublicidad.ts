@@ -181,7 +181,7 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
         tenantCorporativoId: '',
       }));
     }
-  }, [form.tenantGlobalId, tenantGlobalOptions]);
+  }, [form.tenantGlobalId, tenantGlobalOptions, setForm]);
 
   useEffect(() => {
     const selectedRouteId = form.routeIds[0];
@@ -194,7 +194,7 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
         routePaths: [],
       }));
     }
-  }, [currentFormRoutes, form.routeIds]);
+  }, [currentFormRoutes, form.routeIds, setForm]);
 
   return {
     tenantGlobalOptions,

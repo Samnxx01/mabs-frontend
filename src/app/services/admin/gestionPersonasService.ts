@@ -103,9 +103,9 @@ export const getRegistroListarRegistro = (API: string) =>
  * Extraída de `GestionPersonas.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param API - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postRegistroClient = (API: string, payload: any) =>
+export const postRegistroClient = (API: string, payload: unknown) =>
     apiFetch(`${API}/registro/client`, { method: 'POST', body: payload });

@@ -65,7 +65,7 @@ export const shouldShowAdminHerenciaSinPermisoAlert = async (pathname: string): 
 
         const rechazado = !anyAllowed;
         return rechazado;
-    } catch (error) {
+    } catch {
         return false;
     }
 };

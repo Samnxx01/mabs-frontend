@@ -41,6 +41,7 @@ export function useConfiguracionDiagnostico() {
     void consultarConfiguracionDiagnostico().then(data => { if (activo) identificar(data); })
       .catch(e => { if (activo) setError(e instanceof Error ? e.message : 'No se pudo cargar la configuración.'); });
     return () => { activo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se vuelve a consultar al cambiar la sesión (correo); incluir `user` o `identificar` repetiría la petición en cada render
   }, [user?.correo]);
 
   // Cambiaron los dominios o la configuración en otra sesión: se refrescan opciones y diagnóstico en silencio.

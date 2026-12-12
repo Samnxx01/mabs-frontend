@@ -2,6 +2,7 @@
  * Listas y resúmenes de tenants, herencias y usuarios del formulario de gobernanza, movidos tal cual desde
  * GobernanzaFormFieldsInner (§ Componentes sin lógica). Funciones puras.
  */
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import {
   collectAllNodes,
   idsPermisoRefsCoinciden,
@@ -12,19 +13,19 @@ import {
 } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
 
 /** Línea «JWT: …» con el alcance del actor, o `null` si la sesión no trae ningún dato. */
-export const resumenJwtActor = (actor: any): string | null => {
-  const actorRolJwt = String(actor?.rol || '').trim();
-  const actorTsaJwt = String(actor?.tenantSuperAdminId || '').trim();
-  const actorTgJwt = String(actor?.tenantGlobalId || '').trim();
-  const actorTcJwt = String(actor?.tenantCorporativoId || '').trim();
+export const resumenJwtActor = (actor: unknown): string | null => {
+  const actorRolJwt = String(leerProp(actor, 'rol') || '').trim();
+  const actorTsaJwt = String(leerProp(actor, 'tenantSuperAdminId') || '').trim();
+  const actorTgJwt = String(leerProp(actor, 'tenantGlobalId') || '').trim();
+  const actorTcJwt = String(leerProp(actor, 'tenantCorporativoId') || '').trim();
   return (actorRolJwt || actorTsaJwt || actorTgJwt || actorTcJwt)
     ? `JWT: ${actorRolJwt || 'SIN_ROL'} | TSA:${actorTsaJwt || '-'} | TG:${actorTgJwt || '-'} | TC:${actorTcJwt || '-'}`
     : null;
 };
 
 /** Id del tenant corporativo de una fila de herencia (documento poblado o id suelto). */
-export const tenantCorporativoDeHerencia = (row: any): string =>
-  String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '').trim();
+export const tenantCorporativoDeHerencia = (row: unknown): string =>
+  String(leerProp(row, 'tenantCorporativo', '_id') || leerProp(row, 'tenantCorporativo') || '').trim();
 
 /** Solo tenantGlobales reales: fuera las opciones de rama tenantSuperAdmin. */
 export const soloTenantGlobalesReales = <T extends { id: string }>(opciones: T[]): T[] =>
@@ -69,7 +70,7 @@ export const suitesConVistasDeHerencia = (
     if (!Array.isArray(s.children) || s.children.length === 0) return false;
     if (!herenciaElegida) return false;
     if (vistaIdsEnHerencia.size === 0) return false;
-    return collectAllNodes(s.children).some((node: any) => vistaIdsEnHerencia.has(String(node._id)));
+    return collectAllNodes(s.children).some((node) => vistaIdsEnHerencia.has(String(leerProp(node, '_id'))));
   });
 };
 
@@ -98,43 +99,43 @@ export const unirOpcionesHerencia = (
 };
 
 /** Vistas y acciones de la herencia elegida; si no es un documento de herencia (p. ej. una regla) queda vacío. */
-export const seleccionDesdeHerencia = (filas: any[], herenciaId: string): CatalogSelection => {
-  const h = filas.find((row: any) => String(row?.iud || row?._id || '').trim() === herenciaId);
+export const seleccionDesdeHerencia = (filas: unknown[], herenciaId: string): CatalogSelection => {
+  const h = filas.find((row) => String(leerProp(row, 'iud') || leerProp(row, '_id') || '').trim() === herenciaId);
   if (!h) return { vistas: [], acciones: [] };
-  const vistasIds = (Array.isArray(h?.vistas) ? h.vistas : [])
-    .map((v: any) => String(v?._id || v || '').trim())
+  const vistasIds = comoLista(leerProp(h, 'vistas'))
+    .map((v) => String(leerProp(v, '_id') || v || '').trim())
     .filter(Boolean);
-  const accionesIds = (Array.isArray(h?.acciones) ? h.acciones : [])
-    .map((a: any) => String(a?._id || a || '').trim())
+  const accionesIds = comoLista(leerProp(h, 'acciones'))
+    .map((a) => String(leerProp(a, '_id') || a || '').trim())
     .filter(Boolean);
   return { vistas: vistasIds, acciones: accionesIds };
 };
 
-export const herenciasDeUsuario = (herencias: any[], usuarioId: string): any[] =>
-  herencias.filter((h: any) => String(h?.usuarioId?._id || h?.usuarioId || '').trim() === usuarioId);
+export const herenciasDeUsuario = <T>(herencias: T[], usuarioId: string): T[] =>
+  herencias.filter((h) => String(leerProp(h, 'usuarioId', '_id') || leerProp(h, 'usuarioId') || '').trim() === usuarioId);
 
 /** Tenants globales donde ya está parametrizado un usuario, con el conteo de la primera herencia de cada uno. */
-export const tenantsDeHerencias = (herencias: any[]) => {
+export const tenantsDeHerencias = (herencias: unknown[]) => {
   const tgsMap = new Map<string, { id: string; label: string; vistas: number; acciones: number }>();
   herencias.forEach((h) => {
-    const tgId = String(h?.tenantGlobal?._id || h?.tenantGlobal || '').trim();
+    const tgId = String(leerProp(h, 'tenantGlobal', '_id') || leerProp(h, 'tenantGlobal') || '').trim();
     if (!tgId || tgsMap.has(tgId)) return;
     tgsMap.set(tgId, {
       id: tgId,
-      label: String(h?.tenantGlobal?.correo || h?.tenantGlobal?.label || tgId),
-      vistas: Array.isArray(h?.vistas) ? h.vistas.length : 0,
-      acciones: Array.isArray(h?.acciones) ? h.acciones.length : 0,
+      label: String(leerProp(h, 'tenantGlobal', 'correo') || leerProp(h, 'tenantGlobal', 'label') || tgId),
+      vistas: comoLista(leerProp(h, 'vistas')).length,
+      acciones: comoLista(leerProp(h, 'acciones')).length,
     });
   });
   return Array.from(tgsMap.values());
 };
 
-export const resumenHerenciaExistente = (h: any) => ({
-  hId: String(h?.iud || h?._id || ''),
-  vistas: Array.isArray(h?.vistas) ? h.vistas.length : 0,
-  acciones: Array.isArray(h?.acciones) ? h.acciones.length : 0,
-  tgRef: String(h?.tenantGlobal?.label || h?.tenantGlobal?.correo || h?.tenantGlobal || ''),
-  tcRef: String(h?.tenantCorporativo?.label || h?.tenantCorporativo?.correo || h?.tenantCorporativo || ''),
+export const resumenHerenciaExistente = (h: unknown) => ({
+  hId: String(leerProp(h, 'iud') || leerProp(h, '_id') || ''),
+  vistas: comoLista(leerProp(h, 'vistas')).length,
+  acciones: comoLista(leerProp(h, 'acciones')).length,
+  tgRef: String(leerProp(h, 'tenantGlobal', 'label') || leerProp(h, 'tenantGlobal', 'correo') || leerProp(h, 'tenantGlobal') || ''),
+  tcRef: String(leerProp(h, 'tenantCorporativo', 'label') || leerProp(h, 'tenantCorporativo', 'correo') || leerProp(h, 'tenantCorporativo') || ''),
 });
 
 export const alternarUsuarioDestino = (actuales: string[] | undefined, usuarioId: string, marcado: boolean): string[] => {

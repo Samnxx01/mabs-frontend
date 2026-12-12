@@ -2,14 +2,7 @@ import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import type { SearchBarProps } from '@/types/components';
 
-export default function SearchBar({ 
-    placeholder = "Buscar productos...",
-    onSearchChange,
-    value,
-    onChange,
-    onSearch,
-    ...props 
-}: SearchBarProps = {}): React.ReactElement {
+export default function SearchBar({ placeholder = "Buscar productos...", onSearchChange, value, onChange, ...props }: SearchBarProps = {}): React.ReactElement {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
         const newValue = e.target.value;
         onSearchChange?.(newValue);

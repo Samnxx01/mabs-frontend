@@ -60,8 +60,8 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
       setDlgConexion(false);
       setForm(FORM_VACIO);
       void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error guardando conexión');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error guardando conexión');
     } finally {
       setSaving(false);
     }
@@ -93,8 +93,8 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
       setDialogoConexionModo('crear');
       setConfigEditando(null);
       void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error actualizando la URL parametrizada');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error actualizando la URL parametrizada');
     } finally {
       setSaving(false);
     }
@@ -150,8 +150,8 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
       });
       setDlgConexion(true);
       toast.info(`Conexión temporal cargada para edición: ${editable.poolName || editable.dbName}`);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'No se pudo cargar la conexión editable');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'No se pudo cargar la conexión editable');
     } finally {
       setSaving(false);
     }

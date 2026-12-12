@@ -20,8 +20,8 @@ export function useTabConsultarXml() {
     try {
       const res = await consultarDesdeXml(xml.trim());
       setResultado(res);
-    } catch (err: any) {
-      setError(err?.message || 'Error al procesar el XML o consultar DIAN');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error al procesar el XML o consultar DIAN');
     } finally {
       setLoading(false);
     }

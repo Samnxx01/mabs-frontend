@@ -14,7 +14,17 @@ import { useUserPresence } from '@/app/realtime/useUserPresence';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import { getGovernanceParametrizacionGlobal, getRegistroListarRegistro, putSeguridadPruebasActualizarRegistro, getRegistroAdminUsuariosHistorialCorreo, postRegistroAdminUsuariosEnviarCambioPassword, getRegistroAdminPasswordCaducidadTipos, putRegistroAdminPasswordCaducidadTipos, postRegistroAdminPasswordCaducidadAsignar, deleteRegistroAdminUsuariosDefinitivo, postRegistroAdminUsuariosCerrarSesion, putGovernanceParametrizacionGlobal, putGovernanceParametrizacionGlobal2 } from '@/app/services/admin/dashboardService';
-import { PaletaColores, DashboardUser, DashboardTextConfig, TipoCaducidadPassword, HistorialCorreo, CapacidadCerrarSesiones, CapacidadParametrizarCierreSesiones, DASHBOARD_TEXT_CONFIG_KEY, DEFAULT_DASHBOARD_TEXT_CONFIG, normalizeTenantGlobalInfo, findTenantGlobalById, loadDashboardTextConfig } from './dashboardTipos';
+import { PaletaColores, DashboardUser, DashboardTextConfig, TipoCaducidadPassword, HistorialCorreo, CapacidadCerrarSesiones, CapacidadParametrizarCierreSesiones, DASHBOARD_TEXT_CONFIG_KEY, DEFAULT_DASHBOARD_TEXT_CONFIG, normalizeTenantGlobalInfo, findTenantGlobalById, loadDashboardTextConfig, esSoloConsultaPorPrincipal } from './dashboardTipos';
+
+/** Respuesta del listado de usuarios: filas (en `data` o `usuarios`) y capacidades de cierre de sesiones. */
+interface RespuestaListadoUsuarios {
+  data?: unknown;
+  usuarios?: unknown;
+  capacidades?: {
+    cerrarSesionesUsuarios?: { permitido?: boolean; alcance?: string; tenantSuperAdminId?: unknown; politicaCodigo?: unknown };
+    parametrizarCierreSesionesUsuarios?: { permitido?: boolean; alcance?: string; tenantSuperAdminId?: unknown; buttonId?: unknown };
+  };
+}
 
 /**
  * Estado, efectos y acciones de Dashboard. Las llamadas HTTP van por los servicios;
@@ -24,10 +34,7 @@ export function useDashboard() {
   const { user } = useAuth();
 
   // Con un principal marcado en mi rol/tenant, quien no lo es solo consulta (el backend también bloquea la escritura).
-  const soloConsulta = Boolean(
-    (user as any)?.herenciaTenantCancelada
-    || ((user as any)?.hayPrincipalEnMiRol && !(user as any)?.usuarioPrincipalRol),
-  );
+  const soloConsulta = esSoloConsultaPorPrincipal(user);
 
   const tituloSoloConsulta = soloConsulta ? 'Solo el usuario principal (padre) de tu rol y tenant puede administrar: tu acceso es de consulta.' : undefined;
 
@@ -278,11 +285,6 @@ export function useDashboard() {
 
 
   // ── Efectos: usuarios ─────────────────────────────────────────────────────
-  // Cuando presencia informa una conexion/desconexion, vuelve a consultar la
-  // fecha persistida por el backend para no dejar una hora anterior en tabla.
-  useEffect(() => { void loadUsuarios(); }, [onlineUsersSignature]);
-
-
   // ── Efectos: tenants ──────────────────────────────────────────────────────
   useEffect(() => {
     if (!mostrarSeccionMultinivel) return;
@@ -346,9 +348,10 @@ export function useDashboard() {
   // ── Usuarios: handlers ────────────────────────────────────────────────────
   /** Pinta la respuesta del listado: usuarios y capacidades de cierre de sesiones. */
   const aplicarUsuarios = (res: unknown): void => {
-    const list = (res as any)?.data ?? (res as any)?.usuarios ?? (Array.isArray(res) ? res : []);
-    const capacidad = (res as any)?.capacidades?.cerrarSesionesUsuarios;
-    const capacidadParametrizar = (res as any)?.capacidades?.parametrizarCierreSesionesUsuarios;
+    const respuesta = res as RespuestaListadoUsuarios | null | undefined;
+    const list = respuesta?.data ?? respuesta?.usuarios ?? (Array.isArray(res) ? res : []);
+    const capacidad = respuesta?.capacidades?.cerrarSesionesUsuarios;
+    const capacidadParametrizar = respuesta?.capacidades?.parametrizarCierreSesionesUsuarios;
     setCapacidadCerrarSesiones({
       permitido: capacidad?.permitido === true,
       alcance: capacidad?.alcance === 'GLOBAL' || capacidad?.alcance === 'RAMA'
@@ -400,6 +403,11 @@ export function useDashboard() {
     }
     finally { setUsuariosLoading(false); }
   };
+
+  // Cuando presencia informa una conexion/desconexion, vuelve a consultar la
+  // fecha persistida por el backend para no dejar una hora anterior en tabla.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadUsuarios se recrea en cada render; la consulta solo debe repetirse al cambiar la firma de presencia
+  useEffect(() => { void loadUsuarios(); }, [onlineUsersSignature]);
 
 
   const filteredUsuarios = useMemo(() => {
@@ -471,7 +479,7 @@ export function useDashboard() {
         ? 'Correo modificado. El cambio quedó registrado en auditoría y requiere verificación.'
         : 'Usuario actualizado');
       closeEditUser();
-    } catch (error: any) { toast.error(String(error?.message || 'Error al actualizar')); }
+    } catch (error: unknown) { toast.error(String((error as Error)?.message || 'Error al actualizar')); }
     finally { setUserEditSaving(false); }
   };
 
@@ -483,7 +491,7 @@ export function useDashboard() {
     try {
       const res = await getRegistroAdminUsuariosHistorialCorreo(id);
       setEmailHistory(Array.isArray(res?.historial) ? res.historial : []);
-    } catch (error: any) { toast.error(String(error?.message || 'No se pudo cargar el historial.')); }
+    } catch (error: unknown) { toast.error(String((error as Error)?.message || 'No se pudo cargar el historial.')); }
     finally { setEmailHistoryLoading(false); }
   };
 
@@ -496,8 +504,8 @@ export function useDashboard() {
     try {
       const res = await postRegistroAdminUsuariosEnviarCambioPassword(id);
       toast.success(String(res?.msg || 'Correo de cambio de contraseña enviado.'));
-    } catch (error: any) {
-      toast.error(String(error?.message || 'No se pudo enviar el correo.'));
+    } catch (error: unknown) {
+      toast.error(String((error as Error)?.message || 'No se pudo enviar el correo.'));
     } finally {
       setPasswordEmailSending(false);
     }
@@ -510,8 +518,8 @@ export function useDashboard() {
     try {
       const res = await getRegistroAdminPasswordCaducidadTipos();
       setTiposCaducidad(Array.isArray(res?.data) ? res.data : []);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudieron cargar los tipos de caducidad.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No se pudieron cargar los tipos de caducidad.');
     } finally { setCaducidadLoading(false); }
   };
 
@@ -529,7 +537,7 @@ export function useDashboard() {
       setTiposCaducidad(Array.isArray(res?.data) ? res.data : []);
       setTipoCaducidadCodigo(codigo);
       toast.success('Tipo de caducidad guardado.');
-    } catch (error: any) { toast.error(error?.message || 'No se pudo guardar el tipo.'); }
+    } catch (error: unknown) { toast.error((error as Error)?.message || 'No se pudo guardar el tipo.'); }
     finally { setCaducidadSaving(false); }
   };
 
@@ -543,7 +551,7 @@ export function useDashboard() {
       setCaducidadOpen(false);
       setCaducidadUsuarios([]);
       await loadUsuarios();
-    } catch (error: any) { toast.error(error?.message || 'No se pudo aplicar la caducidad.'); }
+    } catch (error: unknown) { toast.error((error as Error)?.message || 'No se pudo aplicar la caducidad.'); }
     finally { setCaducidadSaving(false); }
   };
 
@@ -563,8 +571,8 @@ export function useDashboard() {
       setUsuarios((prev) => prev.filter((item) => !sameAdminEntityId(item, id)));
       toast.success(String(res?.msg || 'Usuario eliminado definitivamente.'));
       setDeleteCandidate(null);
-    } catch (error: any) {
-      toast.error(String(error?.message || 'No se pudo eliminar el usuario.'));
+    } catch (error: unknown) {
+      toast.error(String((error as Error)?.message || 'No se pudo eliminar el usuario.'));
     } finally {
       setDeletingUserId(null);
     }
@@ -585,8 +593,8 @@ export function useDashboard() {
       const res = await postRegistroAdminUsuariosCerrarSesion(id);
       toast.success(String(res?.msg || 'Las sesiones del usuario fueron cerradas.'));
       setSessionCloseCandidate(null);
-    } catch (error: any) {
-      toast.error(String(error?.message || 'No se pudo cerrar la sesión del usuario.'));
+    } catch (error: unknown) {
+      toast.error(String((error as Error)?.message || 'No se pudo cerrar la sesión del usuario.'));
     } finally {
       setClosingSessionUserId(null);
     }
@@ -601,7 +609,7 @@ export function useDashboard() {
       const res = await putGovernanceParametrizacionGlobal(activeTenantGlobalId, modo);
       setModoReferir(res?.parametrizacion?.modoReferir ?? modo);
       toast.success('Configuracion de referidos actualizada.');
-    } catch (error: any) { toast.error(error?.message || 'No se pudo guardar el modo de referidos.'); }
+    } catch (error: unknown) { toast.error((error as Error)?.message || 'No se pudo guardar el modo de referidos.'); }
     finally { setSavingModoReferir(false); }
   };
 
@@ -614,7 +622,7 @@ export function useDashboard() {
       setAlcanceMultinivel(res?.parametrizacion?.alcanceMultinivel ?? alcanceDraft);
       setAlcanceDialogOpen(false);
       toast.success('Alcance del TenantGlobal actualizado.');
-    } catch (error: any) { toast.error(error?.message || 'No se pudo guardar el alcance.'); }
+    } catch (error: unknown) { toast.error((error as Error)?.message || 'No se pudo guardar el alcance.'); }
     finally { setSavingAlcance(false); }
   };
 
@@ -654,7 +662,7 @@ export function useDashboard() {
       aplicarPaletaEnApp(fusionarColoresApp(paletaColores) as ColoresPaleta);
       toast.success('Colores guardados y aplicados en toda la app.');
       cerrarModalPaleta();
-    } catch (error: any) { toast.error(error?.message || 'No se pudo guardar los colores.'); }
+    } catch (error: unknown) { toast.error((error as Error)?.message || 'No se pudo guardar los colores.'); }
     finally { setPaletaSaving(false); }
   };
 

@@ -5,51 +5,51 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { camposAlCambiarNivel } from '@/app/services/gobernanza/formulario/nivelTenant';
 import { alternarUsuarioDestino, seleccionDesdeHerencia, tenantCorporativoDeHerencia } from '@/app/services/gobernanza/formulario/camposTenant';
-import { isTenantSuperAdminScopeOption, type GenericSelectOption } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
+import type { ActorTenantGlobal, CatalogoReglas, DeltaReglaGobernanza, HerenciaGobernanza, HerenciasAsociadasPorId } from '@/app/services/gobernanza/support/gobernanzaTiposCompartidos';
+import { isTenantSuperAdminScopeOption, type CatalogSelection, type GenericSelectOption, type PermisoItem, type TenantGlobal } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
+import type { crearFormulariosGobernanza } from '@/app/hooks/gobernanza/crearFormulariosGobernanza';
+import type { crearHerenciasGobernanza } from '@/app/hooks/gobernanza/crearHerenciasGobernanza';
 
 type EventoValor = { target: { value: string } };
 type EventoMarca = { target: { checked: boolean } };
-type Filas = Record<string, any>;
-
-// Los tipos exactos viven en la capa visual; aquí basta con la forma que usa cada manejador.
-type Funcion = (...args: any[]) => any;
-type ActualizarPorEndpoint = Dispatch<SetStateAction<Record<string, any>>>;
+type Filas = HerenciasAsociadasPorId;
+type ActualizarPorEndpoint<T> = Dispatch<SetStateAction<Record<string, T>>>;
 
 /** Piezas del contexto de la pantalla que usan los manejadores; los nombres coinciden con los del contexto. */
 export type ContextoManejadores = {
-  setFieldValue: Funcion;
-  setHerenciaAsociadaOptionsByEndpoint: ActualizarPorEndpoint;
-  setHerenciaAsociadaDataByEndpoint: ActualizarPorEndpoint;
-  fetchHerenciasAsociadasByTenantGlobal: Funcion;
-  applyHerenciaAsociadaSelection: Funcion;
-  fetchHerenciasConReglasParaTenant: Funcion;
-  setVistasDesactivarSeleccion: ActualizarPorEndpoint;
-  setUsuariosDestinoSel: ActualizarPorEndpoint;
-  sincronizarContextoTenantGlobalPermUsuario: Funcion;
-  setCatalogSelectionFor: Funcion;
-  setDiosReglaUsuariosPorTenantFor: Funcion;
-  setPermisos: Funcion;
-  aplicarUsuariosDesdeJerarquiaRef: Funcion;
-  cargarUsuariosParaEndpoint: Funcion;
+  setFieldValue: (endpointId: string, key: string, value: string) => void;
+  setHerenciaAsociadaOptionsByEndpoint: ActualizarPorEndpoint<GenericSelectOption[]>;
+  setHerenciaAsociadaDataByEndpoint: ActualizarPorEndpoint<HerenciasAsociadasPorId>;
+  fetchHerenciasAsociadasByTenantGlobal: ReturnType<typeof crearHerenciasGobernanza>['fetchHerenciasAsociadasByTenantGlobal'];
+  applyHerenciaAsociadaSelection: ReturnType<typeof crearHerenciasGobernanza>['applyHerenciaAsociadaSelection'];
+  fetchHerenciasConReglasParaTenant: ReturnType<typeof crearHerenciasGobernanza>['fetchHerenciasConReglasParaTenant'];
+  setVistasDesactivarSeleccion: ActualizarPorEndpoint<string[]>;
+  setUsuariosDestinoSel: ActualizarPorEndpoint<string[]>;
+  sincronizarContextoTenantGlobalPermUsuario: ReturnType<typeof crearFormulariosGobernanza>['sincronizarContextoTenantGlobalPermUsuario'];
+  setCatalogSelectionFor: (endpointId: string, next: CatalogSelection) => void;
+  setDiosReglaUsuariosPorTenantFor: (endpointId: string, saId: string, userIds: string[]) => void;
+  setPermisos: (endpointId: string, value: PermisoItem[]) => void;
+  aplicarUsuariosDesdeJerarquiaRef: (endpointId: string, tgId: string) => void;
+  cargarUsuariosParaEndpoint: ReturnType<typeof crearFormulariosGobernanza>['cargarUsuariosParaEndpoint'];
   herenciaAsociadaDataByEndpoint: Record<string, Filas>;
-  resolveSaIdCanonicoParaReglas: Funcion;
-  setSaFilterByEndpoint: ActualizarPorEndpoint;
-  limpiarActualizarReglasAlCambiarSa: Funcion;
-  refreshReglasCatalogoPorSaActualizar: (endpointId: string, saId: string) => Promise<{ rulesMap: Record<string, any> }>;
-  actualizarReglasGlobalesSoloLectura: Funcion;
-  seleccionarReglaJerarquiaPorSaActualizar: Funcion;
-  getTenantGlobalesOpcionesPorSaActualizar: Funcion;
-  setTenantFilterByEndpoint: ActualizarPorEndpoint;
-  seleccionarReglaParametrizadaPorTenantActualizar: Funcion;
-  setDeltaByEndpoint: ActualizarPorEndpoint;
-  setReglasPoliticasRuntimeSel: ActualizarPorEndpoint;
-  herenciasExistentesPorTG: Record<string, any[]>;
-  cargarHerenciasPorUsuario: Funcion;
+  resolveSaIdCanonicoParaReglas: (saId: string) => string;
+  setSaFilterByEndpoint: ActualizarPorEndpoint<string>;
+  limpiarActualizarReglasAlCambiarSa: (endpointId: string) => void;
+  refreshReglasCatalogoPorSaActualizar: (endpointId: string, saId: string) => Promise<{ rulesMap: CatalogoReglas }>;
+  actualizarReglasGlobalesSoloLectura: () => boolean;
+  seleccionarReglaJerarquiaPorSaActualizar: (endpointId: string, saId: string, catalogOverride?: CatalogoReglas) => void;
+  getTenantGlobalesOpcionesPorSaActualizar: (saId: string, catalogOverride?: CatalogoReglas) => TenantGlobal[];
+  setTenantFilterByEndpoint: ActualizarPorEndpoint<string>;
+  seleccionarReglaParametrizadaPorTenantActualizar: (endpointId: string, tenantId: string, catalogOverride?: CatalogoReglas) => void;
+  setDeltaByEndpoint: ActualizarPorEndpoint<DeltaReglaGobernanza>;
+  setReglasPoliticasRuntimeSel: ActualizarPorEndpoint<string[]>;
+  herenciasExistentesPorTG: Record<string, HerenciaGobernanza[]>;
+  cargarHerenciasPorUsuario: ReturnType<typeof crearFormulariosGobernanza>['cargarHerenciasPorUsuario'];
   tenantGlobalSelects: Record<string, GenericSelectOption[]>;
-  tenantGlobalActor: any;
-  ruleCatalog: Record<string, any>;
-  herenciasUsuario: any[];
-  setSuiteSelByEndpoint: ActualizarPorEndpoint;
+  tenantGlobalActor: ActorTenantGlobal;
+  ruleCatalog: CatalogoReglas;
+  herenciasUsuario: HerenciaGobernanza[];
+  setSuiteSelByEndpoint: ActualizarPorEndpoint<string>;
 };
 
 export function crearManejadoresFormulario(endpoint: { id: string }, contexto: ContextoManejadores) {

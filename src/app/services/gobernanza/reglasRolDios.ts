@@ -2,6 +2,7 @@
  * Reglas puras de gobernanza que dependen del rol DIOS, sacadas de los componentes (§ Componentes sin lógica).
  * Se movieron tal cual: las dos definiciones de «DIOS raíz» difieren y no deben unificarse sin decidirlo.
  */
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { esRolDiosRecortado } from '@/app/utils/esDios';
 import {
   idsPermisoRefsCoinciden,
@@ -73,14 +74,14 @@ export const filtrarNivelesPorScope = (
  * de esa regla; sin regla techo, o siendo DIOS raíz, el catálogo completo (`idsPoliticasRegla` = null).
  */
 export const politicasSegunReglaTecho = <P>(
-  reglaPoliticas: any,
+  reglaPoliticas: unknown,
   actorEsDiosRaiz: boolean,
   catalogo: P[],
   politicaRuntimeId: (politica: P) => string,
 ): { idsPoliticasRegla: string[] | null; politicasListadas: P[] } => {
   const idsPoliticasRegla: string[] | null = reglaPoliticas && !actorEsDiosRaiz
-    ? (Array.isArray(reglaPoliticas?.politicasRuntimeIds) ? reglaPoliticas.politicasRuntimeIds : [])
-        .map((item: any) => String(item?.iud ?? item?._id ?? item ?? '').trim())
+    ? comoLista(leerProp(reglaPoliticas, 'politicasRuntimeIds'))
+        .map((item) => String(leerProp(item, 'iud') ?? leerProp(item, '_id') ?? item ?? '').trim())
         .filter(Boolean)
     : null;
   const politicasListadas = idsPoliticasRegla

@@ -55,9 +55,9 @@ export function useGestionRutasTiposAcceso({ loadAccessTypes }: { loadAccessType
       }
       resetAccessTypeForm();
       await loadAccessTypes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error guardando tipo de acceso:', error);
-      toast.error(error?.message || 'Error guardando tipo de acceso');
+      toast.error((error as Error)?.message || 'Error guardando tipo de acceso');
     } finally {
       setAccessTypeSubmitting(false);
     }
@@ -89,9 +89,9 @@ export function useGestionRutasTiposAcceso({ loadAccessTypes }: { loadAccessType
       toast.success('Tipo de acceso desactivado');
       if (editingAccessTypeId === id) resetAccessTypeForm();
       await loadAccessTypes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error desactivando tipo de acceso:', error);
-      toast.error(error?.message || 'Error desactivando tipo de acceso');
+      toast.error((error as Error)?.message || 'Error desactivando tipo de acceso');
     }
   };
 

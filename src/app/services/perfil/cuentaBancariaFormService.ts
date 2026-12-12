@@ -54,11 +54,11 @@ export const getPerfilSeguridadCuentaBancaria = (API_BASE_URL: string) =>
  *
  * @param endpoint - Valor que se inserta en la ruta o en la query de la URL. (string)
  * @param editingId - Dato que forma parte del cuerpo/opciones de la petición. (null | string)
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getApi = (endpoint: string, editingId: null | string, payload: any) =>
+export const getApi = (endpoint: string, editingId: null | string, payload: unknown) =>
     apiFetch(endpoint, {
                 method: editingId ? 'PUT' : 'POST',
                 body: payload,

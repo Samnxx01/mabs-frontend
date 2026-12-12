@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { bannerEstabaVacio, recordarBannerVacio, recordarImagenBanner } from '@/app/utils/espacioBanner';
@@ -46,9 +46,9 @@ export function useHeroBanner(previewPath?: string, onCtaClick?: () => void) {
     };
   }, [rutaConsulta, versionContenido]);
 
-  const nextSlide = (): void => {
+  const nextSlide = useCallback((): void => {
     setActiveSlide((prev) => (slides.length ? (prev + 1) % slides.length : 0));
-  };
+  }, [slides.length]);
 
   const prevSlide = (): void => {
     setActiveSlide((prev) => (slides.length ? (prev - 1 + slides.length) % slides.length : 0));
@@ -72,7 +72,7 @@ export function useHeroBanner(previewPath?: string, onCtaClick?: () => void) {
     if (slides.length < 2) return;
     const interval = setInterval(nextSlide, INTERVALO_ROTACION_MS);
     return () => clearInterval(interval);
-  }, [activeSlide, slides.length]);
+  }, [activeSlide, slides.length, nextSlide]);
 
   // Sin contenidos activos el carrusel no se muestra. Mientras se consulta se reserva su mismo espacio.
   const sinContenido = !slides.length;

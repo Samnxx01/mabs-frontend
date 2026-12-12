@@ -18,8 +18,8 @@ export function useArchivosCatalogoSkuPantalla(catalogo: CatalogoSkuPantalla) {
                 ? `${productoIds.length} producto(s) seleccionado(s) exportado(s).`
                 : 'Plantilla de importacion exportada correctamente.');
         }
-        catch (error: any) {
-            toast.error(error?.message || 'No se pudo exportar el catalogo.');
+        catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo exportar el catalogo.');
         }
     };
     const importarCatalogoExcel = async (file: File): Promise<{
@@ -59,9 +59,9 @@ export function useArchivosCatalogoSkuPantalla(catalogo: CatalogoSkuPantalla) {
             }
             return result;
         }
-        catch (error: any) {
+        catch (error: unknown) {
             toast.dismiss(toastId);
-            const mensaje = error?.message || 'No se pudo importar el archivo.';
+            const mensaje = (error as { message?: string } | null)?.message || 'No se pudo importar el archivo.';
             toast.error(mensaje);
             throw error instanceof Error ? error : new Error(mensaje);
         }

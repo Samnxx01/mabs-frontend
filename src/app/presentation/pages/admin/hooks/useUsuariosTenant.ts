@@ -3,13 +3,52 @@ import { actualizarTenantGlobal, getTenantGlobalSelectsLite } from '@/app/servic
 import { toast } from 'react-toastify';
 import { useTenantUsuarios } from '@/app/hooks/useTenantUsuarios';
 import { deactivateUser, updateUser } from '@/app/services/adminService';
+import { type RolGlobalEditModalProps } from '@/app/hooks/useRolGlobalEditModal';
 import { type PerfilSuperAdminOption } from '@/app/presentation/components/admin/usuarios-tenant/RegisUsuDirectoModal';
-import { type CorpNode, type TenantGlobalInfo } from '@/app/services/tenantUsuariosService';
+import { type CorpNode, type TenantGlobalInfo, type TenantUsuario } from '@/app/services/tenantUsuariosService';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { esUsuarioDios } from '@/app/utils/esDios';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { normalizePublicIdForApi, resolveEntityPublicId, type EntityRef } from '@/app/utils/entityPublicId';
 import { countTenantSuperSaTree } from './usuariosTenantTipos';
+import type { SesionConHerencia } from './dashboardTipos';
+
+/** Opción de los selects de edición de un tenant global (cada lista usa sus propios campos de texto). */
+export interface OpcionSelectTenantGlobal extends Record<string, unknown> {
+  iud?: string | null;
+  _id?: string | null;
+  id?: string | null;
+  label?: string;
+  tipo_acceso_apis?: string;
+  sigla?: string;
+  rol?: string;
+  generation_tenant?: string | number;
+  dominio?: string;
+}
+
+/**
+ * Usuario que reciben los modales de edición de rol. Esos modales (fuera de esta zona) declaran su propio tipo con
+ * `rol` sin `null`; el valor que llega es el mismo de la jerarquía, por eso se convierte al guardarlo en el estado.
+ */
+type UsuarioEdicionGlobal = NonNullable<RolGlobalEditModalProps['usuario']>;
+type UsuarioEdicionCorp = { iud?: string; _id?: string; correo: string; rol?: string };
+
+/** Tenant global en edición: el listado de jerarquía más las referencias que se envían al guardar. */
+export type TenantGlobalEditable = TenantGlobalInfo & {
+  tipo_tenant?: unknown;
+  ownerType?: unknown;
+  rolesMabs?: unknown;
+  nvlGeneracionTenant?: unknown;
+  apisDominios?: unknown;
+};
+
+/** Listas de opciones de los selects de edición del tenant global. */
+interface SelectsTenantGlobal {
+  rolesMabs: OpcionSelectTenantGlobal[];
+  tiposTenant: OpcionSelectTenantGlobal[];
+  nivelesGlobales: OpcionSelectTenantGlobal[];
+  dominios: OpcionSelectTenantGlobal[];
+}
 
 /**
  * Estado, efectos y acciones de UsuariosTenant. Las llamadas HTTP van por los servicios;
@@ -125,17 +164,17 @@ export function useUsuariosTenant() {
   // ─── Editar Usuario Global (SA o TG) ─────────────────────────────────────
   const [editUserModal, setEditUserModal] = useState(false);
 
-  const [editUserTarget, setEditUserTarget] = useState<any | null>(null);
+  const [editUserTarget, setEditUserTarget] = useState<UsuarioEdicionGlobal | null>(null);
 
   const [editUserSaving, setEditUserSaving] = useState(false);
 
   const [editUserDeactivating, setEditUserDeactivating] = useState(false);
 
-  const [editUserTG, setEditUserTG] = useState<any | null>(null);
+  const [editUserTG, setEditUserTG] = useState<TenantGlobalInfo | null>(null);
 
 
-  const openEditUser = (u: any, tg?: any) => {
-    setEditUserTarget(u);
+  const openEditUser = (u: TenantUsuario | UsuarioEdicionGlobal, tg?: TenantGlobalInfo) => {
+    setEditUserTarget(u as UsuarioEdicionGlobal);
     setEditUserTG(tg ?? null);
     setEditUserModal(true);
   };
@@ -146,9 +185,9 @@ export function useUsuariosTenant() {
    * tenant. El backend lo valida de nuevo.
    */
   // Estado de la propia sesión respecto al principal de su rol y tenant (lo entrega el servidor al cargar el perfil).
-  const sesionEsPrincipal = (usuarioSesion as any)?.usuarioPrincipalRol === true;
+  const sesionEsPrincipal = (usuarioSesion as SesionConHerencia | null | undefined)?.usuarioPrincipalRol === true;
 
-  const sesionSoloConsulta = !sesionEsPrincipal && (usuarioSesion as any)?.hayPrincipalEnMiRol === true && !esRolDios;
+  const sesionSoloConsulta = !sesionEsPrincipal && (usuarioSesion as SesionConHerencia | null | undefined)?.hayPrincipalEnMiRol === true && !esRolDios;
 
   // DIOS lo marca en cualquier tenant; un principal puede designar a otro de su mismo tenant y rol o de las
   // subramas bajo su tenant (queda como su hijo en la jerarquía). El backend valida el detalle y responde con
@@ -163,9 +202,9 @@ export function useUsuariosTenant() {
       toast.success('Guardado correctamente');
       cerrarSubmodalGobernanza(() => setEditUserModal(false));
       refetch();
-    } catch (err: any) {
-      toast.error(String(err?.message || 'Error al guardar'));
-      throw new Error(String(err?.message || 'Error al guardar'));
+    } catch (err: unknown) {
+      toast.error(String((err as Error)?.message || 'Error al guardar'));
+      throw new Error(String((err as Error)?.message || 'Error al guardar'));
     } finally {
       setEditUserSaving(false);
     }
@@ -191,7 +230,7 @@ export function useUsuariosTenant() {
   // ─── Editar Usuario Corporativo ───────────────────────────────────────────
   const [editCorpModal, setEditCorpModal] = useState(false);
 
-  const [editCorpTarget, setEditCorpTarget] = useState<any | null>(null);
+  const [editCorpTarget, setEditCorpTarget] = useState<UsuarioEdicionCorp | null>(null);
 
   const [editCorpNodo, setEditCorpNodo] = useState<CorpNode | null>(null);
 
@@ -200,8 +239,8 @@ export function useUsuariosTenant() {
   const [editCorpError, setEditCorpError] = useState<Error | null>(null);
 
 
-  const openEditCorp = (u: any, corp: CorpNode) => {
-    setEditCorpTarget(u);
+  const openEditCorp = (u: TenantUsuario | UsuarioEdicionCorp, corp: CorpNode) => {
+    setEditCorpTarget(u as UsuarioEdicionCorp);
     setEditCorpNodo(corp);
     setEditCorpError(null);
     setEditCorpModal(true);
@@ -216,8 +255,8 @@ export function useUsuariosTenant() {
       toast.success('Guardado correctamente');
       setEditCorpModal(false);
       refetch();
-    } catch (err: any) {
-      const e = new Error(String(err?.message || 'Error al guardar'));
+    } catch (err: unknown) {
+      const e = new Error(String((err as Error)?.message || 'Error al guardar'));
       setEditCorpError(e);
       throw e;
     } finally {
@@ -229,30 +268,30 @@ export function useUsuariosTenant() {
   // ─── Editar TenantGlobal (registro) ──────────────────────────────────────
   const [editTGModal, setEditTGModal] = useState(false);
 
-  const [editTGTarget, setEditTGTarget] = useState<any | null>(null);
+  const [editTGTarget, setEditTGTarget] = useState<TenantGlobalEditable | null>(null);
 
   const [editTGForm, setEditTGForm] = useState({ tipo_tenant: '', ownerType: '', rolesMabs: '', nvlGeneracionTenant: '', apisDominios: '' });
 
   const [editTGSaving, setEditTGSaving] = useState(false);
 
-  const [tgSelects, setTgSelects] = useState<{ rolesMabs: any[]; tiposTenant: any[]; nivelesGlobales: any[]; dominios: any[] }>({ rolesMabs: [], tiposTenant: [], nivelesGlobales: [], dominios: [] });
+  const [tgSelects, setTgSelects] = useState<SelectsTenantGlobal>({ rolesMabs: [], tiposTenant: [], nivelesGlobales: [], dominios: [] });
 
   const [tgSelectsLoading, setTgSelectsLoading] = useState(false);
 
 
-  const openEditTG = async (tg: any) => {
+  const openEditTG = async (tg: TenantGlobalEditable) => {
     setEditTGTarget(tg);
     setEditTGForm({
-      tipo_tenant: resolveEntityPublicId(tg?.tipo_tenant) || String(tg?.tipo_tenant || ''),
-      ownerType: resolveEntityPublicId(tg?.ownerType) || String(tg?.ownerType || ''),
-      rolesMabs: resolveEntityPublicId(tg?.rolesMabs) || String(tg?.rolesMabs || ''),
-      nvlGeneracionTenant: resolveEntityPublicId(tg?.nvlGeneracionTenant) || String(tg?.nvlGeneracionTenant || ''),
-      apisDominios: resolveEntityPublicId(tg?.apisDominios) || String(tg?.apisDominios || ''),
+      tipo_tenant: resolveEntityPublicId(tg?.tipo_tenant as EntityRef) || String(tg?.tipo_tenant || ''),
+      ownerType: resolveEntityPublicId(tg?.ownerType as EntityRef) || String(tg?.ownerType || ''),
+      rolesMabs: resolveEntityPublicId(tg?.rolesMabs as EntityRef) || String(tg?.rolesMabs || ''),
+      nvlGeneracionTenant: resolveEntityPublicId(tg?.nvlGeneracionTenant as EntityRef) || String(tg?.nvlGeneracionTenant || ''),
+      apisDominios: resolveEntityPublicId(tg?.apisDominios as EntityRef) || String(tg?.apisDominios || ''),
     });
     setEditTGModal(true);
     setTgSelectsLoading(true);
     try {
-      setTgSelects(await getTenantGlobalSelectsLite());
+      setTgSelects(await getTenantGlobalSelectsLite() as SelectsTenantGlobal);
     } catch {
       toast.error('Error cargando opciones');
     } finally {
@@ -282,8 +321,8 @@ export function useUsuariosTenant() {
       toast.success('Tenant global actualizado');
       setEditTGModal(false);
       refetch();
-    } catch (err: any) {
-      toast.error(String(err?.message || 'Error al actualizar tenant global'));
+    } catch (err: unknown) {
+      toast.error(String((err as Error)?.message || 'Error al actualizar tenant global'));
     } finally {
       setEditTGSaving(false);
     }

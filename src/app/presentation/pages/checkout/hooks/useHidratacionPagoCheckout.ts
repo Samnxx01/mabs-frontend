@@ -102,5 +102,14 @@ export function useHidratacionPagoCheckout({
     return () => {
       cancelled = true;
     };
-  }, [search, mostrarPagoRechazado]);
+  }, [
+    search,
+    mostrarPagoRechazado,
+    backendCartIdRef,
+    setCarritoPagoHidratado,
+    setCarritoIdPago,
+    setDatosFacturacionSesion,
+    setPagoPreparado,
+    setActiveStep,
+  ]);
 }

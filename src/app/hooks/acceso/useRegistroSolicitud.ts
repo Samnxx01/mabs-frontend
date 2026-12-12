@@ -19,10 +19,14 @@ type Parametros = {
 /** Coordina disponibilidad y alta publica; ninguna respuesta obsoleta altera otro formulario o navega tras salir. */
 export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametros) {
   const activo = useRef(false), operacion = useRef(false), registrado = useRef(false), lectura = useRef(0);
-  const contexto = useRef({ rol });
-  if (contexto.current.rol !== rol) contexto.current = { rol };
-  const scope = contexto.current;
-  const captchaActual = useRef(captcha); captchaActual.current = captcha;
+  // El ámbito es un objeto nuevo por rol; se renueva durante el render al comparar con el valor previo (sin escribir refs).
+  const [ambito, setAmbito] = useState({ rol });
+  let scope = ambito;
+  if (ambito.rol !== rol) { scope = { rol }; setAmbito(scope); }
+  const contexto = useRef(scope);
+  const captchaActual = useRef(captcha);
+  // El ámbito vigente y el último captcha se guardan en un efecto declarado antes que el resto.
+  useEffect(() => { contexto.current = scope; captchaActual.current = captcha; });
   const peticiones = useRef(new Map<string, Promise<{ disponible: boolean }>>());
   const redireccion = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [checkingEmail, setCheckingEmail] = useState(false), [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,7 +35,8 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
   const correoActual = () => form.getValues('email').trim().toLowerCase();
   useEffect(() => {
     activo.current = true;
-    return () => { activo.current = false; ++lectura.current; clearTimeout(redireccion.current); };
+    const lecturaVigente = lectura, redirecciones = redireccion; // Alias del ref: el contador se incrementa al desmontar, no se lee un nodo.
+    return () => { activo.current = false; ++lecturaVigente.current; clearTimeout(redirecciones.current); };
   }, []);
   useEffect(() => {
     ++lectura.current; registrado.current = false; setCheckingEmail(false);

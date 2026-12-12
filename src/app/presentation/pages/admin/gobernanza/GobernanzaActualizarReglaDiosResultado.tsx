@@ -1,55 +1,32 @@
-﻿// @ts-nocheck
-import React from 'react';
-import { toast } from 'react-toastify';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, RefreshCw, X, ChevronDown, ChevronRight } from 'lucide-react';
+﻿import React from 'react';
 import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
-import type { EndpointSpec } from './parametrosGobernanzaTypes';
-import {
-  getEntityId,
-  getEntityLabel,
-  buildVistaLocationMap,
-  buildGroupedVistas,
-  buildSuiteSummaryLabel,
-  isTenantSuperAdminScopeOption,
-  collectAllNodes,
-  collectFormularioLikeNodes,
-  pickArray,
-  type Vista,
-  type Accion,
-  type PermisoItem,
-  type GenericSelectOption,
-  type HeredaGlobalOption,
-  type CatalogSelection,
-  type NodoRuta,
-} from './parametrosGobernanzaPureHelpers';
-import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
-import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
-import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+
+/** Lee una propiedad de un valor desconocido (devuelve undefined si no es un objeto). */
+const prop = (valor: unknown, clave: string): unknown =>
+  valor !== null && typeof valor === 'object' ? (valor as Record<string, unknown>)[clave] : undefined;
+
+/** Devuelve el valor como arreglo, o un arreglo vacío si no lo es. */
+const lista = (valor: unknown): unknown[] => (Array.isArray(valor) ? valor : []);
 
 export const GobernanzaActualizarReglaDiosResultado: React.FC = () => {
   const ctx = useParametrosGobernanzaCtx();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { acciones, catalogItems, catalogItemsLoaded, catalogSeedRunning, contextos, diosRecursosByFormId, diosRecursosJerarquiaFlat, diosRecursosJerarquiaLoading, diosRecursosJerarquiaTree, diosReglaAccionesSeleccion, diosReglaRecursosSeleccion, herenciaAsociadaDataByEndpoint, herenciaAsociadaOptionsByEndpoint, herenciasExistentesPorTG, herenciasPorUsuario, herenciasUsuario, jerarquiaSaCounters, loadingData, loadingHerenciasPorUsuario, loadingUsuarios, politicasRuntimeCatalog, ruleCatalog, rutasJerarquia, saFilterByEndpoint, suiteSelByEndpoint, syncInfoByEndpoint, syncRunningByEndpoint, tenantActualizarPrefillLoading, tenantCorpErrorByEndpoint, tenantCorpLoadingByEndpoint, tenantFilterByEndpoint, tenantGlobalActor, tenantGlobalSelects, tenantGlobales, tenantSuperAdminsJerarquiaCounters, usuariosDestinoSel, usuariosDisponibles, vistas, crearReglasJerarquiaSyncing, expandedModulos, bulkAllMode, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA, DIOS_REGLAS_ENDPOINT_IDS, TENANT_SUPERADMIN_SCOPE_PREFIX, saJerarquiaConCorporativo, esJwtSoloTenantSuperAdmin, dominioPorSaMap, running, setDeltaByEndpoint, setDiosReglaAccionesSeleccion, setDiosReglaRecursosSeleccion, setHerenciaAsociadaDataByEndpoint, setHerenciaAsociadaOptionsByEndpoint, setReglasPoliticasRuntimeSel, setSaFilterByEndpoint, setSuiteSelByEndpoint, setSyncInfoByEndpoint, setTenantFilterByEndpoint, setUsuariosDestinoSel, setVistasDesactivarSeleccion, setCrearReglasJerarquiaSyncing, setExpandedModulos, setBulkAllFor, setCatalogSelectionFor, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor, setFieldValue, setPermisos, getCatalogSelection, getCatalogoVistaIdsRelacionadas, getExtraVistaIdsReglaPlantillaCrear, getSelectedRuleCatalogKey, getBulkAllMode, getPermisos, getAccionesPorVistaDesdeRegla, resolveActiveReglasEndpointId, resolveTenantGlobalParaReglasEndpoint, resolverVistaDesdeRutasSeguridad, seleccionarTodasVistasDesactivar, getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel, getFieldValue, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG, getHerenciasUsuariosSeleccionadosParaPermUsuario, getPermisosCatalog, getReglasPoliticasRuntimeSel, getReglasFiltradasPorTenant, getTenantCorporativoOptions, getTenantGlobalOptions, getTenantGlobalOptionsForPermUsuario, getTenantGlobalesOpcionesPorSaActualizar, getCorporativoByHerencia, getCorporativosDelTG, resolveSaJerarquiaMetasVisibles, runHerenciaSyncCheck, fetchHerenciasAsociadasByTenantGlobal, fetchHerenciasConReglasParaTenant, fetchTenantCorporativosByGlobal, renderHerenciaAsociadaDetalle, renderHerenciaSelectionBuilder, renderPermisosBuilder, buildDiosReglaSaMetasMap, cargarUsuariosParaEndpoint, cargarHerenciasPorUsuario, actualizarReglasGlobalesSoloLectura, consultaReglasGlobalesRamaCorporativo, diosReglaAlcanceFormularioEditable, endpointDisponibleParaScope, findReglaJerarquiaPorSa, handleCatalogSeedDefaults, limpiarActualizarReglasAlCambiarSa, modoSoloLecturaReglasDios, permiteReglaDiosEnActualizarReglasGlobales, politicaRuntimeId, politicaRuntimeLabel, refreshReglasCatalogoPorSaActualizar, reglaSinTenantGlobalMaterializado, resolveDominioTenatPorSa, resolveSaIdCanonicoParaReglas, seleccionarReglaJerarquiaPorSaActualizar, seleccionarReglaParametrizadaPorTenantActualizar, sincronizarContextoTenantGlobalPermUsuario, toggleReglaPoliticaRuntime, applyHerenciaAsociadaSelection, applyPermAdminTenantGlobalSelection, applyRuleToForm, applySuiteCatalogSelection, aplicarUsuariosDesdeJerarquiaRef, actorEsTenantCorporativoScope, actorEsTenantGlobalScope, actorEsTenantSuperAdmin, result, resultData, reglasSearch, reglasTenantFilter, setReglasSearch, setReglasTenantFilter } = ctx;
+  const { result, resultData } = ctx;
 
-    const raw = resultData['tenant-actualizar-dios-reglas'] as any;
-    const payload = raw?.data ? raw.data : raw;
-    const sync = payload?.sincronizacion;
-    const regla = payload?.regla;
-    const respuestaMsg = typeof raw?.msg === 'string' ? raw.msg : '';
+    const raw: unknown = resultData['tenant-actualizar-dios-reglas'];
+    const payload: unknown = prop(raw, 'data') ? prop(raw, 'data') : raw;
+    const sync: unknown = prop(payload, 'sincronizacion');
+    const regla: unknown = prop(payload, 'regla');
+    const msgRaw = prop(raw, 'msg');
+    const respuestaMsg = typeof msgRaw === 'string' ? msgRaw : '';
 
     if (!sync) {
       return <pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted/50 p-3 text-xs text-foreground">{result['tenant-actualizar-dios-reglas'] || 'Aun sin respuesta'}</pre>;
     }
 
-    const vistasFaltantes = Array.isArray(sync?.vistasFaltantes) ? sync.vistasFaltantes : [];
-    const accionesFaltantes = Array.isArray(sync?.accionesFaltantes) ? sync.accionesFaltantes : [];
-    const vistasRegla = Array.isArray(regla?.recurso) ? regla.recurso : [];
-    const accionesRegla = Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [];
+    const vistasFaltantes = lista(prop(sync, 'vistasFaltantes'));
+    const accionesFaltantes = lista(prop(sync, 'accionesFaltantes'));
+    const vistasRegla = lista(prop(regla, 'recurso'));
+    const accionesRegla = lista(prop(regla, 'accionesUsu'));
 
     return (
       <div className="space-y-3">
@@ -58,16 +35,16 @@ export const GobernanzaActualizarReglaDiosResultado: React.FC = () => {
         ) : null}
         <div className="grid gap-2 text-xs md:grid-cols-2">
           <div className="rounded border border-success/20 bg-success/10 p-2">
-            Vistas faltantes detectadas: <span className="font-semibold">{Number(sync?.vistasFaltantesTotal || 0)}</span>
+            Vistas faltantes detectadas: <span className="font-semibold">{Number(prop(sync, 'vistasFaltantesTotal') || 0)}</span>
           </div>
           <div className="rounded border border-success/20 bg-success/10 p-2">
-            Acciones faltantes detectadas: <span className="font-semibold">{Number(sync?.accionesFaltantesTotal || 0)}</span>
+            Acciones faltantes detectadas: <span className="font-semibold">{Number(prop(sync, 'accionesFaltantesTotal') || 0)}</span>
           </div>
           <div className="rounded border border-border bg-muted/50 p-2">
-            Vistas extra detectadas: <span className="font-semibold">{Number(sync?.vistasExtraTotal || 0)}</span>
+            Vistas extra detectadas: <span className="font-semibold">{Number(prop(sync, 'vistasExtraTotal') || 0)}</span>
           </div>
           <div className="rounded border border-border bg-muted/50 p-2">
-            Acciones extra detectadas: <span className="font-semibold">{Number(sync?.accionesExtraTotal || 0)}</span>
+            Acciones extra detectadas: <span className="font-semibold">{Number(prop(sync, 'accionesExtraTotal') || 0)}</span>
           </div>
         </div>
 
@@ -88,12 +65,12 @@ export const GobernanzaActualizarReglaDiosResultado: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {vistasFaltantes.map((v: any, idx: number) => (
-                  <tr key={String(v?.id || idx)} className="border-t border-border/80">
-                    <td className="px-3 py-2 font-mono">{String(v?.id || '-')}</td>
-                    <td className="px-3 py-2">{String(v?.name || 'Vista')}</td>
-                    <td className="px-3 py-2">{String(v?.path || '-')}</td>
-                    <td className="px-3 py-2">{v?.estadoRuta ? 'Activa' : 'Inactiva'}</td>
+                {vistasFaltantes.map((v: unknown, idx: number) => (
+                  <tr key={String(prop(v, 'id') || idx)} className="border-t border-border/80">
+                    <td className="px-3 py-2 font-mono">{String(prop(v, 'id') || '-')}</td>
+                    <td className="px-3 py-2">{String(prop(v, 'name') || 'Vista')}</td>
+                    <td className="px-3 py-2">{String(prop(v, 'path') || '-')}</td>
+                    <td className="px-3 py-2">{prop(v, 'estadoRuta') ? 'Activa' : 'Inactiva'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -118,12 +95,12 @@ export const GobernanzaActualizarReglaDiosResultado: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {accionesFaltantes.map((a: any, idx: number) => (
-                  <tr key={String(a?.id || idx)} className="border-t border-border/80">
-                    <td className="px-3 py-2 font-mono">{String(a?.id || '-')}</td>
-                    <td className="px-3 py-2">{String(a?.etiquetas || '-')}</td>
-                    <td className="px-3 py-2">{String(a?.method || '-')}</td>
-                    <td className="px-3 py-2">{a?.estadoAccion ? 'Activa' : 'Inactiva'}</td>
+                {accionesFaltantes.map((a: unknown, idx: number) => (
+                  <tr key={String(prop(a, 'id') || idx)} className="border-t border-border/80">
+                    <td className="px-3 py-2 font-mono">{String(prop(a, 'id') || '-')}</td>
+                    <td className="px-3 py-2">{String(prop(a, 'etiquetas') || '-')}</td>
+                    <td className="px-3 py-2">{String(prop(a, 'method') || '-')}</td>
+                    <td className="px-3 py-2">{prop(a, 'estadoAccion') ? 'Activa' : 'Inactiva'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -147,10 +124,10 @@ export const GobernanzaActualizarReglaDiosResultado: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {vistasRegla.map((v: any, idx: number) => (
-                      <tr key={String(v?._id || idx)} className="border-t border-border/80">
-                        <td className="px-2 py-1.5">{String(v?.name || v?._id || '-')}</td>
-                        <td className="px-2 py-1.5">{String(v?.path || '-')}</td>
+                    {vistasRegla.map((v: unknown, idx: number) => (
+                      <tr key={String(prop(v, '_id') || idx)} className="border-t border-border/80">
+                        <td className="px-2 py-1.5">{String(prop(v, 'name') || prop(v, '_id') || '-')}</td>
+                        <td className="px-2 py-1.5">{String(prop(v, 'path') || '-')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -168,10 +145,10 @@ export const GobernanzaActualizarReglaDiosResultado: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {accionesRegla.map((a: any, idx: number) => (
-                      <tr key={String(a?._id || idx)} className="border-t border-border/80">
-                        <td className="px-2 py-1.5">{String(a?.etiquetas || a?._id || '-')}</td>
-                        <td className="px-2 py-1.5">{String(a?.method || '-')}</td>
+                    {accionesRegla.map((a: unknown, idx: number) => (
+                      <tr key={String(prop(a, '_id') || idx)} className="border-t border-border/80">
+                        <td className="px-2 py-1.5">{String(prop(a, 'etiquetas') || prop(a, '_id') || '-')}</td>
+                        <td className="px-2 py-1.5">{String(prop(a, 'method') || '-')}</td>
                       </tr>
                     ))}
                   </tbody>

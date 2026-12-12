@@ -6,11 +6,11 @@ import { apiFetch } from '@/app/services/api';
  * Ejecuta `POST /api/config/parametrizacion/guardar/logos/coporativa` (cliente apiFetch; envía cuerpo).
  * Extraída de `PaletaRutasPage.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param formData - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param formData - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfigParametrizacionGuardarLogosCoporativa = (formData: any) =>
+export const postConfigParametrizacionGuardarLogosCoporativa = (formData: unknown) =>
     apiFetch('/api/config/parametrizacion/guardar/logos/coporativa', {
                 method: 'POST',
                 body: formData

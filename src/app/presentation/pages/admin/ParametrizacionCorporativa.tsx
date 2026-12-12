@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { type ReactElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useParametrizacionCorporativa } from './hooks/useParametrizacionCorporativa';
 import { resolveEmpresasTabComponent, headerStyle } from './hooks/parametrizacionCorporativaTipos';
@@ -13,7 +13,8 @@ function EmpresasTabPanel({ formularioComponent }: { formularioComponent: string
       </div>
     );
   }
-  return <Component />;
+  // createElement evita declarar un componente en el render: el componente sale de un registro fijo por clave.
+  return createElement(Component);
 }
 
 

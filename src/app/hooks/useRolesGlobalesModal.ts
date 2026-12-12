@@ -65,7 +65,8 @@ export function useRolesGlobalesModal(open: boolean) {
             if (ultimaCargaRef.current === null || Date.now() - ultimaCargaRef.current >= 60_000) void cargarRoles();
         }
         else { setNuevoRol(''); setRolParaEliminar(null); }
-        return () => { activoRef.current = false; ++solicitudRef.current; };
+        // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+        const solicitudRefCierre = solicitudRef; return () => { activoRef.current = false; ++solicitudRefCierre.current; };
     }, [open]);
 
     const handleCrear = async () => {
@@ -109,8 +110,8 @@ export function useRolesGlobalesModal(open: boolean) {
             toast.success(`Rol renombrado a "${nombre}"`);
             setEditandoId(null);
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al actualizar rol'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al actualizar rol');
         } finally {
             setProcesandoId(null);
         }
@@ -124,8 +125,8 @@ export function useRolesGlobalesModal(open: boolean) {
             await reactivarRolAdmin(id);
             toast.success(`Rol "${rol.nombreRol}" reactivado`);
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al reactivar rol'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al reactivar rol');
         } finally {
             setProcesandoId(null);
         }
@@ -139,8 +140,8 @@ export function useRolesGlobalesModal(open: boolean) {
             toast.success(`Rol "${rolParaEliminar.nombreRol}" desactivado`);
             setRolParaEliminar(null);
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al desactivar rol'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al desactivar rol');
         } finally {
             setProcesando(false);
         }
@@ -154,8 +155,8 @@ export function useRolesGlobalesModal(open: boolean) {
             toast.success(`Rol "${rolParaEliminar.nombreRol}" eliminado definitivamente`);
             setRolParaEliminar(null);
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al eliminar rol'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al eliminar rol');
         } finally {
             setProcesando(false);
         }

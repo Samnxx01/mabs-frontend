@@ -173,6 +173,7 @@ export function useParametrizacionVista() {
 
   useEffect(() => {
     fetchParametrizacion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial única; fetchParametrizacion se recrea en cada render
   }, []);
 
   /** Recarga en vivo: sin indicador de carga ni avisos; si falla se conserva lo visible. */

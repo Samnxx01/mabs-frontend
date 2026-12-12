@@ -87,7 +87,7 @@ export function useParametrizacionDiseno(props: ParametrizacionDisenoProps) {
     [loading, form, branding, selectedRoute],
   );
   const bloqueadoRef = useRef(false);
-  bloqueadoRef.current = dirty || saving || uploadingLoginBackground;
+  useEffect(() => { bloqueadoRef.current = dirty || saving || uploadingLoginBackground; }, [dirty, saving, uploadingLoginBackground]);
 
   /** Vuelve a pedir el branding sin indicador de carga; no lo aplica si hay un borrador. */
   const recargarBranding = async (): Promise<void> => {

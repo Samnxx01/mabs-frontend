@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchPublic } from './api';
+import { comoLista, leerProp } from '@/app/services/comun/objetoAbierto';
 import type { ResultadoAltaUsuario } from '@/app/types/acceso/resultadoCorreo';
 import type { HerenciaClienteRelacion } from '@/app/modules/afiliado-permisos/types/marco.types';
 import { encodePublicIdForPath, normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -567,7 +568,7 @@ export const createUsuarioSuperAdmin = async (
     });
 };
 
-export const sincronizarCanReferir = async (data: SincronizarCanReferirData): Promise<any> => {
+export const sincronizarCanReferir = async (data: SincronizarCanReferirData): Promise<unknown> => {
     const body: SincronizarCanReferirData = { ...data, canReferir: data.canReferir };
     if (body.tenantId) body.tenantId = normalizePublicIdForApi(body.tenantId);
     if (body.tenantGlobalId) body.tenantGlobalId = normalizePublicIdForApi(body.tenantGlobalId);
@@ -580,7 +581,7 @@ export const sincronizarCanReferir = async (data: SincronizarCanReferirData): Pr
     });
 };
 
-export const sincronizarCanReferirTodos = async (canReferir: boolean): Promise<any> => {
+export const sincronizarCanReferirTodos = async (canReferir: boolean): Promise<unknown> => {
     return apiFetch('/api/registro/sincronizar/canReferir', {
         method: 'PUT',
         body: { canReferir },
@@ -589,21 +590,25 @@ export const sincronizarCanReferirTodos = async (canReferir: boolean): Promise<a
 
 /** Listas de opciones (modo lite) para editar un Tenant Global. */
 export interface TenantGlobalSelects {
-    rolesMabs: any[];
-    tiposTenant: any[];
-    nivelesGlobales: any[];
-    dominios: any[];
+    rolesMabs: unknown[];
+    tiposTenant: unknown[];
+    nivelesGlobales: unknown[];
+    dominios: unknown[];
 }
 
 /** Opciones (modo lite) para editar un tenant global; siempre devuelve las cuatro listas. */
 export const getTenantGlobalSelectsLite = async (): Promise<TenantGlobalSelects> => {
-    const res: any = await apiFetch('/api/config/global/creacion/usu/tenant/global/selects?lite=1', { method: 'GET' });
-    const data = res?.data ?? res ?? {};
+    const res: unknown = await apiFetch('/api/config/global/creacion/usu/tenant/global/selects?lite=1', { method: 'GET' });
+    const data = leerProp(res, 'data') ?? res ?? {};
+    const lista = (clave: string): unknown[] => {
+        const valor = leerProp(data, clave);
+        return Array.isArray(valor) ? valor : [];
+    };
     return {
-        rolesMabs: Array.isArray(data.rolesMabs) ? data.rolesMabs : [],
-        tiposTenant: Array.isArray(data.tiposTenant) ? data.tiposTenant : [],
-        nivelesGlobales: Array.isArray(data.nivelesGlobales) ? data.nivelesGlobales : [],
-        dominios: Array.isArray(data.dominios) ? data.dominios : [],
+        rolesMabs: lista('rolesMabs'),
+        tiposTenant: lista('tiposTenant'),
+        nivelesGlobales: lista('nivelesGlobales'),
+        dominios: lista('dominios'),
     };
 };
 
@@ -648,7 +653,7 @@ export interface ListadoUsuariosRolCorporativoResponse {
  * @returns Promesa con el listado, el resumen por origen y el alcance (`scope`).
  */
 export const listarUsuariosRolCorporativo = async (): Promise<ListadoUsuariosRolCorporativoResponse> => {
-    const res: any = await apiFetch('/api/registro/jerarquia/usuarios-rol-corporativo', { method: 'GET' });
+    const res: unknown = await apiFetch('/api/registro/jerarquia/usuarios-rol-corporativo', { method: 'GET' });
     return res as ListadoUsuariosRolCorporativoResponse;
 };
 
@@ -683,26 +688,26 @@ export interface OpcionesRegisUsu {
 
 /** Perfiles SuperAdmin y roles disponibles para crear un RegisUsu, ya normalizados. */
 export const obtenerOpcionesRegisUsu = async (): Promise<OpcionesRegisUsu> => {
-    const response: any = await apiFetch('/api/registro/usuario/regisusu/opciones', { method: 'GET' });
-    const perfilesRows = Array.isArray(response?.data?.perfilesSuperAdmin) ? response.data.perfilesSuperAdmin : [];
-    const rolesRows = Array.isArray(response?.data?.roles) ? response.data.roles : [];
+    const response: unknown = await apiFetch('/api/registro/usuario/regisusu/opciones', { method: 'GET' });
+    const perfilesRows = comoLista(leerProp(response, 'data', 'perfilesSuperAdmin'));
+    const rolesRows = comoLista(leerProp(response, 'data', 'roles'));
     return {
         perfilesSuperAdmin: perfilesRows
-            .map((row: any) => ({
-                id: String(row.id || ''),
-                label: String(row.label || row.id || ''),
-                disponible: row.disponible !== false,
-                usuarioVinculado: row.usuarioVinculado || null,
+            .map((row) => ({
+                id: String(leerProp(row, 'id') || ''),
+                label: String(leerProp(row, 'label') || leerProp(row, 'id') || ''),
+                disponible: leerProp(row, 'disponible') !== false,
+                usuarioVinculado: String(leerProp(row, 'usuarioVinculado') || '') || null,
             }))
             .filter((row: PerfilSuperAdminOption) => row.id),
         roles: rolesRows
-            .map((row: any) => ({ id: String(row.id || ''), label: String(row.label || row.id || '') }))
+            .map((row) => ({ id: String(leerProp(row, 'id') || ''), label: String(leerProp(row, 'label') || leerProp(row, 'id') || '') }))
             .filter((row: RegisUsuRolOption) => row.id),
     };
 };
 
 /** Crea un RegisUsu; devuelve el mensaje del servidor (o uno por defecto). */
 export const crearRegisUsuDirecto = async (body: Record<string, unknown>): Promise<string> => {
-    const response: any = await apiFetch('/api/registro/usuario/regisusu', { method: 'POST', body });
-    return String(response?.msg || 'Usuario RegisUsu creado correctamente.');
+    const response: unknown = await apiFetch('/api/registro/usuario/regisusu', { method: 'POST', body });
+    return String(leerProp(response, 'msg') || 'Usuario RegisUsu creado correctamente.');
 };

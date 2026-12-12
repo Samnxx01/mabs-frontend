@@ -21,8 +21,8 @@ export function useTabConsultarCufe() {
     try {
       const res = await consultarCufe(cufe.trim());
       setResultado(res);
-    } catch (err: any) {
-      setError(err?.message || 'Error al consultar DIAN');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error al consultar DIAN');
     } finally {
       setLoading(false);
     }

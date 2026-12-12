@@ -9,15 +9,26 @@ import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { MenuKey, SlotState, NavbarItemState, VisibilityModalState, FormularioRutaOption, MenuTagFormState, USER_MENU_SLOTS, EMPTY_TAG_FORM, normalizeCode } from './parametrizacionMenuTipos';
 
 /** TenantGlobales enlazados a algún rol global activo, sin repetir. */
-const tenantsDesdeRoles = (res: any): TenantGlobalInfo[] => {
-  const roles: any[] = Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [];
+interface RolGlobalTenantRespuesta {
+  nombre?: string;
+  estado?: boolean;
+  /** Tenant enlazado: objeto poblado o, si el backend lo colapsa, solo su id. */
+  tenantGlobal?: string | { iud?: string; _id?: string; codigoJerarquia?: string } | null;
+}
+
+/** Respuesta del catálogo de roles globales (solo se lee la lista). */
+interface RolesGlobalesRespuesta { rolesGlobales?: RolGlobalTenantRespuesta[] }
+
+const tenantsDesdeRoles = (res: RolesGlobalesRespuesta | null | undefined): TenantGlobalInfo[] => {
+  const roles: RolGlobalTenantRespuesta[] = Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [];
   const porTenant = new Map<string, TenantGlobalInfo>();
   roles.forEach((rol) => {
     if (rol?.estado === false || !rol?.tenantGlobal) return;
     const tg = rol.tenantGlobal;
-    const id = String(tg?.iud ?? tg?._id ?? tg ?? '').trim();
+    const tgObjeto = typeof tg === 'object' ? tg : null;
+    const id = String(tgObjeto?.iud ?? tgObjeto?._id ?? tg ?? '').trim();
     if (!id || porTenant.has(id)) return;
-    const codigo = typeof tg === 'object' ? String(tg?.codigoJerarquia || '').trim() : '';
+    const codigo = tgObjeto ? String(tgObjeto.codigoJerarquia || '').trim() : '';
     const nombre = String(rol?.nombre || '').trim();
     porTenant.set(id, {
       iud: id,
@@ -32,6 +43,26 @@ const tenantsDeJerarquia = (nodos: TenantGlobalNode[]): TenantGlobalInfo[] =>
   nodos
     .map((tg) => tg.tenantGlobal)
     .filter((tg): tg is TenantGlobalInfo => tg !== null);
+
+/** Clasificación de rutas por tipo de acceso (funciones puras, fuera del hook para tener identidad estable). */
+const getAccessTypeCodes = (route: RouteCatalogItem): string[] =>
+  Array.isArray(route?.accessType)
+    ? (route.accessType as Array<string | { accessType?: string }>)
+        .map((item) => String(typeof item === 'string' ? item : item?.accessType || '').trim().toUpperCase())
+        .filter(Boolean)
+    : [];
+
+
+const isHybridPublicRoute = (route: RouteCatalogItem): boolean => {
+  const codes = getAccessTypeCodes(route);
+  return codes.includes('PUBLIC') && codes.includes('PRIVATE');
+};
+
+
+const isPublicRoute = (route: RouteCatalogItem): boolean => getAccessTypeCodes(route).includes('PUBLIC');
+
+
+const isPrivateRoute = (route: RouteCatalogItem): boolean => getAccessTypeCodes(route).includes('PRIVATE');
 
 /**
  * Estado, efectos y acciones de ParametrizacionMenu. Las llamadas HTTP van por los servicios;
@@ -104,6 +135,7 @@ export function useParametrizacionMenu() {
         setTenantsGlobales(tenantsDeJerarquia(nodos));
       })
       .catch(() => {/* silencioso */});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- jerarquía cargada una vez al montar; el id corporativo del actor es fijo durante la sesión
   }, []);
 
 
@@ -113,7 +145,7 @@ export function useParametrizacionMenu() {
     if (actorScope.tenantCorporativoId) return;
     let activo = true;
     getSeguridadRolesGlobales()
-      .then((res: any) => {
+      .then((res) => {
         if (!activo) return;
         setTenantsGlobales(tenantsDesdeRoles(res));
       })
@@ -154,26 +186,6 @@ export function useParametrizacionMenu() {
     ),
     [jerarquiaGlobales]
   );
-
-
-  const getAccessTypeCodes = (route: RouteCatalogItem): string[] =>
-    Array.isArray((route as any)?.accessType)
-      ? (route as any).accessType
-          .map((item: any) => String(typeof item === 'string' ? item : item?.accessType || '').trim().toUpperCase())
-          .filter(Boolean)
-      : [];
-
-
-  const isHybridPublicRoute = (route: RouteCatalogItem): boolean => {
-    const codes = getAccessTypeCodes(route);
-    return codes.includes('PUBLIC') && codes.includes('PRIVATE');
-  };
-
-
-  const isPublicRoute = (route: RouteCatalogItem): boolean => getAccessTypeCodes(route).includes('PUBLIC');
-
-
-  const isPrivateRoute = (route: RouteCatalogItem): boolean => getAccessTypeCodes(route).includes('PRIVATE');
 
 
   const isFormularioRoute = (route: RouteCatalogItem): boolean => {
@@ -262,16 +274,16 @@ export function useParametrizacionMenu() {
     setSincronizandoContadores(true);
     try {
       const response = await postSeguridadRutasMenuTagsSincronizarContadores();
-      const creados = Number((response as any)?.creados ?? 0);
-      const eliminados = Number((response as any)?.eliminados ?? 0);
+      const creados = Number(response?.creados ?? 0);
+      const eliminados = Number(response?.eliminados ?? 0);
       toast.success(
         response?.message
           || `Sincronizacion completada: ${creados} contador(es) creado(s), ${eliminados} huerfano(s) eliminado(s).`
       );
       await refreshMenuTags();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error al sincronizar counterTags:', error);
-      toast.error(error?.message || 'No se pudo sincronizar los counterTags.');
+      toast.error((error as Error)?.message || 'No se pudo sincronizar los counterTags.');
     } finally {
       setSincronizandoContadores(false);
     }
@@ -295,9 +307,9 @@ export function useParametrizacionMenu() {
       setMenuTags(Array.isArray(menuTagsResponse?.data) ? menuTagsResponse.data : []);
       window.dispatchEvent(new CustomEvent('user-menu-tags-updated'));
       setFormularioRoutes(
-        Array.isArray((formulariosResponse as any)?.data?.rutasAcciones)
-          ? (formulariosResponse as any).data.rutasAcciones
-              .map((route: any) => ({
+        Array.isArray(formulariosResponse?.data?.rutasAcciones)
+          ? formulariosResponse.data.rutasAcciones
+              .map((route: Record<string, unknown>) => ({
                 iud: String(route?.iud || '').trim(),
                 name: String(route?.name || '').trim(),
                 path: String(route?.path || '').trim(),
@@ -401,12 +413,12 @@ export function useParametrizacionMenu() {
           : [];
     const tCorp = tag.tenantCorporativoId || tag.scope?.tenantCorporativoId || null;
     // Prioridad: tenantGlobalIds array > scope.tenantGlobalIds > tenantGlobalId fallback
-    const rawGlobalIds: string[] = Array.isArray((tag as any).tenantGlobalIds) && (tag as any).tenantGlobalIds.length > 0
-      ? (tag as any).tenantGlobalIds
-      : Array.isArray(tag.scope?.tenantGlobalIds) && (tag.scope as any).tenantGlobalIds.length > 0
-        ? (tag.scope as any).tenantGlobalIds
+    const rawGlobalIds: string[] = Array.isArray(tag.tenantGlobalIds) && tag.tenantGlobalIds.length > 0
+      ? tag.tenantGlobalIds
+      : Array.isArray(tag.scope?.tenantGlobalIds) && tag.scope.tenantGlobalIds.length > 0
+        ? tag.scope.tenantGlobalIds
         : (tag.tenantGlobalId || tag.scope?.tenantGlobalId)
-          ? [tag.tenantGlobalId || tag.scope?.tenantGlobalId!]
+          ? [String(tag.tenantGlobalId || tag.scope?.tenantGlobalId)]
           : [];
     setTagForm({
       id: tag.iud,
@@ -441,7 +453,7 @@ export function useParametrizacionMenu() {
       prev.map((it, i) => (i === index ? { ...it, enabled, saving: true } : it))
     );
     try {
-      await updateRoute(item.route.iud, { mostrarEnNavbarPublico: enabled } as any);
+      await updateRoute(item.route.iud, { mostrarEnNavbarPublico: enabled });
       setRouteCatalog((prev) =>
         prev.map((route) =>
           route.iud === item.route.iud ? { ...route, mostrarEnNavbarPublico: enabled } : route
@@ -477,7 +489,7 @@ export function useParametrizacionMenu() {
     );
 
     try {
-      await updateRoute(routeIud, { mostrarEnSidebar: enabled } as any);
+      await updateRoute(routeIud, { mostrarEnSidebar: enabled });
     } catch (error) {
       console.error(error);
       setRouteCatalog((prev) =>
@@ -551,9 +563,9 @@ export function useParametrizacionMenu() {
 
       resetTagForm();
       await refreshMenuTags();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      toast.error(error?.message || 'No se pudo guardar el tag de menu.');
+      toast.error((error as Error)?.message || 'No se pudo guardar el tag de menu.');
     } finally {
       setSavingTag(false);
     }
@@ -563,13 +575,13 @@ export function useParametrizacionMenu() {
   const handleDeleteTag = async (tagId: string) => {
     try {
       const res = await deleteRouteMenuTag(tagId);
-      if ((res as any)?.success === false) throw new Error((res as any)?.message || 'Error al eliminar.');
+      if (res?.success === false) throw new Error(res?.message || 'Error al eliminar.');
       toast.success('Tag eliminado.');
       if (tagForm.id === tagId) resetTagForm();
       await refreshMenuTags();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      toast.error(error?.message || 'No se pudo eliminar el tag.');
+      toast.error((error as Error)?.message || 'No se pudo eliminar el tag.');
     }
   };
 

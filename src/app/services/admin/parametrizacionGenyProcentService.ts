@@ -7,25 +7,25 @@ import { adminEntityIdForPath } from '@/app/utils/adminEntityId';
  * Ejecuta `GET /api/referido/listar/comisiones{qs.toString() ? `?${qs}` : ''}` (cliente apiFetch).
  * Extraída de `ParametrizacionGenyProcent.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param qs - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param qs - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getReferidoListarComisiones = (qs: any) =>
+export const getReferidoListarComisiones = (qs: { toString(): string }) =>
     apiFetch(`/api/referido/listar/comisiones${qs.toString() ? `?${qs}` : ''}`, { method: 'GET' });
 
 /**
  * Ejecuta `POST /api/referido/comisiones` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionGenyProcent.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param niveles - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param niveles - Dato que forma parte del cuerpo/opciones de la petición. (lista de niveles existentes)
  * @param esRaiz - Dato que forma parte del cuerpo/opciones de la petición. (boolean)
  * @param pct - Dato que forma parte del cuerpo/opciones de la petición. (number)
- * @param alcanceBody - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param alcanceBody - Dato que forma parte del cuerpo/opciones de la petición. (objeto abierto)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postReferidoComisiones = (niveles: any, esRaiz: boolean, pct: number, alcanceBody: any) =>
+export const postReferidoComisiones = (niveles: readonly unknown[], esRaiz: boolean, pct: number, alcanceBody: Record<string, unknown> | undefined) =>
     apiFetch('/api/referido/comisiones', {
                 method: 'POST',
                 body: {
@@ -39,23 +39,23 @@ export const postReferidoComisiones = (niveles: any, esRaiz: boolean, pct: numbe
  * Ejecuta `POST /api/referido/comisiones/personalizar` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionGenyProcent.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param alcanceBody - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param alcanceBody - Dato que forma parte del cuerpo/opciones de la petición. (objeto abierto)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postReferidoComisionesPersonalizar = (alcanceBody: any) =>
+export const postReferidoComisionesPersonalizar = (alcanceBody: unknown) =>
     apiFetch('/api/referido/comisiones/personalizar', { method: 'POST', body: alcanceBody });
 
 /**
  * Ejecuta `POST /api/referido/comisiones/importar` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionGenyProcent.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param importPendiente - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param destinoBody - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param importPendiente - Dato que forma parte del cuerpo/opciones de la petición. ({ filas })
+ * @param destinoBody - Dato que forma parte del cuerpo/opciones de la petición. (objeto abierto)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postReferidoComisionesImportar = (importPendiente: any, destinoBody: any) =>
+export const postReferidoComisionesImportar = (importPendiente: { filas: unknown }, destinoBody: Record<string, unknown> | undefined) =>
     apiFetch('/api/referido/comisiones/importar', {
                 method: 'POST',
                 body: { niveles: importPendiente.filas, ...destinoBody },
@@ -66,12 +66,12 @@ export const postReferidoComisionesImportar = (importPendiente: any, destinoBody
  * Extraída de `ParametrizacionGenyProcent.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param editandoId - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param formEditar - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param formEditar - Dato que forma parte del cuerpo/opciones de la petición. ({ NombreLevel })
  * @param pct - Dato que forma parte del cuerpo/opciones de la petición. (number)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putReferidoComisiones = (editandoId: string, formEditar: any, pct: number) =>
+export const putReferidoComisiones = (editandoId: string, formEditar: { NombreLevel: string }, pct: number) =>
     apiFetch(`/api/referido/comisiones/${adminEntityIdForPath(editandoId)}`, {
                 method: 'PUT',
                 body: {

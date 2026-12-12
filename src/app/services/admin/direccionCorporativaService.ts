@@ -33,11 +33,11 @@ export const getPerfilSeguridadListarTipoPrefijo = () =>
  * Ejecuta `POST /api/configuracion/parametrizacion/direccion-publica` (cliente apiFetch; envía cuerpo).
  * Extraída de `DireccionCorporativa.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param form - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param form - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfiguracionParametrizacionDireccionPublica = (form: any) =>
+export const postConfiguracionParametrizacionDireccionPublica = (form: unknown) =>
     apiFetch('/api/configuracion/parametrizacion/direccion-publica', {
         method: 'POST',
         body: form,
@@ -47,12 +47,12 @@ export const postConfiguracionParametrizacionDireccionPublica = (form: any) =>
  * Ejecuta `PUT /api/configuracion/parametrizacion/actualizar/direccion-publica/{id}` (cliente apiFetch; envía cuerpo).
  * Extraída de `DireccionCorporativa.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param id - Valor que se inserta en la ruta o en la query de la URL. (any)
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param id - Valor que se inserta en la ruta o en la query de la URL. (string o number)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfiguracionParametrizacionActualizarDireccionPublica = (id: any, payload: any) =>
+export const putConfiguracionParametrizacionActualizarDireccionPublica = (id: string | number, payload: unknown) =>
     apiFetch(`/api/configuracion/parametrizacion/actualizar/direccion-publica/${id}`, {
         method: 'PUT',
         body: payload,

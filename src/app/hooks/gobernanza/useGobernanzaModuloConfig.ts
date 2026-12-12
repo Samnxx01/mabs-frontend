@@ -29,7 +29,13 @@ export function useGobernanzaModuloConfig({ refresh, buildPayload }: {
   const [selectedUsuarioIds, setSelectedUsuarioIds] = useState<Record<string, boolean>>({});
   const [needleUsuario, setNeedleUsuario] = useState('');
   const activo = useRef(false), version = useRef(0), lecturaRama = useRef(0), operacion = useRef(false);
-  useEffect(() => { activo.current = true; return () => { activo.current = false; ++version.current; ++lecturaRama.current; }; }, []);
+  useEffect(() => {
+    activo.current = true;
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- los refs son contadores/banderas de vigencia (no nodos del DOM): la limpieza debe invalidar el valor ACTUAL
+      activo.current = false; ++version.current; ++lecturaRama.current;
+    };
+  }, []);
   const actual = (token: number) => activo.current && version.current === token;
   const setDialogOpen = (open: boolean) => {
     if (!open) {
@@ -48,6 +54,8 @@ export function useGobernanzaModuloConfig({ refresh, buildPayload }: {
     finally { if (actual(token)) setCatalogoLoading(false); }
   };
   const saIdsMarcados = useMemo(() => idsFromChecked(selectedSaIds), [selectedSaIds]);
+  /** Clave estable de los SA marcados: el efecto de rama solo se re-ejecuta si cambia el conjunto. */
+  const saIdsClave = saIdsMarcados.join(',');
   useEffect(() => {
     const token = version.current, lectura = ++lecturaRama.current;
     let vigente = true;
@@ -67,7 +75,8 @@ export function useGobernanzaModuloConfig({ refresh, buildPayload }: {
       }).catch(error => { if (valida()) toast.error(error instanceof Error ? error.message : 'Error al cargar filtros'); })
       .finally(() => { if (valida()) setRamaLoading(false); });
     return () => { vigente = false; };
-  }, [dialogOpen, dialogVersion, saIdsMarcados.join(',')]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- se usa saIdsClave (misma información, estable por valor) para no repetir la petición cuando solo cambia la identidad del arreglo
+  }, [dialogOpen, dialogVersion, saIdsClave]);
   const toggleSa = (id: string, checked: boolean) => {
     const norm = normalizarIdFiltro(id); if (!norm) return;
     ++lecturaRama.current;

@@ -1,4 +1,5 @@
 import { idsPermisoRefsCoinciden, isTenantSuperAdminScopeOption, type CatalogSelection, type PermisoItem } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
+import type { CatalogoReglas } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 import { normalizarTenantsSaMismoDominio } from "@/app/services/gobernanza/support/parametrosGobernanzaRuleCatalog";
 import { toast } from "react-toastify";
 import type { crearSelectoresReglasGobernanza } from '@/app/services/gobernanza/selectoresReglasGobernanzaService';
@@ -32,7 +33,7 @@ export function crearSeleccionReglasGobernanza(opciones: Opciones) {
         setDiosReglaUsuariosPorTenantSel, setTenantFilterByEndpoint, setDeltaByEndpoint, setPermisos,
         setVistasDesactivarSeleccion,
     } = opciones;
-    const seleccionarReglaJerarquiaPorSaActualizar = (endpointId: string, saId: string, catalogOverride?: Record<string, any>): void => {
+    const seleccionarReglaJerarquiaPorSaActualizar = (endpointId: string, saId: string, catalogOverride?: CatalogoReglas): void => {
         if (endpointId !== 'tenant-actualizar-global-reglas')
             return;
         if (actualizarReglasGlobalesSoloLectura())
@@ -43,7 +44,7 @@ export function crearSeleccionReglasGobernanza(opciones: Opciones) {
         setFieldValue(endpointId, 'x-regla-id', match.id);
         applyRuleToForm(endpointId, match.id, catalogOverride);
     };
-    const seleccionarReglaParametrizadaPorTenantActualizar = (endpointId: string, tenantId: string, catalogOverride?: Record<string, any>): void => {
+    const seleccionarReglaParametrizadaPorTenantActualizar = (endpointId: string, tenantId: string, catalogOverride?: CatalogoReglas): void => {
         if (endpointId !== 'tenant-actualizar-global-reglas')
             return;
         const tg = String(tenantId || '').trim();

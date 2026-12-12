@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import {
     collectGobernanzaRefIds,
     extractPermisoRefIds,
@@ -16,7 +17,7 @@ export function catalogoActualizarReglas(
     indice: IndiceVistas,
     endpointId: string,
     ruleIdOverride?: string,
-    deltaOverride?: any,
+    deltaOverride?: unknown,
 ): CatalogoPermisos {
     const { diosRecursosJerarquiaFlat, acciones, ruleCatalog, deltaByEndpoint, loadingDeltaByEndpoint, getFieldValue, consultaReglasGlobalesRamaCorporativo, findReglaTechoJerarquiaSa, resolveSaParaReglasGlobalesEndpoint } = deps;
     const { resolveVistaCatalogByIds, rawOidToVista: _rawOidToVista } = indice;
@@ -29,12 +30,12 @@ export function catalogoActualizarReglas(
     const saSel = resolveSaParaReglasGlobalesEndpoint(endpointId);
     const reglaTecho = saSel ? findReglaTechoJerarquiaSa(saSel) : null;
     const recursoFuente = [
-        ...(Array.isArray(rule?.recurso) ? rule.recurso : []),
-        ...(Array.isArray(delta?.reglaActual?.recurso) ? delta.reglaActual.recurso : []),
+        ...comoLista(leerProp(rule, 'recurso')),
+        ...comoLista(leerProp(delta, 'reglaActual', 'recurso')),
     ];
     const accionesFuente = [
-        ...(Array.isArray(rule?.accionesUsu) ? rule.accionesUsu : []),
-        ...(Array.isArray(delta?.reglaActual?.accionesUsu) ? delta.reglaActual.accionesUsu : []),
+        ...comoLista(leerProp(rule, 'accionesUsu')),
+        ...comoLista(leerProp(delta, 'reglaActual', 'accionesUsu')),
     ];
     const accionByIdMap = new Map<string, Accion>();
     acciones.forEach((a) => {
@@ -46,7 +47,7 @@ export function catalogoActualizarReglas(
     });
     const vistasDesdeReglaDoc: Vista[] = [];
     const vistaMer = new Map<string, Vista>();
-    recursoFuente.forEach((v: any) => {
+    recursoFuente.forEach((v) => {
         const id = normalizePermisoRefId(v);
         if (!id)
             return;
@@ -54,8 +55,8 @@ export function catalogoActualizarReglas(
         const row = fromTree ||
             ({
                 id,
-                label: String(v?.name || v?.path || v?.label || id),
-                path: String(v?.path || ''),
+                label: String(leerProp(v, 'name') || leerProp(v, 'path') || leerProp(v, 'label') || id),
+                path: String(leerProp(v, 'path') || ''),
             } as Vista);
         if (!vistaMer.has(row.id))
             vistaMer.set(row.id, row);
@@ -70,17 +71,17 @@ export function catalogoActualizarReglas(
     vistasDesdeReglaDoc.push(...vistaMer.values());
     const accionesDesdeReglaDoc: Accion[] = [];
     const accMer = new Map<string, Accion>();
-    accionesFuente.forEach((a: any) => {
+    accionesFuente.forEach((a) => {
         const id = normalizePermisoRefId(a);
         if (!id)
             return;
         const fromCat = accionByIdMap.get(id);
-        const labelRaw = String(a?.etiquetas || a?.method || a?.nombre || a?.label || '').trim();
+        const labelRaw = String(leerProp(a, 'etiquetas') || leerProp(a, 'method') || leerProp(a, 'nombre') || leerProp(a, 'label') || '').trim();
         const row = fromCat ||
             ({
                 id,
                 label: labelRaw && labelRaw !== '[object Object]' ? labelRaw : id,
-                method: String(a?.method || ''),
+                method: String(leerProp(a, 'method') || ''),
             } as Accion);
         if (!accMer.has(row.id))
             accMer.set(row.id, row);
@@ -111,7 +112,7 @@ export function catalogoActualizarReglas(
             return result;
         const vistaMerTecho = new Map(result.vistasCatalogo.map((v) => [v.id, v]));
         const accMerTecho = new Map(result.accionesCatalogo.map((a) => [a.id, a]));
-        (Array.isArray(reglaTecho.recurso) ? reglaTecho.recurso : []).forEach((v: any) => {
+        comoLista(leerProp(reglaTecho, 'recurso')).forEach((v) => {
             const id = normalizePermisoRefId(v);
             if (!id)
                 return;
@@ -128,21 +129,21 @@ export function catalogoActualizarReglas(
             vistaMerTecho.set(canonId, fromTree ||
                 ({
                     id: canonId,
-                    label: String(fromCounter?.name || v?.name || v?.path || v?.label || canonId),
-                    path: String(fromCounter?.path || v?.path || ''),
+                    label: String(fromCounter?.name || leerProp(v, 'name') || leerProp(v, 'path') || leerProp(v, 'label') || canonId),
+                    path: String(fromCounter?.path || leerProp(v, 'path') || ''),
                 } as Vista));
         });
-        (Array.isArray(reglaTecho.accionesUsu) ? reglaTecho.accionesUsu : []).forEach((a: any) => {
+        comoLista(leerProp(reglaTecho, 'accionesUsu')).forEach((a) => {
             const id = normalizePermisoRefId(a);
             if (!id || accMerTecho.has(id))
                 return;
             const fromCat = accionByIdMap.get(id);
-            const labelRaw = String(a?.etiquetas || a?.method || a?.nombre || a?.label || '').trim();
+            const labelRaw = String(leerProp(a, 'etiquetas') || leerProp(a, 'method') || leerProp(a, 'nombre') || leerProp(a, 'label') || '').trim();
             accMerTecho.set(id, fromCat ||
                 ({
                     id,
                     label: labelRaw && labelRaw !== '[object Object]' ? labelRaw : id,
-                    method: String(a?.method || ''),
+                    method: String(leerProp(a, 'method') || ''),
                 } as Accion));
         });
         return {
@@ -153,25 +154,25 @@ export function catalogoActualizarReglas(
         };
     };
     if (delta) {
-        const vistasDelta: Vista[] = (Array.isArray(delta.vistasFaltantes) ? delta.vistasFaltantes : [])
-            .map((v: any) => {
+        const vistasDelta: Vista[] = comoLista(leerProp(delta, 'vistasFaltantes'))
+            .map((v) => {
             const id = normalizePermisoRefId(v);
             return {
                 id,
-                label: String(v?.name || v?.path || id || ''),
-                path: String(v?.path || ''),
+                label: String(leerProp(v, 'name') || leerProp(v, 'path') || id || ''),
+                path: String(leerProp(v, 'path') || ''),
             };
         })
             .filter((v: Vista) => v.id &&
             (counterFormIds.size === 0 || vistaIdEnCounterFormularioSubformulario(v.id, counterFormIds)));
-        const accionesDelta: Accion[] = (Array.isArray(delta.accionesFaltantes) ? delta.accionesFaltantes : [])
-            .map((a: any) => {
+        const accionesDelta: Accion[] = comoLista(leerProp(delta, 'accionesFaltantes'))
+            .map((a) => {
             const id = normalizePermisoRefId(a);
-            const labelRaw = String(a?.etiquetas || a?.method || a?.nombre || '').trim();
+            const labelRaw = String(leerProp(a, 'etiquetas') || leerProp(a, 'method') || leerProp(a, 'nombre') || '').trim();
             return {
                 id,
                 label: labelRaw && labelRaw !== '[object Object]' ? labelRaw : id,
-                method: String(a?.method || ''),
+                method: String(leerProp(a, 'method') || ''),
             };
         })
             .filter((a: Accion) => a.id);

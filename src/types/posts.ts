@@ -48,7 +48,7 @@ export const fileTypeFromString = (type: string): FileType => {
 /**
  * Convierte FileModel desde el formato del API
  */
-export const fileModelFromMap = (map: any): FileModel => {
+export const fileModelFromMap = (map: Record<string, unknown>): FileModel => {
     return {
         type: fileTypeFromString(map.type as string),
         url: map.url as string,
@@ -58,14 +58,16 @@ export const fileModelFromMap = (map: any): FileModel => {
 /**
  * Convierte GalleryPost desde el formato del API
  */
-export const galleryPostFromMap = (map: any): GalleryPost => {
+export const galleryPostFromMap = (map: Record<string, unknown>): GalleryPost => {
+    /** Texto del valor o vacío si es nulo (equivale a `valor?.toString() || ''`). */
+    const aTexto = (valor: unknown): string => (valor == null ? '' : String(valor));
     return {
-        id: map.id?.toString() || '',
-        userId: map.user?.toString() || '',
-        groupId: map.group?.toString() || '',
+        id: aTexto(map.id),
+        userId: aTexto(map.user),
+        groupId: aTexto(map.group),
         title: map.title as string,
         description: map.description as string,
-        files: (map.files as any[])?.map(fileModelFromMap) || [],
+        files: (map.files as Array<Record<string, unknown>> | undefined)?.map(fileModelFromMap) || [],
         createdAt: map.created_at as string,
     };
 };

@@ -1,7 +1,9 @@
 /** @module Datos y transformaciones del dominio de productos; sin React ni notificaciones. */
 import { type MonedaCopOption, type StockActualItem } from "@/app/services/inventarioService";
-import { type AdminProductoPayload, type BackendProducto, type BackendTipoProducto, getProductoVentaRelacionId } from "@/app/services/productosService";
+import type { AdminProductoPayload, BackendProducto, BackendTipoProducto } from "@/app/services/productosService";
+import { getProductoVentaRelacionId } from '@/app/services/productos/productosMapeo';
 import type { ImagenCardConfig } from "@/app/utils/imagenCard";
+import { imagenesProducto } from '@/app/services/productoDetalleVista';
 /** Identificador estable de media, con respaldo para registros legacy. */
 export const mediaRowId = (item: { iud?: string; _id?: string; url?: string }): string =>
     String(item.iud || item._id || item.url || '');
@@ -102,14 +104,10 @@ export const productoOrigenRelacion = (producto: BackendProducto): BackendProduc
     return null;
 };
 export const imagenPrincipal = (producto: BackendProducto, fallback?: BackendProducto | null): string => {
-    const mediaImagen = producto.productoVentaRelacion?.media?.find((item) => item.tipo === 'image')?.url;
-    if (mediaImagen)
-        return mediaSrc(mediaImagen);
-    if (Array.isArray(producto.imagenes) && producto.imagenes[0])
-        return producto.imagenes[0];
-    if (fallback && Array.isArray(fallback.imagenes) && fallback.imagenes[0])
-        return fallback.imagenes[0];
-    return PLACEHOLDER;
+    // La tabla y el detalle comparten prioridad y origen de URL, incluida la imagen de la relacion.
+    return imagenesProducto(producto)[0]
+        || (fallback ? imagenesProducto(fallback)[0] : '')
+        || PLACEHOLDER;
 };
 export const monedaCopId = (moneda: MonedaCopOption): string => String(moneda._id || moneda.iud || '').trim();
 export const resolverMonedaIdProducto = (producto: BackendProducto): string => {

@@ -7,6 +7,7 @@ import {
     type NodoRuta,
     type VistaItem,
 } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
+import { leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 
 /** Documento de usuario populado dentro de una herencia (asignado a, asignado por o creado por). */
 export type DocumentoUsuario = Record<string, unknown>;
@@ -22,23 +23,23 @@ const comoDocumento = (valor: unknown): DocumentoUsuario | null =>
 
 /** Todo lo que muestra el detalle de una herencia asociada, ya normalizado a texto. */
 export const construirDetalleHerencia = (
-    row: any,
+    row: unknown,
     rutasJerarquia: NodoRuta[],
     tenantGlobales: ReadonlyArray<{ id?: string; label?: string }>,
 ) => {
-    const vistasDetalle: VistaItem[] = (Array.isArray(row?.vistas) ? row.vistas : [])
-        .map((vista: any) => ({
+    const vistasDetalle: VistaItem[] = (Array.isArray(leerProp(row, 'vistas')) ? (leerProp(row, 'vistas') as unknown[]) : [])
+        .map((vista: unknown) => ({
             id: getEntityId(vista),
-            label: String(vista?.name || vista?.path || getEntityId(vista)).trim(),
-            path: String(vista?.path || '').trim(),
+            label: String(leerProp(vista, 'name') || leerProp(vista, 'path') || getEntityId(vista)).trim(),
+            path: String(leerProp(vista, 'path') || '').trim(),
         }))
         .filter((v: VistaItem) => v.id);
 
-    const accionesDetalle: AccionDetalle[] = (Array.isArray(row?.acciones) ? row.acciones : [])
-        .map((accion: any) => ({
-            id: String(accion?._id || accion || '').trim(),
-            label: String(accion?.etiquetas || accion?.method || accion?._id || accion || '').trim(),
-            method: String(accion?.method || '').trim(),
+    const accionesDetalle: AccionDetalle[] = (Array.isArray(leerProp(row, 'acciones')) ? (leerProp(row, 'acciones') as unknown[]) : [])
+        .map((accion: unknown) => ({
+            id: String(leerProp(accion, '_id') || accion || '').trim(),
+            label: String(leerProp(accion, 'etiquetas') || leerProp(accion, 'method') || leerProp(accion, '_id') || accion || '').trim(),
+            method: String(leerProp(accion, 'method') || '').trim(),
         }))
         .filter((a: AccionDetalle) => a.id);
 
@@ -46,13 +47,13 @@ export const construirDetalleHerencia = (
     const { byId, byPath } = buildVistaLocationMap(rutasJerarquia);
     const { suiteGroups, sinSuite } = buildGroupedVistas(vistasDetalle, byId, byPath);
 
-    const tgId = getEntityId(row?.tenantGlobal);
+    const tgId = getEntityId(leerProp(row, 'tenantGlobal'));
     const tgFromState = tenantGlobales.find((tenant) => String(tenant.id || '').trim() === tgId);
     const tgLabel = (tgFromState
         ? String(tgFromState.label || '').trim().split('|')[0].trim()
-        : getEntityLabel(row?.tenantGlobal)) || tgId || '-';
-    const tcId = getEntityId(row?.tenantCorporativo);
-    const uDoc = comoDocumento(row?.usuarioId);
+        : getEntityLabel(leerProp(row, 'tenantGlobal'))) || tgId || '-';
+    const tcId = getEntityId(leerProp(row, 'tenantCorporativo'));
+    const uDoc = comoDocumento(leerProp(row, 'usuarioId'));
 
     return {
         vistasDetalle,
@@ -62,15 +63,15 @@ export const construirDetalleHerencia = (
         suiteSummary: buildSuiteSummaryLabel(suiteGroups as Map<string, { suiteName: string }>, sinSuite.length),
         tgLabel,
         tcId,
-        tcLabel: getEntityLabel(row?.tenantCorporativo) || tcId || '-',
-        fuenteHerencia: String(row?.fuenteHerencia || row?.fuente || 'tenantGlobal').trim(),
-        rolHerencia: String(row?.rolId?.rol || row?.rolId?.name || row?.rolId || '-').trim(),
+        tcLabel: getEntityLabel(leerProp(row, 'tenantCorporativo')) || tcId || '-',
+        fuenteHerencia: String(leerProp(row, 'fuenteHerencia') || leerProp(row, 'fuente') || 'tenantGlobal').trim(),
+        rolHerencia: String(leerProp(row, 'rolId', 'rol') || leerProp(row, 'rolId', 'name') || leerProp(row, 'rolId') || '-').trim(),
         uDoc,
         usuarioHerencia: String(uDoc?.correo || uDoc?.nombre || uDoc?.name || uDoc?._id || '-').trim(),
         perfilGlobal: comoDocumento(uDoc?.perfilGlobal),
         perfilSuperAdmin: comoDocumento(uDoc?.perfilSuperAdmin),
-        asignadoPor: comoDocumento(row?.asignadoPor),
-        creadoPor: comoDocumento(row?.creadoPor),
+        asignadoPor: comoDocumento(leerProp(row, 'asignadoPor')),
+        creadoPor: comoDocumento(leerProp(row, 'creadoPor')),
     };
 };
 

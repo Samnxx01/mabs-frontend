@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import type { GobernanzaMenuSnapshot } from '@/app/types/gobernanza/GobernanzaMenuSnapshot';
 /** @module Seleccion y alcance de reglas sin React ni HTTP. */
 import { type DiosReglaSaMeta } from "@/app/services/gobernanza/support/diosReglaAlcanceHelpers";
@@ -40,7 +41,7 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
     tenantFilterByEndpoint: Record<string, string>;
     tenantGlobales: TenantGlobal[];
     reglas: ReglaOption[];
-    ruleCatalog: Record<string, any>;
+    ruleCatalog: Record<string, unknown>;
     tenantGlobalSelects: Record<string, GenericSelectOption[]>;
     bulkAllMode: Record<string, boolean>;
     reglasPoliticasRuntimeSel: Record<string, string[]>;
@@ -117,17 +118,17 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
             endpointId === 'perm-usuario-tenant-global';
         return ejecutar(...args);
     };
-    const snapshotHerenciaPermisos = (...args: Parameters<((row: any) => string)>) => {
-        const ejecutar = (row: any): string => {
+    const snapshotHerenciaPermisos = (...args: Parameters<((row: unknown) => string)>) => {
+        const ejecutar = (row: unknown): string => {
             if (!row)
                 return '';
-            const v = (Array.isArray(row?.vistas) ? row.vistas : [])
-                .map((x: any) => String(x?._id || x || '').trim())
+            const v = comoLista(leerProp(row, 'vistas'))
+                .map((x) => String(leerProp(x, '_id') || x || '').trim())
                 .filter(Boolean)
                 .sort()
                 .join(',');
-            const a = (Array.isArray(row?.acciones) ? row.acciones : [])
-                .map((x: any) => String(x?._id || x || '').trim())
+            const a = comoLista(leerProp(row, 'acciones'))
+                .map((x) => String(leerProp(x, '_id') || x || '').trim())
                 .filter(Boolean)
                 .sort()
                 .join(',');
@@ -143,13 +144,13 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const reglaCumpleContextoViewReglasGlobales = (...args: Parameters<((rule: any) => boolean)>) => {
+    const reglaCumpleContextoViewReglasGlobales = (...args: Parameters<((rule: unknown) => boolean)>) => {
         const { contextos } = getContext();
-        const ejecutar = (rule: any): boolean => {
+        const ejecutar = (rule: unknown): boolean => {
             if (!rule)
                 return false;
-            const ctxArr = Array.isArray(rule.contextoDefi) ? rule.contextoDefi : [];
-            const ids: string[] = ctxArr.map((c: any) => String(c?._id || c || '').trim()).filter(Boolean);
+            const ctxArr = comoLista(leerProp(rule, 'contextoDefi'));
+            const ids: string[] = ctxArr.map((c) => String(leerProp(c, '_id') || c || '').trim()).filter(Boolean);
             if (ids.length === 0)
                 return true;
             const tipos = ids.map((id) => {
@@ -215,15 +216,15 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         const ejecutar = (_endpointId: string): boolean => false;
         return ejecutar(...args);
     };
-    const reglaEsGlobalesTenantContextoView = (...args: Parameters<((rule: any) => boolean)>) => {
-        const ejecutar = (rule: any): boolean => Boolean(rule && rule.securityPlatform !== true && reglaCumpleContextoViewReglasGlobales(rule));
+    const reglaEsGlobalesTenantContextoView = (...args: Parameters<((rule: unknown) => boolean)>) => {
+        const ejecutar = (rule: unknown): boolean => Boolean(rule && leerProp(rule, 'securityPlatform') !== true && reglaCumpleContextoViewReglasGlobales(rule));
         return ejecutar(...args);
     };
-    const resolveTenantGlobalIdFromRule = (...args: Parameters<((rule: any) => string)>) => {
-        const ejecutar = (rule: any): string => {
+    const resolveTenantGlobalIdFromRule = (...args: Parameters<((rule: unknown) => string)>) => {
+        const ejecutar = (rule: unknown): string => {
             if (!rule)
                 return '';
-            const g1 = Array.isArray(rule.generacionGlovallNvlRoles) ? rule.generacionGlovallNvlRoles[0] : null;
+            const g1 = comoLista(leerProp(rule, 'generacionGlovallNvlRoles'))[0];
             if (!g1)
                 return '';
             const direct = normalizePermisoRefId(g1);
@@ -237,14 +238,14 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const resolveTenantGlobalLabelFromRule = (...args: Parameters<((rule: any, tgId: string) => string)>) => {
-        const ejecutar = (rule: any, tgId: string): string => {
-            const g1 = Array.isArray(rule?.generacionGlovallNvlRoles) ? rule.generacionGlovallNvlRoles[0] : null;
-            const rol = String(g1?.rolesMabs?.rol ||
-                (Array.isArray(g1?.rolesMabs) ? g1?.rolesMabs[0]?.rol : '') ||
+    const resolveTenantGlobalLabelFromRule = (...args: Parameters<((rule: unknown, tgId: string) => string)>) => {
+        const ejecutar = (rule: unknown, tgId: string): string => {
+            const g1 = comoLista(leerProp(rule, 'generacionGlovallNvlRoles'))[0];
+            const rol = String(leerProp(g1, 'rolesMabs', 'rol') ||
+                leerProp(comoLista(leerProp(g1, 'rolesMabs'))[0], 'rol') ||
                 '').trim();
-            const corp = String(g1?.coporativo?.razon_social || g1?.coporativo?.titulo || '').trim();
-            const base = String(rule?.nombre || rule?.name || rule?.titulo || '').trim();
+            const corp = String(leerProp(g1, 'coporativo', 'razon_social') || leerProp(g1, 'coporativo', 'titulo') || '').trim();
+            const base = String(leerProp(rule, 'nombre') || leerProp(rule, 'name') || leerProp(rule, 'titulo') || '').trim();
             if (rol || corp)
                 return `${rol || 'TENANT'}${corp ? ` · ${corp}` : ''} · …${tgId.slice(-8)}`;
             if (base)
@@ -253,17 +254,17 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const buildCatalogSelectionFromReglaGlobal = (...args: Parameters<((rule: any) => CatalogSelection)>) => {
-        const ejecutar = (rule: any): CatalogSelection => {
+    const buildCatalogSelectionFromReglaGlobal = (...args: Parameters<((rule: unknown) => CatalogSelection)>) => {
+        const ejecutar = (rule: unknown): CatalogSelection => {
             const vistas = new Set<string>();
             const accs = new Set<string>();
             if (!rule)
                 return { vistas: [], acciones: [] };
-            extractPermisoRefIds(rule.recurso).forEach((id) => vistas.add(id));
-            extractPermisoRefIds(rule.accionesUsu).forEach((id) => accs.add(id));
-            (Array.isArray(rule.permisos) ? rule.permisos : []).forEach((p: any) => {
-                extractPermisoRefIds(p?.vistaId).forEach((id) => vistas.add(id));
-                extractPermisoRefIds(p?.accionId).forEach((id) => accs.add(id));
+            extractPermisoRefIds(leerProp(rule, 'recurso')).forEach((id) => vistas.add(id));
+            extractPermisoRefIds(leerProp(rule, 'accionesUsu')).forEach((id) => accs.add(id));
+            comoLista(leerProp(rule, 'permisos')).forEach((p) => {
+                extractPermisoRefIds(leerProp(p, 'vistaId')).forEach((id) => vistas.add(id));
+                extractPermisoRefIds(leerProp(p, 'accionId')).forEach((id) => accs.add(id));
             });
             return { vistas: Array.from(vistas), acciones: Array.from(accs) };
         };
@@ -405,8 +406,8 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
                     .filter((c) => String(c.codigoJerarquia || '') === cod)
                     .forEach((c) => out.add(String(c.tenantSuperAdminId)));
             }
-            Object.values(ruleCatalog).forEach((rule: any) => {
-                (Array.isArray(rule?.generacionTenatGlobales) ? rule.generacionTenatGlobales : []).forEach((g: any) => {
+            Object.values(ruleCatalog).forEach((rule) => {
+                comoLista(leerProp(rule, 'generacionTenatGlobales')).forEach((g) => {
                     const gids = collectGobernanzaRefIds(g);
                     let enlaza = false;
                     for (const gid of gids) {
@@ -438,14 +439,14 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const saCoincideReglaAlcance = (...args: Parameters<((rule: any, saId: string) => boolean)>) => {
-        const ejecutar = (rule: any, saId: string): boolean => {
+    const saCoincideReglaAlcance = (...args: Parameters<((rule: unknown, saId: string) => boolean)>) => {
+        const ejecutar = (rule: unknown, saId: string): boolean => {
             const variantes = resolveSaIdsEquivalentes(saId);
             for (const v of variantes) {
                 if (saIdCoincideEnRegla(rule, v))
                     return true;
             }
-            const gens = Array.isArray(rule?.generacionTenatGlobales) ? rule.generacionTenatGlobales : [];
+            const gens = comoLista(leerProp(rule, 'generacionTenatGlobales'));
             for (const g of gens) {
                 for (const gid of collectGobernanzaRefIds(g)) {
                     if (variantes.has(gid))
@@ -470,12 +471,12 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const reglaSinTenantGlobalMaterializado = (...args: Parameters<((rule: any) => boolean)>) => {
-        const ejecutar = (rule: any): boolean => !resolveTenantGlobalIdFromRule(rule);
+    const reglaSinTenantGlobalMaterializado = (...args: Parameters<((rule: unknown) => boolean)>) => {
+        const ejecutar = (rule: unknown): boolean => !resolveTenantGlobalIdFromRule(rule);
         return ejecutar(...args);
     };
-    const reglaEsActualizableEnReglasGlobalesEndpoint = (...args: Parameters<((rule: any, endpointId: string) => boolean)>) => {
-        const ejecutar = (rule: any, endpointId: string): boolean => {
+    const reglaEsActualizableEnReglasGlobalesEndpoint = (...args: Parameters<((rule: unknown, endpointId: string) => boolean)>) => {
+        const ejecutar = (rule: unknown, endpointId: string): boolean => {
             if (!rule)
                 return false;
             // La consulta de este endpoint ya viene acotada al SA exacto y validada contra
@@ -487,27 +488,27 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const findReglaJerarquiaPorSaEnCatalogo = (...args: Parameters<((saId: string, catalog: Record<string, any>, endpointId?: string) => ReglaOption | undefined)>) => {
+    const findReglaJerarquiaPorSaEnCatalogo = (...args: Parameters<((saId: string, catalog: Record<string, unknown>, endpointId?: string) => ReglaOption | undefined)>) => {
         const { reglas, ruleCatalog } = getContext();
-        const ejecutar = (saId: string, catalog: Record<string, any>, endpointId: string = 'tenant-actualizar-global-reglas'): ReglaOption | undefined => {
+        const ejecutar = (saId: string, catalog: Record<string, unknown>, endpointId: string = 'tenant-actualizar-global-reglas'): ReglaOption | undefined => {
             const sa = String(saId || '').trim();
             if (!sa)
                 return undefined;
-            const toOption = (rule: any, publicId: string): ReglaOption | undefined => {
+            const toOption = (rule: unknown, publicId: string): ReglaOption | undefined => {
                 if (!rule || !reglaEsActualizableEnReglasGlobalesEndpoint(rule, endpointId))
                     return undefined;
                 if (!saCoincideReglaAlcance(rule, sa))
                     return undefined;
                 const rid = resolveReglaPublicId(rule) || publicId;
                 const ridRaw = resolveReglaLegacyId(rule);
-                const base = rule?.nombre ||
-                    rule?.name ||
-                    rule?.titulo ||
+                const base = leerProp(rule, 'nombre') ||
+                    leerProp(rule, 'name') ||
+                    leerProp(rule, 'titulo') ||
                     `Regla ${ridRaw.slice(0, 8) || rid.slice(0, 8)}`;
                 const rolSa = resolveRolSaReglasGlobales(sa).replace(/_/g, ' ');
                 // Algunas reglas SA históricas quedaron con securityPlatform=true. En este flujo la
                 // fuente de verdad es roles.rol del tenantSuperTenant seleccionado, no ese flag legado.
-                const platformFlag = rolSa || (rule?.securityPlatform === true ? 'DIOS' : 'TENANT');
+                const platformFlag = rolSa || (leerProp(rule, 'securityPlatform') === true ? 'DIOS' : 'TENANT');
                 return { id: rid, label: `[${platformFlag}] ${base}` };
             };
             for (const r of reglas) {
@@ -527,18 +528,18 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
             // si existe una única regla del tipo correspondiente al rol real, usarla como fallback.
             const rolSa = resolveRolSaReglasGlobales(sa);
             const candidatosPorRol = Array.from(new Map(Object.values(catalog)
-                .filter((rule: any) => Boolean(rule) &&
+                .filter((rule) => Boolean(rule) &&
                 reglaEsActualizableEnReglasGlobalesEndpoint(rule, endpointId))
-                .map((rule: any) => [resolveReglaLegacyId(rule), rule])).values()).filter(Boolean);
+                .map((rule): [string, unknown] => [resolveReglaLegacyId(rule), rule])).values()).filter(Boolean);
             if (candidatosPorRol.length === 1) {
-                const fallback = candidatosPorRol[0] as any;
+                const fallback = candidatosPorRol[0];
                 const rid = resolveReglaPublicId(fallback) || resolveReglaLegacyId(fallback);
-                const base = fallback?.nombre || fallback?.name || fallback?.titulo || `Regla ${resolveReglaLegacyId(fallback).slice(0, 8)}`;
+                const base = leerProp(fallback, 'nombre') || leerProp(fallback, 'name') || leerProp(fallback, 'titulo') || `Regla ${resolveReglaLegacyId(fallback).slice(0, 8)}`;
                 return { id: rid, label: `[${rolSa.replace(/_/g, ' ') || 'TENANT'}] ${base}` };
             }
             if (endpointId === 'tenant-actualizar-global-reglas' &&
                 permiteReglaDiosEnActualizarReglasGlobales(sa)) {
-                const plataforma = Object.values(catalog).find((r) => r?.securityPlatform === true && saCoincideReglaAlcance(r, sa));
+                const plataforma = Object.values(catalog).find((r) => leerProp(r, 'securityPlatform') === true && saCoincideReglaAlcance(r, sa));
                 if (plataforma &&
                     reglaSinTenantGlobalMaterializado(plataforma) &&
                     reglaCumpleContextoViewReglasGlobales(plataforma)) {
@@ -549,17 +550,17 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const findReglaJerarquiaPorSa = (...args: Parameters<((saId: string, catalogOverride?: Record<string, any>, endpointId?: string) => ReglaOption | undefined)>) => {
+    const findReglaJerarquiaPorSa = (...args: Parameters<((saId: string, catalogOverride?: Record<string, unknown>, endpointId?: string) => ReglaOption | undefined)>) => {
         const { ruleCatalog } = getContext();
-        const ejecutar = (saId: string, catalogOverride?: Record<string, any>, endpointId: string = 'tenant-actualizar-global-reglas'): ReglaOption | undefined => {
+        const ejecutar = (saId: string, catalogOverride?: Record<string, unknown>, endpointId: string = 'tenant-actualizar-global-reglas'): ReglaOption | undefined => {
             const catalog = catalogOverride ?? ruleCatalog;
             return findReglaJerarquiaPorSaEnCatalogo(saId, catalog, endpointId);
         };
         return ejecutar(...args);
     };
-    const findReglaTechoJerarquiaSa = (...args: Parameters<((saId: string) => any | undefined)>) => {
+    const findReglaTechoJerarquiaSa = (...args: Parameters<((saId: string) => unknown)>) => {
         const { ruleCatalog } = getContext();
-        const ejecutar = (saId: string): any | undefined => {
+        const ejecutar = (saId: string): unknown => {
             const sa = String(saId || '').trim();
             if (!sa)
                 return undefined;
@@ -568,15 +569,15 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const findReglaViewPorTenantGlobal = (...args: Parameters<((tenantId: string, saId?: string, catalogOverride?: Record<string, any>) => ReglaOption | undefined)>) => {
+    const findReglaViewPorTenantGlobal = (...args: Parameters<((tenantId: string, saId?: string, catalogOverride?: Record<string, unknown>) => ReglaOption | undefined)>) => {
         const { ruleCatalog, reglas } = getContext();
-        const ejecutar = (tenantId: string, saId?: string, catalogOverride?: Record<string, any>): ReglaOption | undefined => {
+        const ejecutar = (tenantId: string, saId?: string, catalogOverride?: Record<string, unknown>): ReglaOption | undefined => {
             const filtroN = normTenantIdReglas(tenantId);
             if (!filtroN)
                 return undefined;
             const sa = String(saId || '').trim();
             const catalog = catalogOverride ?? ruleCatalog;
-            const toOption = (rule: any): ReglaOption | undefined => {
+            const toOption = (rule: unknown): ReglaOption | undefined => {
                 if (!rule || !reglaCumpleContextoViewReglasGlobales(rule))
                     return undefined;
                 const tid = resolveTenantGlobalIdFromRule(rule);
@@ -587,8 +588,8 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
                 const rid = resolveReglaPublicId(rule) || resolveReglaLegacyId(rule);
                 if (!rid)
                     return undefined;
-                const platformFlag = rule?.securityPlatform === true ? 'DIOS' : 'TENANT';
-                const base = rule?.nombre || rule?.name || rule?.titulo || `Regla ${rid.slice(0, 8)}`;
+                const platformFlag = leerProp(rule, 'securityPlatform') === true ? 'DIOS' : 'TENANT';
+                const base = leerProp(rule, 'nombre') || leerProp(rule, 'name') || leerProp(rule, 'titulo') || `Regla ${rid.slice(0, 8)}`;
                 return { id: rid, label: `[${platformFlag}] ${base}` };
             };
             for (const r of reglas) {
@@ -607,17 +608,17 @@ export function crearSelectoresReglasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const tenantGlobalesOpcionesDesdeReglasPorSa = (...args: Parameters<((saId: string, catalogOverride?: Record<string, any>) => TenantGlobal[])>) => {
+    const tenantGlobalesOpcionesDesdeReglasPorSa = (...args: Parameters<((saId: string, catalogOverride?: Record<string, unknown>) => TenantGlobal[])>) => {
         const { ruleCatalog, tenantGlobales, tenantGlobalSelects } = getContext();
-        const ejecutar = (saId: string, catalogOverride?: Record<string, any>): TenantGlobal[] => {
+        const ejecutar = (saId: string, catalogOverride?: Record<string, unknown>): TenantGlobal[] => {
             const sa = String(saId || '').trim();
             if (!sa)
                 return [];
             const catalog = catalogOverride ?? ruleCatalog;
             const byId = new Map<string, TenantGlobal>();
             const seenRuleKeys = new Set<string>();
-            Object.values(catalog).forEach((rule: any) => {
-                const ruleKey = String(rule?.rid || rule?._id || rule?.iud || '').trim();
+            Object.values(catalog).forEach((rule) => {
+                const ruleKey = String(leerProp(rule, 'rid') || leerProp(rule, '_id') || leerProp(rule, 'iud') || '').trim();
                 if (ruleKey && seenRuleKeys.has(ruleKey))
                     return;
                 if (ruleKey)

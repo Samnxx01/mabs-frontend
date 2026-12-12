@@ -54,6 +54,7 @@ export function useRutaRowModal(route: Route, actions: UiActionDef<Route>[]) {
     if (actionId !== 'ruta-auditoria' && !actions.some((item) => item.id === actionId)) return;
     handled.current = location.search;
     void open(actionId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` se recrea en cada render; la bandera `handled` ya evita abrir dos veces la misma acción
   }, [location.search, route, actions]);
   return { open, auditOpen, setAuditOpen };
 }

@@ -6,6 +6,13 @@ import { getGlobalesJerarquiaRolesParametrizacionSecuencia, getTipoAccesoGlobale
 import { EndpointSection, EndpointSpec, NvlGlobalItem, NvlModalState, NvlListEditState, NvlSequenceState, EMPTY_NVL_MODAL, EMPTY_NVL_LIST_EDIT, ENDPOINT_VACIO, parseMaybeJson } from '../parametrizacionCatologTenantDatos';
 import { useCatalogoTenant } from './useCatalogoTenant';
 
+/** Respuesta de un endpoint ejecutado desde el catálogo: la forma varía por endpoint, por eso `data` es abierto. */
+interface RespuestaEndpoint extends Record<string, unknown> {
+  ok?: boolean;
+  msg?: string;
+  data?: Record<string, unknown> | Record<string, unknown>[];
+}
+
 /**
  * Estado, efectos y acciones de ParametrizacionCatologTenant. Las llamadas HTTP van por los servicios;
  * el componente solo pinta con lo que devuelve este hook.
@@ -467,6 +474,7 @@ export function useParametrizacionCatologTenant() {
     void fetchNvlSequenceState(formId).catch((error) => {
       console.error(error);
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se precarga al cambiar el formulario o la bandera; fetchNvlGlobalList/fetchNvlSequenceState se recrean en cada render y repetirían las peticiones
   }, [formId, precargaNvl]);
 
 
@@ -628,7 +636,7 @@ export function useParametrizacionCatologTenant() {
       setLoading((prev) => ({ ...prev, [ep.id]: true }));
       const { path, body, headers } = buildRequest(ep);
       const hasBody = ep.method !== 'GET' && ep.method !== 'DELETE';
-      let response: any;
+      let response: RespuestaEndpoint | null | undefined;
 
       const comportamiento = ep.comportamiento ?? {};
       if (comportamiento.ejecutor === 'crear-nvl-global') {
@@ -667,8 +675,9 @@ export function useParametrizacionCatologTenant() {
           await getAccesoGlobalesJerarquiaRolesParametrizacion5(existingConfig, securityPlatform, parentId);
         }
       } else if (comportamiento.ejecutor === 'actualizar-dominio') {
-        response = await patchSeguridadDominio(getField, ep, body);
-        if (response?.data) setFieldValues((prev) => ({ ...prev, [ep.id]: dominioAFormulario(response.data) }));
+        const respuestaDominio = await patchSeguridadDominio(getField, ep, body);
+        response = respuestaDominio;
+        if (respuestaDominio?.data) setFieldValues((prev) => ({ ...prev, [ep.id]: dominioAFormulario(respuestaDominio.data) }));
         setDominiosRevision((value) => value + 1);
       } else {
         response = await getApi2(path, ep, headers, hasBody, body);

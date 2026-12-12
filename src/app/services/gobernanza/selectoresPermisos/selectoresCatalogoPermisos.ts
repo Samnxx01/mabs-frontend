@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import {
     collectAllNodes,
     esNodoFormularioLike,
@@ -82,7 +83,7 @@ export function crearSelectoresCatalogoPermisos(
                 ? rutasJerarquia.filter((suite) => String(getEntityId(suite)) === String(suiteId))
                 : rutasJerarquia.filter((suite) => Array.isArray(suite.children) && suite.children.length > 0);
             const relacionadas = new Set<string>();
-            const getFormulariosDeModulo = (modulo: any) => collectAllNodes(modulo.children || []).filter((f) => {
+            const getFormulariosDeModulo = (modulo: unknown) => collectAllNodes(comoLista(leerProp(modulo, 'children'))).filter((f) => {
                 const fid = getEntityId(f);
                 if (!fid)
                     return false;
@@ -164,12 +165,12 @@ export function crearSelectoresCatalogoPermisos(
         };
         return ejecutar(...args);
     };
-    const getPermisosCatalog = (...args: Parameters<((endpointId: string, ruleIdOverride?: string, deltaOverride?: any) => {
+    const getPermisosCatalog = (...args: Parameters<((endpointId: string, ruleIdOverride?: string, deltaOverride?: unknown) => {
         vistasCatalogo: Vista[];
         accionesCatalogo: Accion[];
     })>) => {
         const { getPermisosCatalogBase, tenantGlobalActor, saJerarquiaPosicion, getFieldValue, ruleCatalog, buildCatalogSelectionFromReglaGlobal } = getContext();
-        const ejecutar = (endpointId: string, ruleIdOverride?: string, deltaOverride?: any) => {
+        const ejecutar = (endpointId: string, ruleIdOverride?: string, deltaOverride?: unknown) => {
             const catalogo = getPermisosCatalogBase(endpointId, ruleIdOverride, deltaOverride);
             if (endpointId !== 'tenant-actualizar-global-reglas')
                 return catalogo;
@@ -180,13 +181,13 @@ export function crearSelectoresCatalogoPermisos(
             const regla = reglaId ? ruleCatalog[reglaId] : null;
             if (!regla)
                 return catalogo;
-            const propias = buildCatalogSelectionFromReglaGlobal(regla).vistas.map((id: any) => String(id));
+            const propias = buildCatalogSelectionFromReglaGlobal(regla).vistas.map((id) => String(id));
             if (!propias.length)
                 return catalogo;
             const esPropia = (id: string): boolean => propias.some((propia: string) => propia === String(id) || idsPermisoRefsCoinciden(propia, String(id)));
             return {
                 ...catalogo,
-                vistasCatalogo: catalogo.vistasCatalogo.filter((vista: any) => esPropia(String(vista?.id || ''))),
+                vistasCatalogo: catalogo.vistasCatalogo.filter((vista) => esPropia(String(vista?.id || ''))),
             };
         };
         return ejecutar(...args);
@@ -206,15 +207,15 @@ export function crearSelectoresCatalogoPermisos(
                     return {
                         id,
                         label: String(suite?.name || suite?.path || id),
-                        path: String((suite as any)?.path || ''),
+                        path: String(suite?.path || ''),
                     };
                 }
-                const hit = collectAllNodes(suite.children || []).find((n: any) => String(n?._id || '') === id);
+                const hit = collectAllNodes(suite.children || []).find((n) => String(leerProp(n, '_id') || '') === id);
                 if (hit) {
                     return {
                         id,
-                        label: String(hit?.name || hit?.path || id),
-                        path: String(hit?.path || ''),
+                        label: String(leerProp(hit, 'name') || leerProp(hit, 'path') || id),
+                        path: String(leerProp(hit, 'path') || ''),
                     };
                 }
             }
@@ -235,16 +236,16 @@ export function crearSelectoresCatalogoPermisos(
             const map = new Map<string, string[]>();
             if (!rule)
                 return map;
-            const global = extractPermisoRefIds(rule?.accionesUsu);
-            const permisosDetalle = Array.isArray((rule as any)?.permisos) ? (rule as any).permisos : [];
-            permisosDetalle.forEach((p: any) => {
-                const vistaId = normalizePermisoRefId(p?.vistaId);
-                const accionIds = extractPermisoRefIds(p?.accionId);
+            const global = extractPermisoRefIds(leerProp(rule, 'accionesUsu'));
+            const permisosDetalle = comoLista(leerProp(rule, 'permisos'));
+            permisosDetalle.forEach((p) => {
+                const vistaId = normalizePermisoRefId(leerProp(p, 'vistaId'));
+                const accionIds = extractPermisoRefIds(leerProp(p, 'accionId'));
                 if (vistaId)
                     map.set(vistaId, accionIds.length ? accionIds : global);
             });
             if (!permisosDetalle.length) {
-                (Array.isArray(rule?.recurso) ? rule.recurso : []).forEach((r: any) => {
+                comoLista(leerProp(rule, 'recurso')).forEach((r) => {
                     const vistaId = normalizePermisoRefId(r);
                     if (vistaId)
                         map.set(vistaId, global);

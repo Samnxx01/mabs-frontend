@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esSoloConsultaPorPrincipal } from '../hooks/dashboardTipos';
 import { Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,10 +12,7 @@ import ParametrizacionSeo from '../ParametrizacionSeo';
 /** Tarjeta del Dashboard admin para parametrizar el SEO (dominio, verificación, sitemap y rutas bloqueadas). */
 export default function SeoDashboardCard() {
     const { user } = useAuth();
-    const soloConsulta = Boolean(
-        (user as any)?.herenciaTenantCancelada
-        || ((user as any)?.hayPrincipalEnMiRol && !(user as any)?.usuarioPrincipalRol),
-    );
+    const soloConsulta = esSoloConsultaPorPrincipal(user);
     const [open, setOpen] = useState(false);
 
     return (

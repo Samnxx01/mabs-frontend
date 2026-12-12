@@ -1,11 +1,13 @@
+import { comoObjeto, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { rutasPendientesSincronizar } from '@/app/services/gobernanza/conteosGobernanza';
 
 /** Cifras del panel de sincronización del catálogo a partir de la respuesta de validación. */
-export const resumenSincronizacion = (sync: any) => {
-    const resumen = sync?.sincronizacionResumen || {};
-    const filas: any[] = Array.isArray(sync?.sincronizacion) ? sync.sincronizacion : [];
+export const resumenSincronizacion = (sync: unknown) => {
+    const resumen = comoObjeto(leerProp(sync, 'sincronizacionResumen'));
+    const sincronizacion = leerProp(sync, 'sincronizacion');
+    const filas = Array.isArray(sincronizacion) ? sincronizacion : [];
     return {
-        permitida: sync?.sincronizacionPermitida,
+        permitida: leerProp(sync, 'sincronizacionPermitida'),
         contextos: Number(resumen?.contextos || filas.length || 0),
         sincronizados: Number(resumen?.contextosSincronizados || 0),
         rutasActivas: Number(resumen?.rutasActivasTotal || 0),

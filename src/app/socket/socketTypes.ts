@@ -38,7 +38,7 @@ export interface SocketEvents {
     'ping-usuario': void;
     'user-connected': { userId: string; timestamp: string };
     'user-disconnected': { userId: string; timestamp: string };
-    'membership-updated': { userId: string; membershipData: any };
+    'membership-updated': { userId: string; membershipData: unknown };
     'payment-processed': { userId: string; paymentId: string; status: string };
     'notification': { userId: string; message: string; type: 'info' | 'warning' | 'error' | 'success' };
     'paleta-colores-actualizada': { colores: ColoresPaletaSocket };
@@ -48,14 +48,14 @@ export interface SocketEvents {
 export type SocketStatus = 'connected' | 'disconnected' | 'connecting' | 'error';
 
 // Socket event callback type
-export type SocketEventCallback<T = any> = (data: T) => void;
+export type SocketEventCallback<T = unknown> = (data: T) => void;
 
 // Socket context interface for React context
 export interface SocketContextType {
     socket: Socket | null;
     status: SocketStatus;
     connect: () => Socket | null;
-    emit: (event: string, data?: any) => void;
+    emit: (event: string, data?: unknown) => void;
     on: (event: string, callback: SocketEventCallback) => void;
     off: (event: string, callback?: SocketEventCallback) => void;
 }

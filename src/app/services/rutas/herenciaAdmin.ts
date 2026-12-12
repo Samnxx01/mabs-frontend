@@ -140,7 +140,7 @@ export const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
         const value: boolean | null = typeof raw === 'boolean' ? raw : null;
         _saPuedeBypassHerenciaCache = { at: now, value };
         return value;
-    } catch (error) {
+    } catch {
         return null;
     }
 };

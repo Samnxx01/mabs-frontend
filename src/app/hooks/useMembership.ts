@@ -14,10 +14,6 @@ export const useMembership = (): UseMembershipReturn => {
     const [membershipData, setMembershipData] = useState<CurrentMembershipData | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 
-    useEffect(() => {
-        loadMembershipData();
-    }, []);
-
     const loadMembershipData = async (): Promise<void> => {
         try {
             const data = await getCurrentMembership();
@@ -29,6 +25,10 @@ export const useMembership = (): UseMembershipReturn => {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        void loadMembershipData();
+    }, []);
 
     const refreshMembership = async (): Promise<void> => {
         setLoading(true);

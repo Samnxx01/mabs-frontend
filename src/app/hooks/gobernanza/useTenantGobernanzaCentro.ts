@@ -43,7 +43,10 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
   const opciones = useOpcionesCentroGobernanza({ habilitado });
   useEffect(() => {
     activo.current = true;
-    return () => { activo.current = false; ++version.current; };
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- los refs son contadores/banderas de vigencia (no nodos del DOM): la limpieza debe invalidar el valor ACTUAL
+      activo.current = false; ++version.current;
+    };
   }, []);
 
   useEffect(() => {
@@ -71,9 +74,14 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
     }).catch(error => {
       if (vigente && version.current === contexto) toast.error(mensaje(error, 'No se pudo cargar el catálogo de botones'));
     }).finally(() => { if (vigente && version.current === contexto) setCatalogoLoading(false); });
-    return () => { vigente = false; ++version.current; };
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- los refs son contadores/banderas de vigencia (no nodos del DOM): la limpieza debe invalidar el valor ACTUAL
+      vigente = false; ++version.current;
+    };
   }, [habilitado, rutaId, configSeleccionada]);
 
+  /** Clave estable de los SA del alcance: la rama solo se recarga si cambia el conjunto. */
+  const scopeSaClave = buttonScope.tenantSuperAdminIds.join(',');
   useEffect(() => {
     let vigente = true;
     const contexto = version.current;
@@ -88,7 +96,8 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
       }).catch(error => { if (vigente && contexto === version.current) toast.error(mensaje(error, 'No se pudo cargar la rama del tenant')); })
       .finally(() => { if (vigente && contexto === version.current) setRamaLoading(false); });
     return () => { vigente = false; };
-  }, [habilitado, rutaId, configSeleccionada, buttonScope.tenantSuperAdminIds.join(',')]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- se usa scopeSaClave (estable por valor) en lugar del arreglo para no repetir la petición por cambios de identidad
+  }, [habilitado, rutaId, configSeleccionada, scopeSaClave]);
 
   const toggleScopeId = (key: keyof GobernanzaModuloFiltrosVistaApi, id: string, checked: boolean) => {
     setButtonScope(current => {

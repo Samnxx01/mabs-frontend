@@ -1,3 +1,4 @@
+import { leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { TENANT_SUPERADMIN_SCOPE_PREFIX } from '@/app/services/gobernanza/support/parametrosGobernanzaConstants';
 import {
     idsPermisoRefsCoinciden,
@@ -193,7 +194,7 @@ export function crearSelectoresTenantGlobal(
                     const saMetasVisibles = resolveSaJerarquiaMetasVisibles(endpointId);
                     if (saMetasVisibles.length > 0) {
                         const saScopeOptions: TenantGlobal[] = saMetasVisibles
-                            .map((s: any) => {
+                            .map((s) => {
                             const sid = String(s?.id || '').trim();
                             if (!sid)
                                 return null;
@@ -244,20 +245,15 @@ export function crearSelectoresTenantGlobal(
                     const tenantGlobalIdsCorporativo = actorTenantCorporativo
                         ? [
                             ...new Set(herenciasUsuario
-                                .filter((h: {
-                                tenantCorporativo?: {
-                                    _id?: string;
-                                } | string;
-                                tenantGlobal?: {
-                                    _id?: string;
-                                } | string;
-                            }) => String((typeof h?.tenantCorporativo === 'object' ? h.tenantCorporativo?._id : undefined) || h?.tenantCorporativo || '').trim() ===
-                                actorTenantCorporativo)
-                                .map((h: {
-                                tenantGlobal?: {
-                                    _id?: string;
-                                } | string;
-                            }) => String((typeof h?.tenantGlobal === 'object' ? h.tenantGlobal?._id : undefined) || h?.tenantGlobal || '').trim())
+                                .filter((h) => {
+                                const tenantCorporativo = leerProp(h, 'tenantCorporativo');
+                                return String((typeof tenantCorporativo === 'object' ? leerProp(tenantCorporativo, '_id') : undefined) || tenantCorporativo || '').trim() ===
+                                    actorTenantCorporativo;
+                            })
+                                .map((h) => {
+                                const tenantGlobal = leerProp(h, 'tenantGlobal');
+                                return String((typeof tenantGlobal === 'object' ? leerProp(tenantGlobal, '_id') : undefined) || tenantGlobal || '').trim();
+                            })
                                 .filter(Boolean)),
                         ]
                         : undefined;
@@ -293,8 +289,14 @@ export function crearSelectoresTenantGlobal(
                         return visibles;
                 }
                 const tgFromHerencias = new Set(herenciasUsuario
-                    .filter((h: any) => String((typeof h?.tenantCorporativo === 'object' ? h.tenantCorporativo?._id : undefined) || h?.tenantCorporativo || '').trim() === actorTenantCorporativo)
-                    .map((h: any) => String((typeof h?.tenantGlobal === 'object' ? h.tenantGlobal?._id : undefined) || h?.tenantGlobal || '').trim())
+                    .filter((h) => {
+                    const tenantCorporativo = leerProp(h, 'tenantCorporativo');
+                    return String((typeof tenantCorporativo === 'object' ? leerProp(tenantCorporativo, '_id') : undefined) || tenantCorporativo || '').trim() === actorTenantCorporativo;
+                })
+                    .map((h) => {
+                    const tenantGlobal = leerProp(h, 'tenantGlobal');
+                    return String((typeof tenantGlobal === 'object' ? leerProp(tenantGlobal, '_id') : undefined) || tenantGlobal || '').trim();
+                })
                     .filter(Boolean));
                 const visibles = tenantGlobales.filter((t) => tgFromHerencias.has(String(t.id || '').trim()));
                 return visibles.length ? visibles : tenantGlobales;
@@ -303,9 +305,9 @@ export function crearSelectoresTenantGlobal(
         };
         return ejecutar(...args);
     };
-    const getTenantGlobalesOpcionesPorSaActualizar = (...args: Parameters<((saId: string, catalogOverride?: Record<string, any>) => TenantGlobal[])>) => {
+    const getTenantGlobalesOpcionesPorSaActualizar = (...args: Parameters<((saId: string, catalogOverride?: Record<string, unknown>) => TenantGlobal[])>) => {
         const { tenantGlobalesOpcionesDesdeReglasPorSa, tenantGlobalActor, tenantGlobales, tenantGlobalSelects, saJerarquiaConCorporativo } = getContext();
-        const ejecutar = (saId: string, catalogOverride?: Record<string, any>): TenantGlobal[] => {
+        const ejecutar = (saId: string, catalogOverride?: Record<string, unknown>): TenantGlobal[] => {
             const sa = String(saId || '').trim();
             if (!sa)
                 return [];

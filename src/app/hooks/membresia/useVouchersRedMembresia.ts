@@ -22,8 +22,8 @@ export function useVouchersRedMembresia<RespuestaRed>() {
     try {
       const response = await getMembresiaSeguridadFacturasMiRed();
       setData(response?.data || null);
-    } catch (err: any) {
-      setError(err?.message || 'No fue posible consultar los vouchers de tu red.');
+    } catch (err: unknown) {
+      setError((err as { message?: string } | null)?.message || 'No fue posible consultar los vouchers de tu red.');
     } finally {
       setLoading(false);
     }

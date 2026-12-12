@@ -5,7 +5,7 @@ import { BTN_GHOST_ACCENT } from '@/app/utils/buttonStyles';
 import { Badge } from '@/components/ui/badge';
 import { NodoTenantGlobalCard } from '@/app/presentation/components/admin/usuarios-tenant/NodoTenantGlobalCard';
 import { OrganigramaColumn, OrganigramaConector } from '@/app/presentation/components/admin/usuarios-tenant/JerarquiaOrganigrama';
-import { type CorpNode, type TenantUsuario } from '@/app/services/tenantUsuariosService';
+import { type CorpNode, type TenantGlobalInfo, type TenantUsuario } from '@/app/services/tenantUsuariosService';
 import { RESPONSIVE_ACTION_BUTTON } from '../../hooks/usuariosTenantTipos';
 import { SaLibreTreeNode } from '../../UsuariosTenantPartes';
 import type { UsuariosTenantEstado } from '@/app/presentation/pages/admin/hooks/useUsuariosTenant';
@@ -198,9 +198,9 @@ export function UsuariosOrganigramaSeccion({ ctx }: { ctx: UsuariosTenantEstado 
                   nivel={0}
                   scope={scope as 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO'}
                   onAddUsuario={nodo => setNodoCorp(nodo)}
-                  onEditUsuario={(u: TenantUsuario, tg: any) => void openEditUser(u, tg)}
+                  onEditUsuario={(u: TenantUsuario, tg: TenantGlobalInfo) => void openEditUser(u, tg)}
                   onEditUsuarioCorp={(u: TenantUsuario, corp: CorpNode) => void openEditCorp(u, corp)}
-                  onEditTG={(tg: any) => void openEditTG(tg)}
+                  onEditTG={(tg: TenantGlobalInfo) => void openEditTG(tg)}
                 />
               ))}
             </div>

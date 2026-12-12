@@ -4,6 +4,13 @@ import { type GestionRutasToolbarMode } from '@/app/presentation/pages/admin/com
 /** Tipos y constantes de la pantalla Gestión de Rutas (separados del componente y del hook). */
 export type NodeTypeRef = string;
 
+/** Ruta tal como la devuelve el backend: además de `Route` trae ancestros, raíz y el tipo de nodo poblado. */
+export type RutaPoblada = Omit<Route, 'tipoNodoId'> & {
+  ancestors?: unknown[];
+  root?: unknown;
+  tipoNodoId?: string | null | { _id?: string; iud?: string; codigo?: string; nombre?: string; order?: number };
+};
+
 export interface RouteTreeNode extends Route {
   id: string;
   children: RouteTreeNode[];

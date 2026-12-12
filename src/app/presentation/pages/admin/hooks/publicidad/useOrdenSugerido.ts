@@ -31,5 +31,5 @@ export function useOrdenSugerido({ data, form, setForm, editandoId, prioridadToc
         ? prev
         : { ...prev, prioridad: String(siguientePrioridad) }
     ));
-  }, [editandoId, prioridadTocada, siguientePrioridad]);
+  }, [editandoId, prioridadTocada, siguientePrioridad, setForm]);
 }

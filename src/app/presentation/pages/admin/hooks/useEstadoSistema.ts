@@ -65,6 +65,7 @@ export function useEstadoSistema() {
 
     useEffect(() => {
         fetchStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- consulta inicial única; fetchStatus cambia con `data` y relanzaría la petición tras cada respuesta
     }, []);
 
     const refrescoSegundos = data?.refrescoSegundos || REFRESCO_INICIAL_S;
@@ -72,6 +73,7 @@ export function useEstadoSistema() {
         // Una pestaña en segundo plano no consulta.
         const interval = setInterval(() => { if (!document.hidden) fetchStatus(); }, refrescoSegundos * 1000);
         return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el temporizador solo se reinicia al cambiar el período; fetchStatus cambia con `data` y lo reiniciaría tras cada respuesta
     }, [refrescoSegundos]);
 
     // El servidor avisa que cambió el estado de algún servicio: se consulta sin indicadores de carga.

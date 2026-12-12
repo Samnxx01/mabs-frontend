@@ -8,6 +8,7 @@
  */
 import { apiFetch } from '@/app/services/api';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import type { CampoCatalogo, FilaCatalogo } from './catalogosDevolucionService';
 import { armarQuery, etiquetaDeCodigo, formatearFecha, formatearFechaHora, formatearMoneda, slugAccion } from './comprasFormato';
 import { mapearTransicion, type TransicionVista } from './devolucionCompraService';
@@ -118,8 +119,26 @@ export const COLUMNAS_CONCEPTO_NOTA = [
 
 const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
+/** Nota crédito/débito tal como la entrega la API (campos opcionales; se normalizan al mapear). */
+export interface NotaDto {
+  numero?: unknown;
+  naturaleza?: unknown;
+  emisor?: unknown;
+  conceptoCodigo?: unknown;
+  estadoCodigo?: unknown;
+  proveedorId?: unknown;
+  facturaProveedorId?: unknown;
+  ordenCompraId?: unknown;
+  fechaEmision?: unknown;
+  cude?: unknown;
+  totales?: { subtotal?: unknown; impuestos?: unknown; total?: unknown } | null;
+  validacion?: { estado?: unknown; mensajes?: string[] } | null;
+  items?: Array<{ sku?: unknown; cantidad?: unknown; diferencia?: unknown }>;
+  historialEstados?: Array<{ estadoNuevo?: unknown; accion?: unknown; fecha?: unknown; comentario?: unknown }>;
+}
+
 /** Mapea una nota del backend a su vista. @param d DTO crudo. */
-export const mapearNota = (d: any): NotaVista => ({
+export const mapearNota = (d: NotaDto | null | undefined): NotaVista => ({
   id: adminEntityId(d),
   numero: String(d?.numero ?? ''),
   naturaleza: d?.naturaleza === 'DEBITO' ? 'DEBITO' : 'CREDITO',
@@ -136,10 +155,10 @@ export const mapearNota = (d: any): NotaVista => ({
   totalTexto: formatearMoneda(d?.totales?.total),
   inconsistente: d?.validacion?.estado === 'INCONSISTENTE',
   mensajesValidacion: traducirListaErrores((Array.isArray(d?.validacion?.mensajes) ? d.validacion.mensajes : []).map((m: string) => ({ mensaje: m }))),
-  items: (Array.isArray(d?.items) ? d.items : []).map((i: any, n: number) => ({
+  items: (Array.isArray(d?.items) ? d.items : []).map((i, n: number) => ({
     clave: `${n}-${i?.sku ?? ''}`, sku: String(i?.sku ?? ''), cantidad: num(i?.cantidad), diferenciaTexto: formatearMoneda(i?.diferencia),
   })),
-  historial: (Array.isArray(d?.historialEstados) ? d.historialEstados : []).map((h: any, n: number) => ({
+  historial: (Array.isArray(d?.historialEstados) ? d.historialEstados : []).map((h, n: number) => ({
     clave: `${n}-${h?.estadoNuevo ?? ''}`, estadoNuevo: String(h?.estadoNuevo ?? ''), accionTexto: etiquetaDeCodigo(String(h?.accion ?? '')),
     fechaTexto: formatearFechaHora(h?.fecha), comentario: String(h?.comentario ?? ''),
   })),
@@ -283,7 +302,7 @@ export async function obtenerResumenFactura(facturaProveedorId: string, signal?:
 export async function listarConceptos(filtros: { naturaleza?: string } = {}, signal?: AbortSignal): Promise<FilaCatalogo[]> {
   try {
     const resp = await apiFetch(`${BASE}/config/conceptos${armarQuery({ ...filtros })}`, { method: 'GET', signal, modulo: MODULO });
-    return (Array.isArray(resp?.data) ? resp.data : []).map((d: any) => ({ id: adminEntityId(d), activo: d?.activo !== false, datos: d ?? {} }));
+    return (Array.isArray(resp?.data) ? resp.data : []).map((d: unknown) => ({ id: adminEntityId(d), activo: leerProp(d, 'activo') !== false, datos: (d ?? {}) as FilaCatalogo['datos'] }));
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudieron cargar los conceptos.');
   }

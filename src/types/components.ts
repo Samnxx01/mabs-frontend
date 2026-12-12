@@ -165,15 +165,16 @@ export interface UserEditModalProps {
     user: User;
 }
 
-export interface DataTableProps {
-    data: any[];
+/** Propiedades base de la tabla de datos; `TRow` es el tipo de fila que entrega quien la usa. */
+export interface DataTableProps<TRow = unknown> {
+    data: TRow[];
     columns: Array<{
         key: string;
         label: string;
-        render?: (value: any, row: any) => React.ReactNode;
+        render?(value: unknown, row: TRow): React.ReactNode;
     }>;
-    onEdit?: (row: any) => void;
-    onDelete?: (row: any) => void;
+    onEdit?(row: TRow): void;
+    onDelete?(row: TRow): void;
     loading?: boolean;
 }
 

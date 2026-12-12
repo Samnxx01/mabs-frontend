@@ -31,8 +31,13 @@ export type Publicidad = {
   prioridad?: number;
   scope?: {
     tipo?: PublicidadScopeTipo;
+    // any intencional: el servidor devuelve la entidad poblada (objeto) o solo su id (texto) y los paneles de
+    // pages/admin la leen con ambas formas; estrecharlo exige reescribir esos consumidores (fuera de esta zona).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     tenantGlobal?: any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     tenantCorporativo?: any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     rutasSeguridad?: any[];
     rutasPaths?: string[];
   };

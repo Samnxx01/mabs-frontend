@@ -63,7 +63,7 @@ export function useReglasListarDiosForm() {
         setFaseReglas('error');
         toast.error(msg);
       });
-  }, []);
+  }, [guardia]);
 
   const handleTenantChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value;

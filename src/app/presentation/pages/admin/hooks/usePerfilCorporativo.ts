@@ -4,7 +4,7 @@ import { colectarTodasOpcionesPerfilCorporativo, fetchPerfilCorporativoDetallePo
 import { useAuth } from '@/app/providers/AuthProvider';
 import { toast } from 'react-toastify';
 import { getConfigListarRepresenteEmpresarial, getConfiguracionListarUsuarioSociedades, getConfigParametrizacionDireccionCoporativa, getListarUserCoporativoPerfilPublico, postConfiguracionParametrizacionCorporativoPerfil, putConfiguracionParametrizacionActualizarCorporativoPerfil } from '@/app/services/admin/perfilCorporativoService';
-import { initialFormState, perfilToUpdateForm, opcionDesdePerfil } from './perfilCorporativoTipos';
+import { initialFormState, perfilToUpdateForm, opcionDesdePerfil, type PerfilFormState, type PerfilCorporativoDato, type RepresentanteCatalogo, type TipoSociedadCatalogo, type DireccionCatalogo } from './perfilCorporativoTipos';
 
 /**
  * Estado, efectos y acciones de PerfilCorporativo. Las llamadas HTTP van por los servicios;
@@ -13,7 +13,7 @@ import { initialFormState, perfilToUpdateForm, opcionDesdePerfil } from './perfi
 export function usePerfilCorporativo() {
   const { user } = useAuth();
 
-  const [perfil, setPerfil] = useState<any>(null);
+  const [perfil, setPerfil] = useState<PerfilCorporativoDato | null>(null);
 
   const [perfilId, setPerfilId] = useState<string | null>(null);
 
@@ -31,7 +31,7 @@ export function usePerfilCorporativo() {
 
   const [perfilesScopeOpciones, setPerfilesScopeOpciones] = useState<PerfilCorporativoScopeOpcion[]>([]);
 
-  const [perfilesEnScopeCache, setPerfilesEnScopeCache] = useState<Record<string, any>[]>([]);
+  const [perfilesEnScopeCache, setPerfilesEnScopeCache] = useState<Record<string, unknown>[]>([]);
 
   const [selectedPerfilScopeId, setSelectedPerfilScopeId] = useState<string | null>(null);
 
@@ -42,16 +42,16 @@ export function usePerfilCorporativo() {
   const selectedPerfilRef = useRef<string | null>(null);
 
 
-  const [representantes, setRepresentantes] = useState<any[]>([]);
+  const [representantes, setRepresentantes] = useState<RepresentanteCatalogo[]>([]);
 
-  const [tiposSociedad, setTiposSociedad] = useState<any[]>([]);
+  const [tiposSociedad, setTiposSociedad] = useState<TipoSociedadCatalogo[]>([]);
 
-  const [direcciones, setDirecciones] = useState<any[]>([]);
+  const [direcciones, setDirecciones] = useState<DireccionCatalogo[]>([]);
 
 
-  const [form, setForm] = useState(initialFormState);
+  const [form, setForm] = useState<PerfilFormState>(initialFormState);
 
-  const [updateForm, setUpdateForm] = useState(initialFormState);
+  const [updateForm, setUpdateForm] = useState<PerfilFormState>(initialFormState);
 
   const [modoRegistroNuevo, setModoRegistroNuevo] = useState(true);
 
@@ -62,7 +62,7 @@ export function usePerfilCorporativo() {
     ?? (modoRegistroNuevo ? PERFIL_CORPORATIVO_NUEVO_ID : null);
 
 
-  const aplicarPerfilAlEstado = useCallback((perfilData: Record<string, any>) => {
+  const aplicarPerfilAlEstado = useCallback((perfilData: Record<string, unknown>) => {
     const id = resolvePerfilCorporativoApiId(perfilData);
     setPerfil(perfilData);
     setPerfilId(id || null);
@@ -90,7 +90,7 @@ export function usePerfilCorporativo() {
   };
 
 
-  const fetchPerfilLegacy = async (): Promise<Record<string, unknown> | null> => {
+  const fetchPerfilLegacy = useCallback(async (): Promise<Record<string, unknown> | null> => {
     const res = await getListarUserCoporativoPerfilPublico();
 
     if (res?.ok && res?.perfil) {
@@ -103,7 +103,7 @@ export function usePerfilCorporativo() {
     setSelectedPerfilScopeId(null);
     setModoRegistroNuevo(true);
     return null;
-  };
+  }, [aplicarPerfilAlEstado]);
 
 
   const fetchPerfil = useCallback(async () => {
@@ -112,7 +112,9 @@ export function usePerfilCorporativo() {
 
     try {
       const scope = resolvePerfilCorporativoScopeJwt(user);
-      let { opciones, selectorEditable, modo, perfilPreferidoId } = await fetchPerfilesCorporativosScopeOpciones(scope);
+      const respuestaScope = await fetchPerfilesCorporativosScopeOpciones(scope);
+      const { perfilPreferidoId } = respuestaScope;
+      let { opciones, selectorEditable, modo } = respuestaScope;
 
       if (!opciones.length) {
         const todas = await colectarTodasOpcionesPerfilCorporativo();
@@ -221,7 +223,7 @@ export function usePerfilCorporativo() {
       setLoading(false);
       setLoadingPerfilesScope(false);
     }
-  }, [user, aplicarPerfilAlEstado]);
+  }, [user, aplicarPerfilAlEstado, fetchPerfilLegacy]);
 
 
   const handleCambioPerfilScope = async (id: string, contexto: 'vista' | 'edicion' = 'vista') => {
@@ -280,7 +282,6 @@ export function usePerfilCorporativo() {
   useEffect(() => {
     if (!perfil) return;
     setUpdateForm(perfilToUpdateForm(perfil));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-sincronizar selects cuando llegan catálogos
   }, [perfil, representantes, tiposSociedad, direcciones]);
 
 
@@ -339,9 +340,9 @@ export function usePerfilCorporativo() {
         toast.success('Perfil corporativo registrado');
         await fetchPerfil();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error registrando perfil:', err);
-      toast.error(err.message || 'Error al registrar');
+      toast.error((err as Error).message || 'Error al registrar');
     } finally {
       setSubmitting(false);
     }
@@ -364,20 +365,23 @@ export function usePerfilCorporativo() {
       toast.success('Informacion actualizada');
       setIsUpdateModalOpen(false);
       await fetchPerfil();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error actualizando perfil:', err);
-      toast.error(err.message || 'Error al actualizar');
+      toast.error((err as Error).message || 'Error al actualizar');
     } finally {
       setUpdating(false);
     }
   };
 
 
-  const getTipoSociedadDisplay = (tipoSociedad: any) => {
+  const getTipoSociedadDisplay = (tipoSociedad: TipoSociedadCatalogo | string | null | undefined) => {
     if (!tipoSociedad) return '-';
+    // Un id en texto no trae nombre ni sigla: se mantiene el resultado vacío de antes.
+    if (typeof tipoSociedad === 'string') return '';
 
     const nombre = tipoSociedad.nombre_sociedad || '';
-    const sigla = tipoSociedad.tipo_sociedad?.tipo_sociedad || '';
+    const anidado = tipoSociedad.tipo_sociedad;
+    const sigla = (anidado && typeof anidado === 'object' ? anidado.tipo_sociedad : '') || '';
 
     return sigla ? `${nombre} (${sigla})` : nombre;
   };

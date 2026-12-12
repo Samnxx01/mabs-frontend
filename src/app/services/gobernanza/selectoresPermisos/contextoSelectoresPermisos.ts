@@ -39,8 +39,8 @@ export interface ContextoSelectoresPermisos {
     getDiosReglaTenantsSel: (endpointId: string) => string[];
     getDiosReglaUsuariosPorTenantSel: (endpointId: string) => Record<string, string[]>;
     getFieldValue: (endpointId: string, key: string) => string;
-    ruleCatalog: Record<string, any>;
-    buildCatalogSelectionFromReglaGlobal: (rule: any) => CatalogSelection;
+    ruleCatalog: Record<string, unknown>;
+    buildCatalogSelectionFromReglaGlobal: (rule: unknown) => CatalogSelection;
     endpointEsReglasGlobalesTenant: (endpointId: string) => boolean;
     resolveTenantGlobalParaReglasEndpoint: (endpointId: string) => string;
     vistas: Vista[];
@@ -48,8 +48,8 @@ export interface ContextoSelectoresPermisos {
     PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS: Set<string>;
     getCatalogSelection: (endpointId: string) => CatalogSelection;
     tenantGlobales: TenantGlobal[];
-    herenciasUsuario: any[];
-    herenciasExistentesPorTG: Record<string, any[]>;
+    herenciasUsuario: unknown[];
+    herenciasExistentesPorTG: Record<string, unknown[]>;
     heredaGlobalOptions: HeredaGlobalOption[];
     heredaGlobalScopeById: Record<string, HeredaScope>;
     usuariosDestinoSel: Record<string, string[]>;
@@ -67,9 +67,9 @@ export interface ContextoSelectoresPermisos {
     tenantGlobalSelects: Record<string, GenericSelectOption[]>;
     ENDPOINT_IDS_OPCIONES_TG_JERARQUIA_SUPERADMIN: Set<string>;
     ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA: Set<string>;
-    tenantGlobalesOpcionesDesdeReglasPorSa: (saId: string, catalogOverride?: Record<string, any>) => TenantGlobal[];
+    tenantGlobalesOpcionesDesdeReglasPorSa: (saId: string, catalogOverride?: Record<string, unknown>) => TenantGlobal[];
     saJerarquiaConCorporativo: boolean;
-    getPermisosCatalogBase: (endpointId: string, ruleIdOverride?: string, deltaOverride?: any) => {
+    getPermisosCatalogBase: (endpointId: string, ruleIdOverride?: string, deltaOverride?: unknown) => {
         vistasCatalogo: Vista[];
         accionesCatalogo: Accion[];
     };

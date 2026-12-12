@@ -33,10 +33,6 @@ export function useGestionReferidos() {
     const [usersCache, setUsersCache] = useState<Map<string, UserDetail>>(new Map());
     const [referralChain, setReferralChain] = useState<ReferralChainNode[]>([]);
 
-    useEffect(() => {
-        fetchReferidos();
-    }, []);
-
     // `silencioso`: actualización en vivo (socket). No muestra el spinner de página completa ni un error si falla:
     // se conservan los datos visibles hasta el siguiente aviso.
     const fetchReferidos = async (silencioso = false): Promise<void> => {
@@ -55,6 +51,10 @@ export function useGestionReferidos() {
             if (!silencioso) setLoading(false);
         }
     };
+
+    useEffect(() => {
+        void fetchReferidos();
+    }, []);
 
     // Comisiones y red en tiempo real: cada cambio del servidor actualiza las tarjetas sin recargar la página.
     useComisionesRealtime(() => fetchReferidos(true));

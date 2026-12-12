@@ -3,8 +3,11 @@ import type { GobernanzaMenuSnapshot } from '@/app/types/gobernanza/GobernanzaMe
 import { ENDPOINTS } from "@/app/services/gobernanza/support/parametrosGobernanzaEndpoints";
 import { type HydrateBundle } from "@/app/services/gobernanza/support/parametrosGobernanzaHydrate";
 import { type Accion, type CatalogSelection, type GenericSelectOption, type HeredaGlobalOption, type SaJerarquiaMeta, type TenantCorporativoOption, type TenantGlobal, type Vista, isTenantSuperAdminScopeOption } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
+import type { CatalogoReglas, HerenciaGobernanza, HerenciasAsociadasPorId } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
+import { comoLista, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 import type { EndpointSpec } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
-import React, { useEffect } from "react";
+import React from "react";
+import { useEfectoDependenciasExternas } from "./useEfectoDependenciasExternas";
 const REGLAS_GLOBALES_ENDPOINT_IDS = new Set([
     'tenant-crear-global-reglas',
     'tenant-actualizar-global-reglas',
@@ -34,7 +37,7 @@ export function useGobernanzaPrefillReglaDiosEffect(getContext: () => {
     tenantSuperAdminsJerarquiaCounters: SaJerarquiaMeta[];
     tenantGlobales: TenantGlobal[];
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, singleFormInline, availableEndpoints, loadingData, tenantGlobalSelectsLoaded, tenantUpdateTargets, hydrateData, tenantSuperAdminsJerarquiaCounters, tenantGlobales } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ??
@@ -92,13 +95,13 @@ export function useGobernanzaPrefillFormularioInlineEffect(getContext: () => {
         };
     }[];
     tenantGlobales: TenantGlobal[];
-    herenciasUsuario: any[];
+    herenciasUsuario: HerenciaGobernanza[];
     hydrateData: (options?: {
         force?: boolean;
         bundles?: Set<HydrateBundle>;
     }) => Promise<void>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { useModuloInlineFlow, inlineModuloMenu, isHerenciaAdminPrecargaEndpoint, loadingData, tenantGlobalSelectsLoaded, tenantUpdateTargets, tenantGlobales, herenciasUsuario, hydrateData } = getContext();
         const efecto = () => {
             if (!useModuloInlineFlow)
@@ -145,7 +148,7 @@ export function useGobernanzaPrecargaHerenciaAdminEffect(getContext: () => {
         usuarioId?: string;
     }) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveHerenciaEndpointId, isHerenciaAdminPrecargaEndpoint, loadingData, tenantGlobales, fetchTenantGlobalesFromHerenciasJwt, setTenantGlobales, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, setFieldValue, fetchHerenciasConReglasParaTenant } = getContext();
         const efecto = () => {
             const endpointId = resolveActiveHerenciaEndpointId();
@@ -194,9 +197,9 @@ export function useGobernanzaRestaurarHerenciaAdminEffect(getContext: () => {
     }) => void;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
     setHerenciaAsociadaOptionsByEndpoint: React.Dispatch<React.SetStateAction<Record<string, GenericSelectOption[]>>>;
-    setHerenciaAsociadaDataByEndpoint: React.Dispatch<React.SetStateAction<Record<string, Record<string, any>>>>;
+    setHerenciaAsociadaDataByEndpoint: React.Dispatch<React.SetStateAction<Record<string, HerenciasAsociadasPorId>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveHerenciaEndpointId, isHerenciaAdminPrecargaEndpoint, loadingData, getFieldValue, getTenantGlobalOptions, fetchHerenciasConReglasParaTenant, setFieldValue, setHerenciaAsociadaOptionsByEndpoint, setHerenciaAsociadaDataByEndpoint } = getContext();
         const efecto = () => {
             const endpointId = resolveActiveHerenciaEndpointId();
@@ -239,7 +242,7 @@ export function useGobernanzaActualizarHerenciaAdminEffect(getContext: () => {
         usuarioId?: string;
     }) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { loadingData, resolveActiveHerenciaEndpointId, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, getFieldValue, fetchHerenciasConReglasParaTenant } = getContext();
         const efecto = () => {
             if (loadingData)
@@ -251,7 +254,6 @@ export function useGobernanzaActualizarHerenciaAdminEffect(getContext: () => {
             if (!tgSel)
                 return;
             fetchHerenciasConReglasParaTenant(epModal, tgSel);
-            // eslint-disable-next-line react-hooks/exhaustive-deps
         };
         return efecto();
     }, dependencies);
@@ -267,12 +269,12 @@ export function useGobernanzaVisibilidadHerenciaAdminEffect(getContext: () => {
         successToastReglas?: boolean;
         usuarioId?: string;
     }) => void;
-    fetchHerenciasAsociadasByTenantGlobal: (endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: Record<string, any> | null, options?: {
+    fetchHerenciasAsociadasByTenantGlobal: (endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: CatalogoReglas | null, options?: {
         notify?: boolean;
         usuarioId?: string;
     }) => Promise<string>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { loadingData, resolveActiveHerenciaEndpointId, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, formDataRef, fetchHerenciasConReglasParaTenant, fetchHerenciasAsociadasByTenantGlobal } = getContext();
         const efecto = () => {
             const onVisibility = () => {
@@ -302,7 +304,6 @@ export function useGobernanzaVisibilidadHerenciaAdminEffect(getContext: () => {
             };
             document.addEventListener('visibilitychange', onVisibility);
             return () => document.removeEventListener('visibilitychange', onVisibility);
-            // eslint-disable-next-line react-hooks/exhaustive-deps
         };
         return efecto();
     }, dependencies);
@@ -328,7 +329,7 @@ export function useGobernanzaPrecargaPermisoUsuarioEffect(getContext: () => {
     getFieldValue: (endpointId: string, key: string) => string;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, actorEsTenantGlobalScope, tenantGlobalActor, getCorporativosDelTG, fetchTenantCorporativosByGlobal, getHerenciaGlobalOpcionesParaTG, getFieldValue, setFieldValue } = getContext();
         const efecto = () => {
             const endpointId = 'perm-usuario-tenant-global';
@@ -366,7 +367,7 @@ export function useGobernanzaSincronizarHerenciaAdminEffect(getContext: () => {
         label: string;
     }[]>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, resolveTenantGlobalParaReglasEndpoint, formData, aplicarUsuariosDesdeJerarquiaRef, cargarUsuariosParaEndpoint } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
@@ -408,7 +409,7 @@ export function useGobernanzaSeleccionHerenciaUsuarioEffect(getContext: () => {
     tenantGlobales: TenantGlobal[];
     sincronizarContextoTenantGlobalPermUsuario: (endpointId: string, tgId: string) => Promise<void>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { getFieldValue, actorEsTenantGlobalScope, tenantGlobalActor, setFieldValue, cargarUsuariosParaEndpoint, getHeredaOptionsPermitidasPorTenantGlobal, actorEsTenantSuperAdmin, tenantGlobales, sincronizarContextoTenantGlobalPermUsuario } = getContext();
         const efecto = () => {
             const endpointId = 'perm-usuario-tenant-global';
@@ -473,16 +474,16 @@ export function useGobernanzaScopePermisoUsuarioEffect(getContext: () => {
     actorEsTenantSuperAdmin: () => boolean;
     endpointModal: EndpointSpec | null;
     formData: Record<string, Record<string, string>>;
-    herenciasExistentesPorTG: Record<string, any[]>;
+    herenciasExistentesPorTG: Record<string, HerenciaGobernanza[]>;
     usuariosDestinoSel: Record<string, string[]>;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
     setCatalogSelectionFor: (endpointId: string, next: CatalogSelection) => void;
-    getPermisosCatalog: (endpointId: string, ruleIdOverride?: string, deltaOverride?: any) => {
+    getPermisosCatalog: (endpointId: string, ruleIdOverride?: string, deltaOverride?: Record<string, unknown>) => {
         vistasCatalogo: Vista[];
         accionesCatalogo: Accion[];
     };
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { actorEsTenantSuperAdmin, endpointModal, formData, herenciasExistentesPorTG, usuariosDestinoSel, setFieldValue, setCatalogSelectionFor, getPermisosCatalog } = getContext();
         const efecto = () => {
             const endpointId = 'perm-usuario-tenant-global';
@@ -508,15 +509,15 @@ export function useGobernanzaScopePermisoUsuarioEffect(getContext: () => {
             const vistasSet = new Set<string>();
             const accionesSet = new Set<string>();
             herenciasDelTG
-                .filter((h: any) => usuariosSel.has(String(h?.usuarioId?._id || h?.usuarioId || '').trim()))
-                .forEach((h: any) => {
-                (Array.isArray(h?.vistas) ? h.vistas : []).forEach((v: any) => {
-                    const id = String(v?._id || v || '').trim();
+                .filter((h) => usuariosSel.has(String(leerProp(h, 'usuarioId', '_id') || h?.usuarioId || '').trim()))
+                .forEach((h) => {
+                comoLista(h?.vistas).forEach((v) => {
+                    const id = String(leerProp(v, '_id') || v || '').trim();
                     if (id && (!catalogVistaIds.size || catalogVistaIds.has(id)))
                         vistasSet.add(id);
                 });
-                (Array.isArray(h?.acciones) ? h.acciones : []).forEach((a: any) => {
-                    const id = String(a?._id || a || '').trim();
+                comoLista(h?.acciones).forEach((a) => {
+                    const id = String(leerProp(a, '_id') || a || '').trim();
                     if (id && (!catalogAccionIds.size || catalogAccionIds.has(id)))
                         accionesSet.add(id);
                 });
@@ -538,11 +539,11 @@ export function useGobernanzaCatalogoPermisoUsuarioEffect(getContext: () => {
     getHerenciasUsuariosSeleccionadosParaPermUsuario: (tenantGlobalId: string) => HeredaGlobalOption[];
     getFieldValue: (endpointId: string, key: string) => string;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
-    herenciasUsuario: any[];
-    herenciasExistentesPorTG: Record<string, any[]>;
+    herenciasUsuario: HerenciaGobernanza[];
+    herenciasExistentesPorTG: Record<string, HerenciaGobernanza[]>;
     setCatalogSelectionFor: (endpointId: string, next: CatalogSelection) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { actorEsTenantSuperAdmin, endpointModal, formData, usuariosDestinoSel, getHerenciasUsuariosSeleccionadosParaPermUsuario, getFieldValue, setFieldValue, herenciasUsuario, herenciasExistentesPorTG, setCatalogSelectionFor } = getContext();
         const efecto = () => {
             const endpointId = 'perm-usuario-tenant-global';
@@ -563,13 +564,13 @@ export function useGobernanzaCatalogoPermisoUsuarioEffect(getContext: () => {
                 return;
             setFieldValue(endpointId, 'heredaGlobal', onlyId);
             const rows = [...herenciasUsuario, ...(herenciasExistentesPorTG[tg] || [])];
-            const h = rows.find((row: any) => String(row?.iud || row?._id || '').trim() === onlyId);
+            const h = rows.find((row) => String(row?.iud || row?._id || '').trim() === onlyId);
             if (h) {
-                const vistasIds = (Array.isArray(h?.vistas) ? h.vistas : [])
-                    .map((v: any) => String(v?._id || v || '').trim())
+                const vistasIds = comoLista(h?.vistas)
+                    .map((v) => String(leerProp(v, '_id') || v || '').trim())
                     .filter(Boolean);
-                const accionesIds = (Array.isArray(h?.acciones) ? h.acciones : [])
-                    .map((a: any) => String(a?._id || a || '').trim())
+                const accionesIds = comoLista(h?.acciones)
+                    .map((a) => String(leerProp(a, '_id') || a || '').trim())
                     .filter(Boolean);
                 setCatalogSelectionFor(endpointId, { vistas: vistasIds, acciones: accionesIds });
             }

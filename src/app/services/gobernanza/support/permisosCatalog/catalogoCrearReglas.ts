@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import {
     findReglaPlataformaPorSuperAdmin,
     normalizePermisoRefId,
@@ -47,19 +48,19 @@ export function catalogoCrearReglas(deps: PermisosCatalogDeps, indice: IndiceVis
             const regla = ruleCatalog[opt.id];
             if (!regla)
                 continue;
-            const recursoIds = (Array.isArray(regla?.recurso) ? regla.recurso : [])
-                .map((v: any) => normalizePermisoRefId(v))
+            const recursoIds = comoLista(leerProp(regla, 'recurso'))
+                .map((v) => normalizePermisoRefId(v))
                 .filter(Boolean);
             resolveVistaCatalogByIds(recursoIds).forEach((v) => vistaMer.set(v.id, v));
-            (Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [])
-                .map((a: any) => ({ ref: a, id: normalizePermisoRefId(a) }))
-                .filter((item: any) => item.id)
-                .forEach(({ ref, id }: any) => {
+            comoLista(leerProp(regla, 'accionesUsu'))
+                .map((a) => ({ ref: a, id: normalizePermisoRefId(a) }))
+                .filter((item) => item.id)
+                .forEach(({ ref, id }) => {
                 const accionCatalogo = accionByIdMerged.get(id);
                 accMer.set(id, accionCatalogo || {
                     id,
-                    label: safeAccionEtiqueta(ref?.etiquetas, String(ref?.method || id)),
-                    method: String(ref?.method || ''),
+                    label: safeAccionEtiqueta(leerProp(ref, 'etiquetas'), String(leerProp(ref, 'method') || id)),
+                    method: String(leerProp(ref, 'method') || ''),
                 });
             });
         }
@@ -74,17 +75,17 @@ export function catalogoCrearReglas(deps: PermisosCatalogDeps, indice: IndiceVis
     // herencia activa del padre de la rama. Esta fuente no debe descartarse:
     // tenantSuperTenant/herencia puede contener las vistas parametrizadas aun
     // cuando no exista una regla `view` materializada para el tenantGlobal.
-    const normalizarId = (value: any): string => String(value?._id || value || '').trim();
+    const normalizarId = (value: unknown): string => String(leerProp(value, '_id') || value || '').trim();
     const jwtSuperAdminId = normalizarId(tenantGlobalActor?.tenantSuperAdminId);
     const excepcionModoLibreJwtValidada = Boolean(!saJerarquiaConCorporativo &&
         scopeJwtSaAlcanceJerarquiaValidado &&
         jwtSuperAdminId &&
         superAdminRef === jwtSuperAdminId);
     const herenciasPadre = excepcionModoLibreJwtValidada
-        ? herenciasUsuario.filter((herencia: any) => {
-            if (!herencia || herencia.estado === false)
+        ? herenciasUsuario.filter((herencia) => {
+            if (!herencia || leerProp(herencia, 'estado') === false)
                 return false;
-            const herenciaSa = normalizarId(herencia.tenantSuperTenant || herencia.tenantSuperAdmin);
+            const herenciaSa = normalizarId(leerProp(herencia, 'tenantSuperTenant') || leerProp(herencia, 'tenantSuperAdmin'));
             return herenciaSa === jwtSuperAdminId;
         })
         : [];
@@ -92,20 +93,20 @@ export function catalogoCrearReglas(deps: PermisosCatalogDeps, indice: IndiceVis
         const vistaMer = new Map<string, Vista>();
         const accMer = new Map<string, Accion>();
         const accionById = new Map(acciones.map((accion) => [accion.id, accion]));
-        herenciasPadre.forEach((herencia: any) => {
-            const vistaIds = (Array.isArray(herencia.vistas) ? herencia.vistas : [])
-                .map((vista: any) => normalizePermisoRefId(vista))
+        herenciasPadre.forEach((herencia) => {
+            const vistaIds = comoLista(leerProp(herencia, 'vistas'))
+                .map((vista) => normalizePermisoRefId(vista))
                 .filter(Boolean);
             resolveVistaCatalogByIds(vistaIds).forEach((vista) => vistaMer.set(vista.id, vista));
-            (Array.isArray(herencia.acciones) ? herencia.acciones : [])
-                .map((accion: any) => ({ ref: accion, id: normalizePermisoRefId(accion) }))
-                .filter((item: any) => item.id)
-                .forEach(({ ref, id }: any) => {
+            comoLista(leerProp(herencia, 'acciones'))
+                .map((accion) => ({ ref: accion, id: normalizePermisoRefId(accion) }))
+                .filter((item) => item.id)
+                .forEach(({ ref, id }) => {
                 const accionCatalogo = accionById.get(id);
                 accMer.set(id, accionCatalogo || {
                     id,
-                    label: safeAccionEtiqueta(ref?.etiquetas, String(ref?.method || id)),
-                    method: String(ref?.method || ''),
+                    label: safeAccionEtiqueta(leerProp(ref, 'etiquetas'), String(leerProp(ref, 'method') || id)),
+                    method: String(leerProp(ref, 'method') || ''),
                 });
             });
         });
@@ -119,15 +120,11 @@ export function catalogoCrearReglas(deps: PermisosCatalogDeps, indice: IndiceVis
     if (tenantPadreId || !permiteReglaDiosEnActualizarReglasGlobales(superAdminRef)) {
         return { vistasCatalogo: [], accionesCatalogo: [] };
     }
-    const reglaDios = findReglaPlataformaPorSuperAdmin(ruleCatalog, superAdminRef) as any;
+    const reglaDios = findReglaPlataformaPorSuperAdmin(ruleCatalog, superAdminRef);
     if (!reglaDios)
         return { vistasCatalogo: [], accionesCatalogo: [] };
-    const recursoIds = Array.isArray(reglaDios?.recurso)
-        ? reglaDios.recurso.map((v: any) => String(v?._id || v || '').trim()).filter(Boolean)
-        : [];
-    const accionIds = Array.isArray(reglaDios?.accionesUsu)
-        ? reglaDios.accionesUsu.map((a: any) => String(a?._id || a || '').trim()).filter(Boolean)
-        : [];
+    const recursoIds = comoLista(leerProp(reglaDios, 'recurso')).map((v) => String(leerProp(v, '_id') || v || '').trim()).filter(Boolean);
+    const accionIds = comoLista(leerProp(reglaDios, 'accionesUsu')).map((a) => String(leerProp(a, '_id') || a || '').trim()).filter(Boolean);
     if (!recursoIds.length)
         return { vistasCatalogo: [], accionesCatalogo: [] };
     const accionById = new Map(acciones.map((a) => [a.id, a]));

@@ -17,7 +17,17 @@ import {
     limpiarSesion,
 } from '@/app/services/sesionService';
 
+/**
+ * Lee una propiedad de un valor desconocido sin lanzar (undefined si no es objeto).
+ * Local a propósito: las pruebas cargan este módulo aislado, sin resolver imports.
+ */
+const leerProp = (valor: unknown, clave: string): unknown =>
+    valor !== null && typeof valor === 'object' ? (valor as Record<string, unknown>)[clave] : undefined;
+
 declare module 'axios' {
+    // El parámetro `D` debe llamarse igual que en axios para que la declaración se fusione.
+    // El `= any` replica la declaración original de axios; cambiarlo impediría fusionar la interfaz.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
     export interface AxiosRequestConfig<D = any> { mabsProposito?: 'pantalla' | 'sesion'; }
 }
 
@@ -51,7 +61,7 @@ const notificarErrorReportable = (
     metodo: string | undefined,
     status: number,
     mensajeServidor: string,
-    data: any,
+    data: unknown,
     headers: Record<string, unknown> | undefined,
     modulo: string | undefined,
     useAuth: boolean,
@@ -60,7 +70,7 @@ const notificarErrorReportable = (
     if (contexto.proposito === 'sesion' || !contexto.sesionDisponible || !esStatusReportable(status)) return;
     const path = String(endpoint || '').split('?')[0];
     if (path.includes('/reportes-error')) return;
-    const requestId = String(data?.requestId || headers?.['x-request-id'] || '');
+    const requestId = String(leerProp(data, 'requestId') || headers?.['x-request-id'] || '');
     emitirErrorApiReportable({
         endpoint: path,
         metodo: String(metodo || 'GET').toUpperCase(),
@@ -281,6 +291,8 @@ const NULL_BODY_STATUSES = [101, 204, 205, 304];
 const apiFetchDirecto = async (
     endpoint: string,
     options: ApiOptions = {}
+// any intencional: la respuesta es de forma abierta y la consumen cientos de servicios con su propio tipo.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any | Response | null> => {
     const token: string | null = getAuthToken();
     const useAuth: boolean = options.useAuth ?? true;
@@ -419,7 +431,7 @@ const apiFetchDirecto = async (
         if (!contentType || !contentType.includes('application/json')) {
             if (!responseOk) {
                 notificarErrorReportable(endpoint, requestOptions.method, status,
-                    axiosResponse.statusText || 'Error de red', null, axiosResponse.headers as any,
+                    axiosResponse.statusText || 'Error de red', null, axiosResponse.headers as Record<string, unknown>,
                     requestOptions.modulo, useAuth, contextoReporte);
                 throw new Error(axiosResponse.statusText || 'Error de red');
             }
@@ -427,23 +439,23 @@ const apiFetchDirecto = async (
         }
 
         const rawBody: unknown = axiosResponse.data;
-        const data: any = typeof rawBody === 'string'
+        const data: unknown = typeof rawBody === 'string'
             ? (rawBody ? JSON.parse(rawBody) : null)
             : rawBody;
 
         if (!responseOk) {
-            const msgField = data?.msg;
+            const msgField = leerProp(data, 'msg');
             const msgFromObject =
                 msgField && typeof msgField === 'object'
-                    ? msgField.msg || msgField.detalle || msgField.message
+                    ? leerProp(msgField, 'msg') || leerProp(msgField, 'detalle') || leerProp(msgField, 'message')
                     : null;
             const backendMsg =
                 (typeof msgField === 'string' ? msgField : msgFromObject) ||
-                data?.detalle ||
-                data?.message ||
-                data?.error ||
-                (Array.isArray(data?.errors)
-                    ? data.errors.map((e: any) => e?.msg || e?.message || String(e)).join(' | ')
+                leerProp(data, 'detalle') ||
+                leerProp(data, 'message') ||
+                leerProp(data, 'error') ||
+                (Array.isArray(leerProp(data, 'errors'))
+                    ? (leerProp(data, 'errors') as unknown[]).map((e: unknown) => leerProp(e, 'msg') || leerProp(e, 'message') || String(e)).join(' | ')
                     : null) ||
                 (typeof data === 'object' ? JSON.stringify(data) : String(data));
             const err = new Error(`[${status}] ${backendMsg}`) as Error & {
@@ -454,20 +466,21 @@ const apiFetchDirecto = async (
                 errores?: Array<{ codigo?: string; mensaje?: string }>;
             };
             notificarErrorReportable(endpoint, requestOptions.method, status, String(backendMsg),
-                data, axiosResponse.headers as any, requestOptions.modulo, useAuth, contextoReporte);
+                data, axiosResponse.headers as Record<string, unknown>, requestOptions.modulo, useAuth, contextoReporte);
             err.status = status;
-            if (data?.tipoError) err.tipoError = String(data.tipoError);
-            if (data?.detalle) err.detalle = String(data.detalle);
+            if (leerProp(data, 'tipoError')) err.tipoError = String(leerProp(data, 'tipoError'));
+            if (leerProp(data, 'detalle')) err.detalle = String(leerProp(data, 'detalle'));
             // Aditivo: códigos estables del backend (DIAN_*, TRANSICION_*) para que cada service los traduzca.
-            if (data?.codigo) err.codigo = String(data.codigo);
-            else if (data?.codigoError) err.codigo = String(data.codigoError);
-            if (Array.isArray(data?.errores)) err.errores = data.errores;
+            if (leerProp(data, 'codigo')) err.codigo = String(leerProp(data, 'codigo'));
+            else if (leerProp(data, 'codigoError')) err.codigo = String(leerProp(data, 'codigoError'));
+            const errores = leerProp(data, 'errores');
+            if (Array.isArray(errores)) err.errores = errores;
             throw err;
         }
 
         return data;
-    } catch (error: any) {
-        console.error(`Error en peticion a ${endpoint}:`, error.message);
+    } catch (error: unknown) {
+        console.error(`Error en peticion a ${endpoint}:`, leerProp(error, 'message'));
         throw error;
     } finally {
         const duracionMs = Math.round(performance.now() - inicioMs);
@@ -484,7 +497,7 @@ const apiFetchDirecto = async (
 };
 
 /** GET idénticos en vuelo: comparten una sola petición (no hay TTL; al resolverse, la siguiente llamada va al servidor). */
-const getsEnVuelo = new Map<string, Promise<any>>();
+const getsEnVuelo = new Map<string, Promise<unknown>>();
 
 /**
  * Misma firma y resultado que antes. Si varios componentes piden a la vez el mismo GET (mismo endpoint, sesión y
@@ -494,6 +507,8 @@ const getsEnVuelo = new Map<string, Promise<any>>();
 export const apiFetch = (
     endpoint: string,
     options: ApiOptions = {}
+// any intencional: la respuesta es de forma abierta y la consumen cientos de servicios con su propio tipo.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any | Response | null> => {
     const metodo = String(options.method ?? 'GET').toUpperCase();
     const compartible = metodo === 'GET' && !options.body && !options.signal && options.responseType !== 'raw';
@@ -516,6 +531,8 @@ export const apiFetch = (
 export const apiFetchPublic = async (
     endpoint: string,
     options: Omit<ApiOptions, 'useAuth' | 'logoutOn401'> = {}
+// any intencional: la respuesta es de forma abierta y la consumen cientos de servicios con su propio tipo.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any | Response | null> => {
     return apiFetch(endpoint, {
         ...options,

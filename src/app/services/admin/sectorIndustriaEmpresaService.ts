@@ -18,11 +18,11 @@ export const getConfiguracionListarSectoresSociedades = () =>
  * Extraída de `SectorIndustriaEmpresa.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param sectorId - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfiguracionParametrizacionSectorIndustriaEmpresa = (sectorId: string, payload: any) =>
+export const putConfiguracionParametrizacionSectorIndustriaEmpresa = (sectorId: string, payload: unknown) =>
     apiFetch(`/api/configuracion/parametrizacion/sector-industria-empresa/${sectorId}`, {
           method: 'PUT',
           body: payload,
@@ -32,11 +32,11 @@ export const putConfiguracionParametrizacionSectorIndustriaEmpresa = (sectorId: 
  * Ejecuta `POST /api/configuracion/parametrizacion/sector-industria-empresa` (cliente apiFetch; envía cuerpo).
  * Extraída de `SectorIndustriaEmpresa.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfiguracionParametrizacionSectorIndustriaEmpresa = (payload: any) =>
+export const postConfiguracionParametrizacionSectorIndustriaEmpresa = (payload: unknown) =>
     apiFetch('/api/configuracion/parametrizacion/sector-industria-empresa', {
           method: 'POST',
           body: payload,

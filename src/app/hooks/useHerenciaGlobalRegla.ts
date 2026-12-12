@@ -67,13 +67,14 @@ export function useHerenciaGlobalRegla() {
   const solicitudCatalogo = useRef(0);
   const operacionEnCurso = useRef(false);
   const tenantActual = useRef(tenantId);
-  tenantActual.current = tenantId;
+  useEffect(() => { tenantActual.current = tenantId; }); // Última versión, guardada en un efecto y no durante el render.
   const claveContexto = JSON.stringify([tenantId, modo, usuarioId]);
   const contextoActual = useRef(claveContexto);
-  contextoActual.current = claveContexto;
+  useEffect(() => { contextoActual.current = claveContexto; }); // Última versión, guardada en un efecto y no durante el render.
   useEffect(() => {
     activo.current = true;
-    return () => { activo.current = false; ++solicitudCatalogo.current; };
+    // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+    const solicitudCatalogoCierre = solicitudCatalogo; return () => { activo.current = false; ++solicitudCatalogoCierre.current; };
   }, []);
 
   const usuarioActual = useMemo(

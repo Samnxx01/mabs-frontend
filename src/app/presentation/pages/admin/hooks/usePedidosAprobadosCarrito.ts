@@ -257,21 +257,6 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
-    if (!codigo || codigo === pedido.seguimiento?.estadoActual?.codigo) return;
-    setActualizandoEstadoId(pedido.id);
-    try {
-      await carritoService.actualizarEstadoPedido(pedido.id, { codigo });
-      toast.success('Seguimiento del pedido actualizado.');
-      await cargar(qAplicada, { silencioso: true });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el pedido.');
-    } finally {
-      setActualizandoEstadoId(null);
-    }
-  };
-
-
   const cargar = useCallback(async (
     q = qAplicada,
     { silencioso = false }: { silencioso?: boolean } = {},
@@ -306,6 +291,21 @@ export function usePedidosAprobadosCarrito() {
       if (requestId === pedidosRequestId.current) setLoading(false);
     }
   }, [pagina, tamanoPagina, qAplicada]);
+
+
+  const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
+    if (!codigo || codigo === pedido.seguimiento?.estadoActual?.codigo) return;
+    setActualizandoEstadoId(pedido.id);
+    try {
+      await carritoService.actualizarEstadoPedido(pedido.id, { codigo });
+      toast.success('Seguimiento del pedido actualizado.');
+      await cargar(qAplicada, { silencioso: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el pedido.');
+    } finally {
+      setActualizandoEstadoId(null);
+    }
+  };
 
 
   useEffect(() => { void cargar(); }, [cargar]);

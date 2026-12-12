@@ -3,7 +3,7 @@
  * Sin lógica: edita un borrador local de presentación y emite `onGuardar`.
  * EN: General returns configuration view.
  */
-import { useState } from 'react';
+import { useEditorConfigGeneralDevolucion } from '@/app/hooks/compras/useEditorConfigGeneralDevolucion';
 import { Button } from '@/components/ui/button';
 import type { ConfigGeneralDevolucion, ValidacionFlujo } from '@/app/services/compras/catalogosDevolucionService';
 import { BannerError, BannerInfo, CampoCheck, CampoInput, CampoSelect, ListaMensajes, SkeletonFilas } from './CompraUi';
@@ -15,26 +15,26 @@ interface Props {
   error?: string | null;
   mensaje?: string;
   validacion: ValidacionFlujo | null;
-  onGuardar: (v: Partial<ConfigGeneralDevolucion>) => void;
+  onGuardar: (v: Partial<ConfigGeneralDevolucion>) => Promise<boolean>;
   onSembrar: () => void;
   onValidar: () => void;
 }
 
 function Editor({ config, ...p }: Props & { config: ConfigGeneralDevolucion }): React.ReactElement {
-  const [v, setV] = useState<ConfigGeneralDevolucion>(config);
-  const poner = <K extends keyof ConfigGeneralDevolucion>(k: K, val: ConfigGeneralDevolucion[K]): void => setV((x) => ({ ...x, [k]: val }));
+  const { valores: v, guardar, cambiarHabilitado, cambiarExigeNota, cambiarMetodo, cambiarDiasEspera,
+    cambiarPlazo, cambiarTolerancia } = useEditorConfigGeneralDevolucion({ config, onGuardar: p.onGuardar });
   return (
     <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-2">
-        <CampoCheck etiqueta="Módulo habilitado" valor={v.habilitado} onCambio={(b) => poner('habilitado', b)} />
-        <CampoCheck etiqueta="Exigir nota crédito para cerrar" valor={v.exigeNotaCreditoParaCerrar} onCambio={(b) => poner('exigeNotaCreditoParaCerrar', b)} />
-        <CampoSelect etiqueta="Método de costo" valor={v.metodoCosto} vacio="Seleccione" opciones={[{ valor: 'COSTO_ORIGEN', etiqueta: 'Costo de origen' }, { valor: 'COSTO_VIGENTE', etiqueta: 'Costo vigente' }]} onCambio={(s) => poner('metodoCosto', (s || 'COSTO_ORIGEN') as ConfigGeneralDevolucion['metodoCosto'])} />
-        <CampoInput etiqueta="Días máximos de espera de la nota crédito" tipo="number" valor={v.diasMaxEsperaNotaCredito} onCambio={(s) => poner('diasMaxEsperaNotaCredito', Number(s))} />
-        <CampoInput etiqueta="Plazo máximo por defecto (días)" tipo="number" valor={v.plazoMaximoDiasPorDefecto} onCambio={(s) => poner('plazoMaximoDiasPorDefecto', Number(s))} />
-        <CampoInput etiqueta="Tolerancia de conciliación NC" tipo="number" valor={v.toleranciaConciliacionNc} onCambio={(s) => poner('toleranciaConciliacionNc', Number(s))} />
+        <CampoCheck etiqueta="Módulo habilitado" valor={v.habilitado} onCambio={cambiarHabilitado} />
+        <CampoCheck etiqueta="Exigir nota crédito para cerrar" valor={v.exigeNotaCreditoParaCerrar} onCambio={cambiarExigeNota} />
+        <CampoSelect etiqueta="Método de costo" valor={v.metodoCosto} vacio="Seleccione" opciones={[{ valor: 'COSTO_ORIGEN', etiqueta: 'Costo de origen' }, { valor: 'COSTO_VIGENTE', etiqueta: 'Costo vigente' }]} onCambio={cambiarMetodo} />
+        <CampoInput etiqueta="Días máximos de espera de la nota crédito" tipo="number" valor={v.diasMaxEsperaNotaCredito} onCambio={cambiarDiasEspera} />
+        <CampoInput etiqueta="Plazo máximo por defecto (días)" tipo="number" valor={v.plazoMaximoDiasPorDefecto} onCambio={cambiarPlazo} />
+        <CampoInput etiqueta="Tolerancia de conciliación NC" tipo="number" valor={v.toleranciaConciliacionNc} onCambio={cambiarTolerancia} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={p.guardando} onClick={() => p.onGuardar(v)}>{p.guardando ? 'Guardando…' : 'Guardar configuración'}</Button>
+        <Button disabled={p.guardando} onClick={() => void guardar()}>{p.guardando ? 'Guardando…' : 'Guardar configuración'}</Button>
         <Button variant="outline" disabled={p.guardando} onClick={p.onSembrar}>Ejecutar semilla</Button>
         <Button variant="outline" onClick={p.onValidar}>Validar flujo</Button>
       </div>
@@ -53,6 +53,6 @@ function Editor({ config, ...p }: Props & { config: ConfigGeneralDevolucion }): 
 
 export function ConfigGeneralDevolucionView(p: Props): React.ReactElement {
   if (p.cargando || !p.config) return p.error ? <BannerError mensaje={p.error} /> : <SkeletonFilas filas={4} />;
-  // `key` por contenido: si otra sesión cambia la config, el editor se reinicia con lo nuevo.
-  return <Editor key={JSON.stringify(p.config)} {...p} config={p.config} />;
+  // El hook conserva el borrador ante invalidaciones remotas.
+  return <Editor {...p} config={p.config} />;
 }

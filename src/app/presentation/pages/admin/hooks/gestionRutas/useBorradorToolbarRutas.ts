@@ -49,10 +49,11 @@ export function useBorradorToolbarRutas({ toolbarPolicy, toolbarDraft, routesAct
     },
   ], []);
 
+  const rowActionIdsPolitica = toolbarPolicy?.rowActionIds;
   const formRowActionIds = useMemo((): ActionId[] => {
-    const ids = Array.isArray(toolbarPolicy?.rowActionIds) ? toolbarPolicy.rowActionIds : [];
+    const ids = Array.isArray(rowActionIdsPolitica) ? rowActionIdsPolitica : [];
     return ids.map((id) => String(id || '').trim()).filter(Boolean) as ActionId[];
-  }, [toolbarPolicy?.rowActionIds]);
+  }, [rowActionIdsPolitica]);
 
   const canNavigateList = toolbarPolicy == null || toolbarPolicy.canList !== false;
 

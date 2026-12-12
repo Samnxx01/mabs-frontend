@@ -45,9 +45,9 @@ export function useParametrizacionCierreSesion(open: boolean) {
     setLoading(true);
     try {
       aplicar(await consultarParametrizacion(), preferred);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setData(null);
-      toast.error(error?.message || 'No fue posible cargar la parametrizacion de sesiones.');
+      toast.error((error as Error)?.message || 'No fue posible cargar la parametrizacion de sesiones.');
     } finally { setLoading(false); }
   };
 
@@ -58,6 +58,7 @@ export function useParametrizacionCierreSesion(open: boolean) {
       alcanceCargadoRef.current = '';
       setData(null); setSelectedScope(''); setSelectedRoles([]); setActivo(true);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo debe reaccionar a abrir/cerrar el modal; `cargar` se recrea en cada render
   }, [open]);
 
   const alcance = useMemo(() => data?.alcances.find((row) => claveAlcance(row) === selectedScope) || null, [data, selectedScope]);
@@ -106,8 +107,8 @@ export function useParametrizacionCierreSesion(open: boolean) {
       toast.success(response?.msg || 'Parametrizacion guardada.');
       editadoRef.current = false;
       await cargar(selectedScope);
-    } catch (error: any) {
-      toast.error(error?.message || 'No fue posible guardar la parametrizacion.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No fue posible guardar la parametrizacion.');
     } finally { setSaving(false); }
   };
 

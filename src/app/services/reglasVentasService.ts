@@ -1,4 +1,5 @@
 import { apiFetch } from '@/app/services/api';
+import type { AlcanceFormulario } from '@/app/services/alcanceFormularioService';
 
 /** Código del tipo parametrizado (catálogo `/config/reglas-ventas/tipos`). */
 export type TipoReglaVenta = string;
@@ -8,7 +9,7 @@ export type ComportamientoTipoReglaVenta =
   | 'DESCUENTO_PORCENTAJE'
   | 'DESCUENTO_FIJO';
 
-export interface TipoReglaVentaCatalogo {
+export interface TipoReglaVentaCatalogo extends AlcanceFormulario {
   iud?: string;
   _id?: string;
   tenantId?: string;
@@ -21,7 +22,7 @@ export interface TipoReglaVentaCatalogo {
   esSistema?: boolean;
 }
 
-export interface ReglaVenta {
+export interface ReglaVenta extends AlcanceFormulario {
   iud?: string;
   _id?: string;
   tenantId?: string;
@@ -37,7 +38,9 @@ export interface ReglaVenta {
   esSistema?: boolean;
 }
 
-export interface ReglaVentaPayload {
+export interface ReglaVentaPayload extends AlcanceFormulario {
+  /** Propietario de la fila editada; el servidor valida su pertenencia al alcance. */
+  tenantId?: string;
   codigo?: string;
   nombre: string;
   descripcion?: string;
@@ -65,6 +68,8 @@ const reglasVentasService = {
   },
 
   async crearTipo(payload: {
+    tenantPropietarioId?: string;
+    tenantIds?: string[];
     codigo?: string;
     nombre: string;
     descripcion?: string;
@@ -82,6 +87,9 @@ const reglasVentasService = {
   async actualizarTipo(
     codigo: string,
     payload: {
+      tenantId?: string;
+      tenantPropietarioId?: string;
+      tenantIds?: string[];
       nombre?: string;
       descripcion?: string;
       comportamiento?: ComportamientoTipoReglaVenta;

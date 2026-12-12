@@ -3,12 +3,15 @@
  * que se abre y lo conserva montado después, así su estado y su animación de cierre se mantienen como antes.
  * No usa services ni peticiones; no limpia nada al desmontar.
  */
-import { useRef } from 'react';
+import { useState } from 'react';
 
 export function useDialogosBajoDemanda<K extends string>(abiertos: Record<K, boolean>): Record<K, boolean> {
-    const montados = useRef({} as Record<K, boolean>);
-    for (const clave of Object.keys(abiertos) as K[]) {
-        if (abiertos[clave]) montados.current[clave] = true;
-    }
-    return montados.current;
+    const [montados, setMontados] = useState({} as Record<K, boolean>);
+    const nuevos = (Object.keys(abiertos) as K[]).filter((clave) => abiertos[clave] && !montados[clave]);
+    if (nuevos.length === 0) return montados;
+    // Se marcan durante el render (ajuste de estado) para que el diálogo se monte en la misma pasada en que se abre.
+    const siguiente = { ...montados };
+    for (const clave of nuevos) siguiente[clave] = true;
+    setMontados(siguiente);
+    return siguiente;
 }

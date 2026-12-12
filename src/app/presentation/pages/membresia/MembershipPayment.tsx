@@ -271,7 +271,7 @@ export default function MembershipPayment(): React.ReactElement {
                 {activeStep === 1 && loadingPrice ? null : (
                   <MembershipStepContent
                     step={activeStep}
-                    formData={formData as any}
+                    formData={formData}
                     handleFormChange={handleFormChange}
                     EMAIL_READ_ONLY={planSeleccionado?.esRenovacion}
                     MEMBERSHIP_PRICE={planSeleccionado?.precioMembresia ?? null}

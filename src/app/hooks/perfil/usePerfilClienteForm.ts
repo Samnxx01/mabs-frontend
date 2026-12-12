@@ -9,9 +9,18 @@ import { coincideUbicacion, type TipoDocumento, type Genero, type Nacionalidad, 
 /** Coordina catalogos y guardado del perfil visible; no mezcla respuestas ni borradores de distintos propietarios. */
 export function usePerfilClienteForm({ profile, profileLoading = false, onProfileUpdate, token, scopeKey }: PerfilClienteFormProps) {
   const clave = scopeKey || token || profile?._id || 'sesion-cookie';
-  const contexto = useRef({ clave });
-  if (contexto.current.clave !== clave) contexto.current = { clave };
-  const scope = contexto.current, activo = useRef(false), operacion = useRef(false), catalogosScope = useRef<object | null>(null), formScope = useRef<object | null>(null);
+  // El ámbito es un objeto nuevo por propietario; se renueva durante el render al comparar con la clave previa (sin escribir refs).
+  const [ambito, setAmbito] = useState({ clave });
+  let scope = ambito;
+  if (ambito.clave !== clave) { scope = { clave }; setAmbito(scope); }
+  const contexto = useRef(scope), activo = useRef(false), operacion = useRef(false);
+  // Marcas de propiedad por ámbito: el ref sirve a las funciones asíncronas y el estado espeja la marca para el render.
+  const marcas = useRef<{ catalogos?: object; form?: object }>({});
+  const [marcasVisibles, setMarcasVisibles] = useState<{ catalogos?: object; form?: object }>({});
+  const marcar = (campo: 'catalogos' | 'form') => {
+    marcas.current[campo] = scope;
+    setMarcasVisibles(previo => previo[campo] === scope ? previo : { ...previo, [campo]: scope });
+  };
   const actual = () => activo.current && contexto.current === scope;
   const [isEditing, setIsEditing] = useState(false), [saving, setSaving] = useState(false);
   const [tiposDocumento, setTiposDocumento] = useState<TipoDocumento[]>([]), [generos, setGeneros] = useState<Genero[]>([]);
@@ -24,6 +33,8 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
   const nombreRef = useRef<HTMLInputElement>(null), apellidoRef = useRef<HTMLInputElement>(null), documentoRef = useRef<HTMLInputElement>(null);
   const telefonoRef = useRef<HTMLInputElement>(null), fechaNacimientoRef = useRef<HTMLInputElement>(null);
   useEffect(() => { activo.current = true; return () => { activo.current = false; }; }, []);
+  // El ámbito vigente se sincroniza antes que el resto de efectos (se declara primero).
+  useEffect(() => { contexto.current = scope; });
 
   useEffect(() => {
     let vigente = true;
@@ -36,7 +47,7 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
         getSeguridadListarPaisesDepartamentosCiudades(API_BASE_URL),
       ]);
       if (!vigente || !actual()) return;
-      catalogosScope.current = scope;
+      marcar('catalogos');
       const valor = (i: number) => resultados[i].status === 'fulfilled' ? resultados[i].value : undefined;
       const doc = valor(0), genero = valor(1), nacionalidad = valor(2), prefijo = valor(3), lugar = valor(4);
       if (doc?.ok) setTiposDocumento(doc.tipos || []);
@@ -48,6 +59,7 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
     };
     void cargar();
     return () => { vigente = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Los catálogos se piden una vez por ámbito; actual() se deriva de scope y se recrea en cada render.
   }, [scope]);
 
   /**
@@ -55,7 +67,7 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
    * que no se reinicia el borrador ni las selecciones del formulario.
    */
   const recargarCatalogos = async () => {
-    if (!actual() || catalogosScope.current !== scope) return;
+    if (!actual() || marcas.current.catalogos !== scope) return;
     const resultados = await Promise.allSettled([
       getPerfilSeguridadTipoDocumentos(API_BASE_URL), getPerfilSeguridadListarTipoGenero(API_BASE_URL),
       getPerfilSeguridadListarTipoNacionalidad(API_BASE_URL), getPerfilSeguridadListarTipoPrefijo(API_BASE_URL),
@@ -75,7 +87,7 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
   };
 
   const aplicarPerfil = () => {
-    formScope.current = scope;
+    marcar('form');
     setSelectedTipoDoc(profile?.tipoDeIntendidad || ''); setSelectedGenero(profile?.genero || '');
     setSelectedNacionalidad(profile?.nacionalidad || ''); setSelectedPrefijo(profile?.prefijo || '');
     setSelectedPais(profile?.paisId || '1'); setSelectedDepartamento(profile?.departamentoId || ''); setSelectedCiudad(profile?.ciudadId || '');
@@ -86,9 +98,10 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
     if (fechaNacimientoRef.current) fechaNacimientoRef.current.value = fechaPerfilParaInput(profile?.fecha_nacimiento);
   };
   useEffect(() => {
-    if (!actual() || profileLoading || ((isEditing || operacion.current) && formScope.current === scope)) return;
+    if (!actual() || profileLoading || ((isEditing || operacion.current) && marcas.current.form === scope)) return;
     aplicarPerfil();
     if (!profile && tiposDocumento.length) setIsEditing(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Repintar el perfil solo cuando cambian estos datos; isEditing/aplicarPerfil se excluyen para no borrar lo que el usuario escribe.
   }, [profile, profileLoading, tiposDocumento, scope]);
   const ciudades = useMemo(() => departamentos.find(d => d.departamentoId === selectedDepartamento)?.ciudades || [], [departamentos, selectedDepartamento]);
   const departamentosFiltrados = useMemo(() => departamentos.filter(d => coincideUbicacion(DEPARTAMENTO_NOMBRES[d.departamentoId] || d.departamentoId, filtroDepartamento)), [departamentos, filtroDepartamento]);
@@ -121,11 +134,11 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
       if (actual()) toast.error(error instanceof Error ? error.message : 'Error al guardar el perfil. Por favor intenta nuevamente.');
     } finally { operacion.current = false; if (activo.current) setSaving(false); }
   };
-  const catalogosVigentes = catalogosScope.current === scope;
+  const catalogosVigentes = marcasVisibles.catalogos === scope;
   return {
     recargarCatalogos, formatDateForInput: fechaPerfilParaInput, departamentosFiltrados: catalogosVigentes ? departamentosFiltrados : [], ciudadesFiltradas: catalogosVigentes ? ciudadesFiltradas : [],
     nacionalidadesFiltradas: catalogosVigentes ? nacionalidadesFiltradas : [], nombreRef, apellidoRef, documentoRef, telefonoRef, fechaNacimientoRef,
-    profileFormKey: profile?._id || String(profile?.documentoIntentidad || 'nuevo'), handleEdit, handleSave, handleCancel, isEditing: formScope.current === scope && isEditing, saving,
+    profileFormKey: profile?._id || String(profile?.documentoIntentidad || 'nuevo'), handleEdit, handleSave, handleCancel, isEditing: marcasVisibles.form === scope && isEditing, saving,
     tiposDocumento: catalogosVigentes ? tiposDocumento : [], generos: catalogosVigentes ? generos : [], nacionalidades: catalogosVigentes ? nacionalidades : [],
     prefijos: catalogosVigentes ? prefijos : [], paises: catalogosVigentes ? paises : [], ciudades: catalogosVigentes ? ciudades : [],
     filtroDepartamento, setFiltroDepartamento, filtroCiudad, setFiltroCiudad, selectedTipoDoc, setSelectedTipoDoc, selectedGenero, setSelectedGenero,

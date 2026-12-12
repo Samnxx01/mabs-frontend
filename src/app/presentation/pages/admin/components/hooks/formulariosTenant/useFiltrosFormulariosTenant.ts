@@ -1,5 +1,5 @@
 /** @module Textos de busqueda del modal y las listas filtradas que se pintan. Sin llamadas al backend. */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { InventarioConfigTarjeta, InventarioTenantGlobalOpcion, InventarioTenantSuperAdminOpcion } from '@/app/services/inventarioService';
 import type { UsuarioOption } from '@/app/services/routesService';
 import { FormRow, normalizarIdApi, rowMatchesNeedle, matchesUsuarioNombreCorreo, matchesTenantSuperAdminRow, matchesTenantGlobalRow, tarjetaConfigMatchesNeedle } from '../inventarioFormulariosTenantModalTipos';
@@ -18,7 +18,7 @@ interface FiltrosFormulariosOpciones {
 }
 
 /** Los usuarios se limitan ademas a las ramas y tenant globales marcados. */
-export function useFiltrosFormulariosTenant({ rows, totalModulos, moduloParametrizarMatch, moduloParametrizarTieneRuta, tarjetasConfig, saIdsMarcados, tenantGlobales, selectedTenantGlobales, tenantSuperAdmins, usuarios }: FiltrosFormulariosOpciones) {
+export function useFiltrosFormulariosTenant({ rows, totalModulos, moduloParametrizarMatch, tarjetasConfig, saIdsMarcados, tenantGlobales, selectedTenantGlobales, tenantSuperAdmins, usuarios }: FiltrosFormulariosOpciones) {
   const [needleRutas, setNeedleRutas] = useState('');
 
   /** Filtro solo para la lista de TenantSuperAdmin (seleccion de rama). */
@@ -31,13 +31,13 @@ export function useFiltrosFormulariosTenant({ rows, totalModulos, moduloParametr
 
   const [needleTarjetasConfig, setNeedleTarjetasConfig] = useState('');
 
-  const limpiarFiltros = (): void => {
+  const limpiarFiltros = useCallback((): void => {
     setNeedleRutas('');
     setNeedleSa('');
     setNeedleTenantGlobal('');
     setNeedleUsuario('');
     setNeedleTarjetasConfig('');
-  };
+  }, []);
 
   const filteredTarjetasConfigAuth = useMemo(() => {
     const saSet = new Set(saIdsMarcados.map((id) => normalizarIdApi(id)).filter(Boolean));
@@ -50,15 +50,16 @@ export function useFiltrosFormulariosTenant({ rows, totalModulos, moduloParametr
     });
   }, [tarjetasConfig, saIdsMarcados, needleTarjetasConfig]);
 
+  const rutaModuloParametrizar = moduloParametrizarMatch?.route;
   const filteredRutas = useMemo(
     () => {
       const base =
-        totalModulos > 0 && moduloParametrizarMatch?.route
-          ? rows.filter((r) => r.id === moduloParametrizarMatch.route?.id)
+        totalModulos > 0 && rutaModuloParametrizar
+          ? rows.filter((r) => r.id === rutaModuloParametrizar.id)
           : rows;
       return base.filter((r) => rowMatchesNeedle(r, needleRutas));
     },
-    [totalModulos, moduloParametrizarMatch?.route, moduloParametrizarTieneRuta, rows, needleRutas],
+    [totalModulos, rutaModuloParametrizar, rows, needleRutas],
   );
 
   const filteredTenantGlobales = useMemo(

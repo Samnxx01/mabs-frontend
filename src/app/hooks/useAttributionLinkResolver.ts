@@ -98,6 +98,7 @@ export function useAttributionLinkResolver(): void {
             toast.error('No se pudo identificar el tipo de enlace de atribución.');
             navigate(cleanPath, { replace: true });
         })();
-        return () => { requestSeq.current++; };
+        // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+        const requestSeqCierre = requestSeq; return () => { requestSeqCierre.current++; };
     }, [location.pathname, location.search, navigate, searchParams]);
 }

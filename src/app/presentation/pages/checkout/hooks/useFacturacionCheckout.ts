@@ -292,6 +292,9 @@ export function useFacturacionCheckout({
     facturarATerceroAlterno,
     pedidoConfirmado,
     user,
+    setDatosFacturacionSesion,
+    setDatosTerceroSugeridos,
+    setFacturarATerceroAlterno,
   ]);
 
   return {

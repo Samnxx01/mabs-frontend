@@ -4,8 +4,7 @@ import { CheckIcon } from "@radix-ui/react-icons"
 
 import { cn } from "@/lib/utils"
 
-interface CheckboxProps
-  extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitives.Root> {}
+type CheckboxProps = React.ComponentPropsWithoutRef<typeof CheckboxPrimitives.Root>;
 
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitives.Root>,

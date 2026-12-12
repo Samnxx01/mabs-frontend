@@ -21,9 +21,9 @@ export function useSociedadesCorporativas() {
       const data = await cargarSociedadesCorporativas();
       setTiposSociedad(data.tiposSociedad);
       setSociedades(data.sociedades);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSociedades([]);
-      toast.error(err.message || 'Error al cargar las sociedades');
+      toast.error((err as { message?: string } | null)?.message || 'Error al cargar las sociedades');
     } finally {
       setLoading(false);
     }
@@ -56,8 +56,8 @@ export function useSociedadesCorporativas() {
       toast.success(editingId ? 'Sociedad actualizada correctamente' : 'Sociedad registrada correctamente');
       cancelarEdicion();
       await fetchData();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al guardar la sociedad');
+    } catch (err: unknown) {
+      toast.error((err as { message?: string } | null)?.message || 'Error al guardar la sociedad');
     } finally {
       setSubmitting(false);
     }
@@ -74,8 +74,8 @@ export function useSociedadesCorporativas() {
       toast.success('Sociedad eliminada correctamente');
       if (editingId === id) cancelarEdicion();
       await fetchData();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al eliminar la sociedad');
+    } catch (err: unknown) {
+      toast.error((err as { message?: string } | null)?.message || 'Error al eliminar la sociedad');
     } finally {
       setDeletingId('');
     }

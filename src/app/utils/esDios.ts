@@ -21,7 +21,12 @@ export const esRolPrincipalSesionDios = (user: unknown): boolean => {
 
 /** true si el usuario de la sesión es del rol DIOS (el único que puede "enseñar" vínculos API → vista). */
 export const esUsuarioDios = (user: unknown): boolean => {
-  const u = user as any;
+  const u = user as {
+    rolInfo?: { nombre?: unknown };
+    auth?: { rol?: { nombre?: unknown }; tenantScope?: { rol?: { nombre?: unknown } } };
+    rol?: unknown;
+    role?: unknown;
+  } | null | undefined;
   return [u?.rolInfo?.nombre, u?.auth?.rol?.nombre, u?.auth?.tenantScope?.rol?.nombre, u?.rol, u?.role]
     .some((valor) => typeof valor === 'string' && valor.trim().toUpperCase() === 'DIOS');
 };

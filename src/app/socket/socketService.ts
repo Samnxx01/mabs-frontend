@@ -95,16 +95,16 @@ export const reconectarSocket = (): Socket | null => {
 };
 
 // Emitir evento
-export const emitSocketEvent = (event: string, data?: any): void => {
+export const emitSocketEvent = (event: string, data?: unknown): void => {
     if (socket?.connected) {
         socket.emit(event, data);
     }
 };
 
 // Escuchar evento
-export const onSocketEvent = (
+export const onSocketEvent = <T = unknown>(
     event: string,
-    callback: (data: any) => void
+    callback: (data: T) => void
 ): void => {
     if (!socket) {
         return;
@@ -114,11 +114,12 @@ export const onSocketEvent = (
 };
 
 // Remover listeners
-export const offSocketEvent = (
+export const offSocketEvent = <T = unknown>(
     event: string,
-    callback?: (data: any) => void
+    callback?: (data: T) => void
 ): void => {
     if (!socket) return;
 
-    callback ? socket.off(event, callback) : socket.off(event);
+    if (callback) socket.off(event, callback);
+    else socket.off(event);
 };

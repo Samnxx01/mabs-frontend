@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { useTipoReglaVentaFormSubmodal } from './hooks/useTipoReglaVentaFormSubmodal';
+import AlcanceFormularioCampos from '@/app/presentation/components/common/AlcanceFormularioCampos';
 
 type Props = {
   open: boolean;
@@ -26,6 +27,8 @@ export default function TipoReglaVentaFormSubmodal({
 }: Props): React.ReactElement {
   const {
     esEdicion,
+    alcance,
+    cambiarAlcance,
     bloqueo,
     draft,
     setDraft,
@@ -46,6 +49,10 @@ export default function TipoReglaVentaFormSubmodal({
         </DialogHeader>
         <BloqueoFormularioAviso estado={bloqueo} />
         <div className="space-y-3">
+          {alcance.puedeParametrizar && <AlcanceFormularioCampos value={draft} opciones={alcance.opciones}
+            tenantPredeterminado={registro?.tenantId || alcance.tenantId} loading={alcance.loading}
+            error={alcance.error} disabled={submitting || saving || bloqueo.soloLectura}
+            onChange={cambiarAlcance} />}
           {!esEdicion ? (
             <div className="space-y-2">
               <Label htmlFor="trv-codigo">Codigo</Label>

@@ -49,5 +49,5 @@ export function useSincronizacionSesion({ sessionEpoch, setToken, setUser }: Des
             window.removeEventListener(EVENTO_SESION_CAMBIADA, onLocalAuth);
             channel?.close();
         };
-    }, []);
+    }, [sessionEpoch, setToken, setUser]);
 }

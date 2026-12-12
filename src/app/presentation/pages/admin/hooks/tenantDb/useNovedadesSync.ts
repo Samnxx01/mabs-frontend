@@ -37,8 +37,8 @@ export function useNovedadesSync() {
         toast.success('Todas las colecciones están actualizadas');
       }
       setExpandedRows((prev) => new Set(prev).add(config.iud));
-    } catch (error: any) {
-      toast.error(error?.message ?? 'No se pudieron revisar las novedades');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message ?? 'No se pudieron revisar las novedades');
     } finally {
       setNovedadesLoadingId(null);
     }
@@ -47,7 +47,8 @@ export function useNovedadesSync() {
   const toggleExpand = (id: string) => {
     setExpandedRows(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };

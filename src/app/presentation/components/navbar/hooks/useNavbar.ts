@@ -99,7 +99,7 @@ export function useNavbar() {
           user ? getMenuUsuarioRoutes() : Promise.resolve([])
         ]);
 
-        setMenuItems(dynamicRoutes.map((route: any) => ({
+        setMenuItems(dynamicRoutes.map((route) => ({
           label: route.label,
           path: route.path
         })));
@@ -144,7 +144,7 @@ export function useNavbar() {
           getNavbarNavigationRoutes(Boolean(user)),
           user ? getMenuUsuarioRoutes() : Promise.resolve([]),
         ]).then(([dynamicRoutes, usuarioItems]) => {
-          setMenuItems(dynamicRoutes.map((route: any) => ({
+          setMenuItems(dynamicRoutes.map((route) => ({
             label: route.label,
             path: route.path,
           })));

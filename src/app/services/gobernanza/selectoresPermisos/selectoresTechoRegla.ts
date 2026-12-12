@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { findReglaPlataformaPorSuperAdmin, type CatalogSelection } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
 import type { ContextoSelectoresPermisos } from './contextoSelectoresPermisos';
 
@@ -14,19 +15,19 @@ export function crearSelectoresTechoRegla(
         const ejecutar = (endpointId: string): Record<string, unknown> | null => {
             const selectedHeredaGlobal = getFieldValue(endpointId, 'heredaGlobal').trim();
             if (selectedHeredaGlobal && ruleCatalog[selectedHeredaGlobal]) {
-                return ruleCatalog[selectedHeredaGlobal];
+                return ruleCatalog[selectedHeredaGlobal] as Record<string, unknown>;
             }
             const herencia = selectedHeredaGlobal
-                ? herenciasUsuario.find((h: any) => String(h?.iud || h?._id || '').trim() === selectedHeredaGlobal)
+                ? herenciasUsuario.find((h) => String(leerProp(h, 'iud') || leerProp(h, '_id') || '').trim() === selectedHeredaGlobal)
                 : null;
-            const ruleRef = String(herencia?.heredaGlobal?._id || herencia?.heredaGlobal || '').trim();
+            const ruleRef = String(leerProp(herencia, 'heredaGlobal', '_id') || leerProp(herencia, 'heredaGlobal') || '').trim();
             if (ruleRef && ruleCatalog[ruleRef])
-                return ruleCatalog[ruleRef];
+                return ruleCatalog[ruleRef] as Record<string, unknown>;
             const tgScope = actorEsTenantGlobalScope()
                 ? String(tenantGlobalActor?.tenantGlobalId || '').trim()
                 : getFieldValue(endpointId, 'tenantGlobalScope').trim();
             const reglaId = resolverReglaParametrizadaParaTenantGlobal(tgScope);
-            return reglaId && ruleCatalog[reglaId] ? ruleCatalog[reglaId] : null;
+            return reglaId && ruleCatalog[reglaId] ? ruleCatalog[reglaId] as Record<string, unknown> : null;
         };
         return ejecutar(...args);
     };
@@ -68,16 +69,16 @@ export function crearSelectoresTechoRegla(
                     const entry = Object.entries(ruleCatalog).find(([, rule]) => rule === reglaSa);
                     if (entry?.[0])
                         return entry[0];
-                    const rid = String(reglaSa?._id || reglaSa?.iud || '').trim();
+                    const rid = String(leerProp(reglaSa, '_id') || leerProp(reglaSa, 'iud') || '').trim();
                     if (rid)
                         return rid;
                 }
             }
             for (const [reglaId, rule] of Object.entries(ruleCatalog)) {
-                const nvlRoles = Array.isArray(rule?.generacionGlovallNvlRoles) ? rule.generacionGlovallNvlRoles : [];
-                const coincide = nvlRoles.some((x: any) => {
-                    const xId = String(x?._id || x?.iud || x || '').trim();
-                    const xRol = String(x?.rolesMabs?.rol || (Array.isArray(x?.rolesMabs) ? x.rolesMabs[0]?.rol : '') || '').trim().toUpperCase();
+                const nvlRoles = comoLista(leerProp(rule, 'generacionGlovallNvlRoles'));
+                const coincide = nvlRoles.some((x) => {
+                    const xId = String(leerProp(x, '_id') || leerProp(x, 'iud') || x || '').trim();
+                    const xRol = String(leerProp(x, 'rolesMabs', 'rol') || leerProp(comoLista(leerProp(x, 'rolesMabs'))[0], 'rol') || '').trim().toUpperCase();
                     return xId === tg || (tgRolNombre && xRol === tgRolNombre);
                 });
                 if (coincide)

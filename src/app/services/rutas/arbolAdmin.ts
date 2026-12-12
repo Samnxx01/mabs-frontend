@@ -1,6 +1,7 @@
 /** Operaciones puras sobre el árbol del panel admin: conversión, recorrido y filtrado por ids/paths. */
 import { normalizeRoutePath, toRelativeRoutePath } from '../routePathNormalizer';
-import { resolverTipoNodoMenu } from '@/app/utils/tipoNodoMenu';
+import { resolverTipoNodoMenu, type TipoNodoCatalogo } from '@/app/utils/tipoNodoMenu';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { normalizeAdminRouteComponent } from './clasificacionRutas';
 import type { AdminActorTipo, AdminNavTreeItem, AdminRouteConfig, RouteCatalogRow, RouteTreeResponse } from './rutasTipos';
 
@@ -27,8 +28,11 @@ const toAdminAppPath = (path: string): string => {
         : `/admin/${toRelativeRoutePath(normalized)}`;
 };
 
+/** Nodo mínimo recorrible del árbol de rutas (los hijos repiten la misma forma). */
+type NodoRutaRecorrible = { path: string; component?: string; children?: NodoRutaRecorrible[] };
+
 /** Primer path navegable del árbol (se prefieren los hijos a su contenedor), ya con prefijo `/admin`. */
-export const findFirstAuthorizedAdminPath = (nodes: Array<{ path: string; component?: string; children?: any[] }> = []): string | null => {
+export const findFirstAuthorizedAdminPath = (nodes: NodoRutaRecorrible[] = []): string | null => {
     for (const node of nodes) {
         const children = Array.isArray(node.children) ? node.children : [];
         const childPath = findFirstAuthorizedAdminPath(children);
@@ -42,7 +46,7 @@ export const findFirstAuthorizedAdminPath = (nodes: Array<{ path: string; compon
     return null;
 };
 
-export const isFormularioNode = (node: { tipoNodo?: string | null; children?: any[] }): boolean =>
+export const isFormularioNode = (node: { tipoNodo?: string | null; children?: unknown[] }): boolean =>
     String(node?.tipoNodo || '').trim().toUpperCase() === 'FORMULARIO';
 
 /** Para actores distintos de SUPERADMIN/CLIENTE descarta las raíces FORMULARIO sin hijos. */
@@ -103,16 +107,22 @@ export const filterTreeByAllowedRoutes = (
 
 /** Convierte la respuesta del árbol backend a nodos del sidebar, ordenados por `order`. */
 export const mapTreeNodes = (nodes: RouteTreeResponse['data']): AdminNavTreeItem[] => {
-    const mapper = (node: any): AdminNavTreeItem => ({
-        id: String(node?._id || node?.iud || ''),
-        path: normalizeRoutePath(node?.path || ''),
-        label: String(node?.name || ''),
-        component: normalizeAdminRouteComponent(String(node?.component || ''), normalizeRoutePath(node?.path || '')),
-        order: Number(node?.order ?? 0),
-        tipoNodo: String(node?.tipoNodoId?.codigo || node?.tipoNodo || '').toUpperCase(),
-        tipoNodoCodigo: resolverTipoNodoMenu(node?.tipoNodoId, node?.tipoNodo),
-        children: Array.isArray(node?.children) ? node.children.map(mapper) : []
-    });
+    const mapper = (node: unknown): AdminNavTreeItem => {
+        const rutaNodo = String(leerProp(node, 'path') || '');
+        const tipoNodoId = leerProp(node, 'tipoNodoId');
+        const tipoNodoTexto = leerProp(node, 'tipoNodo');
+        const hijos = leerProp(node, 'children');
+        return {
+            id: String(leerProp(node, '_id') || leerProp(node, 'iud') || ''),
+            path: normalizeRoutePath(rutaNodo),
+            label: String(leerProp(node, 'name') || ''),
+            component: normalizeAdminRouteComponent(String(leerProp(node, 'component') || ''), normalizeRoutePath(rutaNodo)),
+            order: Number(leerProp(node, 'order') ?? 0),
+            tipoNodo: String(leerProp(tipoNodoId, 'codigo') || tipoNodoTexto || '').toUpperCase(),
+            tipoNodoCodigo: resolverTipoNodoMenu(tipoNodoId as TipoNodoCatalogo, tipoNodoTexto as string | null | undefined),
+            children: Array.isArray(hijos) ? hijos.map(mapper) : []
+        };
+    };
 
     return Array.isArray(nodes)
         ? nodes.map(mapper).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))

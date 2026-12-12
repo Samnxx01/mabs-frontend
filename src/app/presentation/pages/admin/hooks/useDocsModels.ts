@@ -41,7 +41,7 @@ export function useDocsModels() {
     const campoBuscadoRef = useRef('');
     // Filtros vigentes, para descartar respuestas en vivo de una consulta que ya cambió.
     const filtrosRef = useRef(filtros);
-    filtrosRef.current = filtros;
+    useEffect(() => { filtrosRef.current = filtros; }, [filtros]);
 
     const totalPaginas = useMemo(() => Math.max(1, Math.ceil(total / LIMITE)), [total]);
 

@@ -21,19 +21,21 @@ const BORDER_COLOR = "border-border";
 const HEADER_BG_COLOR = "bg-muted/50";
 const ROW_HOVER_COLOR = "hover:bg-primary/5"; // Sustituye '#FBF4EB'
 
+/** Columna de la tabla. `render` y `valueGetter` se declaran como método con parámetro `never`: aceptan cualquier función tipada por quien usa la tabla (cada pantalla conoce su tipo de fila). */
 interface DataTableColumn {
     field: string;
     headerName: string;
     minWidth?: number;
     flex?: number;
     align?: 'left' | 'center' | 'right';
-    render?: (row: any) => React.ReactNode;
-    valueGetter?: (value: any) => React.ReactNode;
+    render?(row: never): React.ReactNode;
+    valueGetter?(value: never): React.ReactNode;
 }
 
+/** Fila mínima exigida: un `id` público; el resto de campos depende de cada pantalla. */
 interface DataTableRow {
     id: string ;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 /** Paginación real (controlada por quien usa la tabla). Sin esta prop el footer conserva su aspecto anterior. */
@@ -53,64 +55,58 @@ export interface DataTablePagination {
     onPageSizeChange?: (pageSize: number) => void;
 }
 
-interface ExtendedDataTableProps extends Omit<DataTableProps, 'columns'> {
+interface ExtendedDataTableProps<TRow> extends Omit<DataTableProps<TRow>, 'columns' | 'data'> {
+    /** Se declara aquí (no vía Omit) para que TypeScript infiera `TRow` desde los datos. */
+    data: TRow[];
     pagination?: DataTablePagination;
     emptyMessage?: React.ReactNode;
-    rows?: DataTableRow[];
+    rows?: TRow[];
     columns: DataTableColumn[];
     minWidth?: string;
     minHeight?: string;
     /** Aditivo: se invoca con el `id` de la fila al pasar el mouse o enfocarla (p. ej. prefetch del detalle). */
     onRowHover?: (id: string) => void;
     /** Aditivo: clases extra por fila (p. ej. atenuar registros inactivos). */
-    getRowClassName?: (row: DataTableRow) => string | undefined;
+    getRowClassName?: (row: TRow) => string | undefined;
     /** Aditivo: oculta el footer (tablas sin paginación, que no deben mostrar el footer simulado). */
     hideFooter?: boolean;
 }
 
+/** Id público de la fila (todas las pantallas lo entregan; el tipo de fila es libre). */
+const idDeFila = (fila: unknown): string => (fila as { id: string }).id;
+
 // Nota: Este componente ya no se comportará como un DataGrid avanzado (sin sorting, filtering, etc.) 
 // sino como una tabla HTML estilizada por Shadcn.
 
-export const DataTable = ({ 
-    data = [], 
-    columns = [], 
-    loading = false, 
-    onEdit, 
-    onDelete,
-    pagination,
-    emptyMessage,
-    onRowHover,
-    getRowClassName,
-    hideFooter,
-    ...props 
-}: ExtendedDataTableProps): React.ReactElement => {
+export const DataTable = <TRow = DataTableRow,>({ data = [], columns = [], loading = false, pagination, emptyMessage, onRowHover, getRowClassName, hideFooter, ...props }: ExtendedDataTableProps<TRow>): React.ReactElement => {
     
     // Para compatibilidad con props legacy
-    const rows = (props as any).rows || data;
-    const tableColumns = (props as any).columns || columns;
+    const rows: TRow[] = props.rows || data;
+    // `columns` ya viene desestructurado arriba, por lo que nunca está en `props`.
+    const tableColumns = columns;
 
     // Función para renderizar el contenido de una celda
-    const renderCellContent = (row: DataTableRow, column: DataTableColumn): React.ReactNode => {
+    const renderCellContent = (row: TRow, column: DataTableColumn): React.ReactNode => {
         // 1. Si la columna tiene una función de renderizado (como las acciones, estado, etc.)
         if (column.render) {
             // Pasamos la fila completa (incluyendo ID)
-            return column.render(row);
+            return column.render(row as never);
         }
 
         // 2. Si la columna tiene un valueGetter (para formatear datos, como la fecha)
         if (column.valueGetter) {
-            return column.valueGetter(row[column.field]);
+            return column.valueGetter((row as Record<string, unknown>)[column.field] as never);
         }
 
         // 3. Renderizado de campo simple
-        return row[column.field];
+        return (row as Record<string, unknown>)[column.field] as React.ReactNode;
     };
 
     // Nota: La paginación real necesitaría lógica de estado (currentPage, totalPages, etc.)
     // Aquí solo se simula la estructura visual del footer.
 
-    const MIN_WIDTH = (props as any).minWidth || '900px';
-    const MIN_HEIGHT = (props as any).minHeight || '200px';
+    const MIN_WIDTH = props.minWidth || '900px';
+    const MIN_HEIGHT = props.minHeight || '200px';
 
     if (loading) {
         return (
@@ -133,7 +129,7 @@ export const DataTable = ({
                     {/* Cabecera de la Tabla */}
                     <TableHeader className={`sticky top-0 z-10 ${HEADER_BG_COLOR}`}>
                         <TableRow className="border-b border-border">
-                            {tableColumns.map((column: DataTableColumn) => (
+                            {tableColumns.map((column) => (
                                 <TableHead
                                     key={column.field}
                                     className={`
@@ -161,14 +157,14 @@ export const DataTable = ({
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            rows.map((row: DataTableRow) => (
+                            rows.map((row) => (
                                 <TableRow
-                                    key={row.id}
+                                    key={idDeFila(row)}
                                     className={`${ROW_HOVER_COLOR} ${getRowClassName?.(row) ?? ''}`} // Hover de la fila
-                                    onMouseEnter={onRowHover ? () => onRowHover(row.id) : undefined}
-                                    onFocus={onRowHover ? () => onRowHover(row.id) : undefined}
+                                    onMouseEnter={onRowHover ? () => onRowHover(idDeFila(row)) : undefined}
+                                    onFocus={onRowHover ? () => onRowHover(idDeFila(row)) : undefined}
                                 >
-                                    {tableColumns.map((column: DataTableColumn) => (
+                                    {tableColumns.map((column) => (
                                         <TableCell
                                             key={column.field}
                                             className={`

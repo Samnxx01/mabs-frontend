@@ -69,7 +69,7 @@ export function useAdminNavbar(props: AdminNavbarProps) {
           return
         }
         setLogoUrl(null)
-      } catch (_error) {
+      } catch {
         if (!active) return
         // No fallback sin JWT: evita mostrar un logo publico global (otra marca) en rutas admin.
         if (!recargaEnVivo) setLogoUrl(null)
@@ -107,7 +107,7 @@ export function useAdminNavbar(props: AdminNavbarProps) {
 
         if (!active) return
         setAdminHomePath(privateHome || readCachedPrivateHomeRoute() || '/public/render/home')
-      } catch (_error) {
+      } catch {
         if (!active) return
         setAdminHomePath(readCachedPrivateHomeRoute() || '/public/render/home')
       }

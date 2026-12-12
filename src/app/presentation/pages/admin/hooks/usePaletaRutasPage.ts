@@ -138,11 +138,6 @@ export function usePaletaRutasPage() {
   }, []);
 
 
-  useEffect(() => {
-    void cargarLogo();
-  }, []);
-
-
   /**
    * Cambió el branding en otra sesión: cada campo se actualiza solo si el usuario no lo había modificado
    * respecto de lo último guardado, y no se muestran avisos ni cargas.
@@ -221,7 +216,7 @@ export function usePaletaRutasPage() {
       aplicarPaletaEnApp(fusionarColoresApp(paletaColores) as ColoresPaleta);
       toast.success('Colores guardados y aplicados en toda la app.');
       cerrarModalPaleta();
-    } catch (error: any) { toast.error(error?.message || 'No se pudo guardar los colores.'); }
+    } catch (error: unknown) { toast.error((error as Error)?.message || 'No se pudo guardar los colores.'); }
     finally { setPaletaSaving(false); }
   };
 
@@ -239,6 +234,10 @@ export function usePaletaRutasPage() {
     }
   };
 
+  useEffect(() => {
+    void cargarLogo();
+  }, []);
+
 
   const subirLogo = async (file?: File): Promise<void> => {
     if (!file) return;
@@ -251,8 +250,8 @@ export function usePaletaRutasPage() {
       invalidateSplashLogoCache();
       await cargarLogo();
       toast.success('Logo subido correctamente.');
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo subir el logo.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No se pudo subir el logo.');
     } finally {
       setLogoUploading(false);
     }
@@ -281,8 +280,8 @@ export function usePaletaRutasPage() {
       }
       await cargarImagenesFondo();
       toast.success('Imagen subida. Guarda los fondos para publicarla.');
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo subir la imagen de fondo.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No se pudo subir la imagen de fondo.');
     } finally {
       setLoginBackgroundUploading(false);
     }
@@ -318,8 +317,8 @@ export function usePaletaRutasPage() {
       const saved = await guardarBrandingPrivado(payload);
       setBranding(saved || payload);
       toast.success('Fondos guardados correctamente.');
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudieron guardar los fondos.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No se pudieron guardar los fondos.');
     } finally {
       setLoginBackgroundSaving(false);
     }
@@ -356,8 +355,8 @@ export function usePaletaRutasPage() {
       await cargarImagenesFondo();
       setImagenAEliminar(null);
       toast.success('Imagen eliminada correctamente.');
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo eliminar la imagen.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No se pudo eliminar la imagen.');
     } finally {
       setImagenEliminando(false);
     }
@@ -378,8 +377,8 @@ export function usePaletaRutasPage() {
       if (homeImageUrl === imagen.url) setHomeImageUrl(updated.url);
       await cargarImagenesFondo();
       toast.success('Imagen reemplazada correctamente.');
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo reemplazar la imagen.');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'No se pudo reemplazar la imagen.');
     }
   };
 

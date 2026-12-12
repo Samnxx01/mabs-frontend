@@ -389,6 +389,28 @@ export function usePoliticasRuntimePanel() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formOpen, creandoNueva, opcionesRuntime?.contexto?.tenantSuperAdminId]);
 
+  const cargarMetadataBypass = (politica: PoliticaRuntime) => {
+    const meta = (politica.condiciones?.metadata ?? {}) as { motorEvento?: string; alcance?: string };
+    const motor = String(meta.motorEvento || meta.alcance || '').trim().toUpperCase();
+    setMotorEvento(motor);
+  };
+
+  const cargarMetadataAccion = (politica: PoliticaRuntime) => {
+    const meta = (politica.condiciones?.metadata ?? {}) as {
+      accionIds?: string[];
+      accionId?: string;
+      rutaId?: string;
+      formularioComponent?: string;
+    };
+    const ids = [
+      ...(Array.isArray(meta.accionIds) ? meta.accionIds : []),
+      ...(meta.accionId ? [meta.accionId] : []),
+    ].map((id) => String(id).trim()).filter(Boolean);
+    setAccionIds(normalizarIdsApi(Array.from(new Set(ids))));
+    setRecursoRutaId(normalizarIdApiOpcional(meta.rutaId) || '');
+    setRecursoFormulario(meta.formularioComponent ? String(meta.formularioComponent) : '');
+  };
+
   useEffect(() => {
     if (creandoNueva || !politicaSeleccionada || codigo === NUEVA_POLITICA_VALUE) return;
     setPoliticaEditId(politicaId(politicaSeleccionada));
@@ -429,28 +451,6 @@ export function usePoliticasRuntimePanel() {
     setFiltroAccion('');
     setMotorEvento('');
     setDecision(null);
-  };
-
-  const cargarMetadataBypass = (politica: PoliticaRuntime) => {
-    const meta = (politica.condiciones?.metadata ?? {}) as { motorEvento?: string; alcance?: string };
-    const motor = String(meta.motorEvento || meta.alcance || '').trim().toUpperCase();
-    setMotorEvento(motor);
-  };
-
-  const cargarMetadataAccion = (politica: PoliticaRuntime) => {
-    const meta = (politica.condiciones?.metadata ?? {}) as {
-      accionIds?: string[];
-      accionId?: string;
-      rutaId?: string;
-      formularioComponent?: string;
-    };
-    const ids = [
-      ...(Array.isArray(meta.accionIds) ? meta.accionIds : []),
-      ...(meta.accionId ? [meta.accionId] : []),
-    ].map((id) => String(id).trim()).filter(Boolean);
-    setAccionIds(normalizarIdsApi(Array.from(new Set(ids))));
-    setRecursoRutaId(normalizarIdApiOpcional(meta.rutaId) || '');
-    setRecursoFormulario(meta.formularioComponent ? String(meta.formularioComponent) : '');
   };
 
   const editarPolitica = (politica: PoliticaRuntime) => {

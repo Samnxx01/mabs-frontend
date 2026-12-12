@@ -39,8 +39,8 @@ export function useDashboardVenta() {
             ]);
             setProductos(productosResp);
             setConfigs(configsResp);
-        } catch (error: any) {
-            toast.error(error?.message || 'No se pudo cargar DashboardVenta.');
+        } catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo cargar DashboardVenta.');
         } finally {
             setLoading(false);
         }
@@ -142,8 +142,8 @@ export function useDashboardVenta() {
             );
 
             await loadData();
-        } catch (error: any) {
-            toast.error(error?.message || 'No se pudo guardar la configuración.');
+        } catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo guardar la configuración.');
         } finally {
             setSaving(false);
         }

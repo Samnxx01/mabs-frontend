@@ -22,7 +22,8 @@ export function usePoliticaBypassPanel() {
   const solicitudFiltros = useRef(0);
   useEffect(() => {
     activo.current = true;
-    return () => { activo.current = false; ++solicitudCatalogo.current; ++solicitudFiltros.current; };
+    // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+    const solicitudCatalogoCierre = solicitudCatalogo; const solicitudFiltrosCierre = solicitudFiltros; return () => { activo.current = false; ++solicitudCatalogoCierre.current; ++solicitudFiltrosCierre.current; };
   }, []);
 
   const filtrosQuery = useMemo<PoliticaBypassFiltrosQuery>(() => ({
@@ -32,7 +33,7 @@ export function usePoliticaBypassPanel() {
     apisDominiosId: filterApisDominios || undefined,
   }), [filterTenantSA, filterTenantGlobal, filterUsuario, filterApisDominios]);
   const filtrosActuales = useRef(filtrosQuery);
-  filtrosActuales.current = filtrosQuery;
+  useEffect(() => { filtrosActuales.current = filtrosQuery; }); // Última versión, guardada en un efecto y no durante el render.
 
   const cargarFiltros = useCallback(async (query: PoliticaBypassFiltrosQuery = {}) => {
     if (!activo.current) return null;
@@ -79,7 +80,7 @@ export function usePoliticaBypassPanel() {
 
   useEffect(() => {
     void cargarFiltros(filtrosQuery);
-  }, [cargarFiltros, filterTenantSA, filterTenantGlobal, filterUsuario]);
+  }, [cargarFiltros, filtrosQuery, filterTenantSA, filterTenantGlobal, filterUsuario]);
 
   useEffect(() => {
     void cargar();

@@ -24,6 +24,14 @@ import { useRealtimeConnectionStatus } from "@/app/realtime/useRealtimeConnectio
 import * as inventarioCalculos from "@/app/services/inventario/inventarioCalculosService";
 import type { InventarioOrdenCompra } from "@/app/services/inventarioService";
 import { useEffect, useMemo, useState } from "react";
+/** Campos donde puede venir la razón social del usuario para el encabezado de impresión. */
+type DatosEmpresaUsuario = {
+    corporativo?: { razon_social?: string };
+    tenantCorporativo?: { razon_social?: string };
+    perfil?: { corporativo?: { razon_social?: string }; razon_social?: string };
+    empresa?: string;
+    nombreEmpresa?: string;
+};
 export type InventarioPageProps = {
     /** Rutas dinámicas que deben abrir una pestaña concreta al montar (p. ej. wrapper `InventarioOrdenComprasTab.tsx`). */
     initialActiveTab?: InventarioTabValue;
@@ -48,7 +56,7 @@ export function useInventario(props: InventarioPageProps = {}) {
     });
     const tenantScope = user?.auth?.tenantScope || {};
     const nombreCorporativoImpresion = useMemo(() => {
-        const currentUser = user as Record<string, any> | null;
+        const currentUser = user as DatosEmpresaUsuario | null;
         return String(currentUser?.corporativo?.razon_social
             || currentUser?.tenantCorporativo?.razon_social
             || currentUser?.perfil?.corporativo?.razon_social

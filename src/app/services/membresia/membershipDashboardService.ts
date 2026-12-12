@@ -19,7 +19,7 @@ export const getReferidoListarMiMembresia = () =>
  * Ejecuta `POST /api/referido/membresias/{referido.relacionId}/enviar-renovacion` (cliente apiFetch).
  * Extraída de `MembershipDashboard.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param referido - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param referido - Valor que se inserta en la ruta o en la query de la URL. ({ relacionId })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  * Endpoint: POST /api/referido/membresias/{relacionId}/enviar-renovacion
@@ -27,6 +27,6 @@ export const getReferidoListarMiMembresia = () =>
  * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
  * Usado por: pages/membresia/hooks/useMembershipDashboard
  */
-export const postReferidoMembresiasEnviarRenovacion = (referido: any) =>
+export const postReferidoMembresiasEnviarRenovacion = (referido: { relacionId: string | number }) =>
     apiFetch(`/api/referido/membresias/${encodeURIComponent(referido.relacionId)}/enviar-renovacion`,
                 { method: 'POST' });

@@ -13,7 +13,7 @@ const BANDERAS: Array<[keyof FieldSpec, string]> = [
 
 /** Lista desplegable nativa con los colores de la paleta. */
 export function Opciones({ label, value, opciones, vacio, onChange, disabled }: {
-  label: string; value: string; opciones: Array<string | [string, string]>; vacio?: string;
+  label: string; value: string | undefined; opciones: Array<string | [string, string]>; vacio?: string;
   onChange: (v: string) => void; disabled?: boolean;
 }): React.ReactElement {
   return (

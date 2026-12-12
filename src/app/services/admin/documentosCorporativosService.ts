@@ -26,11 +26,11 @@ export const getConfigParametrizacionListarDocumentosCoporativa2 = (id: string) 
  * Ejecuta `POST /api/config/parametrizacion/guardar/cerficados/coporativa` (cliente apiFetch; envía cuerpo).
  * Extraída de `DocumentosCorporativos.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param formData - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param formData - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfigParametrizacionGuardarCerficadosCoporativa = (formData: any) =>
+export const postConfigParametrizacionGuardarCerficadosCoporativa = (formData: unknown) =>
     apiFetch('/api/config/parametrizacion/guardar/cerficados/coporativa', {
         method: 'POST',
         body: formData,

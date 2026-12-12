@@ -100,11 +100,12 @@ export function useBrandingPorRuta(
     recargarRef.current = cargarBranding;
     cargarBranding();
 
+    const variablesAplicadas = appliedVarsRef; // Set de variables CSS aplicadas, no un nodo del DOM.
     return () => {
       recargarRef.current = null;
       observer.disconnect();
-      appliedVarsRef.current.forEach((cssVar) => document.documentElement.style.removeProperty(cssVar));
-      appliedVarsRef.current.clear();
+      variablesAplicadas.current.forEach((cssVar) => document.documentElement.style.removeProperty(cssVar));
+      variablesAplicadas.current.clear();
     };
-  }, [pathname, token]);
+  }, [pathname, token, appliedVarsRef]);
 }

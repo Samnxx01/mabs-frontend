@@ -36,12 +36,13 @@ export function useDashboardPipelineBComision() {
       if (sync?.ok === false) toast.error(sync.pipelineA?.msg ? `${sync.msg || 'Error al sincronizar.'} (${sync.pipelineA.msg})` : sync.msg || 'Error al sincronizar comisiones.');
       else if (sync?.sincronizadas || sync?.pipelineA?.sincronizadas) toast.success((sync.msg || 'Sincronizacion completada.') + (sync.pipelineA?.sincronizadas ? ` | ${sync.pipelineA.sincronizadas} calculos de comision` : ''));
       else if (sync?.pipelineA?.omitidas) toast.warning(sync.pipelineA.msg || 'No se crearon calculos de comision. Revisa la configuracion y el detalle del resultado.');
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (!actual() || options?.silencioso) return;
-      toast.error(error?.message || 'No se pudo cargar el dashboard de comisiones.'); datosConsulta.current = consulta; setDatos(null);
+      toast.error((error as Error)?.message || 'No se pudo cargar el dashboard de comisiones.'); datosConsulta.current = consulta; setDatos(null);
     } finally { if (actual()) setLoading(false); }
   }, [consulta, estado, page, vigente]);
   const cargarActual = useRef(loadDashboard); cargarActual.current = loadDashboard;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: al limpiar se invalida la lectura en vuelo incrementando el contador actual (no es un nodo DOM)
   useEffect(() => { void loadDashboard(); return () => { ++lectura.current; }; }, [loadDashboard]);
   useComisionesRealtime(() => loadDashboard({ silencioso: true }));
 
@@ -67,8 +68,8 @@ export function useDashboardPipelineBComision() {
           setModal({ scope, open: false });
         }
         await cargarActual.current({ sincronizar: tipo === 'reencolar' });
-      } catch (error: any) {
-        if (vigente()) toast.error(error?.message || 'No se pudo completar la operacion de comisiones.');
+      } catch (error: unknown) {
+        if (vigente()) toast.error((error as Error)?.message || 'No se pudo completar la operacion de comisiones.');
       } finally {
         if (bloqueo.current === promesa) {
           bloqueo.current = null;
@@ -81,7 +82,8 @@ export function useDashboardPipelineBComision() {
   const dashboard = datosConsulta.current === consulta ? datos : null;
   const kpi = dashboard?.kpi, funnel = dashboard?.funnel, registros = dashboard?.registros ?? [];
   const detalleProductos = dashboard?.detalleProductos, kpiProductos = detalleProductos?.kpiProductos, paginacion = dashboard?.paginacion, flujo = dashboard?.flujo ?? [];
-  const maxFlujoCount = useMemo(() => Math.max(...flujo.map(paso => paso.count), 1), [flujo]);
+  const flujoDashboard = dashboard?.flujo;
+  const maxFlujoCount = useMemo(() => Math.max(...(flujoDashboard ?? []).map(paso => paso.count), 1), [flujoDashboard]);
   const resumenProductosConRegla = useMemo(() => ({ base: Number(kpi?.montoBaseTotal ?? 0), comision: Number(kpi?.montoComisionTotal ?? 0), materializada: Number(kpi?.comisionMaterializadaTotal ?? 0) }), [kpi]);
   return { loadDashboard, confirmarReencolar: () => ejecutar('reencolar'), aprobarComision: (row: PipelineBComisionRegistro) => ejecutar('aprobar', row),
     kpi, funnel, registros, detalleProductos, kpiProductos, paginacion, flujo, maxFlujoCount, resumenProductosConRegla,

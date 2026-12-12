@@ -40,6 +40,7 @@ export function useParametrosGobernanzaVista(estado: ReturnType<typeof useParame
         const metas = Array.from(buildDiosReglaSaMetasMap().values());
         const rows = buildDiosReglaSaAccesoHelpRows(metas, jerarquiaSaCounters, String(tenantGlobalActor?.tenantSuperAdminId || '').trim());
         return { rows, jwtScopeFullValidado: scopeJwtSaAlcanceJerarquiaValidado, jwtSaTieneCorporativo: saJerarquiaTieneCorporativoEnCountersEfectivo };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- buildDiosReglaSaMetasMap lee su contexto diferido (cambia de identidad en cada render); sus entradas reales son las dependencias de la lista
     }, [
         tenantSuperAdminsJerarquiaCounters,
         jerarquiaSaCounters,

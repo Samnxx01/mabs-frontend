@@ -115,6 +115,7 @@ export function useGestionRutas() {
     reloadCatalogos();
     window.addEventListener('mabs-auth-changed', reloadCatalogos);
     return () => window.removeEventListener('mabs-auth-changed', reloadCatalogos);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- carga de catálogos una sola vez al montar (más el evento de sesión); los loaders se recrean en cada render
   }, []);
 
   const { resolveTableParentId, findRouteByAnyId, getRouteNameById, getRouteHierarchyLabel, matchesRouteSearch } = crearJerarquiaRuta({
@@ -207,6 +208,7 @@ export function useGestionRutas() {
     if (isModalOpen || !recargaPendienteRef.current) return;
     recargaPendienteRef.current = false;
     recargarEnVivo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo debe reaccionar al cierre del modal; recargarEnVivo se recrea en cada render
   }, [isModalOpen]);
 
   const { openRouteModal, closeRouteModal } = useModalRuta({

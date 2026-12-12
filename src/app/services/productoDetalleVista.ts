@@ -24,7 +24,8 @@ export const urlMedioProducto = (url: string): string => {
   const value = String(url || '').trim();
   if (!value || value.startsWith('http') || value.startsWith('data:') || value.startsWith('blob:')) return value;
   if (!value.startsWith('/api') || !API_BASE_URL.startsWith('http')) return value;
-  return `${API_BASE_URL.replace(/\/api\/?$/, '')}${value}`;
+  // Una base terminada en / tambien debe producir /api, sin duplicar separadores.
+  return `${API_BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}${value}`;
 };
 
 /** Nombre de la categoría a mostrar; si no hay, el tipo de producto. */

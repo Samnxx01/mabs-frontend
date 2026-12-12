@@ -1,6 +1,20 @@
 // Servicio HTTP de ParametrizacionCatologTenant.tsx (extraído del componente para centralizar las llamadas a la API).
 // Cada función conserva la URL, el método y el cuerpo originales; el componente solo la invoca.
-import { apiFetch } from '@/app/services/api';
+import { apiFetch, type ApiHeaders } from '@/app/services/api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
+
+/** Estado de edición de un nivel de generación (campos que viajan en el PUT). */
+export interface EstadoEdicionNivelGeneracion {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  generation_tenant: string;
+}
+
+/** Descriptor de endpoint con el método HTTP a usar. */
+export interface EndpointConMetodo {
+  method?: string;
+}
 
 /**
  * Ejecuta `GET /api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/secuencia` (cliente apiFetch).
@@ -59,15 +73,15 @@ export const getAccesoGlobalesJerarquiaRolesParametrizacion2 = (pid: string) =>
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param item - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param item - Dato que forma parte del cuerpo/opciones de la petición. (unknown; solo se lee `securityPlatform`)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putAccesoGlobalesJerarquiaRolesParametrizacion = (id: string, item: any) =>
+export const putAccesoGlobalesJerarquiaRolesParametrizacion = (id: string, item: unknown) =>
     apiFetch(`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/${id}`, {
         method: 'PUT',
         body: {
-          securityPlatform: !item?.securityPlatform,
+          securityPlatform: !leerProp(item, 'securityPlatform'),
         },
       });
 
@@ -75,11 +89,11 @@ export const putAccesoGlobalesJerarquiaRolesParametrizacion = (id: string, item:
  * Ejecuta `PUT /api/config/tenant/tipo/acceso/globales/jerarquia/roles/{nvlListEditState.id}` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param nvlListEditState - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (any)
+ * @param nvlListEditState - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (EstadoEdicionNivelGeneracion)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putTipoAccesoGlobalesJerarquiaRoles = (nvlListEditState: any) =>
+export const putTipoAccesoGlobalesJerarquiaRoles = (nvlListEditState: EstadoEdicionNivelGeneracion) =>
     apiFetch(`/api/config/tenant/tipo/acceso/globales/jerarquia/roles/${nvlListEditState.id}`, {
         method: 'PUT',
         body: {
@@ -170,11 +184,11 @@ export const putGlobalesJerarquiaRolesParametrizacionReintentos = (parsed: numbe
  * Ejecuta `GET /api/config/tenant/tipo/acceso/globales/jerarquia/roles?nvl={payload.nvl}&generation_tenant={payload.generation_tenant}` (cliente apiFetch).
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param payload - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param payload - Valor que se inserta en la ruta o en la query de la URL. ({ nvl, generation_tenant })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getTipoAccesoGlobalesJerarquiaRoles3 = (payload: any) =>
+export const getTipoAccesoGlobalesJerarquiaRoles3 = (payload: { nvl: string | number | boolean; generation_tenant: string | number | boolean }) =>
     apiFetch(`/api/config/tenant/tipo/acceso/globales/jerarquia/roles?nvl=${encodeURIComponent(payload.nvl)}&generation_tenant=${encodeURIComponent(payload.generation_tenant)}`,
         { method: 'GET' });
 
@@ -182,11 +196,11 @@ export const getTipoAccesoGlobalesJerarquiaRoles3 = (payload: any) =>
  * Ejecuta `POST /api/config/tenant/tipo/acceso/globales/jerarquia/roles` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postTipoAccesoGlobalesJerarquiaRoles = (payload: any) =>
+export const postTipoAccesoGlobalesJerarquiaRoles = (payload: unknown) =>
     apiFetch('/api/config/tenant/tipo/acceso/globales/jerarquia/roles', {
             method: 'POST',
             body: payload,
@@ -226,11 +240,11 @@ export const postAccesoGlobalesJerarquiaRolesParametrizacion = (parentId: string
  * Ejecuta `GET /api/config/tenant/tipo/acceso/globales/jerarquia/roles?nvl={String(catalogBody.nvl ?? '')}&generation_tenant={String(catalogBody.generation_t…}` (cliente apiFetch).
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param catalogBody - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param catalogBody - Valor que se inserta en la ruta o en la query de la URL. ({ nvl, generation_tenant })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getTipoAccesoGlobalesJerarquiaRoles4 = (catalogBody: any) =>
+export const getTipoAccesoGlobalesJerarquiaRoles4 = (catalogBody: { nvl?: unknown; generation_tenant?: unknown }) =>
     apiFetch(`/api/config/tenant/tipo/acceso/globales/jerarquia/roles?nvl=${encodeURIComponent(String(catalogBody.nvl ?? ''))}&generation_tenant=${encodeURIComponent(String(catalogBody.generation_tenant ?? ''))}`,
           { method: 'GET' });
 
@@ -239,15 +253,15 @@ export const getTipoAccesoGlobalesJerarquiaRoles4 = (catalogBody: any) =>
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param path - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param ep - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param headers - Cabeceras HTTP adicionales de la petición. (any)
+ * @param ep - Dato que forma parte del cuerpo/opciones de la petición. (EndpointConMetodo)
+ * @param headers - Cabeceras HTTP adicionales de la petición. (ApiHeaders)
  * @param hasBody - Dato que forma parte del cuerpo/opciones de la petición. (boolean)
- * @param catalogBody - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param securityPlatform - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param catalogBody - Dato que forma parte del cuerpo/opciones de la petición. (objeto abierto)
+ * @param securityPlatform - Dato que forma parte del cuerpo/opciones de la petición. (boolean o 'true'/'false')
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getApi = (path: string, ep: any, headers: any, hasBody: boolean, catalogBody: any, securityPlatform: any) =>
+export const getApi = (path: string, ep: EndpointConMetodo, headers: ApiHeaders | undefined, hasBody: boolean, catalogBody: Record<string, unknown> | undefined, securityPlatform: unknown) =>
     apiFetch(path, {
               method: ep.method,
               headers,
@@ -277,19 +291,20 @@ export const getAccesoGlobalesJerarquiaRolesParametrizacion4 = (parentId: string
  * Ejecuta `GET URL calculada (existingConfig?._id || existingConfig?.iud ? `/ap…)` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param existingConfig - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (any)
- * @param securityPlatform - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param existingConfig - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (unknown; se lee `_id` o `iud`)
+ * @param securityPlatform - Dato que forma parte del cuerpo/opciones de la petición. (unknown; solo `true` cuenta como activo)
  * @param parentId - Dato que forma parte del cuerpo/opciones de la petición. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getAccesoGlobalesJerarquiaRolesParametrizacion5 = (existingConfig: any, securityPlatform: any, parentId: string) =>
-    apiFetch(existingConfig?._id || existingConfig?.iud
-              ? `/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/${existingConfig?._id || existingConfig?.iud}`
+export const getAccesoGlobalesJerarquiaRolesParametrizacion5 = (existingConfig: unknown, securityPlatform: unknown, parentId: string) => {
+    const idExistente = leerProp(existingConfig, '_id') || leerProp(existingConfig, 'iud');
+    return apiFetch(idExistente
+              ? `/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion/${idExistente}`
               : '/api/config/tenant/tipo/acceso/globales/jerarquia/roles/parametrizacion',
             {
-              method: existingConfig?._id || existingConfig?.iud ? 'PUT' : 'POST',
-              body: existingConfig?._id || existingConfig?.iud
+              method: idExistente ? 'PUT' : 'POST',
+              body: idExistente
                 ? {
                     securityPlatform: securityPlatform === true,
                   }
@@ -298,18 +313,19 @@ export const getAccesoGlobalesJerarquiaRolesParametrizacion5 = (existingConfig: 
                     securityPlatform: securityPlatform === true,
                   },
             });
+};
 
 /**
  * Ejecuta `PATCH /api/seguridad/dominio/{getField(ep.id, 'id')}` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param getField - Valor que se inserta en la ruta o en la query de la URL. (any)
- * @param ep - Valor que se inserta en la ruta o en la query de la URL. (any)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param getField - Valor que se inserta en la ruta o en la query de la URL. (función que lee un campo del formulario)
+ * @param ep - Valor que se inserta en la ruta o en la query de la URL. ({ id })
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const patchSeguridadDominio = (getField: any, ep: any, body: any) =>
+export const patchSeguridadDominio = (getField: (endpointId: string, campo: string) => string, ep: { id: string }, body: unknown) =>
     apiFetch(`/api/seguridad/dominio/${encodeURIComponent(getField(ep.id, 'id'))}`, { method: 'PATCH', body });
 
 /**
@@ -317,12 +333,12 @@ export const patchSeguridadDominio = (getField: any, ep: any, body: any) =>
  * Extraída de `ParametrizacionCatologTenant.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param path - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param ep - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param headers - Cabeceras HTTP adicionales de la petición. (any)
+ * @param ep - Dato que forma parte del cuerpo/opciones de la petición. (EndpointConMetodo)
+ * @param headers - Cabeceras HTTP adicionales de la petición. (ApiHeaders)
  * @param hasBody - Dato que forma parte del cuerpo/opciones de la petición. (boolean)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getApi2 = (path: string, ep: any, headers: any, hasBody: boolean, body: any) =>
+export const getApi2 = (path: string, ep: EndpointConMetodo, headers: ApiHeaders | undefined, hasBody: boolean, body: unknown) =>
     apiFetch(path, { method: ep.method, headers, ...(hasBody ? { body } : {}) });

@@ -71,10 +71,10 @@ export function useAccionesRuta({
       toast.success(response?.message || 'Action completed successfully');
       notifyRoutesUpdated();
       await loadRoutes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error deleting route:', error);
       const fallbackMessage = accionSeleccionada === 'ELIMINAR' ? 'Error deleting route' : 'Error deactivating route';
-      toast.error(error?.message || fallbackMessage);
+      toast.error((error as Error)?.message || fallbackMessage);
     }
   };
 
@@ -84,9 +84,9 @@ export function useAccionesRuta({
       toast.success(`Route ${!route.estadoRuta ? 'enabled' : 'disabled'}`);
       notifyRoutesUpdated();
       await loadRoutes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error toggling route:', error);
-      toast.error(error?.message || 'Error changing route status');
+      toast.error((error as Error)?.message || 'Error changing route status');
     }
   };
 
@@ -109,9 +109,9 @@ export function useAccionesRuta({
       toast.success(next ? 'Navbar publico activado' : 'Navbar publico desactivado');
       notifyRoutesUpdated();
       await loadRoutes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error toggling public route status:', error);
-      toast.error(error?.message || 'Error al cambiar estado publico');
+      toast.error((error as Error)?.message || 'Error al cambiar estado publico');
     }
   };
 
@@ -134,9 +134,9 @@ export function useAccionesRuta({
       toast.success(next ? 'Sidebar privado activado' : 'Sidebar privado desactivado');
       notifyRoutesUpdated();
       await loadRoutes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error toggling private route status:', error);
-      toast.error(error?.message || 'Error al cambiar estado privado');
+      toast.error((error as Error)?.message || 'Error al cambiar estado privado');
     }
   };
 

@@ -1,8 +1,10 @@
 /** Datos y funciones compartidas fuera de la capa visual. */
+import { comoLista, comoObjeto, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 import { type DiosRecursoSuiteJerarquia } from "@/app/services/gobernanza/support/diosReglaRecursosJerarquia";
 import { gobernanzaEntityId } from "@/app/services/gobernanza/support/gobernanzaEntityId";
 import { TENANT_SUPERADMIN_SCOPE_PREFIX } from "@/app/services/gobernanza/support/parametrosGobernanzaConstants";
 import { esEndpointCreacionSaDocumento } from "@/app/services/gobernanza/support/tenantSuperAdminInsertEndpoints";
+import type { FilaApi, NodoArbolRutas, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 export type Vista = {
     id: string;
     label: string;
@@ -131,18 +133,18 @@ export type SaJerarquiaMeta = {
         perfilTelefono?: string | null;
     }[];
 };
-export function computeRuleCatalogPermisosDigest(catalog: Record<string, any>): string {
+export function computeRuleCatalogPermisosDigest(catalog: Record<string, unknown>): string {
     const keys = Object.keys(catalog || {}).sort();
     const chunks: string[] = [];
     for (const k of keys) {
-        const r = catalog[k];
-        const vr = (Array.isArray(r?.recurso) ? r.recurso : [])
-            .map((x: any) => String(x?._id || x || '').trim())
+        const r = comoObjeto(catalog[k]);
+        const vr = comoLista(r.recurso)
+            .map((x) => String(leerProp(x, '_id') || x || '').trim())
             .filter(Boolean)
             .sort()
             .join(',');
-        const ar = (Array.isArray(r?.accionesUsu) ? r.accionesUsu : [])
-            .map((x: any) => String(x?._id || x || '').trim())
+        const ar = comoLista(r.accionesUsu)
+            .map((x) => String(leerProp(x, '_id') || x || '').trim())
             .filter(Boolean)
             .sort()
             .join(',');
@@ -151,20 +153,20 @@ export function computeRuleCatalogPermisosDigest(catalog: Record<string, any>): 
     }
     return `${keys.length}|${chunks.join(';')}`;
 }
-export function findReglaPlataformaPorSuperAdmin(ruleCatalog: Record<string, any>, tenantSuperAdminId: string): any | undefined {
+export function findReglaPlataformaPorSuperAdmin(ruleCatalog: Record<string, unknown>, tenantSuperAdminId: string): ReglaGobernanza | undefined {
     if (!tenantSuperAdminId)
         return undefined;
     const rows = Object.values(ruleCatalog || {});
-    const matchSa = (r: any) => saIdCoincideEnRegla(r, tenantSuperAdminId);
-    return (rows.find((r: any) => r?.securityPlatform === true && matchSa(r)) ||
-        rows.find((r: any) => r?.securityPlatform === false && matchSa(r)));
+    const matchSa = (r: unknown) => saIdCoincideEnRegla(r, tenantSuperAdminId);
+    return (rows.find((r) => leerProp(r, 'securityPlatform') === true && matchSa(r)) ||
+        rows.find((r) => leerProp(r, 'securityPlatform') === false && matchSa(r))) as ReglaGobernanza | undefined;
 }
-export function saIdCoincideEnRegla(regla: any, tenantSuperAdminId: string): boolean {
+export function saIdCoincideEnRegla(regla: unknown, tenantSuperAdminId: string): boolean {
     const sa = String(tenantSuperAdminId || '').trim();
     if (!sa)
         return false;
     const variantes = new Set<string>([sa]);
-    const gens = Array.isArray(regla?.generacionTenatGlobales) ? regla.generacionTenatGlobales : [];
+    const gens = comoLista(leerProp(regla, 'generacionTenatGlobales'));
     for (const g of gens) {
         for (const gid of collectGobernanzaRefIds(g)) {
             if (variantes.has(gid))
@@ -173,21 +175,22 @@ export function saIdCoincideEnRegla(regla: any, tenantSuperAdminId: string): boo
         if (idsPermisoRefsCoinciden(g, sa))
             return true;
     }
-    const tgList = Array.isArray(regla?.generacionGlovallNvlRoles) ? regla.generacionGlovallNvlRoles : [];
+    const tgList = comoLista(leerProp(regla, 'generacionGlovallNvlRoles'));
     for (const tg of tgList) {
-        if (idsPermisoRefsCoinciden(tg?.tenantSuperAdmin, sa))
+        const tenantSuperAdminTg = leerProp(tg, 'tenantSuperAdmin');
+        if (idsPermisoRefsCoinciden(tenantSuperAdminTg, sa))
             return true;
-        for (const tid of collectGobernanzaRefIds(tg?.tenantSuperAdmin)) {
+        for (const tid of collectGobernanzaRefIds(tenantSuperAdminTg)) {
             if (variantes.has(tid))
                 return true;
         }
     }
     return false;
 }
-export function findReglasPorTenantSuperAdmin(ruleCatalog: Record<string, any>, tenantSuperAdminId: string): any[] {
+export function findReglasPorTenantSuperAdmin(ruleCatalog: Record<string, unknown>, tenantSuperAdminId: string): ReglaGobernanza[] {
     if (!tenantSuperAdminId)
         return [];
-    return Object.values(ruleCatalog || {}).filter((r: any) => saIdCoincideEnRegla(r, tenantSuperAdminId));
+    return Object.values(ruleCatalog || {}).filter((r) => saIdCoincideEnRegla(r, tenantSuperAdminId)) as ReglaGobernanza[];
 }
 export function filterDiosJerarquiaTreeByAllowedIds(tree: DiosRecursoSuiteJerarquia[], allowedIds: Set<string>): DiosRecursoSuiteJerarquia[] {
     if (!tree.length || !allowedIds.size)
@@ -242,46 +245,48 @@ export function esNvl12ParametrosResueltosDesdeJwt(endpointId: string, selectedN
     const { esTenantGlobal, esTenantCorporativo } = resolverNvlGeneracionMeta(nvlOptions.find((o) => o.id === selectedNvlId));
     return esTenantGlobal || esTenantCorporativo;
 }
-export const getTipoNodoLabel = (node: any): string => String(node?.tipoNodoId?.codigo || node?.tipoNodo || '').trim().toUpperCase();
-export const esNodoFormularioLike = (node: any): boolean => {
+export const getTipoNodoLabel = (node: unknown): string => String(leerProp(node, 'tipoNodoId', 'codigo') || leerProp(node, 'tipoNodo') || '').trim().toUpperCase();
+export const esNodoFormularioLike = (node: unknown): boolean => {
     const tipo = getTipoNodoLabel(node);
     return tipo === 'FORMULARIO' || tipo === 'SUBFORMULARIO';
 };
-export const hasChildNodes = (node: any): boolean => Array.isArray(node?.children) && node.children.length > 0;
-export const collectFormularioLikeNodes = (nodes: any[] = []): any[] => {
-    const collected: any[] = [];
-    const walk = (items: any[] = []) => {
+export const hasChildNodes = (node: unknown): boolean => comoLista(leerProp(node, 'children')).length > 0;
+export const collectFormularioLikeNodes = (nodes: unknown[] = []): NodoArbolRutas[] => {
+    const collected: NodoArbolRutas[] = [];
+    const walk = (items: unknown[] = []) => {
         items.forEach((item) => {
             if (!item)
                 return;
             if (esNodoFormularioLike(item)) {
-                collected.push(item);
+                collected.push(item as NodoArbolRutas);
             }
-            if (Array.isArray(item.children) && item.children.length > 0) {
-                walk(item.children);
+            const hijos = comoLista(leerProp(item, 'children'));
+            if (hijos.length > 0) {
+                walk(hijos);
             }
         });
     };
     walk(nodes);
     return collected;
 };
-export const getModuloNodes = (suite: any): any[] => (suite?.children || []).filter((n: any) => !esNodoFormularioLike(n) || hasChildNodes(n));
-export const collectAllNodes = (nodes: any[] = []): any[] => {
-    const collected: any[] = [];
-    const walk = (items: any[] = []) => {
+export const getModuloNodes = (suite: unknown): NodoArbolRutas[] => comoLista(leerProp(suite, 'children')).filter((n) => !esNodoFormularioLike(n) || hasChildNodes(n)) as NodoArbolRutas[];
+export const collectAllNodes = (nodes: unknown[] = []): NodoArbolRutas[] => {
+    const collected: NodoArbolRutas[] = [];
+    const walk = (items: unknown[] = []) => {
         items.forEach((item) => {
             if (!item)
                 return;
-            collected.push(item);
-            if (Array.isArray(item.children) && item.children.length > 0) {
-                walk(item.children);
+            collected.push(item as NodoArbolRutas);
+            const hijos = comoLista(leerProp(item, 'children'));
+            if (hijos.length > 0) {
+                walk(hijos);
             }
         });
     };
     walk(nodes);
     return collected;
 };
-export const getEntityId = (value: any): string => gobernanzaEntityId(value);
+export const getEntityId = (value: unknown): string => gobernanzaEntityId(value);
 export const safeAccionEtiqueta = (etiquetas: unknown, fallback: string): string => {
     const raw = typeof etiquetas === 'string'
         ? etiquetas.trim()
@@ -347,8 +352,8 @@ export const extractPermisoRefIds = (refs: unknown): string[] => {
     });
     return Array.from(out);
 };
-export const resolveContextoIdFromRegla = (rule: any, contextosList: ContextOption[]): string => {
-    const ctxArr = Array.isArray(rule?.contextoDefi) ? rule.contextoDefi : [];
+export const resolveContextoIdFromRegla = (rule: unknown, contextosList: ContextOption[]): string => {
+    const ctxArr = comoLista(leerProp(rule, 'contextoDefi'));
     const raw = ctxArr[0];
     const candidates = collectGobernanzaRefIds(raw);
     const fallback = normalizePermisoRefId(raw);
@@ -409,12 +414,12 @@ export const vistaIdMatchesIdSet = (fid: string, idSet: Set<string>): boolean =>
     }
     return false;
 };
-export const getEntityLabel = (value: any): string => String(value?.label ||
-    value?.nombre ||
-    value?.name ||
-    value?.razon_social ||
-    value?.titulo ||
-    value?.correo ||
+export const getEntityLabel = (value: unknown): string => String(leerProp(value, 'label') ||
+    leerProp(value, 'nombre') ||
+    leerProp(value, 'name') ||
+    leerProp(value, 'razon_social') ||
+    leerProp(value, 'titulo') ||
+    leerProp(value, 'correo') ||
     '').trim();
 export const buildVistaLocationMap = (rutasJerarquia: NodoRuta[] = []): {
     byId: Map<string, VistaLoc>;
@@ -431,10 +436,10 @@ export const buildVistaLocationMap = (rutasJerarquia: NodoRuta[] = []): {
     rutasJerarquia.forEach((suite) => {
         const suiteId = getEntityId(suite);
         const suiteName = String(suite?.name || '').trim();
-        const suitePath = String((suite as any)?.path || '').trim();
+        const suitePath = String(suite?.path || '').trim();
         // La suite misma puede ser una vista heredada (p. ej. "Inicio" en raíz)
         reg(suiteId, suitePath, { suiteId, suiteName, moduloId: '', moduloName: '' });
-        (suite.children || []).forEach((child: any) => {
+        (suite.children || []).forEach((child) => {
             const childId = getEntityId(child);
             const childName = String(child?.name || '').trim();
             const childPath = String(child?.path || '').trim();
@@ -443,7 +448,7 @@ export const buildVistaLocationMap = (rutasJerarquia: NodoRuta[] = []): {
                 return;
             }
             // Módulo con hijos → mapear cada descendiente y el módulo mismo
-            collectAllNodes(child.children || []).forEach((node: any) => {
+            collectAllNodes(child.children || []).forEach((node) => {
                 const nodeId = getEntityId(node);
                 const nodePath = String(node?.path || '').trim();
                 reg(nodeId, nodePath, { suiteId, suiteName, moduloId: childId, moduloName: childName });
@@ -548,37 +553,38 @@ export const parseMaybeJson = (value: string): unknown => {
         return JSON.parse(raw);
     return raw;
 };
-export const pickArray = (payload: any, keys: string[]): any[] => {
+export const pickArray = (payload: unknown, keys: string[]): FilaApi[] => {
     for (const key of keys) {
-        const value = payload?.[key];
+        const value = leerProp(payload, key);
         if (Array.isArray(value))
-            return value;
+            return value as FilaApi[];
     }
     return [];
 };
-export const pickTenantCorporate = (row: any): string => {
-    return String(row?.coporativo?.razon_social ||
-        row?.coporativo?.titulo ||
-        row?.coporativo?.nombre ||
-        row?.coporativo?.label ||
-        row?.coporativo?.nit_ruc_rtn ||
-        (typeof row?.coporativo === 'string' ? row?.coporativo : '') ||
-        row?.razonSocial ||
-        row?.label ||
+export const pickTenantCorporate = (row: unknown): string => {
+    const coporativo = leerProp(row, 'coporativo');
+    return String(leerProp(coporativo, 'razon_social') ||
+        leerProp(coporativo, 'titulo') ||
+        leerProp(coporativo, 'nombre') ||
+        leerProp(coporativo, 'label') ||
+        leerProp(coporativo, 'nit_ruc_rtn') ||
+        (typeof coporativo === 'string' ? coporativo : '') ||
+        leerProp(row, 'razonSocial') ||
+        leerProp(row, 'label') ||
         'Sin corporativo');
 };
-export const buildTenantGlobalContextLabel = (row: any, id: string): string => {
-    const usuariosAsociados = Array.isArray(row?.usuariosAsociados) ? row.usuariosAsociados : [];
+export const buildTenantGlobalContextLabel = (row: unknown, id: string): string => {
+    const usuariosAsociados = comoLista(leerProp(row, 'usuariosAsociados'));
     const nombres = usuariosAsociados
-        .map((usuario: any) => {
-        const nombre = String(usuario?.perfil?.nombre_cliente || '').trim();
-        const apellido = String(usuario?.perfil?.apellido || '').trim();
+        .map((usuario) => {
+        const nombre = String(leerProp(usuario, 'perfil', 'nombre_cliente') || '').trim();
+        const apellido = String(leerProp(usuario, 'perfil', 'apellido') || '').trim();
         const nombreCompleto = `${nombre} ${apellido}`.trim();
-        return nombreCompleto || String(usuario?.correo || '').trim();
+        return nombreCompleto || String(leerProp(usuario, 'correo') || '').trim();
     })
         .filter(Boolean);
-    if (String(row?.label || '').trim() && nombres.length) {
-        return String(row.label).trim();
+    if (String(leerProp(row, 'label') || '').trim() && nombres.length) {
+        return String(leerProp(row, 'label')).trim();
     }
     if (nombres.length === 1) {
         return `${nombres[0]} | ${id}`;
@@ -586,24 +592,25 @@ export const buildTenantGlobalContextLabel = (row: any, id: string): string => {
     if (nombres.length > 1) {
         return `${nombres[0]} +${nombres.length - 1} | ${id}`;
     }
-    const rolName = String(row?.rol || row?.rolesMabs?.rol || '').trim();
-    return String(row?.label ||
+    const rolName = String(leerProp(row, 'rol') || leerProp(row, 'rolesMabs', 'rol') || '').trim();
+    return String(leerProp(row, 'label') ||
         (rolName ? `${rolName} | ${id}` : '') ||
-        row?.name ||
-        row?.nombre ||
-        row?.titulo ||
+        leerProp(row, 'name') ||
+        leerProp(row, 'nombre') ||
+        leerProp(row, 'titulo') ||
         id);
 };
-export const pickTenantCorreo = (row: any): string => {
-    const usuariosAsociados = Array.isArray(row?.usuariosAsociados) ? row.usuariosAsociados : [];
-    return String(row?.correo ||
-        row?.email ||
-        row?.usuarioId?.correo ||
-        row?.usuarioId?.email ||
-        row?.rolesMabs?.usuarioId?.correo ||
-        row?.rolesMabs?.usuarioId?.email ||
-        usuariosAsociados.find((usuario: any) => usuario?.correo || usuario?.email)?.correo ||
-        usuariosAsociados.find((usuario: any) => usuario?.correo || usuario?.email)?.email ||
+export const pickTenantCorreo = (row: unknown): string => {
+    const usuariosAsociados = comoLista(leerProp(row, 'usuariosAsociados'));
+    const usuarioConCorreo = usuariosAsociados.find((usuario) => leerProp(usuario, 'correo') || leerProp(usuario, 'email'));
+    return String(leerProp(row, 'correo') ||
+        leerProp(row, 'email') ||
+        leerProp(row, 'usuarioId', 'correo') ||
+        leerProp(row, 'usuarioId', 'email') ||
+        leerProp(row, 'rolesMabs', 'usuarioId', 'correo') ||
+        leerProp(row, 'rolesMabs', 'usuarioId', 'email') ||
+        leerProp(usuarioConCorreo, 'correo') ||
+        leerProp(usuarioConCorreo, 'email') ||
         '').trim();
 };
 export const isTenantSuperAdminScopeOption = (value: string): boolean => String(value || '').trim().startsWith(TENANT_SUPERADMIN_SCOPE_PREFIX);
@@ -658,13 +665,14 @@ export const normalizeGobernanzaApiIds = (value: unknown, parentKey = ''): unkno
     }
     return shouldNormalizeGobernanzaIdKey(parentKey) ? normalizeGobernanzaApiIdValue(value) : value;
 };
-export const normalizeGobernanzaRequestPayloadIds = (payload: any): any => {
-    if (!payload?.body || typeof payload.body !== 'object')
+export const normalizeGobernanzaRequestPayloadIds = <T>(payload: T): T => {
+    const cuerpo = leerProp(payload, 'body');
+    if (!cuerpo || typeof cuerpo !== 'object')
         return payload;
     return {
-        ...payload,
-        body: normalizeGobernanzaApiIds(payload.body),
-    };
+        ...comoObjeto(payload),
+        body: normalizeGobernanzaApiIds(cuerpo),
+    } as T;
 };
 export const parseGobernanzaBooleanField = (value: unknown): boolean | undefined => {
     if (value === true || value === false)

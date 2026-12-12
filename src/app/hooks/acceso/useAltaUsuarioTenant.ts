@@ -9,14 +9,21 @@ export function useAltaUsuarioTenant<T>({ crear, scopeKey, despues, mensaje }: {
   despues: () => Promise<unknown>;
   mensaje: string;
 }) {
-  const contexto = useRef({ key: scopeKey });
-  if (contexto.current.key !== scopeKey) contexto.current = { key: scopeKey };
-  const scope = contexto.current, activo = useRef(false), pendiente = useRef<Promise<ResultadoAltaUsuario | undefined> | null>(null);
-  const posterior = useRef(despues); posterior.current = despues;
   const [cargando, setCargando] = useState(false), [error, setError] = useState<Error | null>(null);
+  // El ámbito es un objeto nuevo por identidad; se renueva durante el render al comparar con la clave previa (sin escribir refs).
+  const [ambito, setAmbito] = useState({ key: scopeKey });
+  let scope = ambito;
+  if (ambito.key !== scopeKey) {
+    scope = { key: scopeKey }; setAmbito(scope);
+    // Un error de otra identidad no se muestra en el nuevo ámbito.
+    setError(null);
+  }
+  const contexto = useRef(scope), activo = useRef(false), pendiente = useRef<Promise<ResultadoAltaUsuario | undefined> | null>(null);
+  const posterior = useRef(despues);
   const actual = () => activo.current && contexto.current === scope;
   useEffect(() => { activo.current = true; return () => { activo.current = false; }; }, []);
-  useEffect(() => { setError(null); }, [scope]);
+  // El ámbito vigente y el último "despues" se guardan en un efecto, no durante el render.
+  useEffect(() => { contexto.current = scope; posterior.current = despues; });
   const ejecutar = (data: T): Promise<ResultadoAltaUsuario | undefined> => {
     if (!actual()) return Promise.resolve(undefined);
     if (pendiente.current) return pendiente.current;

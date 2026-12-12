@@ -9,7 +9,7 @@
  * - Entrega cargando, totales, listas ordenadas, alertas de vigencia y el envio. Cache: NO EXISTE.
  * - Limpieza: la suscripcion la retira useComisionesRealtime.
  */
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -49,17 +49,8 @@ export function useMembershipDashboard(user: ReturnType<typeof useAuth>['user'],
         )
     );
 
-    useEffect(() => {
-        fetchReferidos();
-    }, []);
-
-
-    // Tiempo real: comisiones/red del usuario (scope 'referidos'); solo se vuelve a consultar.
-    useComisionesRealtime((evento) => {
-        if (evento?.scopes?.includes('referidos')) return fetchReferidos();
-    });
-
-    const fetchReferidos = async (): Promise<void> => {
+    /** Consulta los referidos; solo usa setters de estado y servicios, por eso su referencia es estable. */
+    const fetchReferidos = useCallback(async (): Promise<void> => {
         try {
             setLoadingReferidos(true);
             const response = await getReferidoListarMiMembresia();
@@ -70,7 +61,17 @@ export function useMembershipDashboard(user: ReturnType<typeof useAuth>['user'],
         } finally {
             setLoadingReferidos(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchReferidos();
+    }, [fetchReferidos]);
+
+
+    // Tiempo real: comisiones/red del usuario (scope 'referidos'); solo se vuelve a consultar.
+    useComisionesRealtime((evento) => {
+        if (evento?.scopes?.includes('referidos')) return fetchReferidos();
+    });
 
     const handleEnviarRenovacion = async (referido: ReferidoRelacion): Promise<void> => {
         if (!referido.relacionId || enviandoRenovacionId) return;

@@ -1,4 +1,5 @@
 import { apiFetch } from '@/app/services/api';
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { gobernanzaEntityId } from './support/gobernanzaEntityId';
 import { normalizeGobernanzaRequestPayloadIds } from './support/parametrosGobernanzaPureHelpers';
 
@@ -49,41 +50,44 @@ const idDe = (ref: unknown): string => {
 const lista = (ref: unknown): string[] => (Array.isArray(ref) ? ref.map(idDe).filter(Boolean) : []);
 
 export async function listarTenantGlobalesTg(): Promise<TenantGlobalOpcion[]> {
-  const res: any = await apiFetch(`${BASE}/global/reglas/tenants`, { method: 'GET' });
-  const rows: any[] = Array.isArray(res?.data) ? res.data : [];
+  const res: unknown = await apiFetch(`${BASE}/global/reglas/tenants`, { method: 'GET' });
+  const rows = comoLista(leerProp(res, 'data'));
   return rows
-    .map((t) => ({ id: idDe(t?.id), label: String(t?.label || t?.id || '').trim() }))
+    .map((t) => ({ id: idDe(leerProp(t, 'id')), label: String(leerProp(t, 'label') || leerProp(t, 'id') || '').trim() }))
     .filter((t) => t.id);
 }
 
 export async function listarReglasTg(tenantGlobalId: string): Promise<ReglaTg[]> {
   const q = new URLSearchParams({ tenantGlobal: gobernanzaEntityId(tenantGlobalId) });
-  const res: any = await apiFetch(`${BASE}/global/listar/reglas?${q.toString()}`, { method: 'GET' });
-  const rows: any[] = Array.isArray(res?.data) ? res.data : [];
+  const res: unknown = await apiFetch(`${BASE}/global/listar/reglas?${q.toString()}`, { method: 'GET' });
+  const rows = comoLista(leerProp(res, 'data'));
   return rows
     .map((r) => ({
-      xReglaId: String(r?.['x-regla-id'] || r?.iud || r?.reglaIdEncrypted || ''),
-      rid: String(r?.rid || ''),
-      tenantGlobalId: idDe(Array.isArray(r?.generacionGlovallNvlRoles) ? r.generacionGlovallNvlRoles[0] : null),
-      vistaIds: lista(r?.recurso),
-      accionIds: lista(r?.accionesUsu),
-      politicaIds: lista(r?.politicasRuntimeIds),
-      actualizadaEn: String(r?.updatedAt || r?.createdAt || ''),
+      xReglaId: String(leerProp(r, 'x-regla-id') || leerProp(r, 'iud') || leerProp(r, 'reglaIdEncrypted') || ''),
+      rid: String(leerProp(r, 'rid') || ''),
+      tenantGlobalId: idDe(comoLista(leerProp(r, 'generacionGlovallNvlRoles'))[0] ?? null),
+      vistaIds: lista(leerProp(r, 'recurso')),
+      accionIds: lista(leerProp(r, 'accionesUsu')),
+      politicaIds: lista(leerProp(r, 'politicasRuntimeIds')),
+      actualizadaEn: String(leerProp(r, 'updatedAt') || leerProp(r, 'createdAt') || ''),
     }))
     .filter((r) => r.xReglaId);
 }
 
 export async function obtenerCatalogoTg(tenantGlobalId: string): Promise<CatalogoTg> {
   const q = new URLSearchParams({ tenantGlobal: gobernanzaEntityId(tenantGlobalId) });
-  const res: any = await apiFetch(`${BASE}/global/reglas/catalogo?${q.toString()}`, { method: 'GET' });
-  const data = res?.data ?? {};
+  const res: unknown = await apiFetch(`${BASE}/global/reglas/catalogo?${q.toString()}`, { method: 'GET' });
+  const data = leerProp(res, 'data') ?? {};
+  const vistas = leerProp(data, 'vistas');
+  const acciones = leerProp(data, 'acciones');
+  const politicaIds = leerProp(data, 'politicaIds');
   return {
-    origenTecho: data?.techoJerarquia?.origen === 'propio'
+    origenTecho: leerProp(data, 'techoJerarquia', 'origen') === 'propio'
       ? 'reglas parametrizadas del tenant global'
-      : data?.techoJerarquia?.origen === 'saPadre' ? 'tenant padre' : 'regla DIOS / plataforma',
-    vistas: Array.isArray(data?.vistas) ? data.vistas : [],
-    acciones: Array.isArray(data?.acciones) ? data.acciones : [],
-    politicaIds: Array.isArray(data?.politicaIds) ? data.politicaIds.map(String) : null,
+      : leerProp(data, 'techoJerarquia', 'origen') === 'saPadre' ? 'tenant padre' : 'regla DIOS / plataforma',
+    vistas: Array.isArray(vistas) ? vistas : [],
+    acciones: Array.isArray(acciones) ? acciones : [],
+    politicaIds: Array.isArray(politicaIds) ? politicaIds.map(String) : null,
   };
 }
 
@@ -93,14 +97,14 @@ const cuerpoPermisos = ({ vistaIds, accionIds, politicaIds }: CuerpoReglaTg) => 
 });
 
 export async function crearReglaTg(tenantGlobalId: string, cuerpo: CuerpoReglaTg): Promise<string> {
-  const res: any = await apiFetch(
+  const res: unknown = await apiFetch(
     `${BASE}/tipo/crear/globales/reglas/jerarquia/roles`,
     normalizeGobernanzaRequestPayloadIds({
       method: 'POST',
       body: { tenantGlobal: tenantGlobalId, contextoDefi: null, ...cuerpoPermisos(cuerpo) },
     }),
   );
-  return String(res?.msg || 'Regla de tenant global creada correctamente.');
+  return String(leerProp(res, 'msg') || 'Regla de tenant global creada correctamente.');
 }
 
 export async function actualizarReglaTg(
@@ -108,7 +112,7 @@ export async function actualizarReglaTg(
   tenantGlobalId: string,
   cuerpo: CuerpoReglaTg,
 ): Promise<string> {
-  const res: any = await apiFetch(
+  const res: unknown = await apiFetch(
     `${BASE}/tipo/actualizar/globales/reglas/jerarquia`,
     normalizeGobernanzaRequestPayloadIds({
       method: 'PUT',
@@ -116,27 +120,28 @@ export async function actualizarReglaTg(
       body: { tenantGlobal: tenantGlobalId, ...cuerpoPermisos(cuerpo) },
     }),
   );
-  return String(res?.msg || 'Regla de tenant global actualizada correctamente.');
+  return String(leerProp(res, 'msg') || 'Regla de tenant global actualizada correctamente.');
 }
 
 export async function desactivarReglaTg(xReglaId: string): Promise<string> {
-  const res: any = await apiFetch(`${BASE}/tipo/desactivar/globales/reglas/jerarquia`, {
+  const res: unknown = await apiFetch(`${BASE}/tipo/desactivar/globales/reglas/jerarquia`, {
     method: 'DELETE',
     headers: { 'x-regla-id': xReglaId },
   });
-  return String(res?.msg || 'Regla de tenant global desactivada correctamente.');
+  return String(leerProp(res, 'msg') || 'Regla de tenant global desactivada correctamente.');
 }
 
 export async function eliminarReglaTg(xReglaId: string): Promise<string> {
-  const res: any = await apiFetch(`${BASE}/tipo/eliminar/globales/reglas/jerarquia`, {
+  const res: unknown = await apiFetch(`${BASE}/tipo/eliminar/globales/reglas/jerarquia`, {
     method: 'DELETE',
     headers: { 'x-regla-id': xReglaId },
   });
-  return String(res?.msg || 'Regla de tenant global eliminada correctamente.');
+  return String(leerProp(res, 'msg') || 'Regla de tenant global eliminada correctamente.');
 }
 
 /** Consulta cancelable de metodos de la vista; el backend conserva la autoridad de permisos. */
 export async function obtenerMetodosVistaTg(paths: string[], signal?: AbortSignal): Promise<string[]> {
- const res: any = await apiFetch('/api/seguridad/rutas/mis-acciones?paths='+encodeURIComponent(paths.join(',')),{method:'GET',signal});
- return Array.isArray(res?.data?.metodos) ? res.data.metodos.map((m:unknown)=>String(m).toUpperCase()) : [];
+ const res: unknown = await apiFetch('/api/seguridad/rutas/mis-acciones?paths='+encodeURIComponent(paths.join(',')),{method:'GET',signal});
+ const metodos = leerProp(res, 'data', 'metodos');
+ return Array.isArray(metodos) ? metodos.map((m:unknown)=>String(m).toUpperCase()) : [];
 }

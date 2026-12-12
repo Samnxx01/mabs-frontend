@@ -30,16 +30,17 @@ export function useCategoriaImagenModal({ target, onClose, onSaved, textosPorEnt
   const [saving, setSaving] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
-  useEffect(() => {
+  // Se ajusta durante el render al abrir/cambiar/cerrar el ítem (comparando con el valor previo); `global` puede llegar
+  // después sin pisar lo que se esté editando, porque solo se lee cuando cambia `target`.
+  const [targetPrevio, setTargetPrevio] = useState<typeof target | undefined>(undefined);
+  if (targetPrevio !== target) {
+    setTargetPrevio(target);
     // El alcance SIEMPRE vuelve a "Solo este ítem" al abrir o al cerrar, para que una
     // selección previa de "Todas" nunca quede pegada en la siguiente edición.
     setScope('item');
     setConfirmando(false);
-    if (!target) return;
-    setDraft(resolveImagen(target.entidad, target.imagenCard, global[target.entidad]));
-    // Solo al abrir/cambiar de ítem; `global` puede llegar después sin pisar lo que se esté editando.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
+    if (target) setDraft(resolveImagen(target.entidad, target.imagenCard, global[target.entidad]));
+  }
 
   const errors = useMemo(() => validateImagen(entidad, draft), [entidad, draft]);
   const valid = Object.keys(errors).length === 0;

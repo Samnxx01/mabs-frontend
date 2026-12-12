@@ -3,6 +3,8 @@ import { toast } from 'react-toastify';
 import inventarioService from '@/app/services/inventarioService';
 import reglasContablesService, { type AmbitoReglaContable, type CatalogoCodigo, type TenantAlcanceImpuesto } from '@/app/services/reglasContablesService';
 import { errorMessage, AlcanceReglasOcModalProps } from './alcanceReglasOcModalTipos';
+import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
+import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 
 /**
  * Estado, efectos y acciones de AlcanceReglasOcModal. Las llamadas HTTP van por los servicios;
@@ -10,6 +12,8 @@ import { errorMessage, AlcanceReglasOcModalProps } from './alcanceReglasOcModalT
  */
 export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
   const { open, onOpenChange, onSaved } = props;
+  const capacidad = useAlcanceFormulario(open);
+  const [dirty, setDirty] = useState(false);
 
   const [catalogo, setCatalogo] = useState<AmbitoReglaContable[]>([]);
 
@@ -66,11 +70,12 @@ export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
 
 
   useEffect(() => {
-    if (open) void cargar();
+    if (open) { setDirty(false); void cargar(); }
   }, [cargar, open]);
 
 
   const guardar = async (): Promise<void> => {
+    if (capacidad.loading || !capacidad.puedeParametrizar) return;
     try {
       setSaving(true);
       await inventarioService.actualizarConfigCompras({
@@ -94,18 +99,37 @@ export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
     }
   };
 
+  const marcarTenant = (id: string, marcado: boolean) => {
+    setDirty(true);
+    capacidad.marcarSucio(true);
+    setTenantsCompartidos(prev => marcado ? [...new Set([...prev, id])] : prev.filter(valor => valor !== id));
+  };
+  const marcarAmbito = (codigo: string, marcado: boolean) => {
+    setDirty(true);
+    capacidad.marcarSucio(true);
+    setSeleccionados(prev => marcado ? [...new Set([...prev, codigo])] : prev.filter(valor => valor !== codigo));
+  };
+  useInventarioRealtime(evento => {
+    if (!open || saving || !evento.scopes.some(scope => ['configuracion', 'catalogos', '*'].includes(scope))) return;
+    if (dirty) {
+      toast.info('El alcance cambio en otra sesion. Tus cambios sin guardar se conservan.', { toastId: 'alcance-contable-remoto' });
+      return;
+    }
+    return cargar();
+  });
   return {
     guardar,
     catalogo,
     tributos,
     codigoDianImpuesto,
-    setCodigoDianImpuesto,
+    setCodigoDianImpuesto: (codigo: string) => { setDirty(true); setCodigoDianImpuesto(codigo); },
     seleccionados,
-    setSeleccionados,
+    marcarAmbito,
     tenants,
     tenantsCompartidos,
-    setTenantsCompartidos,
-    loading,
+    marcarTenant,
+    loading: loading || capacidad.loading,
+    puedeParametrizar: capacidad.puedeParametrizar,
     saving,
   };
 }

@@ -28,11 +28,11 @@ export const getRegistroListarRegistro = () =>
  * Extraída de `Dashboard.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putSeguridadPruebasActualizarRegistro = (id: string, body: any) =>
+export const putSeguridadPruebasActualizarRegistro = (id: string, body: unknown) =>
     apiFetch(`/api/seguridad/pruebas/actualizar/registro/${adminEntityIdForPath(id)}`, { method: 'PUT', body });
 
 /**
@@ -72,12 +72,12 @@ export const getRegistroAdminPasswordCaducidadTipos = () =>
  * Extraída de `Dashboard.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param codigo - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (string)
- * @param caducidadForm - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param caducidadForm - Dato que forma parte del cuerpo/opciones de la petición. (objeto abierto)
  * @param dias - Dato que forma parte del cuerpo/opciones de la petición. (number)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putRegistroAdminPasswordCaducidadTipos = (codigo: string, caducidadForm: any, dias: number) =>
+export const putRegistroAdminPasswordCaducidadTipos = (codigo: string, caducidadForm: Record<string, unknown>, dias: number) =>
     apiFetch(`/api/registro/admin/password-caducidad/tipos/${encodeURIComponent(codigo)}`, {
                 method: 'PUT',
                 body: { ...caducidadForm, codigo, duracionDias: dias },

@@ -188,8 +188,8 @@ export function useConfiguracionMembresia() {
         setVigenciaEditandoId(null);
         setVigenciaDraft(VIGENCIA_VACIA);
         await cargarVigencias();
-        } catch (error: any) {
-            mostrarError(error.message || (editando ? 'No se pudo actualizar la vigencia.' : 'No se pudo crear la vigencia.'));
+        } catch (error: unknown) {
+            mostrarError((error as { message?: string } | null)?.message || (editando ? 'No se pudo actualizar la vigencia.' : 'No se pudo crear la vigencia.'));
         }
     };
 
@@ -219,8 +219,8 @@ export function useConfiguracionMembresia() {
             if (String(v.id) === vigenciaEditandoId) cancelarEdicionVigencia();
             if (formCrear.vigenciaAtribucionId === String(v.id)) updateCrear('vigenciaAtribucionId', '');
             await cargarVigencias();
-        } catch (error: any) {
-            mostrarError(error.message || 'No se pudo eliminar la vigencia.');
+        } catch (error: unknown) {
+            mostrarError((error as { message?: string } | null)?.message || 'No se pudo eliminar la vigencia.');
         }
     };
 
@@ -230,10 +230,10 @@ export function useConfiguracionMembresia() {
             const { referidores, politicas } = await cargarAprobacionMembresia();
             setReferidoresAprobacion(referidores);
             setPoliticasAprobacion(politicas);
-        } catch (error: any) {
+        } catch (error: unknown) {
             setReferidoresAprobacion([]);
             setPoliticasAprobacion([]);
-            mostrarError(error.message || 'No se pudieron validar el referidor y sus políticas.');
+            mostrarError((error as { message?: string } | null)?.message || 'No se pudieron validar el referidor y sus políticas.');
         } finally {
             setLoadingAprobacion(false);
         }
@@ -247,8 +247,8 @@ export function useConfiguracionMembresia() {
             setTipoPagoDraft({ codigo: '', nombre: '', descripcion: '', estado: true, duracionHoras: null });
             setDuracionUnidad('DIAS');
             await cargarOpcionesPago();
-        } catch (error: any) {
-            mostrarError(error.message || 'No se pudo guardar el tipo de pago.');
+        } catch (error: unknown) {
+            mostrarError((error as { message?: string } | null)?.message || 'No se pudo guardar el tipo de pago.');
         } finally {
             setGuardandoTipoPago(false);
         }
@@ -275,8 +275,8 @@ export function useConfiguracionMembresia() {
                 setTipoPagoDraft({ codigo: '', nombre: '', descripcion: '', estado: true, duracionHoras: null });
                 setDuracionUnidad('DIAS');
             }
-        } catch (error: any) {
-            mostrarError(error.message || 'No se pudo eliminar el tipo de pago.');
+        } catch (error: unknown) {
+            mostrarError((error as { message?: string } | null)?.message || 'No se pudo eliminar el tipo de pago.');
         } finally {
             setEliminandoTipoPagoCodigo(null);
         }
@@ -313,7 +313,7 @@ export function useConfiguracionMembresia() {
         try {
             await deleteApi2(m);
             await cargarMembresias();
-        } catch (error: any) { mostrarError(error.message || 'No se pudo eliminar la parametrizacion.'); }
+        } catch (error: unknown) { mostrarError((error as { message?: string } | null)?.message || 'No se pudo eliminar la parametrizacion.'); }
         finally { setLoadingAccion(null); }
     };
 
@@ -324,8 +324,8 @@ export function useConfiguracionMembresia() {
             await putApi(m);
             toast.success(m.esPrecioDefault ? 'Sincronizaci?n Wompi desactivada.' : 'Membres?a sincronizada. La anterior qued? desactivada.');
             await cargarMembresias();
-        } catch (err: any) {
-            mostrarError(err.message || 'No se pudo cambiar la sincronizaci?n.');
+        } catch (err: unknown) {
+            mostrarError((err as { message?: string } | null)?.message || 'No se pudo cambiar la sincronizaci?n.');
         } finally {
             setLoadingAccion(null);
         }
@@ -361,8 +361,8 @@ export function useConfiguracionMembresia() {
                     : '¡Membresía creada correctamente!'
             );
             setFormCrear(INITIAL_CREAR);
-        } catch (err: any) {
-            mostrarError(err.message || 'Error al crear la membresía.');
+        } catch (err: unknown) {
+            mostrarError((err as { message?: string } | null)?.message || 'Error al crear la membresía.');
         } finally {
             setLoadingAccion(null);
         }
@@ -375,8 +375,8 @@ export function useConfiguracionMembresia() {
             toast.success('¡Parametrización de membresía creada exitosamente!');
             setFormCrear(prev => ({ ...INITIAL_CREAR, emailInvitado: prev.emailInvitado }));
             await cargarMembresias(); // refrescar tabla
-        } catch (err: any) {
-            mostrarError(err.message || 'Error al crear la parametrización.');
+        } catch (err: unknown) {
+            mostrarError((err as { message?: string } | null)?.message || 'Error al crear la parametrización.');
         } finally {
             setLoadingAccion(null);
         }
@@ -391,8 +391,8 @@ export function useConfiguracionMembresia() {
             toast.success('¡Membresía actualizada correctamente!');
             setModalAbierto(false);
             await cargarMembresias();
-        } catch (err: any) {
-            mostrarError(err.message || 'Error al actualizar.');
+        } catch (err: unknown) {
+            mostrarError((err as { message?: string } | null)?.message || 'Error al actualizar.');
         } finally {
             setLoadingEditar(false);
         }

@@ -9,7 +9,7 @@ const modules = import.meta.glob<{ default: ComponentType<object> }>(
 );
 
 // Función para obtener el componente lazy por nombre
-export function getLazyComponent(componentName: string): React.LazyExoticComponent<any> | null {
+export function getLazyComponent(componentName: string): React.LazyExoticComponent<ComponentType<object>> | null {
     const path = Object.keys(modules).find(p => {
         const fileName = p.split('/').pop()?.replace('.tsx', '');
         return fileName === componentName;

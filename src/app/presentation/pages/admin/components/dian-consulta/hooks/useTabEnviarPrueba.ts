@@ -1,6 +1,6 @@
 // Estado y acciones de la pestaña "Enviar factura de prueba".
 import { useState } from 'react';
-import { enviarFacturaPrueba, consultarEstadoZip, type DianEnvioResponse, type DianZipEstadoResponse } from '@/app/services/dianService';
+import { enviarFacturaPrueba, consultarEstadoZip, type DianEnvioPruebaPayload, type DianEnvioResponse, type DianZipEstadoResponse } from '@/app/services/dianService';
 import { PAYLOAD_INICIAL } from '../../../hooks/qrScannerModalTipos';
 
 /** Envío de la factura de prueba a la DIAN y consulta del estado del ZIP. */
@@ -21,9 +21,9 @@ export function useTabEnviarPrueba() {
     setZipKey(null);
     setZipResultado(null);
 
-    let parsed: any;
+    let parsed: DianEnvioPruebaPayload;
     try {
-      parsed = JSON.parse(payload);
+      parsed = JSON.parse(payload) as DianEnvioPruebaPayload;
     } catch {
       setError('El JSON del payload no es válido. Corrígelo antes de enviar.');
       return;
@@ -36,8 +36,8 @@ export function useTabEnviarPrueba() {
       if (res.data?.zipKey) {
         setZipKey(res.data.zipKey);
       }
-    } catch (err: any) {
-      setError(err?.message || 'Error al enviar la factura a DIAN');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error al enviar la factura a DIAN');
     } finally {
       setLoading(false);
     }
@@ -50,8 +50,8 @@ export function useTabEnviarPrueba() {
     try {
       const res = await consultarEstadoZip(zipKey);
       setZipResultado(res);
-    } catch (err: any) {
-      setZipError(err?.message || 'Error al consultar el estado del ZIP');
+    } catch (err: unknown) {
+      setZipError((err as Error)?.message || 'Error al consultar el estado del ZIP');
     } finally {
       setZipLoading(false);
     }

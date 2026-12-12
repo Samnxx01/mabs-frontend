@@ -64,7 +64,7 @@ export function useAccionesPedidoCheckout({
     setPagoPreparado(false);
     setCarritoIdPago(null);
     setActiveStep(0);
-  }, [reintentarPago]);
+  }, [reintentarPago, setPagoPreparado, setCarritoIdPago, setActiveStep]);
 
 
   const resetUiPedidoCancelado = useCallback(() => {
@@ -73,7 +73,7 @@ export function useAccionesPedidoCheckout({
     setCarritoIdPago(null);
     setDatosFacturacionSesion(null);
     setActiveStep(0);
-  }, [resetTrasCancelarPedido]);
+  }, [resetTrasCancelarPedido, setPagoPreparado, setCarritoIdPago, setDatosFacturacionSesion, setActiveStep]);
 
 
   /** Escenario 1 DECLINED: sale sin cancelar — limpia caché declined y deja carrito listo para nuevo checkout. */

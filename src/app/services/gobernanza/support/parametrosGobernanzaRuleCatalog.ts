@@ -1,17 +1,19 @@
+import { comoLista, comoObjeto, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
+import type { ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 /** Digest y búsquedas sobre catálogo de reglas (ParametrosGobernanza). */
 /** Cambia si recurso/acciones o metadatos de cualquier regla cambian (no solo la cantidad de claves). */
-export function computeRuleCatalogPermisosDigest(catalog: Record<string, any>): string {
+export function computeRuleCatalogPermisosDigest(catalog: Record<string, unknown>): string {
     const keys = Object.keys(catalog || {}).sort();
     const chunks: string[] = [];
     for (const k of keys) {
-        const r = catalog[k];
-        const vr = (Array.isArray(r?.recurso) ? r.recurso : [])
-            .map((x: any) => String(x?._id || x || '').trim())
+        const r = comoObjeto(catalog[k]);
+        const vr = comoLista(r.recurso)
+            .map((x) => String(leerProp(x, '_id') || x || '').trim())
             .filter(Boolean)
             .sort()
             .join(',');
-        const ar = (Array.isArray(r?.accionesUsu) ? r.accionesUsu : [])
-            .map((x: any) => String(x?._id || x || '').trim())
+        const ar = comoLista(r.accionesUsu)
+            .map((x) => String(leerProp(x, '_id') || x || '').trim())
             .filter(Boolean)
             .sort()
             .join(',');
@@ -21,16 +23,16 @@ export function computeRuleCatalogPermisosDigest(catalog: Record<string, any>): 
     return `${keys.length}|${chunks.join(';')}`;
 }
 /** Regla de plataforma por tenantSuperAdmin en GET listar reglas: prioriza securityPlatform true (histórico), luego false. */
-export function findReglaPlataformaPorSuperAdmin(ruleCatalog: Record<string, any>, tenantSuperAdminId: string): any | undefined {
+export function findReglaPlataformaPorSuperAdmin(ruleCatalog: Record<string, unknown>, tenantSuperAdminId: string): ReglaGobernanza | undefined {
     if (!tenantSuperAdminId)
         return undefined;
     const rows = Object.values(ruleCatalog || {});
-    const matchSa = (r: any) => {
-        const gens = Array.isArray(r?.generacionTenatGlobales) ? r.generacionTenatGlobales : [];
-        return gens.some((g: any) => String(g?._id || g || '').trim() === tenantSuperAdminId);
+    const matchSa = (r: unknown) => {
+        const gens = comoLista(leerProp(r, 'generacionTenatGlobales'));
+        return gens.some((g) => String(leerProp(g, '_id') || g || '').trim() === tenantSuperAdminId);
     };
-    return (rows.find((r: any) => r?.securityPlatform === true && matchSa(r)) ||
-        rows.find((r: any) => r?.securityPlatform === false && matchSa(r)));
+    return (rows.find((r) => leerProp(r, 'securityPlatform') === true && matchSa(r)) ||
+        rows.find((r) => leerProp(r, 'securityPlatform') === false && matchSa(r))) as ReglaGobernanza | undefined;
 }
 export type DominioPorSaMap = Record<string, string> | Map<string, string>;
 function getDominioFromMap(map: DominioPorSaMap, saId: string): string {
@@ -84,27 +86,27 @@ export function buildDominioPorSaMapFromSaMetas(metas: Array<{
     return m;
 }
 /** Reglas cuyo arreglo `generacionTenatGlobales` referencia el tenantSuperAdmin (listar en herencia asociada como respaldo). */
-export function findReglasPorTenantSuperAdmin(ruleCatalog: Record<string, any>, tenantSuperAdminId: string): any[] {
+export function findReglasPorTenantSuperAdmin(ruleCatalog: Record<string, unknown>, tenantSuperAdminId: string): ReglaGobernanza[] {
     if (!tenantSuperAdminId)
         return [];
     const sa = String(tenantSuperAdminId).trim();
-    return Object.values(ruleCatalog || {}).filter((r: any) => {
-        const gens = Array.isArray(r?.generacionTenatGlobales) ? r.generacionTenatGlobales : [];
-        return gens.some((g: any) => String(g?._id || g || '').trim() === sa);
-    });
+    return Object.values(ruleCatalog || {}).filter((r) => {
+        const gens = comoLista(leerProp(r, 'generacionTenatGlobales'));
+        return gens.some((g) => String(leerProp(g, '_id') || g || '').trim() === sa);
+    }) as ReglaGobernanza[];
 }
 /**
  * Regla propia de un tenantSuperAdmin que NO es de plataforma (securityPlatform distinto de true).
  * Es la única regla de un ascendiente que un tenant hijo puede tomar como plantilla: las reglas y herencias
  * del DIOS no se heredan.
  */
-export function findReglaTenantNoPlataformaPorSuperAdmin(ruleCatalog: Record<string, any>, tenantSuperAdminId: string): any | undefined {
+export function findReglaTenantNoPlataformaPorSuperAdmin(ruleCatalog: Record<string, unknown>, tenantSuperAdminId: string): ReglaGobernanza | undefined {
     if (!tenantSuperAdminId)
         return undefined;
-    return Object.values(ruleCatalog || {}).find((r: any) => {
-        if (r?.securityPlatform === true)
+    return Object.values(ruleCatalog || {}).find((r) => {
+        if (leerProp(r, 'securityPlatform') === true)
             return false;
-        const gens = Array.isArray(r?.generacionTenatGlobales) ? r.generacionTenatGlobales : [];
-        return gens.some((g: any) => String(g?._id || g || '').trim() === tenantSuperAdminId);
-    });
+        const gens = comoLista(leerProp(r, 'generacionTenatGlobales'));
+        return gens.some((g) => String(leerProp(g, '_id') || g || '').trim() === tenantSuperAdminId);
+    }) as ReglaGobernanza | undefined;
 }

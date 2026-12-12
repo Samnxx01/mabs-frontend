@@ -9,13 +9,15 @@ export function usePoliticaBypassRoles({ alcance, roles, scope, onSaved }: { alc
   const enCurso = useRef(false);
   const claveScope = JSON.stringify([alcance, scope.tenantSuperAdminId, scope.tenantGlobalId, scope.usuarioId, scope.apisDominiosId]);
   const scopeActual = useRef(claveScope);
-  scopeActual.current = claveScope;
+  useEffect(() => { scopeActual.current = claveScope; }); // Última versión, guardada en un efecto y no durante el render.
 
   // Depende del contenido y no de la referencia: una recarga en vivo no borra lo escrito si los roles no cambiaron.
   const rolesTexto = roles.join(', ');
-  useEffect(() => {
+  const [claveDraft, setClaveDraft] = useState({ rolesTexto, claveScope });
+  if (claveDraft.rolesTexto !== rolesTexto || claveDraft.claveScope !== claveScope) {
+    setClaveDraft({ rolesTexto, claveScope });
     setDraft(rolesTexto);
-  }, [rolesTexto, claveScope]);
+  }
 
   const guardar = async () => {
     if (enCurso.current) return;

@@ -65,7 +65,13 @@ function gridDesdeApi(modulos: GobernanzaModuloCatalogoItemApi[]): GobernanzaMod
 export function useGobernanzaModulosCatalogo() {
   const activo = useRef(false);
   const solicitud = useRef(0);
-  useEffect(() => { activo.current = true; return () => { activo.current = false; ++solicitud.current; }; }, []);
+  useEffect(() => {
+    activo.current = true;
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- los refs son contadores/banderas de vigencia (no nodos del DOM): la limpieza debe invalidar el valor ACTUAL
+      activo.current = false; ++solicitud.current;
+    };
+  }, []);
   const [modulosApi, setModulosApi] = useState<GobernanzaModuloCatalogoItemApi[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

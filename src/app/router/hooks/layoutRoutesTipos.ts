@@ -4,7 +4,7 @@
 // —— Dynamic component map via Vite glob —————————————————————
 // Escanea TODOS los .tsx de pages/ y components/admin/ automáticamente.
 // Al agregar un nuevo componente, se registra solo con el nombre del archivo.
-export type ComponentMapType = Record<string, React.LazyExoticComponent<any>>;
+export type ComponentMapType = Record<string, React.LazyExoticComponent<React.ComponentType<object>>>;
 
 
 export interface RouteConfig {
@@ -85,7 +85,7 @@ export const rutaCoincideConAutorizadas = (actual: string, autorizadas: Iterable
 
 
 export interface RouteLoadError {
-    status?: number;
+    status?: number | null;
     message: string;
 }
 

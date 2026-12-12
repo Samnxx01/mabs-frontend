@@ -112,7 +112,7 @@ export function useSeleccionLineaMovimiento({ setMovimientoForm, motivosMovimien
         const pendiente = Math.max(0, Number(item.cantidadOrdenada || 0) - Number(item.cantidadRecibida || 0));
         const cantidadReferencia = pendiente > 0
             ? pendiente
-            : Number((item as any).cantidadRecibida || 0) || Number(item.cantidadOrdenada || 0);
+            : Number((item as typeof item & { cantidadRecibida?: number }).cantidadRecibida || 0) || Number(item.cantidadOrdenada || 0);
         const costoUnitarioCalculado = calcularCostoUnitarioOrdenCompra(item);
         setMovimientoForm((prev) => ({
             ...prev,

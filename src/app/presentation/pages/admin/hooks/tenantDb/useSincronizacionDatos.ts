@@ -61,8 +61,8 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
       });
       setSyncPreview(res.data);
       toast.success('Preview generado');
-    } catch (err: any) {
-      toast.error(err?.message ?? 'No se pudo generar el preview');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'No se pudo generar el preview');
     } finally {
       setSyncPreviewLoading(false);
     }
@@ -84,8 +84,8 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
     let filtro: Record<string, unknown> | null;
     try {
       filtro = parseSyncFiltro(syncDataForm.filtroTexto);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Filtro invalido');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Filtro invalido');
       return;
     }
 
@@ -115,9 +115,9 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
         autoClose: 5000,
       });
       void cargarConfigs();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.update(toastId, {
-        render: err?.message ?? `Error ejecutando sincronización de "${coleccion}"`,
+        render: (err as Error)?.message ?? `Error ejecutando sincronización de "${coleccion}"`,
         type: 'error',
         isLoading: false,
         autoClose: 8000,

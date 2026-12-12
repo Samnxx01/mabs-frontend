@@ -132,8 +132,8 @@ export function useParametrizacionGenyProcent(props: Props) {
       const tope = res?.capacidades?.maxGeneracion;
       setMaxGeneracion(tope === null || tope === undefined ? null : Number(tope));
       setPoliticaNiveles(res?.capacidades?.politicaNiveles ?? null);
-    } catch (err: any) {
-      mostrarError(err.message || 'Error al cargar niveles.');
+    } catch (err: unknown) {
+      mostrarError((err as Error).message || 'Error al cargar niveles.');
     } finally {
       setLoading(false);
       setUltimaActualizacion(new Date());
@@ -198,8 +198,8 @@ export function useParametrizacionGenyProcent(props: Props) {
       toast.success(`Nivel Gen${niveles.length} creado correctamente.`);
       setCrearAbierto(false);
       await cargarNiveles();
-    } catch (err: any) {
-      mostrarError(err.message || 'Error al crear nivel.');
+    } catch (err: unknown) {
+      mostrarError((err as Error).message || 'Error al crear nivel.');
     } finally {
       setCreando(false);
     }
@@ -213,8 +213,8 @@ export function useParametrizacionGenyProcent(props: Props) {
       await postReferidoComisionesPersonalizar(alcanceBody);
       toast.success('Niveles propios creados. Ya puedes editarlos.');
       await cargarNiveles();
-    } catch (err: any) {
-      mostrarError(err.message || 'Error al personalizar niveles.');
+    } catch (err: unknown) {
+      mostrarError((err as Error).message || 'Error al personalizar niveles.');
     } finally {
       setPersonalizando(false);
     }
@@ -254,7 +254,7 @@ export function useParametrizacionGenyProcent(props: Props) {
       const json = JSON.parse(await archivo.text());
       const lista: unknown = Array.isArray(json) ? json : json?.niveles;
       if (!Array.isArray(lista) || lista.length === 0) throw new Error('El archivo no contiene niveles.');
-      const filas: FilaImportada[] = lista.map((fila: any, i: number) => {
+      const filas: FilaImportada[] = lista.map((fila, i: number) => {
         const gen = Number(fila?.GeneracionLevel);
         const pct = Number(fila?.porcentaje);
         if (!Number.isInteger(gen) || gen < 0) throw new Error(`Fila ${i + 1}: GeneracionLevel inválido.`);
@@ -262,8 +262,8 @@ export function useParametrizacionGenyProcent(props: Props) {
         return { GeneracionLevel: gen, NombreLevel: String(fila?.NombreLevel ?? `Gen${gen}`), porcentaje: pct };
       });
       setImportPendiente({ archivo: archivo.name, filas });
-    } catch (err: any) {
-      mostrarError(err?.message ? `Archivo inválido: ${err.message}` : 'Archivo inválido: no es un JSON de niveles.');
+    } catch (err: unknown) {
+      mostrarError((err as Error)?.message ? `Archivo inválido: ${(err as Error).message}` : 'Archivo inválido: no es un JSON de niveles.');
     }
   };
 
@@ -286,8 +286,8 @@ export function useParametrizacionGenyProcent(props: Props) {
         destino: etiquetaDestinoImport,
       });
       await cargarNiveles();
-    } catch (err: any) {
-      mostrarError(err.message || 'Error al importar niveles.');
+    } catch (err: unknown) {
+      mostrarError((err as Error).message || 'Error al importar niveles.');
       setImportPendiente(null);
     } finally {
       setImportando(false);
@@ -323,8 +323,8 @@ export function useParametrizacionGenyProcent(props: Props) {
       toast.success('Nivel actualizado correctamente.');
       setModalAbierto(false);
       await cargarNiveles();
-    } catch (err: any) {
-      mostrarError(err.message || 'Error al actualizar nivel.');
+    } catch (err: unknown) {
+      mostrarError((err as Error).message || 'Error al actualizar nivel.');
     } finally {
       setLoadingEditar(false);
     }
@@ -338,8 +338,8 @@ export function useParametrizacionGenyProcent(props: Props) {
       await deleteReferidoComisiones(id);
       toast.success(`Nivel ${nombre} eliminado.`);
       await cargarNiveles();
-    } catch (err: any) {
-      mostrarError(err.message || 'Error al eliminar nivel.');
+    } catch (err: unknown) {
+      mostrarError((err as Error).message || 'Error al eliminar nivel.');
     } finally {
       setEliminandoId(null);
     }

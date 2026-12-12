@@ -133,6 +133,9 @@ export function useCargaFormulariosTenant({ modules, focusModulePath, focusTarje
     modules,
     openParametrizacion,
     openAutorizacion,
+    setLoading, setTarjetasConfig, setTenantSuperAdmins, setSaArbolRama, setJerarquiaSaCounters, setSelectedUsuarios, setMeta,
+    setSelectedSaIds, setSeleccionSaId, setTenantGlobales, setUsuarios, setSelectedTenantGlobales,
+    setRows, setSelectedRutas, setRutaContextoId, setSelectedTarjetaConfigId, setEsDios,
   ]);
 
   useEffect(() => {
@@ -148,5 +151,9 @@ export function useCargaFormulariosTenant({ modules, focusModulePath, focusTarje
     const catalogMatch = resolveCatalogPathForFocus(focusTarjeta, focusModulePath, modules);
     setModuloParametrizarPath(catalogMatch);
     void loadCatalogo();
-  }, [modalAbierto, loadCatalogo, focusModulePath, focusTarjeta, modules]);
+  }, [
+    modalAbierto, loadCatalogo, focusModulePath, focusTarjeta, modules, limpiarFiltros,
+    setSeleccionSaId, setSelectedSaIds, setSaArbolRama, setJerarquiaSaCounters, setTarjetasConfig,
+    setSelectedTarjetaConfigId, setSelectedTenantGlobales, setModuloParametrizarPath,
+  ]);
 }

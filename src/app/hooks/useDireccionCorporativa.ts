@@ -1,12 +1,15 @@
 /** @module Estado, efectos y feedback de DireccionCorporativa. Delega reglas y persistencia al servicio de dominio. */
-import { cargarDireccionCorporativa, cargarCatalogosDireccion, formularioDireccionCorporativa, ciudadesDepartamento, crearDireccionCorporativa, actualizarDireccionCorporativa, etiquetasDireccionCorporativa } from '@/app/services/admin/direccionCorporativaDominioService';
-import React, { useEffect, useRef, useState } from 'react';
+import { cargarDireccionCorporativa, cargarCatalogosDireccion, formularioDireccionCorporativa, type DireccionCorporativaRegistro, ciudadesDepartamento, crearDireccionCorporativa, actualizarDireccionCorporativa, etiquetasDireccionCorporativa } from '@/app/services/admin/direccionCorporativaDominioService';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { toast } from 'react-toastify';
 
+/** Catálogos de ubicación y prefijos tal como los entrega el servicio de dominio. */
+type CatalogosDireccion = Awaited<ReturnType<typeof cargarCatalogosDireccion>>;
+
 export function useDireccionCorporativa() {
 
-  const [activeAddress, setActiveAddress] = useState<any>(null);
+  const [activeAddress, setActiveAddress] = useState<DireccionCorporativaRegistro | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState({
@@ -24,13 +27,11 @@ export function useDireccionCorporativa() {
   const [updating, setUpdating] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const isUpdateModalOpenRef = useRef(false);
-  isUpdateModalOpenRef.current = isUpdateModalOpen;
+  useEffect(() => { isUpdateModalOpenRef.current = isUpdateModalOpen; }); // Última versión, guardada en un efecto y no durante el render.
 
-  const [paises, setPaises] = useState<any[]>([]);
-  const [departamentos, setDepartamentos] = useState<any[]>([]);
-  const [ciudades, setCiudades] = useState<any[]>([]);
-  const [ciudadesUpdate, setCiudadesUpdate] = useState<any[]>([]);
-  const [prefijos, setPrefijos] = useState<any[]>([]);
+  const [paises, setPaises] = useState<CatalogosDireccion['paises']>([]);
+  const [departamentos, setDepartamentos] = useState<CatalogosDireccion['departamentos']>([]);
+  const [prefijos, setPrefijos] = useState<CatalogosDireccion['prefijos']>([]);
   const [, setLoadingParams] = useState(true);
 
   // `silent`: recarga por aviso en tiempo real; no muestra el spinner ni pisa lo que se escribe en el modal.
@@ -47,13 +48,13 @@ export function useDireccionCorporativa() {
       } else {
         setActiveAddress(null);
       }
-    } catch (err) {
+    } catch {
     } finally {
       if (!silent) setLoading(false);
     }
   };
 
-  const prepararUpdateForm = (dir: any) => setUpdateForm(formularioDireccionCorporativa(dir));
+  const prepararUpdateForm = (dir: DireccionCorporativaRegistro) => setUpdateForm(formularioDireccionCorporativa(dir));
 
   useEffect(() => {
     const fetchParams = async () => {
@@ -72,26 +73,21 @@ export function useDireccionCorporativa() {
       }
     };
     fetchParams();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Carga inicial única al montar; fetchDirecciones se recrea en cada render.
   }, []);
 
   // Tiempo real: otra sesión guardó o actualizó la dirección (scope `perfil`) → se vuelve a consultar con este JWT.
   useCorporativoRealtime(() => fetchDirecciones(true), ['perfil']);
 
-  useEffect(() => {
-    if (!form.depId) {
-      setCiudades([]);
-      return;
-    }
-    setCiudades(ciudadesDepartamento(departamentos, form.depId));
-  }, [form.depId, departamentos]);
-
-  useEffect(() => {
-    if (!updateForm.depId) {
-      setCiudadesUpdate([]);
-      return;
-    }
-    setCiudadesUpdate(ciudadesDepartamento(departamentos, updateForm.depId));
-  }, [updateForm.depId, departamentos]);
+  // Las ciudades se derivan del departamento elegido: no necesitan estado propio ni un efecto.
+  const ciudades = useMemo<ReturnType<typeof ciudadesDepartamento>>(
+    () => (form.depId ? ciudadesDepartamento(departamentos, form.depId) : []),
+    [form.depId, departamentos],
+  );
+  const ciudadesUpdate = useMemo<ReturnType<typeof ciudadesDepartamento>>(
+    () => (updateForm.depId ? ciudadesDepartamento(departamentos, updateForm.depId) : []),
+    [updateForm.depId, departamentos],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,9 +117,9 @@ export function useDireccionCorporativa() {
 
         await fetchDirecciones();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Error al guardar dirección:', err);
-      toast.error(err.message || 'Error al guardar');
+      toast.error((err as { message?: string } | null)?.message || 'Error al guardar');
     } finally {
       setSubmitting(false);
     }
@@ -139,9 +135,9 @@ export function useDireccionCorporativa() {
       setIsUpdateModalOpen(false);
 
       await fetchDirecciones();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Error al actualizar dirección:', err);
-      toast.error(err.message || 'Error al actualizar');
+      toast.error((err as { message?: string } | null)?.message || 'Error al actualizar');
     } finally {
       setUpdating(false);
     }

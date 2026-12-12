@@ -34,8 +34,8 @@ export function useCatalogosCorporativos() {
     try {
       const res = await catalogoCorporativoService.listar();
       setCatalogos(res?.data ?? []);
-    } catch (error: any) {
-      toast.error(error?.message || 'Error cargando catálogos');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'Error cargando catálogos');
     } finally {
       setLoading(false);
     }
@@ -59,8 +59,8 @@ export function useCatalogosCorporativos() {
       const res = await catalogoCorporativoService.inicializarDefaults();
       toast.success(res?.msg || 'Catálogos por defecto inicializados');
       void cargarCatalogos();
-    } catch (error: any) {
-      toast.error(error?.message || 'Error al inicializar');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'Error al inicializar');
     } finally {
       setSeeding(false);
     }
@@ -84,8 +84,8 @@ export function useCatalogosCorporativos() {
       } else {
         toast.error(res?.msg || 'No se pudo crear el catálogo');
       }
-    } catch (error: any) {
-      toast.error(error?.message || 'Error al crear catálogo');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'Error al crear catálogo');
     } finally {
       setSubmitting(false);
     }
@@ -102,8 +102,8 @@ export function useCatalogosCorporativos() {
       } else {
         toast.error(res?.msg || 'No se pudo desactivar');
       }
-    } catch (error: any) {
-      toast.error(error?.message || 'Error al desactivar');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'Error al desactivar');
     }
   };
 

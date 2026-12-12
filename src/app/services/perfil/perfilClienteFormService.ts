@@ -81,11 +81,11 @@ export const getSeguridadListarPaisesDepartamentosCiudades = (API_BASE_URL: stri
  *
  * @param endpoint - Valor que se inserta en la ruta o en la query de la URL. (string)
  * @param isCreating - Dato que forma parte del cuerpo/opciones de la petición. (boolean)
- * @param profileData - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param profileData - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getApi = (endpoint: string, isCreating: boolean, profileData: any) =>
+export const getApi = (endpoint: string, isCreating: boolean, profileData: unknown) =>
     apiFetch(endpoint, {
                 method: isCreating ? 'POST' : 'PUT',
                 body: profileData

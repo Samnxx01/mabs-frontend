@@ -79,7 +79,7 @@ export const buildVistaLocationMap = (
 
     reg(suiteId, suitePath, { suiteId, suiteName, moduloId: '', moduloName: '' });
 
-    (suite.children || []).forEach((child: any) => {
+    (suite.children || []).forEach((child) => {
       const childId = getEntityId(child);
       const childName = String(child?.name || '').trim();
       const childPath = String(child?.path || '').trim();
@@ -89,7 +89,7 @@ export const buildVistaLocationMap = (
         return;
       }
 
-      collectAllNodes(child.children || []).forEach((node: any) => {
+      collectAllNodes(child.children || []).forEach((node) => {
         const nodeId = getEntityId(node);
         const nodePath = String(node?.path || '').trim();
         reg(nodeId, nodePath, { suiteId, suiteName, moduloId: childId, moduloName: childName });

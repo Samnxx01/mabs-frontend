@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileText, Upload, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
-import { formatDate, getFileExtension, useDocumentosCorporativos } from './hooks/useDocumentosCorporativos';
+import { formatDate, getFileExtension, useDocumentosCorporativos, type DocumentoCorporativoRegistro } from './hooks/useDocumentosCorporativos';
 
 export default function DocumentosCorporativos() {
   const {
@@ -16,7 +16,7 @@ export default function DocumentosCorporativos() {
   } = useDocumentosCorporativos();
 
   // Renderizado de Fila (Reutilizable)
-  const renderRow = (doc: any) => (
+  const renderRow = (doc: DocumentoCorporativoRegistro) => (
     <tr key={doc.iud || doc._id} className="border-t hover:bg-muted/20 transition-colors">
       <td className="px-4 py-3 truncate max-w-[200px]" title={doc.nombre_documento}>
         {doc.nombre_documento}
@@ -34,7 +34,7 @@ export default function DocumentosCorporativos() {
           variant="ghost"
           size="sm"
           className="h-8 w-8 p-0"
-          onClick={() => handleViewDocument(doc.iud || doc._id)}
+          onClick={() => handleViewDocument(doc.iud || doc._id || '')}
           disabled={viewLoading === (doc.iud || doc._id)}
         >
           {viewLoading === (doc.iud || doc._id) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4 text-primary" />}

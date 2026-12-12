@@ -33,7 +33,8 @@ export function useEstadoCargaImagen(
     montada.current = true;
     const element = image.current;
     if (element?.complete && (element.currentSrc || element.src)) void preparar(element);
-    return () => { montada.current = false; version.current++; };
+    // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+    const versionCierre = version; return () => { montada.current = false; versionCierre.current++; };
   }, []);
 
   const alCargar = (event: EventoImagen) => {

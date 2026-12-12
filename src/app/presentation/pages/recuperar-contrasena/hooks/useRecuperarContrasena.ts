@@ -57,9 +57,9 @@ export function useRecuperarContrasena() {
             await postRecuperacionSeguridadPasswordTodos(correo, captcha);
             setCorreoEnviado(correo);
             setEnviado(true);
-        } catch (err: any) {
+        } catch (err: unknown) {
             // El backend devuelve { msg: '...' } en errores
-            setErrorApi(err.message || 'No pudimos enviar el correo. Intenta nuevamente.');
+            setErrorApi((err as { message?: string }).message || 'No pudimos enviar el correo. Intenta nuevamente.');
         } finally {
             captcha.reset();
             setLoading(false);

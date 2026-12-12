@@ -72,8 +72,8 @@ export function useEnvioCorreos() {
       }));
       setPaletas(nuevasPaletas);
       setRefreshKey(prev => prev + 1);
-    } catch (err: any) {
-      toast.error(err.message ?? 'Error al cargar paletas');
+    } catch (err: unknown) {
+      toast.error((err as Error).message ?? 'Error al cargar paletas');
     } finally {
       setLoading(false);
     }
@@ -223,8 +223,8 @@ export function useEnvioCorreos() {
       }
       handleCancel();
       await cargar();
-    } catch (err: any) {
-      toast.error(err.message ?? 'Error al guardar');
+    } catch (err: unknown) {
+      toast.error((err as Error).message ?? 'Error al guardar');
     } finally {
       setSaving(false);
     }
@@ -252,8 +252,8 @@ export function useEnvioCorreos() {
       await asignarTiposPaleta(paleta._id, nuevosTipos);
       toast.success(`Tipos de "${paleta.nombre}" actualizados`);
       await cargar();
-    } catch (err: any) {
-      toast.error(err.message ?? 'Error al asignar tipos');
+    } catch (err: unknown) {
+      toast.error((err as Error).message ?? 'Error al asignar tipos');
     }
   };
 
@@ -294,8 +294,8 @@ export function useEnvioCorreos() {
 
       toast.success(`Paleta "${paleta.nombre}" activada — colores aplicados`);
       await cargar();
-    } catch (err: any) {
-      toast.error(err.message ?? 'Error al activar');
+    } catch (err: unknown) {
+      toast.error((err as Error).message ?? 'Error al activar');
     }
   };
 
@@ -307,8 +307,8 @@ export function useEnvioCorreos() {
       await eliminarPaleta(paleta._id);
       toast.success('Paleta eliminada');
       await cargar();
-    } catch (err: any) {
-      toast.error(err.message ?? 'Error al eliminar');
+    } catch (err: unknown) {
+      toast.error((err as Error).message ?? 'Error al eliminar');
     }
   };
 

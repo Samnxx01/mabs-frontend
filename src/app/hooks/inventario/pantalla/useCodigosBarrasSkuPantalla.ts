@@ -59,8 +59,8 @@ export function useCodigosBarrasSkuPantalla(catalogo: CatalogoSkuPantalla, puede
             setCodigosRegistrados((prev) => new Set([...prev, productoId]));
             toast.success('Codigo de barras generado.');
         }
-        catch (error: any) {
-            toast.error(error?.message || 'No se pudo generar el codigo de barras.');
+        catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo generar el codigo de barras.');
         }
         finally {
             setSaving(false);

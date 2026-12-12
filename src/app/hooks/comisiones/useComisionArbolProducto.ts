@@ -16,9 +16,11 @@ export function useComisionArbolProducto({ open, onSaved }: { open: boolean; onS
   const inicial = useMemo(() => ({ scope, cargada: false, dirty: false, puedeAgregarGeneracion: false, puedeConfigurarAlcance: false,
     editingConfigId: null as string | null, configCargada: false, levels: [makeLevel({ gen: 1, percent: 10 }), makeLevel({ gen: 2, percent: 5 })] }), [scope]);
   const [datos, setDatos] = useState(inicial), [loading, setLoading] = useState(false), [saving, setSaving] = useState(false);
-  const borrador = useRef(inicial); if (borrador.current.scope !== scope) borrador.current = inicial;
+  const borrador = useRef(inicial);
   const revision = useRef(0), secuencia = useRef(0), bloqueo = useRef<Promise<void> | null>(null);
-  const leyendo = useRef<{ scope: object; promesa: Promise<boolean> } | null>(null), avisoGuardado = useRef(onSaved); avisoGuardado.current = onSaved;
+  const leyendo = useRef<{ scope: object; promesa: Promise<boolean> } | null>(null), avisoGuardado = useRef(onSaved);
+  // El borrador sincrónico y el último onSaved se actualizan en un efecto declarado antes que el de lectura.
+  useEffect(() => { if (borrador.current.scope !== scope) borrador.current = inicial; avisoGuardado.current = onSaved; });
   const visible = datos.scope === scope ? datos : inicial;
 
   /** Reusa una lectura en vuelo y no pisa ediciones hechas mientras llegaba una invalidacion realtime. */
@@ -49,7 +51,8 @@ export function useComisionArbolProducto({ open, onSaved }: { open: boolean; onS
   }, [open, scope, inicial, vigente]);
   const loadData = useCallback(async (): Promise<void> => { await cargar(); }, [cargar]);
   // Una nueva apertura que espero un PUT anterior inicia su propia lectura al liberarse el bloqueo.
-  useEffect(() => { if (open && !visible.cargada && !saving) void cargar(); return () => { ++secuencia.current; }; }, [open, cargar, saving, visible.cargada]);
+  // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+  useEffect(() => { if (open && !visible.cargada && !saving) void cargar(); const secuenciaCierre = secuencia; return () => { ++secuenciaCierre.current; }; }, [open, cargar, saving, visible.cargada]);
   useParametrizacionRealtime(['arbol-ventas'], loadData, open && !saving, visible.dirty);
 
   /** Ref sincronico para que editar y guardar en el mismo frame no envie valores de un render anterior. */
@@ -95,7 +98,7 @@ export function useComisionArbolProducto({ open, onSaved }: { open: boolean; onS
     });
     bloqueo.current = promesa; return promesa;
   };
-  return { ...visible, loading: open && loading, saving: Boolean(bloqueo.current) || saving,
+  return { ...visible, loading: open && loading, saving,
     loadData, handleGuardar, treePreview: nivelesVistaArbol(visible.levels),
     addLevel: () => { if (borrador.current.puedeAgregarGeneracion) editar(prev => [...prev, makeLevel({ gen: siguienteGeneracion(prev), percent: 0 })]); },
     removeLevel: (key: string) => editar(prev => prev.length > 1 ? prev.filter(level => level.key !== key) : prev),

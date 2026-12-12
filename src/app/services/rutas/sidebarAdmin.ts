@@ -172,9 +172,6 @@ const _fetchSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> 
             const rawMapped = mapTreeNodes(treeResult.data);
             let filteredTree = filterRootsByActorTipo(rawMapped, actorTipo);
 
-            const flattenNodes = (nodes: AdminNavTreeItem[]): AdminNavTreeItem[] =>
-                nodes.flatMap((n) => [n, ...flattenNodes(n.children || [])]);
-
             if (actorTipo === 'SUPERADMIN') {
                 filteredTree = filterTreeByAllowedRoutes(filteredTree, securityLookup.ids, securityLookup.paths);
                 const [puedeBypassSa, herenciaSa] = await Promise.all([

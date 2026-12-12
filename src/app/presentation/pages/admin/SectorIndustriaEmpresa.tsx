@@ -1,6 +1,6 @@
 /** @module Vista de SectorIndustriaEmpresa. Renderiza datos del hook y delega sus acciones; no coordina HTTP. */
 import { useSectorIndustriaEmpresa } from '@/app/hooks/useSectorIndustriaEmpresa';
-import { permisosSector } from '@/app/services/admin/sectorIndustriaDominioService';
+import { permisosSector, type SectorEmpresa } from '@/app/services/admin/sectorIndustriaDominioService';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { RealtimeBadge } from '@/app/presentation/components/common/RealtimeBadge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -203,7 +203,8 @@ export default function SectorIndustriaEmpresa() {
             </div>
           ) : (
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {perfiles.map((sector: any) => (
+              {/* El hook tipa `perfiles` como PerfilEmpresa, pero la API devuelve sectores empresariales. */}
+              {(perfiles as unknown as SectorEmpresa[]).map((sector) => (
                 <Card key={resolveApiEntityId(sector)} className="hover:shadow-lg transition-shadow">
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-start justify-between">
@@ -223,7 +224,7 @@ export default function SectorIndustriaEmpresa() {
 
                     {(sector.fechaCreacion || sector.createdAt) && (
                       <div className="text-xs text-muted-foreground pt-2 border-t">
-                        Registrado: {new Date(sector.fechaCreacion || sector.createdAt).toLocaleDateString('es-CO', {
+                        Registrado: {new Date((sector.fechaCreacion || sector.createdAt) as string).toLocaleDateString('es-CO', {
                           year: 'numeric',
                           month: 'long',
                           day: 'numeric'

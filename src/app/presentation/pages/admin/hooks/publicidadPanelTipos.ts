@@ -71,8 +71,10 @@ export const emptyForm: PublicidadForm = {
 export const getPublicidadId = (pub: Publicidad): string => pub.iud || pub.id || pub._id || '';
 /** Id de una referencia populada o cruda (iud público u ObjectId legacy). */
 
-export const refIdDe = (ref: any): string =>
-  String((typeof ref === 'object' && ref !== null ? (ref.iud || ref._id || ref.id) : ref) || '');
+export const refIdDe = (ref: unknown): string => {
+  const referencia = typeof ref === 'object' && ref !== null ? (ref as { iud?: unknown; _id?: unknown; id?: unknown }) : null;
+  return String((referencia ? (referencia.iud || referencia._id || referencia.id) : ref) || '');
+};
 /**
  * Diapositivas del registro para editarlas. Si es un carrusel que aún no las
  * tiene, se siembra la primera con el contenido principal: así lo que hoy se ve
@@ -115,13 +117,13 @@ export const normalizeRoutePath = (path: string): string => {
   return withSlash.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
 };
 
-export const mapPublicRouteCatalog = (rows: any[]): RouteCatalogItem[] => rows
-  .map((route: any) => {
+export const mapPublicRouteCatalog = (rows: Array<Record<string, unknown>>): RouteCatalogItem[] => rows
+  .map((route) => {
     const iud = String(route?.iud || route?._id || '').trim();
     if (!iud) return null;
     return {
       iud,
-      path: normalizeRoutePath(route?.path || ''),
+      path: normalizeRoutePath(String(route?.path || '')),
       layout: String(route?.layout || 'PublicLayout').replace('/', '').trim(),
       component: String(route?.component || '').replace(/\.(jsx|tsx|js|ts)$/i, ''),
       name: String(route?.name || route?.tiquetaNavb || route?.path || 'Ruta publica'),
@@ -213,7 +215,7 @@ export const appendPublicidadFields = (formData: FormData, pub: PublicidadForm |
   const tenantSuperAdminId = formScope.tenantSuperAdminId || '';
   const tenantGlobalId = formScope.tenantGlobalId || String(currentScope?.tenantGlobal?._id || currentScope?.tenantGlobal?.iud || currentScope?.tenantGlobal || '');
   const tenantCorporativoId = formScope.tenantCorporativoId || String(currentScope?.tenantCorporativo?._id || currentScope?.tenantCorporativo?.iud || currentScope?.tenantCorporativo || '');
-  const routeIds = formScope.routeIds || (currentScope?.rutasSeguridad || []).map((route: any) => String(route?._id || route?.iud || route || '')).filter(Boolean);
+  const routeIds = formScope.routeIds || (currentScope?.rutasSeguridad || []).map((route) => String(route?._id || route?.iud || route || '')).filter(Boolean);
   const routePaths = formScope.routePaths || currentScope?.rutasPaths || [];
   formData.append('scopeTipo', scopeTipo);
   formData.append('tenantSuperAdminId', tenantSuperAdminId);

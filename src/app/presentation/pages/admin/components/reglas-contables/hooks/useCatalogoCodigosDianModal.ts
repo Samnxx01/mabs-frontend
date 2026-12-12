@@ -51,7 +51,6 @@ export function useCatalogoCodigosDianModal(open: boolean) {
     if (!open) return;
     setDraft(draftInicial);
     void cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const crear = async (): Promise<void> => {

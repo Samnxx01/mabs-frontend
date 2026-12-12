@@ -25,9 +25,7 @@ const alertVariants = cva(
   }
 )
 
-interface AlertProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof alertVariants> {}
+type AlertProps = React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>;
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   ({ className, variant, ...props }, ref) => (
@@ -40,7 +38,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
 )
 Alert.displayName = "Alert"
 
-interface AlertTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {}
+type AlertTitleProps = React.HTMLAttributes<HTMLHeadingElement>;
 
 const AlertTitle = React.forwardRef<HTMLHeadingElement, AlertTitleProps>(
   ({ className, ...props }, ref) => (
@@ -52,7 +50,7 @@ const AlertTitle = React.forwardRef<HTMLHeadingElement, AlertTitleProps>(
 )
 AlertTitle.displayName = "AlertTitle"
 
-interface AlertDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {}
+type AlertDescriptionProps = React.HTMLAttributes<HTMLDivElement>;
 
 const AlertDescription = React.forwardRef<HTMLDivElement, AlertDescriptionProps>(
   ({ className, ...props }, ref) => (

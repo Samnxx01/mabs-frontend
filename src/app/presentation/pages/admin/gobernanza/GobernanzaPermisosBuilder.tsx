@@ -1,44 +1,24 @@
-﻿// @ts-nocheck
-import React from 'react';
-import { toast } from 'react-toastify';
+﻿import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, RefreshCw, X, ChevronDown, ChevronRight } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
 import type { EndpointSpec } from './parametrosGobernanzaTypes';
-import {
-  getEntityId,
-  getEntityLabel,
-  buildVistaLocationMap,
-  buildGroupedVistas,
-  buildSuiteSummaryLabel,
-  isTenantSuperAdminScopeOption,
-  collectAllNodes,
-  collectFormularioLikeNodes,
-  pickArray,
-  type Vista,
-  type Accion,
-  type PermisoItem,
-  type GenericSelectOption,
-  type HeredaGlobalOption,
-  type CatalogSelection,
-  type NodoRuta,
-} from './parametrosGobernanzaPureHelpers';
-import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
-import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
-import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+import type { Accion, VistaItem } from './parametrosGobernanzaPureHelpers';
 import { conteoPermisosInsertar } from '@/app/services/gobernanza/conteosGobernanza';
+
+/** Fila del constructor de permisos: una vista y las acciones seleccionadas para ella. */
+interface PermisoFila {
+  vistaId: string;
+  accionId: string[];
+}
 
 export const GobernanzaPermisosBuilder: React.FC<{ endpoint: EndpointSpec }> = ({ endpoint }) => {
   const ctx = useParametrosGobernanzaCtx();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { acciones, catalogItems, catalogItemsLoaded, catalogSeedRunning, contextos, diosRecursosByFormId, diosRecursosJerarquiaFlat, diosRecursosJerarquiaLoading, diosRecursosJerarquiaTree, diosReglaAccionesSeleccion, diosReglaRecursosSeleccion, herenciaAsociadaDataByEndpoint, herenciaAsociadaOptionsByEndpoint, herenciasExistentesPorTG, herenciasPorUsuario, herenciasUsuario, jerarquiaSaCounters, loadingData, loadingDeltaByEndpoint, loadingHerenciasPorUsuario, loadingUsuarios, politicasRuntimeCatalog, ruleCatalog, rutasJerarquia, saFilterByEndpoint, suiteSelByEndpoint, syncInfoByEndpoint, syncRunningByEndpoint, tenantActualizarPrefillLoading, tenantCorpErrorByEndpoint, tenantCorpLoadingByEndpoint, tenantFilterByEndpoint, tenantGlobalActor, tenantGlobalSelects, tenantGlobales, tenantSuperAdminsJerarquiaCounters, usuariosDestinoSel, usuariosDisponibles, vistas, crearReglasJerarquiaSyncing, expandedModulos, bulkAllMode, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA, DIOS_REGLAS_ENDPOINT_IDS, TENANT_SUPERADMIN_SCOPE_PREFIX, saJerarquiaConCorporativo, esJwtSoloTenantSuperAdmin, dominioPorSaMap, running, setDeltaByEndpoint, setDiosReglaAccionesSeleccion, setDiosReglaRecursosSeleccion, setHerenciaAsociadaDataByEndpoint, setHerenciaAsociadaOptionsByEndpoint, setReglasPoliticasRuntimeSel, setSaFilterByEndpoint, setSuiteSelByEndpoint, setSyncInfoByEndpoint, setTenantFilterByEndpoint, setUsuariosDestinoSel, setVistasDesactivarSeleccion, setCrearReglasJerarquiaSyncing, setExpandedModulos, setBulkAllFor, setCatalogSelectionFor, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor, setFieldValue, setPermisos, getCatalogSelection, getCatalogoVistaIdsRelacionadas, getExtraVistaIdsReglaPlantillaCrear, getSelectedRuleCatalogKey, getBulkAllMode, getPermisos, getAccionesPorVistaDesdeRegla, resolveActiveReglasEndpointId, resolveTenantGlobalParaReglasEndpoint, resolverVistaDesdeRutasSeguridad, seleccionarTodasVistasDesactivar, getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel, getFieldValue, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG, getHerenciasUsuariosSeleccionadosParaPermUsuario, getPermisosCatalog, getReglasPoliticasRuntimeSel, getReglasFiltradasPorTenant, getTenantCorporativoOptions, getTenantGlobalOptions, getTenantGlobalOptionsForPermUsuario, getTenantGlobalesOpcionesPorSaActualizar, getCorporativoByHerencia, getCorporativosDelTG, resolveSaJerarquiaMetasVisibles, runHerenciaSyncCheck, fetchHerenciasAsociadasByTenantGlobal, fetchHerenciasConReglasParaTenant, fetchTenantCorporativosByGlobal, renderHerenciaAsociadaDetalle, renderHerenciaSelectionBuilder, renderPermisosBuilder, buildDiosReglaSaMetasMap, cargarUsuariosParaEndpoint, cargarHerenciasPorUsuario, actualizarReglasGlobalesSoloLectura, consultaReglasGlobalesRamaCorporativo, diosReglaAlcanceFormularioEditable, endpointDisponibleParaScope, findReglaJerarquiaPorSa, handleCatalogSeedDefaults, hydrateData, limpiarActualizarReglasAlCambiarSa, modoSoloLecturaReglasDios, permiteReglaDiosEnActualizarReglasGlobales, politicaRuntimeId, politicaRuntimeLabel, refreshReglasCatalogoPorSaActualizar, reglaSinTenantGlobalMaterializado, resolveDominioTenatPorSa, resolveSaIdCanonicoParaReglas, seleccionarReglaJerarquiaPorSaActualizar, seleccionarReglaParametrizadaPorTenantActualizar, sincronizarContextoTenantGlobalPermUsuario, toggleReglaPoliticaRuntime, applyHerenciaAsociadaSelection, applyPermAdminTenantGlobalSelection, applyRuleToForm, applySuiteCatalogSelection, aplicarUsuariosDesdeJerarquiaRef, actorEsTenantCorporativoScope, actorEsTenantGlobalScope, actorEsTenantSuperAdmin, result, resultData, reglasSearch, reglasTenantFilter, setReglasSearch, setReglasTenantFilter } = ctx;
+  const { loadingData, loadingDeltaByEndpoint, setBulkAllFor, setPermisos, getBulkAllMode, getPermisos, getAccionesPorVistaDesdeRegla, getFieldValue, getPermisosCatalog, hydrateData } = ctx;
 
-    const rows = getPermisos(endpoint.id);
-    const { vistasCatalogo, accionesCatalogo } = getPermisosCatalog(endpoint.id);
+    const rows: PermisoFila[] = getPermisos(endpoint.id);
+    const { vistasCatalogo, accionesCatalogo }: { vistasCatalogo: VistaItem[]; accionesCatalogo: Accion[] } = getPermisosCatalog(endpoint.id);
     const isTenantReglasEndpoint = endpoint.id === 'tenant-crear-global-reglas' || endpoint.id === 'tenant-actualizar-global-reglas';
     const allViewsWithAllActionsSelected = getBulkAllMode(endpoint.id);
     const { vistas: vistasInsertarCount, acciones: accionesInsertarCount } =

@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchPublic } from '@/app/services/api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 
 import {
   buildPublicidadImagenUrl,
@@ -136,6 +137,15 @@ export type TrazabilidadColor = {
   actualizadoEl?: string | null;
 };
 
+/** Referencia poblada de un tenant o ruta dentro del alcance de un contenido (la API puede traer cualquiera de estos nombres). */
+export type ReferenciaPoblada = {
+  _id?: string;
+  iud?: string;
+  razon_social?: string;
+  titulo?: string;
+  nombre?: string;
+};
+
 export type PublicidadModal = {
   iud?: string;
   _id?: string;
@@ -163,9 +173,9 @@ export type PublicidadModal = {
   prioridad?: number;
   scope?: {
     tipo?: 'GENERAL' | 'TENANT_RUTA';
-    tenantGlobal?: any;
-    tenantCorporativo?: any;
-    rutasSeguridad?: any[];
+    tenantGlobal?: ReferenciaPoblada;
+    tenantCorporativo?: ReferenciaPoblada;
+    rutasSeguridad?: ReferenciaPoblada[];
     rutasPaths?: string[];
   };
   img?: {
@@ -219,11 +229,11 @@ export const getPublicidadImageUrls = (publicidad: PublicidadModal): string[] =>
  * Consulta con la sesión actual; si el servidor la rechaza con 401 (token vencido o marca de sesión obsoleta en el
  * navegador) reintenta como visitante, porque estos contenidos son públicos y no deben desaparecer por una sesión caída.
  */
-const apiFetchConSesionOVisitante = async (url: string): Promise<any> => {
+const apiFetchConSesionOVisitante = async (url: string): Promise<unknown> => {
   try {
     return await apiFetch(url, { method: 'GET', useAuth: true, logoutOn401: false });
-  } catch (error: any) {
-    const sesionRechazada = error?.status === 401 || String(error?.message || '').includes('[401]');
+  } catch (error: unknown) {
+    const sesionRechazada = leerProp(error, 'status') === 401 || String(leerProp(error, 'message') || '').includes('[401]');
     if (!sesionRechazada) throw error;
     return apiFetchPublic(url, { method: 'GET' });
   }
@@ -251,13 +261,14 @@ export const obtenerPublicidadesActivas = async (params?: {
 
     const url = `${API_BASE_URL}/configuration/contenido/destacado/lista${search.toString() ? `?${search}` : ''}`;
     const token = typeof window !== 'undefined' ? getAuthToken() : null;
-    const response = (token && !params?.comoVisitante)
+    const response: unknown = (token && !params?.comoVisitante)
       ? await apiFetchConSesionOVisitante(url)
       : await apiFetchPublic(url, { method: 'GET' });
 
-    return Array.isArray(response?.publicidades) ? response.publicidades : [];
-  } catch (error: any) {
-    if (String(error?.message || '').includes('[404]')) return [];
+    const publicidades = leerProp(response, 'publicidades');
+    return Array.isArray(publicidades) ? publicidades : [];
+  } catch (error: unknown) {
+    if (String(leerProp(error, 'message') || '').includes('[404]')) return [];
     throw error;
   }
 };
@@ -282,14 +293,14 @@ export const obtenerPublicidadModalActiva = async (params?: {
     // de anuncios del navegador antes de salir (net::ERR_BLOCKED_BY_CLIENT).
     const url = `${API_BASE_URL}/configuration/contenido/destacado/activo${search.toString() ? `?${search}` : ''}`;
     const token = typeof window !== 'undefined' ? getAuthToken() : null;
-    const response = (token && !params?.comoVisitante)
+    const response: unknown = (token && !params?.comoVisitante)
       ? await apiFetchConSesionOVisitante(url)
       : await apiFetchPublic(url, {
       method: 'GET',
     });
-    return response?.publicidad ?? null;
-  } catch (error: any) {
-    if (String(error?.message || '').includes('[404]')) return null;
+    return (leerProp(response, 'publicidad') ?? null) as PublicidadModal | null;
+  } catch (error: unknown) {
+    if (String(leerProp(error, 'message') || '').includes('[404]')) return null;
     throw error;
   }
 };

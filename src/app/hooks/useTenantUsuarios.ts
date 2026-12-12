@@ -22,10 +22,16 @@ import type {
 export const useTenantUsuarios = () => {
     const { token, user } = useAuth();
     const scopeKey = JSON.stringify([user?._id, user?.auth?.tenantScope, Boolean(token)]);
-    const contexto = useRef({ key: scopeKey });
-    if (contexto.current.key !== scopeKey) contexto.current = { key: scopeKey };
-    const scope = contexto.current, activo = useRef(false), lectura = useRef(0), datosScope = useRef<object | null>(null);
-    useEffect(() => { activo.current = true; return () => { activo.current = false; ++lectura.current; }; }, []);
+    // El ámbito es un objeto nuevo por sesión; se renueva durante el render al comparar con la clave previa (sin escribir refs).
+    const [ambito, setAmbito] = useState({ key: scopeKey });
+    let scope = ambito;
+    if (ambito.key !== scopeKey) { scope = { key: scopeKey }; setAmbito(scope); }
+    const contexto = useRef(scope), activo = useRef(false), lectura = useRef(0);
+    const [datosScope, setDatosScope] = useState<object | null>(null);
+    // El ámbito vigente se sincroniza antes que el resto de efectos (se declara primero).
+    useEffect(() => { contexto.current = scope; });
+    // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+    useEffect(() => { activo.current = true; const lecturaCierre = lectura; return () => { activo.current = false; ++lecturaCierre.current; }; }, []);
 
     // --- Estados de JERARQUÍA ---
     const [jerarquia, setJerarquia] = useState<JerarquiaResponse | null>(null);
@@ -55,10 +61,11 @@ export const useTenantUsuarios = () => {
             setLoadingJerarquia(true);
             setErrorJerarquia(null);
             const data = await getJerarquiaUsuarios({ useAuth: Boolean(token), forceRefresh: true });
-            if (vigente()) { datosScope.current = scope; setJerarquia(data); }
-        } catch (err: any) {
+            if (vigente()) { setDatosScope(scope); setJerarquia(data); }
+        } catch (err: unknown) {
             if (!vigente()) return;
-            const status = err?.status ?? err?.response?.status ?? null;
+            const errorHttp = err as { status?: number; response?: { status?: number } } | null; // El error de la API puede traer el status directo o en response.
+            const status = errorHttp?.status ?? errorHttp?.response?.status ?? null;
             if (status === 401) {
                 setJerarquia(null);
             } else {
@@ -121,7 +128,7 @@ export const useTenantUsuarios = () => {
     };
 
     return {
-        jerarquia: datosScope.current === scope ? jerarquia : null,
+        jerarquia: datosScope === scope ? jerarquia : null,
         loadingJerarquia,
         errorJerarquia,
         refetch: fetchJerarquia,

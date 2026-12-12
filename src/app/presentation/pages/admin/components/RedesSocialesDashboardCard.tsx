@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esSoloConsultaPorPrincipal } from '../hooks/dashboardTipos';
 import { Facebook, Instagram, Linkedin, MessageCircle, Share2, Twitter, Youtube } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,10 +23,7 @@ const ICONOS: Record<RedSocial, { icono: LucideIcon; nombre: string }> = {
 /** Tarjeta del Dashboard admin para parametrizar las URL de las redes sociales del footer. */
 export default function RedesSocialesDashboardCard() {
     const { user } = useAuth();
-    const soloConsulta = Boolean(
-        (user as any)?.herenciaTenantCancelada
-        || ((user as any)?.hayPrincipalEnMiRol && !(user as any)?.usuarioPrincipalRol),
-    );
+    const soloConsulta = esSoloConsultaPorPrincipal(user);
     const { redes, recargar } = useRedesSocialesResumen();
     const [open, setOpen] = useState(false);
 

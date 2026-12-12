@@ -98,8 +98,8 @@ export function useManejadoresCarrito({ removeFromCart, updateVariantQuantity, a
       await aplicarDescuento(codigoInput.trim());
       toast.success('Código de descuento aplicado');
       setCodigoInput('');
-    } catch (err: any) {
-      toast.error(err.message || 'Código inválido o expirado');
+    } catch (err: unknown) {
+      toast.error((err as { message?: string } | null)?.message || 'Código inválido o expirado');
     } finally {
       setApplyingCode(false);
     }

@@ -331,9 +331,9 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground">NIT {proveedor.nit}</p>
-                    {(proveedor.tipoProveedorNombre || (proveedor.tipoProveedorId as any)?.nombre) ? (
+                    {(proveedor.tipoProveedorNombre || (typeof proveedor.tipoProveedorId === 'object' ? proveedor.tipoProveedorId?.nombre : undefined)) ? (
                       <p className="mt-1 text-xs text-primary">
-                        {proveedor.tipoProveedorNombre || (proveedor.tipoProveedorId as any)?.nombre}
+                        {proveedor.tipoProveedorNombre || (typeof proveedor.tipoProveedorId === 'object' ? proveedor.tipoProveedorId?.nombre : undefined)}
                       </p>
                     ) : null}
                     {(proveedor.correo || proveedor.telefono) ? (

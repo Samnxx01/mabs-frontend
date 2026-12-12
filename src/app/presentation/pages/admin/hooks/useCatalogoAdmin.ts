@@ -3,9 +3,28 @@ import { toast } from 'react-toastify';
 import {
   actualizarRegistroCatalogo, crearRegistroCatalogo, desactivarRegistroCatalogo, type SegmentoCatalogo,
 } from '@/app/services/admin/catalogoTenantService';
-import type { CatalogoTenant } from '../parametrizacionCatologTenantDatos';
+import type { CatalogoTenant, FieldSpec } from '../parametrizacionCatologTenantDatos';
 
-export type Borrador = Record<string, any>;
+/**
+ * Registro del catálogo en edición (sección, endpoint o color de método). Todos los campos son opcionales porque
+ * cada segmento usa los suyos; la validación definitiva la hace el backend.
+ */
+export interface Borrador {
+  codigo: string;
+  label?: string;
+  tono?: string;
+  icono?: string;
+  orden?: number | string;
+  seccion?: string;
+  method?: string;
+  path?: string;
+  title?: string;
+  description?: string;
+  fields?: FieldSpec[];
+  comportamiento?: Record<string, string | undefined>;
+  estado?: boolean;
+  [clave: string]: unknown;
+}
 
 /** Registros del segmento con la forma que guarda el backend (`codigo`, `seccion`). */
 export const registrosDe = (catalogo: CatalogoTenant, segmento: SegmentoCatalogo): Borrador[] => {
@@ -40,7 +59,7 @@ export function useCatalogoAdmin(catalogo: CatalogoTenant, recargar: () => Promi
   };
 
   const cambiarSegmento = (seg: SegmentoCatalogo) => { setSegmento(seg); elegir('', seg); };
-  const cambiar = (cambios: Borrador) => setBorrador((prev) => ({ ...prev, ...cambios }));
+  const cambiar = (cambios: Partial<Borrador>) => setBorrador((prev) => ({ ...prev, ...cambios }));
 
   const ejecutar = async (accion: () => Promise<unknown>, mensaje: string) => {
     try {

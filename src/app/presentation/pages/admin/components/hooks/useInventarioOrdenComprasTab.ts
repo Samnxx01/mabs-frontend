@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildOrdenCompraRowActionCatalog } from '@/app/presentation/actions';
 import { toast } from 'react-toastify';
 import { getGovernedPath, isGovernedPathConfigured } from '@/app/services/governedNavigation';
@@ -249,7 +249,7 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
   };
 
 
-  const eliminarOrden = async (oc: InventarioOrdenCompra): Promise<void> => {
+  const eliminarOrden = useCallback(async (oc: InventarioOrdenCompra): Promise<void> => {
     const estaConfirmada = String(oc.estado || '').toUpperCase() !== 'VERIFICACION';
     const tieneRecepciones = (oc.nRecepciones ?? 0) > 0;
     const requiereCasoOmiso = estaConfirmada && tieneRecepciones;
@@ -259,7 +259,7 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
     }
     setOrdenEliminar(oc);
     setMotivoEliminar('');
-  };
+  }, [esTenantSuperAdmin]);
 
 
   const cerrarEliminarOrden = (): void => {
@@ -319,7 +319,7 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
         },
         { esTenantSuperAdmin, estadosOrden },
       ),
-    [abrirEditarOrdenCompra, esTenantSuperAdmin, estadosOrden],
+    [abrirEditarOrdenCompra, eliminarOrden, esTenantSuperAdmin, estadosOrden],
   );
 
   const eliminacionForzadaTenant = Boolean(

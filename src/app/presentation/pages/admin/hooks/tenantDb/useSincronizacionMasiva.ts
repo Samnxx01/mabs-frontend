@@ -130,9 +130,9 @@ export function useSincronizacionMasiva({ cargarConfigs }: { cargarConfigs: () =
           ? { ...it, estado: 'ok', copiados: res.data?.copiados ?? 0 }
           : it));
         hechas += 1;
-      } catch (err: any) {
+      } catch (err: unknown) {
         setSyncMasivoItems(prev => prev.map((it, idx) => idx === i
-          ? { ...it, estado: 'error', error: err?.message ?? 'Error ejecutando sync' }
+          ? { ...it, estado: 'error', error: (err as Error)?.message ?? 'Error ejecutando sync' }
           : it));
         fallidas += 1;
       }

@@ -39,7 +39,7 @@ export function useSeleccionConfigModuloParametrizar({
     setAccionesPublicadas([]);
     setAccionesSeleccionadas({});
     accionesSeleccionInicializadaRef.current = false;
-  }, []);
+  }, [usuarioEligioNuevoRef, accionesSeleccionInicializadaRef, setEsModoNuevo, setConfigSlug, setLabel, setDescription, setAccionesPublicadas, setAccionesSeleccionadas]);
 
   const seleccionarConfig = useCallback(
     async (slug: string) => {
@@ -63,7 +63,7 @@ export function useSeleccionConfigModuloParametrizar({
         setCargandoConfigSeleccionada(false);
       }
     },
-    [moduloSlug, moduloConfigs, aplicarDesdeConfig, iniciarConfigNuevo]
+    [moduloSlug, moduloConfigs, aplicarDesdeConfig, iniciarConfigNuevo, usuarioEligioNuevoRef, setEsModoNuevo, setModuloConfigs]
   );
 
   const seleccionarTitulo = useCallback(
@@ -79,7 +79,7 @@ export function useSeleccionConfigModuloParametrizar({
       const cat = catalogoLocal?.label === titulo ? catalogoLocal : null;
       if (cat?.description) setDescription(cat.description);
     },
-    [moduloConfigs, catalogoLocal, aplicarDesdeConfig]
+    [moduloConfigs, catalogoLocal, aplicarDesdeConfig, setLabel, setDescription]
   );
 
   const seleccionarDescripcion = useCallback(
@@ -90,7 +90,7 @@ export function useSeleccionConfigModuloParametrizar({
       );
       if (cfg) aplicarDesdeConfig(cfg, { actualizarSlug: false });
     },
-    [moduloConfigs, aplicarDesdeConfig]
+    [moduloConfigs, aplicarDesdeConfig, setDescription]
   );
 
   return {

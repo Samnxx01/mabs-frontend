@@ -23,7 +23,7 @@ export function useRolesCorporativosModal(open: boolean) {
     const [roles, setRoles] = useState<RolCorporativo[]>([]);
     const [loading, setLoading] = useState(false);
     const [nuevoRol, setNuevoRol] = useState('');
-    const [corporativos, setCorporativos] = useState<any[]>([]);
+    const [corporativos, setCorporativos] = useState<Awaited<ReturnType<typeof listarCorporativosParaRol>>>([]);
     const [corporativoId, setCorporativoId] = useState('');
     const [corporativoEditado, setCorporativoEditado] = useState('');
     const [creando, setCreando] = useState(false);
@@ -71,10 +71,11 @@ export function useRolesCorporativosModal(open: boolean) {
             setConfirmarDesactivarId(null);
         }
         // Invalida resultados de la apertura anterior, también al desmontar o en StrictMode.
+        const rolesCierre = solicitudRoles, corporativosCierre = solicitudCorporativos; // contadores, no nodos del DOM
         return () => {
             aperturaActiva.current = false;
-            ++solicitudRoles.current;
-            ++solicitudCorporativos.current;
+            ++rolesCierre.current;
+            ++corporativosCierre.current;
         };
     }, [open]);
 
@@ -94,8 +95,8 @@ export function useRolesCorporativosModal(open: boolean) {
             toast.success(`Rol corporativo "${nombre}" creado`);
             setNuevoRol('');
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al crear rol corporativo'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al crear rol corporativo');
         } finally {
             creacionEnCurso.current = false;
             setCreando(false);
@@ -115,8 +116,8 @@ export function useRolesCorporativosModal(open: boolean) {
             toast.success(`Rol "${nombre}" actualizado`);
             setEditandoId(null);
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al actualizar rol corporativo'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al actualizar rol corporativo');
         } finally {
             setProcesandoId(null);
         }
@@ -131,8 +132,8 @@ export function useRolesCorporativosModal(open: boolean) {
             toast.success(`Rol "${rol.rol}" desactivado`);
             setConfirmarDesactivarId(null);
             await cargarRoles();
-        } catch (err: any) {
-            toast.error(String(err?.message || 'Error al desactivar rol corporativo'));
+        } catch (err: unknown) {
+            toast.error((err as { message?: string } | null)?.message || 'Error al desactivar rol corporativo');
         } finally {
             setProcesandoId(null);
         }
@@ -140,7 +141,7 @@ export function useRolesCorporativosModal(open: boolean) {
 
     // Se construye una vez por lista; conserva la primera coincidencia igual que find.
     const corporativosPorId = useMemo(() => {
-        const indice = new Map<string, any>();
+        const indice = new Map<string, (typeof corporativos)[number]>();
         for (const corporativo of corporativos) {
             const id = resolveEntityPublicId(corporativo);
             if (!indice.has(id)) indice.set(id, corporativo);

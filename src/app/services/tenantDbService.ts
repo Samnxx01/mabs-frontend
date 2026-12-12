@@ -178,7 +178,7 @@ export interface ActualizarContenedorPayload {
 }
 
 export interface TenantConContenedores {
-  tenantGlobal: { iud: string; corporativo: any };
+  tenantGlobal: { iud: string; corporativo: unknown };
   contenedores: ContenedorParametrizacion[];
   total: number;
 }

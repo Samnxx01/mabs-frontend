@@ -37,7 +37,7 @@ export interface WompiShippingAddress {
 export interface WompiPaymentMethod {
   type: PaymentMethodType;
   phone_number?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 // Transaction Interface (from Wompi API)
@@ -126,18 +126,22 @@ export interface MembershipCheckoutOptions {
 }
 
 // Respuesta del backend al crear membresía (estructura real del endpoint)
+/** Datos de la membresía creada (pendiente de pago). */
+export interface DatosMembresiaCreada {
+  referencia: string;
+  correoCliente: string;
+  usuarioId: string;
+  membresiaId: string;
+  wompiTransactionId: string;
+  wompiStatusInicial: string;
+  wompiLink: string;
+}
+
 export interface CreateMembershipResponse {
   success: boolean;
   msg: string;
-  data: {
-    referencia: string;
-    correoCliente: string;
-    usuarioId: string;
-    membresiaId: string;
-    wompiTransactionId: string;
-    wompiStatusInicial: string;
-    wompiLink: string;
-  };
+  /** En respuestas fallidas llega vacío; quien consume valida `success` antes de leerlo. */
+  data: DatosMembresiaCreada;
 }
 
 // Full Checkout Parameters (extends basic Wompi params)

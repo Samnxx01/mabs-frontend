@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 export type Tema = 'light' | 'dark';
 
 export function useTema() {
-  const [theme, setTheme] = useState<Tema>('light');
-
-  useEffect(() => {
-    setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-  }, []);
+  // El tema inicial se lee del documento al crear el estado (sin efecto de sincronización posterior).
+  const [theme, setTheme] = useState<Tema>(() => (
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  ));
 
   const toggleTheme = (): void => {
     const nuevo: Tema = theme === 'light' ? 'dark' : 'light';

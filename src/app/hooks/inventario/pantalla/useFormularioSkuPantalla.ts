@@ -85,7 +85,7 @@ export function useFormularioSkuPantalla({ catalogo, existencias, activeTab, pue
             return;
         }
         setCodigoEscaneadoDetalle(codigo);
-    }, [skuCatalogoOpen]);
+    }, [skuCatalogoOpen, setFiltroEscaner, setCodigoEscaneadoDetalle]);
     useBarcodeScanner(handleCodigoEscaneado);
     const abrirModalCrearSku = (): void => {
         setSkuEditandoId(null);

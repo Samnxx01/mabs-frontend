@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import reglasVentasService, { type TipoReglaVentaCatalogo } from '@/app/services/reglasVentasService';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 
 export function useTiposReglaVenta({
   admin = false,
@@ -44,5 +45,6 @@ export function useTiposReglaVenta({
     [tipos],
   );
 
+  useParametrizacionRealtime(['reglas-ventas', 'tipos-regla-venta'], recargar, enabled);
   return { tipos, loading, error, recargar, labelPorCodigo, comportamientoPorCodigo };
 }

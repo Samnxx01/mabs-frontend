@@ -24,16 +24,17 @@ export function useProductoImagenCardModal({ target, onClose, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
-  useEffect(() => {
+  // Se ajusta durante el render al abrir/cambiar/cerrar el producto (comparando con el valor previo); `global` puede llegar
+  // después sin pisar lo que se esté editando, porque solo se lee cuando cambia `target`.
+  const [targetPrevio, setTargetPrevio] = useState<typeof target | undefined>(undefined);
+  if (targetPrevio !== target) {
+    setTargetPrevio(target);
     // El alcance SIEMPRE vuelve a "Solo este producto" al abrir o al cerrar, para que una
     // selección previa de "Todos" nunca quede pegada en la siguiente edición.
     setScope('producto');
     setConfirmando(false);
-    if (!target) return;
-    setDraft(resolveImagenCard(target.imagenCard, global));
-    // Solo al abrir/cambiar de producto; `global` puede llegar después sin pisar lo que se esté editando.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
+    if (target) setDraft(resolveImagenCard(target.imagenCard, global));
+  }
 
   const errors = useMemo(() => validateImagenCard(draft), [draft]);
   const valid = Object.keys(errors).length === 0;

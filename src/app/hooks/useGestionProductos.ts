@@ -18,7 +18,7 @@ import { mensajeErrorProducto } from "@/app/services/productos/mensajeErrorProdu
 import productosService, { type BackendCategoria } from "@/app/services/productosService";
 import type { CategoriaImagenTarget, ProductoImagenCardTarget } from "@/app/types/inventarioProductosPresentacion";
 import { swalFire as Swal } from "@/lib/sweetalert";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 type DialogType = 'add' | 'edit' | 'view' | 'delete';
 /**
@@ -58,11 +58,11 @@ export function useGestionProductos() {
     const { loading, productos, setProductos, productosCatalogo, setProductosCatalogo, categorias, setCategorias, tiposProducto, setTiposProducto, unidadesMedida, reglasContables, reglasVentas, monedasCop, stockKardex, loadData } = useDatosGestionProductos();
     const { pendingMedia, removedMediaIds, seleccionarArchivos, ...media } = useMediaFormularioProducto(MAX_PRODUCT_IMAGES);
     const filtros = useFiltrosListadoProductos(productos);
-    const obtenerStockKardexSku = (sku: string): number => stockKardex[String(sku || '').trim().toUpperCase()] || 0;
+    const obtenerStockKardexSku = useCallback((sku: string): number => stockKardex[String(sku || '').trim().toUpperCase()] || 0, [stockKardex]);
     /** Las reglas de venta se eligen y parametrizan por producto, no por asignacion masiva del catalogo. */
     const productosConSku = useMemo(() => productosCatalogo
         .filter((producto) => producto.sku.trim() && obtenerStockKardexSku(producto.sku) > 0)
-        .sort((a, b) => a.nombre.localeCompare(b.nombre)), [productosCatalogo, stockKardex]);
+        .sort((a, b) => a.nombre.localeCompare(b.nombre)), [productosCatalogo, obtenerStockKardexSku]);
     const precioMinimoCatalogo = useMemo(() => {
         if (!form.productoOrigenId)
             return 0;

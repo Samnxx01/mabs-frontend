@@ -43,7 +43,8 @@ export function useDianConfig(habilitado = true, cargarHistorial = false) {
   const [error, setError] = useState<ErrorCompras | null>(null);
   const [exito, setExito] = useState('');
   const sucioRef = useRef(false);
-  sucioRef.current = sucio;
+  // Último valor de `sucio`, guardado en un efecto declarado antes que el de sincronización.
+  useEffect(() => { sucioRef.current = sucio; });
 
   // Sincroniza el borrador con lo que llegó del servidor, salvo que haya ediciones sin guardar.
   useEffect(() => {

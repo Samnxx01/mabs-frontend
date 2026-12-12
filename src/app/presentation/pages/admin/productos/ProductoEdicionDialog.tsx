@@ -424,6 +424,14 @@ export function ProductoEdicionDialog({ modelo }: { modelo: ReturnType<typeof us
                   </Label>
                   <div className="flex flex-col gap-3">
                     <ProductoImagenesGaleria>
+                      {/* Las URLs guardadas sin documento media tambien tienen vista previa. No reintroducir archivos marcados para borrar. */}
+                      {!current.media?.some((item) => item.tipo === 'image') && pendingMedia.every((item) => item.kind !== 'image') && imagenUrlInputValue(current.imagen) && (
+                        <ImagenDinamica
+                          src={mediaSrc(current.imagen)}
+                          alt={current.nombre || 'Producto'}
+                          className="h-24 w-full rounded-md border object-cover"
+                        />
+                      )}
                       {activeExistingImages(current.media).map((item) => {
                         const id = mediaRowId(item);
                         return (
@@ -497,7 +505,7 @@ export function ProductoEdicionDialog({ modelo }: { modelo: ReturnType<typeof us
                         />
                       )}
                       <p className="text-xs text-muted-foreground">
-                        {totalImagesCount(current.media)}
+                        {totalImagesCount(current.media) + (!current.media?.some((item) => item.tipo === 'image') && pendingMedia.every((item) => item.kind !== 'image') && imagenUrlInputValue(current.imagen) ? 1 : 0)}
                         /
                         {MAX_PRODUCT_IMAGES}
                         {' '}

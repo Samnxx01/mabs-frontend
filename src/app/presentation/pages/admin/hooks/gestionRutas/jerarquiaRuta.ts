@@ -1,5 +1,6 @@
 import { resolveRouteId, resolveParentId, resolveRouteParentIdFromDoc, getRouteIdentitySet } from '../gestionRutasResolvers';
 import { type Route } from '@/app/services/routesService';
+import { type RutaPoblada } from '../gestionRutasTipos';
 import { normalizeMongoId } from '@/app/utils/normalizeMongoId';
 import { getComponentLabel } from '@/app/router/componentRegistry';
 import type { useGestionRutasContadorJerarquia } from '../useGestionRutasContadorJerarquia';
@@ -28,13 +29,13 @@ export function crearJerarquiaRuta({
     const direct = resolveParentId(route);
     if (direct) return direct;
 
-    const ancestors = (route as any)?.ancestors;
+    const ancestors = (route as RutaPoblada)?.ancestors;
     if (Array.isArray(ancestors) && ancestors.length > 0) {
       const parentId = normalizeMongoId(ancestors[ancestors.length - 1]);
       if (parentId) return parentId;
     }
 
-    const rootId = normalizeMongoId((route as any)?.root);
+    const rootId = normalizeMongoId((route as RutaPoblada)?.root);
     if (rootId && (!Array.isArray(ancestors) || ancestors.length === 0)) {
       return rootId;
     }

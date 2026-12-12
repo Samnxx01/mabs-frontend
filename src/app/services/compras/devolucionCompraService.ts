@@ -137,10 +137,51 @@ export interface CrearDevolucionInput {
 
 const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
+/** Línea de una devolución tal como la entrega la API (campos opcionales; se normalizan al mapear). */
+export interface ItemDevolucionDto {
+  recepcionItemIndex?: unknown;
+  sku?: unknown;
+  bodega?: unknown;
+  cantidad?: unknown;
+  costoUnitario?: unknown;
+  subtotal?: unknown;
+}
+
+/** Entrada del historial de estados de una devolución tal como la entrega la API. */
+export interface HistorialEstadoDto {
+  desde?: unknown;
+  hacia?: unknown;
+  accion?: unknown;
+  fecha?: unknown;
+  ip?: unknown;
+}
+
+/** Devolución a proveedor tal como la entrega la API (campos opcionales; se normalizan al mapear). */
+export interface DevolucionDto {
+  numero?: unknown;
+  estadoCodigo?: unknown;
+  proveedorId?: unknown;
+  recepcionId?: unknown;
+  tipoDevolucionId?: unknown;
+  motivoId?: unknown;
+  bodegaSalida?: unknown;
+  moneda?: unknown;
+  observacion?: unknown;
+  rmaNumero?: unknown;
+  bloqueada?: unknown;
+  createdAt?: unknown;
+  totales?: { subtotal?: unknown; impuestos?: unknown; total?: unknown } | null;
+  items?: ItemDevolucionDto[];
+  historialEstados?: HistorialEstadoDto[];
+  notasCompraIds?: unknown[];
+  conciliacionNc?: { totalNotas?: unknown; diferencia?: unknown; conciliada?: unknown } | null;
+  comprobanteContable?: { tipo?: unknown; numero?: unknown } | null;
+}
+
 /** Mapea un documento de la API al modelo de vista. @param d DTO crudo. */
-export const mapearDevolucion = (d: any): DevolucionVista => {
+export const mapearDevolucion = (d: DevolucionDto | null | undefined): DevolucionVista => {
   const moneda = String(d?.moneda || 'COP');
-  const totales = d?.totales ?? {};
+  const totales: NonNullable<DevolucionDto['totales']> = d?.totales ?? {};
   return {
     id: adminEntityId(d),
     numero: String(d?.numero ?? ''),
@@ -159,7 +200,7 @@ export const mapearDevolucion = (d: any): DevolucionVista => {
     totalTexto: formatearMoneda(totales.total, moneda),
     total: num(totales.total),
     creadaTexto: formatearFechaHora(d?.createdAt),
-    items: (Array.isArray(d?.items) ? d.items : []).map((i: any, n: number) => ({
+    items: (Array.isArray(d?.items) ? d.items : []).map((i: ItemDevolucionDto, n: number) => ({
       clave: `${i?.recepcionItemIndex ?? n}-${i?.sku ?? ''}`,
       recepcionItemIndex: num(i?.recepcionItemIndex),
       sku: String(i?.sku ?? ''),
@@ -169,7 +210,7 @@ export const mapearDevolucion = (d: any): DevolucionVista => {
       costoUnitarioTexto: formatearMoneda(i?.costoUnitario, moneda),
       subtotalTexto: formatearMoneda(i?.subtotal, moneda),
     })),
-    historial: (Array.isArray(d?.historialEstados) ? d.historialEstados : []).map((h: any, n: number) => ({
+    historial: (Array.isArray(d?.historialEstados) ? d.historialEstados : []).map((h: HistorialEstadoDto, n: number) => ({
       clave: `${n}-${h?.hacia ?? ''}`,
       desde: String(h?.desde ?? ''),
       hacia: String(h?.hacia ?? ''),
@@ -187,8 +228,22 @@ export const mapearDevolucion = (d: any): DevolucionVista => {
   };
 };
 
+/** Transición permitida del catálogo tal como la entrega la API (campos opcionales). */
+export interface TransicionDto {
+  accion?: unknown;
+  nombre?: unknown;
+  estadoDestinoCodigo?: unknown;
+  aplicaKardex?: unknown;
+  generaComprobanteContable?: unknown;
+  consumeDocumentoSoporte?: unknown;
+  generaReversa?: unknown;
+  esFinal?: unknown;
+  requiereAprobacion?: unknown;
+  requiereNotaCredito?: unknown;
+}
+
 /** Mapea una transición permitida del catálogo a su vista. @param t DTO crudo. */
-export const mapearTransicion = (t: any): TransicionVista => ({
+export const mapearTransicion = (t: TransicionDto | null | undefined): TransicionVista => ({
   accion: String(t?.accion ?? ''),
   slug: slugAccion(String(t?.accion ?? '')),
   etiqueta: String(t?.nombre || '') || etiquetaDeCodigo(String(t?.accion ?? '')),
@@ -199,8 +254,18 @@ export const mapearTransicion = (t: any): TransicionVista => ({
   requiereNotaCredito: Boolean(t?.requiereNotaCredito),
 });
 
+/** Línea devolvible tal como la entrega la API (campos opcionales). */
+export interface DisponibleItemDto {
+  recepcionItemIndex?: unknown;
+  sku?: unknown;
+  recibida?: unknown;
+  devuelta?: unknown;
+  disponible?: unknown;
+  costoUnitario?: unknown;
+}
+
 /** Mapea una línea devolvible. @param d DTO crudo. */
-export const mapearDisponible = (d: any): DisponibleItemVista => ({
+export const mapearDisponible = (d: DisponibleItemDto | null | undefined): DisponibleItemVista => ({
   recepcionItemIndex: num(d?.recepcionItemIndex),
   sku: String(d?.sku ?? ''),
   recibida: num(d?.recibida),

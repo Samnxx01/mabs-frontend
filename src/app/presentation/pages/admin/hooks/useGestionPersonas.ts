@@ -7,7 +7,7 @@ import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoGenero, g
 import { notificarResultadoAlta } from '@/app/services/acceso/resultadoCorreo';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { opcionesGeneros, opcionesNacionalidades, opcionesPrefijos, opcionesTiposDocumento } from '@/app/utils/opcionesCatalogoPersona';
-import { TenantActor, SelectOption, TenantGlobalOption, TenantCorpOption, CatalogoData, PersonaForm, PersonaListItem, EMPTY_FORM } from './gestionPersonasTipos';
+import { TenantActor, SelectOption, TenantGlobalOption, TenantCorpOption, CatalogoData, PersonaForm, PersonaListItem, EMPTY_FORM, type RespuestaSelectsActor, type FilaTenantListado, type RespuestaListadoTenants, tenantGlobalDeFila } from './gestionPersonasTipos';
 
 /**
  * Estado, efectos y acciones de GestionPersonas. Las llamadas HTTP van por los servicios;
@@ -81,7 +81,7 @@ export function useGestionPersonas() {
 
       // Actor JWT
       if (selectsRes.status === 'fulfilled') {
-        const data = (selectsRes.value as any)?.data || {};
+        const data = (selectsRes.value as RespuestaSelectsActor)?.data || {};
         const actorData: TenantActor = {
           rol: String(data?.actor?.rol || ''),
           tenantSuperAdminId: data?.actor?.tenantSuperAdminId ? String(data.actor.tenantSuperAdminId) : null,
@@ -101,13 +101,13 @@ export function useGestionPersonas() {
 
       // TenantGlobales
       if (tgsRes.status === 'fulfilled') {
-        const raw = (tgsRes.value as any) ?? {};
-        const rows: any[] = Array.isArray(raw?.tenants) ? raw.tenants
+        const raw = (tgsRes.value as RespuestaListadoTenants) ?? {};
+        const rows: FilaTenantListado[] = Array.isArray(raw?.tenants) ? raw.tenants
           : Array.isArray(raw?.data) ? raw.data
           : Array.isArray(raw?.tenantGlobales) ? raw.tenantGlobales
           : [];
         const opts: TenantGlobalOption[] = rows
-          .map((r: any) => {
+          .map((r) => {
             const id = String(r?.id || r?._id || '').trim();
             const label = String(r?.label || r?.rol || r?.nombre || id);
             const tsaId = r?.tenantSuperAdminId ? String(r.tenantSuperAdminId) : undefined;
@@ -116,8 +116,8 @@ export function useGestionPersonas() {
           .filter(Boolean) as TenantGlobalOption[];
         setTenantGlobales(opts);
       }
-    } catch (err: any) {
-      toast.error(err?.message || 'Error cargando catálogos');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message || 'Error cargando catálogos');
     } finally {
       setLoadingCatalogos(false);
     }
@@ -151,16 +151,16 @@ export function useGestionPersonas() {
     try {
       const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
       const res = await getPermisosCreacionAdminTenantCorporativos(API);
-      const rows: any[] = Array.isArray(res?.data) ? res.data : Array.isArray(res?.items) ? res.items : [];
+      const rows: FilaTenantListado[] = Array.isArray(res?.data) ? res.data : Array.isArray(res?.items) ? res.items : [];
       const filtrados: TenantCorpOption[] = rows
-        .filter((r: any) => {
-          const tg = String(r?.tenantGlobal?._id || r?.tenantGlobal || r?.tenantGlobalId || '').trim();
+        .filter((r) => {
+          const tg = tenantGlobalDeFila(r);
           return tg === tenantGlobalId || !tenantGlobalId;
         })
-        .map((r: any) => {
+        .map((r) => {
           const id = String(r?.id || r?._id || '').trim();
           const label = String(r?.label || r?.name || r?.nombre || id);
-          const tgId = String(r?.tenantGlobal?._id || r?.tenantGlobal || r?.tenantGlobalId || '').trim();
+          const tgId = tenantGlobalDeFila(r);
           return id ? { id, label: `${label} | ${id.slice(0, 8)}...`, tenantGlobalId: tgId } : null;
         })
         .filter(Boolean) as TenantCorpOption[];
@@ -192,7 +192,8 @@ export function useGestionPersonas() {
       alFallar: (err) => toast.error((err as Error)?.message || 'Error cargando personas'),
     },
   );
-  const cargarPersonas = useCallback(async () => { listadoPersonas.recargar(); }, [listadoPersonas.recargar]);
+  const recargarListadoPersonas = listadoPersonas.recargar;
+  const cargarPersonas = useCallback(async () => { recargarListadoPersonas(); }, [recargarListadoPersonas]);
 
 
   // ─── Helpers de formulario ──────────────────────────────────────────────────
@@ -250,8 +251,8 @@ export function useGestionPersonas() {
       notificarResultadoAlta(resultado, 'Persona creada correctamente.');
       resetForm();
       if (tab === 'lista') void cargarPersonas();
-    } catch (err: any) {
-      toast.error(err?.message || 'Error al crear persona');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message || 'Error al crear persona');
     } finally {
       setSubmitting(false);
     }
@@ -261,7 +262,7 @@ export function useGestionPersonas() {
   // ─── Lista visible (ya filtrada y paginada por el backend) ──────────────────
   const personas = listadoPersonas.filas;
   // Columnas listas para pintar; los datos personales llegan solo si el backend lo autoriza.
-  const personasFiltradas = personas.map((p: any) => ({
+  const personasFiltradas = personas.map((p) => ({
     ...p,
     columnas: columnasPersonales(p.datosPersonales, { nombre: p.perfil?.nombre_cliente, apellido: p.perfil?.apellido }),
   }));

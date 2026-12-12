@@ -15,6 +15,22 @@ import { iconByLabel } from '../AdminSidebarPartes';
 import { MenuTreeItem } from './adminSidebarTipos';
 
 /**
+ * Convierte un nodo del árbol del servidor en un nodo del menú con su icono.
+ * Es una función pura (no depende del estado del hook), por eso vive fuera del hook
+ * y es una referencia estable para los efectos.
+ */
+const mapMenuNode = (node: AdminNavTreeItem): MenuTreeItem => ({
+  id: node.id,
+  label: node.label,
+  path: node.path,
+  component: node.component,
+  icon: iconByLabel(node.label, node.path),
+  tipoNodo: node.tipoNodo,
+  tipoNodoCodigo: node.tipoNodoCodigo ?? node.tipoNodo,
+  children: (node.children || []).map(mapMenuNode),
+});
+
+/**
  * Estado, efectos y acciones de AdminSidebar. Las llamadas HTTP van por los servicios;
  * el componente solo pinta con lo que devuelve este hook.
  */
@@ -45,18 +61,6 @@ export function useAdminSidebar(props: AdminSidebarProps) {
   const [filtroMenu, setFiltroMenu] = useState('');
   const filtrando = filtroMenu.trim().length > 0;
   const resultadosFiltro = useMemo(() => filtrarNodosFormulario(dynamicTree, filtroMenu), [dynamicTree, filtroMenu]);
-
-
-  const mapMenuNode = (node: AdminNavTreeItem): MenuTreeItem => ({
-    id: node.id,
-    label: node.label,
-    path: node.path,
-    component: node.component,
-    icon: iconByLabel(node.label, node.path),
-    tipoNodo: node.tipoNodo,
-    tipoNodoCodigo: node.tipoNodoCodigo ?? node.tipoNodo,
-    children: (node.children || []).map(mapMenuNode),
-  });
 
 
   const closeDescendants = (

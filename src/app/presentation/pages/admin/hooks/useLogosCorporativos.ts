@@ -7,7 +7,7 @@ import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealti
 import { invalidateSplashLogoCache } from '@/app/services/splashLogoService';
 import { LOGO_DIMENSION_MAX, LOGO_DIMENSION_MIN, normalizeLogoDimensiones, type LogoBreakpointDims, type LogoDimensiones, type LogoNavbarTipo } from '@/app/utils/logoDimensiones';
 import { getConfigParametrizacionListarLogosCoporativa, getParametrizacionListarTenantglobalLogosDestino, getConfigParametrizacionListarLogosCoporativa2, putConfigParametrizacionActivarLogosCoporativa, deleteConfigParametrizacionEliminarLogosCoporativa, deleteConfigParametrizacionEliminarLogosCoporativa2, putConfigParametrizacionDesactivarLogosCoporativa, putConfigParametrizacionDesactivarLogosCoporativa2, putConfigParametrizacionPublicoLogosCoporativa, putConfigParametrizacionDimensionesLogosCoporativa, postConfigParametrizacionGuardarLogosCoporativa } from '@/app/services/admin/logosCorporativosService';
-import { DIMENSION_FIELDS, BREAKPOINT_FIELDS, ITEMS_PER_PAGE, TenantOption, getReadableErrorMessage, getLogoId, notifyCorporateLogoUpdated } from './logosCorporativosTipos';
+import { DIMENSION_FIELDS, BREAKPOINT_FIELDS, ITEMS_PER_PAGE, TenantOption, getReadableErrorMessage, getLogoId, notifyCorporateLogoUpdated, type LogoRegistro, type LogosRespuesta, type LogoSeleccionado } from './logosCorporativosTipos';
 
 /**
  * Estado, efectos y acciones de LogosCorporativos. Las llamadas HTTP van por los servicios;
@@ -28,7 +28,7 @@ export function useLogosCorporativos() {
   const isTenantGlobal = !!tenantScope?.tenantGlobalId;
 
 
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<LogosRespuesta | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -62,14 +62,14 @@ export function useLogosCorporativos() {
 
   const [isListModalOpen, setIsListModalOpen] = useState(false);
 
-  const [selectedLogo, setSelectedLogo] = useState<any>(null);
+  const [selectedLogo, setSelectedLogo] = useState<LogoSeleccionado | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
 
-  const canDeactivateLogo = (logo: any) => !!logo?.estadoActivo && isTenantGlobal && !isTenantSuperAdmin;
+  const canDeactivateLogo = (logo: LogoRegistro | null | undefined) => !!logo?.estadoActivo && isTenantGlobal && !isTenantSuperAdmin;
 
   const canDeleteLogo = () => isTenantSuperAdmin;
 
@@ -88,7 +88,7 @@ export function useLogosCorporativos() {
       const query = consultaDestino();
       const res = await getConfigParametrizacionListarLogosCoporativa(query);
       setData(res);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error cargando logos:', err);
       toast.error(getReadableErrorMessage(err, 'No pudimos cargar los logos. Intenta nuevamente.'));
     } finally {
@@ -131,7 +131,7 @@ export function useLogosCorporativos() {
 
         const raw = Array.isArray(res?.data) ? res.data : [];
         const mapped: TenantOption[] = raw
-          .map((item: any) => {
+          .map((item: Record<string, unknown>) => {
             const id = String(item?.perfilCorporativoId || item?.id || item?._id || '').trim();
             const razonSocial = String(item?.razonSocial || '').trim();
             const label = String(item?.label || razonSocial || id).trim();
@@ -203,7 +203,7 @@ export function useLogosCorporativos() {
 
       toast.success('Logo activado correctamente.');
       notifyCorporateLogoUpdated();
-      setSelectedLogo((prev: any) => (prev ? { ...prev, estadoActivo: true } : prev));
+      setSelectedLogo((prev) => (prev ? { ...prev, estadoActivo: true } : prev));
       await fetchLogos();
     } catch (error) {
       console.error('Error al activar logo:', error);
@@ -289,7 +289,7 @@ export function useLogosCorporativos() {
       }
 
       toast.success('Logo desactivado correctamente.');
-      setSelectedLogo((prev: any) => (prev ? { ...prev, estadoActivo: false } : prev));
+      setSelectedLogo((prev) => (prev ? { ...prev, estadoActivo: false } : prev));
       await fetchLogos();
     } catch (error) {
       console.error('Error al desactivar logo:', error);
@@ -313,7 +313,7 @@ export function useLogosCorporativos() {
 
       toast.success('Logo desactivado correctamente.');
       if (selectedLogo?.id === logoId) {
-        setSelectedLogo((prev: any) => (prev ? { ...prev, estadoActivo: false } : prev));
+        setSelectedLogo((prev) => (prev ? { ...prev, estadoActivo: false } : prev));
       }
       await fetchLogos();
     } catch (error) {
@@ -339,17 +339,17 @@ export function useLogosCorporativos() {
         return;
       }
 
-      setData((prev: any) => ({
+      setData((prev) => ({
         ...prev,
         logos: Array.isArray(prev?.logos)
-          ? prev.logos.map((logo: any) => {
+          ? prev.logos.map((logo) => {
               const currentId = logo._id || logo.id;
               return currentId === logoId ? { ...logo, estadoPublico: nextValue } : logo;
             })
           : prev?.logos
       }));
       if (selectedLogo?.id === logoId) {
-        setSelectedLogo((prev: any) => (prev ? { ...prev, estadoPublico: nextValue } : prev));
+        setSelectedLogo((prev) => (prev ? { ...prev, estadoPublico: nextValue } : prev));
       }
       toast.success(nextValue ? 'Logo publicado correctamente.' : 'Logo marcado como no publico.');
       notifyCorporateLogoUpdated();
@@ -362,7 +362,7 @@ export function useLogosCorporativos() {
   };
 
 
-  const openDimensionesDialog = (logo: any) => {
+  const openDimensionesDialog = (logo: LogoRegistro) => {
     const id = getLogoId(logo);
     if (!id) {
       toast.error('No fue posible identificar el logo seleccionado. Recarga la página e intenta nuevamente.');
@@ -440,7 +440,7 @@ export function useLogosCorporativos() {
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       await fetchLogos();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error al subir logo:', err);
       toast.error(getReadableErrorMessage(err, 'No pudimos subir el logo. Intenta nuevamente.'));
     } finally {
@@ -449,16 +449,16 @@ export function useLogosCorporativos() {
   };
 
 
-  const getFileExtension = (mimetype: string) => mimetype?.split('/')[1]?.toUpperCase() || 'IMG';
+  const getFileExtension = (mimetype?: string) => mimetype?.split('/')[1]?.toUpperCase() || 'IMG';
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString?: string) => {
     if (!dateString) return '-';
     const date = parseISO(dateString);
     return isValid(date) ? format(date, "d 'de' MMMM, yyyy", { locale: es }) : '-';
   };
 
 
-  const logosList = useMemo(() => (Array.isArray(data?.logos) ? data.logos : []), [data]);
+  const logosList = useMemo<LogoRegistro[]>(() => (Array.isArray(data?.logos) ? data.logos : []), [data]);
 
   const ultimosLogos = logosList.slice(0, 4);
 

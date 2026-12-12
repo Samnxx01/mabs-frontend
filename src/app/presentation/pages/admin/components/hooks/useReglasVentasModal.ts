@@ -3,6 +3,10 @@ import { toast } from 'react-toastify';
 import { useTiposReglaVenta } from '@/app/hooks/useTiposReglaVenta';
 import reglasVentasService, { type ReglaVenta, type ReglaVentaPayload } from '@/app/services/reglasVentasService';
 import { ReglasVentasModalProps } from './reglasVentasModalTipos';
+import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
+import { prepararPayloadAlcance } from '@/app/services/seleccionAlcanceFormulario';
+import type { AlcanceFormulario } from '@/app/services/alcanceFormularioService';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 
 /**
  * Estado, efectos y acciones de ReglasVentasModal. Las llamadas HTTP van por los servicios;
@@ -10,6 +14,7 @@ import { ReglasVentasModalProps } from './reglasVentasModalTipos';
  */
 export function useReglasVentasModal(props: ReglasVentasModalProps) {
   const { open, onChanged } = props;
+  const alcance = useAlcanceFormulario(open);
 
   const [reglas, setReglas] = useState<ReglaVenta[]>([]);
 
@@ -163,6 +168,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
   const resetForm = (): void => {
+    alcance.marcarSucio(false);
 
     setEditingCodigo(null);
 
@@ -180,6 +186,10 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     setForm({
 
       codigo: regla.codigo,
+        // Conserva el propietario cuando el listado incluye mas de un nivel tenant.
+        tenantId: regla.tenantId,
+        tenantPropietarioId: regla.tenantId,
+        tenantIds: regla.tenantIds || [],
 
       nombre: regla.nombre,
 
@@ -205,6 +215,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
   const handleSave = async (): Promise<void> => {
 
     if (!form) return;
+    if (alcance.loading) { toast.info('Espera a que termine de cargar el alcance.'); return; }
 
     setSaving(true);
 
@@ -212,13 +223,13 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
       if (editingCodigo) {
 
-        await reglasVentasService.actualizar(editingCodigo, form);
+        await reglasVentasService.actualizar(editingCodigo, prepararPayloadAlcance(form, alcance));
 
         toast.success('Regla de venta actualizada');
 
       } else {
 
-        await reglasVentasService.crear(form);
+        await reglasVentasService.crear(prepararPayloadAlcance(form, alcance));
 
         toast.success('Regla de venta creada');
 
@@ -275,7 +286,14 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
   };
 
+  // La invalidacion no pisa una edicion abierta en esta sesion.
+  useParametrizacionRealtime(['reglas-ventas'], loadReglas, open && !saving, Boolean(editingCodigo));
+  const cambiarAlcance = (seleccion: AlcanceFormulario) => {
+    alcance.marcarSucio(true);
+    setForm(prev => prev ? { ...prev, ...seleccion } : prev);
+  };
   return {
+    cambiarAlcance,
     tiposActivos,
     tiposEnSelect,
     resetForm,
@@ -286,6 +304,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     loading,
     saving,
     editingCodigo,
+    alcance,
     form,
     setForm,
     setTiposRefreshKey,

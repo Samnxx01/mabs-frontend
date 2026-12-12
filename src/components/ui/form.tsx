@@ -73,7 +73,7 @@ const FormItemContext = React.createContext<FormItemContextValue>(
   {} as FormItemContextValue
 )
 
-interface FormItemProps extends React.HTMLAttributes<HTMLDivElement> {}
+type FormItemProps = React.HTMLAttributes<HTMLDivElement>;
 
 const FormItem = React.forwardRef<HTMLDivElement, FormItemProps>(
   ({ className, ...props }, ref) => {
@@ -88,7 +88,7 @@ const FormItem = React.forwardRef<HTMLDivElement, FormItemProps>(
 )
 FormItem.displayName = "FormItem"
 
-interface FormLabelProps extends React.ComponentPropsWithoutRef<typeof Label> {}
+type FormLabelProps = React.ComponentPropsWithoutRef<typeof Label>;
 
 const FormLabel = React.forwardRef<
   React.ElementRef<typeof Label>,
@@ -107,7 +107,7 @@ const FormLabel = React.forwardRef<
 })
 FormLabel.displayName = "FormLabel"
 
-interface FormControlProps extends React.ComponentPropsWithoutRef<typeof Slot> {}
+type FormControlProps = React.ComponentPropsWithoutRef<typeof Slot>;
 
 const FormControl = React.forwardRef<
   React.ElementRef<typeof Slot>,
@@ -131,7 +131,7 @@ const FormControl = React.forwardRef<
 })
 FormControl.displayName = "FormControl"
 
-interface FormDescriptionProps extends React.HTMLAttributes<HTMLParagraphElement> {}
+type FormDescriptionProps = React.HTMLAttributes<HTMLParagraphElement>;
 
 const FormDescription = React.forwardRef<HTMLParagraphElement, FormDescriptionProps>(
   ({ className, ...props }, ref) => {
@@ -149,7 +149,7 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, FormDescriptionPr
 )
 FormDescription.displayName = "FormDescription"
 
-interface FormMessageProps extends React.HTMLAttributes<HTMLParagraphElement> {}
+type FormMessageProps = React.HTMLAttributes<HTMLParagraphElement>;
 
 const FormMessage = React.forwardRef<HTMLParagraphElement, FormMessageProps>(
   ({ className, children, ...props }, ref) => {

@@ -28,6 +28,15 @@ type Destino = {
     setUser: Dispatch<SetStateAction<User | null>>;
 };
 
+/**
+ * Invalida las respuestas en vuelo de la sesión anterior. El contador lo crea y es dueño de él el proveedor de
+ * autenticación (se recibe como argumento), por eso se incrementa aquí y no dentro del cuerpo del hook.
+ * @param epoca Referencia compartida con el proveedor.
+ */
+function avanzarEpocaSesion(epoca: MutableRefObject<number>): void {
+    epoca.current += 1;
+}
+
 export function usePerfilSesion({ sessionEpoch, setToken, setUser }: Destino) {
     const syncClientProfile = useCallback((profile: SessionClientProfile | null | undefined): void => {
         if (!profile) return;
@@ -37,7 +46,7 @@ export function usePerfilSesion({ sessionEpoch, setToken, setUser }: Destino) {
             guardarUsuarioSesion(nextUser);
             return nextUser;
         });
-    }, []);
+    }, [setUser]);
 
     const perfilInflight = useRef<Promise<void> | null>(null);
     const perfilUltimaConsulta = useRef(0);
@@ -84,7 +93,7 @@ export function usePerfilSesion({ sessionEpoch, setToken, setUser }: Destino) {
             if (epoch !== sessionEpoch.current) return;
             const status = (errorSesion as { status?: number })?.status;
             if (status === 401 || (errorSesion instanceof Error && errorSesion.message.startsWith('[401]'))) {
-                sessionEpoch.current += 1;
+                avanzarEpocaSesion(sessionEpoch);
                 limpiarSesion();
                 borrarUsuarioSesion();
                 clearSessionCaches();
@@ -96,7 +105,7 @@ export function usePerfilSesion({ sessionEpoch, setToken, setUser }: Destino) {
             }
             // El perfil complementa la sesión; una falla de consulta no invalida el JWT.
         }
-    }, [syncClientProfile]);
+    }, [syncClientProfile, sessionEpoch, setToken, setUser]);
 
     // Una sola consulta a la vez y, salvo `forzar`, no más de una cada 60 s (foco/visibilidad no deben saturar).
     const refreshUserProfile = useCallback((forzar = false): Promise<void> => {

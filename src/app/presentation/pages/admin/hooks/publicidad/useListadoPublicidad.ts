@@ -14,7 +14,7 @@ export function useListadoPublicidad(setError: (mensaje: string) => void) {
   // (una sola) para cuando termine, en vez de lanzar una petición pesada por cada evento recibido.
   const lecturaEnCursoRef = useRef(false);
   const recargaPendienteRef = useRef(false);
-  const fetchData = useCallback(async (silent = false): Promise<void> => {
+  const fetchData = useCallback(async function leerListado(silent = false): Promise<void> {
     if (silent && lecturaEnCursoRef.current) {
       recargaPendienteRef.current = true;
       return;
@@ -34,7 +34,7 @@ export function useListadoPublicidad(setError: (mensaje: string) => void) {
       lecturaEnCursoRef.current = false;
       if (recargaPendienteRef.current) {
         recargaPendienteRef.current = false;
-        void fetchData(true);
+        void leerListado(true);
       }
     }
   }, [setError]);

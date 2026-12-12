@@ -25,11 +25,11 @@ export const getConfiguracionListarUsuarioSociedades = () =>
  * Extraída de `SociedadesCorporativas.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param editingId - Se inserta en la URL y también forma parte de las opciones/cuerpo de la petición. (string)
- * @param form - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param form - Dato que forma parte del cuerpo/opciones de la petición. ({ nombre_sociedad, tipo_sociedad })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getConfiguracionParametrizacionUsuTiposociedad = (editingId: string, form: any) =>
+export const getConfiguracionParametrizacionUsuTiposociedad = (editingId: string, form: { nombre_sociedad: string; tipo_sociedad?: unknown }) =>
     apiFetch(editingId
           ? `/api/configuracion/parametrizacion/usu/tiposociedad/${editingId}`
           : '/api/configuracion/parametrizacion/usu/tiposociedad',

@@ -36,8 +36,8 @@ export function useCatalogoCorporativoGobernanza() {
             }
             await loadCatalogItems();
         }
-        catch (err: any) {
-            toast.error(err?.message || 'Error al inicializar');
+        catch (err: unknown) {
+            toast.error((err as Error | undefined)?.message || 'Error al inicializar');
         }
         finally {
             setCatalogSeedRunning(false);

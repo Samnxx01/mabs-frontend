@@ -67,6 +67,7 @@ export function useComprobantesEntradaAjuste({ recepcionCompraId, onSelect, tipo
     return () => {
       mounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- La consulta depende solo de la dirección del ajuste; onSelect/avisarError cambian en cada render y repetirían la petición.
   }, [tipoAjusteDireccion]);
 
   const comprobanteActual = useMemo(

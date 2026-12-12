@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDbConfig, type SyncPreview } from '@/app/services/tenantDbService';
 import { resolveConfigRefId } from '../tenantDbManagerTipos';
@@ -35,7 +35,7 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
 
   const [syncCollectionBusqueda, setSyncCollectionBusqueda] = useState('');
 
-  const syncAutoSourceCandidates = tenantSeleccionado
+  const syncAutoSourceCandidates = useMemo(() => tenantSeleccionado
     ? (() => {
         const currentId = resolverConfigId(tenantSeleccionado);
         const ids = new Set<string>();
@@ -48,13 +48,13 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
           .map((id) => configs.find((cfg) => resolverConfigId(cfg) === id))
           .filter((cfg): cfg is TenantDbConfig => Boolean(cfg));
       })()
-    : [];
+    : [], [tenantSeleccionado, configs]);
 
-  const syncSourceCandidates = tenantSeleccionado
+  const syncSourceCandidates = useMemo(() => tenantSeleccionado
     ? configs.filter(
         (cfg) => cfg.estado && resolverConfigId(cfg) !== resolverConfigId(tenantSeleccionado),
       )
-    : [];
+    : [], [tenantSeleccionado, configs]);
 
   // Colecciones que YA están guardadas en el sync de este tenant (para diferenciar "lo existente" de "lo nuevo").
   const coleccionesYaSincronizadas = new Set(
@@ -102,9 +102,9 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
     try {
       const res = await tenantDbService.listarColeccionesSyncDisponibles(targetConfigId, sourceConfigId);
       setSyncCollections(Array.isArray(res.data) ? res.data : []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSyncCollections([]);
-      toast.error(err?.message ?? 'No se pudieron cargar las colecciones del padre');
+      toast.error((err as Error)?.message ?? 'No se pudieron cargar las colecciones del padre');
     } finally {
       setSyncCollectionsLoading(false);
     }
@@ -129,8 +129,8 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
       toast.success(res.msg ?? 'Sync configurado');
       setDlgSync(false);
       void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error configurando sync');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error configurando sync');
     } finally {
       setSyncSaving(false);
     }
@@ -177,8 +177,8 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
         );
         return;
       }
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error resolviendo colecciones a sincronizar');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error resolviendo colecciones a sincronizar');
       return;
     } finally {
       setSyncSaving(false);
@@ -259,7 +259,7 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
       setSyncCollections([]);
       setSyncPreview(null);
     }
-  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncSourceCandidates]);
+  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncSourceCandidates, setSyncPreview]);
 
   return {
     tenantSeleccionado,

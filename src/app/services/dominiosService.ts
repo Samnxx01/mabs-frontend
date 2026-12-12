@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { encodePublicIdForPath } from '@/app/utils/entityPublicId';
 
 // ─── Dominios (APIs de dominio del tenant) ────────────────────────────────────
@@ -22,18 +23,19 @@ export interface ActualizarDominioData {
 
 const RUTA_DOMINIO = '/api/seguridad/dominio';
 
-const esDominiosNoEncontrados = (err: any): boolean =>
-    err?.status === 404 || String(err?.message || '').includes('No se encontraron');
+const esDominiosNoEncontrados = (err: unknown): boolean =>
+    leerProp(err, 'status') === 404 || String(leerProp(err, 'message') || '').includes('No se encontraron');
 
 /**
  * Lista dominios. Sin `incluirDesactivados` solo trae los activos.
  * Una respuesta "no se encontraron dominios" (404) se devuelve como lista vacía.
  */
-export const listarDominios = async (incluirDesactivados = false): Promise<any[]> => {
+export const listarDominios = async (incluirDesactivados = false): Promise<unknown[]> => {
     try {
         const query = incluirDesactivados ? '' : '?estadoDominio=true';
-        const res: any = await apiFetch(`/api/seguridad/listar/dominios${query}`, { method: 'GET' });
-        return Array.isArray(res?.data) ? res.data : [];
+        const res: unknown = await apiFetch(`/api/seguridad/listar/dominios${query}`, { method: 'GET' });
+        const data = leerProp(res, 'data');
+        return Array.isArray(data) ? data : [];
     } catch (err) {
         if (esDominiosNoEncontrados(err)) return [];
         throw err;

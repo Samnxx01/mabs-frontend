@@ -52,7 +52,7 @@ export function useModeloNegocioModal(open: boolean, onChanged?: () => void) {
 
     /** Borrador visible, para saber al llegar una recarga si tiene cambios sin guardar. */
     const borrador = useRef({ seleccionado, seleccionId, nombre, data });
-    borrador.current = { seleccionado, seleccionId, nombre, data };
+    useEffect(() => { borrador.current = { seleccionado, seleccionId, nombre, data }; }, [seleccionado, seleccionId, nombre, data]);
 
     const aplicarSeleccion = useCallback((lista: ModeloNegocioItem[], id: string) => {
         const item = lista.find((i) => i.iud === id);

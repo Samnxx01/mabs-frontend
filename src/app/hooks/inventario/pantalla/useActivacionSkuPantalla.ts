@@ -27,8 +27,8 @@ export function useActivacionSkuPantalla(catalogo: CatalogoSkuPantalla, puedeGes
             setSkusInactivos((prev) => [...prev.filter((item) => getProductoId(item) !== productoId), { ...producto, estadoProducto: false, estadoCatalogo: 'INACTIVO' }]);
             toast.success('SKU desactivado.');
         }
-        catch (error: any) {
-            toast.error(error?.message || 'No se pudo desactivar el SKU.');
+        catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo desactivar el SKU.');
         }
         finally {
             setSaving(false);
@@ -52,8 +52,8 @@ export function useActivacionSkuPantalla(catalogo: CatalogoSkuPantalla, puedeGes
             setProductosSku((prev) => [...prev.filter((item) => getProductoId(item) !== productoId), { ...producto, estadoProducto: true, estadoCatalogo: 'ACTIVO' }]);
             toast.success('SKU reactivado.');
         }
-        catch (error: any) {
-            toast.error(error?.message || 'No se pudo reactivar el SKU.');
+        catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo reactivar el SKU.');
         }
         finally {
             setSaving(false);
@@ -75,8 +75,8 @@ export function useActivacionSkuPantalla(catalogo: CatalogoSkuPantalla, puedeGes
             setProductosSku((prev) => prev.filter((item) => getProductoId(item) !== productoId));
             toast.success('SKU eliminado.');
         }
-        catch (error: any) {
-            toast.error(error?.message || 'No se pudo eliminar el SKU.');
+        catch (error: unknown) {
+            toast.error((error as { message?: string } | null)?.message || 'No se pudo eliminar el SKU.');
             throw error;
         }
         finally {

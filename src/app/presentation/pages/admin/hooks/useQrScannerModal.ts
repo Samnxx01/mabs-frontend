@@ -43,8 +43,9 @@ export function useQrScannerModal(props: QrScannerModalProps) {
           await videoRef.current.play();
         }
         setDetectando(true);
-        // @ts-ignore — BarcodeDetector no está en los tipos TS estándar
-        const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+        // BarcodeDetector no está en los tipos TS estándar: se accede por una forma mínima de `window`.
+        const { BarcodeDetector } = window as unknown as { BarcodeDetector: new (opciones: { formats: string[] }) => { detect: (fuente: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> } };
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
 
         const escanear = async () => {
           if (!videoRef.current || videoRef.current.readyState < 2) {
@@ -65,8 +66,8 @@ export function useQrScannerModal(props: QrScannerModalProps) {
           rafRef.current = requestAnimationFrame(escanear);
         };
         rafRef.current = requestAnimationFrame(escanear);
-      } catch (e: any) {
-        setError(e?.message?.includes('Permission')
+      } catch (e: unknown) {
+        setError((e as Error)?.message?.includes('Permission')
           ? 'Permiso de cámara denegado. Actívalo en la configuración del navegador.'
           : 'No se pudo acceder a la cámara.');
       }

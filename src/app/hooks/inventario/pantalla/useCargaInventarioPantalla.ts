@@ -137,6 +137,7 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
     };
     useEffect(() => {
         void loadData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- Carga inicial única al montar; loadData se recrea en cada render y no debe repetir la petición.
     }, []);
     useEffect(() => {
         if (activeTab !== 'orden-compras' || loading)
@@ -164,7 +165,7 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
         return () => {
             cancelled = true;
         };
-    }, [activeTab, loading]);
+    }, [activeTab, loading, setProveedoresCompra, setOrdenesCompra]);
     useEffect(() => {
         if (activeTab !== 'movimientos' || loading)
             return;
@@ -184,7 +185,7 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
                 console.error('Error cargando datos de movimientos:', error);
         });
         return () => { cancelled = true; };
-    }, [activeTab, loading]);
+    }, [activeTab, loading, setProveedoresCompra, setOrdenesCompra, setComprobantesEntradaMov]);
     useInventarioRealtime(async (evento) => {
         const scopes = new Set(evento.scopes || []);
         if (scopes.has('configuracion') || scopes.has('catalogos') || scopes.has('devoluciones')) {

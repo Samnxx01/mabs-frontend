@@ -78,7 +78,7 @@ export default function DireccionCorporativa() {
             <Select value={form.paisId} onValueChange={val => setForm({ ...form, paisId: val, depId: '', ciudadId: '' })}>
               <SelectTrigger><SelectValue placeholder="País *" /></SelectTrigger>
               <SelectContent>
-                {paises.map((p: any) => <SelectItem key={p.Id} value={p.Id}>{p.nombre_pais}</SelectItem>)}
+                {paises.map((p) => <SelectItem key={p.Id} value={p.Id}>{p.nombre_pais}</SelectItem>)}
               </SelectContent>
             </Select>
 
@@ -86,7 +86,7 @@ export default function DireccionCorporativa() {
               <Select value={form.depId} onValueChange={val => setForm({ ...form, depId: val, ciudadId: '' })} disabled={!form.paisId}>
                 <SelectTrigger><SelectValue placeholder="Departamento *" /></SelectTrigger>
                 <SelectContent>
-                  {departamentos.map((d: any) => (
+                  {departamentos.map((d) => (
                     <SelectItem key={d.departamentoId} value={d.departamentoId}>
                       {etiquetaDepartamentoCatalogo(d)}
                     </SelectItem>
@@ -96,7 +96,7 @@ export default function DireccionCorporativa() {
               <Select value={form.ciudadId} onValueChange={val => setForm({ ...form, ciudadId: val })} disabled={!form.depId}>
                 <SelectTrigger><SelectValue placeholder="Ciudad *" /></SelectTrigger>
                 <SelectContent>
-                  {ciudades.map((c: any) => <SelectItem key={c.ciudadId} value={c.ciudadId}>{c.nombre_ciudad}</SelectItem>)}
+                  {ciudades.map((c) => <SelectItem key={c.ciudadId} value={c.ciudadId}>{c.nombre_ciudad}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -105,7 +105,7 @@ export default function DireccionCorporativa() {
               <Select value={form.prefijoId} onValueChange={val => setForm({ ...form, prefijoId: val })}>
                 <SelectTrigger className="w-1/3"><SelectValue placeholder="Prefijo *" /></SelectTrigger>
                 <SelectContent>
-                  {prefijos.map((p: any) => <SelectItem key={p.iud} value={p.iud}>{p.prefijoTelefonicoPais}</SelectItem>)}
+                  {prefijos.map((p) => <SelectItem key={p.iud} value={p.iud}>{p.prefijoTelefonicoPais}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Input placeholder="Teléfono *" value={form.telefono_empresa} onChange={e => setForm({ ...form, telefono_empresa: e.target.value })} className="w-2/3" />
@@ -133,7 +133,7 @@ export default function DireccionCorporativa() {
                 >
                   <SelectTrigger><SelectValue placeholder="Departamento *" /></SelectTrigger>
                   <SelectContent>
-                    {departamentos.map((d: any) => (
+                    {departamentos.map((d) => (
                       <SelectItem key={d.departamentoId} value={d.departamentoId}>
                         {etiquetaDepartamentoCatalogo(d)}
                       </SelectItem>
@@ -148,7 +148,7 @@ export default function DireccionCorporativa() {
                 >
                   <SelectTrigger><SelectValue placeholder="Ciudad *" /></SelectTrigger>
                   <SelectContent>
-                    {ciudadesUpdate.map((c: any) => <SelectItem key={c.ciudadId} value={c.ciudadId}>{c.nombre_ciudad}</SelectItem>)}
+                    {ciudadesUpdate.map((c) => <SelectItem key={c.ciudadId} value={c.ciudadId}>{c.nombre_ciudad}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -161,7 +161,7 @@ export default function DireccionCorporativa() {
                 >
                   <SelectTrigger className="w-1/3"><SelectValue placeholder="Prefijo *" /></SelectTrigger>
                   <SelectContent>
-                    {prefijos.map((p: any) => <SelectItem key={p.iud} value={p.iud}>{p.prefijoTelefonicoPais}</SelectItem>)}
+                    {prefijos.map((p) => <SelectItem key={p.iud} value={p.iud}>{p.prefijoTelefonicoPais}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Input value={updateForm.telefono_empresa} onChange={e => setUpdateForm({ ...updateForm, telefono_empresa: e.target.value })} className="w-2/3" placeholder="Teléfono" />

@@ -51,10 +51,12 @@ export function useTipoAjusteForm({ open, onOpenChange, registro, onGuardado }: 
   const [draft, setDraft] = useState<DraftTipo>(draftInicial);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
-  }, [open, registro]);
+  // El borrador se reinicia al abrir o cambiar de registro: se ajusta durante el render comparando con el valor previo.
+  const [previo, setPrevio] = useState<{ open: boolean; registro: typeof registro } | null>(null);
+  if (!previo || previo.open !== open || previo.registro !== registro) {
+    setPrevio({ open, registro });
+    if (open) setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
+  }
 
   const guardar = async (): Promise<void> => {
     if (!draft.codigo.trim() || !draft.nombre.trim()) {

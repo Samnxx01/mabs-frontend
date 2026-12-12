@@ -8,7 +8,7 @@ import type { SegmentoCatalogo } from '@/app/services/admin/catalogoTenantServic
 import { useCatalogoAdmin } from '@/app/presentation/pages/admin/hooks/useCatalogoAdmin';
 import type { ParametrizacionCatologTenantEstado } from '@/app/presentation/pages/admin/hooks/useParametrizacionCatologTenant';
 import { EditorCampos, Opciones, Texto } from './CatalogoAdminCampos';
-import { CLASES_TONO, ICONOS, TONOS, iconoDe } from './estilosCatalogo';
+import { CLASES_TONO, ICONOS, TONOS, IconoCatalogo } from './estilosCatalogo';
 import { OPCIONES_COMPORTAMIENTO } from './registroComponentes';
 
 const PESTANAS: Array<[SegmentoCatalogo, string]> = [
@@ -22,7 +22,6 @@ export function CatalogoAdminDialog({ ctx, open, onOpenChange }: {
 }): React.ReactElement {
   const admin = useCatalogoAdmin(ctx.catalogo, ctx.recargarCatalogo);
   const { segmento, registros, seleccion, existente, borrador, cambiar, guardando } = admin;
-  const Icono = iconoDe(borrador.icono);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -61,7 +60,7 @@ export function CatalogoAdminDialog({ ctx, open, onOpenChange }: {
                 <div className="flex-1">
                   <Opciones label="Icono" value={borrador.icono} opciones={Object.keys(ICONOS)} onChange={(v) => cambiar({ icono: v })} />
                 </div>
-                <Icono className="mb-2 h-5 w-5" />
+                <IconoCatalogo nombre={borrador.icono} className="mb-2 h-5 w-5" />
               </div>
             </>
           )}

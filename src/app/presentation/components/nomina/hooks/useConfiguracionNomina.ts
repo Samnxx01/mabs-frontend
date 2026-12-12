@@ -55,8 +55,8 @@ export function useConfiguracionNomina(onConfigChange?: (config: ConfiguracionNo
     setLoading(true);
     try {
       await consultar();
-    } catch (e: any) {
-      toast.error(e?.message || 'No se pudo cargar la configuración');
+    } catch (e: unknown) {
+      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar la configuración');
     } finally {
       setLoading(false);
     }
@@ -64,6 +64,8 @@ export function useConfiguracionNomina(onConfigChange?: (config: ConfiguracionNo
 
   useEffect(() => {
     void cargar();
+    // Solo al montar: cargar cambia en cada render y reenviaría la petición.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Cambio hecho en otra sesión: se refresca la lista sin indicador de carga (desmontaría el panel)
@@ -85,8 +87,8 @@ export function useConfiguracionNomina(onConfigChange?: (config: ConfiguracionNo
       toast.success('Configuración de nómina creada');
       await cargar();
       setForm(EMPTY_CONFIG);
-    } catch (e: any) {
-      toast.error(e?.message || 'Error al guardar configuración');
+    } catch (e: unknown) {
+      toast.error((e as { message?: string } | null)?.message || 'Error al guardar configuración');
     } finally {
       setSaving(false);
     }

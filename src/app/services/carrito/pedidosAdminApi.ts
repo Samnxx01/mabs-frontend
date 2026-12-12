@@ -133,15 +133,15 @@ export const pedidosAdminApi = {
     return { total: Number(resp.total || 0), data: (resp.data || []) as VentaReferenciaAdmin[] };
   },
 
-  async previsualizarVentaManual(items: Array<Record<string, unknown>>): Promise<{ data: Record<string, any> }> {
+  async previsualizarVentaManual(items: Array<Record<string, unknown>>): Promise<{ data: Record<string, unknown> }> {
     return apiFetch('/api/carrito/admin/venta-manual/previsualizar', { method: 'POST', body: { items } });
   },
 
-  async listarReferidoresBypassPipelineB(): Promise<{ data: Array<Record<string, any>> }> {
+  async listarReferidoresBypassPipelineB(): Promise<{ data: Array<Record<string, unknown>> }> {
     return apiFetch('/api/carrito/admin/venta-manual/referidores', { method: 'GET' });
   },
 
-  async crearVentaManual(payload: Record<string, unknown>): Promise<{ data: Record<string, any> }> {
+  async crearVentaManual(payload: Record<string, unknown>): Promise<{ data: Record<string, unknown> }> {
     return apiFetch('/api/carrito/admin/venta-manual', { method: 'POST', body: payload });
   },
 };

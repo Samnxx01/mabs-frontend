@@ -30,8 +30,8 @@ export function useKpiUsuarioMembresia(filtro: string) {
             } else {
                 setError('No se pudo obtener el detalle de membresías.');
             }
-        } catch (err: any) {
-            setError(err.message || 'Error al cargar los datos.');
+        } catch (err: unknown) {
+            setError((err as { message?: string } | null)?.message || 'Error al cargar los datos.');
         } finally {
             setLoading(false);
         }
@@ -95,9 +95,12 @@ export function useKpiUsuarioMembresia(filtro: string) {
     const paginaActual = Math.min(pagina, totalPaginas);
     const itemsPagina = itemsFiltrados.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
 
-    useEffect(() => {
+    // Al cambiar el filtro se vuelve a la primera página: se ajusta durante el render comparando con el filtro previo.
+    const [filtroPrevio, setFiltroPrevio] = useState(filtro);
+    if (filtroPrevio !== filtro) {
+        setFiltroPrevio(filtro);
         setPagina(1);
-    }, [filtro]);
+    }
 
     return { data, loading, error, fetchData, metricas, itemsFiltrados, totalPaginas, paginaActual, itemsPagina, setPagina, POR_PAGINA };
 }

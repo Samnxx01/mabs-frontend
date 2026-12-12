@@ -48,6 +48,7 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
     };
     sortNodes(roots);
     return roots;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- resolveTableParentId se recrea en cada render; counterRouteIndex es la entrada real que lo cambia (incluirla en deps recalcularía el árbol siempre)
   }, [routes, counterRouteIndex]);
 
   const tableTreeNodes = useMemo(() => {
@@ -74,6 +75,7 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
     };
     sortNodes(roots);
     return roots;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- resolveTableParentId se recrea en cada render; counterRouteIndex es la entrada real que lo cambia (incluirla en deps recalcularía el árbol siempre)
   }, [routes, counterRouteIndex]);
 
   useEffect(() => {
@@ -123,9 +125,9 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
       for (const node of nodes) {
         const matchesName = !isNameFiltering || [
           node.name,
-          (node as any).path,
-          (node as any).component,
-          getComponentLabel((node as any).component),
+          node.path,
+          node.component,
+          getComponentLabel(node.component),
         ].some((v) => String(v || '').toLowerCase().includes(normalizedFilter));
         const matchesType = !isTypeFiltering || routeMatchesTypeFilter(node as Route, normalizedTypeFilter);
         const matchesComponent = !normalizedComponentFilter || String(node.component || '').toLowerCase().includes(normalizedComponentFilter);
@@ -152,6 +154,7 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
     };
     walkFiltered(tableTreeNodes);
     return rows;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- routeMatchesTypeFilter se recrea en cada render; nodeTypes y counterRouteIndex son sus entradas reales (incluirla relanzaría el efecto en bucle)
   }, [tableTreeNodes, expandedTableNodes, nameFilter, componentFilter, nodeTypeFilter, nodeTypes, counterRouteIndex]);
 
   const toggleTableNode = (id: string): void => {
@@ -172,9 +175,9 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
       for (const node of nodes) {
         const matchesName = !isNameFiltering || [
           node.name,
-          (node as any).path,
-          (node as any).component,
-          getComponentLabel((node as any).component),
+          node.path,
+          node.component,
+          getComponentLabel(node.component),
         ].some((v) => String(v || '').toLowerCase().includes(normalizedFilter));
         const matchesType = !isTypeFiltering || routeMatchesTypeFilter(node as Route, normalizedTypeFilter);
         const matchesComponent = !normalizedComponentFilter || String(node.component || '').toLowerCase().includes(normalizedComponentFilter);
@@ -209,6 +212,7 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
       });
       return next;
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- routeMatchesTypeFilter se recrea en cada render; nodeTypes y counterRouteIndex son sus entradas reales (incluirla relanzaría el efecto en bucle)
   }, [nameFilter, componentFilter, nodeTypeFilter, tableTreeNodes, nodeTypes, counterRouteIndex]);
 
   return {

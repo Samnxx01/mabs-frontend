@@ -1,4 +1,5 @@
 import { apiFetch } from '@/app/services/api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 
 const BASE = '/api/bloqueos-formulario';
 
@@ -30,7 +31,7 @@ export interface ResultadoRenovar {
   bloqueo: FormularioBloqueo | null;
 }
 
-const datos = <T,>(respuesta: any): T => respuesta?.data as T;
+const datos = <T,>(respuesta: unknown): T => leerProp(respuesta, 'data') as T;
 
 const LISTA_TTL_MS = 5_000;
 let listaCache: { at: number; promesa: Promise<FormularioBloqueo[]> } | null = null;
@@ -62,7 +63,7 @@ const formularioBloqueoService = {
     const ahora = Date.now();
     if (!forzar && listaCache && ahora - listaCache.at < LISTA_TTL_MS) return listaCache.promesa;
     const promesa = apiFetch(BASE, { method: 'GET', logoutOn401: false })
-      .then((respuesta: any) => datos<FormularioBloqueo[]>(respuesta) ?? [])
+      .then((respuesta: unknown) => datos<FormularioBloqueo[]>(respuesta) ?? [])
       .catch((error: unknown) => {
         if (listaCache?.promesa === promesa) listaCache = null;
         throw error;

@@ -69,10 +69,11 @@ export function useModuloFormulariosTenant({ modules, focusTarjeta, rows, rutaCo
     return tarjetasConfig.find((t) => t.id === selectedTarjetaConfigId) ?? null;
   }, [selectedTarjetaConfigId, tarjetasConfig]);
 
+  const focusTarjetaId = focusTarjeta?.tarjetaId;
   const tarjetaModuloActiva = useMemo(() => {
     if (tarjetaSeleccionadaAutorizacion) return tarjetaSeleccionadaAutorizacion;
-    if (focusTarjeta?.tarjetaId) {
-      const byId = tarjetasConfig.find((t) => t.id === focusTarjeta.tarjetaId);
+    if (focusTarjetaId) {
+      const byId = tarjetasConfig.find((t) => t.id === focusTarjetaId);
       if (byId) return byId;
     }
     if (!moduloParametrizarPath) return null;
@@ -85,7 +86,7 @@ export function useModuloFormulariosTenant({ modules, focusTarjeta, rows, rutaCo
       )
       ?? null
     );
-  }, [tarjetasConfig, moduloParametrizarPath, moduloParametrizarInfo, focusTarjeta?.tarjetaId, tarjetaSeleccionadaAutorizacion]);
+  }, [tarjetasConfig, moduloParametrizarPath, moduloParametrizarInfo, focusTarjetaId, tarjetaSeleccionadaAutorizacion]);
 
   return {
     moduleRouteMatches,

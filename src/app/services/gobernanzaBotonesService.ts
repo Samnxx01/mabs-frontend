@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 
 // ─── Catálogo de botones gobernados por ruta ──────────────────────────────────
 
@@ -27,12 +28,12 @@ export interface OpcionesRolesBotones {
 
 /** Filas del catálogo de botones que pertenecen a la ruta indicada. */
 export const obtenerBotonesGobernanzaPorRuta = async (rutaId: unknown): Promise<BotonGobernanzaFila[]> => {
-    const response: any = await apiFetch('/api/config/global/gobernanza/botones/catalogo');
-    return (response.botones || []).filter((row: { rutaId?: string }) => String(row.rutaId) === String(rutaId));
+    const response: unknown = await apiFetch('/api/config/global/gobernanza/botones/catalogo');
+    return ((leerProp(response, 'botones') || []) as BotonGobernanzaFila[]).filter((row: { rutaId?: string }) => String(row.rutaId) === String(rutaId));
 };
 
 /** Roles y roles globales que pueden parametrizarse sobre un botón. */
 export const obtenerOpcionesRolesBotones = async (): Promise<OpcionesRolesBotones> => {
-    const response: any = await apiFetch('/api/config/global/gobernanza/botones/roles');
-    return response.data;
+    const response: unknown = await apiFetch('/api/config/global/gobernanza/botones/roles');
+    return leerProp(response, 'data') as OpcionesRolesBotones;
 };

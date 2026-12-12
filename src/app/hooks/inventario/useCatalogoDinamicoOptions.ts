@@ -35,11 +35,11 @@ export function useCatalogoDinamicoOptions({
   const [options, setOptions] = useState<CatalogoDinamicoOption[]>(optionsProp);
   const [loading, setLoading] = useState(loadingProp);
 
+  // Sin `loadOptions` la lista sigue a la prop: se ajusta durante el render (no en un efecto) con la misma convergencia.
+  if (!loadOptions && options !== optionsProp) setOptions(optionsProp);
+
   useEffect(() => {
-    if (!loadOptions) {
-      setOptions(optionsProp);
-      return;
-    }
+    if (!loadOptions) return;
     let mounted = true;
     const load = async (): Promise<void> => {
       try {
@@ -61,11 +61,8 @@ export function useCatalogoDinamicoOptions({
     return () => {
       mounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo se recarga con refreshKey/loadOptions; value, onChange y options no deben repetir la consulta.
   }, [refreshKey, loadOptions]);
-
-  useEffect(() => {
-    if (!loadOptions) setOptions(optionsProp);
-  }, [optionsProp, loadOptions]);
 
   return { options, loading };
 }

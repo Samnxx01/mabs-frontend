@@ -27,8 +27,8 @@ export function useHistorialCalculosNomina() {
     periodoAplicadoRef.current = filtroPeriodo;
     try {
       setLista(await consultar(filtroPeriodo));
-    } catch (e: any) {
-      toast.error(e?.message || 'No se pudo cargar el historial');
+    } catch (e: unknown) {
+      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar el historial');
     } finally {
       setLoading(false);
     }
@@ -36,6 +36,8 @@ export function useHistorialCalculosNomina() {
 
   useEffect(() => {
     void cargar();
+    // Solo al montar: cargar cambia en cada render y reenviaría la petición.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Cálculos guardados desde otra sesión: la tabla se actualiza sin indicador de carga.
@@ -51,8 +53,8 @@ export function useHistorialCalculosNomina() {
     try {
       const data = await obtenerCalculoNomina(id);
       setDetalle(data);
-    } catch (e: any) {
-      toast.error(e?.message || 'No se pudo cargar el detalle');
+    } catch (e: unknown) {
+      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar el detalle');
     }
   };
 

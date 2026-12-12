@@ -1,60 +1,52 @@
 /** @module Eventos y sincronizacion de herencias. */
-import { toastErrorConTransaccion, toastTransaccionDesdePayload } from "@/app/hooks/gobernanza/support/gobernanzaTransaccionToast";
+import { toastErrorConTransaccion, toastTransaccionDesdePayload, type TransaccionResumen } from "@/app/hooks/gobernanza/support/gobernanzaTransaccionToast";
 import { getConfigTenantReglasGlobalesDelta, getPermisosCreacionAdminTenantCorporativos, getPermisosCreacionAdminTenantGlobal2, getPermisosCreacionAdminTenantGlobal3, getPermisosCreacionAdminTenantGlobal5 } from "@/app/services/admin/parametrosGobernanzaService";
 import { resolveReglaLegacyId, resolveReglaPublicId } from "@/app/services/gobernanza/support/gobernanzaReglaEntityId";
 import { REGLA_SA_SYNTH_PREFIX, TENANT_SUPERADMIN_SCOPE_PREFIX } from "@/app/services/gobernanza/support/parametrosGobernanzaConstants";
 import { fetchReglasTenantCached, invalidarReglasCache } from "@/app/services/gobernanza/support/parametrosGobernanzaHydrate";
 import { type Accion, type CatalogSelection, type ContextOption, type GenericSelectOption, type NodoRuta, type PermisoItem, type ReglaOption, type TenantCorporativoOption, type TenantGlobal, type Vista, type VistaItem, alignSelectionToCatalogIds, buildGroupedVistas, buildSuiteSummaryLabel, buildVistaLocationMap, findReglaPlataformaPorSuperAdmin, findReglasPorTenantSuperAdmin, getEntityId, getEntityLabel, idsPermisoRefsCoinciden, isTenantSuperAdminScopeOption, normalizePermisoRefId, pickArray, resolveContextoIdFromRegla, resolveTenantSuperAdminIdForHerenciaSelect, toMongoIdQueryParam } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
+import { comoLista, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
+import type { ActorTenantGlobal, CatalogoReglas, DeltaReglaGobernanza, FilaApi, HerenciaGobernanza, HerenciasAsociadasPorId, InfoSincronizacionHerencia, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 import { isOpaqueDocumentId } from "@/app/utils/entityPublicId";
 import React from "react";
 import { toast } from "react-toastify";
 /** Eventos y sincronizacion de herencias. */
 export function crearHerenciasGobernanza(getContext: () => {
     getFieldValue: (endpointId: string, key: string) => string;
-    tenantGlobalActor: {
-        rol?: string;
-        tenantGlobalId?: string | null;
-        tenantSuperAdminId?: string | null;
-        tenantCorporativoId?: string | null;
-        jwtTienePoliticaHerenciaRutas?: boolean;
-        saJerarquiaTieneCorporativoEnCounters?: boolean;
-        corporativoJerarquiaAutoId?: string | null;
-        corporativoIdsJerarquia?: string[];
-        tipoTenantAutoId?: string | null;
-    };
+    tenantGlobalActor: ActorTenantGlobal;
     getTenantGlobalOptions: (endpointId: string) => TenantGlobal[];
     setFieldValue: (endpointId: string, key: string, value: string) => void;
     setSyncRunningByEndpoint: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-    setSyncInfoByEndpoint: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setSyncInfoByEndpoint: React.Dispatch<React.SetStateAction<Record<string, InfoSincronizacionHerencia>>>;
     PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS: Set<string>;
-    getPermisosCatalog: (endpointId: string, ruleIdOverride?: string, deltaOverride?: any) => {
+    getPermisosCatalog: (endpointId: string, ruleIdOverride?: string, deltaOverride?: Record<string, unknown>) => {
         vistasCatalogo: Vista[];
         accionesCatalogo: Accion[];
     };
     setCatalogSelectionFor: (endpointId: string, next: CatalogSelection) => void;
-    herenciaAsociadaDataByEndpoint: Record<string, Record<string, any>>;
+    herenciaAsociadaDataByEndpoint: Record<string, HerenciasAsociadasPorId>;
     setPermisos: (endpointId: string, value: PermisoItem[]) => void;
-    ruleCatalog: Record<string, any>;
+    ruleCatalog: CatalogoReglas;
     setHerenciaAsociadaOptionsByEndpoint: React.Dispatch<React.SetStateAction<Record<string, GenericSelectOption[]>>>;
-    setHerenciaAsociadaDataByEndpoint: React.Dispatch<React.SetStateAction<Record<string, Record<string, any>>>>;
+    setHerenciaAsociadaDataByEndpoint: React.Dispatch<React.SetStateAction<Record<string, HerenciasAsociadasPorId>>>;
     rutasJerarquia: NodoRuta[];
     tenantGlobales: TenantGlobal[];
-    resolveTenantGlobalIdFromRule: (rule: any) => string;
-    snapshotHerenciaPermisos: (row: any) => string;
+    resolveTenantGlobalIdFromRule: (rule: Record<string, unknown>) => string;
+    snapshotHerenciaPermisos: (row: Record<string, unknown>) => string;
     resolveSaIdCanonicoParaReglas: (saId: string) => string;
     resolveSaIdsEquivalentes: (saId: string) => Set<string>;
     resolveRolSaReglasGlobales: (saId?: string) => string;
-    setRuleCatalog: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setRuleCatalog: React.Dispatch<React.SetStateAction<CatalogoReglas>>;
     setReglas: React.Dispatch<React.SetStateAction<ReglaOption[]>>;
-    loadRuleCatalogParaAlcance: (endpointId: string) => Promise<Record<string, any>>;
+    loadRuleCatalogParaAlcance: (endpointId: string) => Promise<CatalogoReglas>;
     setTenantCorpLoadingByEndpoint: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
     setTenantCorpErrorByEndpoint: React.Dispatch<React.SetStateAction<Record<string, string>>>;
     setTenantCorporativos: React.Dispatch<React.SetStateAction<TenantCorporativoOption[]>>;
     consultaReglasGlobalesRamaCorporativo: (_endpointId: string) => boolean;
     setLoadingDeltaByEndpoint: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-    setDeltaByEndpoint: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setDeltaByEndpoint: React.Dispatch<React.SetStateAction<Record<string, DeltaReglaGobernanza>>>;
     contextos: ContextOption[];
-    buildCatalogSelectionFromReglaGlobal: (rule: any) => CatalogSelection;
+    buildCatalogSelectionFromReglaGlobal: (rule: Record<string, unknown>) => CatalogSelection;
 }) {
     const runHerenciaSyncCheck = (...args: Parameters<((endpointId: string, sincronizar: boolean) => Promise<void>)>) => {
         const { getFieldValue, tenantGlobalActor, getTenantGlobalOptions, setFieldValue, setSyncRunningByEndpoint, setSyncInfoByEndpoint, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, getPermisosCatalog, setCatalogSelectionFor } = getContext();
@@ -101,7 +93,7 @@ export function crearHerenciasGobernanza(getContext: () => {
                     toast.success('Validación de rutas completada (solo lectura, sin transacción de escritura).');
                 }
                 if (sincronizar) {
-                    toastTransaccionDesdePayload((payload as any)?.transaccionResumen, 'Sincronización ejecutada (sin cambios pendientes en base de datos).');
+                    toastTransaccionDesdePayload(leerProp(payload, 'transaccionResumen') as TransaccionResumen | undefined, 'Sincronización ejecutada (sin cambios pendientes en base de datos).');
                     // Tras sincronizar: solo refrescar selección en UI (GET). El PUT se ejecuta al pulsar Guardar en la tarjeta actualizar.
                     if (PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS.has(endpointId)) {
                         const herenciaId = getFieldValue(endpointId, 'herenciaAsociada').trim();
@@ -115,9 +107,9 @@ export function crearHerenciasGobernanza(getContext: () => {
                     }
                 }
             }
-            catch (error: any) {
+            catch (error: unknown) {
                 if (!toastErrorConTransaccion(error)) {
-                    toast.error(String(error?.message || 'No se pudo ejecutar la sincronizacion'));
+                    toast.error(String((error as Error | undefined)?.message || 'No se pudo ejecutar la sincronizacion'));
                 }
             }
             finally {
@@ -126,11 +118,11 @@ export function crearHerenciasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const applyHerenciaAsociadaSelection = (...args: Parameters<((endpointId: string, herenciaId: string, byIdOverride?: Record<string, any>) => void)>) => {
+    const applyHerenciaAsociadaSelection = (...args: Parameters<((endpointId: string, herenciaId: string, byIdOverride?: HerenciasAsociadasPorId) => void)>) => {
         const { herenciaAsociadaDataByEndpoint, setCatalogSelectionFor, setPermisos } = getContext();
         const ejecutar = (endpointId: string, herenciaId: string, 
         /** Mapa recién obtenido del GET (evita leer state obsoleto justo después de setHerenciaAsociadaDataByEndpoint). */
-        byIdOverride?: Record<string, any>) => {
+        byIdOverride?: HerenciasAsociadasPorId) => {
             const byId = byIdOverride || herenciaAsociadaDataByEndpoint[endpointId] || {};
             const row = byId[herenciaId];
             if (!row) {
@@ -139,10 +131,10 @@ export function crearHerenciasGobernanza(getContext: () => {
                 return;
             }
             const vistasIds = Array.isArray(row?.vistas)
-                ? row.vistas.map((v: any) => normalizePermisoRefId(v)).filter(Boolean)
+                ? row.vistas.map((v) => normalizePermisoRefId(v)).filter(Boolean)
                 : [];
             const accionesIds = Array.isArray(row?.acciones)
-                ? row.acciones.map((a: any) => normalizePermisoRefId(a)).filter(Boolean)
+                ? row.acciones.map((a) => normalizePermisoRefId(a)).filter(Boolean)
                 : [];
             setCatalogSelectionFor(endpointId, {
                 vistas: vistasIds,
@@ -156,12 +148,12 @@ export function crearHerenciasGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const fetchHerenciasAsociadasByTenantGlobal = (...args: Parameters<((endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: Record<string, any> | null, options?: {
+    const fetchHerenciasAsociadasByTenantGlobal = (...args: Parameters<((endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: CatalogoReglas | null, options?: {
         notify?: boolean;
         usuarioId?: string;
     }) => Promise<string>)>) => {
         const { ruleCatalog, setHerenciaAsociadaOptionsByEndpoint, setHerenciaAsociadaDataByEndpoint, setFieldValue, tenantGlobalActor, rutasJerarquia, tenantGlobales, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, resolveTenantGlobalIdFromRule, getFieldValue, herenciaAsociadaDataByEndpoint, snapshotHerenciaPermisos } = getContext();
-        const ejecutar = async (endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: Record<string, any> | null, options?: {
+        const ejecutar = async (endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: CatalogoReglas | null, options?: {
             notify?: boolean;
             usuarioId?: string;
         }): Promise<string> => {
@@ -191,8 +183,8 @@ export function crearHerenciasGobernanza(getContext: () => {
                     }
                 }
                 qs.set('soloActivos', 'true');
-                const res: any = await getPermisosCreacionAdminTenantGlobal3(qs);
-                let rows = pickArray(res, ['data', 'items', 'herencias']).filter((row: any) => {
+                const res: Record<string, unknown> = await getPermisosCreacionAdminTenantGlobal3(qs);
+                let rows: HerenciaGobernanza[] = pickArray(res, ['data', 'items', 'herencias']).filter((row) => {
                     if (!tg)
                         return true;
                     const rowTg = getEntityId(row?.tenantGlobal);
@@ -201,23 +193,23 @@ export function crearHerenciasGobernanza(getContext: () => {
                 if (isTsaScope) {
                     const saPicked = tgSelection.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length).trim();
                     if (saPicked) {
-                        rows = rows.filter((row: any) => idsPermisoRefsCoinciden(row?.tenantSuperTenant, saPicked));
+                        rows = rows.filter((row) => idsPermisoRefsCoinciden(row?.tenantSuperTenant, saPicked));
                     }
                 }
                 // Crear Herencia SA trabaja solo con la rama SuperAdmin: se excluyen las herencias de tenant global.
                 if (endpointId === 'perm-admin-tenant-global' && isTsaScope) {
-                    rows = rows.filter((row: any) => !getEntityId(row?.tenantGlobal));
+                    rows = rows.filter((row) => !getEntityId(row?.tenantGlobal));
                 }
                 // Con un usuario elegido solo se listan las herencias a su nombre.
                 if (usuarioFiltro) {
-                    rows = rows.filter((row: any) => idsPermisoRefsCoinciden(row?.usuarioId, usuarioFiltro));
+                    rows = rows.filter((row) => idsPermisoRefsCoinciden(row?.usuarioId, usuarioFiltro));
                 }
-                const byId: Record<string, any> = {};
+                const byId: HerenciasAsociadasPorId = {};
                 const actorTgScope = String(tenantGlobalActor?.tenantGlobalId || '').trim();
                 const esTgScope = !isTsaScope && !!actorTgScope;
                 const { byId: vistaLocationMap, byPath: vistaByPath } = buildVistaLocationMap(rutasJerarquia);
                 const options = rows
-                    .map((row: any) => {
+                    .map((row) => {
                     const id = getEntityId(row);
                     if (!id)
                         return null;
@@ -235,11 +227,11 @@ export function crearHerenciasGobernanza(getContext: () => {
                         ? String(tgFromState.label || '').trim().split('|')[0].trim()
                         : getEntityLabel(row?.tenantGlobal);
                     const tgDisplay = tgLabelBase || tgId.slice(-8) || id.slice(-8);
-                    const vistasDetalle: VistaItem[] = (Array.isArray(row?.vistas) ? row.vistas : [])
-                        .map((vista: any) => ({
+                    const vistasDetalle: VistaItem[] = comoLista(row?.vistas)
+                        .map((vista) => ({
                         id: getEntityId(vista),
-                        label: String(vista?.name || vista?.path || getEntityId(vista)).trim(),
-                        path: String(vista?.path || '').trim(),
+                        label: String(leerProp(vista, 'name') || leerProp(vista, 'path') || getEntityId(vista)).trim(),
+                        path: String(leerProp(vista, 'path') || '').trim(),
                     }))
                         .filter((vista: VistaItem) => vista.id);
                     const { suiteGroups, sinSuite } = buildGroupedVistas(vistasDetalle, vistaLocationMap, vistaByPath);
@@ -259,8 +251,8 @@ export function crearHerenciasGobernanza(getContext: () => {
                     const fuente = String(row?.fuenteHerencia || 'tenantGlobal').trim();
                     if (endpointId === 'perm-admin-tenant-global-desactivar' && fuente !== 'tenantGlobal')
                         return null;
-                    const rol = String(row?.rolId?.rol || row?.rolId?._id || row?.rolId || 'SIN_ROL').trim();
-                    const usuario = String(row?.usuarioId?.nombre || row?.usuarioId?.name || row?.usuarioId?._id || '-').trim();
+                    const rol = String(leerProp(row, 'rolId', 'rol') || leerProp(row, 'rolId', '_id') || row?.rolId || 'SIN_ROL').trim();
+                    const usuario = String(leerProp(row, 'usuarioId', 'nombre') || leerProp(row, 'usuarioId', 'name') || leerProp(row, 'usuarioId', '_id') || '-').trim();
                     const fuenteTxt = fuente === 'tenantSuperAdmin' ? '[SUPERADMIN]' : fuente === 'regla' ? '[REGLA PARAM]' : '[TENANT]';
                     return {
                         id,
@@ -276,7 +268,7 @@ export function crearHerenciasGobernanza(getContext: () => {
                 })
                     .filter(Boolean) as GenericSelectOption[];
                 const mergedOptions: GenericSelectOption[] = [...options];
-                const tieneHerenciaPersistida = rows.some((row: any) => {
+                const tieneHerenciaPersistida = rows.some((row) => {
                     const id = getEntityId(row);
                     if (!id)
                         return false;
@@ -307,13 +299,13 @@ export function crearHerenciasGobernanza(getContext: () => {
                     const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
                     const effectiveSa = resolveTenantSuperAdminIdForHerenciaSelect(tgSelection, tenantGlobales, jwtSa);
                     if (effectiveSa && Object.keys(catalogForRules || {}).length > 0) {
-                        let reglas = findReglasPorTenantSuperAdmin(catalogForRules, effectiveSa).sort((a: any, b: any) => {
+                        let reglas = findReglasPorTenantSuperAdmin(catalogForRules, effectiveSa).sort((a, b) => {
                             const pa = a?.securityPlatform === true ? 0 : a?.securityPlatform === false ? 1 : 2;
                             const pb = b?.securityPlatform === true ? 0 : b?.securityPlatform === false ? 1 : 2;
                             return pa - pb;
                         });
                         if (!isTsaScope && tgSelection) {
-                            reglas = reglas.filter((r: any) => {
+                            reglas = reglas.filter((r) => {
                                 const tgRule = resolveTenantGlobalIdFromRule(r);
                                 if (!tgRule)
                                     return true;
@@ -322,7 +314,7 @@ export function crearHerenciasGobernanza(getContext: () => {
                         }
                         if (usuarioFiltro) {
                             // Con un usuario elegido solo cuenta la regla parametrizada para él, no la del tenant principal.
-                            reglas = reglas.filter((r: any) => (Array.isArray(r?.usuariosAlcanceIds) ? r.usuariosAlcanceIds : []).some((u: any) => idsPermisoRefsCoinciden(u, usuarioFiltro)));
+                            reglas = reglas.filter((r) => comoLista(r?.usuariosAlcanceIds).some((u) => idsPermisoRefsCoinciden(u, usuarioFiltro)));
                         }
                         else if (!reglas.length) {
                             const plataforma = findReglaPlataformaPorSuperAdmin(catalogForRules, effectiveSa);
@@ -344,19 +336,19 @@ export function crearHerenciasGobernanza(getContext: () => {
                             const syntheticId = `${REGLA_SA_SYNTH_PREFIX}${rid}`;
                             if (mergedOptions.some((o) => o.id === syntheticId))
                                 continue;
-                            const recursos = Array.isArray(regla?.recurso) ? regla.recurso : [];
-                            const accs = Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [];
+                            const recursos = comoLista(regla?.recurso);
+                            const accs = comoLista(regla?.accionesUsu);
                             if (!recursos.length && !accs.length)
                                 continue;
                             const vistasDetalle: VistaItem[] = recursos
-                                .map((vista: any) => {
+                                .map((vista) => {
                                 const id = normalizePermisoRefId(vista);
                                 if (!id)
                                     return null;
                                 return {
                                     id,
-                                    label: String(vista?.name || vista?.path || id).trim(),
-                                    path: String(vista?.path || '').trim(),
+                                    label: String(leerProp(vista, 'name') || leerProp(vista, 'path') || id).trim(),
+                                    path: String(leerProp(vista, 'path') || '').trim(),
                                 };
                             })
                                 .filter((vista: VistaItem | null): vista is VistaItem => Boolean(vista?.id));
@@ -368,18 +360,18 @@ export function crearHerenciasGobernanza(getContext: () => {
                             byId[syntheticId] = {
                                 _id: syntheticId,
                                 fuenteHerencia: 'regla',
-                                vistas: recursos.map((v: any) => {
+                                vistas: recursos.map((v) => {
                                     const id = normalizePermisoRefId(v);
                                     return id
-                                        ? { _id: id, name: v?.name, path: v?.path, iud: v?.iud }
+                                        ? { _id: id, name: leerProp(v, 'name'), path: leerProp(v, 'path'), iud: leerProp(v, 'iud') }
                                         : v;
-                                }).filter((v: any) => normalizePermisoRefId(v)),
-                                acciones: accs.map((a: any) => {
+                                }).filter((v) => normalizePermisoRefId(v)),
+                                acciones: accs.map((a) => {
                                     const id = normalizePermisoRefId(a);
                                     return id
-                                        ? { _id: id, etiquetas: a?.etiquetas, method: a?.method, iud: a?.iud }
+                                        ? { _id: id, etiquetas: leerProp(a, 'etiquetas'), method: leerProp(a, 'method'), iud: leerProp(a, 'iud') }
                                         : a;
-                                }).filter((a: any) => normalizePermisoRefId(a)),
+                                }).filter((a) => normalizePermisoRefId(a)),
                             };
                             mergedOptions.push({
                                 id: syntheticId,
@@ -419,8 +411,8 @@ export function crearHerenciasGobernanza(getContext: () => {
                 }
                 return nextId;
             }
-            catch (error: any) {
-                const msg = String(error?.message || 'No se pudieron cargar herencias asociadas').trim();
+            catch (error: unknown) {
+                const msg = String((error as Error | undefined)?.message || 'No se pudieron cargar herencias asociadas').trim();
                 if (notify)
                     toast.error(msg);
                 setHerenciaAsociadaOptionsByEndpoint((prev) => ({ ...prev, [endpointId]: [] }));
@@ -432,15 +424,15 @@ export function crearHerenciasGobernanza(getContext: () => {
         return ejecutar(...args);
     };
     const refreshReglasCatalogoPorSaActualizar = (...args: Parameters<((endpointId: string, saId: string) => Promise<{
-        rulesMap: Record<string, any>;
+        rulesMap: CatalogoReglas;
         options: ReglaOption[];
     }>)>) => {
         const { resolveSaIdCanonicoParaReglas, resolveSaIdsEquivalentes, resolveRolSaReglasGlobales, setRuleCatalog, setReglas } = getContext();
         const ejecutar = async (endpointId: string, saId: string): Promise<{
-            rulesMap: Record<string, any>;
+            rulesMap: CatalogoReglas;
             options: ReglaOption[];
         }> => {
-            const empty = { rulesMap: {} as Record<string, any>, options: [] as ReglaOption[] };
+            const empty = { rulesMap: {} as CatalogoReglas, options: [] as ReglaOption[] };
             if (endpointId !== 'tenant-actualizar-global-reglas')
                 return empty;
             const saCanon = resolveSaIdCanonicoParaReglas(saId) || String(saId || '').trim();
@@ -454,10 +446,10 @@ export function crearHerenciasGobernanza(getContext: () => {
                 saCanon,
                 ...variantes.filter((id) => isOpaqueDocumentId(id)),
             ].filter((id, idx, arr) => id && arr.indexOf(id) === idx);
-            const fetchRows = async (): Promise<any[]> => {
+            const fetchRows = async (): Promise<FilaApi[]> => {
                 for (const saQuery of saQueries) {
                     try {
-                        const res: any = await fetchReglasTenantCached({
+                        const res: unknown = await fetchReglasTenantCached({
                             tenantSuperTenant: toMongoIdQueryParam(saQuery),
                         });
                         const rows = pickArray(res, ['data', 'reglas', 'items']);
@@ -474,10 +466,10 @@ export function crearHerenciasGobernanza(getContext: () => {
                 const rows = await fetchRows();
                 if (!rows.length)
                     return empty;
-                const rulesMap: Record<string, any> = {};
+                const rulesMap: CatalogoReglas = {};
                 const nuevasOpciones: ReglaOption[] = [];
                 const rolSaSeleccionado = resolveRolSaReglasGlobales(saId).replace(/_/g, ' ');
-                rows.forEach((r: any) => {
+                rows.forEach((r: ReglaGobernanza) => {
                     const rid = resolveReglaPublicId(r);
                     const ridRaw = resolveReglaLegacyId(r);
                     if (rid) {
@@ -530,9 +522,9 @@ export function crearHerenciasGobernanza(getContext: () => {
                         usuarioId: opts?.usuarioId,
                     });
                 }
-                catch (err: any) {
+                catch (err: unknown) {
                     if (opts?.notify !== false) {
-                        toast.error(String(err?.message || 'No se pudo cargar reglas y herencias del tenant'));
+                        toast.error(String((err as Error | undefined)?.message || 'No se pudo cargar reglas y herencias del tenant'));
                     }
                     try {
                         await fetchHerenciasAsociadasByTenantGlobal(endpointId, tenantGlobalId, null, {
@@ -550,22 +542,22 @@ export function crearHerenciasGobernanza(getContext: () => {
     const fetchTenantGlobalesFromHerenciasJwt = (...args: Parameters<(() => Promise<TenantGlobal[]>)>) => {
         const ejecutar = async (): Promise<TenantGlobal[]> => {
             try {
-                const res: any = await getPermisosCreacionAdminTenantGlobal5();
+                const res: unknown = await getPermisosCreacionAdminTenantGlobal5();
                 const rows = pickArray(res, ['data', 'items', 'herencias']);
                 const byId = new Map<string, TenantGlobal>();
-                rows.forEach((row: any) => {
-                    const tgId = String(row?.tenantGlobal?._id || row?.tenantGlobal || '').trim();
+                rows.forEach((row) => {
+                    const tgId = String(leerProp(row, 'tenantGlobal', '_id') || row?.tenantGlobal || '').trim();
                     if (!tgId)
                         return;
                     if (byId.has(tgId))
                         return;
-                    const tgLabel = String(row?.tenantGlobal?.label || row?.tenantGlobal?.nombre || row?.tenantGlobal?.name || '').trim();
+                    const tgLabel = String(leerProp(row, 'tenantGlobal', 'label') || leerProp(row, 'tenantGlobal', 'nombre') || leerProp(row, 'tenantGlobal', 'name') || '').trim();
                     byId.set(tgId, {
                         id: tgId,
                         label: tgLabel ? `${tgLabel} | ${tgId}` : tgId,
-                        corporativo: String(row?.tenantGlobal?.corporativo || '').trim(),
-                        tenantSuperAdmin: String(row?.tenantGlobal?.tenantSuperAdmin || '').trim() || undefined,
-                        tenantGlobalAdmin: String(row?.tenantGlobal?.tenantGlobalAdmin || '').trim() || undefined,
+                        corporativo: String(leerProp(row, 'tenantGlobal', 'corporativo') || '').trim(),
+                        tenantSuperAdmin: String(leerProp(row, 'tenantGlobal', 'tenantSuperAdmin') || '').trim() || undefined,
+                        tenantGlobalAdmin: String(leerProp(row, 'tenantGlobal', 'tenantGlobalAdmin') || '').trim() || undefined,
                     });
                 });
                 return Array.from(byId.values());
@@ -588,10 +580,10 @@ export function crearHerenciasGobernanza(getContext: () => {
                 const response = await getPermisosCreacionAdminTenantCorporativos(tg);
                 const rows = pickArray(response, ['data', 'items']);
                 const mapped = rows
-                    .map((row: any) => {
+                    .map((row) => {
                     const id = String(row?.id || row?._id || row?.iud || '').trim();
                     const tenantGlobalRow = String(row?.tenantGlobalId ||
-                        row?.tenantGlobal?._id ||
+                        leerProp(row, 'tenantGlobal', '_id') ||
                         row?.tenantGlobal ||
                         tg).trim();
                     if (!id || !tenantGlobalRow)
@@ -607,8 +599,8 @@ export function crearHerenciasGobernanza(getContext: () => {
                     return Array.from(unique.values());
                 });
             }
-            catch (error: any) {
-                const message = String(error?.message || 'No se pudo cargar tenant corporativo').trim();
+            catch (error: unknown) {
+                const message = String((error as Error | undefined)?.message || 'No se pudo cargar tenant corporativo').trim();
                 setTenantCorpErrorByEndpoint((prev) => ({ ...prev, [endpointId]: message }));
                 toast.error(message);
             }

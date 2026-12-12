@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Controller } from 'react-hook-form';
+import { Controller, type ControllerRenderProps, type FieldValues } from 'react-hook-form';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { InputFieldProps } from '@/types/components';
@@ -29,7 +29,9 @@ export default function InputField({
 
     const dynamicType = isPasswordType && !showPassword ? 'password' : inputType;
 
-    const renderInputField = (fieldProps: any) => (
+    /** Propiedades que entrega `Controller` (campo) más el estado de error/ayuda calculado por la validación. */
+    type PropiedadesCampo = Partial<ControllerRenderProps<FieldValues, string>> & { error?: boolean; helperText?: string };
+    const renderInputField = (fieldProps: PropiedadesCampo) => (
         <div className={`space-y-2 ${fullWidth ? 'w-full' : ''}`}>
             {label && (
                 <Label htmlFor={name} className={error ? 'text-destructive' : ''}>

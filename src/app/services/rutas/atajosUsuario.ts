@@ -99,7 +99,7 @@ export const getPrivateHomeRoute = async (): Promise<string> => {
         }
         const cached = readCachedPrivateHomeRoute();
         return cached || "";
-    } catch (_error) {
+    } catch {
         const cached = readCachedPrivateHomeRoute();
         return cached || "";
     }

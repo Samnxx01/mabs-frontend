@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // `generated` contiene artefactos (bundles y capturas), no código fuente.
+  globalIgnores(['dist', 'generated']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -24,8 +25,13 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' }],
     },
+  },
+  {
+    // Configuración de Vite: corre en Node.
+    files: ['vite.config.js'],
+    languageOptions: { globals: globals.node },
   },
   {
     // TypeScript: reglas recomendadas (sin tipos) + hooks de React. Los avisos de `any` quedan como advertencia.
@@ -40,6 +46,15 @@ export default defineConfig([
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
+      // 6 componentes de gobernanza conservan `@ts-nocheck` (quitarlo destapa ~135 errores de tipos en cada uno).
+      '@typescript-eslint/ban-ts-comment': 'warn',
+      // Reglas de React Compiler: describen patrones del proyecto (cargar datos en efectos, refs como argumento de hooks)
+      // que no son fallos de ejecución. Quedan como advertencia; la migración a ese estilo es aparte.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+      'react-hooks/static-components': 'warn',
       '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
     },
   },

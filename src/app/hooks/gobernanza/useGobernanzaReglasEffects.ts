@@ -6,19 +6,21 @@ import { fetchReglasTenantCached, invalidarReglasCache } from "@/app/services/go
 import { collectFormularioLikeNodes, findReglaPlataformaPorSuperAdmin, idsPermisoRefsCoinciden, isTenantSuperAdminScopeOption, pickArray, toMongoIdQueryParam, type Accion, type CatalogSelection, type NodoRuta, type ReglaOption, type TenantGlobal, type Vista } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
 import { resolveDominioTenatPorSa } from "@/app/services/gobernanza/support/parametrosGobernanzaRuleCatalog";
 import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from "@/app/services/politicasRuntimeService";
+import type { CatalogoReglas, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 import type { EndpointSpec } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
-import React, { useEffect } from "react";
+import React from "react";
+import { useEfectoDependenciasExternas } from "./useEfectoDependenciasExternas";
 import { toast } from "react-toastify";
 /** Efecto de PoliticasRuntime: conserva dependencias y limpieza. */
 export function useGobernanzaPoliticasRuntimeEffect(getContext: () => {
     resolveActiveReglasEndpointId: () => string | null;
     getFieldValue: (endpointId: string, key: string) => string;
-    ruleCatalog: Record<string, any>;
+    ruleCatalog: CatalogoReglas;
     setPoliticasRuntimeCatalog: React.Dispatch<React.SetStateAction<PoliticaRuntime[]>>;
     parsePoliticasRuntimeIdsFromRule: (rule: Record<string, unknown> | null | undefined) => string[];
     setReglasPoliticasRuntimeSel: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveReglasEndpointId, getFieldValue, ruleCatalog, setPoliticasRuntimeCatalog, parsePoliticasRuntimeIdsFromRule, setReglasPoliticasRuntimeSel } = getContext();
         const efecto = () => {
             const epSource = resolveActiveReglasEndpointId();
@@ -35,7 +37,7 @@ export function useGobernanzaPoliticasRuntimeEffect(getContext: () => {
             // En creación TG el catálogo se resuelve exclusivamente desde la regla del padre.
             if (epSource === 'tenant-crear-global-reglas')
                 return;
-            let ruleActualizar: any = null;
+            let ruleActualizar: ReglaGobernanza | null = null;
             if (epSource === 'tenant-actualizar-global-reglas') {
                 const ruleId = getFieldValue(epSource, 'x-regla-id').trim();
                 ruleActualizar = ruleId ? ruleCatalog[ruleId] : null;
@@ -73,9 +75,9 @@ export function useGobernanzaReglaPadreCrearEffect(getContext: () => {
         tipoTenantAutoId?: string | null;
     };
     permiteReglaDiosEnActualizarReglasGlobales: (_saId?: string) => boolean;
-    setRuleCatalog: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setRuleCatalog: React.Dispatch<React.SetStateAction<CatalogoReglas>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveReglasEndpointId, formData, setCrearReglasJerarquiaSyncing, tenantGlobales, tenantGlobalActor, permiteReglaDiosEnActualizarReglasGlobales, setRuleCatalog } = getContext();
         const efecto = () => {
             const ep = resolveActiveReglasEndpointId();
@@ -111,12 +113,12 @@ export function useGobernanzaReglaPadreCrearEffect(getContext: () => {
             void (async () => {
                 try {
                     invalidarReglasCache();
-                    const response: any = await fetchReglasTenantCached(reglasParams);
+                    const response: unknown = await fetchReglasTenantCached(reglasParams);
                     const rows = pickArray(response, ['data', 'reglas', 'items']);
                     if (cancelled)
                         return;
-                    const rulesMap: Record<string, any> = {};
-                    rows.forEach((rule: any) => {
+                    const rulesMap: CatalogoReglas = {};
+                    rows.forEach((rule) => {
                         const publicId = resolveReglaPublicId(rule);
                         const rawId = resolveReglaLegacyId(rule);
                         if (publicId)
@@ -131,9 +133,9 @@ export function useGobernanzaReglaPadreCrearEffect(getContext: () => {
                             : 'El DIOS raíz no tiene una regla de plataforma activa para parametrizar permisos.');
                     }
                 }
-                catch (error: any) {
+                catch (error: unknown) {
                     if (!cancelled) {
-                        toast.error(String(error?.message || 'No se pudo sincronizar la regla del tenant padre.'));
+                        toast.error(String((error as Error | undefined)?.message || 'No se pudo sincronizar la regla del tenant padre.'));
                     }
                 }
                 finally {
@@ -166,12 +168,12 @@ export function useGobernanzaHerenciaReglaCrearEffect(getContext: () => {
         corporativoIdsJerarquia?: string[];
         tipoTenantAutoId?: string | null;
     };
-    ruleCatalog: Record<string, any>;
-    resolveTenantGlobalIdFromRule: (rule: any) => string;
+    ruleCatalog: CatalogoReglas;
+    resolveTenantGlobalIdFromRule: (rule: Record<string, unknown>) => string;
     parsePoliticasRuntimeIdsFromRule: (rule: Record<string, unknown> | null | undefined) => string[];
     politicaRuntimeId: (politica: PoliticaRuntime) => string;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveReglasEndpointId, formData, setPoliticasRuntimeCatalog, setReglasPoliticasRuntimeSel, tenantGlobales, tenantGlobalActor, ruleCatalog, resolveTenantGlobalIdFromRule, parsePoliticasRuntimeIdsFromRule, politicaRuntimeId } = getContext();
         const efecto = () => {
             const ep = resolveActiveReglasEndpointId();
@@ -239,11 +241,11 @@ export function useGobernanzaPreseleccionReglaEndpointEffect(getContext: () => {
     };
     getDiosReglaTenantsSel: (endpointId: string) => string[];
     getFieldValue: (endpointId: string, key: string) => string;
-    ruleCatalog: Record<string, any>;
+    ruleCatalog: CatalogoReglas;
     setReglasPoliticasRuntimeSel: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
     parsePoliticasRuntimeIdsFromRule: (rule: Record<string, unknown> | null | undefined) => string[];
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, tenantGlobalActor, getDiosReglaTenantsSel, getFieldValue, ruleCatalog, setReglasPoliticasRuntimeSel, parsePoliticasRuntimeIdsFromRule } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
@@ -288,7 +290,7 @@ export function useGobernanzaScopeActualizarReglasEffect(getContext: () => {
     resolveSaIdCanonicoParaReglas: (saId: string) => string;
     setSaFilterByEndpoint: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveReglasEndpointId, tenantGlobalActor, saFilterByEndpoint, resolveSaIdCanonicoParaReglas, setSaFilterByEndpoint } = getContext();
         const efecto = () => {
             const ep = resolveActiveReglasEndpointId();
@@ -319,24 +321,24 @@ export function useGobernanzaActualizarReglasPorSaEffect(getContext: () => {
         tipoTenantAutoId?: string | null;
     };
     refreshReglasCatalogoPorSaActualizar: (endpointId: string, saId: string) => Promise<{
-        rulesMap: Record<string, any>;
+        rulesMap: CatalogoReglas;
         options: ReglaOption[];
     }>;
-    ruleCatalogRef: React.RefObject<Record<string, any>>;
+    ruleCatalogRef: React.RefObject<CatalogoReglas>;
     actualizarReglasGlobalesSoloLectura: () => boolean;
-    seleccionarReglaJerarquiaPorSaActualizar: (endpointId: string, saId: string, catalogOverride?: Record<string, any>) => void;
+    seleccionarReglaJerarquiaPorSaActualizar: (endpointId: string, saId: string, catalogOverride?: CatalogoReglas) => void;
     tenantFilterByEndpoint: Record<string, string>;
     ensureReglaSeleccionadaParaVista: (endpointId: string) => void;
-    getTenantGlobalesOpcionesPorSaActualizar: (saId: string, catalogOverride?: Record<string, any>) => TenantGlobal[];
+    getTenantGlobalesOpcionesPorSaActualizar: (saId: string, catalogOverride?: CatalogoReglas) => TenantGlobal[];
     setTenantFilterByEndpoint: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-    seleccionarReglaParametrizadaPorTenantActualizar: (endpointId: string, tenantId: string, catalogOverride?: Record<string, any>) => void;
+    seleccionarReglaParametrizadaPorTenantActualizar: (endpointId: string, tenantId: string, catalogOverride?: CatalogoReglas) => void;
     aplicarUsuariosDesdeJerarquiaRef: (endpointId: string, tgId: string) => void;
     cargarUsuariosParaEndpoint: (endpointId: string, tenantGlobalId: string) => Promise<{
         id: string;
         label: string;
     }[]>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveReglasEndpointId, saFilterByEndpoint, tenantGlobalActor, refreshReglasCatalogoPorSaActualizar, ruleCatalogRef, actualizarReglasGlobalesSoloLectura, seleccionarReglaJerarquiaPorSaActualizar, tenantFilterByEndpoint, ensureReglaSeleccionadaParaVista, getTenantGlobalesOpcionesPorSaActualizar, setTenantFilterByEndpoint, seleccionarReglaParametrizadaPorTenantActualizar, aplicarUsuariosDesdeJerarquiaRef, cargarUsuariosParaEndpoint } = getContext();
         const efecto = () => {
             const ep = resolveActiveReglasEndpointId();
@@ -392,7 +394,7 @@ export function useGobernanzaFiltroTenantReglasEffect(getContext: () => {
     resolveTenantGlobalParaReglasEndpoint: (endpointId: string) => string;
     ensureReglaSeleccionadaParaVista: (endpointId: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { resolveActiveReglasEndpointId, resolveTenantGlobalParaReglasEndpoint, ensureReglaSeleccionadaParaVista } = getContext();
         const efecto = () => {
             const ep = resolveActiveReglasEndpointId();
@@ -429,7 +431,7 @@ export function useGobernanzaRecorteCatalogoReglasEffect(getContext: () => {
     aplicarSecurityPlatformDesdeSaDiosRegla: (endpointId: string, saId: string) => void;
     dominioPorSaMap: Map<string, string>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, tenantGlobalActor, getDiosReglaTenantsSel, setDiosReglaTenantsSelFor, getFieldValue, setFieldValue, aplicarSecurityPlatformDesdeSaDiosRegla, dominioPorSaMap } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
@@ -475,7 +477,7 @@ export function useGobernanzaSuiteSeleccionadaEffect(getContext: () => {
     getFieldValue: (endpointId: string, key: string) => string;
     aplicarSecurityPlatformDesdeSaDiosRegla: (endpointId: string, saId: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, tenantGlobalActor, getDiosReglaTenantsSel, getFieldValue, aplicarSecurityPlatformDesdeSaDiosRegla } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
@@ -513,7 +515,7 @@ export function useGobernanzaSeleccionVistasCrearEffect(getContext: () => {
     dominioPorSaMap: Map<string, string>;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, tenantGlobalActor, getDiosReglaTenantsSel, getFieldValue, dominioPorSaMap, setFieldValue } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
@@ -549,14 +551,14 @@ export function useGobernanzaSeleccionAccionesCrearEffect(getContext: () => {
     getDiosReglaTenantsSel: (endpointId: string) => string[];
     getFieldValue: (endpointId: string, key: string) => string;
     resolverReglaDiosParaSa: (saId: string) => {
-        regla: any | undefined;
+        regla: Record<string, unknown> | undefined;
         origen: "propia" | "padre" | "ninguna";
     };
     getDiosReglaUsuariosPorTenantSel: (endpointId: string) => Record<string, string[]>;
     reglaDiosAplicadaRef: React.RefObject<string>;
     aplicarReglaDiosParametrizadaAlFormulario: (endpointId: string, saId: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, tenantGlobalActor, getDiosReglaTenantsSel, getFieldValue, resolverReglaDiosParaSa, getDiosReglaUsuariosPorTenantSel, reglaDiosAplicadaRef, aplicarReglaDiosParametrizadaAlFormulario } = getContext();
         const efecto = () => {
             const ep = endpointModal?.id ?? (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : null);
@@ -589,13 +591,13 @@ export function useGobernanzaPrefillReglasTenantEffect(getContext: () => {
     inlineModuloMenu: GobernanzaMenuSnapshot;
     resolveSaParaReglasGlobalesEndpoint: (endpointId: string) => string;
     getDiosReglaUsuariosPorTenantSel: (endpointId: string) => Record<string, string[]>;
-    ruleCatalog: Record<string, any>;
+    ruleCatalog: CatalogoReglas;
     reglaUsuarioAplicadaRef: React.RefObject<string>;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
     setCatalogSelectionFor: (endpointId: string, next: CatalogSelection) => void;
     setReglasPoliticasRuntimeSel: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, resolveSaParaReglasGlobalesEndpoint, getDiosReglaUsuariosPorTenantSel, ruleCatalog, reglaUsuarioAplicadaRef, setFieldValue, setCatalogSelectionFor, setReglasPoliticasRuntimeSel } = getContext();
         const efecto = () => {
             const ep = 'tenant-actualizar-global-reglas';
@@ -607,12 +609,12 @@ export function useGobernanzaPrefillReglasTenantEffect(getContext: () => {
                 return;
             const entrada = Object.entries(ruleCatalog).find(([, regla]: [
                 string,
-                any
+                Record<string, unknown>
             ]) => {
                 const delSa = (Array.isArray(regla?.generacionTenatGlobales) ? regla.generacionTenatGlobales : [])
-                    .some((g: any) => String(g?._id || g || '').trim() === saSel);
+                    .some((g: Record<string, unknown>) => String(g?._id || g || '').trim() === saSel);
                 const delUsuario = (Array.isArray(regla?.usuariosAlcanceIds) ? regla.usuariosAlcanceIds : [])
-                    .some((u: any) => idsPermisoRefsCoinciden(u?._id || u, usuarioSel));
+                    .some((u: Record<string, unknown>) => idsPermisoRefsCoinciden(u?._id || u, usuarioSel));
                 return delSa && delUsuario;
             });
             const firmaUsuario = `${saSel}|${usuarioSel}|${entrada ? entrada[0] : 'sin-regla'}`;
@@ -620,7 +622,7 @@ export function useGobernanzaPrefillReglasTenantEffect(getContext: () => {
                 return;
             reglaUsuarioAplicadaRef.current = firmaUsuario;
             if (entrada) {
-                setFieldValue(ep, 'x-regla-id', String((entrada[1] as any)?.iud || entrada[0]));
+                setFieldValue(ep, 'x-regla-id', String((entrada[1] as Record<string, unknown>)?.iud || entrada[0]));
             }
             else {
                 // Sin regla propia: no se arrastra lo marcado del tenant principal; se parametriza desde cero para el usuario.
@@ -636,7 +638,7 @@ export function useGobernanzaAccionesDiosInicialesEffect(getContext: () => {
     acciones: Accion[];
     setDiosReglaAccionesSeleccion: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { acciones, setDiosReglaAccionesSeleccion } = getContext();
         const efecto = () => {
             if (!acciones.length)
@@ -658,14 +660,14 @@ export function useGobernanzaRecursosDiosInicialesEffect(getContext: () => {
     rutasJerarquia: NodoRuta[];
     setDiosReglaRecursosSeleccion: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { diosRecursosJerarquiaFlat, vistas, rutasJerarquia, setDiosReglaRecursosSeleccion } = getContext();
         const efecto = () => {
             const fromCounter = diosRecursosJerarquiaFlat.map((r) => r._id).filter(Boolean);
             const fromVistas = vistas.map((v) => String(v.id || '').trim()).filter(Boolean);
             const fromTree = !fromCounter.length && !fromVistas.length && rutasJerarquia.length
                 ? collectFormularioLikeNodes(rutasJerarquia)
-                    .map((n: any) => String(n?._id || '').trim())
+                    .map((n: Record<string, unknown>) => String(n?._id || '').trim())
                     .filter(Boolean)
                 : [];
             const seed = fromCounter.length

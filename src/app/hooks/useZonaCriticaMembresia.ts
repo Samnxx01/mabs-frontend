@@ -70,8 +70,8 @@ export function useZonaCriticaMembresia() {
             mostrarMensaje('success', 'Precio desactivado correctamente.');
             setIdDesactivar('');
             await cargarPrecios();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al desactivar el precio.');
+        } catch (err: unknown) {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al desactivar el precio.');
         } finally {
             setLoadingDesactivar(false);
         }
@@ -85,8 +85,8 @@ export function useZonaCriticaMembresia() {
             mostrarMensaje('success', 'Precio eliminado permanentemente.');
             setIdEliminar('');
             await cargarPrecios();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al eliminar el precio.');
+        } catch (err: unknown) {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al eliminar el precio.');
         } finally {
             setLoadingEliminar(false);
         }
@@ -100,8 +100,8 @@ export function useZonaCriticaMembresia() {
             mostrarMensaje('success', 'Moneda eliminada correctamente.');
             setIdMonedaEliminar('');
             await cargarMonedas();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al eliminar la moneda.');
+        } catch (err: unknown) {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al eliminar la moneda.');
         } finally {
             setLoadingEliminarMoneda(false);
         }

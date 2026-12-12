@@ -1,4 +1,6 @@
 import type { Socket } from 'socket.io-client';
+import { toast } from 'react-toastify';
+import { crearNotificadorEventosRealtime } from './notificacionesRealtime';
 import { BANCOS_SOCKET_EVENT, BANCOS_BROWSER_EVENT } from './bancosRealtimeEvents';
 import { RECUPERACION_ALTA_SOCKET_EVENT, RECUPERACION_ALTA_BROWSER_EVENT } from './recuperacionAltaEvents';
 export { BANCOS_SOCKET_EVENT, BANCOS_BROWSER_EVENT } from './bancosRealtimeEvents';
@@ -71,7 +73,15 @@ interface DeploymentVersionEvent {
   iniciadoEn?: string;
 }
 
+const socketsObservados = new WeakSet<Socket>();
 export const observarDatosRealtime = (socket: Socket): void => {
+  // Una conexion mantiene un solo conjunto de listeners, incluso si varias pantallas usan realtime.
+  if (socketsObservados.has(socket)) return;
+  socketsObservados.add(socket);
+  const notificar = crearNotificadorEventosRealtime((mensaje, eventId) => {
+    toast.info(mensaje, eventId ? { toastId: `realtime-${eventId}` } : undefined);
+  });
+  socket.onAny?.((nombre, evento) => { notificar(nombre, evento); });
   let conectadoUnaVez = false;
   let reconectado = false;
   socket.on('connect', () => {

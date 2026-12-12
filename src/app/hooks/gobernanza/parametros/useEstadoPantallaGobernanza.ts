@@ -33,7 +33,7 @@ export function useEstadoPantallaGobernanza(opciones: Opciones) {
     const realtimeConnected = useRealtimeConnectionStatus();
     const [running, setRunning] = useState<Record<string, boolean>>({});
     const [result, setResult] = useState<Record<string, string>>({});
-    const [resultData, setResultData] = useState<Record<string, any>>({});
+    const [resultData, setResultData] = useState<Record<string, unknown>>({});
     const [formData, setFormData] = useState<Record<string, Record<string, string>>>({});
     const formDataRef = useRef<Record<string, Record<string, string>>>({});
     formDataRef.current = formData;

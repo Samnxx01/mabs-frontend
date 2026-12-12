@@ -58,7 +58,7 @@ const buildComponentMap = (): ComponentMapType => {
         if (match?.[1]) {
             const baseName = match[1];
             map[baseName] = lazy(() =>
-                mod().then((m: Record<string, React.ComponentType<any> | undefined>) => {
+                mod().then((m: Record<string, React.ComponentType<object> | undefined>) => {
                     const Comp = m.default ?? m[baseName];
                     if (!Comp) {
                         console.warn(
@@ -240,7 +240,7 @@ function HybridLayout(): ReactElement {
 // ── Root redirect ──────────────────────────────────────────────────────────────
 
 
-function RootRedirect({ user }: { user: any }): ReactElement {
+function RootRedirect({ user }: { user: unknown }): ReactElement {
     const [targetPath, setTargetPath] = useState<string | null>(user ? null : getGovernedPublicHomePath());
 
     useEffect(() => {

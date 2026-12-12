@@ -4,21 +4,21 @@ import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { toast } from 'react-toastify';
 import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 import { getConfigListarRepresenteEmpresarial, getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, postConfiguracionParametrizacionRepresentante, putConfiguracionParametrizacionRepresentante, deleteConfiguracionParametrizacionRepresentante } from '@/app/services/admin/representanteEmpresarialService';
-import { emptyRepresentativeForm } from './representanteEmpresarialTipos';
+import { emptyRepresentativeForm, idReferenciaCatalogo, type RepresentanteForm, type RepresentanteRegistro, type RepresentantesRespuesta, type OpcionTipoDocumento, type OpcionNacionalidad, type OpcionPrefijo } from './representanteEmpresarialTipos';
 
 /**
  * Estado, efectos y acciones de RepresentanteEmpresarial. Las llamadas HTTP van por los servicios;
  * el componente solo pinta con lo que devuelve este hook.
  */
 export function useRepresentanteEmpresarial() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<RepresentantesRespuesta | null>(null);
 
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState('');
 
 
-  const [form, setForm] = useState({ ...emptyRepresentativeForm });
+  const [form, setForm] = useState<RepresentanteForm>({ ...emptyRepresentativeForm });
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,24 +29,24 @@ export function useRepresentanteEmpresarial() {
 
   const [deleting, setDeleting] = useState(false);
 
-  const [updateForm, setUpdateForm] = useState({ ...emptyRepresentativeForm });
+  const [updateForm, setUpdateForm] = useState<RepresentanteForm>({ ...emptyRepresentativeForm });
 
   const [representanteSeleccionadoId, setRepresentanteSeleccionadoId] = useState('');
 
 
-  const [tiposDocumento, setTiposDocumento] = useState<any[]>([]);
+  const [tiposDocumento, setTiposDocumento] = useState<OpcionTipoDocumento[]>([]);
 
-  const [nacionalidades, setNacionalidades] = useState<any[]>([]);
+  const [nacionalidades, setNacionalidades] = useState<OpcionNacionalidad[]>([]);
 
-  const [prefijos, setPrefijos] = useState<any[]>([]);
+  const [prefijos, setPrefijos] = useState<OpcionPrefijo[]>([]);
 
   const [loadingParams, setLoadingParams] = useState(true);
 
 
-  const representantes = Array.isArray(data?.representantes) ? data.representantes : [];
+  const representantes: RepresentanteRegistro[] = Array.isArray(data?.representantes) ? data.representantes : [];
 
   const representanteSeleccionado = representantes.find(
-    (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
+    (rep) => resolveApiEntityId(rep) === representanteSeleccionadoId,
   );
 
   const puedeModificarSeleccionado = representanteSeleccionado?.puedeModificar
@@ -56,7 +56,7 @@ export function useRepresentanteEmpresarial() {
     ?? representanteSeleccionado?.esPropio !== false;
 
 
-  const cargarRepresentanteEnFormulario = (rep: any) => {
+  const cargarRepresentanteEnFormulario = (rep: RepresentanteRegistro | undefined) => {
     if (!rep) {
       setUpdateForm({ ...emptyRepresentativeForm });
       return;
@@ -64,31 +64,31 @@ export function useRepresentanteEmpresarial() {
     setUpdateForm({
       nombre_representante_legal: rep.nombre_representante_legal || '',
       cargo_representante_legal: rep.cargo_representante_legal || '',
-      tipoDocument: rep.tipoDocument?.iud || rep.tipoDocument?._id || rep.tipoDocument || '',
+      tipoDocument: idReferenciaCatalogo(rep.tipoDocument),
       documentoidentidad: rep.documentoidentidad || '',
       correo_representante: rep.correo_representante || '',
       telefono_representante: rep.telefono_representante || '',
-      nacionalidads: rep.nacionalidads?.iud || rep.nacionalidads?._id || rep.nacionalidads || '',
-      prefijo: rep.prefijo?.iud || rep.prefijo?._id || rep.prefijo || '',
+      nacionalidads: idReferenciaCatalogo(rep.nacionalidads),
+      prefijo: idReferenciaCatalogo(rep.prefijo),
     });
   };
 
 
   const seleccionarRepresentante = (id: string) => {
-    const representante = representantes.find((rep: any) => resolveApiEntityId(rep) === id);
+    const representante = representantes.find((rep) => resolveApiEntityId(rep) === id);
     setRepresentanteSeleccionadoId(id);
     cargarRepresentanteEnFormulario(representante);
   };
 
 
   const refreshRepresentantes = async () => {
-    const res = await getConfigListarRepresenteEmpresarial();
+    const res: RepresentantesRespuesta | null = await getConfigListarRepresenteEmpresarial();
 
     setData(res);
 
-    if (res?.representantes?.length > 0) {
+    if (res?.representantes?.length) {
       const seleccionadoActual = res.representantes.find(
-        (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
+        (rep) => resolveApiEntityId(rep) === representanteSeleccionadoId,
       );
       const rep = seleccionadoActual || res.representantes[0];
       setRepresentanteSeleccionadoId(resolveApiEntityId(rep));
@@ -102,10 +102,10 @@ export function useRepresentanteEmpresarial() {
 
 
   useCorporativoRealtime(async () => {
-    const res = await getConfigListarRepresenteEmpresarial();
+    const res: RepresentantesRespuesta | null = await getConfigListarRepresenteEmpresarial();
     setData(res);
     const sigueExistiendo = (res?.representantes || []).some(
-      (rep: any) => resolveApiEntityId(rep) === representanteSeleccionadoId,
+      (rep) => resolveApiEntityId(rep) === representanteSeleccionadoId,
     );
     // Solo se recarga el formulario si el seleccionado ya no existe; asi no se pisa una edicion en curso.
     if (!sigueExistiendo) await refreshRepresentantes();
@@ -118,14 +118,15 @@ export function useRepresentanteEmpresarial() {
       setError('');
       try {
         await refreshRepresentantes();
-      } catch (err: any) {
-        setError(err.message || 'Error al cargar datos');
+      } catch (err: unknown) {
+        setError((err as Error).message || 'Error al cargar datos');
       } finally {
         setLoading(false);
       }
     };
 
     void fetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial única; refreshRepresentantes se recrea en cada render
   }, []);
 
 
@@ -178,8 +179,8 @@ export function useRepresentanteEmpresarial() {
       toast.success('Representante registrado exitosamente');
       setForm({ ...emptyRepresentativeForm });
       await refreshRepresentantes();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al registrar representante');
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'Error al registrar representante');
     } finally {
       setSubmitting(false);
     }
@@ -204,7 +205,7 @@ export function useRepresentanteEmpresarial() {
       toast.success('Los datos del representante han sido actualizados exitosamente');
       setIsUpdateModalOpen(false);
       await refreshRepresentantes();
-    } catch (err: any) {
+    } catch {
       toast.error('Error al actualizar los datos');
     } finally {
       setUpdating(false);
@@ -225,8 +226,8 @@ export function useRepresentanteEmpresarial() {
       setIsUpdateModalOpen(false);
       setForm({ ...emptyRepresentativeForm });
       await refreshRepresentantes();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al eliminar el representante');
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'Error al eliminar el representante');
     } finally {
       setDeleting(false);
     }

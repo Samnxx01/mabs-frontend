@@ -9,6 +9,7 @@
  * EN: Versioned DIAN configuration service (read, save new version, validate number/document, alerts, history).
  */
 import { apiFetch } from '@/app/services/api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { armarQuery, aInputFecha, formatearFecha, formatearFechaHora } from './comprasFormato';
 import { ejecutarAccionContable, traducirErrorCompras, traducirListaErrores } from './erroresComprasService';
 
@@ -115,8 +116,45 @@ export const crearConfigVacia = (): ConfigDianForm => ({
   versionAnexoTecnico: '',
 });
 
+/** Resolución de numeración tal como la entrega la API (campos opcionales). */
+export interface ResolucionDto {
+  tipoDocumento?: string;
+  numeroResolucion?: unknown;
+  fechaResolucion?: unknown;
+  prefijo?: unknown;
+  rangoDesde?: number | string;
+  rangoHasta?: number | string;
+  vigenciaDesde?: unknown;
+  vigenciaHasta?: unknown;
+  claveTecnica?: unknown;
+  claveTecnicaConfigurada?: unknown;
+  secuenciaCodigo?: unknown;
+  alertaPorcentajeRango?: number | string;
+  alertaDiasVencimiento?: number | string;
+  activa?: unknown;
+}
+
+/** Configuración DIAN tal como la entrega la API (campos opcionales; los secretos vienen enmascarados). */
+export interface ConfigDianDto {
+  version?: number | null;
+  vigenteDesde?: unknown;
+  ambiente?: string;
+  emisor?: {
+    nit?: unknown; dv?: unknown; razonSocial?: unknown; tipoPersona?: string; regimen?: unknown;
+    responsabilidadesFiscales?: string[]; direccion?: unknown; municipioCodigo?: unknown; correoRecepcion?: unknown;
+  };
+  software?: { softwareId?: unknown; pin?: unknown; pinConfigurado?: unknown; testSetId?: unknown; urlServicio?: unknown; proveedorTecnologico?: unknown };
+  certificado?: { referencia?: unknown; vence?: unknown; huella?: unknown; archivo?: unknown; clave?: unknown; configurado?: unknown };
+  resoluciones?: ResolucionDto[];
+  recepcion?: {
+    validarFirma?: unknown; validarNitReceptor?: unknown; validarCufeCude?: unknown; exigirFacturaReferenciadaEnNotas?: unknown;
+    bloquearNotasSiFacturaAceptada?: unknown; toleranciaValores?: number | string; diasMaximosAntiguedadDocumento?: number | string;
+  };
+  catalogos?: { versionAnexoTecnico?: unknown };
+}
+
 /** Mapea la respuesta del backend (secretos enmascarados) al modelo del formulario. @param d DTO crudo. */
-export const mapearConfigAForm = (d: any): ConfigDianForm => {
+export const mapearConfigAForm = (d: ConfigDianDto | null | undefined): ConfigDianForm => {
   const base = crearConfigVacia();
   if (!d) return base;
   return {
@@ -137,8 +175,8 @@ export const mapearConfigAForm = (d: any): ConfigDianForm => {
       referencia: String(d.certificado?.referencia ?? ''), vence: aInputFecha(d.certificado?.vence), huella: String(d.certificado?.huella ?? ''),
       archivo: String(d.certificado?.archivo ?? ''), clave: String(d.certificado?.clave ?? ''), configurado: Boolean(d.certificado?.configurado),
     },
-    resoluciones: (Array.isArray(d.resoluciones) ? d.resoluciones : []).map((r: any): ResolucionForm => ({
-      tipoDocumento: r.tipoDocumento, numeroResolucion: String(r.numeroResolucion ?? ''), fechaResolucion: aInputFecha(r.fechaResolucion),
+    resoluciones: (Array.isArray(d.resoluciones) ? d.resoluciones : []).map((r: ResolucionDto): ResolucionForm => ({
+      tipoDocumento: r.tipoDocumento as TipoDocumentoDian, numeroResolucion: String(r.numeroResolucion ?? ''), fechaResolucion: aInputFecha(r.fechaResolucion),
       prefijo: String(r.prefijo ?? ''), rangoDesde: r.rangoDesde ?? '', rangoHasta: r.rangoHasta ?? '',
       vigenciaDesde: aInputFecha(r.vigenciaDesde), vigenciaHasta: aInputFecha(r.vigenciaHasta),
       claveTecnica: String(r.claveTecnica ?? ''), claveTecnicaConfigurada: Boolean(r.claveTecnicaConfigurada),
@@ -228,7 +266,7 @@ export function guardarConfigDian(form: ConfigDianForm): Promise<ConfigDianForm>
 export async function listarVersiones(limit = 50, signal?: AbortSignal): Promise<VersionVista[]> {
   try {
     const resp = await apiFetch(`${BASE}/versiones${armarQuery({ limit })}`, { method: 'GET', signal, modulo: MODULO });
-    const filas: any[] = Array.isArray(resp?.data) ? resp.data : [];
+    const filas: Array<{ version?: unknown; ambiente?: unknown; vigenteDesde?: unknown; createdAt?: unknown }> = Array.isArray(resp?.data) ? resp.data : [];
     const maxVersion = filas.reduce((m, v) => Math.max(m, Number(v?.version) || 0), 0);
     return filas.map((v) => ({
       version: Number(v.version), ambiente: String(v.ambiente ?? ''), vigenteDesdeTexto: formatearFecha(v.vigenteDesde),
@@ -247,9 +285,9 @@ export async function listarVersiones(limit = 50, signal?: AbortSignal): Promise
 export async function listarAlertas(signal?: AbortSignal): Promise<AlertaResolucion[]> {
   try {
     const resp = await apiFetch(`${BASE}/alertas`, { method: 'GET', signal, modulo: MODULO });
-    return (Array.isArray(resp?.data) ? resp.data : []).map((a: any, n: number) => ({
+    return (Array.isArray(resp?.data) ? resp.data : []).map((a: { tipoDocumento?: unknown; numeroResolucion?: unknown; prefijo?: unknown; alertas?: unknown[] }, n: number) => ({
       clave: `${n}-${a.tipoDocumento}-${a.numeroResolucion}`, tipoDocumento: String(a.tipoDocumento ?? ''), numeroResolucion: String(a.numeroResolucion ?? ''),
-      prefijo: String(a.prefijo ?? ''), mensajes: (Array.isArray(a.alertas) ? a.alertas : []).map((x: any) => String(x?.mensaje ?? x)),
+      prefijo: String(a.prefijo ?? ''), mensajes: (Array.isArray(a.alertas) ? a.alertas : []).map((x: unknown) => String(leerProp(x, 'mensaje') ?? x)),
     }));
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudieron cargar las alertas de resolución.');

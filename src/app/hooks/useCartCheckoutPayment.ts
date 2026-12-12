@@ -56,7 +56,17 @@ interface QrPagoWompi {
   externalIdentifier: string | null;
 }
 
-function extraerQrPago(data: any): QrPagoWompi | null {
+/** Extra del método de pago que Wompi devuelve para pagos con QR. */
+interface ExtraPagoQr { qr_image?: string; qr_id?: string; external_identifier?: string }
+/** Respuesta de la consulta de pago de la que se extrae el QR (en `qr` o en el extra del método de pago). */
+interface RespuestaPagoQr {
+  qr?: { id?: string; image?: string; externalIdentifier?: string };
+  transaccion?: { payment_method?: { extra?: ExtraPagoQr } };
+  payment_method?: { extra?: ExtraPagoQr };
+}
+
+function extraerQrPago(respuesta: unknown): QrPagoWompi | null {
+  const data = respuesta as RespuestaPagoQr | null | undefined;
   const qr = data?.qr;
   const extra = data?.transaccion?.payment_method?.extra || data?.payment_method?.extra || {};
   const image = String(qr?.image || extra?.qr_image || '').trim();
@@ -235,10 +245,10 @@ export function useCartCheckoutPayment(
   const [qrPago, setQrPago] = useState<QrPagoWompi | null>(null);
 
   const onPagoResultadoRef = useRef(onPagoResultado);
-  onPagoResultadoRef.current = onPagoResultado;
+  useEffect(() => { onPagoResultadoRef.current = onPagoResultado; }); // Última versión, guardada en un efecto y no durante el render.
 
   const metodoPagoRef = useRef(paymentInfo.paymentMethod);
-  metodoPagoRef.current = paymentInfo.paymentMethod;
+  useEffect(() => { metodoPagoRef.current = paymentInfo.paymentMethod; }); // Última versión, guardada en un efecto y no durante el render.
 
   const resultadoNotificadoRef = useRef<string | null>(null);
   const pagoContextoRef = useRef<{ reference: string; transactionId: string }>({
@@ -411,6 +421,7 @@ export function useCartCheckoutPayment(
     }, pollCount === 0 ? 1500 : POLL_INTERVALO_MS);
 
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- paymentMethod solo elige el texto del aviso; ya está cubierto por metodoSoportaPollingEnPagina y reiniciar el temporizador cambiaría la frecuencia del sondeo.
   }, [
     carritoId,
     pagoEnviadoAWompi,

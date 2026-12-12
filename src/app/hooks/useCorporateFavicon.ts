@@ -39,7 +39,25 @@ const setMetaContent = (selector: string, content: string): void => {
   document.querySelector<HTMLMetaElement>(selector)?.setAttribute('content', content);
 };
 
-const applyCorporateMetadata = (perfil: any, logoUrl: string | null, seo: any): void => {
+/** Campos del perfil corporativo público que usan los metadatos (el resto del perfil no interviene). */
+interface PerfilMetadatos {
+  razon_social?: unknown;
+  descripcion?: unknown;
+  movil_corporativo?: unknown;
+}
+
+/** Campos de la configuración SEO pública que usan los metadatos. */
+interface SeoMetadatos {
+  title?: unknown;
+  description?: unknown;
+  siteUrl?: unknown;
+  noindexPaths?: unknown;
+  indexable?: unknown;
+  googleVerification?: unknown;
+  bingVerification?: unknown;
+}
+
+const applyCorporateMetadata = (perfil: PerfilMetadatos | null | undefined, logoUrl: string | null, seo: SeoMetadatos | null | undefined): void => {
   const name = String(perfil?.razon_social || '').trim();
   // Título y descripción SEO del Dashboard (SEO y buscadores); si están vacíos, se usa el perfil corporativo.
   const title = String(seo?.title || '').trim() || name;
@@ -58,7 +76,7 @@ const applyCorporateMetadata = (perfil: any, logoUrl: string | null, seo: any): 
   // Parametrizado desde el backend (/api/seo/configuracion/publico): dominio, rutas sin indexar y códigos de verificación.
   const siteUrl = String(seo?.siteUrl || window.location.origin).replace(/\/+$/, '');
   const canonicalUrl = `${siteUrl}${window.location.pathname === '/' ? '' : window.location.pathname}`;
-  const noindexPaths: string[] = Array.isArray(seo?.noindexPaths) ? seo.noindexPaths : [];
+  const noindexPaths: string[] = Array.isArray(seo?.noindexPaths) ? seo.noindexPaths.map(String) : [];
   const privada = seo?.indexable === false || noindexPaths.some((p) => window.location.pathname.startsWith(p));
   setMetaContent('meta[name="robots"]', privada ? 'noindex, nofollow' : 'index, follow');
   setMetaContent('meta[name="google-site-verification"]', String(seo?.googleVerification || ''));
@@ -111,7 +129,7 @@ export function useCorporateFavicon(): void {
       ]);
       if (!active || actual !== revision) return;
       const logoResponse = logoResult.status === 'fulfilled' ? logoResult.value : null;
-      const seoResponse: any = seoResult.status === 'fulfilled' ? seoResult.value : null;
+      const seoResponse = seoResult.status === 'fulfilled' ? seoResult.value : null;
       const perfilResponse = perfilResult.status === 'fulfilled' ? perfilResult.value : null;
       const logoUrl = resolveSplashLogoUrl(logoResponse?.logo);
       applyFavicon(logoUrl, logoResponse?.logo?.mimetype);

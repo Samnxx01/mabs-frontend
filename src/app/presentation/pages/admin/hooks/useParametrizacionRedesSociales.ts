@@ -24,7 +24,7 @@ export function useParametrizacionRedesSociales(onGuardado?: () => void) {
     /** Lo último que devolvió el servidor: base para saber si hay ediciones pendientes. */
     const base = useRef<RedesSociales>(redes);
     const actuales = useRef<RedesSociales>(redes);
-    actuales.current = redes;
+    useEffect(() => { actuales.current = redes; }, [redes]);
 
     const aplicar = useCallback((delServidor: RedesSociales) => {
         base.current = delServidor;

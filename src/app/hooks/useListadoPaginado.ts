@@ -26,9 +26,9 @@ export function useListadoPaginado<T>(
     const [error, setError] = useState<Error | null>(null);
     const claveAnterior = useRef(clave);
     const consultarRef = useRef(consultar);
-    consultarRef.current = consultar;
+    useEffect(() => { consultarRef.current = consultar; }); // Última versión, guardada en un efecto y no durante el render.
     const falloRef = useRef(alFallar);
-    falloRef.current = alFallar;
+    useEffect(() => { falloRef.current = alFallar; }); // Última versión, guardada en un efecto y no durante el render.
     // La próxima consulta es una recarga en vivo: sin indicador de carga ni avisos.
     const silenciosaRef = useRef(false);
 

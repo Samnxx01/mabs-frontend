@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import productosService, { type BackendProducto, type BackendTipoProducto } from '@/app/services/productosService';
 import { toast } from 'react-toastify';
 import { generarCodigoBarrasDesdeSkú, getProductoId, inferirFormatoCodigoBarras, normalizarCodigoBarrasAlfanumerico } from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
@@ -128,7 +128,6 @@ export function useInventarioSkuCatalogoModal(props: InventarioSkuCatalogoModalP
       if (scannerTimeoutRef.current) clearTimeout(scannerTimeoutRef.current);
     }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialFiltro]);
 
 
@@ -255,22 +254,22 @@ export function useInventarioSkuCatalogoModal(props: InventarioSkuCatalogoModalP
   );
 
 
-  const tieneCodigoRegistrado = (p: BackendProducto): boolean => {
+  const tieneCodigoRegistrado = useCallback((p: BackendProducto): boolean => {
     if (!String(p.codigoBarras || '').trim()) return false;
     if (!codigosRegistrados) return true;
     return codigosRegistrados.has(getProductoId(p));
-  };
+  }, [codigosRegistrados]);
 
 
   const productosSeleccionadosSinCodigo = useMemo(
     () => productosSeleccionados.filter((p) => !tieneCodigoRegistrado(p)),
-    [productosSeleccionados, codigosRegistrados],
+    [productosSeleccionados, tieneCodigoRegistrado],
   );
 
 
   const productosSeleccionadosConCodigo = useMemo(
     () => productosSeleccionados.filter((p) => tieneCodigoRegistrado(p)),
-    [productosSeleccionados, codigosRegistrados],
+    [productosSeleccionados, tieneCodigoRegistrado],
   );
 
 

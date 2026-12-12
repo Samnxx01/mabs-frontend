@@ -2,6 +2,8 @@
  * Cifras y filas de la regla de plataforma/SA en «crear/actualizar reglas DIOS», movidas tal cual desde
  * GobernanzaFormFieldsInner (§ Componentes sin lógica): techo del padre, tabla de recursos, árbol y acciones.
  */
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
+import type { EndpointSpec } from '@/app/types/gobernanza/support/parametrosGobernanzaTypes';
 import { esRolDiosRecortado } from '@/app/utils/esDios';
 import { esActorDiosRaizPorAlgunaFila } from '@/app/services/gobernanza/reglasRolDios';
 import { gobernanzaEntityId } from '@/app/services/gobernanza/support/gobernanzaEntityId';
@@ -23,13 +25,13 @@ import {
 
 /** Entradas tomadas del contexto de la pantalla; los nombres coinciden con los del contexto. */
 export type EntradaTablaReglaDios = {
-  endpoint: { id: string };
-  tenantGlobalActor: any;
+  endpoint: EndpointSpec;
+  tenantGlobalActor: { rol?: unknown; tenantSuperAdminId?: string | null };
   getDiosReglaTenantsSel: (endpointId: string) => string[];
   getFieldValue: (endpointId: string, fieldName: string) => string;
-  ruleCatalog: Record<string, any>;
-  jerarquiaSaCounters: any[];
-  modoSoloLecturaReglasDios: (endpoint: any) => boolean;
+  ruleCatalog: Record<string, unknown>;
+  jerarquiaSaCounters: Array<{ tenantSuperAdminId?: unknown; codigoPadre?: unknown }>;
+  modoSoloLecturaReglasDios: (endpoint: EndpointSpec) => boolean;
   esJwtSoloTenantSuperAdmin: boolean;
   saJerarquiaConCorporativo: boolean;
   rutasJerarquia: NodoRuta[];
@@ -62,23 +64,23 @@ export function calcularTablaReglaDios({
   const jwtSa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
   const tenantsMarcados = getDiosReglaTenantsSel(endpoint.id);
   const effectiveSaParaRegla = tenantsMarcados[0] || getFieldValue(endpoint.id, 'tenantSuperAdmin').trim() || jwtSa;
-  const reglaDiosJerarquia = findReglaPlataformaPorSuperAdmin(ruleCatalog, effectiveSaParaRegla) as any;
+  const reglaDiosJerarquia: unknown = findReglaPlataformaPorSuperAdmin(ruleCatalog, effectiveSaParaRegla);
   // Techo del padre: quien no es DIOS raíz parametriza solo dentro de la regla que él mismo tiene en su
   // alcance (la de su tenant SA), no de todo el catálogo.
   const actorEsDiosRaizTecho =
     esActorDiosRaizPorAlgunaFila(tenantGlobalActor?.rol, jerarquiaSaCounters, jwtSa);
-  const reglaTechoActor = endpoint.id === 'tenant-crear-dios-reglas' && !actorEsDiosRaizTecho && jwtSa
-    ? (findReglaPlataformaPorSuperAdmin(ruleCatalog, jwtSa) as any)
+  const reglaTechoActor: unknown = endpoint.id === 'tenant-crear-dios-reglas' && !actorEsDiosRaizTecho && jwtSa
+    ? findReglaPlataformaPorSuperAdmin(ruleCatalog, jwtSa)
     : null;
   const reglaTecho = reglaTechoActor ?? reglaDiosJerarquia;
   const recursoIdSet = new Set(
-    (Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [])
-      .map((v: any) => gobernanzaEntityId(v))
+    comoLista(leerProp(reglaTecho, 'recurso'))
+      .map((v) => gobernanzaEntityId(v))
       .filter(Boolean)
   );
   const accionReglaIdSet = new Set(
-    (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
-      .map((a: any) => gobernanzaEntityId(a))
+    comoLista(leerProp(reglaTecho, 'accionesUsu'))
+      .map((a) => gobernanzaEntityId(a))
       .filter(Boolean)
   );
   const acotarPorRegla =
@@ -89,16 +91,17 @@ export function calcularTablaReglaDios({
     (endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') &&
     ((esJwtSoloTenantSuperAdmin && !saJerarquiaConCorporativo) || Boolean(reglaTechoActor));
   const nodes = collectAllNodes(rutasJerarquia);
-  const nodeById = new Map<string, any>();
-  nodes.forEach((n: any) => {
-    const id = String(n?._id || '').trim();
+  const nodeById = new Map<string, unknown>();
+  nodes.forEach((n) => {
+    const id = String(leerProp(n, '_id') || '').trim();
     if (id) nodeById.set(id, n);
   });
   type DiosRow = { _id: string; name: string; path: string; tipo: string; accionesText: string };
-  const accionesTextFromNode = (n: any): string => {
-    if (!n || !Array.isArray(n?.acciones)) return '—';
-    const joined = (n.acciones as any[])
-      .map((a: any) => String(a?.etiquetas || a?.method || a?._id || '').trim())
+  const accionesTextFromNode = (n: unknown): string => {
+    const accionesNodo = leerProp(n, 'acciones');
+    if (!n || !Array.isArray(accionesNodo)) return '—';
+    const joined = (accionesNodo as unknown[])
+      .map((a) => String(leerProp(a, 'etiquetas') || leerProp(a, 'method') || leerProp(a, '_id') || '').trim())
       .filter(Boolean)
       .join(', ');
     return joined || '—';
@@ -116,13 +119,13 @@ export function calcularTablaReglaDios({
 
   let catalogRows: DiosRow[] = counterSource
     ? diosRecursosJerarquiaFlat.map(buildRowFromCounter)
-    : collectFormularioLikeNodes(rutasJerarquia).map((n: any) => {
-      const id = String(n?._id || '').trim();
+    : collectFormularioLikeNodes(rutasJerarquia).map((n: unknown) => {
+      const id = String(leerProp(n, '_id') || '').trim();
       const loc = locMapCounter.byId.get(id);
       return {
         _id: id,
-        name: String(n?.name || '—'),
-        path: String(n?.path || '—'),
+        name: String(leerProp(n, 'name') || '—'),
+        path: String(leerProp(n, 'path') || '—'),
         tipo: loc
           ? `${loc.suiteName || '—'} · ${loc.moduloName || 'Directo'}`
           : getTipoNodoLabel(n) || '—',
@@ -143,17 +146,17 @@ export function calcularTablaReglaDios({
   if (acotarPorRegla) {
     catalogRows = catalogRows.filter((row) => recursoIdSet.has(String(row._id || '').trim()));
   }
-  const recursosReglaArr = Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [];
+  const recursosReglaArr = comoLista(leerProp(reglaTecho, 'recurso'));
   const rowsFromGet: DiosRow[] = recursosReglaArr
-    .map((v: any) => {
+    .map((v) => {
       const id = gobernanzaEntityId(v);
       if (!id) return null;
       const counterMeta = diosRecursosByFormId[id];
       const n = nodeById.get(id);
       return {
         _id: id,
-        name: counterMeta?.name || (n ? String(n?.name || '—') : String(v?.name || v?.label || '—')),
-        path: counterMeta?.path || (n ? String(n?.path || '—') : String(v?.path || '—')),
+        name: counterMeta?.name || (n ? String(leerProp(n, 'name') || '—') : String(leerProp(v, 'name') || leerProp(v, 'label') || '—')),
+        path: counterMeta?.path || (n ? String(leerProp(n, 'path') || '—') : String(leerProp(v, 'path') || '—')),
         tipo: counterMeta
           ? formatDiosRecursoJerarquiaTipo(counterMeta)
           : (() => {
@@ -210,13 +213,13 @@ export function calcularTablaReglaDios({
       const filtradas = acciones.filter((a) => accionReglaIdSet.has(a.id));
       if (filtradas.length) return filtradas;
       // Los ids de la regla no coinciden con el catálogo: se listan las acciones tal como las trae la regla.
-      return (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
-        .map((a: any) => ({
+      return comoLista(leerProp(reglaTecho, 'accionesUsu'))
+        .map((a) => ({
           id: gobernanzaEntityId(a),
-          label: String(a?.etiquetas || a?.nombre || a?.method || gobernanzaEntityId(a)).trim(),
-          method: String(a?.method || '').trim(),
+          label: String(leerProp(a, 'etiquetas') || leerProp(a, 'nombre') || leerProp(a, 'method') || gobernanzaEntityId(a)).trim(),
+          method: String(leerProp(a, 'method') || '').trim(),
         }))
-        .filter((a: any) => a.id) as typeof acciones;
+        .filter((a) => a.id) as typeof acciones;
     })()
     : acciones;
   const mostrarBloqueTablaReferenciaCorp = soloLecturaDios && !mostrarTablaRutasArbolDios;

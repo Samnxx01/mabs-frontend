@@ -17,7 +17,7 @@ export type { PermisosCatalogDeps } from './permisosCatalog/tiposPermisosCatalog
  * @param ruleIdOverride regla a usar en lugar de la elegida en el formulario (actualizar reglas)
  * @param deltaOverride delta recién consultado, antes de que llegue al estado
  */
-export function computePermisosCatalog(deps: PermisosCatalogDeps, endpointId: string, ruleIdOverride?: string, deltaOverride?: any): CatalogoPermisos {
+export function computePermisosCatalog(deps: PermisosCatalogDeps, endpointId: string, ruleIdOverride?: string, deltaOverride?: unknown): CatalogoPermisos {
     const indice = crearIndiceVistas(deps.vistas, deps.rutasJerarquia, deps.diosRecursosJerarquiaFlat);
     if (endpointId === 'perm-usuario-tenant-global') {
         return catalogoPermUsuario(deps, indice, endpointId);

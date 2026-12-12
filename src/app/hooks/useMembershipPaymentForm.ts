@@ -36,13 +36,13 @@ interface PaymentInfo {
 interface MembershipPaymentFormData {
   personalInfo: PersonalInfo;
   paymentInfo: PaymentInfo;
-  [step: string]: any;
+  [step: string]: unknown;
 }
 
 interface Step {
   title: string;
   description?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 type NavigateFunction = (path: string) => void;
@@ -64,7 +64,7 @@ interface UseMembershipPaymentFormParams {
   onPagoTerminado?: (resultado: ResultadoPago) => void;
 }
 
-type HandleFormChange = (step: string, field: string, value: any) => void;
+type HandleFormChange = (step: string, field: string, value: unknown) => void;
 
 interface UseMembershipPaymentFormReturn {
   activeStep: number;
@@ -126,7 +126,7 @@ export function useMembershipPaymentForm({
     if (step === 'personalInfo' && field === 'email') correoEditado.current = true;
     setFormData(prev => ({
       ...prev,
-      [step]: { ...prev[step], [field]: value },
+      [step]: { ...(prev[step] as Record<string, unknown> | undefined), [field]: value },
     }));
   };
 
@@ -223,7 +223,7 @@ export function useMembershipPaymentForm({
 
     setLoading(true);
     try {
-      let paymentData: any = {
+      const paymentData: Record<string, unknown> = {
         emailInvitado: formData.personalInfo.email,
       };
 
@@ -428,9 +428,9 @@ export function useMembershipPaymentForm({
         navigate(privateHome || '/public/render/home');
       }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error en el pago:', error);
-      toast.error(error.message || 'Error al procesar el pago. Intenta nuevamente.');
+      toast.error((error as { message?: string } | null)?.message || 'Error al procesar el pago. Intenta nuevamente.');
     } finally {
       // El token de Turnstile es de un solo uso: cualquier reintento exige una verificación nueva.
       captcha.reset();

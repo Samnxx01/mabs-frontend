@@ -1,3 +1,15 @@
+/**
+ * Lee una propiedad anidada (`a.b.c`) sin lanzar; `undefined` si algún tramo no es objeto.
+ * Copia local de `comun/objetoAbierto`: este módulo se carga aislado en las pruebas de arnés.
+ */
+const leerProp = (valor: unknown, ...ruta: string[]): unknown => {
+  let actual: unknown = valor;
+  for (const clave of ruta) {
+    if (actual === null || actual === undefined || (typeof actual !== 'object' && typeof actual !== 'function')) return undefined;
+    actual = (actual as Record<string, unknown>)[clave];
+  }
+  return actual;
+};
 import type { EndpointSpec, GenericSelectOption } from '@/app/types/admin/tenantCorporativo';
 
 /** Normaliza opciones y peticiones sin transporte ni estado de componentes. */
@@ -10,21 +22,21 @@ export const parseMaybeJson = (rawValue: string): unknown => {
   return value;
 };
 
-export const mapSelectOptions = (rows: any[] | undefined, fallbackKeys: string[]): GenericSelectOption[] =>
+export const mapSelectOptions = (rows: unknown[] | undefined, fallbackKeys: string[]): GenericSelectOption[] =>
   (Array.isArray(rows) ? rows : [])
-    .map((row: any) => {
-      const id = String(row?.id || row?.iud || row?._id || '').trim();
+    .map((row) => {
+      const id = String(leerProp(row, 'id') || leerProp(row, 'iud') || leerProp(row, '_id') || '').trim();
       if (!id) return null;
       const label =
         fallbackKeys
-          .map((key) => String(row?.[key] || '').trim())
+          .map((key) => String(leerProp(row, key) || '').trim())
           .find(Boolean) || id;
-      const rol = String(row?.rol || '').trim();
+      const rol = String(leerProp(row, 'rol') || '').trim();
       return { id, label, rol: rol || undefined };
     })
     .filter(Boolean) as GenericSelectOption[];
 
-export const construirPeticionTenantCorporativo = (endpoint: EndpointSpec, getField: (endpointId: string, name: string) => string): { path: string; body: any; headers: Record<string, string> } => {
+export const construirPeticionTenantCorporativo = (endpoint: EndpointSpec, getField: (endpointId: string, name: string) => string): { path: string; body: Record<string, unknown>; headers: Record<string, string> } => {
     let resolvedPath = endpoint.path;
     const body: Record<string, unknown> = {};
     const headers: Record<string, string> = {};

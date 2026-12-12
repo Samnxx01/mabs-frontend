@@ -32,11 +32,15 @@ interface Props {
 }
 
 /** Valor inicial de un campo a partir de la fila (o vacío al crear). */
-const valorInicial = (c: CampoCatalogo, datos: Record<string, any>): unknown => {
+const valorInicial = (c: CampoCatalogo, datos: Record<string, unknown>): unknown => {
   const v = datos[c.nombre];
   if (c.tipo === 'booleano') return Boolean(v);
   if (c.tipo === 'lista') return JSON.stringify(v ?? [], null, 1);
-  if (c.tipo === 'selectEstado' || c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') return String(v?.iud ?? v?._id ?? v ?? '');
+  if (c.tipo === 'selectEstado' || c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') {
+    // La referencia puede venir poblada (objeto con `iud`/`_id`) o como id plano.
+    const ref = typeof v === 'object' && v !== null ? (v as { iud?: unknown; _id?: unknown }) : null;
+    return String(ref?.iud ?? ref?._id ?? v ?? '');
+  }
   return v ?? '';
 };
 

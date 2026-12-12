@@ -56,7 +56,7 @@ export default function RepresentanteEmpresarial() {
           <div className="text-destructive">{error}</div>
         ) : (
           <>
-            {data?.representantes?.length > 0 ? (
+            {(data?.representantes?.length ?? 0) > 0 ? (
               <div className="mb-8 space-y-3 rounded-lg border bg-background p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-muted-foreground">Datos del Representante</h3>
@@ -68,7 +68,7 @@ export default function RepresentanteEmpresarial() {
                       <SelectValue placeholder="Selecciona un representante" />
                     </SelectTrigger>
                     <SelectContent>
-                      {representantes.map((rep: any) => {
+                      {representantes.map((rep) => {
                         const id = resolveApiEntityId(rep);
                         return (
                           <SelectItem key={id} value={id}>
@@ -123,7 +123,7 @@ export default function RepresentanteEmpresarial() {
               <p className="mb-4 text-center text-muted-foreground">No hay un representante registrado actualmente.</p>
             )}
 
-            {data?.representantes?.length > 0 && <div className="my-6 border-t" />}
+            {(data?.representantes?.length ?? 0) > 0 && <div className="my-6 border-t" />}
 
             {(data?.puedeCrear ?? !data?.representantes?.length) && <form onSubmit={handleSubmit} className="mt-4 space-y-2">
               <h3 className="mb-2 text-sm font-semibold text-foreground">Registrar Nuevo Representante</h3>
@@ -134,7 +134,7 @@ export default function RepresentanteEmpresarial() {
                   <SelectValue placeholder="Tipo de documento" />
                 </SelectTrigger>
                 <SelectContent>
-                  {tiposDocumento.map((opt: any) => (
+                  {tiposDocumento.map((opt) => (
                     <SelectItem key={opt.iud} value={opt.iud}>
                       {opt.nombreDocumento}
                     </SelectItem>
@@ -149,7 +149,7 @@ export default function RepresentanteEmpresarial() {
                   <SelectValue placeholder="Nacionalidad" />
                 </SelectTrigger>
                 <SelectContent>
-                  {nacionalidades.map((opt: any) => (
+                  {nacionalidades.map((opt) => (
                     <SelectItem key={opt.iud} value={opt.iud}>
                       {opt.naciondalidadss}
                     </SelectItem>
@@ -161,7 +161,7 @@ export default function RepresentanteEmpresarial() {
                   <SelectValue placeholder="Prefijo" />
                 </SelectTrigger>
                 <SelectContent>
-                  {prefijos.map((opt: any) => (
+                  {prefijos.map((opt) => (
                     <SelectItem key={opt.iud} value={opt.iud}>
                       {opt.prefijoTelefonicoPais}
                     </SelectItem>
@@ -181,7 +181,7 @@ export default function RepresentanteEmpresarial() {
               <DialogTitle>Actualizar Representante</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdateSubmit} className="mt-2 space-y-3">
-              {representantes.filter((rep: any) => rep.puedeModificar ?? rep.esPropio !== false).length > 1 ? (
+              {representantes.filter((rep) => rep.puedeModificar ?? rep.esPropio !== false).length > 1 ? (
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-foreground">Representante a actualizar</label>
                   <Select
@@ -193,7 +193,7 @@ export default function RepresentanteEmpresarial() {
                       <SelectValue placeholder="Selecciona un representante" />
                     </SelectTrigger>
                     <SelectContent>
-                      {representantes.filter((rep: any) => rep.puedeModificar ?? rep.esPropio !== false).map((rep: any) => {
+                      {representantes.filter((rep) => rep.puedeModificar ?? rep.esPropio !== false).map((rep) => {
                         const id = resolveApiEntityId(rep);
                         return (
                           <SelectItem key={id} value={id}>
@@ -214,7 +214,7 @@ export default function RepresentanteEmpresarial() {
                   <SelectValue placeholder="Tipo de documento" />
                 </SelectTrigger>
                 <SelectContent>
-                  {tiposDocumento.map((opt: any) => (
+                  {tiposDocumento.map((opt) => (
                     <SelectItem key={opt.iud} value={opt.iud}>
                       {opt.nombreDocumento}
                     </SelectItem>
@@ -231,7 +231,7 @@ export default function RepresentanteEmpresarial() {
                   <SelectValue placeholder="Nacionalidad" />
                 </SelectTrigger>
                 <SelectContent>
-                  {nacionalidades.map((opt: any) => (
+                  {nacionalidades.map((opt) => (
                     <SelectItem key={opt.iud} value={opt.iud}>
                       {opt.naciondalidadss}
                     </SelectItem>
@@ -244,7 +244,7 @@ export default function RepresentanteEmpresarial() {
                   <SelectValue placeholder="Prefijo" />
                 </SelectTrigger>
                 <SelectContent>
-                  {prefijos.map((opt: any) => (
+                  {prefijos.map((opt) => (
                     <SelectItem key={opt.iud} value={opt.iud}>
                       {opt.prefijoTelefonicoPais}
                     </SelectItem>

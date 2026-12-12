@@ -60,9 +60,15 @@ export function useCausalAjusteForm({ open, onOpenChange, registro, onGuardada }
   const [submitting, setSubmitting] = useState(false);
   const [tiposMovimiento, setTiposMovimiento] = useState<InventarioTipoMovimiento[]>([]);
 
+  // El borrador se reinicia al abrir o cambiar de registro: se ajusta durante el render comparando con el valor previo.
+  const [previo, setPrevio] = useState<{ open: boolean; registro: typeof registro } | null>(null);
+  if (!previo || previo.open !== open || previo.registro !== registro) {
+    setPrevio({ open, registro });
+    if (open) setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
+  }
+
   useEffect(() => {
     if (!open) return;
-    setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
     void inventarioService.listarTiposMovimientoAdmin()
       .then((tipos) => setTiposMovimiento(tipos.filter((tipo) => tipo.estado !== false)))
       .catch((error) => toastAjusteError(error, 'No se pudieron cargar los tipos de movimiento.'));

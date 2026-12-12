@@ -21,7 +21,8 @@ export function usePatrocinadoresPublicidad(value = '') {
         .catch(fallo => { if (actual === peticion.current) setError(fallo.message || 'No se pudieron consultar los patrocinadores.'); })
         .finally(() => { if (actual === peticion.current) setCargando(false); });
     }, 250);
-    return () => { clearTimeout(timer); peticion.current++; };
+    // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+    const peticionCierre = peticion; return () => { clearTimeout(timer); peticionCierre.current++; };
   }, [buscar, value, version]);
 
   const cargarMas = async () => {

@@ -26,6 +26,14 @@ export const usaSelectoresDeTenant = (endpointId: string, fieldName: string): bo
   ) &&
   CAMPOS_SELECTOR_TENANT.includes(fieldName);
 
+/** Datos del actor tenant global que consulta el selector (forma abierta: el servidor puede añadir campos). */
+type ActorTenantGlobal = {
+  corporativoJerarquiaAutoId?: unknown;
+  tenantSuperAdminId?: unknown;
+  tenantGlobalId?: unknown;
+  rol?: unknown;
+} | null | undefined;
+
 type Entrada = {
   endpointId: string;
   field: { name: string };
@@ -35,9 +43,9 @@ type Entrada = {
   actorEsTenantSuperAdmin: () => boolean;
   getFieldValue: (endpointId: string, fieldName: string) => string;
   saJerarquiaConCorporativo: boolean;
-  tenantGlobalActor: any;
-  jerarquiaSaCounters: any[];
-  tenantActualizarLabelsRef: { current: any };
+  tenantGlobalActor: ActorTenantGlobal;
+  jerarquiaSaCounters: Array<{ tenantSuperAdminId?: unknown; codigoPadre?: unknown }>;
+  tenantActualizarLabelsRef: { current: Record<string, string | undefined> };
   loadingData: boolean;
   tenantActualizarPrefillLoading: boolean;
 };
@@ -218,7 +226,7 @@ export const camposAlCambiarNivel = (
   nvlOptions: GenericSelectOption[],
   nivelElegido: string,
   actorEsTenantGlobalPuro: boolean,
-  tenantGlobalActor: any,
+  tenantGlobalActor: ActorTenantGlobal,
 ): Array<[string, string]> => {
   const nextOpt = nvlOptions.find((opt) => opt.id === nivelElegido);
   const nextNvl = resolverNvlGeneracionMeta(nextOpt);

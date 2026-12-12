@@ -2,6 +2,7 @@ import { crearContextoDiferido } from "@/app/utils/contextoDiferido";
 import { useGobernanzaCatalogoRefEffect } from "@/app/hooks/gobernanza/useGobernanzaCargaEffects";
 import { computeRuleCatalogPermisosDigest, type Accion, type CatalogSelection, type ContextOption, type HeredaGlobalOption, type HeredaScope, type ReglaOption, type Vista } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
 import { buildDominioPorSaMapFromSaMetas } from "@/app/services/gobernanza/support/parametrosGobernanzaRuleCatalog";
+import type { CatalogoReglas } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 import { type PoliticaRuntime } from "@/app/services/politicasRuntimeService";
 import { useMemo, useRef, useState } from "react";
 import type { useEstadoTenantsGobernanza } from './useEstadoTenantsGobernanza';
@@ -17,8 +18,8 @@ export function useEstadoReglasGobernanza(opciones: Opciones) {
     const [acciones, setAcciones] = useState<Accion[]>([]);
     const [reglas, setReglas] = useState<ReglaOption[]>([]);
     const [contextos, setContextos] = useState<ContextOption[]>([]);
-    const [ruleCatalog, setRuleCatalog] = useState<Record<string, any>>({});
-    const ruleCatalogRef = useRef<Record<string, any>>({});
+    const [ruleCatalog, setRuleCatalog] = useState<CatalogoReglas>({});
+    const ruleCatalogRef = useRef<CatalogoReglas>({});
     useGobernanzaCatalogoRefEffect(crearContextoDiferido({ ruleCatalogRef: () => ruleCatalogRef, ruleCatalog: () => ruleCatalog }), [ruleCatalog]);
     const [, setDominioPlataformaSistema] = useState('');
     const dominioPorSaMap = useMemo(() => buildDominioPorSaMapFromSaMetas(tenantSuperAdminsJerarquiaCounters), [tenantSuperAdminsJerarquiaCounters]);

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -17,7 +17,16 @@ import { invalidateAttributionAttempt } from '@/app/services/attributionInvalida
 import { consultarEstadoPagoMembresia, postMembresiaSeguridadCancelarEnlacePago, getSeguridadListarParametrizacionMembresiaReferido } from '@/app/services/membresia/membershipPaymentService';
 import { normalizeMembershipPriceFromApiLegacy, steps } from './membershipPaymentTipos';
 import type { ResultadoPago } from '@/app/types/pagos/resultadoPago';
+import type { PaymentData } from '@/app/services/membershipService';
 
+
+/** Mapea el status de Wompi al estado que muestra la pantalla de pago. */
+const wompiStatusToEstado = (status: string): 'aprobada' | 'pendiente' | 'rechazada' => {
+  const s = status?.toUpperCase();
+  if (s === 'APPROVED') return 'aprobada';
+  if (s === 'PENDING') return 'pendiente';
+  return 'rechazada';
+};
 
 /**
  * Estado, efectos y acciones de MembershipPayment. Las llamadas HTTP van por los servicios;
@@ -126,12 +135,12 @@ export function useMembershipPayment() {
   const isResolvingShortLink = shortLinkState === 'waiting';
 
 
-  const resolveGuestSessionId = (): string => {
+  const resolveGuestSessionId = useCallback((): string => {
     if (guestSessionIdFromUrl) return guestSessionIdFromUrl;
     const ctx = resolvePublicAttributionContext(searchParams.toString() ? `?${searchParams.toString()}` : '');
     if (ctx.guestSessionId) return ctx.guestSessionId;
     return resolveMembershipGuestSessionId();
-  };
+  }, [guestSessionIdFromUrl, searchParams]);
 
 
   // Lista de planes con esPrecioDefault: true y plan actualmente seleccionado
@@ -307,16 +316,9 @@ export function useMembershipPayment() {
     }, interval);
 
     return () => clearTimeout(pollTimer);
+  // resolveGuestSessionId se omite a propósito: si cambia la URL con un sondeo en curso no debe reiniciarse el temporizador.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultado, pollingActive, pollCount, maxPolls, token]);
-
-
-  // Función helper para mapear status de Wompi
-  const wompiStatusToEstado = (status: string): 'aprobada' | 'pendiente' | 'rechazada' => {
-    const s = status?.toUpperCase();
-    if (s === 'APPROVED') return 'aprobada';
-    if (s === 'PENDING') return 'pendiente';
-    return 'rechazada';
-  };
 
 
   useEffect(() => {
@@ -328,7 +330,7 @@ export function useMembershipPayment() {
     if (flowReferidos) {
       sessionStorage.setItem('mabs_referidos_flow', '1');
     }
-  }, [guestSessionIdFromUrl, flowReferidos, searchParams, location.search]);
+  }, [guestSessionIdFromUrl, flowReferidos, searchParams, location.search, resolveGuestSessionId]);
 
 
   // Precios activos: requiere token de referido (checkout) o sesión (admin)
@@ -396,13 +398,14 @@ export function useMembershipPayment() {
     return () => {
       cancelled = true;
     };
-  }, [token, isResolvingShortLink, guestSessionIdFromUrl, searchParams]);
+  }, [token, isResolvingShortLink, guestSessionIdFromUrl, searchParams, resolveGuestSessionId]);
 
 
   const purchaseMembershipWrapper = async (
     userToken: string, email: string, authToken: string
   ): Promise<void> => {
-    const paymentData = { email, authToken } as any;
+    // El flujo legado envía solo correo y token de autenticación; el contrato tipado `PaymentData` aún no se adoptó aquí.
+    const paymentData = { email, authToken } as unknown as PaymentData;
     await originalPurchaseMembership(paymentData, userToken);
   };
 
@@ -449,7 +452,7 @@ export function useMembershipPayment() {
           toast.info('El pago aún está siendo procesado.');
         }
       }
-    } catch (error) {
+    } catch {
       toast.error('No se pudo consultar el estado del pago.');
     } finally {
       setIsRefreshing(false);

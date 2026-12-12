@@ -3,7 +3,7 @@
  * variables CSS de la paleta parametrizada, cada fondo con su color de texto legible (`-foreground`).
  * Las clases van completas porque Tailwind no genera clases armadas dinámicamente.
  */
-import type { ElementType } from 'react';
+import { createElement, type ElementType, type ReactElement } from 'react';
 import {
   BarChart3, Bell, BookOpen, Boxes, Briefcase, Building2, CreditCard, Database, FileText, Globe, KeyRound, Layers,
   Link2, List, Lock, Mail, Network, Package, Palette, Receipt, Route, Server, Settings2, Shield, ShoppingCart, Tags,
@@ -34,3 +34,10 @@ export const ICONOS: Record<string, ElementType> = {
 };
 
 export const iconoDe = (nombre?: string): ElementType => ICONOS[nombre ?? ''] ?? Layers;
+
+/**
+ * Dibuja el icono del catálogo por su nombre. Resuelve el componente dentro de un componente de módulo
+ * (con `createElement`) para no crear componentes durante el render de quien lo usa.
+ */
+export const IconoCatalogo = ({ nombre, className }: { nombre?: string; className?: string }): ReactElement =>
+  createElement(iconoDe(nombre), { className });

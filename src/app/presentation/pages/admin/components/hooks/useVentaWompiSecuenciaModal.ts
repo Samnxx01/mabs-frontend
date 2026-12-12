@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { toast } from 'react-toastify';
 import billingSecuencialService, { type TipoSecuenciaEmision } from '@/app/services/billingSecuencialService';
@@ -123,17 +123,21 @@ export function useVentaWompiSecuenciaModal(props: Props) {
   }, [tiposEnriquecidos, catalogoDocumentos]);
 
 
-  const normalizarDesdeParametrizacion = (row: DocumentoSoporteTipoConfig): DocumentoSoporteTipoConfig => {
+  /** Última lista de clasificaciones, para que la normalización no cambie de identidad (y no relance `loadConfig`) al llegar las clasificaciones. */
+  const opcionesClasificacionRef = useRef(opcionesClasificacion);
+  useEffect(() => { opcionesClasificacionRef.current = opcionesClasificacion; }, [opcionesClasificacion]);
+
+  const normalizarDesdeParametrizacion = useCallback((row: DocumentoSoporteTipoConfig): DocumentoSoporteTipoConfig => {
     const secuencia = Math.max(0, Number(row.secuencia) ?? Number(row.siguiente) ?? 0);
     const siguiente = Math.max(0, Number(row.siguiente) ?? secuencia);
     return {
       ...row,
-      tipoSecuencia: normalizarTipoSecuencia(row.tipoSecuencia, opcionesClasificacion) as TipoSecuenciaEmision,
+      tipoSecuencia: normalizarTipoSecuencia(row.tipoSecuencia, opcionesClasificacionRef.current) as TipoSecuenciaEmision,
       tipoLimiteRegistros: normalizarTipoLimite(row.tipoLimiteRegistros),
       secuencia,
       siguiente,
     };
-  };
+  }, []);
 
 
   const refrescarCatalogoDocumentos = useCallback(async (): Promise<FacturacionSoporteDocumentoCatalogo[]> => {
@@ -257,7 +261,7 @@ export function useVentaWompiSecuenciaModal(props: Props) {
     } finally {
       setLoading(false);
     }
-  }, [refrescarCatalogoDocumentos, refrescarTiposEnriquecidos, tipoInicial]);
+  }, [refrescarCatalogoDocumentos, refrescarTiposEnriquecidos, tipoInicial, normalizarDesdeParametrizacion]);
 
 
   useParametrizacionRealtime(['secuencias'], () => loadConfig(codigoSecuencia || tipoInicial), open && !saving);
@@ -448,12 +452,14 @@ export function useVentaWompiSecuenciaModal(props: Props) {
         clasificacionEmisionId,
         activo: true,
       };
-      editando
-        ? await billingSecuencialService.actualizarTipoConfig(codigoOriginal, payloadTipo)
-        : await billingSecuencialService.crearTipoConfig({
+      if (editando) {
+        await billingSecuencialService.actualizarTipoConfig(codigoOriginal, payloadTipo);
+      } else {
+        await billingSecuencialService.crearTipoConfig({
           ...payloadTipo,
           dominioSecuencia: 'VENTA',
         });
+      }
 
       await Promise.all([refrescarCatalogoDocumentos(), refrescarTiposEnriquecidos()]);
       setCodigoSecuencia(codigo);

@@ -45,11 +45,11 @@ export const getPerfilSeguridadListarTipoPrefijo = () =>
  * Ejecuta `POST /api/configuracion/parametrizacion/representante` (cliente apiFetch; envía cuerpo, con sesión).
  * Extraída de `RepresentanteEmpresarial.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param form - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param form - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfiguracionParametrizacionRepresentante = (form: any) =>
+export const postConfiguracionParametrizacionRepresentante = (form: unknown) =>
     apiFetch('/api/configuracion/parametrizacion/representante', {
         method: 'POST',
         body: form,
@@ -61,11 +61,11 @@ export const postConfiguracionParametrizacionRepresentante = (form: any) =>
  * Extraída de `RepresentanteEmpresarial.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param representanteSeleccionadoId - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param updateForm - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param updateForm - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfiguracionParametrizacionRepresentante = (representanteSeleccionadoId: string, updateForm: any) =>
+export const putConfiguracionParametrizacionRepresentante = (representanteSeleccionadoId: string, updateForm: unknown) =>
     apiFetch(`/api/configuracion/parametrizacion/representante/${representanteSeleccionadoId}`, {
         method: 'PUT',
         body: updateForm,

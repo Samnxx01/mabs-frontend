@@ -33,7 +33,7 @@ export function useSeleccionFormulariosTenant({ ramas, needleSa, filteredTenantS
         .map(([k]) => k);
       return ids[0] ?? null;
     });
-  }, [selectedRutas]);
+  }, [selectedRutas, setRutaContextoId]);
 
   const toggleSa = (id: string, checked: boolean): void => {
     setSelectedSaIds((prev) => {

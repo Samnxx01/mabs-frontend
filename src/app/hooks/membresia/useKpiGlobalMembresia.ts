@@ -26,8 +26,8 @@ export function useKpiGlobalMembresia<KPIGlobalData>() {
             } else {
                 setError('No se pudo obtener la información del dashboard.');
             }
-        } catch (err: any) {
-            setError(err.message || 'Error al cargar los datos.');
+        } catch (err: unknown) {
+            setError((err as { message?: string } | null)?.message || 'Error al cargar los datos.');
         } finally {
             setLoading(false);
         }

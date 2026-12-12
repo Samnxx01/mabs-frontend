@@ -18,10 +18,11 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
     codigoDianImpuesto,
     setCodigoDianImpuesto,
     seleccionados,
-    setSeleccionados,
+    marcarAmbito,
     tenants,
     tenantsCompartidos,
-    setTenantsCompartidos,
+    marcarTenant,
+    puedeParametrizar,
     loading,
     saving,
   } = useAlcanceReglasOcModal(props);
@@ -92,9 +93,7 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
                             checked={tenantsCompartidos.includes(tenant.tenantId)}
                             disabled={saving}
                             onCheckedChange={(checked) => {
-                              setTenantsCompartidos((prev) => checked === true
-                                ? [...new Set([...prev, tenant.tenantId])]
-                                : prev.filter((item) => item !== tenant.tenantId));
+                              marcarTenant(tenant.tenantId, checked === true);
                             }}
                           />
                         </TableCell>
@@ -146,9 +145,7 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
                               checked={seleccionados.includes(codigo)}
                               disabled={saving}
                               onCheckedChange={(checked) => {
-                                setSeleccionados((prev) => checked === true
-                                  ? [...new Set([...prev, codigo])]
-                                  : prev.filter((item) => item !== codigo));
+                                  marcarAmbito(codigo, checked === true);
                               }}
                             />
                           </TableCell>
@@ -168,7 +165,7 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cancelar
           </Button>
-          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={loading || saving}>
+          <Button type="button" className={reglasContablesUi.btnPrimary} onClick={() => void guardar()} disabled={loading || saving || !puedeParametrizar}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             Guardar alcance
           </Button>

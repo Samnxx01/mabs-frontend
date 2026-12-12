@@ -14,6 +14,7 @@ import TipoReglaVentaModal from './TipoReglaVentaModal';
 import CatalogosParametrizacionModal from './CatalogosParametrizacionModal';
 import { useReglasVentasModal } from './hooks/useReglasVentasModal';
 import { ReglasVentasModalProps } from './hooks/reglasVentasModalTipos';
+import AlcanceFormularioCampos from '@/app/presentation/components/common/AlcanceFormularioCampos';
 
 export default function ReglasVentasModal(props: ReglasVentasModalProps): React.ReactElement {
   const { open, onOpenChange } = props;
@@ -38,6 +39,8 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
     tipos,
     loadingTipos,
     labelPorCodigo,
+    alcance,
+    cambiarAlcance,
   } = useReglasVentasModal(props);
 
   return (
@@ -99,6 +102,12 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
           {form ? (
 
             <div className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
+              {alcance.puedeParametrizar && <div className="md:col-span-2">
+                <AlcanceFormularioCampos value={form} opciones={alcance.opciones}
+                  tenantPredeterminado={form.tenantId || alcance.tenantId} loading={alcance.loading}
+                  error={alcance.error} disabled={saving}
+                  onChange={cambiarAlcance} />
+              </div>}
 
               <div className="space-y-3">
 

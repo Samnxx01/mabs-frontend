@@ -35,11 +35,11 @@ export const getTenantTipoSincronizarJerarquiaDiffPadre = (saIdSeleccionadoActua
  * Ejecuta `GET /api/config/permisos/creacion/admin/tenant/global?{qsSync.toString()}` (cliente apiFetch).
  * Extraída de `ParametrosGobernanza.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param qsSync - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param qsSync - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPermisosCreacionAdminTenantGlobal = (qsSync: any) =>
+export const getPermisosCreacionAdminTenantGlobal = (qsSync: { toString(): string }) =>
     apiFetch(`/api/config/permisos/creacion/admin/tenant/global?${qsSync.toString()}`,
           { method: 'GET' });
 
@@ -89,11 +89,11 @@ export const getCreacionUsuTenantGlobalFormulario = (tenantGlobalId: string) =>
  * Ejecuta `GET /api/registro/jerarquia/usuarios` (cliente apiFetch).
  * Extraída de `ParametrosGobernanza.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param controller - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param controller - Dato que forma parte del cuerpo/opciones de la petición. (AbortController o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getRegistroJerarquiaUsuarios = (controller: any) =>
+export const getRegistroJerarquiaUsuarios = (controller: { signal?: AbortSignal }) =>
     apiFetch('/api/registro/jerarquia/usuarios', {
         method: 'GET',
         signal: controller.signal,
@@ -127,11 +127,11 @@ export const getPermisosListarUsuTenantLibres2 = (usuarioId: string) =>
  * Ejecuta `GET /api/config/permisos/creacion/admin/tenant/global?{qs.toString()}` (cliente apiFetch).
  * Extraída de `ParametrosGobernanza.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param qs - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param qs - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPermisosCreacionAdminTenantGlobal2 = (qs: any) =>
+export const getPermisosCreacionAdminTenantGlobal2 = (qs: { toString(): string }) =>
     apiFetch(`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`, {
         method: 'GET',
       });
@@ -140,11 +140,11 @@ export const getPermisosCreacionAdminTenantGlobal2 = (qs: any) =>
  * Ejecuta `GET /api/config/permisos/creacion/admin/tenant/global?{qs.toString()}` (cliente apiFetch).
  * Extraída de `ParametrosGobernanza.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param qs - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param qs - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPermisosCreacionAdminTenantGlobal3 = (qs: any) =>
+export const getPermisosCreacionAdminTenantGlobal3 = (qs: { toString(): string }) =>
     apiFetch(`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`,
         { method: 'GET' });
 
@@ -152,11 +152,11 @@ export const getPermisosCreacionAdminTenantGlobal3 = (qs: any) =>
  * Ejecuta `GET /api/config/permisos/creacion/admin/tenant/global?{syncQs.toString()}` (cliente apiFetch).
  * Extraída de `ParametrosGobernanza.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param syncQs - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param syncQs - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPermisosCreacionAdminTenantGlobal4 = (syncQs: any) =>
+export const getPermisosCreacionAdminTenantGlobal4 = (syncQs: { toString(): string }) =>
     apiFetch(`/api/config/permisos/creacion/admin/tenant/global?${syncQs.toString()}`,
         { method: 'GET' });
 
@@ -224,12 +224,12 @@ export const postTenantTipoSincronizarJerarquiaCountersGlobales = () =>
  * Ejecuta `POST /api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre` (cliente apiFetch; envía cuerpo).
  * Extraída de `ParametrosGobernanza.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param diffPoliticasSel - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param diffVistasSel - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param diffPoliticasSel - Dato que forma parte del cuerpo/opciones de la petición. (colección iterable de ids)
+ * @param diffVistasSel - Dato que forma parte del cuerpo/opciones de la petición. (colección iterable de ids)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postTenantTipoSincronizarJerarquiaAplicarDiffPadre = (diffPoliticasSel: any, diffVistasSel: any) =>
+export const postTenantTipoSincronizarJerarquiaAplicarDiffPadre = (diffPoliticasSel: Iterable<unknown>, diffVistasSel: Iterable<unknown>) =>
     apiFetch('/api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre', {
         method: 'POST',
         body: JSON.stringify({

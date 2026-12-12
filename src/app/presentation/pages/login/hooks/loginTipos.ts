@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { User } from '@/types/common';
 
 /** Tipos, constantes y utilidades de Login, separados del componente y de su hook. */
 export interface LoginFormData {
@@ -10,10 +11,7 @@ export interface LoginFormData {
 export interface LoginResponse {
     msg?: string;
     token?: string;
-    usuario?: {
-        rol: string;
-        [key: string]: any;
-    };
+    usuario?: User;
     requiereActualizacion?: boolean;
 }
 

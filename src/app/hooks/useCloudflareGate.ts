@@ -13,7 +13,7 @@ export function useCloudflareGate(captcha: Pick<TurnstileGate, 'ready'>, accion:
   const [pendiente, setPendiente] = useState(false);
   // Siempre la versión más reciente de la acción: al verificarse, su cierre ya ve `captcha.ready === true`.
   const accionRef = useRef(accion);
-  accionRef.current = accion;
+  useEffect(() => { accionRef.current = accion; }); // Última versión, guardada en un efecto y no durante el render.
 
   const solicitar = useCallback(() => {
     if (captcha.ready) { void accionRef.current(); return; }

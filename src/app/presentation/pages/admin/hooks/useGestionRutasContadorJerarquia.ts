@@ -46,7 +46,7 @@ export function useGestionRutasContadorJerarquia({
     const ingestCounterRoute = (route: Route, fallbackNivel: number): void => {
       const id = resolveRouteId(route);
       if (!id) return;
-      const raw = route as any;
+      const raw = route as Route & { padreRutaSeguridadId?: string | null; nivelOrder?: number };
       parentByRouteId[id] = raw.padreRutaSeguridadId
         ? String(raw.padreRutaSeguridadId)
         : null;
@@ -174,8 +174,8 @@ export function useGestionRutasContadorJerarquia({
       if (counterRes?.success) {
         toast.success('Tipos de nodo y relaciones counter sincronizados (sin borrar rutas).');
       }
-    } catch (error: any) {
-      toast.error(error?.message || 'Error al ejecutar migración');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'Error al ejecutar migración');
     } finally {
       setMigratingNodeTypes(false);
     }

@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { requiereSelectorUsuariosSa } from '@/app/services/gobernanza/support/diosReglaAlcanceHelpers';
 import { formatSaUsuarioParametrizarLabel } from '@/app/services/gobernanza/support/saJerarquiaLabels';
 import type { ContextoSelectoresPermisos } from './contextoSelectoresPermisos';
@@ -31,27 +32,27 @@ export function crearSelectoresUsuariosJerarquia(
         };
         return ejecutar(...args);
     };
-    const labelUsuarioDesdeJerarquia = (...args: Parameters<((u: any) => string)>) => {
-        const ejecutar = (u: any): string => {
-            const perfil = u?.perfil ?? u?.perfilGlobal ?? null;
-            const nombre = [perfil?.nombre, perfil?.apellido].filter(Boolean).join(' ').trim();
-            const correo = String(u?.correo || '').trim();
-            const rol = String(u?.rol || '').trim();
-            const base = nombre || correo || String(u?.iud || u?._id || '').trim();
+    const labelUsuarioDesdeJerarquia = (...args: Parameters<((u: unknown) => string)>) => {
+        const ejecutar = (u: unknown): string => {
+            const perfil = leerProp(u, 'perfil') ?? leerProp(u, 'perfilGlobal') ?? null;
+            const nombre = [leerProp(perfil, 'nombre'), leerProp(perfil, 'apellido')].filter(Boolean).join(' ').trim();
+            const correo = String(leerProp(u, 'correo') || '').trim();
+            const rol = String(leerProp(u, 'rol') || '').trim();
+            const base = nombre || correo || String(leerProp(u, 'iud') || leerProp(u, '_id') || '').trim();
             return rol ? `${base} · ${rol}` : base;
         };
         return ejecutar(...args);
     };
-    const buscarNodoTenantGlobalEnArbol = (...args: Parameters<((nodos: any[], tgId: string) => any | null)>) => {
-        const ejecutar = (nodos: any[], tgId: string): any | null => {
+    const buscarNodoTenantGlobalEnArbol = (...args: Parameters<((nodos: unknown[], tgId: string) => unknown)>) => {
+        const ejecutar = (nodos: unknown[], tgId: string): unknown => {
             const idBuscado = String(tgId || '').trim();
             if (!idBuscado || !Array.isArray(nodos))
                 return null;
             for (const n of nodos) {
-                const id = String(n?.tenantGlobal?.iud || n?.tenantGlobal?._id || '').trim();
+                const id = String(leerProp(n, 'tenantGlobal', 'iud') || leerProp(n, 'tenantGlobal', '_id') || '').trim();
                 if (id === idBuscado)
                     return n;
-                const subs = Array.isArray(n?.subTenantGlobales) ? n.subTenantGlobales : [];
+                const subs = comoLista(leerProp(n, 'subTenantGlobales'));
                 const found = buscarNodoTenantGlobalEnArbol(subs, idBuscado);
                 if (found)
                     return found;
@@ -85,13 +86,13 @@ export function crearSelectoresUsuariosJerarquia(
         };
         return ejecutar(...args);
     };
-    const collectUsuariosListaParaTenantGlobal = (...args: Parameters<((jerarquia: any, tenantGlobalId: string, opts?: {
+    const collectUsuariosListaParaTenantGlobal = (...args: Parameters<((jerarquia: unknown, tenantGlobalId: string, opts?: {
         globalesReglas?: boolean;
     }) => {
         id: string;
         label: string;
     }[])>) => {
-        const ejecutar = (jerarquia: any, tenantGlobalId: string, opts?: {
+        const ejecutar = (jerarquia: unknown, tenantGlobalId: string, opts?: {
             globalesReglas?: boolean;
         }): {
             id: string;
@@ -103,37 +104,37 @@ export function crearSelectoresUsuariosJerarquia(
                 id: string;
                 label: string;
             }[] = [];
-            const extraerUsuario = (u: any) => {
-                if (globalesReglas && rolExcluirReglasGlobales(u?.rol))
+            const extraerUsuario = (u: unknown) => {
+                if (globalesReglas && rolExcluirReglasGlobales(leerProp(u, 'rol')))
                     return;
-                const id = String(u?.iud || u?._id || '').trim();
+                const id = String(leerProp(u, 'iud') || leerProp(u, '_id') || '').trim();
                 if (!id)
                     return;
                 lista.push({ id, label: labelUsuarioDesdeJerarquia(u) });
             };
-            const extraerDeNodo = (nodo: any) => {
-                const uArr = Array.isArray(nodo?.usuarios) ? nodo.usuarios : [];
-                uArr.forEach(extraerUsuario);
+            const extraerDeNodo = (nodo: unknown) => {
+                const uArr = comoLista(leerProp(nodo, 'usuarios'));
+                uArr.forEach((u) => extraerUsuario(u));
                 if (!globalesReglas) {
-                    const saRama = Array.isArray(nodo?.usuariosTenantSuperAdmin) ? nodo.usuariosTenantSuperAdmin : [];
-                    saRama.forEach(extraerUsuario);
+                    const saRama = comoLista(leerProp(nodo, 'usuariosTenantSuperAdmin'));
+                    saRama.forEach((u) => extraerUsuario(u));
                 }
-                const hijos = Array.isArray(nodo?.hijos) ? nodo.hijos : [];
-                hijos.forEach(extraerDeNodo);
-                const corps = Array.isArray(nodo?.corporativos) ? nodo.corporativos : [];
-                corps.forEach(extraerDeNodo);
-                const subs = Array.isArray(nodo?.subTenantGlobales) ? nodo.subTenantGlobales : [];
-                subs.forEach(extraerDeNodo);
+                const hijos = comoLista(leerProp(nodo, 'hijos'));
+                hijos.forEach((h) => extraerDeNodo(h));
+                const corps = comoLista(leerProp(nodo, 'corporativos'));
+                corps.forEach((c) => extraerDeNodo(c));
+                const subs = comoLista(leerProp(nodo, 'subTenantGlobales'));
+                subs.forEach((s) => extraerDeNodo(s));
             };
-            const tgRows: any[] = Array.isArray(jerarquia?.tenantsGlobales) ? jerarquia.tenantsGlobales : [];
+            const tgRows: unknown[] = comoLista(leerProp(jerarquia, 'tenantsGlobales'));
             if (tgId) {
                 const tgMatch = buscarNodoTenantGlobalEnArbol(tgRows, tgId) ||
-                    tgRows.find((tg: any) => String(tg?.tenantGlobal?.iud || tg?.tenantGlobal?._id || '').trim() === tgId);
+                    tgRows.find((tg) => String(leerProp(tg, 'tenantGlobal', 'iud') || leerProp(tg, 'tenantGlobal', '_id') || '').trim() === tgId);
                 if (tgMatch)
                     extraerDeNodo(tgMatch);
             }
             else {
-                tgRows.forEach(extraerDeNodo);
+                tgRows.forEach((tg) => extraerDeNodo(tg));
             }
             return Array.from(new Map(lista.map((u) => [u.id, u])).values());
         };

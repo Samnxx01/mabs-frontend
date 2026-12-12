@@ -21,7 +21,7 @@ interface PerfilEmpresa {
   estado: boolean;
   represeLegaEmpresa: RepresentanteLegal;
   tipo_sociedad: TipoSociedad;
-  direccion_empresa_relacion?: Record<string, any>;
+  direccion_empresa_relacion?: Record<string, unknown>;
   regisUsuario: RegisUsuario;
 }
 
@@ -81,12 +81,12 @@ export function useSectorIndustriaEmpresa() {
 
       await fetchSectorEmpresarial();
       await fetchPerfiles();
-    } catch (err: any) {
-      if (err.message?.includes('Ya tienes registrado')) {
+    } catch (err: unknown) {
+      if ((err as { message?: string } | null)?.message?.includes('Ya tienes registrado')) {
         toast.error('Ya tienes un sector empresarial registrado');
         await fetchSectorEmpresarial();
       } else {
-        toast.error(err.message || 'Error al guardar sector empresarial');
+        toast.error((err as { message?: string } | null)?.message || 'Error al guardar sector empresarial');
       }
     } finally {
       setFormLoading(false);
@@ -121,8 +121,8 @@ export function useSectorIndustriaEmpresa() {
       setForm({ sector_empresarial: '', numero_empleados: '' });
       setEditando(false);
       await fetchPerfiles();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al eliminar el sector empresarial');
+    } catch (err: unknown) {
+      toast.error((err as { message?: string } | null)?.message || 'Error al eliminar el sector empresarial');
     } finally {
       setDeleteLoading(false);
     }

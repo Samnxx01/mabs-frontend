@@ -101,8 +101,8 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
         }
         return next;
       });
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error cargando contenedores');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error cargando contenedores');
     }
   }, []);
 
@@ -112,9 +112,9 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
       const data = Array.isArray(res?.data) ? res.data : [];
       setContenedoresVisibles(data);
       return data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!silent) {
-        toast.error(err?.message ?? 'Error cargando contenedores visibles');
+        toast.error((err as Error)?.message ?? 'Error cargando contenedores visibles');
       }
       return [];
     }
@@ -223,8 +223,8 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
       if (!Array.isArray(visibles) || visibles.length === 0) {
         void cargarContenedoresTenant(tenantParaParametrizar.iud, tenantParaParametrizar.corporativo?.iud);
       }
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error creando contenedor');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error creando contenedor');
     } finally {
       setParametrizacionLoading(false);
     }

@@ -1,8 +1,36 @@
 import { apiFetch } from './api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { encodePublicIdForPath } from '@/app/utils/entityPublicId';
 
 // ─── Roles globales de Tenant Global (TG) y acciones por rol ──────────────────
 // Centraliza las llamadas HTTP de los modales de roles; los componentes solo manejan UI.
+
+/** Rol corporativo tal como lo devuelve el listado del tenant (campos opcionales: la API es laxa). */
+export interface RolCorporativoRegistro {
+    _id?: string;
+    iud?: string;
+    rol: string;
+    tenantCorporativo?: string | { _id?: string; iud?: string } | null;
+    [campo: string]: unknown;
+}
+
+/** Rol administrativo (opción de selector) del listado de roles. */
+export interface RolAdminRegistro {
+    _id?: string;
+    iud?: string;
+    nombreRol: string;
+    estado: boolean;
+    [campo: string]: unknown;
+}
+
+/** Corporativo disponible para asociar un rol (razón social anidada en `coporativo`, nombre histórico del campo). */
+export interface CorporativoDisponibleRegistro {
+    _id?: string;
+    iud?: string;
+    codigoJerarquia?: string;
+    coporativo?: { razon_social?: string; titulo?: string } | null;
+    [campo: string]: unknown;
+}
 
 /** Colección de roles a la que pertenece el rol cuyas acciones se editan. */
 export type TipoRolAcciones = 'roles' | 'rolesCorporativos' | 'rolesGlobales';
@@ -31,13 +59,15 @@ const RUTA_ROLES_GLOBALES = '/api/seguridad/roles-globales';
 
 /** Carga en paralelo el catálogo de roles globales y los TenantSuperAdmin que pueden ser padre. */
 export const cargarRolesTg = async (): Promise<RolesTgCargaResponse> => {
-    const [res, padresSa]: any[] = await Promise.all([
+    const [res, padresSa]: unknown[] = await Promise.all([
         apiFetch(RUTA_ROLES_GLOBALES, { method: 'GET' }),
         apiFetch(`${RUTA_ROLES_GLOBALES}/padres-sa`, { method: 'GET' }),
     ]);
+    const rolesGlobales = leerProp(res, 'rolesGlobales');
+    const tenantSuperAdmins = leerProp(padresSa, 'tenantSuperAdmins');
     return {
-        rolesGlobales: Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [],
-        tenantSuperAdmins: Array.isArray(padresSa?.tenantSuperAdmins) ? padresSa.tenantSuperAdmins : [],
+        rolesGlobales: Array.isArray(rolesGlobales) ? rolesGlobales : [],
+        tenantSuperAdmins: Array.isArray(tenantSuperAdmins) ? tenantSuperAdmins : [],
     };
 };
 
@@ -65,7 +95,7 @@ const rutaAccionesRol = (tipo: TipoRolAcciones, rolId: string): string =>
 
 /** Catálogo de acciones disponibles y las acciones asignadas al rol. */
 export const obtenerAccionesRol = async (tipo: TipoRolAcciones, rolId: string): Promise<AccionesRolResponse> => {
-    const res: any = await apiFetch(rutaAccionesRol(tipo, rolId), { method: 'GET' });
+    const res: { data: AccionesRolResponse } = await apiFetch(rutaAccionesRol(tipo, rolId), { method: 'GET' });
     return { catalogo: res.data.catalogo, acciones: res.data.acciones };
 };
 
@@ -91,13 +121,14 @@ export const guardarAccionesRol = async (
 const RUTA_ROLES_CORPORATIVOS = '/api/config/permisos/corporativo';
 
 /** Lista cruda de roles corporativos del tenant (el componente decide cómo deduplicar/mapear). */
-export const listarRolesCorporativos = async (): Promise<any[]> => {
-    const res: any = await apiFetch(`${RUTA_ROLES_CORPORATIVOS}/listar/roles/tenant/corporativo`, { method: 'GET' });
-    return Array.isArray(res?.data) ? res.data : [];
+export const listarRolesCorporativos = async (): Promise<RolCorporativoRegistro[]> => {
+    const res: unknown = await apiFetch(`${RUTA_ROLES_CORPORATIVOS}/listar/roles/tenant/corporativo`, { method: 'GET' });
+    const filas = leerProp(res, 'data');
+    return Array.isArray(filas) ? (filas as RolCorporativoRegistro[]) : [];
 };
 
 /** Respuesta cruda del registro de tenants globales (el componente la mapea a opciones). */
-export const obtenerTenantsGlobalesRegistro = async (): Promise<any> =>
+export const obtenerTenantsGlobalesRegistro = async (): Promise<unknown> =>
     apiFetch('/api/registro/tenants/global/registro', { method: 'GET' });
 
 /**
@@ -162,15 +193,17 @@ const conTimeout = async <T>(promesa: Promise<T>, timeoutMs = TIMEOUT_ROLES_ADMI
 };
 
 /** Roles admin con timeout de 120 s. Devuelve la lista (vacía si la respuesta no trae `roles`). */
-export const listarRolesAdminConTimeout = async (): Promise<any[]> => {
-    const res: any = await conTimeout(apiFetch(RUTA_ROLES_ADMIN, { method: 'GET' }));
-    return Array.isArray(res?.roles) ? res.roles : [];
+export const listarRolesAdminConTimeout = async (): Promise<RolAdminRegistro[]> => {
+    const res: unknown = await conTimeout(apiFetch(RUTA_ROLES_ADMIN, { method: 'GET' }));
+    const roles = leerProp(res, 'roles');
+    return Array.isArray(roles) ? roles : [];
 };
 
 /** Roles admin sin timeout propio (usado por los selectores de los modales de edición). */
-export const listarRolesAdmin = async (): Promise<any[]> => {
-    const res: any = await apiFetch(RUTA_ROLES_ADMIN, { method: 'GET' });
-    return Array.isArray(res?.roles) ? res.roles : [];
+export const listarRolesAdmin = async (): Promise<RolAdminRegistro[]> => {
+    const res: unknown = await apiFetch(RUTA_ROLES_ADMIN, { method: 'GET' });
+    const roles = leerProp(res, 'roles');
+    return Array.isArray(roles) ? roles : [];
 };
 
 /**
@@ -231,14 +264,16 @@ export const eliminarRolAdminDefinitivo = async (id: unknown): Promise<void> => 
 
 /** Roles globales de alcance TENANT_GLOBAL activos (selector del modal de edición de usuario). */
 export const listarRolesGlobalesTenantGlobalActivos = async (): Promise<unknown[]> => {
-    const res: any = await apiFetch(`${RUTA_ROLES_GLOBALES}?tipoAlcance=TENANT_GLOBAL&incluirInactivos=false`, { method: 'GET' });
-    return Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [];
+    const res: unknown = await apiFetch(`${RUTA_ROLES_GLOBALES}?tipoAlcance=TENANT_GLOBAL&incluirInactivos=false`, { method: 'GET' });
+    const rolesGlobales = leerProp(res, 'rolesGlobales');
+    return Array.isArray(rolesGlobales) ? rolesGlobales : [];
 };
 
 /** Corporativos disponibles para asociar el rol dentro del alcance autorizado. */
-export const listarCorporativosParaRol = async (): Promise<any[]> => {
-    const res: any = await apiFetch(RUTA_ROLES_CORPORATIVOS + '/roles/corporativos-disponibles', { method: 'GET' });
-    return Array.isArray(res?.data) ? res.data : [];
+export const listarCorporativosParaRol = async (): Promise<CorporativoDisponibleRegistro[]> => {
+    const res: unknown = await apiFetch(RUTA_ROLES_CORPORATIVOS + '/roles/corporativos-disponibles', { method: 'GET' });
+    const filas = leerProp(res, 'data');
+    return Array.isArray(filas) ? filas : [];
 };
 
 export const actualizarRelacionRolCorporativo = async (id: unknown, rol: string, tenantCorporativoId: string): Promise<void> => {

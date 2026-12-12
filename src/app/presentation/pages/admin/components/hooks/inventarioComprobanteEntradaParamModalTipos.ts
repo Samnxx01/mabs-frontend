@@ -29,7 +29,7 @@ export const buildRecepcionItems = (oc: InventarioOrdenCompra) =>
   (oc.items || [])
     .map((it, index) => {
       const cantidadOrdenada = Number(it.cantidadOrdenada || 0);
-      const cantidadRecibida = Number((it as any).cantidadRecibida || 0);
+      const cantidadRecibida = Number(it.cantidadRecibida || 0);
       const pendiente = Math.max(0, cantidadOrdenada - cantidadRecibida);
       return {
         ordenItemIndex: index,

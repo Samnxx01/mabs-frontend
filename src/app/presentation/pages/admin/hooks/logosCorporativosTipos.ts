@@ -37,7 +37,38 @@ export const getReadableErrorMessage = (error: unknown, fallback: string) => {
 };
 
 
-export const getLogoId = (logo: any): string =>
+/** Logo de la lista tal como lo devuelve el backend (campos opcionales: la API es laxa). */
+export interface LogoRegistro extends Record<string, unknown> {
+  iud?: string;
+  id?: string;
+  _id?: string;
+  nombre?: string;
+  nombre_documento?: string;
+  mimetype?: string;
+  usuCreacion?: string;
+  createdAt?: string;
+  perfilCorporativoLabel?: string;
+  estadoActivo?: boolean;
+  estadoPublico?: boolean;
+  dimensiones?: Partial<Record<LogoNavbarTipo, Partial<LogoBreakpointDims>>> | null;
+}
+
+/** Respuesta del listado de logos. */
+export interface LogosRespuesta extends Record<string, unknown> {
+  logos?: LogoRegistro[];
+}
+
+/** Logo abierto en el visor (imagen ya convertida en data URI). */
+export interface LogoSeleccionado {
+  id: string;
+  url: string;
+  nombre?: string;
+  mimetype?: string;
+  estadoActivo: boolean;
+  estadoPublico: boolean;
+}
+
+export const getLogoId = (logo: LogoRegistro | null | undefined): string =>
   String(logo?.iud || logo?.id || logo?._id || '').trim();
 
 

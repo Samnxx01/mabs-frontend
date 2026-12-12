@@ -9,14 +9,17 @@ import { tenantGlobalFormularioToFieldMap, type TenantGlobalFormularioDetalle } 
 import { esEndpointCreacionSaDocumento } from "@/app/services/gobernanza/support/tenantSuperAdminInsertEndpoints";
 import type { EndpointSection, EndpointSpec } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
 import { isOpaqueDocumentId } from "@/app/utils/entityPublicId";
-import React, { useEffect } from "react";
+import React from "react";
+import { useEfectoDependenciasExternas } from "./useEfectoDependenciasExternas";
 import { toast } from "react-toastify";
+import type { CatalogoReglas, DiffPadreData } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
+import { leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 /** Efecto de CatalogoRef: conserva dependencias y limpieza. */
 export function useGobernanzaCatalogoRefEffect(getContext: () => {
-    ruleCatalogRef: React.RefObject<Record<string, any>>;
-    ruleCatalog: Record<string, any>;
+    ruleCatalogRef: React.RefObject<CatalogoReglas>;
+    ruleCatalog: CatalogoReglas;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { ruleCatalogRef, ruleCatalog } = getContext();
         const efecto = () => { ruleCatalogRef.current = ruleCatalog; };
         return efecto();
@@ -27,26 +30,9 @@ export function useGobernanzaVistasPadreEffect(getContext: () => {
     saJerarquiaPosicionDropdown: SaPosicionJerarquia;
     saIdSeleccionadoActualizar: string;
     setPadreTotalVistas: React.Dispatch<React.SetStateAction<number | null>>;
-    setDiffPadreData: React.Dispatch<React.SetStateAction<{
-        faltanEnHijo: {
-            id: string;
-            codigo: string | null;
-            dominio: string | null;
-            tipo: string | null;
-            efecto: string | null;
-            activo: boolean;
-        }[];
-        totalFaltantes: number;
-        codigoPadre: string;
-        faltanVistas: {
-            id: string;
-            name: string | null;
-            path: string | null;
-        }[];
-        totalVistasHijoLeFaltan: number;
-    } | null>>;
+    setDiffPadreData: React.Dispatch<React.SetStateAction<DiffPadreData | null>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { saJerarquiaPosicionDropdown, saIdSeleccionadoActualizar, setPadreTotalVistas, setDiffPadreData } = getContext();
         const efecto = () => {
             if (!saJerarquiaPosicionDropdown.esHijo || !saIdSeleccionadoActualizar) {
@@ -54,8 +40,8 @@ export function useGobernanzaVistasPadreEffect(getContext: () => {
                 return;
             }
             getTenantTipoSincronizarJerarquiaDiffPadre(saIdSeleccionadoActualizar)
-                .then((res: any) => {
-                const data = res?.data ?? null;
+                .then((res: unknown) => {
+                const data = (leerProp(res, 'data') ?? null) as DiffPadreData | null;
                 if (data) {
                     setDiffPadreData(data);
                     setPadreTotalVistas(typeof data.totalRecursosPadre === 'number' ? data.totalRecursosPadre : null);
@@ -76,7 +62,7 @@ export function useGobernanzaEndpointInicialEffect(getContext: () => {
     setActiveSection: React.Dispatch<React.SetStateAction<EndpointSection>>;
     setEndpointModal: React.Dispatch<React.SetStateAction<EndpointSpec | null>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { initialEndpointId, lastOpenedRouteEndpointRef, availableEndpoints, setActiveSection, setEndpointModal } = getContext();
         const efecto = () => {
             const raw = initialEndpointId != null ? String(initialEndpointId).trim() : '';
@@ -103,7 +89,7 @@ export function useGobernanzaCargaInicialEffect(getContext: () => {
         bundles?: Set<HydrateBundle>;
     }) => Promise<void>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { hydrateData } = getContext();
         const efecto = () => { hydrateData(); };
         return efecto();
@@ -118,7 +104,7 @@ export function useGobernanzaCargaSelectsInlineEffect(getContext: () => {
         bundles?: Set<HydrateBundle>;
     }) => Promise<void>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { inlineModuloMenu, hydrateBundlesLoadedRef, hydrateData } = getContext();
         const efecto = () => {
             const endpointId = String(inlineModuloMenu.activeEndpoint?.id || '').trim();
@@ -147,7 +133,7 @@ export function useGobernanzaJerarquiaRecursosEffect(getContext: () => {
     setDiosRecursosJerarquiaFlat: React.Dispatch<React.SetStateAction<DiosRecursoRow[]>>;
     setDiosRecursosByFormId: React.Dispatch<React.SetStateAction<Record<string, DiosRecursoRow>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { mode, diosJerarquiaLoadRef, setDiosRecursosJerarquiaLoading, setDiosRecursosJerarquiaTree, setDiosRecursosJerarquiaFlat, setDiosRecursosByFormId } = getContext();
         const efecto = () => {
             if (mode !== 'full')
@@ -188,7 +174,7 @@ export function useGobernanzaSeccionReglasEffect(getContext: () => {
     activeSection: EndpointSection;
     setActiveSection: React.Dispatch<React.SetStateAction<EndpointSection>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { isRulesMode, activeSection, setActiveSection } = getContext();
         const efecto = () => {
             if (isRulesMode && activeSection !== 'tenant') {
@@ -205,7 +191,7 @@ export function useGobernanzaSeccionBloqueadaEffect(getContext: () => {
     setActiveSection: React.Dispatch<React.SetStateAction<EndpointSection>>;
     initialSection: EndpointSection;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { isRulesMode, lockedSection, setActiveSection, initialSection } = getContext();
         const efecto = () => {
             if (isRulesMode)
@@ -225,7 +211,7 @@ export function useGobernanzaCatalogoCorporativoEffect(getContext: () => {
     setCatalogItemsLoaded: React.Dispatch<React.SetStateAction<boolean>>;
     loadCatalogItems: () => Promise<void>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, setCatalogItemsLoaded, loadCatalogItems } = getContext();
         const efecto = () => {
             if (endpointModal?.id === 'corp-crear-catalogo') {
@@ -253,7 +239,7 @@ export function useGobernanzaCorporativoAutomaticoEffect(getContext: () => {
     tenantGlobalSelects: Record<string, GenericSelectOption[]>;
     setFormData: React.Dispatch<React.SetStateAction<Record<string, Record<string, string>>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { tenantGlobalActor, saJerarquiaConCorporativo, tenantGlobalSelects, setFormData } = getContext();
         const efecto = () => {
             const actorEsSoloTenantGlobal = !!String(tenantGlobalActor?.tenantGlobalId || '').trim() &&
@@ -335,7 +321,7 @@ export function useGobernanzaNivelAutomaticoEffect(getContext: () => {
     tenantGlobalSelects: Record<string, GenericSelectOption[]>;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { getFieldValue, tenantGlobalActor, tenantGlobalSelects, setFieldValue } = getContext();
         const efecto = () => {
             const nvlAutoSelectEndpoints = ['tenant-superadmin-insert-documento', 'tenant-crear-global-admin'];
@@ -367,7 +353,7 @@ export function useGobernanzaTargetActualizarEffect(getContext: () => {
     }[];
     setFieldValue: (endpointId: string, key: string, value: string) => void;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { formData, tenantUpdateTargets, setFieldValue } = getContext();
         const efecto = () => {
             const endpointId = 'tenant-actualizar-global';
@@ -390,7 +376,7 @@ export function useGobernanzaPrefillActualizarTenantEffect(getContext: () => {
     tenantActualizarLabelsRef: React.RefObject<Partial<Record<string, string>>>;
     setFormData: React.Dispatch<React.SetStateAction<Record<string, Record<string, string>>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, tenantActualizarLoadedIdRef, formData, setTenantActualizarPrefillLoading, tenantActualizarLabelsRef, setFormData } = getContext();
         const efecto = () => {
             const endpointId = 'tenant-actualizar-global';
@@ -473,7 +459,7 @@ export function useGobernanzaPrefillTenantPropioEffect(getContext: () => {
     tenantActualizarLabelsRef: React.RefObject<Partial<Record<string, string>>>;
     setFormData: React.Dispatch<React.SetStateAction<Record<string, Record<string, string>>>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, singleFormInline, availableEndpoints, tenantGlobalActor, formData, tenantActualizarLoadedIdRef, setTenantActualizarPrefillLoading, tenantActualizarLabelsRef, setFormData } = getContext();
         const efecto = () => {
             const endpointId = 'tenant-global-actualizar-propio';
@@ -544,7 +530,7 @@ export function useGobernanzaContextoTenantEndpointEffect(getContext: () => {
     tenantActualizarLabelsRef: React.RefObject<Partial<Record<string, string>>>;
     setTenantActualizarPrefillLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { endpointModal, useModuloInlineFlow, inlineModuloMenu, singleFormInline, availableEndpoints, tenantActualizarLoadedIdRef, tenantActualizarLabelsRef, setTenantActualizarPrefillLoading } = getContext();
         const efecto = () => {
             const activeEndpointId = String(endpointModal?.id ??
@@ -572,12 +558,12 @@ export function useGobernanzaRefrescarHerenciasTrasCargaEffect(getContext: () =>
         successToastReglas?: boolean;
         usuarioId?: string;
     }) => void;
-    fetchHerenciasAsociadasByTenantGlobal: (endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: Record<string, any> | null, options?: {
+    fetchHerenciasAsociadasByTenantGlobal: (endpointId: string, tenantGlobalId: string, ruleCatalogSnapshot?: CatalogoReglas | null, options?: {
         notify?: boolean;
         usuarioId?: string;
     }) => Promise<string>;
 }, dependencies: React.DependencyList | undefined) {
-    useEffect(() => {
+    useEfectoDependenciasExternas(() => {
         const { hydrateLoadingPrevRef, loadingData, resolveActiveHerenciaEndpointId, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, getFieldValue, fetchHerenciasConReglasParaTenant, fetchHerenciasAsociadasByTenantGlobal } = getContext();
         const efecto = () => {
             const prev = hydrateLoadingPrevRef.current;
@@ -603,7 +589,6 @@ export function useGobernanzaRefrescarHerenciasTrasCargaEffect(getContext: () =>
             else {
                 void fetchHerenciasAsociadasByTenantGlobal(epModal, tgSel);
             }
-            // eslint-disable-next-line react-hooks/exhaustive-deps -- solo fin de hidratación
         };
         return efecto();
     }, dependencies);

@@ -128,9 +128,9 @@ export function useConfigCorporativo() {
         tenantCorporativoId: tenantCorporativoId || undefined,
       });
       setEmpleados(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setEmpleados([]);
-      toast.error(error?.message || 'No fue posible cargar los empleados');
+      toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar los empleados');
     } finally {
       setLoadingTable(false);
     }
@@ -154,15 +154,15 @@ export function useConfigCorporativo() {
     try {
       const data = await getParametrizacionEmpleado(tenantCorporativoId);
       setParametrosEmpleado(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setParametrosEmpleado([]);
-      toast.error(error?.message || 'No fue posible cargar la parametrizacion de empleados');
+      toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar la parametrizacion de empleados');
     }
   };
 
   // Selección vigente, para descartar respuestas en vivo de una selección anterior.
   const seleccionRef = useRef('');
-  seleccionRef.current = `${form.tenantGlobalId}|${form.tenantCorporativoId || ''}`;
+  useEffect(() => { seleccionRef.current = `${form.tenantGlobalId}|${form.tenantCorporativoId || ''}`; }); // Última versión, guardada en un efecto y no durante el render.
 
   // Empleados, roles o parametrización cambiados en otra sesión: se actualizan las listas sin vaciar la tabla
   // ni mostrar carga, y sin tocar el formulario.
@@ -220,9 +220,9 @@ export function useConfigCorporativo() {
         if (tenantCorporativoId) {
           await refreshParametrizacionEmpleado(tenantCorporativoId);
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         if (!active) return;
-        toast.error(error?.message || 'No fue posible cargar la configuracion de empleados');
+        toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar la configuracion de empleados');
       } finally {
         if (active) setLoading(false);
       }
@@ -250,6 +250,7 @@ export function useConfigCorporativo() {
     if (!primero) return;
     void refreshRolesCorporativos(primero.id);
     setForm((prev) => ({ ...prev, tenantCorporativoId: primero.id, rolCorporativoId: '' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo reacciona a la lista de corporativos y al actor; incluir el id elegido reabriría la autoselección al limpiarlo.
   }, [corporativosDisponibles, actor?.tenantCorporativoId]);
 
   useEffect(() => {
@@ -351,8 +352,8 @@ export function useConfigCorporativo() {
       toast.success('Empleado creado correctamente');
       resetForm();
       await refreshEmpleados(form.tenantGlobalId, form.tenantCorporativoId || undefined);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo crear el empleado');
+    } catch (error: unknown) {
+      toast.error((error as { message?: string } | null)?.message || 'No se pudo crear el empleado');
     } finally {
       setSubmitting(false);
     }
@@ -393,8 +394,8 @@ export function useConfigCorporativo() {
       }
       resetRolForm();
       await refreshRolesCorporativos(form.tenantCorporativoId);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo guardar el rol corporativo');
+    } catch (error: unknown) {
+      toast.error((error as { message?: string } | null)?.message || 'No se pudo guardar el rol corporativo');
     } finally {
       setSavingRol(false);
     }
@@ -419,8 +420,8 @@ export function useConfigCorporativo() {
         resetRolForm();
       }
       await refreshRolesCorporativos(form.tenantCorporativoId || undefined);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo eliminar el rol corporativo');
+    } catch (error: unknown) {
+      toast.error((error as { message?: string } | null)?.message || 'No se pudo eliminar el rol corporativo');
     } finally {
       setDeletingRolId(null);
     }
@@ -452,8 +453,8 @@ export function useConfigCorporativo() {
       }
       resetParametroForm();
       await refreshParametrizacionEmpleado(form.tenantCorporativoId);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo guardar el parametro');
+    } catch (error: unknown) {
+      toast.error((error as { message?: string } | null)?.message || 'No se pudo guardar el parametro');
     } finally {
       setSavingParametro(false);
     }
@@ -475,8 +476,8 @@ export function useConfigCorporativo() {
       toast.success('Parametro eliminado');
       if (paramEditandoId === item.id) resetParametroForm();
       await refreshParametrizacionEmpleado(form.tenantCorporativoId || undefined);
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo eliminar el parametro');
+    } catch (error: unknown) {
+      toast.error((error as { message?: string } | null)?.message || 'No se pudo eliminar el parametro');
     } finally {
       setDeletingParametroId(null);
     }

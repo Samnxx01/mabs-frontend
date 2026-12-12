@@ -23,10 +23,6 @@ export function useBodegasPantalla(setSaving: Dispatch<SetStateAction<boolean>>)
     const [bodegaDeleteTarget, setBodegaDeleteTarget] = useState<BodegaInventario | null>(null);
     const [bodegaDeleteBusy, setBodegaDeleteBusy] = useState(false);
     const [bodegaDepartamentos, setBodegaDepartamentos] = useState<GeoDepartamentoRow[]>([]);
-    const [bodegaCiudades, setBodegaCiudades] = useState<Array<{
-        ciudadId: string;
-        nombre_ciudad: string;
-    }>>([]);
     const bodegaOptions = useMemo(() => bodegas.filter((b) => b.estado).map((bodega) => bodega.nombre), [bodegas]);
     useEffect(() => {
         const loadGeo = async (): Promise<void> => {
@@ -41,13 +37,14 @@ export function useBodegasPantalla(setSaving: Dispatch<SetStateAction<boolean>>)
         };
         void loadGeo();
     }, []);
-    useEffect(() => {
-        if (!bodegaForm.depId) {
-            setBodegaCiudades([]);
-            return;
-        }
+    // Las ciudades se derivan del departamento elegido: no necesitan estado propio ni un efecto.
+    const bodegaCiudades = useMemo<Array<{
+        ciudadId: string;
+        nombre_ciudad: string;
+    }>>(() => {
+        if (!bodegaForm.depId) return [];
         const dep = bodegaDepartamentos.find((d) => String(d.departamentoId) === String(bodegaForm.depId));
-        setBodegaCiudades(dep?.ciudades ?? []);
+        return dep?.ciudades ?? [];
     }, [bodegaForm.depId, bodegaDepartamentos]);
     /**
      * Bodegas: pasa una bodega de la lista al formulario. Sin peticiones; avisa si no trae identificador.

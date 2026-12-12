@@ -1,54 +1,40 @@
-﻿// @ts-nocheck
-import React from 'react';
-import { toast } from 'react-toastify';
-import { Button } from '@/components/ui/button';
+﻿import React from 'react';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, RefreshCw, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
-import type { EndpointSpec } from './parametrosGobernanzaTypes';
-import {
-  getEntityId,
-  getEntityLabel,
-  buildVistaLocationMap,
-  buildGroupedVistas,
-  buildSuiteSummaryLabel,
-  isTenantSuperAdminScopeOption,
-  collectAllNodes,
-  collectFormularioLikeNodes,
-  pickArray,
-  type Vista,
-  type Accion,
-  type PermisoItem,
-  type GenericSelectOption,
-  type HeredaGlobalOption,
-  type CatalogSelection,
-  type NodoRuta,
-} from './parametrosGobernanzaPureHelpers';
-import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
-import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
-import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+import { pickArray } from './parametrosGobernanzaPureHelpers';
+import { gobernanzaEntityId } from './gobernanzaEntityId';
+import { resolveReglaPublicId } from '@/app/services/gobernanza/support/gobernanzaReglaEntityId';
+
+/** Lee una propiedad de un valor desconocido (devuelve undefined si no es un objeto). */
+const prop = (valor: unknown, clave: string): unknown =>
+  valor !== null && typeof valor === 'object' ? (valor as Record<string, unknown>)[clave] : undefined;
+
+/** Devuelve el valor como arreglo, o un arreglo vacío si no lo es. */
+const lista = (valor: unknown): unknown[] => (Array.isArray(valor) ? valor : []);
+
+/** Primer tenant (generacionGlovallNvlRoles[0]) de una regla, o null si no tiene. */
+const primerTenant = (row: unknown): unknown => {
+  const tenants = prop(row, 'generacionGlovallNvlRoles');
+  return Array.isArray(tenants) ? tenants[0] : null;
+};
 
 export const GobernanzaReglasTable: React.FC = () => {
   const ctx = useParametrosGobernanzaCtx();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { acciones, catalogItems, catalogItemsLoaded, catalogSeedRunning, contextos, diosRecursosByFormId, diosRecursosJerarquiaFlat, diosRecursosJerarquiaLoading, diosRecursosJerarquiaTree, diosReglaAccionesSeleccion, diosReglaRecursosSeleccion, herenciaAsociadaDataByEndpoint, herenciaAsociadaOptionsByEndpoint, herenciasExistentesPorTG, herenciasPorUsuario, herenciasUsuario, jerarquiaSaCounters, loadingData, loadingHerenciasPorUsuario, loadingUsuarios, politicasRuntimeCatalog, ruleCatalog, rutasJerarquia, saFilterByEndpoint, suiteSelByEndpoint, syncInfoByEndpoint, syncRunningByEndpoint, tenantActualizarPrefillLoading, tenantCorpErrorByEndpoint, tenantCorpLoadingByEndpoint, tenantFilterByEndpoint, tenantGlobalActor, tenantGlobalSelects, tenantGlobales, tenantSuperAdminsJerarquiaCounters, usuariosDestinoSel, usuariosDisponibles, vistas, crearReglasJerarquiaSyncing, expandedModulos, bulkAllMode, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA, DIOS_REGLAS_ENDPOINT_IDS, TENANT_SUPERADMIN_SCOPE_PREFIX, saJerarquiaConCorporativo, esJwtSoloTenantSuperAdmin, dominioPorSaMap, running, setDeltaByEndpoint, setDiosReglaAccionesSeleccion, setDiosReglaRecursosSeleccion, setHerenciaAsociadaDataByEndpoint, setHerenciaAsociadaOptionsByEndpoint, setReglasPoliticasRuntimeSel, setSaFilterByEndpoint, setSuiteSelByEndpoint, setSyncInfoByEndpoint, setTenantFilterByEndpoint, setUsuariosDestinoSel, setVistasDesactivarSeleccion, setCrearReglasJerarquiaSyncing, setExpandedModulos, setBulkAllFor, setCatalogSelectionFor, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor, setFieldValue, setPermisos, getCatalogSelection, getCatalogoVistaIdsRelacionadas, getExtraVistaIdsReglaPlantillaCrear, getSelectedRuleCatalogKey, getBulkAllMode, getPermisos, getAccionesPorVistaDesdeRegla, resolveActiveReglasEndpointId, resolveTenantGlobalParaReglasEndpoint, resolverVistaDesdeRutasSeguridad, seleccionarTodasVistasDesactivar, getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel, getFieldValue, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG, getHerenciasUsuariosSeleccionadosParaPermUsuario, getPermisosCatalog, getReglasPoliticasRuntimeSel, getReglasFiltradasPorTenant, getTenantCorporativoOptions, getTenantGlobalOptions, getTenantGlobalOptionsForPermUsuario, getTenantGlobalesOpcionesPorSaActualizar, getCorporativoByHerencia, getCorporativosDelTG, resolveSaJerarquiaMetasVisibles, runHerenciaSyncCheck, fetchHerenciasAsociadasByTenantGlobal, fetchHerenciasConReglasParaTenant, fetchTenantCorporativosByGlobal, renderHerenciaAsociadaDetalle, renderHerenciaSelectionBuilder, renderPermisosBuilder, buildDiosReglaSaMetasMap, cargarUsuariosParaEndpoint, cargarHerenciasPorUsuario, actualizarReglasGlobalesSoloLectura, consultaReglasGlobalesRamaCorporativo, diosReglaAlcanceFormularioEditable, endpointDisponibleParaScope, findReglaJerarquiaPorSa, handleCatalogSeedDefaults, limpiarActualizarReglasAlCambiarSa, modoSoloLecturaReglasDios, permiteReglaDiosEnActualizarReglasGlobales, politicaRuntimeId, politicaRuntimeLabel, refreshReglasCatalogoPorSaActualizar, reglaSinTenantGlobalMaterializado, resolveDominioTenatPorSa, resolveSaIdCanonicoParaReglas, seleccionarReglaJerarquiaPorSaActualizar, seleccionarReglaParametrizadaPorTenantActualizar, sincronizarContextoTenantGlobalPermUsuario, toggleReglaPoliticaRuntime, applyHerenciaAsociadaSelection, applyPermAdminTenantGlobalSelection, applyRuleToForm, applySuiteCatalogSelection, aplicarUsuariosDesdeJerarquiaRef, actorEsTenantCorporativoScope, actorEsTenantGlobalScope, actorEsTenantSuperAdmin, result, resultData, reglasSearch, reglasTenantFilter, setReglasSearch, setReglasTenantFilter } = ctx;
+  const { result, resultData, reglasSearch, reglasTenantFilter, setReglasSearch, setReglasTenantFilter } = ctx;
 
-    const rows = pickArray(resultData['tenant-listar-reglas'], ['data', 'items', 'reglas']);
+    const rows: unknown[] = pickArray(resultData['tenant-listar-reglas'], ['data', 'items', 'reglas']);
     if (!rows.length) {
       return <pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted/50 p-3 text-xs text-foreground">{result['tenant-listar-reglas'] || 'Aun sin respuesta'}</pre>;
     }
 
-    const resolveRuleUserLabel = (row: any): string => {
-      const tenant = Array.isArray(row?.generacionGlovallNvlRoles) ? row.generacionGlovallNvlRoles[0] : null;
-      const usuarioRol = tenant?.rolesMabs?.usuarioId;
+    const resolveRuleUserLabel = (row: unknown): string => {
+      const tenant = primerTenant(row);
+      const usuarioRol = prop(prop(tenant, 'rolesMabs'), 'usuarioId');
       return String(
-        usuarioRol?.nombre ||
-        usuarioRol?.name ||
-        usuarioRol?.correo ||
-        usuarioRol?.email ||
+        prop(usuarioRol, 'nombre') ||
+        prop(usuarioRol, 'name') ||
+        prop(usuarioRol, 'correo') ||
+        prop(usuarioRol, 'email') ||
         '-'
       ).trim() || '-';
     };
@@ -58,15 +44,15 @@ export const GobernanzaReglasTable: React.FC = () => {
     const tenantOptions = Array.from(
       new Map(
         rows
-          .map((row: any) => {
-            const tenant = Array.isArray(row?.generacionGlovallNvlRoles) ? row.generacionGlovallNvlRoles[0] : null;
-            const tenantId = gobernanzaEntityId(tenant?._id ?? tenant);
+          .map((row) => {
+            const tenant = primerTenant(row);
+            const tenantId = gobernanzaEntityId(prop(tenant, '_id') ?? tenant);
             if (!tenantId) return null;
-            const corp = tenant?.coporativo;
+            const corp = prop(tenant, 'coporativo');
             const tenantLabel = String(
               resolveRuleUserLabel(row) !== '-' ? resolveRuleUserLabel(row) : (
-                corp?.razon_social ||
-                corp?.titulo ||
+                prop(corp, 'razon_social') ||
+                prop(corp, 'titulo') ||
                 tenantId ||
                 '-'
               )
@@ -77,19 +63,19 @@ export const GobernanzaReglasTable: React.FC = () => {
       ).values()
     );
 
-    const filteredRows = rows.filter((row: any) => {
-      const tenant = Array.isArray(row?.generacionGlovallNvlRoles) ? row.generacionGlovallNvlRoles[0] : null;
-      const tenantId = String(tenant?._id || tenant || '').trim();
+    const filteredRows = rows.filter((row) => {
+      const tenant = primerTenant(row);
+      const tenantId = String(prop(tenant, '_id') || tenant || '').trim();
       if (tenantFilter && tenantId !== tenantFilter) return false;
       if (!q) return true;
-      const corp = tenant?.coporativo;
+      const corp = prop(tenant, 'coporativo');
       const userLabel = resolveRuleUserLabel(row).toLowerCase();
-      const contexto = Array.isArray(row?.contextoDefi) ? row.contextoDefi.map((c: any) => c?.contexto || c?._id || c).join(', ').toLowerCase() : '';
-      const vistas = Array.isArray(row?.recurso) ? row.recurso.map((v: any) => v?.name || v?.path || v?._id || v).join(', ').toLowerCase() : '';
-      const acciones = Array.isArray(row?.accionesUsu) ? row.accionesUsu.map((a: any) => a?.etiquetas || a?.method || a?._id || a).join(', ').toLowerCase() : '';
-      const corpLabel = String(corp?.razon_social || corp?.titulo || '').toLowerCase();
-      const dominio = String(row?.dominioTenatGlobales || '').toLowerCase();
-      const tipo = String(row?.securityPlatform === true ? 'DIOS' : 'TENANT').toLowerCase();
+      const contexto = Array.isArray(prop(row, 'contextoDefi')) ? lista(prop(row, 'contextoDefi')).map((c) => prop(c, 'contexto') || prop(c, '_id') || c).join(', ').toLowerCase() : '';
+      const vistas = Array.isArray(prop(row, 'recurso')) ? lista(prop(row, 'recurso')).map((v) => prop(v, 'name') || prop(v, 'path') || prop(v, '_id') || v).join(', ').toLowerCase() : '';
+      const acciones = Array.isArray(prop(row, 'accionesUsu')) ? lista(prop(row, 'accionesUsu')).map((a) => prop(a, 'etiquetas') || prop(a, 'method') || prop(a, '_id') || a).join(', ').toLowerCase() : '';
+      const corpLabel = String(prop(corp, 'razon_social') || prop(corp, 'titulo') || '').toLowerCase();
+      const dominio = String(prop(row, 'dominioTenatGlobales') || '').toLowerCase();
+      const tipo = String(prop(row, 'securityPlatform') === true ? 'DIOS' : 'TENANT').toLowerCase();
 
       return [userLabel, contexto, vistas, acciones, corpLabel, dominio, tipo].some((value) => value.includes(q));
     });
@@ -133,20 +119,20 @@ export const GobernanzaReglasTable: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {filteredRows.map((row: any, idx: number) => {
+            {filteredRows.map((row, idx) => {
               const reglaId = resolveReglaPublicId(row);
-              const tenant = Array.isArray(row?.generacionGlovallNvlRoles) ? row.generacionGlovallNvlRoles[0] : null;
-              const corp = tenant?.coporativo;
+              const tenant = primerTenant(row);
+              const corp = prop(tenant, 'coporativo');
               const userLabel = resolveRuleUserLabel(row);
-              const contexto = Array.isArray(row?.contextoDefi) ? row.contextoDefi.map((c: any) => c?.contexto || c?._id || c).join(', ') : '-';
-              const vistas = Array.isArray(row?.recurso) ? row.recurso.map((v: any) => v?.name || v?.path || v?._id || v).join(', ') : '-';
-              const acciones = Array.isArray(row?.accionesUsu) ? row.accionesUsu.map((a: any) => a?.etiquetas || a?.method || a?._id || a).join(', ') : '-';
+              const contexto = Array.isArray(prop(row, 'contextoDefi')) ? lista(prop(row, 'contextoDefi')).map((c) => prop(c, 'contexto') || prop(c, '_id') || c).join(', ') : '-';
+              const vistas = Array.isArray(prop(row, 'recurso')) ? lista(prop(row, 'recurso')).map((v) => prop(v, 'name') || prop(v, 'path') || prop(v, '_id') || v).join(', ') : '-';
+              const acciones = Array.isArray(prop(row, 'accionesUsu')) ? lista(prop(row, 'accionesUsu')).map((a) => prop(a, 'etiquetas') || prop(a, 'method') || prop(a, '_id') || a).join(', ') : '-';
               return (
                 <tr key={reglaId || idx} className="border-t border-border/80">
-                  <td className="px-3 py-2">{row?.securityPlatform === true ? 'DIOS' : 'TENANT'}</td>
-                  <td className="px-3 py-2">{row?.dominioTenatGlobales || '-'}</td>
+                  <td className="px-3 py-2">{prop(row, 'securityPlatform') === true ? 'DIOS' : 'TENANT'}</td>
+                  <td className="px-3 py-2">{String(prop(row, 'dominioTenatGlobales') || '-')}</td>
                   <td className="px-3 py-2">{userLabel}</td>
-                  <td className="px-3 py-2">{corp?.razon_social || corp?.titulo || '-'}</td>
+                  <td className="px-3 py-2">{String(prop(corp, 'razon_social') || prop(corp, 'titulo') || '-')}</td>
                   <td className="px-3 py-2">{contexto || '-'}</td>
                   <td className="px-3 py-2">{vistas || '-'}</td>
                   <td className="px-3 py-2">{acciones || '-'}</td>

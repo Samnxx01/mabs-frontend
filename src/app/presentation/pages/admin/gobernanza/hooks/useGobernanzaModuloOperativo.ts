@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
     aplicarAlcanceAAcciones,
     configDeAccion,
@@ -59,7 +59,7 @@ export function useGobernanzaModuloOperativo({
     );
 
     /** Valida un formulario del menú con la parametrización de su acción. */
-    const validarAccion = (accion: typeof activeAccionMenu, endpoint: typeof activeEndpoint) =>
+    const validarAccion = useCallback((accion: typeof activeAccionMenu, endpoint: typeof activeEndpoint) =>
         validarGobernanzaModuloInline({
             config: configDeAccion(config, accion),
             activeEndpoint: endpoint,
@@ -69,11 +69,12 @@ export function useGobernanzaModuloOperativo({
             paginaComponent,
             accionMenu: accion,
             operacionesHub: hideParametrizarMenu,
-        });
+        }),
+    [config, endpoints, menuDesdeApi, menuLoading, paginaComponent, hideParametrizarMenu]);
 
     const validacion = useMemo(
         () => validarAccion(activeAccionMenu, activeEndpoint),
-        [config, activeAccionMenu, activeEndpoint, endpoints, menuDesdeApi, menuLoading, paginaComponent, hideParametrizarMenu]
+        [validarAccion, activeAccionMenu, activeEndpoint]
     );
 
     const sinAcciones = !menuLoading && !endpoints.length && !(menuAcciones?.length);

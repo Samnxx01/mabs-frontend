@@ -4,12 +4,14 @@ import { JERARQUIA_USUARIOS_FETCH_MS } from "@/app/services/gobernanza/support/p
 import { type Accion, alignSelectionToCatalogIds, type CatalogSelection, type ContextOption, type GenericSelectOption, isTenantSuperAdminScopeOption, type PermisoItem, pickArray, resolveContextoIdFromRegla, type Vista } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
 import { type JerarquiaResponse } from "@/app/services/tenantUsuariosService";
 import type { EndpointSpec } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
+import type { CatalogoReglas, DeltaReglaGobernanza, HerenciaGobernanza, HerenciasAsociadasPorId, InfoSincronizacionHerencia, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
+import { comoLista, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 import React from "react";
 /** Coordinacion de formularios y selecciones. */
 export function crearFormulariosGobernanza(getContext: () => {
     endpointExcluyeUsuariosSuperAdminEnTenantGlobal: (endpointId: string) => endpointId is "tenant-actualizar-global-reglas" | "tenant-crear-global-reglas" | "perm-usuario-tenant-global";
     jerarquiaUsuariosRef: React.RefObject<JerarquiaResponse | null>;
-    collectUsuariosListaParaTenantGlobal: (jerarquia: any, tenantGlobalId: string, opts?: {
+    collectUsuariosListaParaTenantGlobal: (jerarquia: unknown, tenantGlobalId: string, opts?: {
         globalesReglas?: boolean;
     }) => {
         id: string;
@@ -24,20 +26,20 @@ export function crearFormulariosGobernanza(getContext: () => {
     setCatalogSelectionFor: (endpointId: string, next: CatalogSelection) => void;
     recortarSeleccionAlTechoRegla: (endpointId: string, vistas: string[], acciones: string[]) => CatalogSelection;
     setFieldValue: (endpointId: string, key: string, value: string) => void;
-    pintarCatalogoDesdeHerenciaRow: (endpointId: string, h: any) => void;
+    pintarCatalogoDesdeHerenciaRow: (endpointId: string, h: HerenciaGobernanza) => void;
     resolverReglaParametrizadaParaTenantGlobal: (tgId: string) => string | null;
     pintarCatalogoDesdeReglaId: (endpointId: string, reglaId: string) => void;
     setSuiteSelByEndpoint: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-    setHerenciasExistentesPorTG: React.Dispatch<React.SetStateAction<Record<string, any[]>>>;
-    herenciasPorUsuario: Record<string, any[]>;
+    setHerenciasExistentesPorTG: React.Dispatch<React.SetStateAction<Record<string, HerenciaGobernanza[]>>>;
+    herenciasPorUsuario: Record<string, HerenciaGobernanza[]>;
     setLoadingHerenciasPorUsuario: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-    setHerenciasPorUsuario: React.Dispatch<React.SetStateAction<Record<string, any[]>>>;
+    setHerenciasPorUsuario: React.Dispatch<React.SetStateAction<Record<string, HerenciaGobernanza[]>>>;
     PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS: Set<string>;
     setPermisos: (endpointId: string, value: PermisoItem[]) => void;
     setBulkAllFor: (endpointId: string, enabled: boolean) => void;
-    setSyncInfoByEndpoint: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setSyncInfoByEndpoint: React.Dispatch<React.SetStateAction<Record<string, InfoSincronizacionHerencia>>>;
     setHerenciaAsociadaOptionsByEndpoint: React.Dispatch<React.SetStateAction<Record<string, GenericSelectOption[]>>>;
-    setHerenciaAsociadaDataByEndpoint: React.Dispatch<React.SetStateAction<Record<string, Record<string, any>>>>;
+    setHerenciaAsociadaDataByEndpoint: React.Dispatch<React.SetStateAction<Record<string, HerenciasAsociadasPorId>>>;
     fetchHerenciasConReglasParaTenant: (endpointId: string, tenantGlobalId: string, opts?: {
         notify?: boolean;
         successToastReglas?: boolean;
@@ -45,22 +47,22 @@ export function crearFormulariosGobernanza(getContext: () => {
     }) => void;
     setTenantCorpErrorByEndpoint: React.Dispatch<React.SetStateAction<Record<string, string>>>;
     fetchTenantCorporativosByGlobal: (endpointId: string, tenantGlobalId: string) => Promise<void>;
-    ruleCatalog: Record<string, any>;
-    setRuleCatalog: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    ruleCatalog: CatalogoReglas;
+    setRuleCatalog: React.Dispatch<React.SetStateAction<CatalogoReglas>>;
     contextos: ContextOption[];
-    buildCatalogSelectionFromReglaGlobal: (rule: any) => CatalogSelection;
-    getPermisosCatalog: (endpointId: string, ruleIdOverride?: string, deltaOverride?: any) => {
+    buildCatalogSelectionFromReglaGlobal: (rule: unknown) => CatalogSelection;
+    getPermisosCatalog: (endpointId: string, ruleIdOverride?: string, deltaOverride?: DeltaReglaGobernanza) => {
         vistasCatalogo: Vista[];
         accionesCatalogo: Accion[];
     };
     setReglasPoliticasRuntimeSel: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
     parsePoliticasRuntimeIdsFromRule: (rule: Record<string, unknown> | null | undefined) => string[];
-    cargarPoliticasRuntimeParaReglaActualizar: (endpointId: string, rule: any) => void;
-    setDeltaByEndpoint: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    cargarPoliticasRuntimeParaReglaActualizar: (endpointId: string, rule: ReglaGobernanza) => void;
+    setDeltaByEndpoint: React.Dispatch<React.SetStateAction<Record<string, DeltaReglaGobernanza>>>;
     loadDeltaForRule: (endpointId: string, ruleId: string) => Promise<void>;
     setVistasDesactivarSeleccion: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
     setResult: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-    setResultData: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setResultData: React.Dispatch<React.SetStateAction<Record<string, unknown>>>;
     setDiosReglaAccionesSeleccion: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
     setDiosReglaRecursosSeleccion: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
     setDiosReglaTenantsSel: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
@@ -93,7 +95,7 @@ export function crearFormulariosGobernanza(getContext: () => {
                 window.clearTimeout(timer);
             };
             try {
-                const jerarquia: any = await getRegistroJerarquiaUsuarios(controller);
+                const jerarquia: JerarquiaResponse = await getRegistroJerarquiaUsuarios(controller);
                 limpiarTimer();
                 jerarquiaUsuariosRef.current = jerarquia;
                 const unicos = collectUsuariosListaParaTenantGlobal(jerarquia, tgId, { globalesReglas });
@@ -104,7 +106,7 @@ export function crearFormulariosGobernanza(getContext: () => {
                 }));
                 return unicos;
             }
-            catch (_e) {
+            catch {
                 limpiarTimer();
                 if (!jerarquiaUsuariosRef.current) {
                     setUsuariosDisponibles((prev) => ({ ...prev, [endpointId]: [] }));
@@ -121,26 +123,26 @@ export function crearFormulariosGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const aplicarHeredaYCatalogoPermUsuario = (...args: Parameters<((endpointId: string, tgId: string, herenciasTg: any[], usuariosIds: string[]) => void)>) => {
+    const aplicarHeredaYCatalogoPermUsuario = (...args: Parameters<((endpointId: string, tgId: string, herenciasTg: HerenciaGobernanza[], usuariosIds: string[]) => void)>) => {
         const { setCatalogSelectionFor, recortarSeleccionAlTechoRegla, setFieldValue, pintarCatalogoDesdeHerenciaRow, resolverReglaParametrizadaParaTenantGlobal, pintarCatalogoDesdeReglaId } = getContext();
-        const ejecutar = (endpointId: string, tgId: string, herenciasTg: any[], usuariosIds: string[]) => {
+        const ejecutar = (endpointId: string, tgId: string, herenciasTg: HerenciaGobernanza[], usuariosIds: string[]) => {
             const usuariosSet = new Set(usuariosIds.map((id) => String(id).trim()).filter(Boolean));
-            const herenciasUsu = herenciasTg.filter((h: any) => {
-                const hTg = String(h?.tenantGlobal?._id || h?.tenantGlobal || '').trim();
-                const uId = String(h?.usuarioId?._id || h?.usuarioId || '').trim();
+            const herenciasUsu = herenciasTg.filter((h) => {
+                const hTg = String(leerProp(h, 'tenantGlobal', '_id') || h?.tenantGlobal || '').trim();
+                const uId = String(leerProp(h, 'usuarioId', '_id') || h?.usuarioId || '').trim();
                 return hTg === tgId && usuariosSet.has(uId);
             });
             if (herenciasUsu.length) {
                 const vistasSet = new Set<string>();
                 const accionesSet = new Set<string>();
-                herenciasUsu.forEach((h: any) => {
-                    (Array.isArray(h?.vistas) ? h.vistas : []).forEach((v: any) => {
-                        const id = String(v?._id || v?.iud || v || '').trim();
+                herenciasUsu.forEach((h) => {
+                    comoLista(h?.vistas).forEach((v) => {
+                        const id = String(leerProp(v, '_id') || leerProp(v, 'iud') || v || '').trim();
                         if (id)
                             vistasSet.add(id);
                     });
-                    (Array.isArray(h?.acciones) ? h.acciones : []).forEach((a: any) => {
-                        const id = String(a?._id || a?.iud || a || '').trim();
+                    comoLista(h?.acciones).forEach((a) => {
+                        const id = String(leerProp(a, '_id') || leerProp(a, 'iud') || a || '').trim();
                         if (id)
                             accionesSet.add(id);
                     });
@@ -152,11 +154,11 @@ export function crearFormulariosGobernanza(getContext: () => {
                 }
                 return;
             }
-            const herenciaDirecta = herenciasTg.filter((h: any) => {
-                const hTg = String(h?.tenantGlobal?._id || h?.tenantGlobal || '').trim();
-                const tieneVistas = Array.isArray(h?.vistas) && h.vistas.length > 0;
-                const tieneAcciones = Array.isArray(h?.acciones) && h.acciones.length > 0;
-                const esDirecta = !String(h?.heredaGlobal?._id || h?.heredaGlobal || '').trim();
+            const herenciaDirecta = herenciasTg.filter((h) => {
+                const hTg = String(leerProp(h, 'tenantGlobal', '_id') || h?.tenantGlobal || '').trim();
+                const tieneVistas = comoLista(h?.vistas).length > 0;
+                const tieneAcciones = comoLista(h?.acciones).length > 0;
+                const esDirecta = !String(leerProp(h, 'heredaGlobal', '_id') || h?.heredaGlobal || '').trim();
                 return hTg === tgId && tieneVistas && tieneAcciones && esDirecta;
             });
             if (herenciaDirecta.length) {
@@ -199,18 +201,18 @@ export function crearFormulariosGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const cargarHerenciasExistentesTG = (...args: Parameters<((tgIdRaw: string) => Promise<any[]>)>) => {
+    const cargarHerenciasExistentesTG = (...args: Parameters<((tgIdRaw: string) => Promise<HerenciaGobernanza[]>)>) => {
         const { setHerenciasExistentesPorTG } = getContext();
-        const ejecutar = async (tgIdRaw: string): Promise<any[]> => {
+        const ejecutar = async (tgIdRaw: string): Promise<HerenciaGobernanza[]> => {
             // Defensa: si llega un objeto de tenant se usa su id (antes viajaba como "[object Object]").
             const tgId = typeof tgIdRaw === 'object' && tgIdRaw !== null
-                ? String((tgIdRaw as any).iud ?? (tgIdRaw as any).id ?? (tgIdRaw as any)._id ?? '')
+                ? String((tgIdRaw as Record<string, unknown>).iud ?? (tgIdRaw as Record<string, unknown>).id ?? (tgIdRaw as Record<string, unknown>)._id ?? '')
                 : String(tgIdRaw ?? '');
             if (!tgId || tgId === '[object Object]')
                 return [];
             try {
-                const res: any = await getPermisosListarUsuTenantLibres(tgId);
-                const lista = Array.isArray(res?.data) ? res.data : pickArray(res, ['herencias', 'items']);
+                const res: Record<string, unknown> = await getPermisosListarUsuTenantLibres(tgId);
+                const lista = (Array.isArray(res?.data) ? res.data : pickArray(res, ['herencias', 'items'])) as HerenciaGobernanza[];
                 setHerenciasExistentesPorTG((prev) => ({ ...prev, [tgId]: lista }));
                 return lista;
             }
@@ -228,8 +230,8 @@ export function crearFormulariosGobernanza(getContext: () => {
                 return;
             setLoadingHerenciasPorUsuario((prev) => ({ ...prev, [usuarioId]: true }));
             try {
-                const res: any = await getPermisosListarUsuTenantLibres2(usuarioId);
-                const lista = Array.isArray(res?.data) ? res.data : [];
+                const res: Record<string, unknown> = await getPermisosListarUsuTenantLibres2(usuarioId);
+                const lista = (Array.isArray(res?.data) ? res.data : []) as HerenciaGobernanza[];
                 setHerenciasPorUsuario((prev) => ({ ...prev, [usuarioId]: lista }));
             }
             catch {
@@ -270,9 +272,9 @@ export function crearFormulariosGobernanza(getContext: () => {
         };
         return ejecutar(...args);
     };
-    const applyRuleToForm = (...args: Parameters<((endpointId: string, ruleId: string, catalogOverride?: Record<string, any>) => void)>) => {
+    const applyRuleToForm = (...args: Parameters<((endpointId: string, ruleId: string, catalogOverride?: CatalogoReglas) => void)>) => {
         const { ruleCatalog, setRuleCatalog, contextos, setFieldValue, buildCatalogSelectionFromReglaGlobal, getPermisosCatalog, setCatalogSelectionFor, setReglasPoliticasRuntimeSel, parsePoliticasRuntimeIdsFromRule, cargarPoliticasRuntimeParaReglaActualizar, setDeltaByEndpoint, loadDeltaForRule, setBulkAllFor, setPermisos } = getContext();
-        const ejecutar = (endpointId: string, ruleId: string, catalogOverride?: Record<string, any>) => {
+        const ejecutar = (endpointId: string, ruleId: string, catalogOverride?: CatalogoReglas) => {
             const catalog = catalogOverride ? { ...ruleCatalog, ...catalogOverride } : ruleCatalog;
             const rule = catalog[ruleId];
             if (!rule)
@@ -305,27 +307,27 @@ export function crearFormulariosGobernanza(getContext: () => {
                 }));
                 cargarPoliticasRuntimeParaReglaActualizar(endpointId, rule);
             }
-            const ctxArr = Array.isArray(rule?.contextoDefi) ? rule.contextoDefi : [];
-            const ctxId = String(ctxArr[0]?._id || ctxArr[0] || '').trim();
+            const ctxArr = comoLista(rule?.contextoDefi);
+            const ctxId = String(leerProp(ctxArr[0], '_id') || ctxArr[0] || '').trim();
             if (ctxId)
                 setFieldValue(endpointId, 'contextoDefi', ctxId);
-            const recursos = Array.isArray(rule?.recurso) ? rule.recurso : [];
-            const accionesIdsGlobal = (Array.isArray(rule?.accionesUsu) ? rule.accionesUsu : [])
-                .map((a: any) => String(a?._id || a || '').trim())
+            const recursos = comoLista(rule?.recurso);
+            const accionesIdsGlobal = comoLista(rule?.accionesUsu)
+                .map((a) => String(leerProp(a, '_id') || a || '').trim())
                 .filter(Boolean);
             const accionesPorVista = new Map<string, string[]>();
-            const permisosDetalle = Array.isArray((rule as any)?.permisos) ? (rule as any).permisos : [];
-            permisosDetalle.forEach((p: any) => {
-                const vistaId = String(p?.vistaId?._id || p?.vistaId || '').trim();
-                const accionIds = (Array.isArray(p?.accionId) ? p.accionId : [])
-                    .map((a: any) => String(a?._id || a || '').trim())
+            const permisosDetalle = comoLista(rule?.permisos);
+            permisosDetalle.forEach((p) => {
+                const vistaId = String(leerProp(p, 'vistaId', '_id') || leerProp(p, 'vistaId') || '').trim();
+                const accionIds = comoLista(leerProp(p, 'accionId'))
+                    .map((a) => String(leerProp(a, '_id') || a || '').trim())
                     .filter(Boolean);
                 if (vistaId && accionIds.length)
                     accionesPorVista.set(vistaId, accionIds);
             });
             const nextPermisos: PermisoItem[] = recursos
-                .map((recurso: any) => {
-                const vistaId = String(recurso?._id || recurso || '').trim();
+                .map((recurso) => {
+                const vistaId = String(leerProp(recurso, '_id') || recurso || '').trim();
                 if (!vistaId)
                     return null;
                 const accionesVista = accionesPorVista.get(vistaId) || accionesIdsGlobal;

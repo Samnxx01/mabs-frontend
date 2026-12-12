@@ -35,8 +35,8 @@ export function useRemocionSync({ cargarConfigs }: { cargarConfigs: () => Promis
       setDlgRemoverSync(false);
       setRemoverSyncTarget(null);
       void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error removiendo sync');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error removiendo sync');
     } finally {
       setRemoverSyncLoading(false);
     }

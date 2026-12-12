@@ -234,3 +234,20 @@ export const loadDashboardTextConfig = (): DashboardTextConfig => {
         return DEFAULT_DASHBOARD_TEXT_CONFIG;
     }
 };
+
+/** Campos de herencia que el backend agrega a la sesión y que no están en el tipo de usuario del AuthProvider. */
+export interface SesionConHerencia {
+  herenciaTenantCancelada?: boolean;
+  hayPrincipalEnMiRol?: boolean;
+  usuarioPrincipalRol?: boolean;
+}
+
+/**
+ * Indica si la sesión solo puede consultar: la herencia del tenant fue cancelada, o hay un usuario principal en su
+ * rol y la sesión no lo es (el backend también bloquea la escritura).
+ * @param user Usuario de la sesión actual (o nulo sin sesión).
+ */
+export const esSoloConsultaPorPrincipal = (user: unknown): boolean => {
+  const sesion = user as SesionConHerencia | null | undefined;
+  return Boolean(sesion?.herenciaTenantCancelada || (sesion?.hayPrincipalEnMiRol && !sesion?.usuarioPrincipalRol));
+};

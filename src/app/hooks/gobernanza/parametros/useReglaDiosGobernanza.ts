@@ -24,7 +24,7 @@ export function useReglaDiosGobernanza(opciones: Opciones) {
         parsePoliticasRuntimeIdsFromRule, setReglasPoliticasRuntimeSel, setPoliticasRuntimeCatalog,
     } = opciones;
     const resolverReglaDiosParaSa = useCallback((saId: string): {
-        regla: any | undefined;
+        regla: Record<string, unknown> | undefined;
         origen: 'propia' | 'padre' | 'ninguna';
     } => {
         const saKey = String(saId || '').trim();
@@ -55,10 +55,10 @@ export function useReglaDiosGobernanza(opciones: Opciones) {
         if (!regla)
             return;
         const recIds = (Array.isArray(regla?.recurso) ? regla.recurso : [])
-            .map((v: any) => gobernanzaEntityId(v))
+            .map((v: Record<string, unknown>) => gobernanzaEntityId(v))
             .filter(Boolean);
         const accIds = (Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [])
-            .map((a: any) => gobernanzaEntityId(a))
+            .map((a: Record<string, unknown>) => gobernanzaEntityId(a))
             .filter(Boolean);
         if (recIds.length) {
             setDiosReglaRecursosSeleccion((prev) => ({ ...prev, [endpointId]: recIds }));
@@ -84,6 +84,7 @@ export function useReglaDiosGobernanza(opciones: Opciones) {
         void fetchPoliticasRuntimeCatalogo({})
             .then((rows) => setPoliticasRuntimeCatalog(rows))
             .catch(() => setPoliticasRuntimeCatalog([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setFieldValue y parsePoliticasRuntimeIdsFromRule se recrean en cada render del orquestador (no son estables); añadirlos recrearía este callback siempre y lo usan efectos con listas de dependencias propias. Los setters de useState son estables.
     }, [dominioPorSaMap, resolverReglaDiosParaSa, tenantSuperAdminsJerarquiaCounters, tenantGlobalSelects.nvlGeneracionTenant]);
     const aplicarSecurityPlatformDesdeSaDiosRegla = useCallback((endpointId: string, saId: string) => {
         const saKey = String(saId || '').trim();
@@ -91,6 +92,7 @@ export function useReglaDiosGobernanza(opciones: Opciones) {
             return;
         const sp = resolverSecurityPlatformDesdeTenantSa(saKey, tenantSuperAdminsJerarquiaCounters, tenantGlobalSelects.nvlGeneracionTenant || []);
         setFieldValue(endpointId, 'securityPlatform', sp ? 'true' : 'false');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setFieldValue se recrea en cada render del orquestador (no es estable); añadirlo recrearía este callback siempre
     }, [tenantSuperAdminsJerarquiaCounters, tenantGlobalSelects.nvlGeneracionTenant]);
     return {
         resolverReglaDiosParaSa, aplicarReglaDiosParametrizadaAlFormulario,

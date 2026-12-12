@@ -8,7 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Loader2, Image as ImageIcon, Upload, ChevronLeft, ChevronRight, Eye, X, CheckCircle2, Trash2, Ruler, Download } from 'lucide-react';
 import { LOGO_DIMENSION_MAX, LOGO_DIMENSION_MIN } from '@/app/utils/logoDimensiones';
 import { useLogosCorporativos } from './hooks/useLogosCorporativos';
-import { DIMENSION_FIELDS, BREAKPOINT_FIELDS, getLogoId } from './hooks/logosCorporativosTipos';
+import { DIMENSION_FIELDS, BREAKPOINT_FIELDS, getLogoId, type LogoRegistro } from './hooks/logosCorporativosTipos';
 
 export default function LogosCorporativos() {
   const {
@@ -59,7 +59,7 @@ export default function LogosCorporativos() {
     setCurrentPage,
   } = useLogosCorporativos();
 
-  const renderRow = (logo: any) => {
+  const renderRow = (logo: LogoRegistro) => {
     const logoId = getLogoId(logo);
     return (
       <tr key={logoId || `${logo.nombre_documento || logo.nombre || 'logo'}-${logo.usuCreacion || ''}`} className="border-t hover:bg-muted/20 transition-colors">

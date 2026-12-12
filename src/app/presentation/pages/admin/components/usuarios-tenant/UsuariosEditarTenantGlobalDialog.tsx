@@ -33,7 +33,7 @@ export function UsuariosEditarTenantGlobalDialog({ ctx }: { ctx: UsuariosTenantE
                   <Select value={editTGForm.tipo_tenant} onValueChange={(v) => setEditTGForm(p => ({ ...p, tipo_tenant: v }))}>
                     <SelectTrigger><SelectValue placeholder="Seleccionar tipo tenant" /></SelectTrigger>
                     <SelectContent>
-                      {tgSelects.tiposTenant.map((t: any) => {
+                      {tgSelects.tiposTenant.map((t) => {
                         const id = resolveEntityPublicId(t);
                         return <SelectItem key={id} value={id}>{String(t?.label || t?.tipo_acceso_apis || t?.sigla || id)}</SelectItem>;
                       })}
@@ -46,7 +46,7 @@ export function UsuariosEditarTenantGlobalDialog({ ctx }: { ctx: UsuariosTenantE
                   <Select value={editTGForm.rolesMabs} onValueChange={(v) => setEditTGForm(p => ({ ...p, rolesMabs: v }))}>
                     <SelectTrigger><SelectValue placeholder="Seleccionar rol" /></SelectTrigger>
                     <SelectContent>
-                      {tgSelects.rolesMabs.map((r: any) => {
+                      {tgSelects.rolesMabs.map((r) => {
                         const id = resolveEntityPublicId(r);
                         return <SelectItem key={id} value={id}>{String(r?.label || r?.rol || id)}</SelectItem>;
                       })}
@@ -59,7 +59,7 @@ export function UsuariosEditarTenantGlobalDialog({ ctx }: { ctx: UsuariosTenantE
                   <Select value={editTGForm.nvlGeneracionTenant} onValueChange={(v) => setEditTGForm(p => ({ ...p, nvlGeneracionTenant: v }))}>
                     <SelectTrigger><SelectValue placeholder="Seleccionar nivel" /></SelectTrigger>
                     <SelectContent>
-                      {tgSelects.nivelesGlobales.map((n: any) => {
+                      {tgSelects.nivelesGlobales.map((n) => {
                         const id = resolveEntityPublicId(n);
                         return <SelectItem key={id} value={id}>{String(n?.label || n?.generation_tenant || id)}</SelectItem>;
                       })}
@@ -72,7 +72,7 @@ export function UsuariosEditarTenantGlobalDialog({ ctx }: { ctx: UsuariosTenantE
                   <Select value={editTGForm.apisDominios} onValueChange={(v) => setEditTGForm(p => ({ ...p, apisDominios: v }))}>
                     <SelectTrigger><SelectValue placeholder="Seleccionar dominio" /></SelectTrigger>
                     <SelectContent>
-                      {tgSelects.dominios.map((d: any) => {
+                      {tgSelects.dominios.map((d) => {
                         const id = resolveEntityPublicId(d);
                         return <SelectItem key={id} value={id}>{String(d?.label || d?.dominio || id)}</SelectItem>;
                       })}

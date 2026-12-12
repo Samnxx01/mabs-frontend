@@ -44,6 +44,7 @@ export function useDiosReglaAlcanceTenants({
       })
       .catch(() => { if (activo) setPrincipalIds(new Set()); });
     return () => { activo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la jerarquía se pide una sola vez al montar; reaccionar al correo de sesión repetiría la petición
   }, []);
 
   const metaById = useMemo(() => {

@@ -51,6 +51,9 @@ export function useRecuperarContrasenaToken() {
   });
 
 
+  // setValue de react-hook-form es estable entre renders.
+  const { setValue } = form;
+
   useEffect(() => {
     if (!tokenUrl) {
       setValidandoToken(false);
@@ -70,7 +73,7 @@ export function useRecuperarContrasenaToken() {
             payload?.correo || payload?.email || data?.correo || data?.email || '',
           ).trim().toLowerCase();
           if (!correoRegistrado) throw new Error('El enlace no tiene un usuario asociado.');
-          form.setValue('correo', correoRegistrado, { shouldValidate: true });
+          setValue('correo', correoRegistrado, { shouldValidate: true });
           setCorreoRegistrado(correoRegistrado);
           setTokenValido(true);
         }
@@ -88,7 +91,7 @@ export function useRecuperarContrasenaToken() {
     return () => {
       cancelado = true;
     };
-  }, [tokenUrl]);
+  }, [tokenUrl, setValue]);
 
 
   // Si el admin cambia el logo se vuelve a pedir; el enlace validado y lo escrito no se tocan.
@@ -110,8 +113,8 @@ export function useRecuperarContrasenaToken() {
       // El backend espera el token de recuperación en el header "fantasma".
       await postRecuperacionSeguridadCambioPasswordTodos(tokenUrl, correoRegistrado, password);
       setExito(true);
-    } catch (err: any) {
-      setErrorApi(err.message || 'No pudimos cambiar tu contraseña. El enlace puede haber expirado.');
+    } catch (err: unknown) {
+      setErrorApi((err as { message?: string }).message || 'No pudimos cambiar tu contraseña. El enlace puede haber expirado.');
     } finally {
       submitEnCursoRef.current = false;
       setLoading(false);

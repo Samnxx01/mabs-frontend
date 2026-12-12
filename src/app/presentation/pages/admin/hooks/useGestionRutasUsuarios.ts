@@ -9,6 +9,20 @@ import {
 import { contarUsuariosPoolJerarquia } from '@/app/presentation/utils/gestionRutasOrganigramaTree';
 
 /**
+ * Usuario que se edita en el modal: llega de la lista plana de la jerarquía o del árbol del organigrama,
+ * por eso todos los campos de identificación y nombre son opcionales.
+ */
+export interface UsuarioEdicionRutas {
+  iud?: string;
+  _id?: string;
+  id?: string;
+  nombre?: string;
+  correo?: string;
+  email?: string;
+  rol?: string | null;
+}
+
+/**
  * Estado y acciones del modal de usuarios por jerarquía de Gestión de Rutas:
  * carga del organigrama, búsqueda y edición de un usuario (correo, rol, contraseña).
  * Las llamadas HTTP van por los servicios; el componente solo pinta el modal.
@@ -19,7 +33,7 @@ export function useGestionRutasUsuarios() {
   const [jerarquiaUsuariosRaw, setJerarquiaUsuariosRaw] = useState<JerarquiaResponse | null>(null);
   const [usuariosLoading, setUsuariosLoading] = useState(false);
   const [usuarioSearch, setUsuarioSearch] = useState('');
-  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [editingUser, setEditingUser] = useState<UsuarioEdicionRutas | null>(null);
   const [userEditForm, setUserEditForm] = useState({ correo: '', password: '', rol: '' });
   const [userEditSaving, setUserEditSaving] = useState(false);
 
@@ -61,7 +75,7 @@ export function useGestionRutasUsuarios() {
   };
 
   /** Prepara el formulario de edición con los datos del usuario elegido. */
-  const openEditUser = (u: any): void => {
+  const openEditUser = (u: UsuarioEdicionRutas): void => {
     setEditingUser(u);
     setUserEditForm({
       correo: String(u?.correo || u?.email || ''),
@@ -85,8 +99,8 @@ export function useGestionRutasUsuarios() {
       toast.success('Usuario actualizado');
       setEditingUser(null);
       await cargarUsuariosJerarquia(true);
-    } catch (e: any) {
-      toast.error(String(e?.message || 'Error al actualizar'));
+    } catch (e: unknown) {
+      toast.error(String((e as Error)?.message || 'Error al actualizar'));
     } finally {
       setUserEditSaving(false);
     }

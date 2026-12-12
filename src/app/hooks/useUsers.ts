@@ -7,9 +7,14 @@ import {
     listUsersPaginado,
     registerAdmin,
     updateUser as updateUserService,  // Renombramos para evitar colisión
-    deactivateUser as deactivateUserService // Renombramos para evitar colisión
+    deactivateUser as deactivateUserService, // Renombramos para evitar colisión
+    type AdminData,
+    type UpdateUserData
 } from '../services/adminService';
-import type { UserId } from '../../types/common';
+import type { User, UserId } from '../../types/common';
+
+/** Fila del listado paginado: el usuario más el `id` que la tabla de gestión usa como clave. */
+type UsuarioListado = User & { id: string };
 
 export const useUsers = () => {
     // --- Estados de LISTAR ---
@@ -28,8 +33,9 @@ export const useUsers = () => {
 
 
     // --- LÓGICA DE LISTAR: paginada en el servidor; recargar conserva la página ---
-    const listado = useListadoPaginado<any>((page, limit) => listUsersPaginado(page, limit), { tamano: 25 });
-    const fetchUsers = useCallback(async (): Promise<void> => { listado.recargar(); }, [listado.recargar]);
+    const listado = useListadoPaginado<UsuarioListado>((page, limit) => listUsersPaginado(page, limit), { tamano: 25 });
+    const { recargar: recargarListado } = listado;
+    const fetchUsers = useCallback(async (): Promise<void> => { recargarListado(); }, [recargarListado]);
 
     // Cambios de usuarios hechos en otra sesión: se refresca la página visible sin indicador de carga,
     // que en la pantalla desmontaría los diálogos abiertos.
@@ -39,7 +45,7 @@ export const useUsers = () => {
     });
 
     // --- LÓGICA DE CREAR (createUser) ---
-    const createUser = async (adminData: any) => {
+    const createUser = async (adminData: AdminData) => {
         try {
             setIsSubmitting(true);
             setSubmitError(null);
@@ -55,7 +61,7 @@ export const useUsers = () => {
     };
 
     // --- LÓGICA DE ACTUALIZAR (updateUser) ---
-    const updateUser = async (userId: UserId, userData: any) => {
+    const updateUser = async (userId: UserId, userData: UpdateUserData) => {
         try {
             setIsUpdating(true);
             setUpdateError(null);

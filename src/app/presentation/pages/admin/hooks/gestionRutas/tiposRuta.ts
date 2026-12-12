@@ -1,5 +1,6 @@
 import { resolveRouteId, resolveNodeTypeId } from '../gestionRutasResolvers';
 import { type Route, type TipoNodoRuta } from '@/app/services/routesService';
+import { type RutaPoblada } from '../gestionRutasTipos';
 import { normalizeMongoId } from '@/app/utils/normalizeMongoId';
 import type { useGestionRutasContadorJerarquia } from '../useGestionRutasContadorJerarquia';
 
@@ -24,7 +25,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     return nodeTypes.find((t) => {
       const typeId = resolveNodeTypeId(t);
       return typeId === normalized
-        || String((t as any)?._id || '').trim() === normalized
+        || String((t as { _id?: string })?._id || '').trim() === normalized
         || String(t?.iud || '').trim() === normalized;
     });
   };
@@ -74,7 +75,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
 
   /** Profundidad jerárquica: 1=Suite, 2=Modulo, 3=Formulario, 4=SubFormulario. */
   const calcularProfundidadRuta = (route: Route): number => {
-    const ancestors = (route as any)?.ancestors;
+    const ancestors = (route as RutaPoblada)?.ancestors;
     if (Array.isArray(ancestors) && ancestors.length > 0) {
       return ancestors.length + 1;
     }
@@ -89,7 +90,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     const profundidad = calcularProfundidadRuta(route);
     const typeByDepth = nodeTypes.find((t) => Number(t.order ?? 0) === profundidad);
 
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
     let typeByCatalog: TipoNodoRuta | undefined;
 
     if (typeof populatedTipo === 'object' && populatedTipo != null) {
@@ -124,7 +125,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     const effective = resolveEffectiveRouteTypeDoc(route);
     if (effective) return resolveNodeTypeId(effective);
 
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
     const routeTypeId = normalizeMongoId(populatedTipo) || normalizeMongoId(route?.tipoNodoId);
     if (routeTypeId) return routeTypeId;
 
@@ -156,7 +157,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     const typeId = routeTypeId || resolveTypeIdForRoute(route);
     const byId = getTypeById(typeId);
     if (byId) return Number(byId.order ?? 0);
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
     if (typeof populatedTipo === 'object' && populatedTipo?.order != null) {
       return Number(populatedTipo.order);
     }
@@ -167,7 +168,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     const effective = resolveEffectiveRouteTypeDoc(route);
     if (effective?.nombre) return String(effective.nombre);
     if (effective?.codigo) return String(effective.codigo);
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
     if (typeof populatedTipo === 'object' && populatedTipo?.nombre) return String(populatedTipo.nombre);
     if (typeof populatedTipo === 'object' && populatedTipo?.codigo) return String(populatedTipo.codigo);
     return String(route?.tipoNodo || '-');
@@ -211,7 +212,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     const effective = resolveEffectiveRouteTypeDoc(route);
     if (effective?.codigo) return String(effective.codigo).trim().toUpperCase();
 
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
 
     if (typeof populatedTipo === 'object' && populatedTipo != null) {
       const codigo = String(populatedTipo.codigo || '').trim().toUpperCase();
@@ -234,7 +235,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     if (effective?.nombre) return String(effective.nombre).trim().toUpperCase();
     if (effective?.codigo) return String(effective.codigo).trim().toUpperCase();
 
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
     if (typeof populatedTipo === 'object' && populatedTipo != null) {
       const nombre = String(populatedTipo.nombre || '').trim().toUpperCase();
       if (nombre) return nombre;
@@ -289,7 +290,7 @@ export function crearTiposRuta({ nodeTypes, counterRouteIndex, resolveTableParen
     const effective = resolveEffectiveRouteTypeDoc(route);
     if (effective) return Number(effective.order ?? 0);
 
-    const populatedTipo = (route as any)?.tipoNodoId;
+    const populatedTipo = (route as RutaPoblada)?.tipoNodoId;
     const typeId = normalizeMongoId(populatedTipo) || normalizeMongoId(route?.tipoNodoId);
 
     if (typeId) {

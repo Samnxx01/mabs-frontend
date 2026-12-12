@@ -15,7 +15,7 @@ export function opcionesContextoRegla({ endpointId, fieldName, contextos, getFie
   fieldName: string;
   contextos: ContextOption[];
   getFieldValue: (endpointId: string, fieldName: string) => string;
-  ruleCatalog: Record<string, any>;
+  ruleCatalog: Record<string, unknown>;
 }) {
   const soloContextoViewTenant =
     endpointId === 'tenant-crear-global-reglas' || endpointId === 'tenant-actualizar-global-reglas';

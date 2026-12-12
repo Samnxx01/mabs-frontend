@@ -1,6 +1,7 @@
 /** Ítems del menú desplegable de usuario según menu-tags. */
 import { fetchResolvedMenuTags } from '../menuTagsRequest';
 import type { MenuUsuarioItem } from './rutasTipos';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 
 /**
  * Retorna los ítems del menú de usuario desde el endpoint de menu-tags,
@@ -14,16 +15,16 @@ export const getMenuUsuarioRoutes = async (): Promise<MenuUsuarioItem[]> => {
 
         const items = result.data
             // `ocultoEnMenu`: vistas de afiliado que se usan desde el Perfil (generadores de enlace), no desde el menú.
-            .filter((t: any) => t?.estado !== false && t?.ocultoEnMenu !== true)
-            .map((t: any) => {
-                const rawPath = String(t.routePath || t.ruta?.path || '/');
+            .filter((t: unknown) => leerProp(t, 'estado') !== false && leerProp(t, 'ocultoEnMenu') !== true)
+            .map((t: unknown) => {
+                const rawPath = String(leerProp(t, 'routePath') || leerProp(t, 'ruta', 'path') || '/');
                 return {
-                    key: String(t.codigo || t.iud || ''),
-                    label: String(t.label || t.nombreTag || ''),
+                    key: String(leerProp(t, 'codigo') || leerProp(t, 'iud') || ''),
+                    label: String(leerProp(t, 'label') || leerProp(t, 'nombreTag') || ''),
                     path: rawPath,
                     sourcePath: rawPath,
-                    icon: t.iconKey ?? null,
-                    order: Number(t.order ?? 0),
+                    icon: (leerProp(t, 'iconKey') ?? null) as string | null,
+                    order: Number(leerProp(t, 'order') ?? 0),
                 };
             });
         return items;

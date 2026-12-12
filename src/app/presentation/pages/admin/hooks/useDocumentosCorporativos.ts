@@ -7,11 +7,32 @@ import { getConfigParametrizacionListarDocumentosCoporativa, getConfigParametriz
 
 const ITEMS_PER_PAGE = 10;
 
+/** Documento corporativo de la lista, tal como lo devuelve el backend (campos opcionales: la API es laxa). */
+export interface DocumentoCorporativoRegistro extends Record<string, unknown> {
+  iud?: string;
+  _id?: string;
+  nombre_documento?: string;
+  mimetype?: string;
+  usuCreacion?: string;
+}
+
+/** Documento abierto en el visor (contenido ya convertido en data URI). */
+export interface DocumentoSeleccionado {
+  url: string;
+  mimetype: string;
+  nombre?: string;
+}
+
+/** Respuesta del listado de documentos. */
+interface DocumentosRespuesta extends Record<string, unknown> {
+  documentos?: DocumentoCorporativoRegistro[];
+}
+
 /** Extensión en mayúsculas a partir del tipo MIME del documento. */
-export const getFileExtension = (mimetype: string) => mimetype?.split('/')[1]?.toUpperCase() || 'DOC';
+export const getFileExtension = (mimetype?: string) => mimetype?.split('/')[1]?.toUpperCase() || 'DOC';
 
 /** Fecha larga en español; «-» si falta o no es válida. */
-export const formatDate = (dateString: string) => {
+export const formatDate = (dateString?: string) => {
   if (!dateString) return '-';
   const date = parseISO(dateString);
   return isValid(date) ? format(date, "d 'de' MMMM, yyyy", { locale: es }) : '-';
@@ -23,14 +44,14 @@ export const formatDate = (dateString: string) => {
  * @returns Datos paginados, banderas de carga, referencias y manejadores que pinta el componente.
  */
 export function useDocumentosCorporativos() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DocumentosRespuesta | null>(null);
   const [loading, setLoading] = useState(true);
   const [viewLoading, setViewLoading] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [file, setFile] = useState<File | null>(null);
 
   const [isListModalOpen, setIsListModalOpen] = useState(false);
-  const [selectedDoc, setSelectedDoc] = useState<any>(null);
+  const [selectedDoc, setSelectedDoc] = useState<DocumentoSeleccionado | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +61,7 @@ export function useDocumentosCorporativos() {
     try {
       const res = await getConfigParametrizacionListarDocumentosCoporativa();
       setData(res);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       toast.error('Error al cargar la lista de documentos');
     } finally {
@@ -103,15 +124,15 @@ export function useDocumentosCorporativos() {
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       fetchDocuments();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al subir el documento');
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'Error al subir el documento');
     } finally {
       setSubmitting(false);
     }
   };
 
   const ultimosDocumentos = data?.documentos?.slice(0, 4) || [];
-  const todosDocumentos = data?.documentos || [];
+  const todosDocumentos: DocumentoCorporativoRegistro[] = data?.documentos || [];
   const totalPages = Math.ceil(todosDocumentos.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const documentosPaginados = todosDocumentos.slice(startIndex, startIndex + ITEMS_PER_PAGE);

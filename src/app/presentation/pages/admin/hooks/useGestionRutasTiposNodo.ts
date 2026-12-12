@@ -107,9 +107,9 @@ export function useGestionRutasTiposNodo({ loadNodeTypes, loadSubFormCodeOptions
 
       await loadNodeTypes();
       await loadSubFormCodeOptions();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving node type:', error);
-      toast.error(error?.message || 'Error al guardar tipo de nodo');
+      toast.error((error as Error)?.message || 'Error al guardar tipo de nodo');
     } finally {
       setNodeTypeSubmitting(false);
     }
@@ -124,15 +124,15 @@ export function useGestionRutasTiposNodo({ loadNodeTypes, loadSubFormCodeOptions
     setNodeTypeToDelete('');
     try {
       const res = await deleteTipoNodoRuta(id);
-      const msg = (res as any)?.accion === 'eliminado'
+      const msg = (res as { accion?: string } | null | undefined)?.accion === 'eliminado'
         ? 'Tipo de nodo eliminado correctamente.'
         : 'Tipo de nodo desactivado correctamente.';
       toast.success(msg);
       await loadNodeTypes();
       await loadSubFormCodeOptions();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error gestionando tipo de nodo:', error);
-      toast.error(error?.message || 'Error al gestionar tipo de nodo');
+      toast.error((error as Error)?.message || 'Error al gestionar tipo de nodo');
     }
   };
 
@@ -148,8 +148,8 @@ export function useGestionRutasTiposNodo({ loadNodeTypes, loadSubFormCodeOptions
       toast.success(msg);
       setNodeTypeForm((prev) => ({ ...prev, codigoCatalogoId: '', codigo: '' }));
       setNodeTypeCodeTouched(false);
-    } catch (error: any) {
-      toast.error(error?.message || 'Error al gestionar codigo del catalogo');
+    } catch (error: unknown) {
+      toast.error((error as Error)?.message || 'Error al gestionar codigo del catalogo');
     } finally {
       setDeletingCatalogoCodigo(false);
     }
@@ -175,8 +175,8 @@ export function useGestionRutasTiposNodo({ loadNodeTypes, loadSubFormCodeOptions
 
     Promise.all([
       getPerfilesCorporativosParaCodigo().catch(() => ({ data: [] as PerfilCorporativoItem[] })),
-      getCatalogoCodigos().catch((err: any) => {
-        toast.error(err?.message || 'Error al cargar codigos del catalogo');
+      getCatalogoCodigos().catch((err: unknown) => {
+        toast.error((err as Error)?.message || 'Error al cargar codigos del catalogo');
         return { data: [] as CatalogoCodigoItem[] };
       }),
       getTiposNodoCodigos().catch(() => ({ data: [] as CodigoNodoItem[] })),
@@ -238,9 +238,9 @@ export function useGestionRutasTiposNodo({ loadNodeTypes, loadSubFormCodeOptions
         return existe ? prev : [...prev, opcion].sort((a, b) => a.codigo.localeCompare(b.codigo, 'es'));
       });
       toast.success(response.created ? 'Codigo creado en el catalogo' : 'Codigo reutilizado del catalogo');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving node type code:', error);
-      toast.error(error?.message || 'Error parametrizando codigo');
+      toast.error((error as Error)?.message || 'Error parametrizando codigo');
     } finally {
       setSavingNodeTypeCode(false);
     }

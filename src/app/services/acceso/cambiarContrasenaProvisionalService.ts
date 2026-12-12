@@ -7,11 +7,11 @@ import { apiFetch } from '@/app/services/api';
  * Extraída de `CambiarContrasenaProvisional.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param endpoint - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const patchApi = (endpoint: string, body: any) =>
+export const patchApi = (endpoint: string, body: unknown) =>
     apiFetch(endpoint, {
                 method: 'PATCH',
                 body,

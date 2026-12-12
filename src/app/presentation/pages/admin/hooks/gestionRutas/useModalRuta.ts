@@ -225,6 +225,7 @@ export function useModalRuta({
     ) {
       applyRouteToForm(editingRoute);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- applyRouteToForm, formData y resolveTypeOrderForRoute se recrean en cada render; el efecto solo debe correr cuando cambian los catálogos y la selección listados (agregarlos lo relanzaría en cada render)
   }, [
     isModalOpen,
     editingRoute,

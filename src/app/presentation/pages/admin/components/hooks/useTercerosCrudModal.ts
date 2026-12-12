@@ -82,10 +82,12 @@ export function useTercerosCrudModal(props: Props) {
 
   const loading = listado.cargando;
 
+  const recargarListado = listado.recargar;
+
   const cargar = useCallback(async (): Promise<void> => {
     setQAplicada(q.trim());
-    listado.recargar();
-  }, [q, listado.recargar]);
+    recargarListado();
+  }, [q, recargarListado]);
 
 
   useEffect(() => {

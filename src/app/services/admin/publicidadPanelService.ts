@@ -28,25 +28,25 @@ export const getSeguridadRutasListarRutasPublic = (API_BASE_URL: string) =>
  * Ejecuta `DELETE URL calculada (DELETE_URL(id))` (cliente apiFetch).
  * Extraída de `PublicidadPanel.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param DELETE_URL - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param DELETE_URL - Valor que se inserta en la ruta o en la query de la URL. (función que arma la URL a partir del id)
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const deleteApi = (DELETE_URL: any, id: string) =>
+export const deleteApi = (DELETE_URL: (id: string) => string, id: string) =>
     apiFetch(DELETE_URL(id), { method: 'DELETE' });
 
 /**
  * Ejecuta `PUT URL calculada (UPDATE_URL(editandoId))` (cliente apiFetch; envía cuerpo).
  * Extraída de `PublicidadPanel.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param UPDATE_URL - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param UPDATE_URL - Valor que se inserta en la ruta o en la query de la URL. (función que arma la URL a partir del id)
  * @param editandoId - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putApi = (UPDATE_URL: any, editandoId: string, body: any) =>
+export const putApi = (UPDATE_URL: (id: string) => string, editandoId: string, body: unknown) =>
     apiFetch(UPDATE_URL(editandoId), { method: 'PUT', body });
 
 /**
@@ -54,24 +54,24 @@ export const putApi = (UPDATE_URL: any, editandoId: string, body: any) =>
  * Extraída de `PublicidadPanel.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param SAVE_URL - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postApi = (SAVE_URL: string, body: any) =>
+export const postApi = (SAVE_URL: string, body: unknown) =>
     apiFetch(SAVE_URL, { method: 'POST', body });
 
 /**
  * Ejecuta `PUT URL calculada (UPDATE_URL(id))` (cliente apiFetch; envía cuerpo).
  * Extraída de `PublicidadPanel.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param UPDATE_URL - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param UPDATE_URL - Valor que se inserta en la ruta o en la query de la URL. (función que arma la URL a partir del id)
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putApi2 = (UPDATE_URL: any, id: string, body: any) =>
+export const putApi2 = (UPDATE_URL: (id: string) => string, id: string, body: unknown) =>
     apiFetch(UPDATE_URL(id), {
         method: 'PUT',
         body,

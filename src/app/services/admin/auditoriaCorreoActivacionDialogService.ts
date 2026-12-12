@@ -44,7 +44,7 @@ export const postReenviar = (id: string) =>
  * Ejecuta `GET {AUDITORIA_CORREO_URL}?{params.toString()}` (cliente apiFetch).
  * Extraída de `AuditoriaCorreoActivacionDialog.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param params - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param params - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  * Endpoint: GET /api/membresia/seguridad/auditoria/correo-activacion
@@ -52,5 +52,5 @@ export const postReenviar = (id: string) =>
  * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
  * Usado por: useAuditoriaCorreoActivacionDialog
  */
-export const getApi = (params: any) =>
+export const getApi = (params: { toString(): string }) =>
     apiFetch(`${AUDITORIA_CORREO_URL}?${params.toString()}`, { method: 'GET' });

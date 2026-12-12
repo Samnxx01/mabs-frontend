@@ -1,47 +1,24 @@
-﻿// @ts-nocheck
-import React from 'react';
-import { toast } from 'react-toastify';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, RefreshCw, X, ChevronDown, ChevronRight } from 'lucide-react';
+﻿import React from 'react';
 import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
-import type { EndpointSpec } from './parametrosGobernanzaTypes';
-import {
-  getEntityId,
-  getEntityLabel,
-  buildVistaLocationMap,
-  buildGroupedVistas,
-  buildSuiteSummaryLabel,
-  isTenantSuperAdminScopeOption,
-  collectAllNodes,
-  collectFormularioLikeNodes,
-  pickArray,
-  type Vista,
-  type Accion,
-  type PermisoItem,
-  type GenericSelectOption,
-  type HeredaGlobalOption,
-  type CatalogSelection,
-  type NodoRuta,
-} from './parametrosGobernanzaPureHelpers';
-import { DiosReglaAlcanceTenantsPanel } from './DiosReglaAlcanceTenantsPanel';
-import { DiosReglaRecursosJerarquiaPanel } from './DiosReglaRecursosJerarquiaPanel';
-import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
+import { pickArray } from './parametrosGobernanzaPureHelpers';
+
+/** Lee una propiedad de un valor desconocido (devuelve undefined si no es un objeto). */
+const prop = (valor: unknown, clave: string): unknown =>
+  valor !== null && typeof valor === 'object' ? (valor as Record<string, unknown>)[clave] : undefined;
+
+/** Devuelve el valor como arreglo, o un arreglo vacío si no lo es. */
+const lista = (valor: unknown): unknown[] => (Array.isArray(valor) ? valor : []);
 
 export const GobernanzaHerenciasAdminTable: React.FC = () => {
   const ctx = useParametrosGobernanzaCtx();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { acciones, catalogItems, catalogItemsLoaded, catalogSeedRunning, contextos, diosRecursosByFormId, diosRecursosJerarquiaFlat, diosRecursosJerarquiaLoading, diosRecursosJerarquiaTree, diosReglaAccionesSeleccion, diosReglaRecursosSeleccion, herenciaAsociadaDataByEndpoint, herenciaAsociadaOptionsByEndpoint, herenciasExistentesPorTG, herenciasPorUsuario, herenciasUsuario, jerarquiaSaCounters, loadingData, loadingHerenciasPorUsuario, loadingUsuarios, politicasRuntimeCatalog, ruleCatalog, rutasJerarquia, saFilterByEndpoint, suiteSelByEndpoint, syncInfoByEndpoint, syncRunningByEndpoint, tenantActualizarPrefillLoading, tenantCorpErrorByEndpoint, tenantCorpLoadingByEndpoint, tenantFilterByEndpoint, tenantGlobalActor, tenantGlobalSelects, tenantGlobales, tenantSuperAdminsJerarquiaCounters, usuariosDestinoSel, usuariosDisponibles, vistas, crearReglasJerarquiaSyncing, expandedModulos, bulkAllMode, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA, DIOS_REGLAS_ENDPOINT_IDS, TENANT_SUPERADMIN_SCOPE_PREFIX, saJerarquiaConCorporativo, esJwtSoloTenantSuperAdmin, dominioPorSaMap, running, setDeltaByEndpoint, setDiosReglaAccionesSeleccion, setDiosReglaRecursosSeleccion, setHerenciaAsociadaDataByEndpoint, setHerenciaAsociadaOptionsByEndpoint, setReglasPoliticasRuntimeSel, setSaFilterByEndpoint, setSuiteSelByEndpoint, setSyncInfoByEndpoint, setTenantFilterByEndpoint, setUsuariosDestinoSel, setVistasDesactivarSeleccion, setCrearReglasJerarquiaSyncing, setExpandedModulos, setBulkAllFor, setCatalogSelectionFor, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor, setFieldValue, setPermisos, getCatalogSelection, getCatalogoVistaIdsRelacionadas, getExtraVistaIdsReglaPlantillaCrear, getSelectedRuleCatalogKey, getBulkAllMode, getPermisos, getAccionesPorVistaDesdeRegla, resolveActiveReglasEndpointId, resolveTenantGlobalParaReglasEndpoint, resolverVistaDesdeRutasSeguridad, seleccionarTodasVistasDesactivar, getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel, getFieldValue, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG, getHerenciasUsuariosSeleccionadosParaPermUsuario, getPermisosCatalog, getReglasPoliticasRuntimeSel, getReglasFiltradasPorTenant, getTenantCorporativoOptions, getTenantGlobalOptions, getTenantGlobalOptionsForPermUsuario, getTenantGlobalesOpcionesPorSaActualizar, getCorporativoByHerencia, getCorporativosDelTG, resolveSaJerarquiaMetasVisibles, runHerenciaSyncCheck, fetchHerenciasAsociadasByTenantGlobal, fetchHerenciasConReglasParaTenant, fetchTenantCorporativosByGlobal, renderHerenciaAsociadaDetalle, renderHerenciaSelectionBuilder, renderPermisosBuilder, buildDiosReglaSaMetasMap, cargarUsuariosParaEndpoint, cargarHerenciasPorUsuario, actualizarReglasGlobalesSoloLectura, consultaReglasGlobalesRamaCorporativo, diosReglaAlcanceFormularioEditable, endpointDisponibleParaScope, findReglaJerarquiaPorSa, handleCatalogSeedDefaults, limpiarActualizarReglasAlCambiarSa, modoSoloLecturaReglasDios, permiteReglaDiosEnActualizarReglasGlobales, politicaRuntimeId, politicaRuntimeLabel, refreshReglasCatalogoPorSaActualizar, reglaSinTenantGlobalMaterializado, resolveDominioTenatPorSa, resolveSaIdCanonicoParaReglas, seleccionarReglaJerarquiaPorSaActualizar, seleccionarReglaParametrizadaPorTenantActualizar, sincronizarContextoTenantGlobalPermUsuario, toggleReglaPoliticaRuntime, applyHerenciaAsociadaSelection, applyPermAdminTenantGlobalSelection, applyRuleToForm, applySuiteCatalogSelection, aplicarUsuariosDesdeJerarquiaRef, actorEsTenantCorporativoScope, actorEsTenantGlobalScope, actorEsTenantSuperAdmin, result, resultData, reglasSearch, reglasTenantFilter, setReglasSearch, setReglasTenantFilter } = ctx;
+  const { result, resultData } = ctx;
 
-    const raw = resultData['perm-admin-tenant-global-listar'] as any;
-    const grupos = Array.isArray(raw?.grupos) ? raw.grupos : [];
-    const rows = pickArray(raw, ['data', 'items', 'herencias']);
-    const rowsFromGrupos = grupos.flatMap((g: any) => (Array.isArray(g?.items) ? g.items : []));
+    const raw: unknown = resultData['perm-admin-tenant-global-listar'];
+    const grupos = lista(prop(raw, 'grupos'));
+    const rows: unknown[] = pickArray(raw, ['data', 'items', 'herencias']);
+    const rowsFromGrupos = grupos.flatMap((g) => lista(prop(g, 'items')));
     const dataRows = rows.length ? rows : rowsFromGrupos;
-    const formatDate = (value: any): string => {
+    const formatDate = (value: unknown): string => {
       const txt = String(value || '').trim();
       if (!txt) return '-';
       const date = new Date(txt);
@@ -72,33 +49,33 @@ export const GobernanzaHerenciasAdminTable: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {dataRows.map((row: any, idx: number) => {
-              const vistasArr = Array.isArray(row?.vistas) ? row.vistas : [];
-              const accionesArr = Array.isArray(row?.acciones) ? row.acciones : [];
+            {dataRows.map((row, idx) => {
+              const vistasArr = lista(prop(row, 'vistas'));
+              const accionesArr = lista(prop(row, 'acciones'));
               const vistasPreview = vistasArr
                 .slice(0, 2)
-                .map((v: any) => String(v?.name || v?.path || v?._id || '').trim())
+                .map((v) => String(prop(v, 'name') || prop(v, 'path') || prop(v, '_id') || '').trim())
                 .filter(Boolean)
                 .join(', ');
               const accionesPreview = accionesArr
                 .slice(0, 3)
-                .map((a: any) => String(a?.etiquetas || a?.method || a?._id || '').trim())
+                .map((a) => String(prop(a, 'etiquetas') || prop(a, 'method') || prop(a, '_id') || '').trim())
                 .filter(Boolean)
                 .join(', ');
               return (
-              <tr key={String(row?._id || row?.iud || idx)} className="border-t border-border/80">
-                <td className="px-3 py-2 font-mono">{String(row?._id || row?.iud || '-')}</td>
-                <td className="px-3 py-2">{String(row?.rolId?.rol || row?.rol || '-')}</td>
-                <td className="px-3 py-2">{row?.estado === false ? 'Inactivo' : 'Activo'}</td>
-                <td className="px-3 py-2">{String(row?.tenantGlobal?._id || row?.tenantGlobal || '-')}</td>
-                <td className="px-3 py-2">{String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '-')}</td>
-                <td className="px-3 py-2">{String(row?.usuarioId?.nombre || row?.usuarioId?.name || row?.usuarioId?._id || row?.usuarioId || '-')}</td>
+              <tr key={String(prop(row, '_id') || prop(row, 'iud') || idx)} className="border-t border-border/80">
+                <td className="px-3 py-2 font-mono">{String(prop(row, '_id') || prop(row, 'iud') || '-')}</td>
+                <td className="px-3 py-2">{String(prop(prop(row, 'rolId'), 'rol') || prop(row, 'rol') || '-')}</td>
+                <td className="px-3 py-2">{prop(row, 'estado') === false ? 'Inactivo' : 'Activo'}</td>
+                <td className="px-3 py-2">{String(prop(prop(row, 'tenantGlobal'), '_id') || prop(row, 'tenantGlobal') || '-')}</td>
+                <td className="px-3 py-2">{String(prop(prop(row, 'tenantCorporativo'), '_id') || prop(row, 'tenantCorporativo') || '-')}</td>
+                <td className="px-3 py-2">{String(prop(prop(row, 'usuarioId'), 'nombre') || prop(prop(row, 'usuarioId'), 'name') || prop(prop(row, 'usuarioId'), '_id') || prop(row, 'usuarioId') || '-')}</td>
                 <td className="px-3 py-2">{vistasArr.length}{vistasPreview ? ` | ${vistasPreview}` : ''}</td>
                 <td className="px-3 py-2">{accionesArr.length}{accionesPreview ? ` | ${accionesPreview}` : ''}</td>
-                <td className="px-3 py-2">{formatDate(row?.fechaAsignacion)}</td>
-                <td className="px-3 py-2">{formatDate(row?.createdAt)}</td>
-                <td className="px-3 py-2">{formatDate(row?.updatedAt)}</td>
-                <td className="px-3 py-2">{String(row?.fuenteHerencia || 'tenantGlobal')}</td>
+                <td className="px-3 py-2">{formatDate(prop(row, 'fechaAsignacion'))}</td>
+                <td className="px-3 py-2">{formatDate(prop(row, 'createdAt'))}</td>
+                <td className="px-3 py-2">{formatDate(prop(row, 'updatedAt'))}</td>
+                <td className="px-3 py-2">{String(prop(row, 'fuenteHerencia') || 'tenantGlobal')}</td>
               </tr>
             );
             })}

@@ -1,30 +1,33 @@
 /** Tipos de acceso de las rutas (público/privado) y catálogo de acciones HTTP. */
 import { apiFetch, apiFetchPublic, resolveSeguridadRutasFetchOptions } from '../api';
-import { resolveEntityPublicId } from '../../utils/entityPublicId';
+import { resolveEntityPublicId, type EntityRef } from '../../utils/entityPublicId';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import type { AccessTypeResponse, AccessTypesResponse, AccionesResponse, AccionOption } from './rutasApiTipos';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 /** Normaliza las distintas formas de respuesta del catálogo de acciones y descarta filas sin id. */
-const normalizeAccionesRows = (payload: any): AccionOption[] => {
-  const source = Array.isArray(payload)
+const normalizeAccionesRows = (payload: unknown): AccionOption[] => {
+  const data = leerProp(payload, 'data');
+  const acciones = leerProp(payload, 'acciones');
+  const source: unknown[] = Array.isArray(payload)
     ? payload
-    : Array.isArray(payload?.data)
-      ? payload.data
-      : Array.isArray(payload?.acciones)
-        ? payload.acciones
+    : Array.isArray(data)
+      ? data
+      : Array.isArray(acciones)
+        ? acciones
         : [];
 
   return source
-    .map((row: any) => {
-      const id = resolveEntityPublicId(row) || String(row?._id || row?.iud || row?.id || '').trim();
+    .map((row: unknown) => {
+      const id = resolveEntityPublicId(row as EntityRef) || String(leerProp(row, '_id') || leerProp(row, 'iud') || leerProp(row, 'id') || '').trim();
       return {
         _id: id,
         iud: id || undefined,
-        method: String(row?.method || '').trim().toUpperCase(),
-        etiquetas: String(row?.etiquetas || row?.label || '').trim(),
-        path: String(row?.path || '').trim() || undefined,
-        estadoAccion: row?.estadoAccion !== false && row?.estado !== false,
+        method: String(leerProp(row, 'method') || '').trim().toUpperCase(),
+        etiquetas: String(leerProp(row, 'etiquetas') || leerProp(row, 'label') || '').trim(),
+        path: String(leerProp(row, 'path') || '').trim() || undefined,
+        estadoAccion: leerProp(row, 'estadoAccion') !== false && leerProp(row, 'estado') !== false,
       };
     })
     .filter((row: AccionOption) => Boolean(row._id));

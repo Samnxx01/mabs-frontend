@@ -1,7 +1,7 @@
 /**
  * Carga de la galería pública de posts.
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { GalleryPost } from '@/types/posts';
 import { postsService } from '@/app/services/postsService';
 
@@ -9,11 +9,7 @@ export function useGaleriaPosts() {
     const [posts, setPosts] = useState<GalleryPost[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        loadPosts();
-    }, []);
-
-    const loadPosts = async () => {
+    const loadPosts = useCallback(async () => {
         try {
             setLoading(true);
             const data = await postsService.getPosts();
@@ -23,7 +19,11 @@ export function useGaleriaPosts() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        void loadPosts();
+    }, [loadPosts]);
 
     return { posts, loading };
 }

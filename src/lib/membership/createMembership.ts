@@ -1,6 +1,7 @@
 import type { 
   MembershipCheckoutOptions, 
-  CreateMembershipResponse 
+  CreateMembershipResponse,
+  DatosMembresiaCreada
 } from '@/lib/types/wompi';
 
 /**
@@ -26,7 +27,7 @@ export async function createMembership({
     return { 
       success: false, 
       msg: 'Faltan campos requeridos (email o identificación).', 
-      data: {} as any 
+      data: {} as DatosMembresiaCreada 
     };
   }
 
@@ -34,7 +35,7 @@ export async function createMembership({
     return { 
       success: false, 
       msg: 'Precio inválido.', 
-      data: {} as any 
+      data: {} as DatosMembresiaCreada 
     };
   }
 

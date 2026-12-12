@@ -31,12 +31,12 @@ export const getTenants = () =>
  * @param tenantId - Dato que forma parte del cuerpo/opciones de la petición. (string)
  * @param modo - Dato que forma parte del cuerpo/opciones de la petición. (string)
  * @param usuarioId - Dato que forma parte del cuerpo/opciones de la petición. (string)
- * @param vistasSel - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param accionesSel - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param vistasSel - Dato que forma parte del cuerpo/opciones de la petición. (colección iterable de ids)
+ * @param accionesSel - Dato que forma parte del cuerpo/opciones de la petición. (colección iterable de ids)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postApi = (tenantId: string, modo: string, usuarioId: string, vistasSel: any, accionesSel: any) =>
+export const postApi = (tenantId: string, modo: string, usuarioId: string, vistasSel: Iterable<unknown>, accionesSel: Iterable<unknown>) =>
     apiFetch(API, {
         method: 'POST',
         useAuth: true,
@@ -53,9 +53,9 @@ export const postApi = (tenantId: string, modo: string, usuarioId: string, vista
  * Ejecuta `DELETE {API}/{asignacion.id}` (cliente apiFetch; con sesión).
  * Extraída de `HerenciaGlobalRegla.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param asignacion - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param asignacion - Valor que se inserta en la ruta o en la query de la URL. ({ id })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const deleteApi = (asignacion: any) =>
+export const deleteApi = (asignacion: { id: string | number }) =>
     apiFetch(`${API}/${encodeURIComponent(asignacion.id)}`, { method: 'DELETE', useAuth: true });

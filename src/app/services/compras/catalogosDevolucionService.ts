@@ -10,6 +10,7 @@
 import { apiFetch } from '@/app/services/api';
 import inventarioService from '@/app/services/inventarioService';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { armarQuery } from './comprasFormato';
 import { ejecutarAccionContable, traducirErrorCompras } from './erroresComprasService';
 
@@ -141,7 +142,7 @@ export const ORDEN_CATALOGOS: RecursoCatalogo[] = ['estados', 'transiciones', 'm
 export interface FilaCatalogo {
   id: string;
   activo: boolean;
-  datos: Record<string, any>;
+  datos: Record<string, unknown>;
 }
 
 /** Configuración general (§3.6). */
@@ -191,7 +192,7 @@ export function enriquecerPoliticas(filas: FilaCatalogo[], proveedores: OpcionSe
   }));
 }
 
-const normalizarFila = (d: any): FilaCatalogo => ({ id: adminEntityId(d), activo: d?.activo !== false, datos: d ?? {} });
+const normalizarFila = (d: unknown): FilaCatalogo => ({ id: adminEntityId(d), activo: leerProp(d, 'activo') !== false, datos: (d ?? {}) as FilaCatalogo['datos'] });
 
 /**
  * Lista un catálogo. Para `estados`/`transiciones` completa los códigos de estado en cada transición (presentación).
@@ -215,7 +216,7 @@ export async function listarCatalogo(recurso: RecursoCatalogo, opciones: { soloA
  * @param estados Filas de estados.
  */
 export function enriquecerTransiciones(transiciones: FilaCatalogo[], estados: FilaCatalogo[]): FilaCatalogo[] {
-  const codigo = (id: unknown): string => estados.find((e) => e.id === adminEntityId(id))?.datos?.codigo ?? '—';
+  const codigo = (id: unknown): string => String(estados.find((e) => e.id === adminEntityId(id))?.datos?.codigo ?? '—');
   return transiciones.map((t) => ({
     ...t,
     datos: { ...t.datos, estadoOrigenCodigo: codigo(t.datos.estadoOrigenId), estadoDestinoCodigo: codigo(t.datos.estadoDestinoId) },
@@ -319,8 +320,8 @@ export async function validarFlujo(signal?: AbortSignal): Promise<ValidacionFluj
     return {
       valido: d.valido !== false,
       // El backend entrega `problemas[]` (evaluarFlujo); se acepta también `errores[]` por compatibilidad con el contrato.
-      errores: (Array.isArray(d.problemas) ? d.problemas : Array.isArray(d.errores) ? d.errores : []).map((e: any) => String(e?.mensaje ?? e)),
-      advertencias: (Array.isArray(d.advertencias) ? d.advertencias : []).map((e: any) => String(e?.mensaje ?? e)),
+      errores: (Array.isArray(d.problemas) ? d.problemas : Array.isArray(d.errores) ? d.errores : []).map((e: unknown) => String(leerProp(e, 'mensaje') ?? e)),
+      advertencias: (Array.isArray(d.advertencias) ? d.advertencias : []).map((e: unknown) => String(leerProp(e, 'mensaje') ?? e)),
     };
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudo validar el flujo.');

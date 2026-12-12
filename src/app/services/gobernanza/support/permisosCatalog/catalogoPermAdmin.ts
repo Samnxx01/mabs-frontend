@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { TENANT_SUPERADMIN_SCOPE_PREFIX } from '@/app/services/gobernanza/support/parametrosGobernanzaConstants';
 import {
     findReglaPlataformaPorSuperAdmin,
@@ -50,14 +51,14 @@ function mergeReglasTenantEnCatalogoPermAdmin(deps: PermisosCatalogDeps, indice:
     const effectiveSa = resolveTenantSuperAdminIdForHerenciaSelect(tgSel, tenantGlobales, jwtSa);
     if (!effectiveSa)
         return { vistasCatalogo: vistasOut, accionesCatalogo: accionesOut };
-    let reglas = findReglasPorTenantSuperAdmin(ruleCatalog, effectiveSa).sort((a: any, b: any) => {
-        const pa = a?.securityPlatform === true ? 0 : a?.securityPlatform === false ? 1 : 2;
-        const pb = b?.securityPlatform === true ? 0 : b?.securityPlatform === false ? 1 : 2;
+    let reglas = findReglasPorTenantSuperAdmin(ruleCatalog, effectiveSa).sort((a, b) => {
+        const pa = leerProp(a, 'securityPlatform') === true ? 0 : leerProp(a, 'securityPlatform') === false ? 1 : 2;
+        const pb = leerProp(b, 'securityPlatform') === true ? 0 : leerProp(b, 'securityPlatform') === false ? 1 : 2;
         return pa - pb;
     });
     const isTsaScope = isTenantSuperAdminScopeOption(tgSel);
     if (!isTsaScope && tgSel) {
-        reglas = reglas.filter((r: any) => {
+        reglas = reglas.filter((r) => {
             const tgRule = resolveTenantGlobalIdFromRule(r);
             if (!tgRule)
                 return true;
@@ -73,12 +74,12 @@ function mergeReglasTenantEnCatalogoPermAdmin(deps: PermisosCatalogDeps, indice:
     const vistasExtra: Vista[] = [];
     const accionesExtra: Accion[] = [];
     for (const regla of reglas) {
-        const recursoIds = (Array.isArray(regla?.recurso) ? regla.recurso : [])
-            .map((v: any) => normalizePermisoRefId(v))
+        const recursoIds = comoLista(leerProp(regla, 'recurso'))
+            .map((v) => normalizePermisoRefId(v))
             .filter(Boolean);
         resolveVistaCatalogByIds(recursoIds).forEach((v) => vistasExtra.push(v));
-        const accionIds = (Array.isArray(regla?.accionesUsu) ? regla.accionesUsu : [])
-            .map((a: any) => normalizePermisoRefId(a))
+        const accionIds = comoLista(leerProp(regla, 'accionesUsu'))
+            .map((a) => normalizePermisoRefId(a))
             .filter(Boolean);
         accionIds.forEach((id: string) => {
             const fromCat = accionByIdMap.get(id);
@@ -131,14 +132,10 @@ export function catalogoPermAdmin(deps: PermisosCatalogDeps, indice: IndiceVista
         if (superAdminRefForRegla) {
             const allVistasFromTree = vistasDesdeArbol(rutasJerarquia);
             const vistasFallback = allVistasFromTree.length ? allVistasFromTree : vistas;
-            const reglaDios = findReglaPlataformaPorSuperAdmin(ruleCatalog, superAdminRefForRegla) as any;
+            const reglaDios = findReglaPlataformaPorSuperAdmin(ruleCatalog, superAdminRefForRegla);
             if (reglaDios) {
-                const recursoIds = Array.isArray(reglaDios?.recurso)
-                    ? reglaDios.recurso.map((v: any) => String(v?._id || v || '').trim()).filter(Boolean)
-                    : [];
-                const accionIds = Array.isArray(reglaDios?.accionesUsu)
-                    ? reglaDios.accionesUsu.map((a: any) => String(a?._id || a || '').trim()).filter(Boolean)
-                    : [];
+                const recursoIds = comoLista(leerProp(reglaDios, 'recurso')).map((v) => String(leerProp(v, '_id') || v || '').trim()).filter(Boolean);
+                const accionIds = comoLista(leerProp(reglaDios, 'accionesUsu')).map((a) => String(leerProp(a, '_id') || a || '').trim()).filter(Boolean);
                 if (recursoIds.length) {
                     const accionById = new Map(acciones.map((a) => [a.id, a]));
                     const vistasDesdeRegla = resolveVistaCatalogByIds(recursoIds);

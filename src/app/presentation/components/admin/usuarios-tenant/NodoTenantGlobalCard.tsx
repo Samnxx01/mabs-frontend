@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { BTN_GHOST_ACCENT } from '@/app/utils/buttonStyles';
 import { GovernedButton, TENANT_USERS_ACTION_IDS } from '@/app/presentation/actions';
 import { NodoCorpCard } from './NodoCorpCard';
-import type { TenantGlobalNode, TenantUsuario, CorpNode } from '@/app/services/tenantUsuariosService';
+import type { TenantGlobalNode, TenantGlobalInfo, TenantUsuario, CorpNode } from '@/app/services/tenantUsuariosService';
 
 // ─── Fila de usuario ─────────────────────────────────────────────────────────
 
@@ -39,9 +39,9 @@ interface NodoTenantGlobalCardProps {
     nivel?: number;
     scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
     onAddUsuario: (nodo: CorpNode) => void;
-    onEditUsuario?: (u: TenantUsuario, tg: any) => void;
+    onEditUsuario?: (u: TenantUsuario, tg: TenantGlobalInfo) => void;
     onEditUsuarioCorp?: (u: TenantUsuario, corp: CorpNode) => void;
-    onEditTG?: (tg: any) => void;
+    onEditTG?: (tg: TenantGlobalInfo) => void;
 }
 
 // ─── Componente recursivo ─────────────────────────────────────────────────────

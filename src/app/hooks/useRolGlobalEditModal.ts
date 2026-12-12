@@ -36,6 +36,18 @@ export interface RolGlobalEditModalProps {
     updateError?: Error | null;
 }
 
+/** Fila de la jerarquía de usuarios: los identificadores y el correo pueden venir con distintos nombres según el nivel. */
+interface FilaUsuarioJerarquia {
+    iud?: unknown;
+    _id?: unknown;
+    id?: unknown;
+    correo?: unknown;
+    email?: unknown;
+    nombre?: unknown;
+    usuarioPrincipalRol?: unknown;
+    principalPadreId?: unknown;
+}
+
 interface RolOpcion {
     nombreRol: string;
     estado: boolean;
@@ -80,9 +92,9 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
     // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
     const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(usuarioId), open && Boolean(usuario));
     const usuarioRef = useRef(usuario);
-    usuarioRef.current = usuario;
+    useEffect(() => { usuarioRef.current = usuario; }); // Última versión, guardada en un efecto y no durante el render.
     const tenantGlobalActualRef = useRef(tenantGlobalActual);
-    tenantGlobalActualRef.current = tenantGlobalActual;
+    useEffect(() => { tenantGlobalActualRef.current = tenantGlobalActual; }); // Última versión, guardada en un efecto y no durante el render.
     const [form, setForm] = useState<FormState>({
         rol: '',
         rolGlobalId: '',
@@ -143,7 +155,6 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
         }
         // Cambiar usuario/alcance o cerrar invalida ambas cargas de esta apertura.
         return () => { activo = false; };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, usuarioId, scope]);
 
     // Lee de la consulta si el usuario ya está marcado como principal y deja el check así al abrir.
@@ -159,7 +170,7 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
                     ...(res?.usuariosPorNivel?.sa ?? []),
                     ...(res?.usuariosPorNivel?.tg ?? []),
                     ...(res?.usuariosPorNivel?.tc ?? []),
-                ] as Array<Record<string, any>>;
+                ] as FilaUsuarioJerarquia[];
                 const actual = usuarioRef.current;
                 const idActual = normalizePublicIdForApi(actual?.iud ?? actual?._id);
                 const correoActual = String(actual?.correo ?? '').trim().toLowerCase();

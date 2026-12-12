@@ -13,7 +13,7 @@ export const construirPayloadFormularios = (
   const rutaIds = Object.entries(selectedRutas).filter(([, v]) => v).map(([k]) => k);
   const usuarioIds = Object.entries(selectedUsuarios).filter(([, v]) => v).map(([k]) => k);
   const meta = new Map(rows.map((r) => [r.id, r]));
-  const modoAsignacion: 'USUARIO' = 'USUARIO';
+  const modoAsignacion = 'USUARIO' as const;
   return {
     modoAsignacion,
     habilitado: true,

@@ -5,6 +5,29 @@ import type { EndpointSpec, GenericSelectOption } from '@/app/types/admin/tenant
 import { ENDPOINTS } from '@/app/config/admin/tenantCorporativoEndpoints';
 import { mapSelectOptions, construirPeticionTenantCorporativo } from '@/app/services/admin/tenantCorporativoFormulario';
 
+/** Fila de catálogo devuelta por los endpoints corporativos (solo los campos que este hook lee). */
+interface FilaCatalogo {
+  _id?: string;
+  iud?: string;
+  tenantCorporativo?: unknown;
+  tipo_comprador?: string;
+  sigla?: string;
+  coporativo?: { razon_social?: string; titulo?: string } | null;
+  nvlGeneracionCoporativoTenant?: { nombre?: string } | null;
+}
+/** Respuesta de listado con las filas en `data`. */
+interface RespuestaFilas { data?: FilaCatalogo[] }
+/** Perfil público: lista (`perfiles`/`data`) o un objeto singular (`perfil`). */
+interface RespuestaPerfiles extends RespuestaFilas { perfiles?: FilaCatalogo[]; perfil?: FilaCatalogo }
+/** Datos de `global/selects` que alimentan los combos del formulario. */
+interface DatosSelectsGlobales {
+  tiposTenant?: unknown[];
+  ownerTypes?: unknown[];
+  dominiosScope?: unknown;
+  acciones?: unknown[];
+  rolesMabs?: FilaCatalogo[];
+}
+
 /** Coordina catalogos, formularios y ejecucion de la consola; los componentes solo presentan su estado. */
 export function useTenantCorporativo() {
   const [endpointModal, cambiarEndpointModal] = useState<EndpointSpec | null>(null);
@@ -13,7 +36,8 @@ export function useTenantCorporativo() {
   const ejecuciones = useRef(new Set<string>());
   const versiones = useRef(new Map<string, number>());
   const lecturaCatalogo = useRef(0);
-  useEffect(() => { activo.current = true; return () => { activo.current = false; ++apertura.current; }; }, []);
+  // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+  useEffect(() => { activo.current = true; const aperturaCierre = apertura; return () => { activo.current = false; ++aperturaCierre.current; }; }, []);
   const actual = (token: number) => activo.current && apertura.current === token;
   const setEndpointModal = (endpoint: EndpointSpec | null) => { ++apertura.current; cambiarEndpointModal(endpoint); };
   const [fieldValues, setFieldValues] = useState<Record<string, Record<string, string>>>({});
@@ -58,8 +82,8 @@ export function useTenantCorporativo() {
         toast.info(res?.msg || 'Los catálogos por defecto ya existen');
       }
       await loadCatalogItems(token);
-    } catch (err: any) {
-      if (actual(token)) toast.error(err?.message || 'Error al inicializar');
+    } catch (err: unknown) {
+      if (actual(token)) toast.error((err as { message?: string } | null)?.message || 'Error al inicializar');
     } finally {
       semillaEnCurso.current = false;
       if (activo.current) setCatalogSeedRunning(false);
@@ -71,6 +95,7 @@ export function useTenantCorporativo() {
       setCatalogItemsLoaded(false);
       void loadCatalogItems();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo se recarga al abrir el modal del catálogo; loadCatalogItems se recrea en cada render.
   }, [endpointModal?.id]);
 
   const endpointsFiltered = useMemo(() => {
@@ -112,7 +137,7 @@ export function useTenantCorporativo() {
         const nextOptions: Record<string, GenericSelectOption[]> = {};
 
         if (globalSelectsRes.status === 'fulfilled') {
-          const data = (globalSelectsRes.value as any)?.data || {};
+          const data = (globalSelectsRes.value as { data?: DatosSelectsGlobales } | null)?.data || {};
           nextOptions.tipo_tenant = mapSelectOptions(data.tiposTenant, ['label', 'tipo_acceso_apis']);
           nextOptions.ownerType = mapSelectOptions(data.ownerTypes, ['label', 'tipo_comprador']);
           nextOptions.apisDominios = mapSelectOptions(
@@ -122,26 +147,26 @@ export function useTenantCorporativo() {
           nextOptions.accionesUsu = mapSelectOptions(data.acciones, ['label', 'method']);
           nextOptions.rolesMabs = mapSelectOptions(
             Array.isArray(data.rolesMabs)
-              ? data.rolesMabs.filter((row: any) => !row.tenantCorporativo)
+              ? data.rolesMabs.filter((row) => !row.tenantCorporativo)
               : [],
             ['label', 'rol']
           );
         } else {
-          console.warn('[TenantCorp] global/selects falló:', (globalSelectsRes as any).reason);
+          console.warn('[TenantCorp] global/selects falló:', globalSelectsRes.reason);
         }
 
         // Combinar nvl global (tenantCorporativo: null) + nvl corporativo para mostrar todos
         {
-          const fromGlobal: any[] = nvlGlobalRes.status === 'fulfilled'
-            ? ((nvlGlobalRes.value as any)?.data ?? [])
+          const fromGlobal: FilaCatalogo[] = nvlGlobalRes.status === 'fulfilled'
+            ? ((nvlGlobalRes.value as RespuestaFilas | null)?.data ?? [])
             : [];
-          const fromCorp: any[] = nvlCorpRes.status === 'fulfilled'
-            ? ((nvlCorpRes.value as any)?.data ?? [])
+          const fromCorp: FilaCatalogo[] = nvlCorpRes.status === 'fulfilled'
+            ? ((nvlCorpRes.value as RespuestaFilas | null)?.data ?? [])
             : [];
-          if (nvlGlobalRes.status === 'rejected') console.warn('[TenantCorp] nvl/global falló:', (nvlGlobalRes as any).reason);
-          if (nvlCorpRes.status === 'rejected') console.warn('[TenantCorp] nvl/corporativo falló:', (nvlCorpRes as any).reason);
+          if (nvlGlobalRes.status === 'rejected') console.warn('[TenantCorp] nvl/global falló:', nvlGlobalRes.reason);
+          if (nvlCorpRes.status === 'rejected') console.warn('[TenantCorp] nvl/corporativo falló:', nvlCorpRes.reason);
           const seen = new Set<string>();
-          const allNvl = [...fromGlobal, ...fromCorp].filter((r: any) => {
+          const allNvl = [...fromGlobal, ...fromCorp].filter((r) => {
             const id = String(r?._id || r?.iud || '');
             if (!id || seen.has(id)) return false;
             seen.add(id);
@@ -152,21 +177,21 @@ export function useTenantCorporativo() {
 
         // Roles corporativos del tenantGlobal
         if (rolesCorpRes.status === 'fulfilled') {
-          const rows: any[] = (rolesCorpRes.value as any)?.data ?? [];
+          const rows: FilaCatalogo[] = (rolesCorpRes.value as RespuestaFilas | null)?.data ?? [];
           nextOptions.rolId = mapSelectOptions(rows, ['rol', 'label']);
         } else {
-          console.warn('[TenantCorp] roles/corporativo falló:', (rolesCorpRes as any).reason);
+          console.warn('[TenantCorp] roles/corporativo falló:', rolesCorpRes.reason);
         }
 
         // Catálogo tipo comprador corporativo
         if (catalogoCorpRes.status === 'fulfilled') {
-          const rows: any[] = (catalogoCorpRes.value as any)?.data ?? [];
+          const rows: FilaCatalogo[] = (catalogoCorpRes.value as RespuestaFilas | null)?.data ?? [];
           const mapped = (Array.isArray(rows) ? rows : [])
-            .map((r: any) => ({
+            .map((r) => ({
               id: String(r?.iud || r?._id || ''),
               label: `${String(r?.tipo_comprador || '')} (${String(r?.sigla || '')})`,
             }))
-            .filter((r: any) => r.id);
+            .filter((r) => r.id);
           nextOptions.catalogoTipoComprador = mapped;
           // alias para el campo tipoComprador en el form de crear tenant
           nextOptions.tipoComprador = mapped;
@@ -175,8 +200,8 @@ export function useTenantCorporativo() {
         // Perfil corporativo — endpoint retorna { ok, perfil: {...} } (objeto singular)
         // o { ok, total, perfiles: [...] } dependiendo del controller registrado
         if (perfilCorpRes.status === 'fulfilled') {
-          const payload = perfilCorpRes.value as any;
-          let rows: any[];
+          const payload = perfilCorpRes.value as RespuestaPerfiles | null;
+          let rows: FilaCatalogo[];
           if (Array.isArray(payload?.perfiles)) {
             rows = payload.perfiles;
           } else if (Array.isArray(payload?.data)) {
@@ -190,15 +215,15 @@ export function useTenantCorporativo() {
           }
           nextOptions.coporativo = mapSelectOptions(rows, ['razon_social', 'titulo', 'label']);
         } else {
-          console.warn('[TenantCorp] perfil/publico falló:', (perfilCorpRes as any).reason);
+          console.warn('[TenantCorp] perfil/publico falló:', perfilCorpRes.reason);
         }
 
         // Tenant corporativos existentes (para herencia)
         if (tenantsCorpRes.status === 'fulfilled') {
-          const payload = tenantsCorpRes.value as any;
-          const rows: any[] = Array.isArray(payload?.data) ? payload.data : [];
+          const payload = tenantsCorpRes.value as RespuestaFilas | null;
+          const rows: FilaCatalogo[] = Array.isArray(payload?.data) ? payload.data : [];
           nextOptions.tenantCorporativoId = rows
-            .map((r: any) => {
+            .map((r) => {
               const id = String(r?._id || r?.iud || '').trim();
               if (!id) return null;
               const corp = r?.coporativo;
@@ -215,8 +240,8 @@ export function useTenantCorporativo() {
 
         // En vivo se mezcla: una consulta que falle no borra las opciones que ya se mostraban.
         setSelectOptions((previas) => (enSilencio ? { ...previas, ...nextOptions } : nextOptions));
-      } catch (error: any) {
-        if (vigente && !enSilencio) toast.error(String(error?.message || 'No se pudieron cargar los selects corporativos'));
+      } catch (error: unknown) {
+        if (vigente && !enSilencio) toast.error((error as { message?: string } | null)?.message || 'No se pudieron cargar los selects corporativos');
       } finally {
         if (vigente) setLoadingSelects(false);
       }
@@ -256,9 +281,9 @@ export function useTenantCorporativo() {
       if (!vigente()) return;
       setResult((prev) => ({ ...prev, [endpoint.id]: JSON.stringify(response, null, 2) }));
       toast.success(`${endpoint.title} ejecutado`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (!vigente()) return;
-      const msg = String(error?.message || 'Error ejecutando endpoint');
+      const msg = (error as { message?: string } | null)?.message || 'Error ejecutando endpoint';
       setResult((prev) => ({ ...prev, [endpoint.id]: msg }));
       toast.error(msg);
     } finally {

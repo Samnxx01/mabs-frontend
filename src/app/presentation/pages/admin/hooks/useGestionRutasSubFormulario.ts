@@ -108,9 +108,9 @@ export function useGestionRutasSubFormulario({
       closeSubFormModal();
       notifyRoutesUpdated();
       await loadRoutes();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error creando SubFormulario:', error);
-      toast.error(error?.message || 'Error creando SubFormulario');
+      toast.error((error as Error)?.message || 'Error creando SubFormulario');
     } finally {
       setSubFormSubmitting(false);
     }

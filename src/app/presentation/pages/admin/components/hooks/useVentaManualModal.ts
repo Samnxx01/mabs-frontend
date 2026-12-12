@@ -177,7 +177,7 @@ export function useVentaManualModal(props: Props) {
       .then((resp) => {
         const rows = (resp.data || []) as ReferidorBypass[];
         setReferidoresBypass(rows);
-        if (sponsorUserId && !rows.some((row) => row.id === sponsorUserId)) setSponsorUserId('');
+        setSponsorUserId((actual) => (actual && !rows.some((row) => row.id === actual) ? '' : actual));
       })
       .catch((error) => {
         setReferidoresBypass([]);

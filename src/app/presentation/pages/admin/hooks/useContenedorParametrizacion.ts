@@ -206,12 +206,12 @@ export function useContenedorParametrizacion() {
         setCargandoInicial(false);
         setCargandoVisibles(false);
       });
-  }, []);
+  }, [consultarDatosIniciales]);
 
 
   // Tenant elegido en este momento, para descartar respuestas en vivo de una selección anterior.
   const tenantIdRef = useRef(tenantId);
-  tenantIdRef.current = tenantId;
+  useEffect(() => { tenantIdRef.current = tenantId; }, [tenantId]);
 
   /**
    * Repite las consultas visibles sin indicadores de carga ni avisos. Solo actualiza listas: los formularios
@@ -339,9 +339,8 @@ export function useContenedorParametrizacion() {
     });
     if (!r.isConfirmed) return;
     try {
-      c.estado
-        ? await contenedorService.desactivar(c.iud)
-        : await contenedorService.activar(c.iud);
+      if (c.estado) await contenedorService.desactivar(c.iud);
+      else await contenedorService.activar(c.iud);
       toast.success(c.estado ? 'Desactivado' : 'Activado');
       cargarTenant(tenantId);
     } catch { toast.error('Error al cambiar estado'); }

@@ -39,7 +39,8 @@ export function useConsultaCache<T>(clave: string, fetcher: (signal: AbortSignal
   const activo = habilitado && Boolean(clave);
   const entrada: EntradaCache<T> = useSyncExternalStore(comprasCacheStore.suscribir, () => comprasCacheStore.leer<T>(clave));
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  // Última versión del fetcher, guardada en un efecto declarado antes que el resto.
+  useEffect(() => { fetcherRef.current = fetcher; });
 
   // Retiene la clave mientras esta pantalla la usa: al soltarla, si sigue en vuelo y nadie más la espera, se cancela.
   useEffect(() => {

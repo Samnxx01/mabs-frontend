@@ -83,6 +83,7 @@ export function useEditarRuta(props: EditarRutaProps) {
     }).catch((err) => { if (activo) setError(err.message || 'No se pudo cargar la ruta.'); })
       .finally(() => { if (activo) setLeyendo(false); });
     return () => { activo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `error` solo se lee como guarda; incluirlo cancelaría (activo=false) la lectura en curso al fallar y dejaría `leyendo` activo
   }, [rutaId, cargando, tipos, revision]);
 
 

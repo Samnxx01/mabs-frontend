@@ -2,7 +2,8 @@
  * Qué reglas se ofrecen en «actualizar reglas globales» y en qué modo, movido tal cual desde
  * GobernanzaFormFieldsInner (§ Componentes sin lógica). El flujo se resuelve por SuperAdmin.
  */
-import type { ReglaOption } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
+import { leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
+import type { ReglaOption, SaJerarquiaMeta } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
 
 type Entrada = {
   endpointId: string;
@@ -10,15 +11,15 @@ type Entrada = {
   reglasIniciales: ReglaOption[];
   saFilterByEndpoint: Record<string, string>;
   tenantFilterByEndpoint: Record<string, string>;
-  ruleCatalog: Record<string, any>;
+  ruleCatalog: Record<string, unknown>;
   loadingData: boolean;
   permiteReglaDiosEnActualizarReglasGlobales: (saId?: string) => boolean;
   actualizarReglasGlobalesSoloLectura: () => boolean;
   getTenantGlobalesOpcionesPorSaActualizar: (saId: string) => Array<{ id: string; label: string }>;
   getFieldValue: (endpointId: string, fieldName: string) => string;
-  findReglaJerarquiaPorSa: (saId: string, mapa: undefined, endpointId: string) => any;
-  reglaSinTenantGlobalMaterializado: (regla: any) => boolean;
-  resolveSaJerarquiaMetasVisibles: (endpointId: string) => any;
+  findReglaJerarquiaPorSa: (saId: string, mapa: undefined, endpointId: string) => ReglaOption | undefined;
+  reglaSinTenantGlobalMaterializado: (regla: unknown) => boolean;
+  resolveSaJerarquiaMetasVisibles: (endpointId: string) => SaJerarquiaMeta[];
 };
 
 export function estadoReglaActualizar({
@@ -44,7 +45,7 @@ export function estadoReglaActualizar({
   if (!permiteReglaDiosEnActualizarReglasGlobales(saSel)) {
     reglasFiltradas = reglasFiltradas.filter((regla) => {
       const doc = ruleCatalog[regla.id];
-      return doc?.securityPlatform !== true;
+      return leerProp(doc, 'securityPlatform') !== true;
     });
   }
   const tenantFiltro = tenantFilterByEndpoint[endpointId] || '';

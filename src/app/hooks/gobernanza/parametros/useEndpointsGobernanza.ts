@@ -18,7 +18,7 @@ type Opciones = Pick<ReturnType<typeof useVistaGobernanzaDerivada>, 'isRulesMode
 export function useEndpointsGobernanza(opciones: Opciones) {
     const {
         mode, allowedEndpointIds, isRulesMode, RULES_ENDPOINT_IDS, SUPERADMIN_RULES_ENDPOINT_IDS,
-        HIDDEN_ENDPOINT_IDS, parametrizacionUiSets, tenantGlobalActor, activeSection, endpointSearch,
+        HIDDEN_ENDPOINT_IDS, tenantGlobalActor, activeSection, endpointSearch,
         searchParams, cardDesignQueryParam, setSearchParams,
     } = opciones;
     const tenantPrimaryForms = useMemo(() => {
@@ -67,7 +67,7 @@ export function useEndpointsGobernanza(opciones: Opciones) {
                 : mode === 'superAdmin'
                     ? ENDPOINTS.filter((endpoint) => endpoint.actor === 'tenantSuperAdmin' && !RULES_ENDPOINT_IDS.has(endpoint.id) && !HIDDEN_ENDPOINT_IDS.has(endpoint.id))
                     : ENDPOINTS.filter((endpoint) => !RULES_ENDPOINT_IDS.has(endpoint.id) && !HIDDEN_ENDPOINT_IDS.has(endpoint.id));
-    }, [mode, allowedSet, parametrizacionUiSets]);
+    }, [mode, allowedSet, RULES_ENDPOINT_IDS, SUPERADMIN_RULES_ENDPOINT_IDS, HIDDEN_ENDPOINT_IDS]);
     const sectionCounts = useMemo(() => availableEndpoints.reduce((acc, endpoint) => {
         acc[endpoint.section] += 1;
         return acc;
@@ -103,7 +103,7 @@ export function useEndpointsGobernanza(opciones: Opciones) {
                 e.description.toLowerCase().includes(q) ||
                 e.method.toLowerCase().includes(q));
         });
-    }, [activeSection, endpointSearch, tenantGlobalActor, availableEndpoints, mode]);
+    }, [activeSection, endpointSearch, tenantGlobalActor, availableEndpoints, mode, allowedEndpointIds]);
     const endpointNavItems = useMemo(() => {
         const seen = new Set<string>();
         const out: EndpointSpec[] = [];

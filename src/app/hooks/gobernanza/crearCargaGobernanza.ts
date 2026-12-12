@@ -12,6 +12,8 @@ import { type JerarquiaResponse } from "@/app/services/tenantUsuariosService";
 import type { EndpointSection, EndpointSpec } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
 import React from "react";
 import { toast } from "react-toastify";
+import type { ActorTenantGlobal, CatalogoReglas, DatosSelectsGobernanza, HerenciaGobernanza, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
+import { comoLista, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 /** Carga y coordinacion de catalogos. */
 export function crearCargaGobernanza(getContext: () => {
     hydrateSessionRef: React.RefObject<{
@@ -29,17 +31,7 @@ export function crearCargaGobernanza(getContext: () => {
     isRulesMode: boolean;
     effectiveOperacionesHub: boolean;
     hydrateBundlesLoadedRef: React.RefObject<Set<HydrateBundle>>;
-    setTenantGlobalActor: React.Dispatch<React.SetStateAction<{
-        rol?: string;
-        tenantGlobalId?: string | null;
-        tenantSuperAdminId?: string | null;
-        tenantCorporativoId?: string | null;
-        jwtTienePoliticaHerenciaRutas?: boolean;
-        saJerarquiaTieneCorporativoEnCounters?: boolean;
-        corporativoJerarquiaAutoId?: string | null;
-        corporativoIdsJerarquia?: string[];
-        tipoTenantAutoId?: string | null;
-    }>>;
+    setTenantGlobalActor: React.Dispatch<React.SetStateAction<ActorTenantGlobal>>;
     setTenantGlobalSelects: React.Dispatch<React.SetStateAction<Record<string, GenericSelectOption[]>>>;
     setTenantGlobalSelectsDebug: React.Dispatch<React.SetStateAction<string>>;
     setTenantSuperAdminsJerarquiaCounters: React.Dispatch<React.SetStateAction<SaJerarquiaMeta[]>>;
@@ -49,10 +41,10 @@ export function crearCargaGobernanza(getContext: () => {
     setTenantCorporativos: React.Dispatch<React.SetStateAction<TenantCorporativoOption[]>>;
     setVistas: React.Dispatch<React.SetStateAction<Vista[]>>;
     setAcciones: React.Dispatch<React.SetStateAction<Accion[]>>;
-    setHerenciasUsuario: React.Dispatch<React.SetStateAction<any[]>>;
+    setHerenciasUsuario: React.Dispatch<React.SetStateAction<HerenciaGobernanza[]>>;
     setDominioPlataformaSistema: React.Dispatch<React.SetStateAction<string>>;
     setReglas: React.Dispatch<React.SetStateAction<ReglaOption[]>>;
-    setRuleCatalog: React.Dispatch<React.SetStateAction<Record<string, any>>>;
+    setRuleCatalog: React.Dispatch<React.SetStateAction<CatalogoReglas>>;
     setContextos: React.Dispatch<React.SetStateAction<ContextOption[]>>;
     setHeredaGlobalOptions: React.Dispatch<React.SetStateAction<HeredaGlobalOption[]>>;
     setHeredaGlobalScopeById: React.Dispatch<React.SetStateAction<Record<string, HeredaScope>>>;
@@ -126,7 +118,7 @@ export function crearCargaGobernanza(getContext: () => {
                     const heredaOptionsMap = new Map<string, HeredaGlobalOption>();
                     const heredaScopeMap: Record<string, HeredaScope> = {};
                     if (selectsRes.status === 'fulfilled') {
-                        const data = (selectsRes.value as any)?.data || {};
+                        const data = (leerProp(selectsRes.value, 'data') || {}) as DatosSelectsGobernanza;
                         actorTenantSuperAdminId = String(data?.actor?.tenantSuperAdminId || '').trim();
                         actorTenantGlobalId = String(data?.actor?.tenantGlobalId || '').trim();
                         setTenantGlobalActor({
@@ -153,23 +145,23 @@ export function crearCargaGobernanza(getContext: () => {
                             : await buildTenantGlobalSelectsEnriched(data);
                         setTenantGlobalSelects(enrichedSelects);
                         setTenantGlobalSelectsDebug(`Selects: niveles-config=${Array.isArray(data.nivelesGlobales) ? data.nivelesGlobales.length : 0}, tipos=${Array.isArray(data.tiposTenant) ? data.tiposTenant.length : 0}, dominios=${Array.isArray(data.dominios) ? data.dominios.length : 0}, dominiosScope=${Array.isArray(data.dominiosScope) ? data.dominiosScope.length : 0}, ownerTypes=${Array.isArray(data.ownerTypes) ? data.ownerTypes.length : 0}, acciones=${Array.isArray(data.acciones) ? data.acciones.length : 0}, roles=${Array.isArray(data.rolesMabs) ? data.rolesMabs.length : 0}, corporativos=${Array.isArray(data.corporativosDisponibles) ? data.corporativosDisponibles.length : 0}`);
-                        setTenantSuperAdminsJerarquiaCounters(Array.isArray(data.tenantSuperAdminsDesdeJerarquiaCounters) ? data.tenantSuperAdminsDesdeJerarquiaCounters : []);
+                        setTenantSuperAdminsJerarquiaCounters(Array.isArray(data.tenantSuperAdminsDesdeJerarquiaCounters) ? data.tenantSuperAdminsDesdeJerarquiaCounters as SaJerarquiaMeta[] : []);
                         setJerarquiaSaCounters(Array.isArray(data.jerarquiaSaCounters)
                             ? data.jerarquiaSaCounters
-                                .map((r: any) => ({
-                                tenantSuperAdminId: String(r?.tenantSuperAdminId || '').trim(),
-                                codigoJerarquia: r?.codigoJerarquia ?? null,
-                                codigoPadre: r?.codigoPadre ?? null,
-                                secuenciaJerarquia: r?.secuenciaJerarquia ?? null,
-                                corporativoId: r?.corporativoId ?? null,
+                                .map((r) => ({
+                                tenantSuperAdminId: String(leerProp(r, 'tenantSuperAdminId') || '').trim(),
+                                codigoJerarquia: (leerProp(r, 'codigoJerarquia') ?? null) as string | null,
+                                codigoPadre: (leerProp(r, 'codigoPadre') ?? null) as string | null,
+                                secuenciaJerarquia: (leerProp(r, 'secuenciaJerarquia') ?? null) as number | null,
+                                corporativoId: (leerProp(r, 'corporativoId') ?? null) as string | null,
                             }))
                                 .filter((r: SaJerarquiaCounterIndice) => Boolean(r.tenantSuperAdminId))
                             : []);
                     }
                     else if (bundlesToFetch.has('selects') || bundlesToFetch.has('selectsLite')) {
-                        const reason = (selectsRes as PromiseRejectedResult)?.reason as any;
-                        const msg = String(reason?.message ||
-                            reason?.msg ||
+                        const reason = (selectsRes as PromiseRejectedResult)?.reason as unknown;
+                        const msg = String(leerProp(reason, 'message') ||
+                            leerProp(reason, 'msg') ||
                             'No se pudieron cargar los selects de creacion tenant global');
                         toast.error(`Selects tenant global: ${msg}`);
                         setTenantGlobalSelects({});
@@ -180,16 +172,16 @@ export function crearCargaGobernanza(getContext: () => {
                     }
                     {
                         const allById = new Map<string, TenantGlobal>();
-                        const selectsDataJer = selectsRes.status === 'fulfilled' ? ((selectsRes.value as any)?.data || {}) : {};
+                        const selectsDataJer = (selectsRes.status === 'fulfilled' ? (leerProp(selectsRes.value, 'data') || {}) : {}) as DatosSelectsGobernanza;
                         const jerarquiaTgMerge = Array.isArray(selectsDataJer.tenantGlobalesDesdeJerarquiaCounters)
                             ? selectsDataJer.tenantGlobalesDesdeJerarquiaCounters
                             : [];
                         // Fuente principal para select JWT-driven (scope por rol/contexto).
                         if (tenantsDestinoRes.status === 'fulfilled') {
-                            const destinoPayload: any = tenantsDestinoRes.value;
-                            const actorDesdeContexto = destinoPayload?.data?.actor ||
-                                destinoPayload?.actor ||
-                                null;
+                            const destinoPayload: unknown = tenantsDestinoRes.value;
+                            const actorDesdeContexto = (leerProp(destinoPayload, 'data', 'actor') ||
+                                leerProp(destinoPayload, 'actor') ||
+                                null) as ActorTenantGlobal | null;
                             if (actorDesdeContexto) {
                                 setTenantGlobalActor((prev) => ({
                                     rol: String(actorDesdeContexto?.rol || prev.rol || '').trim() || undefined,
@@ -208,12 +200,13 @@ export function crearCargaGobernanza(getContext: () => {
                                     corporativoIdsJerarquia: prev.corporativoIdsJerarquia,
                                 }));
                             }
-                            const destinoRows = Array.isArray(destinoPayload?.data)
-                                ? destinoPayload.data
+                            const destinoData = leerProp(destinoPayload, 'data');
+                            const destinoRows = Array.isArray(destinoData)
+                                ? destinoData
                                 : pickArray(destinoPayload, ['items']).length > 0
                                     ? pickArray(destinoPayload, ['items'])
-                                    : pickArray(destinoPayload?.data, ['items']);
-                            destinoRows.forEach((row: any) => {
+                                    : pickArray(destinoData, ['items']);
+                            destinoRows.forEach((row) => {
                                 const id = String(row?.tenantGlobalId || row?.id || row?._id || row?.iud || '').trim();
                                 if (!id)
                                     return;
@@ -229,7 +222,7 @@ export function crearCargaGobernanza(getContext: () => {
                             });
                         }
                         /** GET tenant/libres devuelve solo tenantSuperAdmin; no mezclar aquí (tenantGlobal viene de contexto + selects). */
-                        jerarquiaTgMerge.forEach((row: any) => {
+                        jerarquiaTgMerge.forEach((row) => {
                             const id = String(row?.id || '').trim();
                             if (!id)
                                 return;
@@ -248,7 +241,7 @@ export function crearCargaGobernanza(getContext: () => {
                         /** Fuente autorizada para gobernanza: coincide con GET selects (counters + corporativo). */
                         if (jerarquiaTgMerge.length > 0) {
                             listaTenants = jerarquiaTgMerge
-                                .map((row: any) => {
+                                .map((row) => {
                                 const id = String(row?.id || '').trim();
                                 if (!id)
                                     return null;
@@ -269,7 +262,7 @@ export function crearCargaGobernanza(getContext: () => {
                         }
                         else {
                             listaTenants = Array.from(allById.values());
-                            const idsJerarquiaConCorp = new Set(jerarquiaTgMerge.map((row: any) => String(row?.id || '').trim()).filter(Boolean));
+                            const idsJerarquiaConCorp = new Set(jerarquiaTgMerge.map((row) => String(row?.id || '').trim()).filter(Boolean));
                             if (idsJerarquiaConCorp.size > 0) {
                                 listaTenants = listaTenants.filter((t) => idsJerarquiaConCorp.has(String(t.id || '').trim()));
                             }
@@ -311,13 +304,13 @@ export function crearCargaGobernanza(getContext: () => {
                             : [];
                         if (registradosRaw.length > 0) {
                             const byIdReg = new Map(listaTenants.map((t) => [String(t.id || '').trim(), t]));
-                            registradosRaw.forEach((row: any) => {
-                                const id = String(row?.id || row?._id || '').trim();
+                            registradosRaw.forEach((row) => {
+                                const id = String(leerProp(row, 'id') || leerProp(row, '_id') || '').trim();
                                 if (!id)
                                     return;
                                 const prev = byIdReg.get(id);
-                                const rol = String(row?.rol || 'TENANT').trim();
-                                const corp = String(row?.coporativoNombre || '').trim();
+                                const rol = String(leerProp(row, 'rol') || 'TENANT').trim();
+                                const corp = String(leerProp(row, 'coporativoNombre') || '').trim();
                                 const label = `${rol}${corp ? ` · ${corp}` : ''} · …${id.slice(-8)}`;
                                 if (!prev) {
                                     byIdReg.set(id, { id, label, corporativo: corp || undefined });
@@ -333,10 +326,10 @@ export function crearCargaGobernanza(getContext: () => {
                     if (tenantCorpRes.status === 'fulfilled') {
                         const rowsCorp = pickArray(tenantCorpRes.value, ['data', 'items']);
                         const corporativosDetectados = rowsCorp
-                            .map((row: any) => {
+                            .map((row) => {
                             const id = String(row?.id || row?._id || row?.iud || '').trim();
                             const tenantGlobalId = String(row?.tenantGlobalId ||
-                                row?.tenantGlobal?._id ||
+                                leerProp(row, 'tenantGlobal', '_id') ||
                                 row?.tenantGlobal ||
                                 '').trim();
                             if (!id || !tenantGlobalId)
@@ -350,21 +343,21 @@ export function crearCargaGobernanza(getContext: () => {
                     if (rutasRes.status === 'fulfilled') {
                         const rows = pickArray(rutasRes.value, ['data', 'rutas', 'items']);
                         vistasResolved = rows
-                            .filter((r: any) => r?.estadoRuta !== false)
-                            .map((r: any) => ({ id: String(r?.iud || r?._id || r?.id || ''), label: String(r?.label || r?.name || r?.path || r?.iud || r?._id || ''), path: String(r?.path || '') }))
+                            .filter((r) => r?.estadoRuta !== false)
+                            .map((r) => ({ id: String(r?.iud || r?._id || r?.id || ''), label: String(r?.label || r?.name || r?.path || r?.iud || r?._id || ''), path: String(r?.path || '') }))
                             .filter((v: Vista) => v.id);
                     }
                     if (accionesRes.status === 'fulfilled') {
                         const payload = accionesRes.value as {
                             accionesSistema?: unknown;
                         } | null | undefined;
-                        const source = Array.isArray(payload?.accionesSistema) ? payload.accionesSistema : [];
+                        const source = comoLista(payload?.accionesSistema);
                         accionesResolved = source
-                            .filter((a: any) => a?.estadoAccion !== false)
-                            .map((a: any) => ({
+                            .filter((a) => leerProp(a, 'estadoAccion') !== false)
+                            .map((a) => ({
                             id: gobernanzaEntityId(a),
-                            label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || gobernanzaEntityId(a) || '')),
-                            method: String(a?.method || ''),
+                            label: safeAccionEtiqueta(leerProp(a, 'etiquetas'), String(leerProp(a, 'method') || gobernanzaEntityId(a) || '')),
+                            method: String(leerProp(a, 'method') || ''),
                         }))
                             .filter((a: Accion) => a.id);
                     }
@@ -372,15 +365,15 @@ export function crearCargaGobernanza(getContext: () => {
                         const payload = herenciasRes.value as {
                             herencias?: unknown;
                         } | null | undefined;
-                        const herencias = Array.isArray(payload?.herencias) ? payload.herencias : [];
+                        const herencias = comoLista(payload?.herencias);
                         const map = new Map<string, Accion>();
-                        herencias.forEach((h: any) => {
-                            const arr = Array.isArray(h?.acciones) ? h.acciones : [];
-                            arr.forEach((a: any) => {
-                                const id = String(a?._id || a || '');
+                        herencias.forEach((h) => {
+                            const arr = comoLista(leerProp(h, 'acciones'));
+                            arr.forEach((a) => {
+                                const id = String(leerProp(a, '_id') || a || '');
                                 if (!id || map.has(id))
                                     return;
-                                map.set(id, { id, label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || id)), method: String(a?.method || '') });
+                                map.set(id, { id, label: safeAccionEtiqueta(leerProp(a, 'etiquetas'), String(leerProp(a, 'method') || id)), method: String(leerProp(a, 'method') || '') });
                             });
                         });
                         const fromHerencia = Array.from(map.values());
@@ -389,14 +382,14 @@ export function crearCargaGobernanza(getContext: () => {
                     }
                     // Fallback: usar acciones del endpoint de selects (accesible para todos los roles)
                     if (!accionesResolved.length && selectsRes.status === 'fulfilled') {
-                        const selectsData = (selectsRes.value as any)?.data || {};
-                        const rawAcciones = Array.isArray(selectsData.acciones) ? selectsData.acciones : [];
+                        const selectsData = (leerProp(selectsRes.value, 'data') || {}) as DatosSelectsGobernanza;
+                        const rawAcciones = comoLista(selectsData.acciones);
                         const mapped = rawAcciones
-                            .filter((a: any) => a?.estadoAccion !== false)
-                            .map((a: any) => ({
+                            .filter((a) => leerProp(a, 'estadoAccion') !== false)
+                            .map((a) => ({
                             id: gobernanzaEntityId(a),
-                            label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || a?.label || gobernanzaEntityId(a) || '')),
-                            method: String(a?.method || ''),
+                            label: safeAccionEtiqueta(leerProp(a, 'etiquetas'), String(leerProp(a, 'method') || leerProp(a, 'label') || gobernanzaEntityId(a) || '')),
+                            method: String(leerProp(a, 'method') || ''),
                         }))
                             .filter((a: Accion) => a.id);
                         if (mapped.length)
@@ -405,16 +398,16 @@ export function crearCargaGobernanza(getContext: () => {
                     if (herenciasRes.status === 'fulfilled' && (!vistasResolved.length || rutasRes.status !== 'fulfilled')) {
                         const herencias = pickArray(herenciasRes.value, ['herencias', 'data']);
                         const map = new Map<string, Vista>();
-                        herencias.forEach((h: any) => {
-                            const arr = Array.isArray(h?.vistas) ? h.vistas : [];
-                            arr.forEach((v: any) => {
-                                const id = String(v?._id || v || '');
+                        herencias.forEach((h) => {
+                            const arr = comoLista(h?.vistas);
+                            arr.forEach((v) => {
+                                const id = String(leerProp(v, '_id') || v || '');
                                 if (!id || map.has(id))
                                     return;
                                 map.set(id, {
                                     id,
-                                    label: String(v?.label || v?.name || v?.path || id),
-                                    path: String(v?.path || ''),
+                                    label: String(leerProp(v, 'label') || leerProp(v, 'name') || leerProp(v, 'path') || id),
+                                    path: String(leerProp(v, 'path') || ''),
                                 });
                             });
                         });
@@ -426,31 +419,31 @@ export function crearCargaGobernanza(getContext: () => {
                     const actorEsSoloSuperAdmin = !!actorTenantSuperAdminId && !actorTenantGlobalId;
                     if (actorEsSoloSuperAdmin && !vistasResolved.length) {
                         try {
-                            const fallbackRutas: any = await getSeguridadRutasListarRutasAdmin();
+                            const fallbackRutas: unknown = await getSeguridadRutasListarRutasAdmin();
                             const rowsFallback = pickArray(fallbackRutas, ['data', 'items', 'rutas']);
                             const mapped = rowsFallback
-                                .filter((r: any) => r?.estadoRuta !== false)
-                                .map((r: any) => ({ id: String(r?._id || r?.iud || r?.id || ''), label: String(r?.label || r?.name || r?.path || r?._id || ''), path: String(r?.path || '') }))
+                                .filter((r) => r?.estadoRuta !== false)
+                                .map((r) => ({ id: String(r?._id || r?.iud || r?.id || ''), label: String(r?.label || r?.name || r?.path || r?._id || ''), path: String(r?.path || '') }))
                                 .filter((v: Vista) => v.id);
                             if (mapped.length)
                                 vistasResolved = mapped;
                         }
-                        catch (_error) {
+                        catch {
                             // noop
                         }
                     }
                     if (actorEsSoloSuperAdmin && !accionesResolved.length) {
                         try {
-                            const fallbackAcciones: any = await getParametrizacionWidgetBrandingAccionesPublico();
-                            const rowsFallback = Array.isArray(fallbackAcciones?.acciones) ? fallbackAcciones.acciones : [];
+                            const fallbackAcciones: unknown = await getParametrizacionWidgetBrandingAccionesPublico();
+                            const rowsFallback = comoLista(leerProp(fallbackAcciones, 'acciones'));
                             const mapped = rowsFallback
-                                .filter((a: any) => a?.estadoAccion !== false)
-                                .map((a: any) => ({ id: String(a?._id || a?.id || ''), label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || a?._id || '')), method: String(a?.method || '') }))
+                                .filter((a) => leerProp(a, 'estadoAccion') !== false)
+                                .map((a) => ({ id: String(leerProp(a, '_id') || leerProp(a, 'id') || ''), label: safeAccionEtiqueta(leerProp(a, 'etiquetas'), String(leerProp(a, 'method') || leerProp(a, '_id') || '')), method: String(leerProp(a, 'method') || '') }))
                                 .filter((a: Accion) => a.id);
                             if (mapped.length)
                                 accionesResolved = mapped;
                         }
-                        catch (_error) {
+                        catch {
                             // noop
                         }
                     }
@@ -466,35 +459,35 @@ export function crearCargaGobernanza(getContext: () => {
                     }
                     if (herenciasRes.status === 'fulfilled') {
                         const herencias = pickArray(herenciasRes.value, ['herencias', 'data', 'items']);
-                        setHerenciasUsuario(herencias);
-                        herencias.forEach((h: any) => {
-                            const heredaId = String(h?.heredaGlobal?._id || h?.heredaGlobal || '').trim();
+                        setHerenciasUsuario(herencias as HerenciaGobernanza[]);
+                        herencias.forEach((h) => {
+                            const heredaId = String(leerProp(h, 'heredaGlobal', '_id') || h?.heredaGlobal || '').trim();
                             if (!heredaId || heredaOptionsMap.has(heredaId))
                                 return;
-                            const vCount = Array.isArray(h?.vistas) ? h.vistas.length : 0;
-                            const aCount = Array.isArray(h?.acciones) ? h.acciones.length : 0;
-                            const tenantGlobalId = String(h?.tenantGlobal?._id ||
-                                h?.tenantGlobal?.id ||
+                            const vCount = comoLista(h?.vistas).length;
+                            const aCount = comoLista(h?.acciones).length;
+                            const tenantGlobalId = String(leerProp(h, 'tenantGlobal', '_id') ||
+                                leerProp(h, 'tenantGlobal', 'id') ||
                                 h?.tenantGlobal ||
                                 '').trim();
-                            const tenantCorporativoId = String(h?.tenantCorporativo?._id ||
-                                h?.tenantCorporativo?.id ||
+                            const tenantCorporativoId = String(leerProp(h, 'tenantCorporativo', '_id') ||
+                                leerProp(h, 'tenantCorporativo', 'id') ||
                                 h?.tenantCorporativo ||
                                 '').trim();
                             const tenantLabel = tenantGlobalId
                                 ? `TG:${tenantGlobalId}${tenantCorporativoId ? ` | TC:${tenantCorporativoId}` : ''}`
                                 : 'TG:-';
                             const fuente = String(h?.fuenteHerencia || h?.fuente || '').toLowerCase();
-                            const tenantSuperRef = String(h?.tenantSuperTenant?._id ||
+                            const tenantSuperRef = String(leerProp(h, 'tenantSuperTenant', '_id') ||
                                 h?.tenantSuperTenant ||
-                                h?.tenantSuperAdmin?._id ||
+                                leerProp(h, 'tenantSuperAdmin', '_id') ||
                                 h?.tenantSuperAdmin ||
                                 '').trim();
                             const esScopeSuperAdmin = fuente.includes('superadmin') ||
                                 fuente.includes('dios') ||
                                 !!tenantSuperRef;
                             heredaScopeMap[heredaId] = esScopeSuperAdmin ? 'tenantSuperAdmin' : 'tenantGlobal';
-                            const rolLabel = String(h?.rolId?.rol || '').trim();
+                            const rolLabel = String(leerProp(h, 'rolId', 'rol') || '').trim();
                             const heredaLabel = rolLabel
                                 ? `${rolLabel} | ${tenantLabel} | Vistas:${vCount} | Acciones:${aCount}`
                                 : `${heredaId.slice(0, 8)}... | ${tenantLabel} | Vistas:${vCount} | Acciones:${aCount}`;
@@ -516,9 +509,9 @@ export function crearCargaGobernanza(getContext: () => {
                             setDominioPlataformaSistema(metaDominio);
                         const rows = pickArray(reglasRes.value, ['data', 'reglas', 'items']);
                         const contextoMap = new Map<string, ContextOption>();
-                        const rulesMap: Record<string, any> = {};
+                        const rulesMap: CatalogoReglas = {};
                         setReglas(rows
-                            .map((r: any) => {
+                            .map((r: ReglaGobernanza) => {
                             const rid = resolveReglaPublicId(r);
                             const ridRaw = resolveReglaLegacyId(r);
                             if (rid)
@@ -526,24 +519,25 @@ export function crearCargaGobernanza(getContext: () => {
                             // Also index by ridRaw so lookups by raw _id work even when ridEncrypted differs
                             if (ridRaw && ridRaw !== rid)
                                 rulesMap[ridRaw] = r;
-                            const tenantRef = (Array.isArray(r?.generacionGlovallNvlRoles) && r.generacionGlovallNvlRoles[0]) ||
+                            const tenantRef: unknown = (Array.isArray(r?.generacionGlovallNvlRoles) && r.generacionGlovallNvlRoles[0]) ||
                                 (Array.isArray(r?.generacionTenatGlobales) && r.generacionTenatGlobales[0]) ||
                                 '';
                             const platformFlag = r?.securityPlatform === true ? 'DIOS' : 'TENANT';
-                            const rolMabs = String(tenantRef?.rolesMabs?.rol ||
-                                (Array.isArray(tenantRef?.rolesMabs) ? tenantRef.rolesMabs[0]?.rol : '') ||
+                            const rolesMabsRef = leerProp(tenantRef, 'rolesMabs');
+                            const rolMabs = String(leerProp(rolesMabsRef, 'rol') ||
+                                (Array.isArray(rolesMabsRef) ? leerProp(rolesMabsRef[0], 'rol') : '') ||
                                 '').trim();
                             const tenantLabel = rolMabs ||
-                                String(tenantRef?._id || tenantRef || '').trim() ||
+                                String(leerProp(tenantRef, '_id') || tenantRef || '').trim() ||
                                 `Regla ${ridRaw.slice(0, 8) || rid.slice(0, 8)}`;
                             const base = r?.nombre || r?.name || r?.titulo || `Tenant ${tenantLabel}`;
-                            const ctx = Array.isArray(r?.contextoDefi) ? r.contextoDefi : [];
-                            ctx.forEach((c: any) => {
-                                const cid = String(c?._id || c || '').trim();
+                            const ctx = comoLista(r?.contextoDefi);
+                            ctx.forEach((c) => {
+                                const cid = String(leerProp(c, '_id') || c || '').trim();
                                 if (!cid || contextoMap.has(cid))
                                     return;
-                                const cname = String(c?.contexto || c?.name || c?.nombre || cid);
-                                const tipoCtx = String(c?.contexto || c?.tipoContexto || '').trim();
+                                const cname = String(leerProp(c, 'contexto') || leerProp(c, 'name') || leerProp(c, 'nombre') || cid);
+                                const tipoCtx = String(leerProp(c, 'contexto') || leerProp(c, 'tipoContexto') || '').trim();
                                 contextoMap.set(cid, { id: cid, label: `${cname} | ${cid}`, tipoContexto: tipoCtx });
                             });
                             if (ridRaw && !heredaOptionsMap.has(ridRaw)) {
@@ -561,8 +555,8 @@ export function crearCargaGobernanza(getContext: () => {
                     if (contextosRes.status === 'fulfilled') {
                         const rows = pickArray(contextosRes.value, ['data', 'contextos', 'items']);
                         const fromApi = rows
-                            .filter((c: any) => c?.estado !== false)
-                            .map((c: any) => {
+                            .filter((c) => c?.estado !== false)
+                            .map((c) => {
                             const id = String(c?._id || c?.iud || '').trim();
                             const nombre = String(c?.contexto || c?.name || c?.nombre || id);
                             const tipoCtx = String(c?.contexto || '').trim();
@@ -587,9 +581,9 @@ export function crearCargaGobernanza(getContext: () => {
                         }
                     }
                 }
-                catch (error: any) {
+                catch (error: unknown) {
                     if (!isBackground) {
-                        toast.error(error?.message || 'No se pudo cargar contexto de gobernanza');
+                        toast.error((error as Error | undefined)?.message || 'No se pudo cargar contexto de gobernanza');
                     }
                 }
                 finally {

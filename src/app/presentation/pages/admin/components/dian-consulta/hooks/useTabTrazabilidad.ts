@@ -65,8 +65,8 @@ export function useTabTrazabilidad() {
     try {
       const res = await consultarTrazabilidad(busqueda);
       setEventos(res.data);
-    } catch (err: any) {
-      setError(err?.message || 'Error consultando la trazabilidad');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error consultando la trazabilidad');
     } finally {
       setLoading(false);
     }
@@ -101,8 +101,8 @@ export function useTabTrazabilidad() {
         res.msg || `Reenvío solicitado. Estado: ${res.data?.transmission?.status || 'PENDING'}.`,
       );
       await handleBuscar();
-    } catch (err: any) {
-      setError(err?.message || 'Error solicitando el reenvío a la DIAN');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error solicitando el reenvío a la DIAN');
     } finally {
       setReenviando(false);
     }

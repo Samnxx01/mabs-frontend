@@ -21,9 +21,9 @@ export const postCreacionAdminTenantGlobalSincronizarUsuario = (usuarioId: strin
  * Ejecuta `GET /api/config/permisos/creacion/admin/tenant/global?{qs.toString()}` (cliente apiFetch).
  * Extraída de `UsuarioHerenciaEstado.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param qs - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param qs - Valor que se inserta en la ruta o en la query de la URL. (URLSearchParams o similar)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getPermisosCreacionAdminTenantGlobal = (qs: any) =>
+export const getPermisosCreacionAdminTenantGlobal = (qs: { toString(): string }) =>
     apiFetch(`/api/config/permisos/creacion/admin/tenant/global?${qs.toString()}`, { method: 'GET' });

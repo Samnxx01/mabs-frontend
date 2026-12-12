@@ -30,7 +30,7 @@ export function useEnlaceVentaParametrizacion(open: boolean, onOpenChange: (open
   const [loading, setLoading] = useState(false), [saving, setSaving] = useState(false);
   const [error, setError] = useState(''), [revision, setRevision] = useState(0);
   const sucio = useRef(dirty);
-  sucio.current = dirty;
+  useEffect(() => { sucio.current = dirty; }, [dirty]);
 
   useEffect(() => {
     if (!open) return;

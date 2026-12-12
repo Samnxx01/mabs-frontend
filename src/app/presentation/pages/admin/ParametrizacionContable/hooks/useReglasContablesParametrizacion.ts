@@ -195,12 +195,13 @@ export function useReglasContablesParametrizacion(props: ReglasContablesParametr
   };
 
 
+  const codigoReglaUnicaSeleccionada = reglaUnicaSeleccionada?.codigo;
   useEffect(() => {
-    if (!reglaUnicaSeleccionada) return;
+    if (!codigoReglaUnicaSeleccionada) return;
     Promise.all([
       inventarioService.listarProveedoresCompra(),
       reglasContablesService.listarCatalogoCodigos('DIAN_RESPONSABILIDADES'),
-      reglasContablesService.listarAplicacionesRegla(reglaUnicaSeleccionada.codigo),
+      reglasContablesService.listarAplicacionesRegla(codigoReglaUnicaSeleccionada),
     ])
       .then(([proveedores, responsabilidades, aplicaciones]) => {
         setProveedoresCatalogo(proveedores);
@@ -214,7 +215,7 @@ export function useReglasContablesParametrizacion(props: ReglasContablesParametr
         setPanelProveedoresSel([]);
         setPanelResponsabilidadesSel([]);
       });
-  }, [reglaUnicaSeleccionada?.codigo]);
+  }, [codigoReglaUnicaSeleccionada]);
 
 
   const panelBackendId = (row: { _id?: string; iud?: string } | string): string =>

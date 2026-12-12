@@ -1,3 +1,5 @@
+import type { CatalogoReglas, HerenciaGobernanza, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
+import { comoLista, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 import { gobernanzaEntityId } from "@/app/services/gobernanza/support/gobernanzaEntityId";
 import { resolveReglaLegacyId, resolveReglaPublicId } from "@/app/services/gobernanza/support/gobernanzaReglaEntityId";
 import { TENANT_SUPERADMIN_SCOPE_PREFIX } from "@/app/services/gobernanza/support/parametrosGobernanzaConstants";
@@ -21,12 +23,12 @@ export function crearCatalogoReglaFormulario(opciones: Opciones) {
         setCatalogSelectionFor, recortarSeleccionAlTechoRegla, ruleCatalog, getFieldValue,
         parsePoliticasRuntimeIdsFromRule, setPoliticasRuntimeCatalog, setReglasPoliticasRuntimeSel,
     } = opciones;
-    const pintarCatalogoDesdeHerenciaRow = (endpointId: string, h: any) => {
-        const vistasIds = (Array.isArray(h?.vistas) ? h.vistas : [])
-            .map((v: any) => String(v?._id || v?.iud || v || '').trim())
+    const pintarCatalogoDesdeHerenciaRow = (endpointId: string, h: HerenciaGobernanza) => {
+        const vistasIds = comoLista(h?.vistas)
+            .map((v) => String(leerProp(v, '_id') || leerProp(v, 'iud') || v || '').trim())
             .filter(Boolean);
-        const accionesIds = (Array.isArray(h?.acciones) ? h.acciones : [])
-            .map((a: any) => String(a?._id || a?.iud || a || '').trim())
+        const accionesIds = comoLista(h?.acciones)
+            .map((a) => String(leerProp(a, '_id') || leerProp(a, 'iud') || a || '').trim())
             .filter(Boolean);
         setCatalogSelectionFor(endpointId, recortarSeleccionAlTechoRegla(endpointId, vistasIds, accionesIds));
     };
@@ -36,15 +38,15 @@ export function crearCatalogoReglaFormulario(opciones: Opciones) {
             setCatalogSelectionFor(endpointId, { vistas: [], acciones: [] });
             return;
         }
-        const vistasIds = (Array.isArray(rule?.recurso) ? rule.recurso : [])
-            .map((v: any) => String(v?._id || v?.iud || v || '').trim())
+        const vistasIds = comoLista(rule?.recurso)
+            .map((v) => String(leerProp(v, '_id') || leerProp(v, 'iud') || v || '').trim())
             .filter(Boolean);
-        const accionesIds = (Array.isArray(rule?.accionesUsu) ? rule.accionesUsu : [])
-            .map((a: any) => String(a?._id || a?.iud || a || '').trim())
+        const accionesIds = comoLista(rule?.accionesUsu)
+            .map((a) => String(leerProp(a, '_id') || leerProp(a, 'iud') || a || '').trim())
             .filter(Boolean);
         setCatalogSelectionFor(endpointId, { vistas: vistasIds, acciones: accionesIds });
     };
-    const loadRuleCatalogParaAlcance = async (endpointId: string): Promise<Record<string, any>> => {
+    const loadRuleCatalogParaAlcance = async (endpointId: string): Promise<CatalogoReglas> => {
         // El valor del campo puede venir como objeto (opcion completa): se resuelve a su id, nunca a "[object Object]".
         const tgSel = gobernanzaEntityId(getFieldValue(endpointId, 'tenantGlobal'));
         const reglasParams: {
@@ -59,10 +61,10 @@ export function crearCatalogoReglaFormulario(opciones: Opciones) {
         else if (tgSel) {
             reglasParams.tenantGlobal = toMongoIdQueryParam(tgSel);
         }
-        const res: any = await fetchReglasTenantCached(reglasParams);
+        const res: unknown = await fetchReglasTenantCached(reglasParams);
         const rows = pickArray(res, ['data', 'reglas', 'items']);
-        const rulesMap: Record<string, any> = {};
-        rows.forEach((r: any) => {
+        const rulesMap: CatalogoReglas = {};
+        rows.forEach((r) => {
             const rid = resolveReglaPublicId(r);
             const ridRaw = resolveReglaLegacyId(r);
             if (rid)
@@ -72,7 +74,7 @@ export function crearCatalogoReglaFormulario(opciones: Opciones) {
         });
         return rulesMap;
     };
-    const cargarPoliticasRuntimeParaReglaActualizar = (endpointId: string, rule: any) => {
+    const cargarPoliticasRuntimeParaReglaActualizar = (endpointId: string, rule: ReglaGobernanza) => {
         const idsFromRule = parsePoliticasRuntimeIdsFromRule(rule);
         void fetchPoliticasRuntimeCatalogo({})
             .then((rows) => {

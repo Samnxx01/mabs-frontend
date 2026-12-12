@@ -71,7 +71,7 @@ export function useTarjetaAlcanceFormulariosTenant({ modules, focusTarjeta, open
         if (mod) setModuloParametrizarPath(mod.path);
       }
     },
-    [rows, modules, refreshRamasSeleccionadas, refreshTarjetasConfig],
+    [rows, modules, refreshRamasSeleccionadas, refreshTarjetasConfig, setSelectedTarjetaConfigId, setSelectedSaIds, setSeleccionSaId, setSelectedRutas, setRutaContextoId, setSelectedUsuarios, setModuloParametrizarPath],
   );
 
   useEffect(() => {

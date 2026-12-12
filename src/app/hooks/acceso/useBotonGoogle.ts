@@ -13,8 +13,11 @@ export function useBotonGoogle(disabled: boolean, onCredential: (credential: str
     const container = useRef<HTMLDivElement>(null);
     const callback = useRef(onCredential);
     const busy = useRef(disabled);
-    callback.current = onCredential;
-    busy.current = disabled;
+    // Las últimas versiones del callback y del bloqueo se guardan en un efecto (se declara antes que el de Google).
+    useEffect(() => {
+        callback.current = onCredential;
+        busy.current = disabled;
+    });
     const [error, setError] = useState('');
     const { googleClientId: clientId } = useConfiguracionPublica();
     useEffect(() => {

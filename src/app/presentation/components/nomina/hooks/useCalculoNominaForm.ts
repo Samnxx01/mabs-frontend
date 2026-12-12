@@ -63,9 +63,9 @@ export function useCalculoNominaForm() {
       setConceptosHoras(conceptosDeEntrada(config));
       setActivos({});
       setHoras({});
-    } catch (e: any) {
+    } catch (e: unknown) {
       setConceptosHoras([]);
-      toast.error(e?.message || 'No hay configuración activa para cargar conceptos');
+      toast.error((e as { message?: string } | null)?.message || 'No hay configuración activa para cargar conceptos');
     } finally {
       setLoadingConceptos(false);
     }
@@ -74,11 +74,15 @@ export function useCalculoNominaForm() {
 
   useEffect(() => {
     void cargarConceptos();
+    // Solo al montar: cargarConceptos cambia en cada render y reenviaría la petición.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
   useEffect(() => {
     if (periodo) void cargarConceptos(`${periodo}-01`);
+    // Solo cuando cambia el periodo: cargarConceptos cambia en cada render y reenviaría la petición.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodo]);
 
 
@@ -147,8 +151,8 @@ export function useCalculoNominaForm() {
       const data = soloSimular ? await simularNomina(payload) : await calcularNomina(payload);
       setResultado(data);
       toast.success(soloSimular ? 'Simulación completada' : 'Cálculo guardado');
-    } catch (e: any) {
-      toast.error(e?.message || 'Error en el cálculo');
+    } catch (e: unknown) {
+      toast.error((e as { message?: string } | null)?.message || 'Error en el cálculo');
       setResultado(null);
     } finally {
       setLoading(false);

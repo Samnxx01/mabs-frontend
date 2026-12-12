@@ -19,30 +19,39 @@ export function useRecuperacionesAlta() {
   const [reintentando, setReintentando] = useState<string | null>(null);
   const [mensajeConciliacion, setMensajeConciliacion] = useState('');
   const key = JSON.stringify([user?._id, user?.auth?.tenantScope, permitido, abierto, estado, cursor]);
-  const contexto = useRef({ key });
-  if (contexto.current.key !== key) contexto.current = { key };
-  const scope = contexto.current, activo = useRef(false), lectura = useRef(0), ultimaLectura = useRef<object | null>(null);
+  // El ámbito es un objeto nuevo por clave; se renueva durante el render al comparar con la clave previa (sin escribir refs).
+  const [ambito, setAmbito] = useState({ key });
+  let scope = ambito;
+  if (ambito.key !== key) { scope = { key }; setAmbito(scope); }
+  const contexto = useRef(scope), activo = useRef(false), lectura = useRef(0);
   const peticion = useRef<AbortController | null>(null), bloqueo = useRef<{ scope: object; promesa: Promise<void> } | null>(null);
-  const estadoScope = useRef<object | null>(null);
+  // Marcas de propiedad por ámbito (último dato recibido, último estado visible y bloqueo vigente): se leen en el render, por eso son estado.
+  const [ultimaLectura, setUltimaLectura] = useState<object | null>(null);
+  const [estadoScope, setEstadoScope] = useState<object | null>(null);
+  const [bloqueoScope, setBloqueoScope] = useState<object | null>(null);
+  // El ámbito vigente se sincroniza antes que el resto de efectos (se declara primero).
+  useEffect(() => { contexto.current = scope; });
   useEffect(() => { activo.current = true; return () => { activo.current = false; peticion.current?.abort(); }; }, []);
   const vigente = useCallback(() => activo.current && contexto.current === scope, [scope]);
   /** Una respuesta antigua no puede restaurar tareas de otro actor, filtro o apertura. */
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Falso positivo: el compilador infiere los setters (estables) como dependencias; listarlos haría inestable el callback y repetiría la lectura.
   const refrescar = useCallback(async () => {
     if (!permitido || !abierto || !vigente()) return;
     const secuencia = ++lectura.current;
     peticion.current?.abort();
     const controller = new AbortController(); peticion.current = controller;
-    estadoScope.current = scope; setCargando(true); setError('');
+    setEstadoScope(scope); setCargando(true); setError('');
     try {
       const datos = await listarRecuperacionesAlta(estado, controller.signal, cursor);
-      if (vigente() && secuencia === lectura.current) { ultimaLectura.current = scope; setPagina(datos); }
+      if (vigente() && secuencia === lectura.current) { setUltimaLectura(scope); setPagina(datos); }
     } catch (err) {
       if (vigente() && secuencia === lectura.current && !controller.signal.aborted) setError(err instanceof Error ? err.message : 'No se pudo consultar la recuperacion.');
     } finally { if (vigente() && secuencia === lectura.current) setCargando(false); }
   }, [permitido, abierto, estado, cursor, scope, vigente]);
   useEffect(() => {
     void refrescar();
-    return () => { ++lectura.current; peticion.current?.abort(); };
+    // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
+    const lecturaCierre = lectura; return () => { ++lecturaCierre.current; peticion.current?.abort(); };
   }, [refrescar]);
   useEffect(() => {
     if (!permitido || !abierto) return;
@@ -54,10 +63,11 @@ export function useRecuperacionesAlta() {
     return () => { clearInterval(timer); clearTimeout(diferido); window.removeEventListener(RECUPERACION_ALTA_BROWSER_EVENT, invalidar); };
   }, [permitido, abierto, refrescar]);
   /** Un solo POST por apertura/actor; un fallo de la lectura posterior no repite el POST confirmado. */
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Falso positivo: el compilador infiere los setters (estables) como dependencias; las dependencias manuales son las correctas.
   const ejecutar = useCallback((id: string, conciliar = false): Promise<void> => {
     if (!permitido || !abierto || !vigente()) return Promise.resolve();
     if (bloqueo.current) return bloqueo.current.promesa;
-    estadoScope.current = scope; setReintentando(id); setError(''); setMensajeConciliacion('');
+    setEstadoScope(scope); setReintentando(id); setError(''); setMensajeConciliacion('');
     const promesa = Promise.resolve().then(async () => {
       try {
         if (!vigente()) return;
@@ -66,15 +76,15 @@ export function useRecuperacionesAlta() {
         if (vigente()) await refrescar();
       }
       catch (err) { if (vigente()) setError(err instanceof Error ? err.message : 'No se pudo solicitar el reintento.'); }
-      finally { if (bloqueo.current?.promesa === promesa) bloqueo.current = null; if (vigente()) setReintentando(null); }
+      finally { if (bloqueo.current?.promesa === promesa) { bloqueo.current = null; setBloqueoScope(null); } if (vigente()) setReintentando(null); }
     });
-    bloqueo.current = { scope, promesa }; return promesa;
+    bloqueo.current = { scope, promesa }; setBloqueoScope(scope); return promesa;
   }, [permitido, abierto, scope, vigente, refrescar]);
   return { permitido, abierto, setAbierto, estado, setEstado: (valor: EstadoRecuperacionAlta | '') => { setCursor(''); setEstado(valor); }, refrescar,
     reintentar: (id: string) => ejecutar(id), conciliar: (id: string) => ejecutar(id, true),
-    mensajeConciliacion: estadoScope.current === scope ? mensajeConciliacion : '',
-    inicio: () => setCursor(''), hayAnterior: Boolean(cursor), siguiente: ultimaLectura.current === scope ? pagina.siguiente : null,
-    avanzar: () => { if (ultimaLectura.current === scope && pagina.siguiente) setCursor(pagina.siguiente); },
-    tareas: ultimaLectura.current === scope ? pagina.tareas : [], cargando: cargando && estadoScope.current === scope,
-    error: estadoScope.current === scope ? error : '', reintentando: bloqueo.current?.scope === scope ? reintentando : null };
+    mensajeConciliacion: estadoScope === scope ? mensajeConciliacion : '',
+    inicio: () => setCursor(''), hayAnterior: Boolean(cursor), siguiente: ultimaLectura === scope ? pagina.siguiente : null,
+    avanzar: () => { if (ultimaLectura === scope && pagina.siguiente) setCursor(pagina.siguiente); },
+    tareas: ultimaLectura === scope ? pagina.tareas : [], cargando: cargando && estadoScope === scope,
+    error: estadoScope === scope ? error : '', reintentando: bloqueoScope === scope ? reintentando : null };
 }

@@ -46,11 +46,11 @@ export const getListarUserCoporativoPerfilPublico = () =>
  * Ejecuta `POST /api/configuracion/parametrizacion/corporativo/perfil` (cliente apiFetch; envía cuerpo).
  * Extraída de `PerfilCorporativo.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param payload - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfiguracionParametrizacionCorporativoPerfil = (payload: any) =>
+export const postConfiguracionParametrizacionCorporativoPerfil = (payload: unknown) =>
     apiFetch('/api/configuracion/parametrizacion/corporativo/perfil', {
                 method: 'POST',
                 body: payload,
@@ -61,11 +61,11 @@ export const postConfiguracionParametrizacionCorporativoPerfil = (payload: any) 
  * Extraída de `PerfilCorporativo.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param perfilId - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param updateForm - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param updateForm - Dato que forma parte del cuerpo/opciones de la petición. (objeto abierto)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfiguracionParametrizacionActualizarCorporativoPerfil = (perfilId: string, updateForm: any) =>
+export const putConfiguracionParametrizacionActualizarCorporativoPerfil = (perfilId: string, updateForm: { represeLegaEmpresa?: unknown; tipo_sociedad?: unknown; [campo: string]: unknown }) =>
     apiFetch(`/api/configuracion/parametrizacion/actualizar/corporativo/perfil/${perfilId}`, {
                 method: 'PUT',
                 body: {

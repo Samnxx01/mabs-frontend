@@ -20,6 +20,7 @@ export function useEstadoParametrosDiagnostico(actualizacion?: number) {
     void consultarConfiguracionDiagnostico().then(data => { if (vigente) setDatos(data); })
       .catch(() => { if (vigente) { setDatos(null); setError(true); } });
     return () => { vigente = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se vuelve a consultar al cambiar la sesión (correo) o la señal de actualización; incluir `user` repetiría la petición en cada render
   }, [user?.correo, actualizacion]);
 
   // Cambio de parámetros en otra sesión: se actualiza sin borrar lo mostrado si la consulta falla.

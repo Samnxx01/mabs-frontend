@@ -30,9 +30,9 @@ export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { t
       setData(response?.data || null);
       tieneDatos.current = true;
       setError('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Un fallo en una actualización en vivo no debe tapar los datos que ya se están viendo.
-      if (!silencioso) setError(err?.message || 'No fue posible consultar tu árbol de referidos.');
+      if (!silencioso) setError((err as { message?: string } | null)?.message || 'No fue posible consultar tu árbol de referidos.');
     } finally {
       setCargando(false);
       setActualizando(false);

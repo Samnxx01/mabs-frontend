@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 
 export type ActorScope = {
   rol: string;
@@ -84,11 +85,11 @@ export type ParametrizacionEmpleadoOption = {
   isDefault?: boolean;
 };
 
-const toActorScope = (raw: any): ActorScope => ({
-  rol: String(raw?.rol || ''),
-  tenantSuperAdminId: raw?.tenantSuperAdminId ? String(raw.tenantSuperAdminId) : null,
-  tenantGlobalId: raw?.tenantGlobalId ? String(raw.tenantGlobalId) : null,
-  tenantCorporativoId: raw?.tenantCorporativoId ? String(raw.tenantCorporativoId) : null,
+const toActorScope = (raw: unknown): ActorScope => ({
+  rol: String(leerProp(raw, 'rol') || ''),
+  tenantSuperAdminId: leerProp(raw, 'tenantSuperAdminId') ? String(leerProp(raw, 'tenantSuperAdminId')) : null,
+  tenantGlobalId: leerProp(raw, 'tenantGlobalId') ? String(leerProp(raw, 'tenantGlobalId')) : null,
+  tenantCorporativoId: leerProp(raw, 'tenantCorporativoId') ? String(leerProp(raw, 'tenantCorporativoId')) : null,
 });
 
 export async function getEmpleadoGlobalContext(): Promise<{
@@ -101,7 +102,7 @@ export async function getEmpleadoGlobalContext(): Promise<{
   ]);
 
   const actor = toActorScope(selectsRes?.data?.actor || {});
-  const rows: any[] = Array.isArray(tenantGlobalesRes?.tenants)
+  const rows: unknown[] = Array.isArray(tenantGlobalesRes?.tenants)
     ? tenantGlobalesRes.tenants
     : Array.isArray(tenantGlobalesRes?.data)
       ? tenantGlobalesRes.data
@@ -111,12 +112,12 @@ export async function getEmpleadoGlobalContext(): Promise<{
 
   const tenantGlobales = rows
     .map((item) => {
-      const id = String(item?.id || item?._id || '').trim();
+      const id = String(leerProp(item, 'id') || leerProp(item, '_id') || '').trim();
       if (!id) return null;
       return {
         id,
-        label: String(item?.label || item?.rol || item?.nombre || id),
-        tenantSuperAdminId: item?.tenantSuperAdminId ? String(item.tenantSuperAdminId) : undefined,
+        label: String(leerProp(item, 'label') || leerProp(item, 'rol') || leerProp(item, 'nombre') || id),
+        tenantSuperAdminId: leerProp(item, 'tenantSuperAdminId') ? String(leerProp(item, 'tenantSuperAdminId')) : undefined,
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
@@ -132,7 +133,7 @@ export async function getTenantCorporativos(params?: { tenantGlobal?: string }):
     method: 'GET',
   });
 
-  const rows: any[] = Array.isArray(response?.data)
+  const rows: unknown[] = Array.isArray(response?.data)
     ? response.data
     : Array.isArray(response?.items)
       ? response.items
@@ -140,29 +141,29 @@ export async function getTenantCorporativos(params?: { tenantGlobal?: string }):
 
   return rows
     .map((item) => {
-      const id = String(item?.id || item?._id || '').trim();
+      const id = String(leerProp(item, 'id') || leerProp(item, '_id') || '').trim();
       const tenantGlobalId = String(
-        item?.tenantGlobal?._id || item?.tenantGlobal || item?.tenantGlobalId || ''
+        leerProp(item, 'tenantGlobal', '_id') || leerProp(item, 'tenantGlobal') || leerProp(item, 'tenantGlobalId') || ''
       ).trim();
       if (!id) return null;
       return {
         id,
-        label: String(item?.label || item?.name || item?.nombre || item?.coporativo || id),
+        label: String(leerProp(item, 'label') || leerProp(item, 'name') || leerProp(item, 'nombre') || leerProp(item, 'coporativo') || id),
         tenantGlobalId,
       };
     })
     .filter((item): item is TenantCorporativoOption => item !== null);
 }
 
-const mapRolCorporativo = (item: any): RolCorporativoOption | null => {
-  const id = String(item?._id || item?.id || '').trim();
-  const tenantCorporativoId = String(item?.tenantCorporativo || item?.tenantCorporativoId || '').trim();
+const mapRolCorporativo = (item: unknown): RolCorporativoOption | null => {
+  const id = String(leerProp(item, '_id') || leerProp(item, 'id') || '').trim();
+  const tenantCorporativoId = String(leerProp(item, 'tenantCorporativo') || leerProp(item, 'tenantCorporativoId') || '').trim();
   if (!id) return null;
   return {
     id,
-    label: String(item?.rol || 'Rol corporativo'),
+    label: String(leerProp(item, 'rol') || 'Rol corporativo'),
     tenantCorporativoId,
-    heredarPermisos: Boolean(item?.heredarPermisos),
+    heredarPermisos: Boolean(leerProp(item, 'heredarPermisos')),
   };
 };
 
@@ -174,7 +175,7 @@ export async function getRolesCorporativos(params?: { tenantCorporativoId?: stri
     method: 'GET',
   });
 
-  const rows: any[] = Array.isArray(response?.data) ? response.data : [];
+  const rows: unknown[] = Array.isArray(response?.data) ? response.data : [];
   return rows
     .map(mapRolCorporativo)
     .filter((item): item is RolCorporativoOption => item !== null);
@@ -227,25 +228,25 @@ export async function listEmpleadosGlobal(params: {
   return Array.isArray(response?.data) ? response.data : [];
 }
 
-export async function createEmpleadoGlobal(payload: CrearEmpleadoGlobalPayload): Promise<any> {
+export async function createEmpleadoGlobal(payload: CrearEmpleadoGlobalPayload): Promise<unknown> {
   return apiFetch('/api/governance/empleados-global', {
     method: 'POST',
     body: payload,
   });
 }
 
-const mapParametrizacionEmpleado = (item: any): ParametrizacionEmpleadoOption | null => {
-  const id = String(item?._id || item?.id || '').trim();
-  const tipo = String(item?.tipo || '').trim().toUpperCase() as ParametrizacionEmpleadoTipo;
-  const valor = String(item?.valor || '').trim().toUpperCase();
-  const tenantCorporativoId = String(item?.tenantCorporativoId || '').trim();
+const mapParametrizacionEmpleado = (item: unknown): ParametrizacionEmpleadoOption | null => {
+  const id = String(leerProp(item, '_id') || leerProp(item, 'id') || '').trim();
+  const tipo = String(leerProp(item, 'tipo') || '').trim().toUpperCase() as ParametrizacionEmpleadoTipo;
+  const valor = String(leerProp(item, 'valor') || '').trim().toUpperCase();
+  const tenantCorporativoId = String(leerProp(item, 'tenantCorporativoId') || '').trim();
   if (!id || !tipo || !valor) return null;
   return {
     id,
     tipo,
     valor,
     tenantCorporativoId,
-    isDefault: Boolean(item?.isDefault),
+    isDefault: Boolean(leerProp(item, 'isDefault')),
   };
 };
 
@@ -253,7 +254,7 @@ export async function getParametrizacionEmpleado(tenantCorporativoId: string): P
   const response = await apiFetch(`/api/governance/empleados-global/parametrizacion?tenantCorporativoId=${tenantCorporativoId}`, {
     method: 'GET',
   });
-  const rows: any[] = Array.isArray(response?.data) ? response.data : [];
+  const rows: unknown[] = Array.isArray(response?.data) ? response.data : [];
   return rows
     .map(mapParametrizacionEmpleado)
     .filter((item): item is ParametrizacionEmpleadoOption => item !== null);

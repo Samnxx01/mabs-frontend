@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { upsertGobernanzaModuloTipo } from '../gobernanzaModuloService';
 import type { GobernanzaModuloTipoApi } from '../gobernanzaModuloApiTypes';
@@ -54,18 +54,19 @@ export function useGobernanzaModuloTipoCrear({
   const [sectionNueva, setSectionNueva] = useState('');
   const [guardando, setGuardando] = useState(false);
 
-  const aplicarDefaults = () => {
+  const hintCodigo = hints.codigo;
+  const aplicarDefaults = useCallback(() => {
     setNombre('');
-    setCodigo(hints.codigo);
+    setCodigo(hintCodigo);
     setSectionModo('existente');
     setSectionExistente(sectionInicial);
     setSectionNueva('');
-  };
+  }, [hintCodigo, sectionInicial]);
 
   useEffect(() => {
     if (!open) return;
     aplicarDefaults();
-  }, [open, sectionInicial, hints.codigo]);
+  }, [open, aplicarDefaults]);
 
   useEffect(() => {
     if (!open || sectionModo === 'nueva') return;

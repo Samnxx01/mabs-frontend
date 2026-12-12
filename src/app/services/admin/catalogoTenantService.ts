@@ -1,12 +1,13 @@
 // Servicio HTTP del catálogo dinámico de la vista «Catálogo Tenant» (/api/catalogo-tenant).
 import { apiFetch } from '@/app/services/api';
+import { leerProp } from '@/app/services/comun/objetoAbierto';
 import type {
   CatalogoTenant, EndpointSpec, MetodoCatalogo, SeccionCatalogo,
 } from '@/app/types/catalogoTenant';
 
 export type SegmentoCatalogo = 'secciones' | 'endpoints' | 'metodos';
 
-type Fila = Record<string, any>;
+type Fila = Record<string, unknown>;
 
 const aSeccion = ({ codigo, ...resto }: Fila) => ({ id: codigo, ...resto }) as SeccionCatalogo;
 const aEndpoint = ({ codigo, seccion, ...resto }: Fila) =>
@@ -25,8 +26,8 @@ export const obtenerCatalogoTenant = async (): Promise<CatalogoTenant> => {
   };
 };
 
-const exigirOk = (response: Fila) => {
-  if (response?.ok === false) throw new Error(response.msg || 'No se pudo guardar el catálogo.');
+const exigirOk = <T>(response: T): T => {
+  if (leerProp(response, 'ok') === false) throw new Error(String(leerProp(response, 'msg') || 'No se pudo guardar el catálogo.'));
   return response;
 };
 

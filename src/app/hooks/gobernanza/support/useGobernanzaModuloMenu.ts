@@ -290,11 +290,9 @@ export function useGobernanzaModuloMenu({ moduloSlug, sectionKey = null, menuPat
     }, [
         menuPathNorm,
         menuAcciones,
-        config.section,
         config.formularioComponent,
         config.defaultActionId,
         menuConfigApi,
-        usaMenuPorRuta,
         searchParams,
         actionQueryParam,
         preferredActionNorm,

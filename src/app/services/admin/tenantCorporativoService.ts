@@ -1,6 +1,6 @@
 // Servicio HTTP de TenantCorporativo.tsx (extraído del componente para centralizar las llamadas a la API).
 // Cada función conserva la URL, el método y el cuerpo originales; el componente solo la invoca.
-import { apiFetch } from '@/app/services/api';
+import { apiFetch, type ApiHeaders } from '@/app/services/api';
 
 /**
  * Ejecuta `GET /api/config/permisos/corporativo/listar/catalogo/tenant/corporativo` (cliente apiFetch).
@@ -79,14 +79,14 @@ export const getConfigPermisosCorporativoListarTenant = () =>
  * Extraída de `TenantCorporativo.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param path - Valor que se inserta en la ruta o en la query de la URL. (string)
- * @param endpoint - Dato que forma parte del cuerpo/opciones de la petición. (any)
- * @param headers - Cabeceras HTTP adicionales de la petición. (any)
+ * @param endpoint - Dato que forma parte del cuerpo/opciones de la petición. ({ method })
+ * @param headers - Cabeceras HTTP adicionales de la petición. (ApiHeaders | undefined)
  * @param hasBody - Dato que forma parte del cuerpo/opciones de la petición. (boolean)
- * @param body - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param body - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const getApi = (path: string, endpoint: any, headers: any, hasBody: boolean, body: any) =>
+export const getApi = (path: string, endpoint: { method?: string }, headers: ApiHeaders | undefined, hasBody: boolean, body: unknown) =>
     apiFetch(path, {
         method: endpoint.method,
         headers,

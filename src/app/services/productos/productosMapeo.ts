@@ -4,6 +4,7 @@
 
 import type { BackendCategoria, BackendProducto } from './productosTipos';
 import type { Product as ComponentProduct } from '../../../types/components';
+import { imagenesProducto } from '../productoDetalleVista';
 
 // ── Mapeo backend → ComponentProduct (para ProductCard) ───────────────────
 
@@ -108,8 +109,6 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
   const descripcionOrigen = typeof origen === 'object' && origen !== null
     ? String(origen.descripcionCorta || origen.descripcion || '').trim()
     : '';
-  const imagenesRelacion = Array.isArray(relacion?.imagenes) ? relacion.imagenes : [];
-  const imagenesProducto = Array.isArray(p.imagenes) ? p.imagenes : [];
   const precioOriginal = Number(relacion?.precio ?? p.precio ?? 0);
   const precioDetalle = p.precioDetalle ?? relacion?.precioDetalle;
   const precioFinalBackend = p.precioFinal ?? relacion?.precioFinal;
@@ -154,7 +153,8 @@ export function mapProducto(p: BackendProducto): ComponentProduct {
     price: precioMostrar,
     originalPrice: descuentoMonto > 0 ? precioOriginalMostrar : undefined,
     discount: porcentajeDescuento > 0 ? porcentajeDescuento : undefined,
-    image: imagenesRelacion[0] ? mediaSrc(imagenesRelacion[0]) : imagenesProducto[0] ? mediaSrc(imagenesProducto[0]) : PLACEHOLDER,
+    // Usa el mismo origen que la ficha y administracion; media tiene prioridad sobre URLs legacy.
+    image: imagenesProducto(p)[0] || PLACEHOLDER,
     category: nombreSubcategoria,
     imagenCard: p.imagenCard ?? relacion?.imagenCard ?? null,
   };

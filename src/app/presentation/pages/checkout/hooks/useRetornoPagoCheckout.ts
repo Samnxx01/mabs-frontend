@@ -50,7 +50,7 @@ export function useRetornoPagoCheckout({
       const stored = readCheckoutConfirmacion();
       if (stored) setPedidoConfirmado(stored);
     }
-  }, [activeStep, pedidoConfirmado]);
+  }, [activeStep, pedidoConfirmado, setPedidoConfirmado]);
 
 
   /** Retorno desde pasarela Wompi (PSE / checkout widget) → confirmación si APPROVED */

@@ -26,7 +26,7 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
 
   const comprobantes = comprobantesEntrada ?? [];
 
-  const saldosKardex = stockActual ?? [];
+  const saldosKardex = React.useMemo(() => stockActual ?? [], [stockActual]);
 
   const motivosList = motivos ?? [];
 

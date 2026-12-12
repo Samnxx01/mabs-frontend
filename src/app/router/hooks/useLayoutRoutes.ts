@@ -40,7 +40,8 @@ export function useLayoutRoutes() {
   const menuTagRoutesPrevRef = useRef<RouteConfig[]>([]);
 
   // Identidad estable del usuario: un nuevo objeto `user` (refresco de perfil/token) no debe reiniciar las rutas.
-  const usuarioKey = String((user as any)?._id ?? (user as any)?.iud ?? (user as any)?.id ?? (user as any)?.correo ?? (user ? 'sesion' : ''));
+  const usuarioIdentidad = user as { _id?: string; iud?: string; id?: string; correo?: string } | null | undefined;
+  const usuarioKey = String(usuarioIdentidad?._id ?? usuarioIdentidad?.iud ?? usuarioIdentidad?.id ?? usuarioIdentidad?.correo ?? (user ? 'sesion' : ''));
 
   const shownRouteWarningCodesRef = useRef<Set<string>>(new Set());
 
@@ -184,9 +185,10 @@ export function useLayoutRoutes() {
         setAuthorizedRoutes(routes as AuthorizedRoutes);
         menuTagRoutesPrevRef.current = tagRoutes;
         setMenuTagRoutes(tagRoutes);
-      } catch (error: any) {
-        console.error('Error cargando rutas:', error);
+      } catch (err: unknown) {
+        console.error('Error cargando rutas:', err);
         if (silent) return;
+        const error = err as { status?: number; response?: { status?: number }; message?: string } | null;
         const status = error?.status ?? error?.response?.status ?? null;
         setRouteLoadError({
           status,

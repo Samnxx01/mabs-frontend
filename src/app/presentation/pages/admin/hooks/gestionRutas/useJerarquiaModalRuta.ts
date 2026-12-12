@@ -62,7 +62,7 @@ export function useJerarquiaModalRuta({ formulario, tipos, jerarquiaContadores, 
         setCounterJerarquiaSuites([]);
       }
     })();
-  }, [needsCounterHierarchySelects]);
+  }, [needsCounterHierarchySelects, setCounterJerarquiaSuites]);
 
   useEffect(() => {
     if (!isModalOpen || !(isFormularioType || isSubFormularioType) || !String(activeSuiteIdForCounterModulos || '').trim()) {
@@ -84,7 +84,7 @@ export function useJerarquiaModalRuta({ formulario, tipos, jerarquiaContadores, 
         setCounterJerarquiaModulos([]);
       }
     })();
-  }, [isModalOpen, isFormularioType, isSubFormularioType, activeSuiteIdForCounterModulos]);
+  }, [isModalOpen, isFormularioType, isSubFormularioType, activeSuiteIdForCounterModulos, setCounterJerarquiaModulos]);
 
   useEffect(() => {
     if (!isModalOpen || !isSubFormularioType || !String(selectedModuloIdForSubForm || '').trim()) {
@@ -107,7 +107,7 @@ export function useJerarquiaModalRuta({ formulario, tipos, jerarquiaContadores, 
         setCounterJerarquiaFormularios([]);
       }
     })();
-  }, [isModalOpen, isSubFormularioType, selectedModuloIdForSubForm, selectedSuiteIdForSubForm]);
+  }, [isModalOpen, isSubFormularioType, selectedModuloIdForSubForm, selectedSuiteIdForSubForm, setCounterJerarquiaFormularios]);
 
   const subFormParentOptions = useMemo(
     () => {
@@ -123,6 +123,7 @@ export function useJerarquiaModalRuta({ formulario, tipos, jerarquiaContadores, 
 
   const filteredSubFormParentOptions = useMemo(
     () => subFormParentOptions.filter((route) => matchesRouteSearch(route, parentSelectSearch)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- matchesRouteSearch se recrea en cada render; solo cambia el resultado con la lista y el texto de búsqueda
     [subFormParentOptions, parentSelectSearch]
   );
 

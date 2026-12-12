@@ -46,11 +46,11 @@ export const getConfigParametrizacionListarLogosCoporativa2 = (id: string) =>
  * Ejecuta `PUT /api/config/parametrizacion/activar/logos/coporativa/{selectedLogo.id}` (cliente apiFetch; con sesión).
  * Extraída de `LogosCorporativos.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param selectedLogo - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param selectedLogo - Valor que se inserta en la ruta o en la query de la URL. ({ id })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfigParametrizacionActivarLogosCoporativa = (selectedLogo: any) =>
+export const putConfigParametrizacionActivarLogosCoporativa = (selectedLogo: { id: string | number }) =>
     apiFetch(`/api/config/parametrizacion/activar/logos/coporativa/${selectedLogo.id}`, {
         method: 'PUT',
         useAuth: true
@@ -60,11 +60,11 @@ export const putConfigParametrizacionActivarLogosCoporativa = (selectedLogo: any
  * Ejecuta `DELETE /api/config/parametrizacion/eliminar/logos/coporativa/{selectedLogo.id}` (cliente apiFetch; con sesión).
  * Extraída de `LogosCorporativos.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param selectedLogo - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param selectedLogo - Valor que se inserta en la ruta o en la query de la URL. ({ id })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const deleteConfigParametrizacionEliminarLogosCoporativa = (selectedLogo: any) =>
+export const deleteConfigParametrizacionEliminarLogosCoporativa = (selectedLogo: { id: string | number }) =>
     apiFetch(`/api/config/parametrizacion/eliminar/logos/coporativa/${selectedLogo.id}`, {
         method: 'DELETE',
         useAuth: true
@@ -88,11 +88,11 @@ export const deleteConfigParametrizacionEliminarLogosCoporativa2 = (logoId: stri
  * Ejecuta `PUT /api/config/parametrizacion/desactivar/logos/coporativa/{selectedLogo.id}` (cliente apiFetch; con sesión).
  * Extraída de `LogosCorporativos.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param selectedLogo - Valor que se inserta en la ruta o en la query de la URL. (any)
+ * @param selectedLogo - Valor que se inserta en la ruta o en la query de la URL. ({ id })
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfigParametrizacionDesactivarLogosCoporativa = (selectedLogo: any) =>
+export const putConfigParametrizacionDesactivarLogosCoporativa = (selectedLogo: { id: string | number }) =>
     apiFetch(`/api/config/parametrizacion/desactivar/logos/coporativa/${selectedLogo.id}`, {
         method: 'PUT',
         useAuth: true
@@ -132,12 +132,12 @@ export const putConfigParametrizacionPublicoLogosCoporativa = (logoId: string, n
  * Ejecuta `PUT /api/config/parametrizacion/dimensiones/logos/coporativa/{dimsLogo.id}` (cliente apiFetch; con sesión, envía cuerpo).
  * Extraída de `LogosCorporativos.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param dimsLogo - Valor que se inserta en la ruta o en la query de la URL. (any)
- * @param dimsDraft - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param dimsLogo - Valor que se inserta en la ruta o en la query de la URL. ({ id })
+ * @param dimsDraft - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const putConfigParametrizacionDimensionesLogosCoporativa = (dimsLogo: any, dimsDraft: any) =>
+export const putConfigParametrizacionDimensionesLogosCoporativa = (dimsLogo: { id: string | number }, dimsDraft: unknown) =>
     apiFetch(`/api/config/parametrizacion/dimensiones/logos/coporativa/${dimsLogo.id}`, {
         method: 'PUT',
         useAuth: true,
@@ -148,11 +148,11 @@ export const putConfigParametrizacionDimensionesLogosCoporativa = (dimsLogo: any
  * Ejecuta `POST /api/config/parametrizacion/guardar/logos/coporativa` (cliente apiFetch; envía cuerpo).
  * Extraída de `LogosCorporativos.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
- * @param formData - Dato que forma parte del cuerpo/opciones de la petición. (any)
+ * @param formData - Dato que forma parte del cuerpo/opciones de la petición. (unknown)
  *
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
-export const postConfigParametrizacionGuardarLogosCoporativa = (formData: any) =>
+export const postConfigParametrizacionGuardarLogosCoporativa = (formData: unknown) =>
     apiFetch('/api/config/parametrizacion/guardar/logos/coporativa', {
         method: 'POST',
         body: formData

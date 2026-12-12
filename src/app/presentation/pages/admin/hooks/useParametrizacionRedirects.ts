@@ -75,6 +75,7 @@ export function useParametrizacionRedirects() {
 
   useEffect(() => {
     void loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- se recarga solo al cambiar el alcance elegido; loadData se recrea en cada render
   }, [selectedScopeValue]);
 
   const routePaths = pathsDeCatalogo(routeCatalog);

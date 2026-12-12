@@ -25,7 +25,7 @@ export const socketEmitters = {
     },
 
     // Send custom event with data
-    sendCustomEvent: (event: keyof SocketEvents, data?: any): void => {
+    sendCustomEvent: (event: keyof SocketEvents, data?: unknown): void => {
         emitSocketEvent(event, data);
     },
 };

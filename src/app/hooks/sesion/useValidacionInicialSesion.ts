@@ -30,10 +30,11 @@ export function useValidacionInicialSesion({ loading, token, user, setToken, set
             if (getAuthToken() && !getSocket()) conectarSocket();
             setLoading(false);
         });
-    }, [refreshUserProfile]);
+    }, [refreshUserProfile, setToken, setLoading]);
 
     useEffect(() => {
         if (loading || !token || !user) return;
         void refreshUserProfile();
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo se revalida al cambiar la identidad del usuario (ids), no ante cada actualización de su objeto.
     }, [loading, token, user?._id, user?.id, user?.iud, refreshUserProfile]);
 }

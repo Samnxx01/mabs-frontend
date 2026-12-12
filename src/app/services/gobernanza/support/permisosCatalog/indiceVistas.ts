@@ -1,3 +1,5 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
+import type { DiosRecursoRow } from '@/app/services/gobernanza/support/diosReglaRecursosJerarquia';
 import { collectAllNodes, getEntityId, safeAccionEtiqueta, type Accion, type NodoRuta, type Vista } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
 
 /**
@@ -5,11 +7,11 @@ import { collectAllNodes, getEntityId, safeAccionEtiqueta, type Accion, type Nod
  * identificador crudo (`_id`) a la misma vista canónica.
  * @returns el resolvedor por lista de ids y el mapa de ids crudos a vistas canónicas
  */
-export function crearIndiceVistas(vistas: Vista[], rutasJerarquia: any[], diosRecursosJerarquiaFlat: any[]) {
+export function crearIndiceVistas(vistas: Vista[], rutasJerarquia: NodoRuta[], diosRecursosJerarquiaFlat: DiosRecursoRow[]) {
     // rawOID → canonical Vista (iud-keyed) built once per computePermisosCatalog call
     const _vistaById = new Map<string, Vista>(vistas.map((v) => [v.id, v]));
     const _rawOidToVista = new Map<string, Vista>();
-    rutasJerarquia.forEach((suite: any) => {
+    rutasJerarquia.forEach((suite) => {
         const suiteId = getEntityId(suite);
         const suiteRawOid = String(suite?._id || '').trim();
         if (suiteId) {
@@ -24,7 +26,7 @@ export function crearIndiceVistas(vistas: Vista[], rutasJerarquia: any[], diosRe
             if (suiteRawOid && suiteRawOid !== suiteId && !_rawOidToVista.has(suiteRawOid))
                 _rawOidToVista.set(suiteRawOid, _vistaById.get(suiteId) ?? sv);
         }
-        collectAllNodes(suite.children || []).forEach((node: any) => {
+        collectAllNodes(suite.children || []).forEach((node) => {
             const nodeId = getEntityId(node);
             const nodeRawOid = String(node?._id || '').trim();
             if (!nodeId)
@@ -97,21 +99,21 @@ export function vistasDesdeArbol(rutasJerarquia: NodoRuta[]): Vista[] {
  * @param fila documento de herencia
  * @param obtenerId cómo leer el identificador de cada referencia
  */
-export function catalogoDeHerencia(fila: any, obtenerId: (referencia: any) => string): { vistasCatalogo: Vista[]; accionesCatalogo: Accion[] } {
-    const vistasCatalogo = (Array.isArray(fila?.vistas) ? fila.vistas : [])
-        .map((v: any) => {
+export function catalogoDeHerencia(fila: unknown, obtenerId: (referencia: unknown) => string): { vistasCatalogo: Vista[]; accionesCatalogo: Accion[] } {
+    const vistasCatalogo = comoLista(leerProp(fila, 'vistas'))
+        .map((v) => {
         const id = obtenerId(v);
         if (!id)
             return null;
-        return { id, label: String(v?.name || v?.path || id), path: String(v?.path || '') };
+        return { id, label: String(leerProp(v, 'name') || leerProp(v, 'path') || id), path: String(leerProp(v, 'path') || '') };
     })
         .filter(Boolean) as Vista[];
-    const accionesCatalogo = (Array.isArray(fila?.acciones) ? fila.acciones : [])
-        .map((a: any) => {
+    const accionesCatalogo = comoLista(leerProp(fila, 'acciones'))
+        .map((a) => {
         const id = obtenerId(a);
         if (!id)
             return null;
-        return { id, label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || id)), method: String(a?.method || '') };
+        return { id, label: safeAccionEtiqueta(leerProp(a, 'etiquetas'), String(leerProp(a, 'method') || id)), method: String(leerProp(a, 'method') || '') };
     })
         .filter(Boolean) as Accion[];
     return { vistasCatalogo, accionesCatalogo };

@@ -60,11 +60,11 @@ export const getCurrentSession = async (): Promise<CurrentClientProfileResponse>
 export const getCurrentClientProfile = getCurrentSession;
 
 interface RegisterClienteData {
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 interface RegisterClienteResponse {
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export const registerCliente = async (registerData: RegisterClienteData): Promise<RegisterClienteResponse> => {

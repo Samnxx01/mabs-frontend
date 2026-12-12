@@ -4,7 +4,8 @@ import type { InventarioInvalidadoEvent } from '@/app/realtime/realtimeEventType
 
 export const useInventarioRealtime = (onInvalidado: (evento: InventarioInvalidadoEvent) => void | Promise<void>): void => {
   const handlerRef = useRef(onInvalidado);
-  handlerRef.current = onInvalidado;
+  // Última versión del manejador, guardada en un efecto declarado antes que el de suscripción.
+  useEffect(() => { handlerRef.current = onInvalidado; });
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let pending: InventarioInvalidadoEvent | null = null;

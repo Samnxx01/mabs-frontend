@@ -61,7 +61,7 @@ export interface RouteTreeResponse {
         estadoRuta?: boolean;
         order?: number;
         tipoNodo?: string | null;
-        children?: any[];
+        children?: unknown[];
     }>;
 }
 

@@ -36,8 +36,8 @@ export function useGestionMonedas() {
         try {
             const rows = await listarMonedasNormalizadas();
             if (rows) setMonedas(rows);
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al listar monedas.');
+        } catch (err: unknown) {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al listar monedas.');
         } finally {
             setLoadingLista(false);
         }
@@ -48,8 +48,8 @@ export function useGestionMonedas() {
         try {
             mostrarMensaje('success', await inicializarMonedasBase());
             await listarMonedas();
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al crear monedas base.');
+        } catch (err: unknown) {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al crear monedas base.');
         } finally {
             setLoadingCrear(false);
         }
@@ -65,8 +65,8 @@ export function useGestionMonedas() {
             await putApi(id, campo, estadoActual);
             setMonedas(prev => actualizarEstadoMonedaEnLista(prev, id, campo, !estadoActual));
             mostrarMensaje('success', `Moneda ${!estadoActual ? 'activada' : 'desactivada'} correctamente.`);
-        } catch (err: any) {
-            mostrarMensaje('error', err.message || 'Error al actualizar estado.');
+        } catch (err: unknown) {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al actualizar estado.');
         } finally {
             setLoadingToggle(null);
         }

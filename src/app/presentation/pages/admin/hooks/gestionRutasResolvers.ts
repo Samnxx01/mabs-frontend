@@ -1,8 +1,8 @@
 import { toast } from 'react-toastify';
-import { previewRoute, type Route, type TipoNodoRuta } from '@/app/services/routesService';
+import { previewRoute, type Route } from '@/app/services/routesService';
 import { normalizeMongoId, resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
-import { CounterRouteIndex } from './gestionRutasTipos';
+import { CounterRouteIndex, type RutaPoblada } from './gestionRutasTipos';
 
 /**
  * Resolutores puros de Gestión de Rutas: leen la ruta, el tipo de nodo o el catálogo que reciben y devuelven
@@ -10,11 +10,11 @@ import { CounterRouteIndex } from './gestionRutasTipos';
  */
 export const resolveRouteId = (route: Route): string => resolveRouteApiId(route);
 
-export const resolveNodeTypeId = (nodeType: TipoNodoRuta | any): string =>
+export const resolveNodeTypeId = (nodeType: unknown): string =>
   normalizeMongoId(nodeType);
 
 export const resolveActionIds = (route: Route): string[] => {
-  const raw = (route as any)?.acciones;
+  const raw = route?.acciones;
   if (!raw) return [];
   if (Array.isArray(raw)) {
     return raw
@@ -26,7 +26,7 @@ export const resolveActionIds = (route: Route): string[] => {
 };
 
 export const resolveParentId = (route: Route): string | null => {
-  const parent = route?.padreId as any;
+  const parent = route?.padreId;
   if (!parent) return null;
   if (typeof parent === 'string') return parent;
   return String(parent?._id || parent?.iud || '');
@@ -38,7 +38,7 @@ export const resolveRouteParentIdFromDoc = (route: Route): string | null => {
   const direct = resolveParentId(route);
   if (direct) return direct;
 
-  const ancestors = (route as any)?.ancestors;
+  const ancestors = (route as RutaPoblada)?.ancestors;
   if (Array.isArray(ancestors) && ancestors.length > 0) {
     for (let i = ancestors.length - 1; i >= 0; i -= 1) {
       const id = normalizeMongoId(ancestors[i]);
@@ -101,7 +101,7 @@ export const matchesNodeOptionSearch = (route: Route, search: string, label: str
 };
 
 export const resolveInheritedRouteId = (route: Route): string | null => {
-  const inherited = route?.heredaDeRuta as any;
+  const inherited = route?.heredaDeRuta;
   if (!inherited) return null;
   if (typeof inherited === 'string') return inherited;
   return String(inherited?._id || inherited?.iud || '');

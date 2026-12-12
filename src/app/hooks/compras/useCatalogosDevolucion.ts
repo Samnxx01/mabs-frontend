@@ -138,13 +138,14 @@ export function useConfigGeneralDevolucion() {
   const [mensaje, setMensaje] = useState('');
   const [validacion, setValidacion] = useState<ValidacionFlujo | null>(null);
 
-  const guardar = useCallback(async (valores: Partial<ConfigGeneralDevolucion>): Promise<void> => {
+  const guardar = useCallback(async (valores: Partial<ConfigGeneralDevolucion>): Promise<boolean> => {
     setGuardando(true); setError(null); setMensaje('');
     try {
       await guardarConfigGeneral(valores);
       comprasCacheStore.invalidar(claveCatalogo('general'));
       setMensaje('Configuración guardada.');
-    } catch (e) { setError(traducirErrorCompras(e)); } finally { setGuardando(false); }
+      return true;
+    } catch (e) { setError(traducirErrorCompras(e)); return false; } finally { setGuardando(false); }
   }, []);
 
   const sembrar = useCallback(async (): Promise<void> => {

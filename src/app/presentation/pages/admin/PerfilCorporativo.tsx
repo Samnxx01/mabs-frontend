@@ -86,7 +86,7 @@ const FormularioEmpresa = ({
     direcciones,
     ocultarRazonSocial = false,
 }: FormularioProps) => {
-    const updateField = (field: string, value: any) => {
+    const updateField = <K extends keyof FormularioProps['data']>(field: K, value: FormularioProps['data'][K]) => {
         setData({ ...data, [field]: value });
     };
 
@@ -133,12 +133,13 @@ const FormularioEmpresa = ({
                         {tiposSociedad.map((tipo) => {
                             const tipoId = catalogId(tipo);
                             if (!tipoId) return null;
-                            const tipoCatalogo = typeof tipo.tipo_sociedad === 'object'
+                            const tipoCatalogo: { tipo_sociedad?: unknown; nombre_sociedad?: string } = tipo.tipo_sociedad && typeof tipo.tipo_sociedad === 'object'
                                 ? tipo.tipo_sociedad
                                 : tipo;
+                            const etiquetaTipo = String(tipoCatalogo.tipo_sociedad || tipoCatalogo.nombre_sociedad || 'Sociedad');
                             return (
                                 <SelectItem key={tipoId} value={tipoId}>
-                                    {tipoCatalogo.tipo_sociedad || tipoCatalogo.nombre_sociedad || 'Sociedad'} - {tipo.nombre_sociedad}
+                                    {etiquetaTipo} - {tipo.nombre_sociedad}
                                 </SelectItem>
                             );
                         })}

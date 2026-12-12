@@ -1,3 +1,4 @@
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { safeAccionEtiqueta, type Accion, type Vista } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
 import { catalogoDeHerencia, vistasDesdeArbol, type IndiceVistas } from './indiceVistas';
 import type { CatalogoPermisos, PermisosCatalogDeps } from './tiposPermisosCatalog';
@@ -6,14 +7,18 @@ import type { CatalogoPermisos, PermisosCatalogDeps } from './tiposPermisosCatal
 export function catalogoPermUsuario(deps: PermisosCatalogDeps, indice: IndiceVistas, endpointId: string): CatalogoPermisos {
     const { vistas, rutasJerarquia, acciones, ruleCatalog, herenciasUsuario, tenantGlobalActor, getFieldValue, actorEsTenantGlobalScope, actorEsTenantSuperAdmin, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciaGlobalOpcionesParaTG, resolveReglaTechoPermUsuario } = deps;
     const { resolveVistaCatalogByIds } = indice;
-    const getId = (value: any): string => String(value?._id || value || '').trim();
+    const getId = (value: unknown): string => String(leerProp(value, '_id') || value || '').trim();
+    const idHerencia = (h: unknown): string => String(leerProp(h, 'iud') || leerProp(h, '_id') || '').trim();
+    const heredaIdDe = (h: unknown): string => String(leerProp(h, 'heredaGlobal', '_id') || leerProp(h, 'heredaGlobal') || '').trim();
+    const vistaDeReferencia = (v: unknown, id: string): Vista => ({ id, label: String(leerProp(v, 'name') || leerProp(v, 'path') || id), path: String(leerProp(v, 'path') || '') });
+    const accionDeReferencia = (a: unknown, id: string): Accion => ({ id, label: safeAccionEtiqueta(leerProp(a, 'etiquetas'), String(leerProp(a, 'method') || id)), method: String(leerProp(a, 'method') || '') });
     const reglaTecho = resolveReglaTechoPermUsuario(endpointId);
     if (reglaTecho) {
-        const recursoIds = (Array.isArray(reglaTecho?.recurso) ? reglaTecho.recurso : [])
-            .map((v: any) => getId(v))
+        const recursoIds = comoLista(reglaTecho.recurso)
+            .map((v) => getId(v))
             .filter(Boolean);
-        const accionIds = (Array.isArray(reglaTecho?.accionesUsu) ? reglaTecho.accionesUsu : [])
-            .map((a: any) => getId(a))
+        const accionIds = comoLista(reglaTecho.accionesUsu)
+            .map((a) => getId(a))
             .filter(Boolean);
         const accionByIdTecho = new Map(acciones.map((a) => [a.id, a]));
         const vistasDesdeRegla = resolveVistaCatalogByIds(recursoIds);
@@ -51,20 +56,20 @@ export function catalogoPermUsuario(deps: PermisosCatalogDeps, indice: IndiceVis
     };
     if (!selectedHeredaGlobal && actorEsTenantGlobalScope()) {
         sourceIds.forEach((sourceId) => {
-            const herencia = herenciasUsuario.find((h: any) => String(h?.iud || h?._id || '').trim() === sourceId);
+            const herencia = herenciasUsuario.find((h) => idHerencia(h) === sourceId);
             if (!herencia)
                 return;
-            (Array.isArray(herencia?.vistas) ? herencia.vistas : []).forEach((v: any) => {
+            comoLista(leerProp(herencia, 'vistas')).forEach((v) => {
                 const id = getId(v);
                 if (!id)
                     return;
-                addVista({ id, label: String(v?.name || v?.path || id), path: String(v?.path || '') });
+                addVista(vistaDeReferencia(v, id));
             });
-            (Array.isArray(herencia?.acciones) ? herencia.acciones : []).forEach((a: any) => {
+            comoLista(leerProp(herencia, 'acciones')).forEach((a) => {
                 const id = getId(a);
                 if (!id)
                     return;
-                addAccion({ id, label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || id)), method: String(a?.method || '') });
+                addAccion(accionDeReferencia(a, id));
             });
         });
         // Si hay vistas de herencias propias del TG, retornarlas; sino caer al last resort
@@ -74,34 +79,33 @@ export function catalogoPermUsuario(deps: PermisosCatalogDeps, indice: IndiceVis
     }
     if (!selectedHeredaGlobal && !actorEsTenantGlobalScope()) {
         sourceIds.forEach((sourceId) => {
-            const herenciaDirectaSA = herenciasUsuario.find((h: any) => String(h?.iud || h?._id || '').trim() === sourceId);
-            const herenciaConDatos = herenciaDirectaSA || herenciasUsuario.find((h: any) => {
-                const heredaId = String(h?.heredaGlobal?._id || h?.heredaGlobal || '').trim();
-                return heredaId === sourceId && Array.isArray(h?.vistas) && h.vistas.length > 0;
+            const herenciaDirectaSA = herenciasUsuario.find((h) => idHerencia(h) === sourceId);
+            const herenciaConDatos = herenciaDirectaSA || herenciasUsuario.find((h) => {
+                return heredaIdDe(h) === sourceId && comoLista(leerProp(h, 'vistas')).length > 0;
             });
             if (herenciaConDatos) {
-                (Array.isArray(herenciaConDatos?.vistas) ? herenciaConDatos.vistas : []).forEach((v: any) => {
+                comoLista(leerProp(herenciaConDatos, 'vistas')).forEach((v) => {
                     const id = getId(v);
                     if (!id)
                         return;
-                    addVista({ id, label: String(v?.name || v?.path || id), path: String(v?.path || '') });
+                    addVista(vistaDeReferencia(v, id));
                 });
-                (Array.isArray(herenciaConDatos?.acciones) ? herenciaConDatos.acciones : []).forEach((a: any) => {
+                comoLista(leerProp(herenciaConDatos, 'acciones')).forEach((a) => {
                     const id = getId(a);
                     if (!id)
                         return;
-                    addAccion({ id, label: safeAccionEtiqueta(a?.etiquetas, String(a?.method || id)), method: String(a?.method || '') });
+                    addAccion(accionDeReferencia(a, id));
                 });
                 return;
             }
             const rule = ruleCatalog[sourceId];
             if (!rule)
                 return;
-            const recursoIds = (Array.isArray(rule?.recurso) ? rule.recurso : [])
-                .map((v: any) => getId(v))
+            const recursoIds = comoLista(leerProp(rule, 'recurso'))
+                .map((v) => getId(v))
                 .filter(Boolean);
-            const accionIds = (Array.isArray(rule?.accionesUsu) ? rule.accionesUsu : [])
-                .map((a: any) => getId(a))
+            const accionIds = comoLista(leerProp(rule, 'accionesUsu'))
+                .map((a) => getId(a))
                 .filter(Boolean);
             resolveVistaCatalogByIds(recursoIds).forEach(addVista);
             accionIds
@@ -114,7 +118,7 @@ export function catalogoPermUsuario(deps: PermisosCatalogDeps, indice: IndiceVis
     }
     // TG scope: la herencia seleccionada ES el _id del registro herenciaGlobal (no tiene campo heredaGlobal)
     if (actorEsTenantGlobalScope()) {
-        const herencia = herenciasUsuario.find((h: any) => String(h?.iud || h?._id || '').trim() === selectedHeredaGlobal);
+        const herencia = herenciasUsuario.find((h) => idHerencia(h) === selectedHeredaGlobal);
         if (herencia) {
             const { vistasCatalogo, accionesCatalogo } = catalogoDeHerencia(herencia, getId);
             if (vistasCatalogo.length && accionesCatalogo.length) {
@@ -125,23 +129,22 @@ export function catalogoPermUsuario(deps: PermisosCatalogDeps, indice: IndiceVis
     }
     // SA scope: buscar primero por _id directo (herenciaGlobal directa del tenant)
     // y como fallback por campo h.heredaGlobal (referencia a regla - estilo antiguo)
-    const herenciaDirectaSA = herenciasUsuario.find((h: any) => String(h?.iud || h?._id || '').trim() === selectedHeredaGlobal);
-    const herenciaConDatos = herenciaDirectaSA || herenciasUsuario.find((h: any) => {
-        const heredaId = String(h?.heredaGlobal?._id || h?.heredaGlobal || '').trim();
-        return heredaId === selectedHeredaGlobal && Array.isArray(h?.vistas) && h.vistas.length > 0;
+    const herenciaDirectaSA = herenciasUsuario.find((h) => idHerencia(h) === selectedHeredaGlobal);
+    const herenciaConDatos = herenciaDirectaSA || herenciasUsuario.find((h) => {
+        return heredaIdDe(h) === selectedHeredaGlobal && comoLista(leerProp(h, 'vistas')).length > 0;
     });
     if (herenciaConDatos) {
         // Para SA: el techo del catálogo es la REGLA padre (66 vistas), no la herencia (45).
         // La herencia es un subconjunto de la regla — mostrar todas las vistas de la regla
         // para que el SA pueda ampliar/modificar la asignación de la herencia.
-        const ruleRef = String(herenciaConDatos?.heredaGlobal?._id || herenciaConDatos?.heredaGlobal || '').trim();
+        const ruleRef = heredaIdDe(herenciaConDatos);
         const parentRule = ruleRef ? ruleCatalog[ruleRef] : null;
         if (parentRule) {
-            const recursoIds = (Array.isArray(parentRule?.recurso) ? parentRule.recurso : [])
-                .map((v: any) => getId(v))
+            const recursoIds = comoLista(leerProp(parentRule, 'recurso'))
+                .map((v) => getId(v))
                 .filter(Boolean);
-            const accionIds = (Array.isArray(parentRule?.accionesUsu) ? parentRule.accionesUsu : [])
-                .map((a: any) => getId(a))
+            const accionIds = comoLista(leerProp(parentRule, 'accionesUsu'))
+                .map((a) => getId(a))
                 .filter(Boolean);
             const accionByIdMap = new Map(acciones.map((a) => [a.id, a]));
             const vistasDesdeRegla = resolveVistaCatalogByIds(recursoIds);
@@ -161,11 +164,11 @@ export function catalogoPermUsuario(deps: PermisosCatalogDeps, indice: IndiceVis
     // Fallback: si la herencia no trae datos, usar recurso/acciones de la regla.
     const rule = ruleCatalog[selectedHeredaGlobal];
     if (rule) {
-        const recursoIds = (Array.isArray(rule?.recurso) ? rule.recurso : [])
-            .map((v: any) => getId(v))
+        const recursoIds = comoLista(leerProp(rule, 'recurso'))
+            .map((v) => getId(v))
             .filter(Boolean);
-        const accionIds = (Array.isArray(rule?.accionesUsu) ? rule.accionesUsu : [])
-            .map((a: any) => getId(a))
+        const accionIds = comoLista(leerProp(rule, 'accionesUsu'))
+            .map((a) => getId(a))
             .filter(Boolean);
         const accionById = new Map(acciones.map((a) => [a.id, a]));
         const vistasCatalogo = resolveVistaCatalogByIds(recursoIds);

@@ -63,7 +63,7 @@ export function useEliminarRuta() {
 
   // Ruta elegida en este momento, para descartar respuestas en vivo de una selección anterior.
   const idRef = useRef(id);
-  idRef.current = id;
+  useEffect(() => { idRef.current = id; }, [id]);
 
   // Las rutas cambiaron en otra sesión: se actualizan lista y ficha sin indicadores de carga. No se
   // incrementa `revision`, que cerraría la confirmación abierta.

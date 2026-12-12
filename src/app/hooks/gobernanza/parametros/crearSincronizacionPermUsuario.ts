@@ -1,5 +1,6 @@
 import { conGuardiaRedireccion } from "@/app/router/redireccionRutasGuard";
 import { getPermisosCreacionAdminTenantGlobal } from "@/app/services/admin/parametrosGobernanzaService";
+import { leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 import { type PermisoItem } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
 import { toast } from "react-toastify";
 import type { crearSelectoresReglasGobernanza } from '@/app/services/gobernanza/selectoresReglasGobernanzaService';
@@ -40,14 +41,14 @@ export function crearSincronizacionPermUsuario(opciones: Opciones) {
             qsSync.set('soloActivos', 'true');
             qsSync.set('sincronizar', 'true');
             try {
-                const syncPayload: any = await getPermisosCreacionAdminTenantGlobal(qsSync);
-                const ctxSync = Number(syncPayload?.sincronizacionResumen?.contextosSincronizados ?? 0);
+                const syncPayload: unknown = await getPermisosCreacionAdminTenantGlobal(qsSync);
+                const ctxSync = Number(leerProp(syncPayload, 'sincronizacionResumen', 'contextosSincronizados') ?? 0);
                 if (ctxSync > 0) {
                     toast.info(`Servidor alineó ${ctxSync} contexto(s) de herencia con reglas.`);
                 }
             }
-            catch (syncErr: any) {
-                toast.warning(String(syncErr?.message || syncErr || 'GET sincronizar herencias no disponible; se sigue con recarga local.'));
+            catch (syncErr: unknown) {
+                toast.warning(String((syncErr as Error | undefined)?.message || syncErr || 'GET sincronizar herencias no disponible; se sigue con recarga local.'));
             }
             await hydrateData({ force: true });
             const herenciasTg = await cargarHerenciasExistentesTG(tgSel);
@@ -61,8 +62,8 @@ export function crearSincronizacionPermUsuario(opciones: Opciones) {
                 ? 'Catálogo actualizado: herencias y reglas releídas; checks según parametrización existente de usuarios seleccionados.'
                 : 'Catálogo actualizado. Marca usuarios destino y herencia para continuar.');
         }
-        catch (error: any) {
-            toast.error(String(error?.message || 'No se pudo sincronizar reglas'));
+        catch (error: unknown) {
+            toast.error(String((error as Error | undefined)?.message || 'No se pudo sincronizar reglas'));
         }
         finally {
             setReglasHerenciaSyncBusy(false);

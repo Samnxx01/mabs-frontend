@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { List, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { HttpMethod, FieldSpec, EndpointSpec, SeccionCatalogo } from './parametrizacionCatologTenantDatos';
-import { claseTono, iconoDe } from './components/catalogo-tenant/estilosCatalogo';
+import { claseTono, IconoCatalogo } from './components/catalogo-tenant/estilosCatalogo';
 
 /** Piezas de presentación de ParametrizacionCatologTenant; los colores llegan como tono de la paleta. */
 export const METHOD_ICON: Record<HttpMethod, React.ReactNode> = {
@@ -17,10 +17,9 @@ export const METHOD_ICON: Record<HttpMethod, React.ReactNode> = {
 
 /** Icono de una sección sobre el color de su tono. */
 export function SeccionIcono({ seccion }: { seccion?: SeccionCatalogo }) {
-  const Icono = iconoDe(seccion?.icono);
   return (
     <span className={cn('inline-flex shrink-0 rounded p-1', claseTono(seccion?.tono))}>
-      <Icono className="h-3.5 w-3.5" />
+      <IconoCatalogo nombre={seccion?.icono} className="h-3.5 w-3.5" />
     </span>
   );
 }

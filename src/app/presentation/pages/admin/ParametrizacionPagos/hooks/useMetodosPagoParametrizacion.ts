@@ -11,8 +11,6 @@ import { PadreDraft, PADRE_DRAFT_INICIAL, errorMessage, MetodosPagoParametrizaci
 export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionProps) {
   const { onMetodosActualizados } = props;
 
-  useParametrizacionRealtime(['metodos-pago'], () => cargar());
-
   const [alcanceOpen, setAlcanceOpen] = useState(false);
 
   const [metodos, setMetodos] = useState<MetodoPagoCatalogo[]>([]);
@@ -59,6 +57,7 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
     }
   }, []);
 
+  useParametrizacionRealtime(['metodos-pago'], () => cargar());
 
   const seleccionarPadre = async (padre: MetodoPagoPadre): Promise<void> => {
     setPadreSeleccionado(padre);

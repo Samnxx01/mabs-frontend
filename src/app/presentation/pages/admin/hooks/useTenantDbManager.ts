@@ -60,8 +60,8 @@ export function useTenantDbManager() {
     try {
       const res = await tenantDbService.listarActivos();
       setConfigs(res?.data ?? []);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error cargando configuraciones');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error cargando configuraciones');
     } finally {
       setLoading(false);
     }
@@ -72,8 +72,8 @@ export function useTenantDbManager() {
     try {
       const res = await tenantDbService.estadoPool();
       setPool({ pool: res.pool ?? {}, watchersActivos: res.watchersActivos ?? [] });
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error cargando pool');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error cargando pool');
     } finally {
       setPoolLoading(false);
     }
@@ -84,8 +84,8 @@ export function useTenantDbManager() {
     try {
       const res = await tenantDbService.listarTenantDisponibles();
       setTenantsDisponibles(res?.data ?? []);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error cargando tenants disponibles');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error cargando tenants disponibles');
     } finally {
       setTenantsLoading(false);
     }
@@ -95,8 +95,8 @@ export function useTenantDbManager() {
     try {
       const res = await tenantDbService.listarApisDominios();
       setApisDominios(Array.isArray(res?.data) ? res.data : []);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error cargando dominios');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error cargando dominios');
     }
   }, []);
 
@@ -144,7 +144,7 @@ export function useTenantDbManager() {
     try {
       const userStr = localStorage.getItem('user');
       if (!userStr) return;
-      const u = JSON.parse(userStr) as any;
+      const u = JSON.parse(userStr) as { tenantSuperAdminId?: unknown; auth?: { tenantScope?: { tenantSuperAdminId?: unknown } } } | null;
       const superAdminId =
         u?.tenantSuperAdminId ||
         u?.auth?.tenantScope?.tenantSuperAdminId ||
@@ -202,8 +202,8 @@ export function useTenantDbManager() {
       await tenantDbService.desactivar(configId);
       toast.success('Conexión desactivada');
       void cargarConfigs();
-    } catch (err: any) {
-      toast.error(err?.message ?? 'Error desactivando');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'Error desactivando');
     }
   };
 
@@ -225,8 +225,8 @@ export function useTenantDbManager() {
       const res = await tenantDbService.marcarEntorno(resolverConfigId(config), aProductiva);
       toast.success(res.msg);
       await Promise.all([cargarConfigs(), cargarPool()]);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'No se pudo cambiar el entorno');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'No se pudo cambiar el entorno');
     }
   };
 
@@ -239,8 +239,8 @@ export function useTenantDbManager() {
       const res = await tenantDbService.migrarSchemas(configId);
       toast.success(res?.msg ?? 'Conectividad validada correctamente');
       await Promise.all([cargarConfigs(), cargarPool()]);
-    } catch (err: any) {
-      toast.error(err?.message ?? 'No se pudo validar la conectividad de la BD');
+    } catch (err: unknown) {
+      toast.error((err as Error)?.message ?? 'No se pudo validar la conectividad de la BD');
     } finally {
       setConnectivityLoadingId(null);
     }

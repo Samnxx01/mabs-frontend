@@ -12,7 +12,7 @@ type Contexto = {
 /** Tipos de acceso de una ruta y lo que el actor puede hacer con ella. */
 export function crearPermisosRuta({ accessTypes, routesActorTipo, toolbarPolicy, isVisibilityConfigurableRoute }: Contexto) {
   const resolveAccessTypeIds = (route: Route, catalog: AccessTypeOption[] = accessTypes): string[] => {
-    const raw = (route as any)?.accessType;
+    const raw = route?.accessType;
     let ids: string[] = [];
     if (Array.isArray(raw)) {
       ids = raw.map((item) => normalizeMongoId(item)).filter(Boolean);
@@ -58,10 +58,10 @@ export function crearPermisosRuta({ accessTypes, routesActorTipo, toolbarPolicy,
   };
 
   const getAccessTypeCodesFromRoute = (route: Route): string[] => {
-    const raw = (route as any)?.accessType;
+    const raw = route?.accessType;
     if (Array.isArray(raw) && raw.length > 0) {
       const fromPopulated = raw
-        .map((item: any) => {
+        .map((item) => {
           if (typeof item === 'string') {
             const found = accessTypes.find((a) => normalizeMongoId(a) === String(item).trim());
             return String(found?.accessType || item).trim().toUpperCase();
@@ -105,7 +105,7 @@ export function crearPermisosRuta({ accessTypes, routesActorTipo, toolbarPolicy,
 
   const resolveCanManageBaja = (route: Route): boolean => {
     if (toolbarPolicy && toolbarPolicy.canDelete === false) return false;
-    const raw = (route as any)?.puedeGestionarBaja;
+    const raw: unknown = route?.puedeGestionarBaja;
     if (typeof raw === 'boolean') return raw;
     if (typeof raw === 'number') return raw === 1;
     if (typeof raw === 'string') {
@@ -114,7 +114,7 @@ export function crearPermisosRuta({ accessTypes, routesActorTipo, toolbarPolicy,
       if (normalized === 'false' || normalized === '0') return false;
     }
 
-    const action = String((route as any)?.accionBajaPermitida || '').trim().toUpperCase();
+    const action = String(route?.accionBajaPermitida || '').trim().toUpperCase();
     if (action === 'ELIMINAR' || action === 'DESACTIVAR') return true;
 
     const actorTipo = String(routesActorTipo || '').trim().toUpperCase();
@@ -124,7 +124,7 @@ export function crearPermisosRuta({ accessTypes, routesActorTipo, toolbarPolicy,
 
   const resolveCanEditRoute = (route: Route): boolean => {
     if (toolbarPolicy && toolbarPolicy.canEdit === false) return false;
-    const raw = (route as any)?.puedeEditar;
+    const raw: unknown = route?.puedeEditar;
     if (typeof raw === 'boolean') return raw;
     if (typeof raw === 'number') return raw === 1;
     if (typeof raw === 'string') {
@@ -137,7 +137,7 @@ export function crearPermisosRuta({ accessTypes, routesActorTipo, toolbarPolicy,
   };
 
   const resolveCanToggleRouteStatus = (route: Route): boolean => {
-    const raw = (route as any)?.puedeCambiarEstado;
+    const raw: unknown = route?.puedeCambiarEstado;
     if (typeof raw === 'boolean') return raw;
     if (typeof raw === 'number') return raw === 1;
     if (typeof raw === 'string') {
