@@ -428,7 +428,7 @@ export default function MembershipDashboard(): React.ReactElement {
                                                             </p>
                                                         ) : (
                                                             <div className="space-y-2">
-                                                                {vs.map((voucher, vi) => (
+                                                                {vs.map((voucher) => (
                                                                     <div
                                                                         key={voucher._id}
                                                                         className="flex flex-col gap-2 rounded-lg border border-border/40 bg-background p-3 sm:flex-row sm:items-center sm:justify-between"

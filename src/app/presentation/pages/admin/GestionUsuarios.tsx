@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 // Hooks y componentes personalizados
-import { useUsers } from '../../../hooks/useUsers';
+import { useGestionUsuarios } from './hooks/useGestionUsuarios';
+import { esUsuarioActivo, usuarioParaEdicion } from '@/app/services/admin/gestionUsuariosUtil';
 import { UserFormModal } from '../../components/admin/UserFormModal';
 import { UserEditModal } from '../../components/admin/UserEditModal';
 import { DataTable } from '../../components/admin/DataTable';
@@ -38,38 +39,10 @@ interface DataTableColumn {
 
 export const GestionUsuarios = (): React.ReactElement => {
     const {
-        users, loadingList, errorList, deleteUser, isSubmitting, isUpdating, isDeleting, createUser, updateUser, paginacion
-    } = useUsers();
-
-    // Estados de Modales y Confirmación
-    const [createModalOpen, setCreateModalOpen] = useState<boolean>(false);
-    const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
-    const [currentUser, setCurrentUser] = useState<User | null>(null);
-    const [openConfirmDialog, setOpenConfirmDialog] = useState<boolean>(false);
-    const [userToDeleteId, setUserToDeleteId] = useState<string | null>(null);
-
-    // --- Handlers de Acciones ---
-    const handleEditClick = (id: string): void => {
-        const userToEdit = users.find((user: User) => user._id === id);
-        setCurrentUser(userToEdit || null);
-        setEditModalOpen(true);
-    };
-
-    const confirmDelete = (id: string): void => {
-        setUserToDeleteId(id);
-        setOpenConfirmDialog(true);
-    };
-
-    const handlePerformDelete = async (): Promise<void> => {
-        if (!userToDeleteId) return;
-        setOpenConfirmDialog(false);
-        try {
-            await deleteUser(userToDeleteId);
-        } catch (error) {
-            console.error("Error al desactivar:", error);
-        }
-        setUserToDeleteId(null);
-    };
+        users, loadingList, errorList, isSubmitting, isUpdating, isDeleting, createUser, updateUser, paginacion,
+        createModalOpen, setCreateModalOpen, editModalOpen, setEditModalOpen, currentUser,
+        openConfirmDialog, setOpenConfirmDialog, userToDeleteId, handleEditClick, confirmDelete, handlePerformDelete,
+    } = useGestionUsuarios();
 
     // --- Definición de Columnas ---
     const columns: DataTableColumn[] = [
@@ -97,8 +70,7 @@ export const GestionUsuarios = (): React.ReactElement => {
             minWidth: 130,
             flex: 1.2,
             render: (user: User) => {
-                // Manejar tanto boolean como string para el estado
-                const isActive = user.estado === true || user.estado === 'ACTIVO' || user.estado === 'true';
+                const isActive = esUsuarioActivo(user.estado);
                 return (
                     <Badge
                         variant={isActive ? 'default' : 'outline'}
@@ -228,12 +200,7 @@ export const GestionUsuarios = (): React.ReactElement => {
                     <UserEditModal
                         open={editModalOpen}
                         onClose={() => setEditModalOpen(false)}
-                        user={{
-                            ...currentUser,
-                            estado: typeof currentUser.estado === 'boolean' 
-                                ? (currentUser.estado ? 'ACTIVO' : 'INACTIVO')
-                                : currentUser.estado
-                        }}
+                        user={usuarioParaEdicion(currentUser)}
                         onSave={(userData) => updateUser(currentUser._id, userData)}
                         isUpdating={isUpdating}
                     />

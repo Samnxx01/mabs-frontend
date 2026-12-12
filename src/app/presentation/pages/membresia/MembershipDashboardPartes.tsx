@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React from 'react';
+import { useBannerTransaccion, type EstadoTx } from './hooks/useBannerTransaccion';
 import { CheckCircle2, XCircle, Clock, X } from 'lucide-react';
 
 /** Banner de estado de transacción de MembershipDashboard. Tipos y cálculos viven en services/membresia/referidosMembresia. */
-export type EstadoTx = 'aprobada' | 'pendiente' | 'rechazada';
+export type { EstadoTx };
 
 export interface BannerConfig {
     icon: React.ReactNode;
@@ -46,36 +46,7 @@ export const BANNER_CONFIG: Record<EstadoTx, BannerConfig> = {
 };
 
 export function BannerTransaccion() {
-    const [params, setParams] = useSearchParams();
-    const [visible, setVisible] = useState(false);
-
-    const rawEstado = params.get('estado');
-    const estado: EstadoTx | null =
-        rawEstado === 'aprobada' || rawEstado === 'pendiente' || rawEstado === 'rechazada'
-            ? rawEstado : null;
-
-    const referencia = params.get('referencia') ?? params.get('ref') ?? '';
-    const monto = params.get('monto') ?? '';
-    const moneda = params.get('moneda') ?? '';
-
-    useEffect(() => {
-        if (estado) {
-            const t = setTimeout(() => setVisible(true), 60);
-            return () => clearTimeout(t);
-        }
-    }, [estado]);
-
-    const cerrar = () => {
-        setVisible(false);
-        setTimeout(() => {
-            params.delete('estado');
-            params.delete('referencia');
-            params.delete('ref');
-            params.delete('monto');
-            params.delete('moneda');
-            setParams(params, { replace: true });
-        }, 300);
-    };
+    const { estado, referencia, monto, moneda, visible, cerrar } = useBannerTransaccion();
 
     if (!estado) return null;
 

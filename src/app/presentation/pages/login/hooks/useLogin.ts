@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { useTurnstile } from '@/app/hooks/useTurnstile';
 import { type LoginCredentials } from '@/app/services/authService';
 import { useNavigate } from 'react-router-dom';
@@ -70,12 +71,19 @@ export function useLogin() {
   }, [form]);
 
 
+  // El admin puede cambiar logo o fondo mientras la pantalla está abierta: se vuelven a pedir sin tocar el formulario.
+  const versionLogo = useVersionContenidoPublico('logos-corporativos');
+  const versionBranding = useVersionContenidoPublico('branding-widget');
+  const versionFondo = useVersionContenidoPublico('imagen-fondo');
+
+
   useEffect(() => {
     const fetchPublicLogo = async (): Promise<void> => {
       try {
         const logoRes = await fetchSplashLogo(false);
         const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
-        if (nextLogoUrl) setLogoUrl(nextLogoUrl);
+        // Sin respuesta se conserva lo visible; con respuesta, un logo retirado también desaparece.
+        if (logoRes) setLogoUrl(nextLogoUrl);
       } catch (error) {
         console.warn('No se pudo cargar el logo publico para login:', error);
         setLogoUrl(null);
@@ -83,7 +91,7 @@ export function useLogin() {
     };
 
     fetchPublicLogo();
-  }, []);
+  }, [versionLogo]);
 
 
   useEffect(() => {
@@ -95,6 +103,8 @@ export function useLogin() {
 
         if (loginBackground?.enabled !== false && nextBackgroundUrl) {
           setBackgroundUrl(nextBackgroundUrl);
+        } else if (branding) {
+          setBackgroundUrl(null);
         }
       } catch (error) {
         console.warn('No se pudo cargar el fondo publico para login:', error);
@@ -103,7 +113,7 @@ export function useLogin() {
     };
 
     fetchLoginBackground();
-  }, []);
+  }, [versionBranding, versionFondo]);
 
 
   // Función para cerrar el diálogo

@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { DEFAULT_COLORS, EmailPaleta, PaletaColores, TipoCorreo, ContenidoCorreo, activarPaleta, actualizarPaleta, asignarTiposPaleta, crearPaleta, eliminarPaleta, listarPaletas, previewEmail } from '@/app/services/emailPaletaService';
 import { aplicarPaletaEnApp } from '@/app/utils/ColorUtils';
-import { getEmailPaletaVigencia } from '@/app/services/admin/envioCorreosService';
+import { getEmailPaletaVigencia, putEmailPaletaVigencia } from '@/app/services/admin/envioCorreosService';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { isValidHex, EMPTY_FORM } from './envioCorreosTipos';
 
 /**
@@ -14,9 +15,15 @@ export function useEnvioCorreos() {
 
   const [guardandoVigencia, setGuardandoVigencia] = useState(false);
 
+  // Último valor de vigencia recibido del servidor: sirve para saber si el usuario lo está editando.
+  const vigenciaGuardadaRef = useRef('');
+
   useEffect(() => {
     getEmailPaletaVigencia()
-      .then(res => setVigenciaMinutos(String(res.config.recuperacionMinutos)))
+      .then(res => {
+        vigenciaGuardadaRef.current = String(res.config.recuperacionMinutos);
+        setVigenciaMinutos(vigenciaGuardadaRef.current);
+      })
       .catch((err: Error) => toast.error(err.message || 'No se pudo consultar la vigencia real.'));
   }, []);
 
@@ -74,6 +81,22 @@ export function useEnvioCorreos() {
 
 
   useEffect(() => { cargar(); }, [cargar]);
+
+
+  // Paletas o vigencia cambiadas en otra sesión: se actualizan sin indicador de carga. El formulario de
+  // paleta no se toca y la vigencia solo si el usuario no la está editando.
+  useParametrizacionRealtime(['email-paleta', 'vigencia-correo'], async () => {
+    const [lista, vigencia] = await Promise.allSettled([listarPaletas(), getEmailPaletaVigencia()]);
+    if (lista.status === 'fulfilled') {
+      setPaletas((lista.value.paletas ?? []).map(paleta => ({ ...paleta, colores: { ...paleta.colores } })));
+    }
+    if (vigencia.status === 'fulfilled') {
+      const nueva = String(vigencia.value.config.recuperacionMinutos);
+      const anterior = vigenciaGuardadaRef.current;
+      vigenciaGuardadaRef.current = nueva;
+      setVigenciaMinutos((actual) => (actual === anterior ? nueva : actual));
+    }
+  });
 
 
   // Escuchar postMessage del iframe
@@ -235,6 +258,21 @@ export function useEnvioCorreos() {
   };
 
 
+  /** Guarda la vigencia real del enlace de contraseña y repinta la previsualización. */
+  const guardarVigencia = async () => {
+    const minutos = Number(vigenciaMinutos);
+    if (!Number.isSafeInteger(minutos) || minutos < 1 || minutos > 525600) { toast.error('Ingresa una duración válida en minutos.'); return; }
+    setGuardandoVigencia(true);
+    try {
+      await putEmailPaletaVigencia(minutos);
+      vigenciaGuardadaRef.current = vigenciaMinutos;
+      toast.success('Vigencia real guardada para los tokens nuevos.');
+      actualizarPreview(form.colores, tipoPreview, contenido);
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo guardar la vigencia.'); }
+    finally { setGuardandoVigencia(false); }
+  };
+
+
   // Jerarquía efectiva para el tipo de correo en preview
   const paletaEfectivaParaPreview = (() => {
     const porTipo = paletas.find(p => (p.tiposAsignados ?? []).includes(tipoPreview));
@@ -296,7 +334,7 @@ export function useEnvioCorreos() {
     vigenciaMinutos,
     setVigenciaMinutos,
     guardandoVigencia,
-    setGuardandoVigencia,
+    guardarVigencia,
     paletas,
     loading,
     saving,

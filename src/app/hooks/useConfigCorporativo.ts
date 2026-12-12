@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 import {
   createEmpleadoGlobal,
@@ -32,6 +32,7 @@ import {
   resolveRolName,
   type EmpleadoFormState,
 } from '@/app/utils/configCorporativo';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 
 /**
  * Estado, efectos y acciones de la pantalla Config Corporativo (empleados, roles y parametrización).
@@ -158,6 +159,30 @@ export function useConfigCorporativo() {
       toast.error(error?.message || 'No fue posible cargar la parametrizacion de empleados');
     }
   };
+
+  // Selección vigente, para descartar respuestas en vivo de una selección anterior.
+  const seleccionRef = useRef('');
+  seleccionRef.current = `${form.tenantGlobalId}|${form.tenantCorporativoId || ''}`;
+
+  // Empleados, roles o parametrización cambiados en otra sesión: se actualizan las listas sin vaciar la tabla
+  // ni mostrar carga, y sin tocar el formulario.
+  useEventoRealtime('empleadosGlobal', () => {
+    const { tenantGlobalId, tenantCorporativoId } = form;
+    const pedido = seleccionRef.current;
+    const vigente = () => pedido === seleccionRef.current;
+    const conservar = () => { /* se conserva lo que ya está en pantalla */ };
+    if (tenantGlobalId) {
+      listEmpleadosGlobal({ tenantGlobalId, tenantCorporativoId: tenantCorporativoId || undefined })
+        .then((data) => { if (vigente()) setEmpleados(data); })
+        .catch(conservar);
+    }
+    refreshRolesCorporativos(tenantCorporativoId || undefined).catch(conservar);
+    if (tenantCorporativoId) {
+      getParametrizacionEmpleado(tenantCorporativoId)
+        .then((data) => { if (vigente()) setParametrosEmpleado(data); })
+        .catch(conservar);
+    }
+  });
 
   useEffect(() => {
     let active = true;

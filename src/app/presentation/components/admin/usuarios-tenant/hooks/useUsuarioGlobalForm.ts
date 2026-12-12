@@ -1,0 +1,124 @@
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
+import { toast } from 'react-toastify';
+import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
+import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
+import {
+  FORMULARIO_USUARIO_GLOBAL_VACIO,
+  construirAltaUsuarioGlobal,
+  type FormularioUsuarioGlobal,
+} from '@/app/services/acceso/altaUsuarioTenant';
+import {
+  getTenantsGlobalRegistro,
+  getTenantsSuperAdmin,
+  type CreateUsuarioGlobalData,
+  type TenantGlobalRegistroItem,
+  type TenantSuperAdminOption,
+} from '@/app/services/tenantUsuariosService';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
+
+interface OpcionesUsuarioGlobal {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (data: CreateUsuarioGlobalData) => Promise<unknown>;
+  scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
+}
+
+/**
+ * Formulario de alta de usuario Tenant Global. Sin sesión, el SuperAdmin elige primero la rama y luego
+ * el Tenant Global por la API jerárquica.
+ * @param opciones Estado del diálogo, envío y alcance del usuario.
+ */
+export function useUsuarioGlobalForm({ open, onClose, onSubmit, scope }: OpcionesUsuarioGlobal) {
+  const { token } = useAuth();
+  const [form, setForm] = useState<FormularioUsuarioGlobal>(FORMULARIO_USUARIO_GLOBAL_VACIO);
+  const [saJerarquiaOpciones, setSaJerarquiaOpciones] = useState<TenantSuperAdminOption[]>([]);
+  const [saJerarquiaAncla, setSaJerarquiaAncla] = useState('');
+  const [globalesJerarquia, setGlobalesJerarquia] = useState<TenantGlobalRegistroItem[]>([]);
+  const [loadingSaJerarquia, setLoadingSaJerarquia] = useState(false);
+  const [loadingGlobJerarquia, setLoadingGlobJerarquia] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setForm(FORMULARIO_USUARIO_GLOBAL_VACIO);
+      setSaJerarquiaAncla('');
+      setGlobalesJerarquia([]);
+      return;
+    }
+    if (!esAlcanceSuperAdmin(scope) || token) return;
+
+    setLoadingSaJerarquia(true);
+    getTenantsSuperAdmin(false)
+      .then((res) => setSaJerarquiaOpciones(Array.isArray(res?.tenants) ? res.tenants : []))
+      .catch(() => setSaJerarquiaOpciones([]))
+      .finally(() => setLoadingSaJerarquia(false));
+  }, [open, scope, token]);
+
+  useEffect(() => {
+    if (!open || !esAlcanceSuperAdmin(scope) || token) return;
+    const ancla = saJerarquiaAncla.trim();
+    if (!ancla) {
+      setGlobalesJerarquia([]);
+      return;
+    }
+    setLoadingGlobJerarquia(true);
+    getTenantsGlobalRegistro(false, ancla)
+      .then((res) =>
+        setGlobalesJerarquia(Array.isArray(res?.tenantsGlobales) ? res.tenantsGlobales : []),
+      )
+      .catch(() => setGlobalesJerarquia([]))
+      .finally(() => setLoadingGlobJerarquia(false));
+  }, [open, scope, token, saJerarquiaAncla]);
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleSelect = (field: keyof FormularioUsuarioGlobal) => (value: string) => {
+    setForm(prev => ({ ...prev, [field]: value }));
+  };
+
+  /** Al cambiar de rama se descarta el Tenant Global elegido. */
+  const elegirRama = (ancla: string) => {
+    setSaJerarquiaAncla(ancla);
+    setForm((p) => ({ ...p, tenantGlobalId: '' }));
+  };
+
+  const capturarCierre = useCierreAltaVigente({ open, onClose });
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    const cerrarAlConfirmar = capturarCierre();
+    e.preventDefault();
+    const payload = construirAltaUsuarioGlobal(form);
+    if (esAlcanceSuperAdmin(scope) && form.tenantGlobalId) {
+      payload.tenantGlobalId = normalizePublicIdForApi(form.tenantGlobalId);
+    }
+    if (esAlcanceSuperAdmin(scope) && !payload.tenantGlobalId) {
+      toast.error(
+        !token && !saJerarquiaAncla.trim()
+          ? 'Selecciona la rama Tenant SuperAdmin y luego el Tenant Global.'
+          : 'Selecciona un Tenant Global.',
+      );
+      return;
+    }
+    try {
+      const result = await onSubmit(payload);
+      if (result) cerrarAlConfirmar();
+    } catch {
+      // error manejado en el hook
+    }
+  };
+
+  return {
+    token,
+    form,
+    handleChange,
+    handleSelect,
+    handleSubmit,
+    elegirRama,
+    saJerarquiaAncla,
+    saJerarquiaOpciones,
+    globalesJerarquia,
+    loadingSaJerarquia,
+    loadingGlobJerarquia,
+  };
+}

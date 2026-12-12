@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { ClipboardList, History, Package, Search } from 'lucide-react';
 import type {
   InventarioMovimiento,
   InventarioSaldo,
   StockActualItem,
 } from '@/app/services/inventarioService';
-import { buildHistoricoValor } from '@/app/presentation/pages/admin/inventario/inventarioHistoricoValorUtils';
+import { SIN_PROVEEDOR, STOCK_PAGE_SIZE, TODOS_PROVEEDORES, valorActualStock, valorInicialStock } from '@/app/services/inventario/stockPorProveedor';
+import { useInventarioStockTab } from './hooks/useInventarioStockTab';
 import InventarioHistoricoValorModal from '@/app/presentation/pages/admin/components/InventarioHistoricoValorModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,11 +18,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 type StockFiltro = {
   sku: string;
 };
-
-/** Valor del selector para no filtrar. Radix Select no admite `value=""`. */
-const TODOS_PROVEEDORES = '__TODOS__';
-/** Agrupa las unidades sin cadena a una orden de compra. Espeja `SIN_PROVEEDOR` del backend. */
-const SIN_PROVEEDOR = 'SIN_PROVEEDOR';
 
 type InventarioStockTabProps = {
   stockFiltro: StockFiltro;
@@ -54,57 +50,22 @@ export default function InventarioStockTab({
   getTipoMovimientoLabel,
   etiquetaVista = 'Todas las bodegas',
 }: InventarioStockTabProps): React.ReactElement {
-  const [historicoModalOpen, setHistoricoModalOpen] = useState(false);
-  const [paginaStock, setPaginaStock] = useState(1);
-  const [filtroProveedor, setFiltroProveedor] = useState<string>(TODOS_PROVEEDORES);
-  const skuConsultado = stockFiltro.sku.trim().toUpperCase();
-
   const { filas: kardexVisible, total: totalKardex, pagina: paginaKardexActual, totalPaginas: totalPaginasKardex, setPagina: setPaginaKardex } = paginacionKardex;
-
-  // `stockActual` llega sin límite desde el backend (`stockActualCombinadoEnriquecido`),
-  // así que pintar el array completo generaba tablas de miles de celdas en cada render.
-  // Los totales del encabezado los sigue calculando el padre sobre el array íntegro.
-  // El backend ya devuelve una fila por SKU + bodega + proveedor, así que el filtro es un
-  // subconjunto exacto de lo cargado: se resuelve en cliente, sin ida y vuelta al servidor.
-  const proveedoresDisponibles = useMemo(() => {
-    const mapa = new Map<string, string>();
-    for (const item of stockActual) {
-      const id = item.proveedorId || SIN_PROVEEDOR;
-      if (!mapa.has(id)) mapa.set(id, item.proveedorNombre || 'Sin proveedor');
-    }
-    return [...mapa.entries()]
-      .map(([proveedorId, proveedorNombre]) => ({ proveedorId, proveedorNombre }))
-      .sort((a, b) => a.proveedorNombre.localeCompare(b.proveedorNombre, 'es'));
-  }, [stockActual]);
-
-  const stockFiltrado = useMemo(
-    () => (filtroProveedor === TODOS_PROVEEDORES
-      ? stockActual
-      : stockActual.filter((item) => (item.proveedorId || SIN_PROVEEDOR) === filtroProveedor)),
-    [stockActual, filtroProveedor],
-  );
-
-  const STOCK_PAGE_SIZE = 25;
-  const totalPaginasStock = Math.max(1, Math.ceil(stockFiltrado.length / STOCK_PAGE_SIZE));
-  const paginaStockActual = Math.min(paginaStock, totalPaginasStock);
-  const stockVisible = useMemo(
-    () => stockFiltrado.slice((paginaStockActual - 1) * STOCK_PAGE_SIZE, paginaStockActual * STOCK_PAGE_SIZE),
-    [stockFiltrado, paginaStockActual],
-  );
-
-  useEffect(() => {
-    setPaginaStock(1);
-  }, [stockActual, filtroProveedor]);
-
-  const historicoValor = useMemo(
-    () => buildHistoricoValor(stockActual, kardex, skuConsultado),
-    [stockActual, kardex, skuConsultado],
-  );
-
-  const abrirHistoricoValor = (): void => {
-    if (!skuConsultado) return;
-    setHistoricoModalOpen(true);
-  };
+  const {
+    historicoModalOpen,
+    setHistoricoModalOpen,
+    filtroProveedor,
+    setFiltroProveedor,
+    setPaginaStock,
+    skuConsultado,
+    proveedoresDisponibles,
+    stockFiltrado,
+    totalPaginasStock,
+    paginaStockActual,
+    stockVisible,
+    historicoValor,
+    abrirHistoricoValor,
+  } = useInventarioStockTab(stockActual, kardex, stockFiltro.sku);
 
   return (
     <div className="space-y-4">
@@ -220,18 +181,10 @@ export default function InventarioStockTab({
                       <TableCell className="text-right">{Number(item.cantidadDisponible || 0).toLocaleString('es-CO')}</TableCell>
                       <TableCell className="text-right">{money.format(Number(item.costoPromedioUnitario || 0))}</TableCell>
                       <TableCell className="text-right">
-                        {money.format(
-                          item.valorInicial != null
-                            ? Number(item.valorInicial)
-                            : Number(item.valorTotal ?? Number(item.cantidadDisponible || 0) * Number(item.costoPromedioUnitario || 0)),
-                        )}
+                        {money.format(valorInicialStock(item))}
                       </TableCell>
                       <TableCell className="text-right">
-                        {money.format(
-                          item.valorActual != null
-                            ? Number(item.valorActual)
-                            : Number(item.valorTotal ?? Number(item.cantidadDisponible || 0) * Number(item.costoPromedioUnitario || 0)),
-                        )}
+                        {money.format(valorActualStock(item))}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -36,8 +36,6 @@ export function useParametrizacionCatologTenant() {
 
   const [nvlGlobales, setNvlGlobales] = useState<NvlGlobalItem[]>([]);
 
-  const [nvlParamConfigs, setNvlParamConfigs] = useState<NvlGlobalItem[]>([]);
-
   const [nvlSequenceModalOpen, setNvlSequenceModalOpen] = useState(false);
 
   const [nvlSequenceLoading, setNvlSequenceLoading] = useState(false);
@@ -214,7 +212,7 @@ export function useParametrizacionCatologTenant() {
   const openNvlModal = async (eid: string): Promise<void> => {
     try {
       setNvlModalLoading(true);
-      const [response, configs] = await Promise.all([
+      const [response] = await Promise.all([
         getTipoAccesoGlobalesJerarquiaRoles2(),
         getAccesoGlobalesJerarquiaRolesParametrizacion(),
         fetchNvlSequenceState(eid),
@@ -226,13 +224,7 @@ export function useParametrizacionCatologTenant() {
         : Array.isArray(response)
           ? response
           : [];
-      const configRows = Array.isArray(configs?.data)
-        ? configs.data
-        : Array.isArray(configs)
-          ? configs
-          : [];
       setNvlGlobales(rows);
-      setNvlParamConfigs(configRows);
       setNvlModalState(hydrateNvlModalFromParent(eid, rows));
       setNvlModalOpen(true);
     } catch (error) {

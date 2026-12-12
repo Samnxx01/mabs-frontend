@@ -2,112 +2,18 @@ import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMe
 import PublicarTerminosRegistro from '@/app/presentation/components/admin/PublicarTerminosRegistro';
 import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useEffect, useState, useRef } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileText, Upload, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { format, isValid, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { getConfigParametrizacionListarDocumentosCoporativa, getConfigParametrizacionListarDocumentosCoporativa2, postConfigParametrizacionGuardarCerficadosCoporativa } from '@/app/services/admin/documentosCorporativosService';
-
-const ITEMS_PER_PAGE = 10;
+import { formatDate, getFileExtension, useDocumentosCorporativos } from './hooks/useDocumentosCorporativos';
 
 export default function DocumentosCorporativos() {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [viewLoading, setViewLoading] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-
-  const [isListModalOpen, setIsListModalOpen] = useState(false);
-  const [selectedDoc, setSelectedDoc] = useState<any>(null);
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const fetchDocuments = async () => {
-    setLoading(true);
-    try {
-      const res = await getConfigParametrizacionListarDocumentosCoporativa();
-      setData(res);
-    } catch (err: any) {
-      console.error(err);
-      toast.error('Error al cargar la lista de documentos');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDocuments();
-  }, []);
-
-  const handleViewDocument = async (id: string) => {
-    setViewLoading(id);
-    try {
-      const res = await getConfigParametrizacionListarDocumentosCoporativa2(id);
-
-      if (res?.ok && res.documento) {
-        const { data, mimetype, nombre_documento } = res.documento;
-
-        const dataUri = `data:${mimetype};base64,${data}`;
-
-        setSelectedDoc({
-          url: dataUri,
-          mimetype: mimetype,
-          nombre: nombre_documento
-        });
-      } else {
-        toast.error("No se pudo recuperar el contenido del documento.");
-      }
-    } catch (error) {
-      console.error("Error cargando detalle:", error);
-      toast.error("Error al cargar el documento.");
-    } finally {
-      setViewLoading(null);
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) setFile(e.target.files[0]);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file) return toast.error('Selecciona un archivo primero');
-
-    setSubmitting(true);
-    try {
-      const formData = new FormData();
-      formData.append('archivo', file);
-
-      await postConfigParametrizacionGuardarCerficadosCoporativa(formData);
-
-      toast.success('✅ Documento subido exitosamente');
-      setFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      fetchDocuments();
-    } catch (err: any) {
-      toast.error(err.message || 'Error al subir el documento');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const getFileExtension = (mimetype: string) => mimetype?.split('/')[1]?.toUpperCase() || 'DOC';
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '-';
-    const date = parseISO(dateString);
-    return isValid(date) ? format(date, "d 'de' MMMM, yyyy", { locale: es }) : '-';
-  };
-
-  const ultimosDocumentos = data?.documentos?.slice(0, 4) || [];
-  const todosDocumentos = data?.documentos || [];
-  const totalPages = Math.ceil(todosDocumentos.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const documentosPaginados = todosDocumentos.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const {
+    loading, viewLoading, submitting, file, fileInputRef, isListModalOpen, setIsListModalOpen, selectedDoc, setSelectedDoc,
+    currentPage, setCurrentPage, totalPages, ultimosDocumentos, todosDocumentos, documentosPaginados,
+    handleViewDocument, handleFileChange, handleSubmit,
+  } = useDocumentosCorporativos();
 
   // Renderizado de Fila (Reutilizable)
   const renderRow = (doc: any) => (

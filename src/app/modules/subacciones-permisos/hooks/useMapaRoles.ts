@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { obtenerMapaRoles } from '../api/subacciones.api';
 import type { RolParametrizable } from '../types/subacciones.types';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 export function useMapaRoles(abierto: boolean) {
   const [roles, setRoles] = useState<RolParametrizable[]>([]);
   const [cargando, setCargando] = useState(false);
@@ -15,6 +16,11 @@ export function useMapaRoles(abierto: boolean) {
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
   }, [abierto]);
+  // Cambiaron bloqueos o acciones de algún rol: se actualiza el mapa abierto sin indicador de carga.
+  useEventoRealtime(['subaccionesRol', 'accionesRol'], () => {
+    if (!abierto) return;
+    obtenerMapaRoles().then(setRoles).catch(() => { /* se conserva el mapa visible */ });
+  });
   const filtrados = useMemo(() => roles.filter(r => JSON.stringify(r).toLowerCase().includes(busqueda.trim().toLowerCase())), [roles, busqueda]);
   const descargar = () => {
     const contenido = { fuentes: ['roles', 'rolesGlobales', 'rolesCorporativos'], total: roles.length, roles };

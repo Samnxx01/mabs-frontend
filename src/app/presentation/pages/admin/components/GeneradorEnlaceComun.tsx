@@ -1,6 +1,6 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
-import { toast } from 'react-toastify';
+import { copiarValor } from '@/app/utils/copiarValor';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,14 +15,7 @@ import { useMiMembresia } from '@/app/hooks/useMiMembresia';
  * para que ambos se vean igual.
  */
 
-export async function copiarValor(value: string, label: string): Promise<void> {
-    try {
-        await navigator.clipboard.writeText(value);
-        toast.success(`${label} copiado correctamente.`);
-    } catch {
-        toast.error(`No fue posible copiar ${label.toLowerCase()}.`);
-    }
-}
+export { copiarValor };
 
 export function ResultBox({ label, value }: { label: string; value: string }): React.ReactElement {
     return (

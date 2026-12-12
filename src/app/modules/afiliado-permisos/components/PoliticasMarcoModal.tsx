@@ -1,6 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 import { Loader2, Save, ShieldCheck, Search, X } from 'lucide-react';
 import {
   Dialog,
@@ -14,12 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import {
-  type PoliticaRuntime,
-  getPoliticasCatalogo,
-  guardarPoliticasMarco,
-} from '../api/marco.api';
-import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
+import { idDePolitica as idDe, usePoliticasMarco } from '../hooks/usePoliticasMarco';
 
 interface PoliticasMarcoModalProps {
   open: boolean;
@@ -44,84 +38,17 @@ export const PoliticasMarcoModal = ({
   politicasRuntimeIds = [],
   onGuardado,
 }: PoliticasMarcoModalProps): React.ReactElement => {
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [politicas, setPoliticas] = useState<PoliticaRuntime[]>([]);
-  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
-  const [filtro, setFiltro] = useState('');
-
-  const cargarCatalogo = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getPoliticasCatalogo();
-      const lista = (res?.politicas ?? []).filter((p) => p.activo !== false);
-      setPoliticas(lista);
-      const preIds = new Set(
-        politicasRuntimeIds
-          .map((id) => normalizePublicIdForApi(id))
-          .filter(Boolean),
-      );
-      setSeleccionados(preIds);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar catálogo de políticas');
-    } finally {
-      setLoading(false);
-    }
-  }, [politicasRuntimeIds]);
-
-  useEffect(() => {
-    if (open) {
-      void cargarCatalogo();
-      setFiltro('');
-    }
-  }, [open, cargarCatalogo]);
-
-  const filtroNorm = filtro.trim().toLowerCase();
-  const politicasFiltradas = useMemo(
-    () =>
-      politicas.filter((p) => {
-        if (!filtroNorm) return true;
-        return (
-          `${p.codigo} ${p.dominio} ${p.tipo} ${p.efecto} ${p.scope?.tipo ?? ''}`
-            .toLowerCase()
-            .includes(filtroNorm)
-        );
-      }),
-    [politicas, filtroNorm],
-  );
-
-  const togglePolitica = (id: string, checked: boolean) => {
-    setSeleccionados((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  };
-
-  const handleGuardar = async () => {
-    if (!rolCorporativoId) {
-      toast.warn('No hay rol corporativo seleccionado.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const politicaIds = [...seleccionados];
-      const res = await guardarPoliticasMarco({
-        rolCorporativoId: normalizePublicIdForApi(rolCorporativoId),
-        politicaIds: politicaIds.map((id) => normalizePublicIdForApi(id)),
-      });
-      toast.success(res?.msg || `${politicaIds.length} política(s) guardadas en herenciaCliente.`);
-      onGuardado?.(politicaIds);
-      onClose();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al guardar políticas');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const idDe = (p: PoliticaRuntime) => normalizePublicIdForApi(p.iud ?? p._id);
+  const {
+    loading,
+    saving,
+    politicas,
+    politicasFiltradas,
+    seleccionados,
+    filtro,
+    setFiltro,
+    togglePolitica,
+    handleGuardar,
+  } = usePoliticasMarco({ open, rolCorporativoId, politicasRuntimeIds, onGuardado, onClose });
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>

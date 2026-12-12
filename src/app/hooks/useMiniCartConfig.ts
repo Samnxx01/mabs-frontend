@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { conservarIgual } from '@/app/utils/conservarIgual';
 import {
   fetchMiniCartConfig,
   getBootstrapMiniCartConfig,
@@ -27,6 +29,13 @@ export function useMiniCartConfig() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // Límites cambiados por el admin: se releen sin indicador de carga y se conservan los actuales si falla.
+  useContenidoPublicoEnVivo('catalogo', () => {
+    void fetchMiniCartConfig()
+      .then((next) => setConfig((previo) => conservarIgual(previo, next)))
+      .catch(() => undefined);
+  });
 
   return { config, loading, reload };
 }

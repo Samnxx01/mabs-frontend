@@ -1,34 +1,10 @@
-import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { deleteHttpsServerMabsXo9sOnrenderComUsuariosInactivousuario } from '@/app/services/admin/estadoUsuariosService';
+import { useInactivarUsuario } from '@/app/presentation/pages/admin/hooks/useInactivarUsuario';
 
 export default function EstadoUsuarios() {
-  const [userId, setUserId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setUserId(e.target.value);
-  };
-
-  const handleDelete = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    setSuccess('');
-    try {
-      await deleteHttpsServerMabsXo9sOnrenderComUsuariosInactivousuario(userId);
-      setSuccess('Usuario inhabilitado correctamente');
-      setUserId('');
-    } catch (err: any) {
-      setError(err.message || 'Error al inhabilitar');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { userId, loading, error, success, handleChange, handleDelete } = useInactivarUsuario();
 
   return (
     <Card className="max-w-md mx-auto mt-8">

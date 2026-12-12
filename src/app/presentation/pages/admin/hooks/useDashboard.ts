@@ -11,6 +11,7 @@ import { type ColoresApp } from '@/app/services/coloresAppService';
 import { adminEntityId, sameAdminEntityId } from '@/app/utils/adminEntityId';
 import { useNivelesReferidoRealtime } from '@/app/realtime/useNivelesReferidoRealtime';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import { getGovernanceParametrizacionGlobal, getRegistroListarRegistro, putSeguridadPruebasActualizarRegistro, getRegistroAdminUsuariosHistorialCorreo, postRegistroAdminUsuariosEnviarCambioPassword, getRegistroAdminPasswordCaducidadTipos, putRegistroAdminPasswordCaducidadTipos, postRegistroAdminPasswordCaducidadAsignar, deleteRegistroAdminUsuariosDefinitivo, postRegistroAdminUsuariosCerrarSesion, putGovernanceParametrizacionGlobal, putGovernanceParametrizacionGlobal2 } from '@/app/services/admin/dashboardService';
 import { PaletaColores, DashboardUser, DashboardTextConfig, TipoCaducidadPassword, HistorialCorreo, CapacidadCerrarSesiones, CapacidadParametrizarCierreSesiones, DASHBOARD_TEXT_CONFIG_KEY, DEFAULT_DASHBOARD_TEXT_CONFIG, normalizeTenantGlobalInfo, findTenantGlobalById, loadDashboardTextConfig } from './dashboardTipos';
@@ -343,34 +344,45 @@ export function useDashboard() {
 
 
   // ── Usuarios: handlers ────────────────────────────────────────────────────
+  /** Pinta la respuesta del listado: usuarios y capacidades de cierre de sesiones. */
+  const aplicarUsuarios = (res: unknown): void => {
+    const list = (res as any)?.data ?? (res as any)?.usuarios ?? (Array.isArray(res) ? res : []);
+    const capacidad = (res as any)?.capacidades?.cerrarSesionesUsuarios;
+    const capacidadParametrizar = (res as any)?.capacidades?.parametrizarCierreSesionesUsuarios;
+    setCapacidadCerrarSesiones({
+      permitido: capacidad?.permitido === true,
+      alcance: capacidad?.alcance === 'GLOBAL' || capacidad?.alcance === 'RAMA'
+        ? capacidad.alcance
+        : null,
+      tenantSuperAdminId: String(capacidad?.tenantSuperAdminId || '').trim() || null,
+      politicaCodigo: String(capacidad?.politicaCodigo || '').trim() || null,
+    });
+    setCapacidadParametrizarCierreSesiones({
+      permitido: capacidadParametrizar?.permitido === true,
+      alcance: capacidadParametrizar?.alcance === 'GLOBAL' || capacidadParametrizar?.alcance === 'TENANT_ACTUAL'
+        ? capacidadParametrizar.alcance
+        : null,
+      tenantSuperAdminId: String(capacidadParametrizar?.tenantSuperAdminId || '').trim() || null,
+      buttonId: String(capacidadParametrizar?.buttonId || USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY),
+    });
+    const normalizados = (Array.isArray(list) ? list : []).map((u: DashboardUser) => {
+      const id = adminEntityId(u);
+      return id ? { ...u, iud: id } : u;
+    });
+    setUsuarios(normalizados);
+  };
+
+  // La política de cierre de sesiones define qué acciones se ofrecen: se vuelve a pedir el listado sin
+  // indicador de carga; si falla se conserva la tabla visible.
+  useEventoRealtime('politicaCierreSesiones', () => {
+    getRegistroListarRegistro().then(aplicarUsuarios).catch(() => { /* se conserva lo visible */ });
+  });
+
   const loadUsuarios = async (): Promise<void> => {
     setUsuariosLoading(true);
     try {
       const res = await getRegistroListarRegistro();
-      const list = (res as any)?.data ?? (res as any)?.usuarios ?? (Array.isArray(res) ? res : []);
-      const capacidad = (res as any)?.capacidades?.cerrarSesionesUsuarios;
-      const capacidadParametrizar = (res as any)?.capacidades?.parametrizarCierreSesionesUsuarios;
-      setCapacidadCerrarSesiones({
-        permitido: capacidad?.permitido === true,
-        alcance: capacidad?.alcance === 'GLOBAL' || capacidad?.alcance === 'RAMA'
-          ? capacidad.alcance
-          : null,
-        tenantSuperAdminId: String(capacidad?.tenantSuperAdminId || '').trim() || null,
-        politicaCodigo: String(capacidad?.politicaCodigo || '').trim() || null,
-      });
-      setCapacidadParametrizarCierreSesiones({
-        permitido: capacidadParametrizar?.permitido === true,
-        alcance: capacidadParametrizar?.alcance === 'GLOBAL' || capacidadParametrizar?.alcance === 'TENANT_ACTUAL'
-          ? capacidadParametrizar.alcance
-          : null,
-        tenantSuperAdminId: String(capacidadParametrizar?.tenantSuperAdminId || '').trim() || null,
-        buttonId: String(capacidadParametrizar?.buttonId || USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY),
-      });
-      const normalizados = (Array.isArray(list) ? list : []).map((u: DashboardUser) => {
-        const id = adminEntityId(u);
-        return id ? { ...u, iud: id } : u;
-      });
-      setUsuarios(normalizados);
+      aplicarUsuarios(res);
     } catch {
       setCapacidadCerrarSesiones({
         permitido: false,

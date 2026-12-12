@@ -10,28 +10,27 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { TIPO_ACCION, esPoliticaBypassLike } from '../../hooks/politicasRuntimePanelTipos';
 import type { PoliticasRuntimePanelEstado } from '@/app/presentation/pages/admin/hooks/usePoliticasRuntimePanel';
+import { useVistaPoliticaDialog } from './hooks/useVistaPoliticaDialog';
 
 /** Sección de políticas runtime (PoliticasPoliticaDialog); solo pinta con el estado que le entrega `usePoliticasRuntimePanel`. */
 export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePanelEstado }): React.ReactElement {
-  const { creandoPorCambioCodigo, catalogoTiposBD, catalogoEfectosBD, catalogoReferenciasBD, scopeResumenSa, scopeResumenTg, scopeResumenTc, scopeResumenUsuarios, apisDominiosCatalogo, apisDominiosSeleccionados, bypassDominiosSeleccionados, bypassAlcancesOpciones, pipelineOpciones, normalizarPipelineMotorEvento, etiquetaPipeline, motorEventosPorPipeline, motorEventoPlaceholder, etiquetaMotorEvento, seleccionarMotorEvento, abrirScopeParam, rutasCatalogo, accionesCatalogo, rutaSeleccionada, rutasFiltradas, accionesVisibles, onReferenciaChange, toggleApisDominio, marcarTodosApisDominios, limpiarApisDominios, toggleAccion, seleccionarRuta, simular, guardar, simulando, guardando, codigo, tipo, setTipo, efecto, setEfecto, dominio, scopeSaIds, scopeTgIds, scopeTcIds, scopeUsuarioIds, setCatalogoTipoEfectoOpen, setCatalogoTipoEfectoTab, motorEvento, apisDominiosIds, accionIds, recursoRutaId, recursoFormulario, setRecursoFormulario, filtroRuta, setFiltroRuta, filtroAccion, setFiltroAccion, decision, formOpen, setFormOpen, creandoNueva, setCreandoNueva, politicaEditId, setItemDraft } = estado;
+  const { scopeResumenSa, scopeResumenTg, scopeResumenTc, scopeResumenUsuarios, apisDominiosCatalogo, apisDominiosSeleccionados, bypassDominiosSeleccionados, bypassAlcancesOpciones, motorEventoPlaceholder, etiquetaMotorEvento, seleccionarMotorEvento, abrirScopeParam, rutasCatalogo, rutaSeleccionada, rutasFiltradas, accionesVisibles, onReferenciaChange, toggleApisDominio, marcarTodosApisDominios, limpiarApisDominios, toggleAccion, seleccionarRuta, simular, guardar, simulando, guardando, codigo, tipo, setTipo, efecto, setEfecto, dominio, scopeSaIds, scopeTgIds, scopeTcIds, scopeUsuarioIds, motorEvento, apisDominiosIds, accionIds, recursoRutaId, recursoFormulario, setRecursoFormulario, filtroRuta, setFiltroRuta, filtroAccion, setFiltroAccion, decision, formOpen } = estado;
+  const { tiposActivos, efectosActivos, referenciasActivas, abrirCatalogoBypass, cambiarApertura, gruposMotorEvento, alPulsarTeclaEvento, accionesElegidas, mensajeSinAcciones, resultadoDecision, opcionesMotorEvento, esNueva } = useVistaPoliticaDialog(estado);
   return (
       <Dialog
         open={formOpen}
-        onOpenChange={(open) => {
-          setFormOpen(open);
-          if (!open) setCreandoNueva(false);
-        }}
+        onOpenChange={cambiarApertura}
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>{creandoNueva || !politicaEditId || creandoPorCambioCodigo ? 'Nueva política runtime' : 'Editar política runtime'}</DialogTitle>
+            <DialogTitle>{esNueva ? 'Nueva política runtime' : 'Editar política runtime'}</DialogTitle>
             <DialogDescription>
               Guarda políticas acotadas al scope tenant (SA / TG / TC) del JWT y evalúa sin modificar datos.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 md:grid-cols-3">
           <div className="space-y-2">
-            <Button type="button" variant="outline" className="w-full" onClick={() => { setCatalogoTipoEfectoTab('CODIGO'); setCatalogoTipoEfectoOpen(true); setItemDraft(null); }}>Parametrizar catálogo de bypass</Button>
+            <Button type="button" variant="outline" className="w-full" onClick={abrirCatalogoBypass}>Parametrizar catálogo de bypass</Button>
           </div>
           <div className="space-y-2">
             <Label>Tipo</Label>
@@ -40,7 +39,7 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
                 <SelectValue placeholder="Tipo de política" />
               </SelectTrigger>
               <SelectContent>
-                {catalogoTiposBD.filter((i) => i.activo !== false).map((item) => (
+                {tiposActivos.map((item) => (
                   <SelectItem key={item.valor} value={item.valor}>
                     {item.label ? `${item.label} (${item.valor})` : item.valor}
                   </SelectItem>
@@ -55,7 +54,7 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
                 <SelectValue placeholder="Efecto" />
               </SelectTrigger>
               <SelectContent>
-                {catalogoEfectosBD.filter((i) => i.activo !== false).map((item) => (
+                {efectosActivos.map((item) => (
                   <SelectItem key={item.valor} value={item.valor}>
                     {item.label ? `${item.label} (${item.valor})` : item.valor}
                   </SelectItem>
@@ -70,12 +69,12 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
                 <SelectValue placeholder="Referencia (catálogo)" />
               </SelectTrigger>
               <SelectContent className="z-[200] max-h-72">
-                {catalogoReferenciasBD.filter((i) => i.activo !== false).length === 0 ? (
+                {referenciasActivas.length === 0 ? (
                   <SelectItem value="__sin_referencias__" disabled>
                     Sin referencias — créalas en Tipos y efectos → Referencia
                   </SelectItem>
                 ) : null}
-                {catalogoReferenciasBD.filter((i) => i.activo !== false).map((item) => (
+                {referenciasActivas.map((item) => (
                   <SelectItem key={item.valor} value={item.valor}>
                     {item.label ? `${item.label} (${item.valor})` : item.valor}
                   </SelectItem>
@@ -207,16 +206,11 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent className="z-[200] max-h-72">
-                    {bypassAlcancesOpciones.map((item) => {
-                      const nombre = item.nombre || item.alcance;
-                      const pipeline = normalizarPipelineMotorEvento(item.pipeline);
-                      const etiqueta = item.etiqueta || item.label || nombre;
-                      return (
-                        <SelectItem key={nombre} value={nombre}>
-                          [{etiquetaPipeline(pipeline)}] {etiqueta}
-                        </SelectItem>
-                      );
-                    })}
+                    {opcionesMotorEvento.map((item) => (
+                      <SelectItem key={item.nombre} value={item.nombre}>
+                        [{item.pipeline}] {item.etiqueta}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <p className="text-[11px] text-muted-foreground">
@@ -233,41 +227,32 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
               </div>
               {bypassAlcancesOpciones.length ? (
                 <div className="space-y-3">
-                  {pipelineOpciones.map((pipeline) => (
+                  {gruposMotorEvento.map((pipeline) => (
                     <div key={pipeline.nombre} className="space-y-2">
                       <p className="text-[11px] font-medium">{pipeline.label}</p>
                       <ul className="grid gap-2 sm:grid-cols-2">
-                        {(motorEventosPorPipeline.get(pipeline.nombre) ?? []).map((item) => {
-                          const nombre = item.nombre || item.alcance;
-                          const activo = motorEvento === nombre;
-                          return (
+                        {pipeline.eventos.map((item) => (
                           <li
-                            key={nombre}
+                            key={item.nombre}
                             role="button"
                             tabIndex={0}
                             className={cn(
                               'rounded border border-border/60 bg-background/60 p-2 text-[11px] cursor-pointer transition-colors hover:border-primary/50 hover:bg-primary/5',
-                              activo && 'border-primary bg-primary/10 ring-1 ring-primary/30',
+                              item.activo && 'border-primary bg-primary/10 ring-1 ring-primary/30',
                             )}
-                            onClick={() => seleccionarMotorEvento(nombre)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                seleccionarMotorEvento(nombre);
-                              }
-                            }}
+                            onClick={() => seleccionarMotorEvento(item.nombre)}
+                            onKeyDown={(e) => alPulsarTeclaEvento(e, item.nombre)}
                           >
-                            <span className="font-mono font-medium">{nombre}</span>
-                            <span className="text-muted-foreground"> — {item.etiqueta || item.label}</span>
-                            {activo ? (
+                            <span className="font-mono font-medium">{item.nombre}</span>
+                            <span className="text-muted-foreground"> — {item.etiqueta}</span>
+                            {item.activo ? (
                               <span className="ml-1 text-primary">· seleccionado</span>
                             ) : null}
                             {item.descripcion ? (
                               <p className="mt-1 text-muted-foreground">{item.descripcion}</p>
                             ) : null}
                           </li>
-                        );
-                        })}
+                        ))}
                       </ul>
                     </div>
                   ))}
@@ -349,32 +334,25 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
                   })}
                   {accionesVisibles.length === 0 ? (
                     <span className="text-[11px] text-muted-foreground">
-                      {accionesCatalogo.length === 0
-                        ? 'No hay acciones activas en el catálogo. Créalas en parametrización de permisos.'
-                        : rutaSeleccionada
-                          ? 'Esta ruta no tiene acciones parametrizadas o no coinciden con el filtro.'
-                          : 'Sin coincidencias con el filtro.'}
+                      {mensajeSinAcciones}
                     </span>
                   ) : null}
                 </div>
                 {accionIds.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {accionIds.map((id) => {
-                      const accion = accionesCatalogo.find((a) => a.id === id);
-                      return (
-                        <Badge key={id} variant="secondary" className="gap-1 pr-1">
-                          <span>{accion?.label || id}</span>
-                          <button
-                            type="button"
-                            className="rounded-full p-0.5 hover:bg-muted"
-                            aria-label="Quitar acción"
-                            onClick={() => toggleAccion(id)}
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </Badge>
-                      );
-                    })}
+                    {accionesElegidas.map(({ id, label }) => (
+                      <Badge key={id} variant="secondary" className="gap-1 pr-1">
+                        <span>{label}</span>
+                        <button
+                          type="button"
+                          className="rounded-full p-0.5 hover:bg-muted"
+                          aria-label="Quitar acción"
+                          onClick={() => toggleAccion(id)}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ))}
                   </div>
                 ) : null}
                 <p className="text-[11px] text-muted-foreground">
@@ -390,7 +368,7 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
           <div className="flex gap-2 md:col-span-2 md:items-end">
             <Button type="button" disabled={guardando} onClick={() => void guardar()}>
               {guardando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {creandoNueva || !politicaEditId || creandoPorCambioCodigo ? 'Crear nueva política' : 'Actualizar política'}
+              {esNueva ? 'Crear nueva política' : 'Actualizar política'}
             </Button>
             <Button type="button" variant="outline" disabled={simulando} onClick={() => void simular()}>
               {simulando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
@@ -402,23 +380,7 @@ export function PoliticasPoliticaDialog({ estado }: { estado: PoliticasRuntimePa
             <div className="mt-3 border-t pt-3 text-sm">
               <p>
                 Resultado:{' '}
-                <Badge
-                  variant={
-                    decision.decision === 'DENY'
-                      ? 'secondary'
-                      : decision.permitido
-                        ? 'default'
-                        : 'outline'
-                  }
-                >
-                  {decision.decision === 'DENY'
-                    ? 'Denegado'
-                    : decision.decision === 'ALLOW' || decision.permitido
-                      ? 'Permitido'
-                      : decision.decision === 'SIN_POLITICA'
-                        ? 'Sin política (fallback legacy)'
-                        : 'No aplica'}
-                </Badge>
+                <Badge variant={resultadoDecision?.variante}>{resultadoDecision?.texto}</Badge>
                 {decision.efecto ? <span className="ml-2 font-mono text-xs">{decision.efecto}</span> : null}
               </p>
               {decision.mensaje ? (

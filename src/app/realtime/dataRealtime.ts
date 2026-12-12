@@ -98,7 +98,7 @@ export const observarDatosRealtime = (socket: Socket): void => {
       window.dispatchEvent(new CustomEvent(ASIENTOS_BROWSER_EVENT));
       // Corporativo, niveles, herencia, auditoría, dominios, captcha y claves: el aviso perdido se compensa consultando.
       window.dispatchEvent(new CustomEvent<CorporativoInvalidadoEvent>(CORPORATIVO_BROWSER_EVENT, {
-        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['representantes', 'sociedades', 'sectores', 'perfil'], method: 'RECONNECT', resource: 'socket', changedBy: null },
+        detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['representantes', 'sociedades', 'sectores', 'perfil', 'catalogos', 'contenedores'], method: 'RECONNECT', resource: 'socket', changedBy: null },
       }));
       window.dispatchEvent(new CustomEvent<NivelesReferidoInvalidadoEvent>(NIVELES_REFERIDO_BROWSER_EVENT, {
         detail: { eventId: `reconnect-${Date.now()}`, occurredAt: new Date().toISOString(), scopes: ['niveles', 'alcance'], alcance: 'GLOBAL', method: 'RECONNECT', resource: 'socket', changedBy: null },

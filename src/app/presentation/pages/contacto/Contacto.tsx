@@ -1,106 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { ArrowRight, Mail, MapPin, Phone, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
-
-interface PerfilData {
-    razon_social?: string;
-    movil_corporativo?: number;
-    direccion_empresa?: string;
-    url_mapa?: string;
-    regisUsuario?: {
-        correo?: string;
-    };
-    direccion_empresa_relacion?: {
-        telefono_empresa?: string;
-        correo_empresa?: string;
-        horario_atencion?: string;
-        ciudad?: {
-            nombre_ciudad?: string;
-        };
-        departamento_estado?: {
-            nombre_Dapartamento?: string;
-            nombre_Departamento?: string;
-        };
-        prefijo?: {
-            prefijoTelefonicoPais?: string;
-        };
-    };
-}
-
-interface ContactInfo {
-    phone: string;
-    email: string;
-    address: string;
-    mapUrl: string;
-}
-
-const buildGoogleMapsEmbedUrl = (address: string): string => {
-    const query = address.trim();
-    return query ? `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed` : '';
-};
-
-const buildAddressLabel = (perfil: PerfilData): string => {
-    const ciudad = perfil.direccion_empresa_relacion?.ciudad?.nombre_ciudad?.trim();
-    const departamentoEstado = perfil.direccion_empresa_relacion?.departamento_estado;
-    const departamento = (
-        departamentoEstado?.nombre_Dapartamento || departamentoEstado?.nombre_Departamento
-    )?.trim();
-    const direccion = perfil.direccion_empresa?.trim();
-
-    return [direccion, ciudad, departamento].filter(Boolean).join(', ');
-};
-
-const buildPhoneLabel = (perfil: PerfilData): string => {
-    const prefijo = perfil.direccion_empresa_relacion?.prefijo?.prefijoTelefonicoPais?.trim() || '';
-    const telefono =
-        perfil.direccion_empresa_relacion?.telefono_empresa?.trim() ||
-        (perfil.movil_corporativo ? String(perfil.movil_corporativo) : '');
-
-    return telefono ? `${prefijo} ${telefono}`.trim() : '';
-};
-
-const buildEmailLabel = (perfil: PerfilData): string => {
-    return (
-        perfil.direccion_empresa_relacion?.correo_empresa?.trim() ||
-        perfil.regisUsuario?.correo?.trim() ||
-        ''
-    );
-};
+import { useContacto } from './hooks/useContacto';
 
 export default function Contacto(): React.ReactElement {
-    // Sin valores de respaldo: solo se muestra lo que viene del perfil corporativo.
-    const [info, setInfo] = useState<ContactInfo>({ phone: '', email: '', address: '', mapUrl: '' });
-
-    const [loading, setLoading] = useState<boolean>(true);
-
-    useEffect(() => {
-        const fetchContactInfo = async () => {
-            setLoading(true);
-            try {
-                const res = await fetchPerfilCorporativoPublico();
-
-                if (res?.ok && res.perfil) {
-                    const perfil = res.perfil as PerfilData;
-                    const address = buildAddressLabel(perfil);
-
-                    setInfo({
-                        phone: buildPhoneLabel(perfil),
-                        email: buildEmailLabel(perfil),
-                        address,
-                        mapUrl: buildGoogleMapsEmbedUrl(address),
-                    });
-                }
-            } catch (error) {
-                console.error('No se pudo cargar la información de contacto:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchContactInfo();
-    }, []);
+    const { info, loading } = useContacto();
 
     const contactMethods = [
         { icon: <Phone className="h-6 w-6 text-primary" />, title: 'Llamanos', value: info.phone },

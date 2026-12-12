@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 import { CheckCircle2, Code2, Eye, FilePenLine, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,37 +16,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-    activarModeloNegocio,
-    actualizarModeloNegocio,
-    crearModeloNegocio,
-    eliminarModeloNegocio,
-    listarModeloNegocio,
-    type ModeloNegocioContenido,
-    type ModeloNegocioItem,
-} from '@/app/services/modeloNegocioService';
 import ModeloNegocioVista from '@/app/presentation/pages/modelo-negocio/components/ModeloNegocioVista';
 import ModeloNegocioFormulario from './ModeloNegocioFormulario';
-
-const NUEVO = '__nuevo__';
-
-type Modo = 'formulario' | 'previsualizar' | 'json';
-
-/** Estructura sin textos para crear un contenido desde cero. */
-const CONTENIDO_EN_BLANCO: ModeloNegocioContenido = {
-    hero: { badge: '', tituloLinea1: '', tituloLinea2: '', subtitulo: '' },
-    resumen: { titulo: '', parrafos: [] },
-    flujo: { titulo: '', subtitulo: '', pasos: [] },
-    cta: {
-        titulo: '',
-        subtitulo: '',
-        botonPrimario: { texto: '', ruta: '' },
-        botonSecundario: { texto: '', ruta: '' },
-        nota: '',
-    },
-};
-
-const mensajeError = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+import { NUEVO, useModeloNegocioModal } from './hooks/useModeloNegocioModal';
 
 interface ModeloNegocioModalProps {
     open: boolean;
@@ -58,90 +28,10 @@ interface ModeloNegocioModalProps {
 }
 
 export default function ModeloNegocioModal({ open, onClose, onChanged }: ModeloNegocioModalProps) {
-    const [items, setItems] = useState<ModeloNegocioItem[]>([]);
-    const [seleccionId, setSeleccionId] = useState<string>(NUEVO);
-    const [nombre, setNombre] = useState('');
-    const [data, setData] = useState<ModeloNegocioContenido>(CONTENIDO_EN_BLANCO);
-    const [modo, setModo] = useState<Modo>('formulario');
-    const [loading, setLoading] = useState(false);
-    const [busy, setBusy] = useState(false);
-
-    const seleccionado = items.find((i) => i.iud === seleccionId) ?? null;
-
-    const aplicarSeleccion = useCallback((lista: ModeloNegocioItem[], id: string) => {
-        const item = lista.find((i) => i.iud === id);
-        setSeleccionId(item ? item.iud : NUEVO);
-        setNombre(item?.nombre ?? '');
-        setData(item ? item.contenido : CONTENIDO_EN_BLANCO);
-    }, []);
-
-    /** GET: carga las versiones existentes y selecciona `idPreferido` (o la activa / la primera). */
-    const cargar = useCallback(async (idPreferido?: string) => {
-        setLoading(true);
-        try {
-            const res = await listarModeloNegocio();
-            const lista = Array.isArray(res?.items) ? res.items : [];
-            setItems(lista);
-            aplicarSeleccion(lista, idPreferido ?? lista.find((i) => i.activo)?.iud ?? lista[0]?.iud ?? NUEVO);
-        } catch (e) {
-            toast.error(mensajeError(e, 'No se pudieron cargar los contenidos.'));
-        } finally {
-            setLoading(false);
-        }
-    }, [aplicarSeleccion]);
-
-    useEffect(() => {
-        if (open) {
-            setModo('formulario');
-            void cargar();
-        }
-    }, [open, cargar]);
-
-    const ejecutar = async (accion: () => Promise<string | undefined>, exito: string, falla: string) => {
-        setBusy(true);
-        try {
-            const idResultante = await accion();
-            toast.success(exito);
-            await cargar(idResultante);
-            onChanged?.();
-        } catch (e) {
-            toast.error(mensajeError(e, falla));
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    const guardar = () => {
-        if (!nombre.trim()) {
-            toast.warning('Escribe un nombre para identificar este contenido.');
-            return;
-        }
-        void ejecutar(async () => {
-            if (seleccionado) {
-                const res = await actualizarModeloNegocio(seleccionado.iud, { nombre, contenido: data });
-                return res.item.iud;
-            }
-            // El primer contenido creado queda activo para que la página pública tenga qué mostrar.
-            const res = await crearModeloNegocio({ nombre, contenido: data, activo: items.length === 0 });
-            return res.item.iud;
-        }, seleccionado ? 'Contenido actualizado.' : 'Contenido creado.', 'No se pudo guardar el contenido.');
-    };
-
-    const activar = () => {
-        if (!seleccionado) return;
-        void ejecutar(async () => {
-            await activarModeloNegocio(seleccionado.iud);
-            return seleccionado.iud;
-        }, 'Contenido activado: ya se muestra en la página pública.', 'No se pudo activar el contenido.');
-    };
-
-    const eliminar = () => {
-        if (!seleccionado) return;
-        void ejecutar(async () => {
-            await eliminarModeloNegocio(seleccionado.iud);
-            return undefined;
-        }, 'Contenido eliminado.', 'No se pudo eliminar el contenido.');
-    };
+    const {
+        items, seleccionId, nombre, setNombre, data, setData, modo, setModo, loading, busy, seleccionado,
+        aplicarSeleccion, guardar, activar, eliminar,
+    } = useModeloNegocioModal(open, onChanged);
 
     return (
         <Dialog open={open} onOpenChange={(v) => { if (!v && !busy) onClose(); }}>

@@ -1,0 +1,71 @@
+// Estado y acciones comunes de los diálogos "Dar alcance SA / TG": cargar tenants, marcar y guardar.
+import { useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+
+export type TenantAlcance = { tenantId: string; label: string; esActual: boolean };
+
+/** Origen de datos del alcance: cada diálogo aporta el suyo sin modificar el hook (abierto/cerrado). */
+export type FuenteAlcanceTenants = {
+  cargar: () => Promise<{ tenants: TenantAlcance[]; tenantIds?: string[] }>;
+  guardar: (tenantIds: string[]) => Promise<unknown>;
+  claveRealtime: string;
+  mensajeGuardado: string;
+};
+
+type Params = { open: boolean; onClose: () => void; onSaved: () => void };
+
+/**
+ * @param params Control del diálogo: apertura, cierre y aviso tras guardar.
+ * @param fuente Debe ser estable (declarada fuera del componente) para no repetir la carga.
+ * @returns Tenants, selección, banderas de carga/envío y las acciones marcar y guardar.
+ */
+export function useAlcanceTenantsModal({ open, onClose, onSaved }: Params, fuente: FuenteAlcanceTenants) {
+  const [revision, setRevision] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [tenants, setTenants] = useState<TenantAlcance[]>([]);
+  const [seleccionados, setSeleccionados] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errorCarga, setErrorCarga] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let vigente = true;
+    setDirty(false);
+    setSeleccionados([]);
+    setTenants([]);
+    setErrorCarga(false);
+    setLoading(true);
+    fuente.cargar().then((config) => {
+      if (vigente) { setTenants(config.tenants); setSeleccionados(config.tenantIds || []); }
+    }).catch((error) => {
+      if (vigente) { setErrorCarga(true); toast.error(error.message || 'No se pudieron cargar los tenants.'); }
+    }).finally(() => { if (vigente) setLoading(false); });
+    return () => { vigente = false; };
+  }, [open, revision, fuente]);
+
+  // Recarga silenciosa si cambia en otra sesión; con cambios sin guardar solo avisa.
+  useParametrizacionRealtime([fuente.claveRealtime], () => setRevision((v) => v + 1), open && !saving, dirty);
+
+  /** Marca o desmarca un tenant en la selección. */
+  const marcar = (tenantId: string, marcado: boolean) => {
+    setDirty(true);
+    setSeleccionados((prev) => marcado ? [...new Set([...prev, tenantId])] : prev.filter((id) => id !== tenantId));
+  };
+
+  const guardar = async () => {
+    if (!open || loading || errorCarga || saving) return;
+    setSaving(true);
+    try {
+      await fuente.guardar(seleccionados);
+      toast.success(fuente.mensajeGuardado);
+      onSaved();
+      onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el alcance.');
+    } finally { setSaving(false); }
+  };
+
+  return { tenants, seleccionados, loading, errorCarga, saving, marcar, guardar };
+}

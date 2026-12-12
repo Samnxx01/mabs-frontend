@@ -6,11 +6,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { READY_STATE_LABEL, READY_STATE_COLOR, getConfigJerarquiaLabel } from '../../hooks/tenantDbManagerTipos';
 import type { TenantDbManagerEstado } from '@/app/presentation/pages/admin/hooks/useTenantDbManager';
+import { useResumenEstadoSync } from '../hooks/useResumenEstadoSync';
 
 type Props = Pick<TenantDbManagerEstado, 'resolveSourceConfigIdFromCol' | 'handleAbrirSyncDatos' | 'configs' | 'dlgEstadoSync' | 'setDlgEstadoSync' | 'estadoSyncConfig' | 'pool' | 'resolverConfigId'>;
 
 /** Sección de Conexiones de BD por Tenant (TenantDbEstadoSyncDialog); solo pinta con el estado que le entrega `useTenantDbManager`. */
 export function TenantDbEstadoSyncDialog({ resolveSourceConfigIdFromCol, handleAbrirSyncDatos, configs, dlgEstadoSync, setDlgEstadoSync, estadoSyncConfig, pool, resolverConfigId }: Props) {
+  const { poolActual, totalWatchers, totalAutoSync, filas } = useResumenEstadoSync({ resolveSourceConfigIdFromCol, configs, estadoSyncConfig, pool, resolverConfigId });
+
   return (
       <Dialog open={dlgEstadoSync} onOpenChange={setDlgEstadoSync}>
         <DialogContent className="max-w-4xl">
@@ -39,31 +42,20 @@ export function TenantDbEstadoSyncDialog({ resolveSourceConfigIdFromCol, handleA
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
-                  {(() => {
-                    const configId = resolverConfigId(estadoSyncConfig);
-                    const poolActual = pool?.pool?.[configId];
-                    const watchersDetectados = (pool?.watchersActivos ?? []).filter((watcher) =>
-                      String(watcher).startsWith(`${configId}:`)
-                    );
-                    return (
-                      <>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Estado pool</span>
-                          <span className={`text-xs font-medium ${READY_STATE_COLOR[poolActual?.readyState ?? 0] ?? 'text-muted-foreground'}`}>
-                            {READY_STATE_LABEL[poolActual?.readyState ?? 0]}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Nombre conexion</span>
-                          <span className="font-mono text-xs">{poolActual?.nombre || 'Sin abrir en pool'}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Watchers activos</span>
-                          <Badge variant="outline">{watchersDetectados.length}</Badge>
-                        </div>
-                      </>
-                    );
-                  })()}
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Estado pool</span>
+                    <span className={`text-xs font-medium ${READY_STATE_COLOR[poolActual?.readyState ?? 0] ?? 'text-muted-foreground'}`}>
+                      {READY_STATE_LABEL[poolActual?.readyState ?? 0]}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Nombre conexion</span>
+                    <span className="font-mono text-xs">{poolActual?.nombre || 'Sin abrir en pool'}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Watchers activos</span>
+                    <Badge variant="outline">{totalWatchers}</Badge>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -78,13 +70,13 @@ export function TenantDbEstadoSyncDialog({ resolveSourceConfigIdFromCol, handleA
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Sync activas</span>
                     <Badge variant="secondary">
-                      {estadoSyncConfig.coleccionesSync?.filter((item) => item.estado).length ?? 0}
+                      {filas.length}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Auto-sync activas</span>
                     <Badge variant="outline">
-                      {estadoSyncConfig.coleccionesSync?.filter((item) => item.estado && item.autoSync).length ?? 0}
+                      {totalAutoSync}
                     </Badge>
                   </div>
                 </CardContent>
@@ -96,7 +88,7 @@ export function TenantDbEstadoSyncDialog({ resolveSourceConfigIdFromCol, handleA
                     <CardTitle className="text-sm">Colecciones sincronizadas</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {(estadoSyncConfig.coleccionesSync?.filter((item) => item.estado).length ?? 0) === 0 ? (
+                    {filas.length === 0 ? (
                       <p className="text-sm text-muted-foreground text-center py-6">
                         Esta conexion aun no tiene colecciones sincronizadas.
                       </p>
@@ -114,10 +106,7 @@ export function TenantDbEstadoSyncDialog({ resolveSourceConfigIdFromCol, handleA
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {(estadoSyncConfig.coleccionesSync || []).filter((item) => item.estado).map((col) => {
-                            const sourceId = resolveSourceConfigIdFromCol(col);
-                            const origen = configs.find((cfg) => resolverConfigId(cfg) === sourceId);
-                            return (
+                          {filas.map(({ col, origen }) => (
                               <TableRow key={`${estadoSyncConfig.iud}:${col.coleccion}`}>
                                 <TableCell className="font-mono text-sm">{col.coleccion}</TableCell>
                                 <TableCell className="text-xs text-muted-foreground">
@@ -148,8 +137,7 @@ export function TenantDbEstadoSyncDialog({ resolveSourceConfigIdFromCol, handleA
                                   </Button>
                                 </TableCell>
                               </TableRow>
-                            );
-                          })}
+                          ))}
                         </TableBody>
                       </Table>
                       </div>

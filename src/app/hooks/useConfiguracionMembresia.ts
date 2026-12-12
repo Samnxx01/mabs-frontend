@@ -15,6 +15,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { type BackendTipoProducto } from '@/app/services/productosService';
 import { useReglasContables } from '@/app/hooks/useReglasContables';
 import { type MembresiaPrecioRow, type MonedaRow, type VigenciaAtribucionRow } from '@/app/services/admin/parametrizacionMembresiaApi';
@@ -299,6 +300,10 @@ export function useConfiguracionMembresia() {
         cargarMonedas(), cargarMembresias(), cargarOpcionesPago(), cargarTiposProducto(), cargarVigencias(),
     ]), [cargarMonedas, cargarMembresias, cargarOpcionesPago, cargarTiposProducto, cargarVigencias]);
     useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], recargarCatalogos);
+    // Vigencias de atribución: se releen en silencio y se conservan las visibles si la consulta falla.
+    useEventoRealtime('vigenciasAtribucion', () => {
+        void listarVigenciasMembresia().then(setVigencias).catch(() => undefined);
+    });
 
     const eliminarParametrizacion = async (m: MembresiaPrecioRow) => {
         if (loadingAccion) return;

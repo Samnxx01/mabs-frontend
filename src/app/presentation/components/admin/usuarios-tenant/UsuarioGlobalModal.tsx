@@ -1,7 +1,6 @@
-import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
 import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,17 +19,17 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Loader2, UserPlus } from 'lucide-react';
-import type { CreateUsuarioGlobalData, TenantGlobalInfo, TenantGlobalRegistroItem, TenantSuperAdminOption } from '@/app/services/tenantUsuariosService';
-import { getTenantsGlobalRegistro, getTenantsSuperAdmin, describeTenantSuperAdminOption } from '@/app/services/tenantUsuariosService';
+import type { CreateUsuarioGlobalData, TenantGlobalInfo } from '@/app/services/tenantUsuariosService';
+import { describeTenantSuperAdminOption } from '@/app/services/tenantUsuariosService';
 import { RH_OPTIONS } from './catalogos';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { toast } from 'react-toastify';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { etiquetaTenantGlobal } from '@/app/services/acceso/altaUsuarioTenant';
+import { useUsuarioGlobalForm } from './hooks/useUsuarioGlobalForm';
 
 interface UsuarioGlobalModalProps {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: CreateUsuarioGlobalData) => Promise<any>;
+    onSubmit: (data: CreateUsuarioGlobalData) => Promise<unknown>;
     isSubmitting?: boolean;
     submitError?: Error | null;
     /** Lista de tenants globales disponibles (solo para SUPER_ADMIN) */
@@ -38,32 +37,6 @@ interface UsuarioGlobalModalProps {
     /** Scope del usuario autenticado */
     scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
 }
-
-interface FormState {
-    tenantGlobalId: string;
-    correo: string;
-    password: string;
-    nombre: string;
-    apellido: string;
-    cc: string;
-    telefono: string;
-    direccion: string;
-    rh: string;
-    fecha_nacimiento: string;
-}
-
-const EMPTY_FORM: FormState = {
-    tenantGlobalId: '',
-    correo: '',
-    password: '',
-    nombre: '',
-    apellido: '',
-    cc: '',
-    telefono: '',
-    direccion: '',
-    rh: '',
-    fecha_nacimiento: '',
-};
 
 export const UsuarioGlobalModal = ({
     open,
@@ -74,87 +47,19 @@ export const UsuarioGlobalModal = ({
     tenantsGlobales = [],
     scope,
 }: UsuarioGlobalModalProps): React.ReactElement => {
-    const { token } = useAuth();
-    const [form, setForm] = useState<FormState>(EMPTY_FORM);
-    const [saJerarquiaOpciones, setSaJerarquiaOpciones] = useState<TenantSuperAdminOption[]>([]);
-    const [saJerarquiaAncla, setSaJerarquiaAncla] = useState('');
-    const [globalesJerarquia, setGlobalesJerarquia] = useState<TenantGlobalRegistroItem[]>([]);
-    const [loadingSaJerarquia, setLoadingSaJerarquia] = useState(false);
-    const [loadingGlobJerarquia, setLoadingGlobJerarquia] = useState(false);
-
-    useEffect(() => {
-        if (!open) {
-            setForm(EMPTY_FORM);
-            setSaJerarquiaAncla('');
-            setGlobalesJerarquia([]);
-            return;
-        }
-        if (!esAlcanceSuperAdmin(scope) || token) return;
-
-        setLoadingSaJerarquia(true);
-        getTenantsSuperAdmin(false)
-            .then((res) => setSaJerarquiaOpciones(Array.isArray(res?.tenants) ? res.tenants : []))
-            .catch(() => setSaJerarquiaOpciones([]))
-            .finally(() => setLoadingSaJerarquia(false));
-    }, [open, scope, token]);
-
-    useEffect(() => {
-        if (!open || !esAlcanceSuperAdmin(scope) || token) return;
-        const ancla = saJerarquiaAncla.trim();
-        if (!ancla) {
-            setGlobalesJerarquia([]);
-            return;
-        }
-        setLoadingGlobJerarquia(true);
-        getTenantsGlobalRegistro(false, ancla)
-            .then((res) =>
-                setGlobalesJerarquia(Array.isArray(res?.tenantsGlobales) ? res.tenantsGlobales : []),
-            )
-            .catch(() => setGlobalesJerarquia([]))
-            .finally(() => setLoadingGlobJerarquia(false));
-    }, [open, scope, token, saJerarquiaAncla]);
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    };
-
-    const handleSelect = (field: keyof FormState) => (value: string) => {
-        setForm(prev => ({ ...prev, [field]: value }));
-    };
-
-    const capturarCierre = useCierreAltaVigente({ open, onClose });
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        const cerrarAlConfirmar = capturarCierre();
-        e.preventDefault();
-        const payload: CreateUsuarioGlobalData = {
-            correo: form.correo,
-            password: form.password,
-            nombre: form.nombre,
-            apellido: form.apellido,
-            cc: form.cc,
-            telefono: form.telefono,
-            direccion: form.direccion,
-            rh: form.rh,
-            fecha_nacimiento: form.fecha_nacimiento,
-        };
-        if (esAlcanceSuperAdmin(scope) && form.tenantGlobalId) {
-            payload.tenantGlobalId = normalizePublicIdForApi(form.tenantGlobalId);
-        }
-        if (esAlcanceSuperAdmin(scope) && !payload.tenantGlobalId) {
-            toast.error(
-                !token && !saJerarquiaAncla.trim()
-                    ? 'Selecciona la rama Tenant SuperAdmin y luego el Tenant Global.'
-                    : 'Selecciona un Tenant Global.',
-            );
-            return;
-        }
-        try {
-            const result = await onSubmit(payload);
-            if (result) cerrarAlConfirmar();
-        } catch {
-            // error manejado en el hook
-        }
-    };
+    const {
+        token,
+        form,
+        handleChange,
+        handleSelect,
+        handleSubmit,
+        elegirRama,
+        saJerarquiaAncla,
+        saJerarquiaOpciones,
+        globalesJerarquia,
+        loadingSaJerarquia,
+        loadingGlobJerarquia,
+    } = useUsuarioGlobalForm({ open, onClose, onSubmit, scope });
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
@@ -181,10 +86,7 @@ export const UsuarioGlobalModal = ({
                                         ) : (
                                             <Select
                                                 value={saJerarquiaAncla}
-                                                onValueChange={(v) => {
-                                                    setSaJerarquiaAncla(v);
-                                                    setForm((p) => ({ ...p, tenantGlobalId: '' }));
-                                                }}
+                                                onValueChange={elegirRama}
                                                 required
                                             >
                                                 <SelectTrigger>
@@ -234,20 +136,9 @@ export const UsuarioGlobalModal = ({
                                             <SelectContent>
                                                 {(token ? tenantsGlobales : globalesJerarquia).map((tg) => {
                                                     const iud = resolveEntityPublicId(tg);
-                                                    const labelRaw = token
-                                                        ? (tg as TenantGlobalInfo).razon_social
-                                                            ?? (tg as TenantGlobalInfo).titulo
-                                                            ?? iud
-                                                        : (tg as TenantGlobalRegistroItem).coporativo?.razon_social
-                                                            ?? (tg as TenantGlobalRegistroItem).coporativo?.titulo
-                                                            ?? (tg as TenantGlobalRegistroItem).codigoJerarquia
-                                                            ?? iud;
-                                                    const codigo = !token
-                                                        ? (tg as TenantGlobalRegistroItem).codigoJerarquia
-                                                        : (tg as TenantGlobalInfo).codigoJerarquia;
                                                     return (
                                                         <SelectItem key={iud} value={iud}>
-                                                            {codigo ? `${codigo} · ${labelRaw}` : labelRaw}
+                                                            {etiquetaTenantGlobal(tg, iud, Boolean(token))}
                                                         </SelectItem>
                                                     );
                                                 })}

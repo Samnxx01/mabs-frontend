@@ -39,8 +39,6 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
 
   const [listadoCatalogosOpen, setListadoCatalogosOpen] = useState(false);
 
-  const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
-
   const [catalogoDianOpen, setCatalogoDianOpen] = useState(false);
 
   const [catalogoBancosOpen, setCatalogoBancosOpen] = useState(false);
@@ -141,14 +139,11 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
     if (!window.confirm(`¿Eliminar el método "${metodo.codigo}"?`)) return;
 
     try {
-      setEliminandoCodigo(metodo.codigo);
       const { msg } = await metodoPagoService.eliminar(metodo.codigo);
       toast.success(msg || `Método "${metodo.codigo}" eliminado.`);
       handleGuardada();
     } catch (error) {
       toast.error(errorMessage(error, 'No se pudo eliminar el método de pago.'));
-    } finally {
-      setEliminandoCodigo(null);
     }
   };
 

@@ -1,6 +1,6 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import type { AuditoriaFormSpec } from './AuditoriaFormSlot';
-import React, { useMemo, lazy, Suspense } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -12,8 +12,7 @@ import { GobernanzaModuloInlinePanel } from './GobernanzaModuloInlinePanel';
 import { GobernanzaModuloMenuTabs } from './GobernanzaModuloMenuTabs';
 const GobernanzaModuloConfigView = lazy(() => import('./GobernanzaModuloConfigView'));
 import { GobernanzaModuloParametrizarButton } from './GobernanzaModuloParametrizarButton';
-import { validarGobernanzaModuloInline } from './gobernanzaModuloFormularioGuard';
-import { buildGobernanzaMenuTabsFromEndpoints } from './gobernanzaModuloMenuUi';
+import { useGobernanzaModuloOperativo } from './hooks/useGobernanzaModuloOperativo';
 import type { ParametrosGobernanzaModuloMenuState } from './useParametrosGobernanzaModuloMenu';
 
 export type GobernanzaModuloDinamicoVariant = 'config' | 'operational';
@@ -40,6 +39,24 @@ export type GobernanzaModuloDinamicoProps = {
   hideParametrizarMenu?: boolean;
 };
 
+/** Errores de parametrización del formulario activo; no pinta nada si la validación es correcta. */
+function AvisoValidacion({ validacion }: { validacion: { ok: boolean; mensajes: string[] } }): React.ReactElement | null {
+  if (validacion.ok || validacion.mensajes.length === 0) return null;
+  return (
+    <Alert variant="destructive">
+      <AlertTriangle className="h-4 w-4" />
+      <AlertTitle>Validación del módulo</AlertTitle>
+      <AlertDescription>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          {validacion.mensajes.map((msg) => (
+            <li key={msg}>{msg}</li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 function GobernanzaModuloOperational({
   menuState,
   renderForm,
@@ -52,7 +69,8 @@ function GobernanzaModuloOperational({
   menuOnly = false,
   hideSubmenuHeader = false,
   hideParametrizarMenu = false,
-}: Required<Pick<GobernanzaModuloDinamicoProps, 'menuState' | 'renderForm' | 'getCapabilities'>> & {
+}: Required<Pick<GobernanzaModuloDinamicoProps, 'renderForm' | 'getCapabilities'>> & {
+  menuState: NonNullable<ParametrosGobernanzaModuloMenuState>;
   getAuditoria?: GobernanzaModuloDinamicoProps['getAuditoria'];
   paginaComponent?: string;
   menuLayout?: GobernanzaModuloMenuLayout;
@@ -68,23 +86,24 @@ function GobernanzaModuloOperational({
     menuError,
     menuDesdeApi,
     menuAcciones,
-    menuConfigCount,
     endpoints,
-    accionesGrid,
     activeActionId,
     activeEndpoint,
-    activeAccionMenu,
     setActiveActionId,
-    actionShortLabels,
-    menuDisponibleById,
     refreshMenu,
   } = menuState;
+  const {
+    moduloSlug,
+    menuPathInicial,
+    menuTabs,
+    accionesGridConScope,
+    validacion,
+    validarAccion,
+    mensajeSinAcciones,
+  } = useGobernanzaModuloOperativo({ menuState, getCapabilities, paginaComponent, hideParametrizarMenu });
 
-  const moduloSlug = String(config.slug || '').trim();
   const showParametrizarMenu =
     !hideParametrizarMenu && config.section !== 'permisos' && config.section !== 'reglas';
-  const menuPathInicial =
-    activeAccionMenu?.menuPath ?? config.menuPath ?? null;
 
   const parametrizarAction = showParametrizarMenu && moduloSlug ? (
     <GobernanzaModuloParametrizarButton
@@ -99,22 +118,6 @@ function GobernanzaModuloOperational({
   const parametrizarToolbar = parametrizarAction ? (
     <div className="flex flex-wrap items-center justify-end gap-2">{parametrizarAction}</div>
   ) : null;
-
-  const scopeDisponibleById = useMemo(
-    () => Object.fromEntries(endpoints.map((ep) => [ep.id, getCapabilities(ep).scopeDisponible])),
-    [endpoints, getCapabilities]
-  );
-
-  const menuTabs = useMemo(
-    () =>
-      buildGobernanzaMenuTabsFromEndpoints(endpoints, {
-        shortLabels: actionShortLabels,
-        disponibleById: menuDisponibleById,
-        scopeDisponibleById,
-        configLabel: String(config.label || '').trim() || undefined,
-      }),
-    [endpoints, actionShortLabels, menuDisponibleById, scopeDisponibleById, config.label]
-  );
 
   const parametrizarConTabs = parametrizarAction ? (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -137,54 +140,14 @@ function GobernanzaModuloOperational({
     />
   );
 
-  const accionesGridConScope = useMemo(
-    () =>
-      accionesGrid.map((item) => {
-        const scopeOk = scopeDisponibleById[item.id] ?? true;
-        return { ...item, disponible: item.disponible && scopeOk };
-      }),
-    [accionesGrid, scopeDisponibleById]
-  );
-
-  const validacion = useMemo(
-    () =>
-      validarGobernanzaModuloInline({
-        config: {
-          ...config,
-          formularioComponent: activeAccionMenu?.formularioComponent ?? config.formularioComponent,
-          menuPath: activeAccionMenu?.menuPath ?? config.menuPath,
-          rutaId: activeAccionMenu?.rutaId ?? config.rutaId,
-        },
-        activeEndpoint,
-        menuEndpointIds: endpoints.map((e) => e.id),
-        menuDesdeApi,
-        menuLoading,
-        paginaComponent,
-        accionMenu: activeAccionMenu,
-        operacionesHub: hideParametrizarMenu,
-      }),
-    [config, activeAccionMenu, activeEndpoint, endpoints, menuDesdeApi, menuLoading, paginaComponent, hideParametrizarMenu]
-  );
-
-  if (!menuLoading && !endpoints.length && !(menuAcciones?.length)) {
-    const sinPublicarEnBd =
-      !menuError
-      && menuDesdeApi
-      && (menuAcciones?.length === 0 || menuAcciones === null);
-    const apiSinConfigs = menuDesdeApi && menuConfigCount === 0;
+  if (mensajeSinAcciones !== null) {
     return (
       <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle>Sin acciones parametrizadas</AlertTitle>
         <AlertDescription className="space-y-2">
           <span className="block">
-            {menuError
-              ? `No se pudo cargar el menú: ${menuError}`
-              : apiSinConfigs
-                ? `GET operativo respondió 0 configs para section «${config.section}». Verifica section=gobernanza-global, estado=true y acciones[] en gobernanzaModuloConfigs.`
-                : sinPublicarEnBd
-                  ? `No hay formularios publicados en gobernanzaModuloConfigs para «${config.label}».`
-                  : `No hay acciones disponibles para «${config.label}».`}
+            {mensajeSinAcciones}
           </span>
           {!menuError ? (
             showParametrizarMenu ? (
@@ -227,19 +190,7 @@ function GobernanzaModuloOperational({
     if (!endpoint || validacionTab.bloquearRender) {
       return (
         <div className="space-y-3">
-          {!validacionTab.ok && validacionTab.mensajes.length > 0 ? (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Validación del módulo</AlertTitle>
-              <AlertDescription>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {validacionTab.mensajes.map((msg) => (
-                    <li key={msg}>{msg}</li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          <AvisoValidacion validacion={validacionTab} />
           <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
             Corrige la parametrización del menú para continuar.
           </p>
@@ -278,19 +229,7 @@ function GobernanzaModuloOperational({
     return (
       <div className={className ?? 'space-y-4'} data-gobernanza-modulo={config.slug}>
         {parametrizarToolbar}
-        {!validacion.ok && validacion.mensajes.length > 0 ? (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Validación del módulo</AlertTitle>
-            <AlertDescription>
-              <ul className="mt-2 list-disc space-y-1 pl-5">
-                {validacion.mensajes.map((msg) => (
-                  <li key={msg}>{msg}</li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        <AvisoValidacion validacion={validacion} />
         {panelFormulario}
       </div>
     );
@@ -332,19 +271,7 @@ function GobernanzaModuloOperational({
           </Card>
           {!menuOnly && activeActionId ? (
             <div className="space-y-4" data-gobernanza-modulo-formulario={activeActionId}>
-              {!validacion.ok && validacion.mensajes.length > 0 ? (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Validación del módulo</AlertTitle>
-                  <AlertDescription>
-                    <ul className="mt-2 list-disc space-y-1 pl-5">
-                      {validacion.mensajes.map((msg) => (
-                        <li key={msg}>{msg}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              ) : null}
+              <AvisoValidacion validacion={validacion} />
               {panelFormulario}
             </div>
           ) : null}
@@ -365,39 +292,13 @@ function GobernanzaModuloOperational({
           ) : null}
           {parametrizarConTabs}
 
-          {!menuOnly && !validacion.ok && validacion.mensajes.length > 0 ? (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Validación del módulo</AlertTitle>
-              <AlertDescription>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {validacion.mensajes.map((msg) => (
-                    <li key={msg}>{msg}</li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          {!menuOnly ? <AvisoValidacion validacion={validacion} /> : null}
 
           {!menuOnly && endpoints.map((endpoint) => {
             const accionTab = menuAcciones?.find((a) => a.id === endpoint.id) ?? null;
             const endpointParaFormulario =
               activeActionId === endpoint.id && activeEndpoint ? activeEndpoint : endpoint;
-            const validacionTab = validarGobernanzaModuloInline({
-              config: {
-                ...config,
-                formularioComponent: accionTab?.formularioComponent ?? config.formularioComponent,
-                menuPath: accionTab?.menuPath ?? config.menuPath,
-                rutaId: accionTab?.rutaId ?? config.rutaId,
-              },
-              activeEndpoint: endpointParaFormulario,
-              menuEndpointIds: endpoints.map((e) => e.id),
-              menuDesdeApi,
-              menuLoading,
-              paginaComponent,
-              accionMenu: accionTab,
-              operacionesHub: hideParametrizarMenu,
-            });
+            const validacionTab = validarAccion(accionTab, endpointParaFormulario);
             return (
               <TabsContent key={endpoint.id} value={endpoint.id} className="mt-0 space-y-4">
                 {activeActionId === endpoint.id

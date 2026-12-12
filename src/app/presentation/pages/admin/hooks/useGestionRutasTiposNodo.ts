@@ -229,11 +229,13 @@ export function useGestionRutasTiposNodo({ loadNodeTypes, loadSubFormCodeOptions
         tipoNodoRutaId: editingNodeTypeId || undefined,
       });
       const nuevo: CatalogoCodigoItem = response.data;
-      setSavedNodeTypeCode({ iud: nuevo.iud, codigo: nuevo.codigo });
+      // Sin `source` el código recién creado no se trataba como del catálogo (se aplicaba sin su id).
+      setSavedNodeTypeCode({ iud: nuevo.iud, codigo: nuevo.codigo, source: 'catalogo' });
       setNodeTypeCodeDraft(nuevo.codigo);
       setCatalogoCodigoOptions((prev) => {
         const existe = prev.find((c) => c.iud === nuevo.iud);
-        return existe ? prev : [...prev, nuevo].sort((a, b) => a.codigo.localeCompare(b.codigo, 'es'));
+        const opcion: NodeTypeCodeOption = { iud: nuevo.iud, codigo: nuevo.codigo, source: 'catalogo', tenantCorporativoId: null, perfilCorporativoId: null };
+        return existe ? prev : [...prev, opcion].sort((a, b) => a.codigo.localeCompare(b.codigo, 'es'));
       });
       toast.success(response.created ? 'Codigo creado en el catalogo' : 'Codigo reutilizado del catalogo');
     } catch (error: any) {

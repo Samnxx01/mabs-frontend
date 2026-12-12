@@ -11,3 +11,14 @@ export const GOBERNANZA_TIPO_SECTION_REGLAS_TG = 'reglas-tg';
 export const GOBERNANZA_TIPO_SECTION_PERMISOS_SA = 'permisos';
 /** Formularios del hub ParametrizacionCorporativa (perfil, logos, documentos…). */
 export const GOBERNANZA_TIPO_SECTION_EMPRESAS = 'empresas';
+/**
+ * Section de un tipo en gobernanzaModuloTipos. Es un catálogo distinto de `EndpointSection`
+ * (sección de un endpoint), aunque compartan algunos valores.
+ */
+export type GobernanzaTipoSection =
+    | typeof GOBERNANZA_TIPO_SECTION_TENANT_SUPER_ADMIN
+    | typeof GOBERNANZA_TIPO_SECTION_TENANT_GLOBAL
+    | typeof GOBERNANZA_TIPO_SECTION_REGLAS_SA
+    | typeof GOBERNANZA_TIPO_SECTION_REGLAS_TG
+    | typeof GOBERNANZA_TIPO_SECTION_PERMISOS_SA
+    | typeof GOBERNANZA_TIPO_SECTION_EMPRESAS;

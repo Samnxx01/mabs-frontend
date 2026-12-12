@@ -22,6 +22,7 @@ import {
   persistRolMarcoId,
   readPersistedRolMarcoId,
 } from '../utils/marcoRolKeys';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 import { getAllRoutes, getAccionesCatalogo, type Route } from '@/app/services/routesService';
 import type { AccionOption } from '@/app/services/routesService';
@@ -121,7 +122,7 @@ export function useMarcoPermisosParametrizacion() {
       const [rolesRes, rutasRes, accRes] = await Promise.all([
         getRolesMarcoParametrizables(),
         getAllRoutes(),
-        getAccionesCatalogo().catch(() => ({ success: false, data: [], total: 0 })),
+        getAccionesCatalogo().catch((): Awaited<ReturnType<typeof getAccionesCatalogo>> => ({ success: false, data: [], total: 0 })),
       ]);
 
       const rolesLista = rolesRes?.roles ?? [];
@@ -195,6 +196,13 @@ export function useMarcoPermisosParametrizacion() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // El modo de autorización de un rol decide si aparece aquí: se actualiza la lista sin tocar la selección.
+  useEventoRealtime('modosAutorizacionRol', () => {
+    getRolesMarcoParametrizables()
+      .then((res) => setRoles(res?.roles ?? []))
+      .catch(() => { /* se conserva la lista visible */ });
+  });
 
   const filtroVistasNorm = filtroVistas.trim().toLowerCase();
   const filtroAccionesNorm = filtroAcciones.trim().toLowerCase();

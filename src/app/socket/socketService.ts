@@ -1,5 +1,6 @@
 import { io, Socket } from "socket.io-client";
 import { observarDatosRealtime } from "@/app/realtime/dataRealtime";
+import { observarEventosDominio } from "@/app/realtime/eventosDominioRealtime";
 import { AUTH_COOKIE_MODE, getAuthToken } from '@/app/services/sesionService';
 
 export const SOCKET_INSTANCE_CREATED_EVENT = "mabs:socket-instance-created";
@@ -56,6 +57,7 @@ export const conectarSocket = (): Socket | null => {
     });
 
     observarDatosRealtime(s);
+    observarEventosDominio(s);
 
     // Si el SERVIDOR corta (p. ej. cambió el rol), socket.io no reintenta solo. Se reintenta unas pocas veces: con la
     // sesión revocada el servidor vuelve a rechazar y se abandona, sin bucle.

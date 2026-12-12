@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import {
   fetchPerfilCorporativoPublico,
@@ -93,6 +94,8 @@ const applyCorporateMetadata = (perfil: any, logoUrl: string | null, seo: any): 
 /** Aplica la identidad corporativa a la pestaña mientras el componente que lo usa está montado. */
 export function useCorporateFavicon(): void {
   const { user } = useAuth();
+  // Cambios de SEO hechos por el admin: se vuelve a aplicar título, metadatos y datos estructurados.
+  const versionSeo = useVersionContenidoPublico('seo');
 
   useEffect(() => {
     let active = true;
@@ -142,5 +145,5 @@ export function useCorporateFavicon(): void {
       window.removeEventListener(CORPORATE_LOGO_UPDATED_EVENT, refreshFavicon);
       window.removeEventListener(PERFIL_CORPORATIVO_UPDATED_EVENT, refreshFavicon);
     };
-  }, [user]);
+  }, [user, versionSeo]);
 }

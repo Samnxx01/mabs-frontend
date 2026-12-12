@@ -51,7 +51,8 @@ export const sanitizeReferidosResponse = (response: ReferidosResponse): Referido
 
 export interface UserDetail {
     _id: string;
-    correo: string;
+    /** Puede faltar: la API no siempre devuelve el correo del referido. */
+    correo?: string;
     nombre?: string;
     apellido?: string;
 }

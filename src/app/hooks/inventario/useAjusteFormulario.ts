@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import inventarioService, {
   type AjustePayload,
   type BodegaInventario,
+  type InventarioTipoAjuste,
   type TipoAjuste,
 } from '@/app/services/inventarioService';
 
@@ -110,8 +111,9 @@ export function useAjusteFormulario({ ajusteForm, setAjusteForm, bodegas, tiposA
     }));
   };
 
-  const handleTipoChange = (codigo: string, direccion?: TipoAjuste): void => {
-    const dir = direccion || null;
+  /** El selector entrega el tipo completo; de él solo interesa la dirección del ajuste. */
+  const handleTipoChange = (codigo: string, tipo?: InventarioTipoAjuste): void => {
+    const dir = tipo?.direccion || null;
     setTipoAjusteDireccion(dir);
     const negativo = esTipoAjusteNegativo(codigo, dir);
     setAjusteForm((prev) => ({

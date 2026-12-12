@@ -3,6 +3,7 @@
  * Vuelve a pedir la página cuando cambia `senal` (la lista se refrescó: alta, baja, socket) o se llama `recargar`, sin moverse
  * de página; vuelve a la 1 solo cuando cambia `clave` (el filtro) o el tamaño. Si la página queda fuera de rango retrocede a la
  * última. Con `activo` en false no consulta y deja la lista vacía.
+ * `recargarSilencioso` repite la consulta sin activar `cargando` ni avisar fallos (recargas en vivo).
  * `controles` son las props del control de paginación `PedidosPagination`.
  * EN: Server-side page of a list; keeps the page on refresh, resets on filter change.
  */
@@ -28,6 +29,8 @@ export function useListadoPaginado<T>(
     consultarRef.current = consultar;
     const falloRef = useRef(alFallar);
     falloRef.current = alFallar;
+    // La próxima consulta es una recarga en vivo: sin indicador de carga ni avisos.
+    const silenciosaRef = useRef(false);
 
     useEffect(() => {
         const cambioFiltro = claveAnterior.current !== clave;
@@ -44,7 +47,9 @@ export function useListadoPaginado<T>(
             return undefined;
         }
         let cancelado = false;
-        setCargando(true);
+        const enSilencio = silenciosaRef.current;
+        silenciosaRef.current = false;
+        if (!enSilencio) setCargando(true);
         const temporizador = setTimeout(() => {
             consultarRef.current(pagina, tamano)
                 .then((respuesta) => {
@@ -56,7 +61,8 @@ export function useListadoPaginado<T>(
                     else setFilas(respuesta.data);
                 })
                 .catch((fallo) => {
-                    if (cancelado) return;
+                    // En silencio se conservan las filas visibles.
+                    if (cancelado || enSilencio) return;
                     setError(fallo as Error);
                     falloRef.current?.(fallo);
                 })
@@ -69,10 +75,14 @@ export function useListadoPaginado<T>(
     }, [clave, senal, version, pagina, tamano, activo, esperaMs]);
 
     const recargar = useCallback(() => setVersion((v) => v + 1), []);
+    const recargarSilencioso = useCallback(() => {
+        silenciosaRef.current = true;
+        setVersion((v) => v + 1);
+    }, []);
     const cambiarTamano = useCallback((nuevo: number) => { setTamano(nuevo); setPagina(1); }, []);
 
     return {
-        filas, total, pagina, setPagina, cargando, error, recargar,
+        filas, total, pagina, setPagina, cargando, error, recargar, recargarSilencioso,
         totalPaginas: Math.max(1, Math.ceil(total / tamano)),
         controles: { pagina, tamanoPagina: tamano, total, filas: filas.length, cargando, onPaginaChange: setPagina, onTamanoChange: cambiarTamano },
     };

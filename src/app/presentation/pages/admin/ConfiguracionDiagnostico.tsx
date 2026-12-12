@@ -1,11 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/app/providers/AuthProvider';
+import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import {
-  consultarConfiguracionDiagnostico, guardarConfiguracionDiagnostico,
-  type ConfiguracionDiagnostico as Configuracion, type SeleccionDiagnostico,
-} from '@/app/services/configuracionDiagnosticoService';
+import { useConfiguracionDiagnostico } from './hooks/useConfiguracionDiagnostico';
 
 interface Props {
   /** Dentro de otra pantalla (Estado del sistema) no se muestra nada a quien no puede editar. */
@@ -14,32 +10,7 @@ interface Props {
 
 /** Configuración de los dominios del diagnóstico. Sirve como bloque de otra pantalla o como componente de una ruta. */
 export default function ({ ocultarSinPermiso = false }: Props): React.ReactElement | null {
-  const { user } = useAuth();
-  const [configuracion, setConfiguracion] = useState<Configuracion | null>(null);
-  const [valores, setValores] = useState<SeleccionDiagnostico>({ backend: '', frontend: '', ofuscarErrores: true });
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState('');
-  const [aviso, setAviso] = useState('');
-  const identificar = (data: Configuracion) => {
-    setConfiguracion(data);
-    setValores({ backend: data.seleccion?.backend || '', frontend: data.seleccion?.frontend || '', ofuscarErrores: data.ofuscarErrores !== false, entorno: data.entorno || 'AUTO' });
-  };
-  useEffect(() => {
-    let activo = true;
-    setConfiguracion(null);
-    if (!user) return;
-    void consultarConfiguracionDiagnostico().then(data => { if (activo) identificar(data); })
-      .catch(e => { if (activo) setError(e instanceof Error ? e.message : 'No se pudo cargar la configuración.'); });
-    return () => { activo = false; };
-  }, [user?.correo]);
-  const guardar = async () => {
-    setGuardando(true); setError(''); setAviso('');
-    try {
-      identificar(await guardarConfiguracionDiagnostico(valores));
-      setAviso('Configuración guardada. Las conexiones y el proxy del sistema conservan sus destinos.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar la configuración.'); }
-    finally { setGuardando(false); }
-  };
+  const { user, configuracion, valores, guardando, error, aviso, cambiar, guardar } = useConfiguracionDiagnostico();
   if (!user || (configuracion && !configuracion.puedeEditar)) {
     // Como página propia no puede quedar en blanco: se explica por qué no hay nada que editar.
     return ocultarSinPermiso ? null : <p role="status" className="p-4 text-sm text-muted-foreground">No tienes permiso para configurar el diagnóstico.</p>;
@@ -52,7 +23,7 @@ export default function ({ ocultarSinPermiso = false }: Props): React.ReactEleme
       <div className="space-y-2">
         <label htmlFor="diagnostico-entorno" className="block text-sm font-medium">Entorno del diagnóstico</label>
         <select id="diagnostico-entorno" value={valores.entorno || 'AUTO'} disabled={guardando}
-          onChange={e => { setValores(prev => ({ ...prev, entorno: e.target.value })); setAviso(''); }}
+          onChange={e => cambiar({ entorno: e.target.value })}
           className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
           <option value="AUTO">Detectar automáticamente</option><option value="LOCAL">Local</option>
           <option value="QA">QA / Pruebas</option><option value="PRODUCCION">Producción</option>
@@ -64,7 +35,7 @@ export default function ({ ocultarSinPermiso = false }: Props): React.ReactEleme
         return <div key={tipo} className="space-y-2">
           <label htmlFor={`diagnostico-${tipo}`} className="block text-sm font-medium">{tipo === 'backend' ? 'Backend' : 'Frontend'}</label>
           <select id={`diagnostico-${tipo}`} value={valores[tipo]} disabled={guardando}
-            onChange={e => { setValores(prev => ({ ...prev, [tipo]: e.target.value })); setAviso(''); }}
+            onChange={e => cambiar({ [tipo]: e.target.value })}
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
             <option value="">Usar variables de entorno</option>
             {valores[tipo] && !opciones.includes(valores[tipo]) && <option value={valores[tipo]} disabled>{valores[tipo]} (ya no está activo)</option>}
@@ -76,7 +47,7 @@ export default function ({ ocultarSinPermiso = false }: Props): React.ReactEleme
       })}
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={valores.ofuscarErrores} disabled={guardando}
-          onChange={e => { setValores(prev => ({ ...prev, ofuscarErrores: e.target.checked })); setAviso(''); }} />
+          onChange={e => cambiar({ ofuscarErrores: e.target.checked })} />
         <span>Ocultar detalles técnicos de los errores internos del backend
           <span className="block text-xs text-muted-foreground">Activado por defecto. Al desactivarlo, las respuestas de error pueden mostrar la información técnica que entrega el servidor.</span>
         </span>

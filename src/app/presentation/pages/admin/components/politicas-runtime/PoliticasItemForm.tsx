@@ -141,15 +141,12 @@ export function PoliticasItemForm({ estado }: { estado: PoliticasRuntimePanelEst
     const esCodigo = itemDraft.categoria === 'CODIGO';
     const esEfecto = itemDraft.categoria === 'EFECTO';
     const esReferencia = itemDraft.categoria === 'REFERENCIA';
-    const esSemanticaMotor = itemDraft.categoria === 'SEMANTICA_MOTOR';
     const tituloCategoria = labelCategoriaCatalogo(itemDraft.categoria);
     const placeholderValor = esEfecto
       ? 'EJ: ALLOW_SOLO_LECTURA'
       : esReferencia
         ? 'EJ: VENTAS'
-        : esSemanticaMotor
-          ? 'EJ: REQUIERE_SUSCRIPCION'
-          : 'EJ: ACCION';
+        : 'EJ: ACCION';
     const comportamientosActivos = catalogoComportamientosBD.filter((c) => c.activo !== false);
     return (
       <div className="space-y-3 rounded-md border border-primary/40 bg-muted/30 p-3">
@@ -227,47 +224,45 @@ export function PoliticasItemForm({ estado }: { estado: PoliticasRuntimePanelEst
               </SelectContent>
             </Select>
           </div>
-          {itemDraft.categoria !== 'SEMANTICA_MOTOR' ? (
-            <div className="space-y-1">
-              <Label className="text-xs">
-                Orden
-                {itemDraft.esNuevo ? (
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    (secuencia {
-                      itemDraft.categoria === 'TIPO'
-                        ? 'tipos'
-                        : itemDraft.categoria === 'EFECTO'
-                          ? 'efectos'
-                          : 'referencias'
-                    })
-                  </span>
-                ) : null}
-              </Label>
-              <Input
-                type="number"
-                min={1}
-                value={itemDraft.orden == null ? '' : String(itemDraft.orden)}
-                placeholder={
-                  itemDraft.esNuevo
-                    ? String(siguienteOrdenCatalogo(
-                      itemDraft.categoria,
-                      catalogoTiposBD,
-                      catalogoEfectosBD,
-                      catalogoReferenciasBD,
-                      catalogoComportamientosBD,
-                    ))
-                    : 'Opcional'
-                }
-                onChange={(e) => {
-                  const raw = e.target.value.trim();
-                  setItemDraft({
-                    ...itemDraft,
-                    orden: raw === '' ? undefined : Number(raw),
-                  });
-                }}
-              />
-            </div>
-          ) : null}
+          <div className="space-y-1">
+            <Label className="text-xs">
+              Orden
+              {itemDraft.esNuevo ? (
+                <span className="ml-1 font-normal text-muted-foreground">
+                  (secuencia {
+                    itemDraft.categoria === 'TIPO'
+                      ? 'tipos'
+                      : itemDraft.categoria === 'EFECTO'
+                        ? 'efectos'
+                        : 'referencias'
+                  })
+                </span>
+              ) : null}
+            </Label>
+            <Input
+              type="number"
+              min={1}
+              value={itemDraft.orden == null ? '' : String(itemDraft.orden)}
+              placeholder={
+                itemDraft.esNuevo
+                  ? String(siguienteOrdenCatalogo(
+                    itemDraft.categoria,
+                    catalogoTiposBD,
+                    catalogoEfectosBD,
+                    catalogoReferenciasBD,
+                    catalogoComportamientosBD,
+                  ))
+                  : 'Opcional'
+              }
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                setItemDraft({
+                  ...itemDraft,
+                  orden: raw === '' ? undefined : Number(raw),
+                });
+              }}
+            />
+          </div>
         </div>
         {esEfecto ? (
           <p className="text-[11px] text-muted-foreground">

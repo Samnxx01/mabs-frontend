@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,9 +18,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Loader2, Building2, UserCog } from 'lucide-react';
-import { listarRolesCorporativos } from '@/app/services/rolesTenantService';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useRolCorporativoEdit } from './hooks/useRolCorporativoEdit';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 
 interface RolCorporativoEditModalProps {
@@ -33,15 +31,6 @@ interface RolCorporativoEditModalProps {
     updateError?: Error | null;
 }
 
-interface RolCorpOpcion {
-    rol: string;
-}
-
-interface FormState {
-    rol: string;
-    password: string;
-}
-
 export const RolCorporativoEditModal = ({
     open,
     onClose,
@@ -51,47 +40,12 @@ export const RolCorporativoEditModal = ({
     isUpdating = false,
     updateError,
 }: RolCorporativoEditModalProps): React.ReactElement => {
-    const [roles, setRoles] = useState<RolCorpOpcion[]>([]);
-    const [loadingRoles, setLoadingRoles] = useState(false);
-    const [form, setForm] = useState<FormState>({ rol: '', password: '' });
-    // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
-    const bloqueo = useBloqueoFormulario(
-        'USUARIO_TENANT',
-        normalizePublicIdForApi(resolveEntityPublicId(usuario)),
-        open && Boolean(usuario),
-    );
-
-    // Cargar roles corporativos y pre-rellenar form al abrir
-    useEffect(() => {
-        if (!open || !usuario) return;
-
-        setForm({ rol: usuario.rol ?? '', password: '' });
-
-        setLoadingRoles(true);
-        listarRolesCorporativos()
-            .then((data) => {
-                const lista: RolCorpOpcion[] = data.map((r: any) => ({ rol: String(r?.rol ?? '') }));
-                // Deduplicar por nombre de rol
-                const unicos = lista.filter((r, i, arr) => arr.findIndex(x => x.rol === r.rol) === i);
-                setRoles(unicos);
-            })
-            .catch(() => setRoles([]))
-            .finally(() => setLoadingRoles(false));
-    }, [open, usuario]);
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const id = normalizePublicIdForApi(resolveEntityPublicId(usuario));
-        if (!id) return;
-
-        const body: Record<string, string> = {};
-        if (form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
-        if (form.password.trim()) body.password = form.password.trim();
-
-        if (!Object.keys(body).length) return;
-        await onSave(id, body);
-        onClose();
-    };
+    const { roles, loadingRoles, form, cambiarRol, cambiarPassword, bloqueo, handleSubmit } = useRolCorporativoEdit({
+        open,
+        onClose,
+        usuario,
+        onSave,
+    });
 
     const corpLabel = tenantCorporativo?.razon_social ?? tenantCorporativo?.titulo ?? null;
 
@@ -136,7 +90,7 @@ export const RolCorporativoEditModal = ({
                                     No hay roles corporativos configurados.
                                 </p>
                             ) : (
-                                <Select value={form.rol} onValueChange={v => setForm(f => ({ ...f, rol: v }))}>
+                                <Select value={form.rol} onValueChange={cambiarRol}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Selecciona un rol" />
                                     </SelectTrigger>
@@ -163,7 +117,7 @@ export const RolCorporativoEditModal = ({
                                 type="password"
                                 placeholder="Dejar vacío para no cambiar"
                                 value={form.password}
-                                onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                                onChange={e => cambiarPassword(e.target.value)}
                                 minLength={6}
                             />
                         </div>

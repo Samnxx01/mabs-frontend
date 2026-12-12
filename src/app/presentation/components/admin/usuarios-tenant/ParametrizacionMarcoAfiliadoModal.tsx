@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import {
     Dialog,
     DialogContent,
@@ -9,13 +9,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, RefreshCw, Save, Settings2, Shield, Sparkles, Zap } from 'lucide-react';
-import { contarUsuariosPermisosClientePendientes } from '@/app/services/tenantUsuariosService';
-import { useMarcoPermisosParametrizacion } from '@/app/modules/afiliado-permisos/hooks/useMarcoPermisosParametrizacion';
 import { MarcoPermisosStatsCards } from '@/app/modules/afiliado-permisos/components/MarcoPermisosStatsCards';
 import { MarcoPermisosCatalogCard } from '@/app/modules/afiliado-permisos/components/MarcoPermisosCatalogCard';
 import { MarcoRolSelector } from '@/app/modules/afiliado-permisos/components/MarcoRolSelector';
 import { PoliticasMarcoModal } from '@/app/modules/afiliado-permisos/components/PoliticasMarcoModal';
-import { MARCO_AFILIADO_CODIGO } from '@/app/modules/afiliado-permisos/constants/catalog-filters';
+import { useParametrizacionMarcoAfiliado } from './hooks/useParametrizacionMarcoAfiliado';
 
 interface ParametrizacionMarcoAfiliadoModalProps {
     open: boolean;
@@ -26,32 +24,17 @@ export const ParametrizacionMarcoAfiliadoModal = ({
     open,
     onClose,
 }: ParametrizacionMarcoAfiliadoModalProps): React.ReactElement => {
-    const vm = useMarcoPermisosParametrizacion();
-    const [pendientesCount, setPendientesCount] = useState(0);
-    const [politicasModalOpen, setPoliticasModalOpen] = useState(false);
-
-    const cargarPendientes = useCallback(async () => {
-        setPendientesCount(await contarUsuariosPermisosClientePendientes());
-    }, []);
-
-    useEffect(() => {
-        if (!open) return;
-        void vm.cargar();
-        void cargarPendientes();
-    }, [open, cargarPendientes]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const handleSincronizarLote = async () => {
-        await vm.sincronizarLote();
-        await cargarPendientes();
-    };
-
-    const handleGuardar = async () => {
-        await vm.guardar();
-        await cargarPendientes();
-    };
-
-    const codigoMarco = vm.rolSeleccionado?.codigo ?? vm.marcoActivo?.codigo ?? MARCO_AFILIADO_CODIGO;
-    const nombreRol = vm.rolSeleccionado?.rol ?? 'CLIENTE';
+    const {
+        vm,
+        pendientesCount,
+        politicasModalOpen,
+        setPoliticasModalOpen,
+        handleSincronizarLote,
+        handleGuardar,
+        codigoMarco,
+        nombreRol,
+        politicasRuntimeIds,
+    } = useParametrizacionMarcoAfiliado(open);
 
     return (
         <>
@@ -194,7 +177,7 @@ export const ParametrizacionMarcoAfiliadoModal = ({
             open={politicasModalOpen}
             onClose={() => setPoliticasModalOpen(false)}
             rolCorporativoId={vm.rolSeleccionadoId}
-            politicasRuntimeIds={(vm.marcoActivo as { politicasRuntimeIds?: string[] } | null)?.politicasRuntimeIds ?? []}
+            politicasRuntimeIds={politicasRuntimeIds}
             onGuardado={() => void vm.cargar()}
         />
         </>

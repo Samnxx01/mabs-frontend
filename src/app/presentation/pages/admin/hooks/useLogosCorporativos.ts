@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { invalidateSplashLogoCache } from '@/app/services/splashLogoService';
 import { LOGO_DIMENSION_MAX, LOGO_DIMENSION_MIN, normalizeLogoDimensiones, type LogoBreakpointDims, type LogoDimensiones, type LogoNavbarTipo } from '@/app/utils/logoDimensiones';
 import { getConfigParametrizacionListarLogosCoporativa, getParametrizacionListarTenantglobalLogosDestino, getConfigParametrizacionListarLogosCoporativa2, putConfigParametrizacionActivarLogosCoporativa, deleteConfigParametrizacionEliminarLogosCoporativa, deleteConfigParametrizacionEliminarLogosCoporativa2, putConfigParametrizacionDesactivarLogosCoporativa, putConfigParametrizacionDesactivarLogosCoporativa2, putConfigParametrizacionPublicoLogosCoporativa, putConfigParametrizacionDimensionesLogosCoporativa, postConfigParametrizacionGuardarLogosCoporativa } from '@/app/services/admin/logosCorporativosService';
@@ -73,12 +74,18 @@ export function useLogosCorporativos() {
   const canDeleteLogo = () => isTenantSuperAdmin;
 
 
+  /** Cuenta las lecturas visibles para descartar una recarga en vivo que haya quedado atrasada. */
+  const lecturaLogos = useRef(0);
+
+  const consultaDestino = (): string => (isTenantSuperAdmin && selectedPerfilCorporativoId
+    ? `?perfilCorporativoId=${encodeURIComponent(selectedPerfilCorporativoId)}`
+    : '');
+
   const fetchLogos = async () => {
     setLoading(true);
+    lecturaLogos.current += 1;
     try {
-      const query = isTenantSuperAdmin && selectedPerfilCorporativoId
-        ? `?perfilCorporativoId=${encodeURIComponent(selectedPerfilCorporativoId)}`
-        : '';
+      const query = consultaDestino();
       const res = await getConfigParametrizacionListarLogosCoporativa(query);
       setData(res);
     } catch (err: any) {
@@ -94,6 +101,14 @@ export function useLogosCorporativos() {
     fetchLogos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPerfilCorporativoId, isTenantSuperAdmin]);
+
+  // Cambios hechos desde otra pestaña o por otro administrador: la lista se relee sin indicador de carga.
+  useContenidoPublicoEnVivo('logos-corporativos', () => {
+    const lectura = lecturaLogos.current;
+    void getConfigParametrizacionListarLogosCoporativa(consultaDestino())
+      .then((res) => { if (lectura === lecturaLogos.current) setData(res); })
+      .catch(() => undefined);
+  });
 
 
   useEffect(() => {

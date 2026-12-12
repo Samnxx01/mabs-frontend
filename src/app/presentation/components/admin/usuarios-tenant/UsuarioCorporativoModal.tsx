@@ -1,9 +1,4 @@
-import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
-import { toast } from 'react-toastify';
-import { construirAltaCorporativa } from '@/app/services/acceso/altaCorporativa';
-import { FORMULARIO_CORPORATIVO_VACIO as EMPTY_FORM, type FormularioAltaCorporativa as FormState } from '@/app/types/acceso/altaCorporativa';
-import { esAlcanceCorporativo } from '@/app/services/acceso/alcanceUsuarios';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,12 +19,12 @@ import {
 import { Loader2, UserPlus, RefreshCw } from 'lucide-react';
 import type { CreateUsuarioCorporativoData, TenantCorporativoInfo } from '@/app/services/tenantUsuariosService';
 import { RH_OPTIONS, TIPO_CONTRATO_OPTIONS, NIVELES_ESTUDIO } from './catalogos';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useUsuarioCorporativoForm } from './hooks/useUsuarioCorporativoForm';
 
 interface UsuarioCorporativoModalProps {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: CreateUsuarioCorporativoData) => Promise<any>;
+    onSubmit: (data: CreateUsuarioCorporativoData) => Promise<unknown>;
     isSubmitting?: boolean;
     submitError?: Error | null;
     /** Nodo corporativo al que se va a asociar el usuario */
@@ -37,14 +32,10 @@ interface UsuarioCorporativoModalProps {
     /** Scope del usuario autenticado */
     scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
     /** Función para sincronizar canReferir */
-    onSincronizarCanReferir?: (canReferir: boolean) => Promise<any>;
+    onSincronizarCanReferir?: (canReferir: boolean) => Promise<unknown>;
     isSincronizando?: boolean;
     sincronizarError?: Error | null;
 }
-
-
-
-
 
 export const UsuarioCorporativoModal = ({
     open,
@@ -58,35 +49,13 @@ export const UsuarioCorporativoModal = ({
     isSincronizando = false,
     sincronizarError,
 }: UsuarioCorporativoModalProps): React.ReactElement => {
-    const [form, setForm] = useState<FormState>(EMPTY_FORM);
-
-    useEffect(() => {
-        if (!open) setForm(EMPTY_FORM);
-    }, [open]);
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    };
-
-    const handleSelect = (field: keyof FormState) => (value: string) => {
-        setForm(prev => ({ ...prev, [field]: value }));
-    };
-
-    const capturarCierre = useCierreAltaVigente({ open, onClose });
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        const cerrarAlConfirmar = capturarCierre();
-        e.preventDefault();
-        try {
-            const payload = construirAltaCorporativa(form);
-            if (!esAlcanceCorporativo(scope) && tenantCorporativo) {
-                payload.tenantCorporativoId = normalizePublicIdForApi(resolveEntityPublicId(tenantCorporativo));
-            }
-            const result = await onSubmit(payload);
-            if (result) cerrarAlConfirmar();
-        } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'No se pudo crear el usuario corporativo.');
-        }
-    };
+    const { form, handleChange, handleSelect, handleSubmit } = useUsuarioCorporativoForm({
+        open,
+        onClose,
+        onSubmit,
+        tenantCorporativo,
+        scope,
+    });
 
     const corpLabel = tenantCorporativo
         ? (tenantCorporativo.razon_social ?? tenantCorporativo.titulo ?? 'Corporativo seleccionado')

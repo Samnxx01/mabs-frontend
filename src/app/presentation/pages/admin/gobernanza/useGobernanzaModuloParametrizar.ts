@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'react-toastify';
 import { getGobernanzaModuloCatalogoLocal } from './gobernanzaModulosCatalog';
 import {
-  accionesUpsertDesdeCatalogo,
   buildAccionesSeleccionDesdeModuloConfig,
   buildAccionesSeleccionInicial,
-  buildGobernanzaModuloUpsertPayload,
-  filtrarAccionesFormularioSeleccionadas,
-  previewAccionesMenuDesdeCatalogoDinamico,
 } from './gobernanzaModuloSeedPayload';
 import type {
   GobernanzaFormularioDetalleApi,
@@ -20,7 +15,6 @@ import {
   fetchGobernanzaModuloFormularioDetalle,
   fetchGobernanzaModuloMenu,
   fetchGobernanzaModuloTipos,
-  upsertGobernanzaModulo,
 } from './gobernanzaModuloService';
 import {
   accionesCatalogDesdeAccionesApi,
@@ -28,22 +22,17 @@ import {
   buildAccionesCatalogoDinamico,
   buildAccionesOpciones,
   buildAccionesPublicablesParametrizar,
-  buildConfigsOpciones,
-  buildDescripcionesOpciones,
   buildTiposModuloOpciones,
-  buildTitulosOpciones,
   filtrarAccionesPorTipo,
   filtrarAccionesPorContextoOperativo,
   resolverConfigPorRuta,
   type GobernanzaAccionCatalogItem,
 } from './gobernanzaModuloParametrizarOpciones';
 import {
-  normalizarGobernanzaEndpointId,
   normalizarGobernanzaMenuPath,
   normalizarGobernanzaRutaId,
   normalizarGobernanzaTipoId,
 } from './gobernanzaActionIds';
-import { normalizarGobernanzaRefId } from './gobernanzaEntityId';
 import { useGobernanzaModuloRutasOpciones } from './useGobernanzaModuloRutasOpciones';
 import {
   canonicalGobernanzaTipoSection,
@@ -51,6 +40,16 @@ import {
   resolverTipoSectionFiltroInicial,
   sectionDesdeComponente,
 } from './gobernanzaModuloTipoDefaults';
+import {
+  componenteDelFormulario,
+  elegirConfigPrincipal,
+  publicadasDesdeConfig,
+  rutaIdDesdeConfig,
+  rutaIdDesdePath,
+} from './moduloParametrizar/reglasModuloParametrizar';
+import { useGuardadoModuloParametrizar } from './moduloParametrizar/useGuardadoModuloParametrizar';
+import { CONFIG_NUEVO, useSeleccionConfigModuloParametrizar } from './moduloParametrizar/useSeleccionConfigModuloParametrizar';
+import { useVistaPreviaModuloParametrizar } from './moduloParametrizar/useVistaPreviaModuloParametrizar';
 
 export type UseGobernanzaModuloParametrizarOptions = {
   moduloSlug: string;
@@ -61,23 +60,10 @@ export type UseGobernanzaModuloParametrizarOptions = {
   onSaved?: () => void;
 };
 
-const CONFIG_NUEVO = '__nuevo__';
-
-function publicadasDesdeConfig(cfg: GobernanzaModuloConfigApi): Array<{ id: string; method: string }> {
-  const fromCatalog = (cfg.accionesCatalog ?? []).map((a) => {
-    const raw = String(a.accionRef || a.accionId || a.id || '').trim();
-    return {
-      id: normalizarGobernanzaRefId(raw) || normalizarGobernanzaEndpointId(raw),
-      method: String(a.method || '').toUpperCase(),
-    };
-  });
-  if (fromCatalog.some((a) => a.id)) return fromCatalog.filter((a) => a.id);
-  return (cfg.endpointIds ?? []).map((id) => ({
-    id: normalizarGobernanzaEndpointId(id),
-    method: '',
-  }));
-}
-
+/**
+ * Estado y ciclo de carga del modal «parametrizar módulo». Las reglas, la selección de configuración,
+ * los datos derivados y el guardado viven en `moduloParametrizar/`.
+ */
 export function useGobernanzaModuloParametrizar({
   moduloSlug,
   open,
@@ -97,7 +83,6 @@ export function useGobernanzaModuloParametrizar({
   const [moduloTipos, setModuloTipos] = useState<GobernanzaModuloTipoApi[]>([]);
   const [tiposLoading, setTiposLoading] = useState(false);
   const [configSlug, setConfigSlug] = useState('');
-  const [guardando, setGuardando] = useState(false);
   const [moduloConfigs, setModuloConfigs] = useState<GobernanzaModuloConfigApi[]>([]);
   const [accionesPublicadas, setAccionesPublicadas] = useState<Array<{ id: string; method: string }>>([]);
   const [formularioDetalle, setFormularioDetalle] = useState<GobernanzaFormularioDetalleApi | null>(null);
@@ -109,7 +94,6 @@ export function useGobernanzaModuloParametrizar({
   const [accionesSeleccionadas, setAccionesSeleccionadas] = useState<Record<string, boolean>>({});
   const [configCargada, setConfigCargada] = useState(false);
   const [esModoNuevo, setEsModoNuevo] = useState(false);
-  const [cargandoConfigSeleccionada, setCargandoConfigSeleccionada] = useState(false);
 
   const modalInicializadoRef = useRef(false);
   const usuarioEligioNuevoRef = useRef(false);
@@ -167,35 +151,10 @@ export function useGobernanzaModuloParametrizar({
     [moduloConfigs, configSlug, configPorRuta]
   );
 
-  const componenteActivo = useMemo(() => {
-    const fromRuta = rutaSeleccionada?.component?.trim();
-    if (fromRuta) return fromRuta;
-    const fromDetalle = formularioDetalle?.component?.trim();
-    if (fromDetalle) return fromDetalle;
-    const fromConfig = configSeleccionada?.formularioComponent?.trim();
-    if (fromConfig) return fromConfig;
-    const fromConfigTipo = configSeleccionada?.tipoFormularioComponent?.trim();
-    if (fromConfigTipo) return fromConfigTipo;
-    const fromTipo = tipoSeleccionado?.formularioComponent?.trim();
-    if (fromTipo) return fromTipo;
-    return '';
-  }, [tipoSeleccionado, configSeleccionada, formularioDetalle, rutaSeleccionada]);
-
-  const configsOpciones = useMemo(() => buildConfigsOpciones(moduloConfigs), [moduloConfigs]);
-
-  const titulosOpciones = useMemo(() => {
-    const base = buildTitulosOpciones(moduloConfigs, catalogoLocal, rutas, formularioDetalle);
-    const actual = label.trim();
-    if (!actual || base.some((o) => o.value === actual)) return base;
-    return [{ value: actual, label: actual, hint: 'Valor actual' }, ...base];
-  }, [moduloConfigs, catalogoLocal, rutas, formularioDetalle, label]);
-
-  const descripcionesOpciones = useMemo(() => {
-    const base = buildDescripcionesOpciones(moduloConfigs, catalogoLocal, label);
-    const actual = description.trim();
-    if (!actual || base.some((o) => o.value === actual)) return base;
-    return [{ value: actual, label: actual, hint: 'Valor actual' }, ...base];
-  }, [moduloConfigs, catalogoLocal, label, description]);
+  const componenteActivo = useMemo(
+    () => componenteDelFormulario(rutaSeleccionada, formularioDetalle, configSeleccionada, tipoSeleccionado),
+    [tipoSeleccionado, configSeleccionada, formularioDetalle, rutaSeleccionada]
+  );
 
   const accionesCatalogoFiltrado = useMemo(
     () => filtrarAccionesPorTipo(accionesCatalogo, tipoSeleccionado, componenteActivo),
@@ -218,32 +177,15 @@ export function useGobernanzaModuloParametrizar({
     [accionesSeleccionadas]
   );
 
-  const resolverRutaIdDesdePath = useCallback((menuPath: string): string => {
-    const pathKey = normalizarGobernanzaMenuPath(menuPath).toLowerCase();
-    if (!pathKey) return '';
-    const match = rutasRef.current.find(
-      (r) => normalizarGobernanzaMenuPath(r.path).toLowerCase() === pathKey
-    );
-    return match?.id ?? '';
-  }, []);
+  const resolverRutaIdDesdePath = useCallback(
+    (menuPath: string): string => rutaIdDesdePath(rutasRef.current, menuPath),
+    []
+  );
 
-  const resolverRutaIdDesdeConfig = useCallback((cfg: GobernanzaModuloConfigApi): string => {
-    const directo = normalizarGobernanzaRutaId(cfg.rutaId || cfg.formularioId);
-    if (directo) return directo;
-    const component = String(cfg.formularioComponent || cfg.tipoFormularioComponent || '').trim();
-    if (component) {
-      const byComponent = rutasRef.current.find(
-        (r) => String(r.component || '').trim() === component
-      );
-      if (byComponent?.id) return byComponent.id;
-    }
-    const menuPath = String(cfg.menuPath || cfg.frontPath || cfg.rutaPath || '').trim();
-    if (!menuPath) return '';
-    const match = rutasRef.current.find(
-      (r) => normalizarGobernanzaMenuPath(r.path).toLowerCase() === normalizarGobernanzaMenuPath(menuPath).toLowerCase()
-    );
-    return match?.id ?? '';
-  }, []);
+  const resolverRutaIdDesdeConfig = useCallback(
+    (cfg: GobernanzaModuloConfigApi): string => rutaIdDesdeConfig(rutasRef.current, cfg),
+    []
+  );
 
   const resolverTipoIdDesdeConfig = useCallback(
     (cfg: GobernanzaModuloConfigApi): string => {
@@ -340,27 +282,7 @@ export function useGobernanzaModuloParametrizar({
         if (!debeAplicar) return;
 
         const modulo = menuRes.modulo;
-        const cfgDesdePath = menuPathInicialNorm
-          ? resolverConfigPorRuta(configs, null, menuPathInicialNorm)
-          : null;
-
-        let configPrincipal: GobernanzaModuloConfigApi | null = null;
-        if (menuPathInicialNorm) {
-          configPrincipal = cfgDesdePath;
-        } else {
-          configPrincipal =
-            cfgDesdePath ??
-            resolverConfigPorRuta(
-              configs,
-              modulo?.rutaId ||
-                modulo?.formularioId,
-              modulo?.menuPath || modulo?.frontPath
-            ) ??
-            configs.find((c) => c.slug === modulo?.slug) ??
-            configs.find((c) => String(c.section || '').toLowerCase() === moduloSlug.toLowerCase()) ??
-            configs[0] ??
-            null;
-        }
+        const configPrincipal = elegirConfigPrincipal(configs, modulo, menuPathInicialNorm, moduloSlug);
 
         if (configPrincipal) {
           aplicarDesdeConfig(configPrincipal);
@@ -592,257 +514,44 @@ export function useGobernanzaModuloParametrizar({
     accionesSeleccionInicializadaRef.current = false;
   }, []);
 
-  const iniciarConfigNuevo = useCallback(() => {
-    usuarioEligioNuevoRef.current = true;
-    setEsModoNuevo(true);
-    setConfigSlug('');
-    setLabel('');
-    setDescription('');
-    setAccionesPublicadas([]);
-    setAccionesSeleccionadas({});
-    accionesSeleccionInicializadaRef.current = false;
-  }, []);
-
-  const seleccionarConfig = useCallback(
-    async (slug: string) => {
-      if (slug === CONFIG_NUEVO || !slug) {
-        iniciarConfigNuevo();
-        return;
-      }
-      usuarioEligioNuevoRef.current = false;
-      setEsModoNuevo(false);
-      setCargandoConfigSeleccionada(true);
-      try {
-        const configsRes = await fetchGobernanzaModuloConfigs(moduloSlug);
-        const configs = Array.isArray(configsRes.configs) ? configsRes.configs : [];
-        setModuloConfigs(configs);
-        const cfg = configs.find((c) => c.slug === slug) ?? moduloConfigs.find((c) => c.slug === slug);
-        if (cfg) aplicarDesdeConfig(cfg);
-      } catch {
-        const cfg = moduloConfigs.find((c) => c.slug === slug);
-        if (cfg) aplicarDesdeConfig(cfg);
-      } finally {
-        setCargandoConfigSeleccionada(false);
-      }
-    },
-    [moduloSlug, moduloConfigs, aplicarDesdeConfig, iniciarConfigNuevo]
-  );
-
-  const seleccionarTitulo = useCallback(
-    (titulo: string) => {
-      setLabel(titulo);
-      const cfg = moduloConfigs.find(
-        (c) => String(c.label || '').trim().toLowerCase() === titulo.trim().toLowerCase()
-      );
-      if (cfg) {
-        aplicarDesdeConfig(cfg, { actualizarSlug: true });
-        return;
-      }
-      const cat = catalogoLocal?.label === titulo ? catalogoLocal : null;
-      if (cat?.description) setDescription(cat.description);
-    },
-    [moduloConfigs, catalogoLocal, aplicarDesdeConfig]
-  );
-
-  const seleccionarDescripcion = useCallback(
-    (desc: string) => {
-      setDescription(desc);
-      const cfg = moduloConfigs.find(
-        (c) => String(c.description || '').trim() === desc.trim()
-      );
-      if (cfg) aplicarDesdeConfig(cfg, { actualizarSlug: false });
-    },
-    [moduloConfigs, aplicarDesdeConfig]
-  );
+  const {
+    cargandoConfigSeleccionada,
+    iniciarConfigNuevo,
+    seleccionarConfig,
+    seleccionarTitulo,
+    seleccionarDescripcion,
+  } = useSeleccionConfigModuloParametrizar({
+    moduloSlug, catalogoLocal, moduloConfigs, setModuloConfigs, aplicarDesdeConfig, usuarioEligioNuevoRef,
+    accionesSeleccionInicializadaRef, setEsModoNuevo, setConfigSlug, setLabel, setDescription,
+    setAccionesPublicadas, setAccionesSeleccionadas,
+  });
 
   const handleAccionesSeleccionChange = useCallback((next: Record<string, boolean>) => {
     accionesSeleccionInicializadaRef.current = true;
     setAccionesSeleccionadas(next);
   }, []);
 
-  const accionesElegidas = useMemo(
-    () => filtrarAccionesFormularioSeleccionadas(accionesPublicables, accionesSeleccionadas),
-    [accionesPublicables, accionesSeleccionadas]
-  );
+  const {
+    configsOpciones,
+    titulosOpciones,
+    descripcionesOpciones,
+    accionesElegidas,
+    accionesPayloadPreview,
+    accionesMenuPreview,
+    vinculacion,
+    guardarBloqueadoPor,
+    puedeGuardar,
+  } = useVistaPreviaModuloParametrizar({
+    moduloSlug, catalogoLocal, label, description, rutaId, tipoId, tipoSectionFiltro, configSlug, rutas, rutaSeleccionada,
+    formularioDetalle, tipoSeleccionado, configSeleccionada, configPorRuta, componenteActivo, moduloConfigs, moduloTipos,
+    accionesPublicables, accionesSeleccionadas, accionesPublicadas,
+  });
 
-  const accionesPayloadPreview = useMemo(
-    () =>
-      accionesUpsertDesdeCatalogo(
-        accionesPublicables,
-        accionesElegidas.map((a) => a.accionId),
-        moduloConfigs
-      ),
-    [accionesPublicables, accionesElegidas, moduloConfigs]
-  );
-
-  const accionesMenuPreview = useMemo(
-    () =>
-      previewAccionesMenuDesdeCatalogoDinamico(
-        accionesPublicables,
-        accionesElegidas.map((a) => a.accionId),
-        moduloConfigs
-      ),
-    [accionesPublicables, accionesElegidas, moduloConfigs]
-  );
-
-  const vinculacion = useMemo(
-    () => ({
-      slug: moduloSlug,
-      configSlug: configSlug || null,
-      tipoId: normalizarGobernanzaTipoId(tipoId) || null,
-      tipoCodigo: tipoSeleccionado?.codigo ?? configSeleccionada?.tipoCodigo ?? null,
-      tipoNombre: tipoSeleccionado?.nombre ?? configSeleccionada?.tipoNombre ?? null,
-      rutaId: normalizarGobernanzaRutaId(rutaId) || null,
-      rutaPath: rutaSeleccionada?.path?.trim() || formularioDetalle?.path?.trim() || null,
-      rutaNombre: rutaSeleccionada?.name?.trim() || formularioDetalle?.name?.trim() || null,
-      componente: componenteActivo || null,
-      label: label.trim(),
-      description: description.trim(),
-      accionesFormulario: accionesElegidas.length,
-      accionesMenu: accionesPayloadPreview.length,
-      accionesPublicadas: accionesPublicadas.length,
-    accionesRegistradasRuta: accionesCatalogDesdeConfig(configPorRuta).length,
-    }),
-    [
-      moduloSlug,
-      configSlug,
-      tipoId,
-      tipoSeleccionado,
-      configSeleccionada,
-      rutaId,
-      rutaSeleccionada,
-      formularioDetalle,
-      componenteActivo,
-      label,
-      description,
-      accionesElegidas.length,
-      accionesPayloadPreview.length,
-      accionesPublicadas.length,
-      configPorRuta,
-    ]
-  );
-
-  const guardarBloqueadoPor = useMemo(() => {
-    if (!vinculacion.label.trim()) return 'Ingresa el nombre del módulo.';
-    if (moduloTipos.length === 0) {
-      return `No hay tipos en gobernanzaModuloTipos para section «${tipoSectionFiltro}». Crea uno con el botón +.`;
-    }
-    if (!vinculacion.tipoId) return 'Selecciona el tipo en gobernanzaModuloTipos (arriba).';
-    if (!vinculacion.rutaId || !vinculacion.rutaPath) {
-      return 'Selecciona una ruta en rutaseguridads (arriba).';
-    }
-    if (!vinculacion.componente) {
-      return 'El tipo o la ruta debe tener componente React asignado.';
-    }
-    if (accionesPublicables.length === 0) {
-      return 'No hay acciones activas en la colección acciones. Revise Seguridad → Rutas → acciones.';
-    }
-    if (accionesElegidas.length === 0) return 'Marca al menos una operación habilitada.';
-    if (accionesPayloadPreview.length === 0) {
-      return 'Las operaciones marcadas no tienen path API. Asigna acciones en Seguridad → Rutas o registra el consumo en apiConsumoFrontend.';
-    }
-    return null;
-  }, [vinculacion, moduloTipos.length, tipoSectionFiltro, accionesPublicables.length, accionesElegidas.length, accionesPayloadPreview.length]);
-
-  const puedeGuardar = guardarBloqueadoPor === null;
-
-  const guardar = async () => {
-    const nombre = label.trim();
-    const rid = normalizarGobernanzaRutaId(rutaId);
-    const path = rutaSeleccionada?.path?.trim() ?? formularioDetalle?.path?.trim() ?? '';
-    if (!nombre) {
-      toast.error('Ingresa el nombre del módulo.');
-      return;
-    }
-    if (!tipoId) {
-      toast.error('Selecciona el tipo en gobernanzaModuloTipos.');
-      return;
-    }
-    if (
-      tipoSeleccionado
-      && String(tipoSeleccionado.section || '').toLowerCase() !== String(tipoSectionFiltro).toLowerCase()
-    ) {
-      toast.error(`El tipo debe pertenecer a la section «${tipoSectionFiltro}».`);
-      return;
-    }
-    if (!rid) {
-      toast.error('Selecciona una ruta de rutaseguridads (se guarda el id de la ruta).');
-      return;
-    }
-    if (!path) {
-      toast.error('La ruta seleccionada no tiene path en rutaseguridads.');
-      return;
-    }
-    const component =
-      rutaSeleccionada?.component?.trim() ||
-      formularioDetalle?.component?.trim() ||
-      tipoSeleccionado?.formularioComponent?.trim() ||
-      configSeleccionada?.formularioComponent?.trim() ||
-      '';
-    if (!component) {
-      toast.error(formularioError || 'El tipo o formulario debe tener componente React asignado.');
-      return;
-    }
-    if (!accionesElegidas.length) {
-      toast.error('Selecciona al menos una operación habilitada.');
-      return;
-    }
-
-    const accionesPayload = accionesUpsertDesdeCatalogo(
-      accionesPublicables,
-      accionesElegidas.map((a) => a.accionId),
-      moduloConfigs
-    );
-    if (!accionesPayload.length) {
-      toast.error(
-        'Las operaciones seleccionadas no tienen path API. Verifica acciones en Seguridad → Rutas o apiConsumoFrontend.'
-      );
-      return;
-    }
-
-    const body = buildGobernanzaModuloUpsertPayload(
-      moduloSlug,
-      {
-        rutaId: rid,
-        rutaPath: path,
-        formularioComponent: component,
-        tipoId: normalizarGobernanzaTipoId(tipoId),
-        tipoSection:
-          String(tipoSeleccionado?.section || tipoSectionFiltro || '').trim() || null,
-      },
-      {
-        nombre,
-        description: description.trim(),
-        menuPath: path,
-        section: String(tipoSeleccionado?.section || tipoSectionFiltro || sectionKey)
-          .trim()
-          .toLowerCase(),
-        acciones: accionesPayload,
-        ...(configSlug?.trim() ? { cardSlug: configSlug.trim() } : {}),
-      }
-    );
-    if (!body) {
-      toast.error('No se pudo armar el payload.');
-      return;
-    }
-
-    setGuardando(true);
-    try {
-      await upsertGobernanzaModulo(body);
-      toast.success(
-        configSlug?.trim()
-          ? `Menú «${nombre}» actualizado en gobernanzaModuloConfigs.`
-          : `Menú «${nombre}» guardado en gobernanzaModuloConfigs.`
-      );
-      await cargarConfigExistente();
-      await onMenuRefresh?.();
-      onSaved?.();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al guardar');
-    } finally {
-      setGuardando(false);
-    }
-  };
+  const { guardando, guardar } = useGuardadoModuloParametrizar({
+    moduloSlug, sectionKey, label, description, rutaId, tipoId, tipoSectionFiltro, configSlug, rutaSeleccionada,
+    formularioDetalle, formularioError, tipoSeleccionado, configSeleccionada, accionesElegidas, accionesPublicables, moduloConfigs,
+    recargarConfig: cargarConfigExistente, onMenuRefresh, onSaved,
+  });
 
   const refrescarAcciones = useCallback(() => {
     void cargarAccionesCatalogo();

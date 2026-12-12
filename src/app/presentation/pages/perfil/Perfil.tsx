@@ -1,14 +1,8 @@
-import { usePerfilDatos } from '@/app/hooks/perfil/usePerfilDatos';
-import { useFotoPerfil } from '@/app/hooks/perfil/useFotoPerfil';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React,{ useState,useEffect } from 'react';
-import { Navigate,useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-
-// Importar servicios y providers con la ruta relativa ajustada
-import { useAuth } from '../../../providers/AuthProvider';
-
-import { getGovernedLoginPath } from '@/app/services/governedNavigation';
+import React from 'react';
+import { Navigate } from 'react-router-dom';
+import { usePerfilPantalla } from '@/app/hooks/perfil/usePerfilPantalla';
+import { formatearMiembroDesde, type ClaveSeccionPerfil } from '@/app/services/perfil/seccionesPerfil';
 
 import PerfilClienteForm from '../../components/perfil/PerfilClienteForm';
 
@@ -36,7 +30,6 @@ import { Badge } from '@/components/ui/badge';
 
 // Lucide icons
 import { Camera,MapPin,User as UserIcon,Edit,Save,X,Trash2,ArrowLeft,LogOut,AlertTriangle,Loader2,Building,Calendar,Landmark,Link2,Users } from 'lucide-react';
-import { getAuthToken } from '@/app/services/sesionService';
 
 // --- INTERFACES ---
 
@@ -58,18 +51,22 @@ interface FieldDisplayProps {
     type?: string;
 }
 
-interface ProfileSection {
-    key: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    isVisible: boolean;
-}
-
 // --- CONSTANTES ---
 const CONFIRM_LOGOUT_TITLE = 'Cerrar Sesión';
 const CONFIRM_LOGOUT_MESSAGE = '¿Estás seguro de que quieres cerrar tu sesión actual?';
 
-// Datos de usuario de ejemplo
+/** Ícono de cada sección de la navegación lateral. */
+const ICONOS_SECCION: Record<ClaveSeccionPerfil, React.ComponentType<{ className?: string }>> = {
+    personal: UserIcon,
+    address: MapPin,
+    photo: Camera,
+    membership: Building,
+    linkVentas: Link2,
+    linkReferidos: Users,
+    banking: Landmark,
+    bankCatalog: Landmark,
+    history: Calendar,
+};
 
 // --- COMPONENTES AUXILIARES (fuera de Perfil para que React no los vuelva a montar en cada render) ---
 
@@ -105,56 +102,16 @@ const FieldDisplay: React.FC<FieldDisplayProps> = ({ id, name, label, defaultVal
 );
 
 export default function Perfil(): React.ReactElement {
-    const { user, logout, isAuthenticated, loading, syncClientProfile } = useAuth();
-    const navigate = useNavigate();
-
-    // --- ESTADOS DE GESTIÓN DE UI Y DATOS ---
-    const [activeNavItem, setActiveNavItem] = useState('personal');
-    const [openConfirmDialog, setOpenConfirmDialog] = useState(false);
     const {
+        user, loading, loginPath, volver, obtenerToken,
+        activeNavItem, setActiveNavItem, openConfirmDialog, setOpenConfirmDialog,
+        isTenantSuperAdmin, visibleSections, confirmLogout, handlePerformLogout,
         contextoKey, localUser, clientProfile, profileLoading, shippingAddress,
-        addressLoading, addressSaving, isEditingAddress, direccionRef, vistasMenuUsuario,
+        addressLoading, addressSaving, isEditingAddress, direccionRef,
         handleEditAddress, handleSaveAddress, handleCancelAddress, onProfileUpdate,
-    } = usePerfilDatos({ user, habilitado: isAuthenticated && !loading, syncClientProfile });
-    const {
         openPhotoDialog, setOpenPhotoDialog, previewImage, profileImageBlobUrl,
         imageLoading, isUploading, handleFileSelect, handleUploadImage, handleDeletePhoto, hasImage,
-    } = useFotoPerfil({ contextoKey, habilitado: isAuthenticated && !loading });
-    const isTenantSuperAdmin = Boolean(String(user?.auth?.tenantScope?.tenantSuperAdminId || user?.tenantSuperAdminId || '').trim());
-    const confirmLogout = () => setOpenConfirmDialog(true);
-    const handlePerformLogout = async () => {
-        setOpenConfirmDialog(false);
-        try {
-            await logout();
-            toast.success('Sesion cerrada exitosamente.');
-            navigate(getGovernedLoginPath());
-        } catch (error) { toast.error((error as Error).message || 'Error al cerrar sesion.'); }
-    };
-
-    // Los generadores de enlace se muestran si el techo del rol incluye su vista (parametrizable en «Permisos del techo»).
-    const generadorVentasVisible = vistasMenuUsuario.some((p) => p.endsWith('/parametros-ventas/generador-enlace'));
-    const generadorReferidosVisible = vistasMenuUsuario.some((p) => p.endsWith('/parametros-referidos/dashboard-de-referidos/generador-enlace'));
-
-    const sections: ProfileSection[] = [
-        { key: 'personal', label: 'Información Personal', icon: UserIcon, isVisible: true },
-        { key: 'address', label: 'Direcciones de Envío', icon: MapPin, isVisible: true },
-        { key: 'photo', label: 'Foto de Perfil', icon: Camera, isVisible: true },
-        { key: 'membership', label: 'Membresía', icon: Building, isVisible: true },
-        { key: 'linkVentas', label: 'Generador enlace ventas', icon: Link2, isVisible: generadorVentasVisible },
-        { key: 'linkReferidos', label: 'Generador enlace referidos', icon: Users, isVisible: generadorReferidosVisible },
-        { key: 'banking', label: 'Cuenta Bancaria', icon: Landmark, isVisible: true },
-        { key: 'bankCatalog', label: 'Bancos Wompi', icon: Landmark, isVisible: isTenantSuperAdmin },
-        { key: 'history', label: 'Historial de Pedidos', icon: Calendar, isVisible: true },
-    ];
-
-    const visibleSections = sections.filter((section) => section.isVisible);
-
-    useEffect(() => {
-        const exists = visibleSections.some((section) => section.key === activeNavItem);
-        if (!exists && visibleSections.length > 0) {
-            setActiveNavItem(visibleSections[0].key);
-        }
-    }, [activeNavItem, visibleSections]);
+    } = usePerfilPantalla();
 
     // Los retornos anticipados van después de todos los hooks: así su orden no cambia al cerrar sesión.
     if (loading) {
@@ -162,7 +119,7 @@ export default function Perfil(): React.ReactElement {
     }
 
     if (!user) {
-        return <Navigate to={getGovernedLoginPath()} />;
+        return <Navigate to={loginPath()} />;
     }
 
     return (
@@ -207,7 +164,7 @@ export default function Perfil(): React.ReactElement {
                         </div>
                         <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1">{localUser.nombre}</h1>
                         <div className="text-xs md:text-sm text-muted-foreground">
-                            Miembro desde {localUser.fechaCreacion ? new Date(localUser.fechaCreacion).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : 'N/A'} • Rol: <Badge variant="secondary" className="ml-1">{localUser.rol}</Badge>
+                            Miembro desde {formatearMiembroDesde(localUser.fechaCreacion)} • Rol: <Badge variant="secondary" className="ml-1">{localUser.rol}</Badge>
                         </div>
                     </CardContent>
                 </Card>
@@ -220,7 +177,7 @@ export default function Perfil(): React.ReactElement {
                             <Button
                                 variant="ghost"
                                 className="w-full justify-start text-primary mb-2"
-                                onClick={() => navigate(-1)}
+                                onClick={volver}
                             >
                                 <ArrowLeft className="h-4 w-4 mr-2" />
                                 Volver
@@ -231,7 +188,7 @@ export default function Perfil(): React.ReactElement {
                             {visibleSections.map((section) => (
                                 <NavItem
                                     key={section.key}
-                                    icon={section.icon}
+                                    icon={ICONOS_SECCION[section.key]}
                                     label={section.label}
                                     itemKey={section.key}
                                     activeNavItem={activeNavItem}
@@ -307,7 +264,7 @@ export default function Perfil(): React.ReactElement {
                                 profile={clientProfile ?? null}
                                 profileLoading={profileLoading}
                                 onProfileUpdate={onProfileUpdate}
-                                token={getAuthToken() || undefined}
+                                token={obtenerToken()}
                             />
                         )}
 
@@ -374,10 +331,10 @@ export default function Perfil(): React.ReactElement {
 
                         {/* Otras secciones pendientes */}
                         {activeNavItem === 'banking' && (
-                            <CuentaBancariaForm token={getAuthToken() || undefined} scopeKey={contextoKey} />
+                            <CuentaBancariaForm token={obtenerToken()} scopeKey={contextoKey} />
                         )}
                         {activeNavItem === 'bankCatalog' && isTenantSuperAdmin && (
-                            <BancosCatalogoAdmin token={getAuthToken() || undefined} scopeKey={contextoKey} />
+                            <BancosCatalogoAdmin token={obtenerToken()} scopeKey={contextoKey} />
                         )}
                         {activeNavItem === 'history' && (
                             <HistorialPedidosCliente />

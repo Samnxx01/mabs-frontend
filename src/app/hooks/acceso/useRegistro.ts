@@ -11,6 +11,7 @@ import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import { type RegisterFormData, registerSchema } from '@/app/types/acceso/registro';
 import { useRegistroSolicitud } from './useRegistroSolicitud';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { useTerminosRegistro } from './useTerminosRegistro';
 
 /**
@@ -58,6 +59,12 @@ export function useRegistro() {
   });
 
 
+  // El admin puede cambiar logo o fondo mientras la pantalla está abierta: se vuelven a pedir sin tocar el formulario.
+  const versionLogo = useVersionContenidoPublico('logos-corporativos');
+  const versionBranding = useVersionContenidoPublico('branding-widget');
+  const versionFondo = useVersionContenidoPublico('imagen-fondo');
+
+
   useEffect(() => {
     let vigente = true;
     const fetchPublicLogo = async (): Promise<void> => {
@@ -73,7 +80,7 @@ export function useRegistro() {
 
     void fetchPublicLogo();
     return () => { vigente = false; };
-  }, []);
+  }, [versionLogo]);
 
 
   useEffect(() => {
@@ -86,6 +93,8 @@ export function useRegistro() {
 
         if (vigente && loginBackground?.enabled !== false && nextBackgroundUrl) {
           setBackgroundUrl(nextBackgroundUrl);
+        } else if (vigente && branding) {
+          setBackgroundUrl(null);
         }
       } catch (error) {
         console.warn('No se pudo cargar el fondo publico para registro (mismo que login):', error);
@@ -95,7 +104,7 @@ export function useRegistro() {
 
     void fetchLoginBackground();
     return () => { vigente = false; };
-  }, []);
+  }, [versionBranding, versionFondo]);
 
 
   const solicitud = useRegistroSolicitud({ form, captcha, rol: rolCorporativoRegistro, navigate });

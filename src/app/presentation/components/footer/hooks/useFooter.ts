@@ -162,9 +162,6 @@ export function useFooter(props: FooterProps) {
   const razonSocial = perfil?.razon_social;
   const textoDerechosAutor = perfil?.textoDerechosAutor?.trim() || razonSocial;
 
-  const descripcion =
-    perfil?.descripcion;
-
   const correo =
     perfil?.direccion_empresa_relacion?.correo_empresa ||
     perfil?.regisUsuario?.correo 

@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
-  PopoverDescription,
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
@@ -36,7 +35,6 @@ export function NvlGlobalCrearHelpButton(): React.ReactElement {
       <PopoverContent align="end" className="max-h-[min(70vh,520px)] w-80 overflow-y-auto sm:w-96">
         <PopoverHeader>
           <PopoverTitle>¿Qué hace «Crear nivel global»?</PopoverTitle>
-          <PopoverDescription asChild>
             <div className="space-y-2 pt-1 text-xs leading-relaxed text-muted-foreground">
               {HELP_PARAGRAPHS.map((p, i) => (
                 <p key={i}>{p}</p>
@@ -47,7 +45,6 @@ export function NvlGlobalCrearHelpButton(): React.ReactElement {
                 ))}
               </ul>
             </div>
-          </PopoverDescription>
         </PopoverHeader>
       </PopoverContent>
     </Popover>

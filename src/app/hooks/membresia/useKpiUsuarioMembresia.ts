@@ -4,11 +4,13 @@
  * 
  * Capas y carga:
  * - Service: kPIUsuarioMembresiaService (GET /api/membresia/seguridad/listar/membresia).
+ * - Realtime: al cambiar un pago de membresia vuelve a consultar sin indicador de carga.
  * - Cuando llama: una vez al montar y al pulsar Reintentar; el filtro y la paginacion son en memoria.
  * - Entrega data, loading, error, metricas, filas filtradas y pagina. Limpieza: NO EXISTE. Cache: NO EXISTE.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getMembresiaSeguridadListarMembresia } from '@/app/services/admin/kPIUsuarioMembresiaService';
+import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
 import type { RawData } from './kpiUsuarioMembresiaTipos';
 
 export function useKpiUsuarioMembresia(filtro: string) {
@@ -36,6 +38,15 @@ export function useKpiUsuarioMembresia(filtro: string) {
     }, []);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+
+    // Un pago cambió: se actualizan las cifras sin indicador de carga; si falla se conservan las visibles.
+    usePagosMembresiaRealtime(async () => {
+        const res = await getMembresiaSeguridadListarMembresia();
+        if (res?.success && res?.data) {
+            setData(res.data);
+            setError(null);
+        }
+    });
 
     const metricas = useMemo(() => {
         if (!data) return null;

@@ -1,103 +1,19 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
-import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
+import { usePostsParametrizables } from '@/app/presentation/pages/admin/hooks/usePostsParametrizables';
 import VistaPreviaMedia from '@/app/presentation/components/common/VistaPreviaMedia';
 import ArchivoVistaPrevia from '@/app/presentation/components/common/ArchivoVistaPrevia';
 
 
-import React, { useState } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Plus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { getParametrizableListarPostPaginado, postParametrizableGuardarContenidoPost } from '@/app/services/admin/postsParametrizablesService';
-
 
 export default function PostsParametrizables() {
-  const [error, setError] = useState('');
-  const [form, setForm] = useState<{
-    tittle: string;
-    subtittle: string;
-    body: string;
-    price: string;
-    buttonText: string;
-    buttonLink: string;
-    file: File | null;
-    filePreview: string | null;
-  }>({
-    tittle: '',
-    subtittle: '',
-    body: '',
-    price: '',
-    buttonText: '',
-    buttonLink: '',
-    file: null,
-    filePreview: null
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [openModal, setOpenModal] = useState(false);
-
-  // Listado paginado en el servidor; recargar conserva la página.
-  const listado = useListadoPaginado<any>(getParametrizableListarPostPaginado, {
-    tamano: 12,
-    alFallar: (err) => setError((err as Error)?.message || 'Error al cargar datos'),
-  });
-  const data = listado.filas;
-  const loading = listado.cargando;
-  const fetchData = async () => { setError(''); listado.recargar(); };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    if (file) {
-      const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm'];
-      if (!validTypes.includes(file.type)) {
-        alert('Solo se permiten imágenes (JPEG, PNG, GIF, WEBP) o videos (MP4, WEBM)');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event: ProgressEvent<FileReader>) => {
-        setForm(prev => ({ ...prev, file, filePreview: event.target?.result as string }));
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setForm(prev => ({ ...prev, file: null, filePreview: null }));
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError('');
-    try {
-      if (!form.tittle.trim() || !form.body.trim() || !form.file) {
-        setError('Todos los campos obligatorios deben estar completos');
-        setSubmitting(false);
-        return;
-      }
-      const formDataToSend = new FormData();
-      formDataToSend.append('tittle', form.tittle);
-      formDataToSend.append('subtittle', form.subtittle);
-      formDataToSend.append('body', form.body);
-      if (form.price) formDataToSend.append('price', form.price);
-      if (form.buttonText) formDataToSend.append('buttonText', form.buttonText);
-      if (form.buttonLink) formDataToSend.append('buttonLink', form.buttonLink);
-      if (form.file) formDataToSend.append('file', form.file);
-      await postParametrizableGuardarContenidoPost(formDataToSend);
-      setForm({ tittle: '', subtittle: '', body: '', price: '', buttonText: '', buttonLink: '', file: null, filePreview: null });
-      setOpenModal(false);
-      await fetchData();
-    } catch (err: any) {
-      setError(err.message || 'Error al guardar');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const { listado, data, loading, error, form, submitting, openModal, setOpenModal, handleChange, handleFileChange, handleSubmit } = usePostsParametrizables();
 
     return (
       <div className="mx-auto mt-8 max-w-4xl">
@@ -158,7 +74,7 @@ export default function PostsParametrizables() {
                     <label className="block font-semibold mb-1">Imagen o video *</label>
                     <input type="file" accept="image/*,video/*" onChange={handleFileChange} />
                     <VistaPreviaMedia label="Archivo del post">
-                      {(form.file || form.filePreview) ? <ArchivoVistaPrevia file={form.file} url={form.filePreview} /> : null}
+                      {(form.file || form.filePreview) ? <ArchivoVistaPrevia file={form.file} url={form.filePreview ?? undefined} /> : null}
                     </VistaPreviaMedia>
                   </div>
                   <DialogFooter className="pt-2">

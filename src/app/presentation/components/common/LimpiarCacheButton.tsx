@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Eraser } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import {
     AlertDialog,
@@ -11,35 +10,21 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { limpiarNavegador } from '@/app/services/sesion/limpiarNavegador';
+import { useLimpiarNavegador } from '@/app/hooks/sesion/useLimpiarNavegador';
 
 /**
  * Limpieza completa del navegador (sesión, cookies, storage, caché y service workers). Antes de ejecutar
  * muestra el detalle del proceso y pide confirmación.
  */
 const LimpiarCacheButton: React.FC = () => {
-    const [abierto, setAbierto] = useState(false);
-    const [limpiando, setLimpiando] = useState(false);
-
-    const handleLimpiar = async () => {
-        if (limpiando) return;
-        setLimpiando(true);
-        try {
-            await limpiarNavegador();
-            toast.success('Caché, cookies y sesión limpiadas. Recargando...');
-            setTimeout(() => { window.location.href = '/'; }, 600);
-        } catch {
-            toast.error('No se pudo completar la limpieza de sesión. Revisa la conexión e intenta de nuevo.');
-            setLimpiando(false);
-        }
-    };
+    const { abierto, limpiando, pedirConfirmacion, cambiarApertura, handleLimpiar } = useLimpiarNavegador();
 
     return (
         <>
             <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setAbierto(true)}
+                onClick={pedirConfirmacion}
                 disabled={limpiando}
                 title="Limpiar caché"
                 aria-label="Limpiar caché"
@@ -49,7 +34,7 @@ const LimpiarCacheButton: React.FC = () => {
                 <span className="hidden lg:inline">{limpiando ? 'Limpiando...' : 'Limpiar caché'}</span>
             </Button>
 
-            <AlertDialog open={abierto} onOpenChange={(v) => { if (!limpiando) setAbierto(v); }}>
+            <AlertDialog open={abierto} onOpenChange={cambiarApertura}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>¿Limpiar caché, cookies y sesión?</AlertDialogTitle>

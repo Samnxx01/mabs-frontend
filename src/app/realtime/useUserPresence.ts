@@ -22,7 +22,7 @@ export const useUserPresence = (enabled: boolean): ReadonlySet<string> => {
     const onPresence = (payload: PresencePayload): void => {
       setOnlineUserIds(new Set((payload.onlineUserIds || []).map((id) => String(id).trim().toLowerCase()).filter(Boolean)));
     };
-    const requestPresence = (): void => observedSocket?.emit(PRESENCE_REQUEST_EVENT);
+    const requestPresence = (): void => { observedSocket?.emit(PRESENCE_REQUEST_EVENT); };
     const observe = (candidate: Socket | null): void => {
       if (observedSocket === candidate) return;
       observedSocket?.off(PRESENCE_EVENT, onPresence);

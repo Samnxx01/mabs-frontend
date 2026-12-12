@@ -27,13 +27,12 @@ export type ConfigComprobanteProps = {
 };
 
 
-
 export default function ConfigComprobante({ embedded = false }: ConfigComprobanteProps = {}): React.ReactElement {
   const asientos = useAsientosContables();
   const {
     productosConSku,
     cargarComprobantes,
-    cargarTiposDocumento,
+    alGuardarSecuencias,
     refrescarSiguienteNumero,
     guardarComprobante,
     rows,
@@ -197,11 +196,7 @@ export default function ConfigComprobante({ embedded = false }: ConfigComprobant
       <InventarioDocumentoSoporteConfigModal
         open={configOpen}
         onOpenChange={setConfigOpen}
-        onSaved={async () => {
-          const activos = await cargarTiposDocumento();
-          const codigo = form.documentoCodigo || activos[0]?.codigo;
-          if (codigo) await refrescarSiguienteNumero(codigo);
-        }}
+        onSaved={alGuardarSecuencias}
       />
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

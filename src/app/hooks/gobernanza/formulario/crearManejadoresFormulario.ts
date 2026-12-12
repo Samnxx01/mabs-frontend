@@ -303,6 +303,14 @@ export function crearManejadoresFormulario(endpoint: { id: string }, contexto: C
     },
 
     /** Marca o desmarca un usuario destino; al marcar valida sus herencias. */
+    alSeleccionarTodosDestino(endpointId: string, disponibles: Array<{ id: string }>) {
+      setUsuariosDestinoSel((prev) => ({ ...prev, [endpointId]: disponibles.map((u) => u.id) }));
+    },
+
+    alLimpiarDestino(endpointId: string) {
+      setUsuariosDestinoSel((prev) => ({ ...prev, [endpointId]: [] }));
+    },
+
     alMarcarUsuarioDestino(e: EventoMarca, u: { id: string }, endpointId: string) {
       if (e.target.checked) cargarHerenciasPorUsuario(u.id);
       setUsuariosDestinoSel((prev) => {

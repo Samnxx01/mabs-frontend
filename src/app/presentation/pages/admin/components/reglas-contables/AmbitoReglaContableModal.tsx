@@ -1,22 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasContablesService, { type AmbitoReglaContable } from '@/app/services/reglasContablesService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AmbitoReglaContableFormSubmodal from './AmbitoReglaContableFormSubmodal';
 import { reglasContablesUi } from './reglasContablesUi';
 import AuditoriaResumenCell from './AuditoriaResumenCell';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
+import { useAmbitoReglaContableModal } from './hooks/useAmbitoReglaContableModal';
 
 export type AmbitoReglaContableModalProps = {
   open: boolean;
@@ -27,8 +18,6 @@ export type AmbitoReglaContableModalProps = {
   description?: string;
 };
 
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
 
 /**
  * Modal para parametrizar tipos de ámbito (compra, venta, ambos, etc.)
@@ -42,67 +31,17 @@ export default function AmbitoReglaContableModal({
   title = 'Tipos de ámbito comercial',
   description = 'Parametrice los ámbitos disponibles al asignar reglas contables (compra, venta, compra y venta u otros que defina su operación).',
 }: AmbitoReglaContableModalProps): React.ReactElement {
-  const [ambitos, setAmbitos] = useState<AmbitoReglaContable[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [submodalOpen, setSubmodalOpen] = useState(false);
-  const [registroEditar, setRegistroEditar] = useState<AmbitoReglaContable | null>(null);
-  const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
-
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const data = await reglasContablesService.listarAmbitosAdmin();
-      setAmbitos(data);
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudieron cargar los ámbitos.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    void cargar();
-  }, [open, cargar]);
-
-  const handleGuardada = (): void => {
-    void cargar();
-    onAmbitosActualizados?.();
-  };
-
-  const eliminarAmbito = async (ambito: AmbitoReglaContable): Promise<void> => {
-    const confirmar = window.confirm(
-      ambito.esSistema
-        ? `El ámbito "${ambito.codigo}" es del sistema. ¿Desactivarlo?`
-        : `¿Eliminar el ámbito "${ambito.codigo}"?`
-    );
-    if (!confirmar) return;
-
-    if (ambito.esSistema) {
-      try {
-        setEliminandoCodigo(ambito.codigo);
-        await reglasContablesService.actualizarAmbito(ambito.codigo, { estado: false });
-        toast.success(`Ámbito "${ambito.codigo}" desactivado.`);
-        handleGuardada();
-      } catch (error) {
-        toast.error(errorMessage(error, 'No se pudo desactivar el ámbito.'));
-      } finally {
-        setEliminandoCodigo(null);
-      }
-      return;
-    }
-
-    try {
-      setEliminandoCodigo(ambito.codigo);
-      const { msg } = await reglasContablesService.eliminarAmbito(ambito.codigo);
-      toast.success(msg || `Ámbito "${ambito.codigo}" eliminado.`);
-      handleGuardada();
-    } catch (error) {
-      toast.error(errorMessage(error, 'No se pudo eliminar el ámbito.'));
-    } finally {
-      setEliminandoCodigo(null);
-    }
-  };
+  const {
+    ambitos,
+    loading,
+    submodalOpen,
+    setSubmodalOpen,
+    registroEditar,
+    setRegistroEditar,
+    eliminandoCodigo,
+    handleGuardada,
+    eliminarAmbito,
+  } = useAmbitoReglaContableModal({ open, onAmbitosActualizados });
 
   return (
     <>

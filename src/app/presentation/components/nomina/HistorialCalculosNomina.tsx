@@ -1,5 +1,3 @@
-import React, { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 import { History, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,46 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  listarCalculosNomina,
-  obtenerCalculoNomina,
-  type ResultadoCalculoNomina,
-} from '@/app/services/nominaService';
 import { formatCOP } from './nominaFormat';
 import { CalculoNominaResultado } from './CalculoNominaResultado';
+import { useHistorialCalculosNomina } from './hooks/useHistorialCalculosNomina';
 
 export function HistorialCalculosNomina() {
-  const [loading, setLoading] = useState(true);
-  const [lista, setLista] = useState<ResultadoCalculoNomina[]>([]);
-  const [filtroPeriodo, setFiltroPeriodo] = useState('');
-  const [detalle, setDetalle] = useState<ResultadoCalculoNomina | null>(null);
-
-  const cargar = async () => {
-    setLoading(true);
-    try {
-      const data = await listarCalculosNomina({
-        periodoLiquidacion: filtroPeriodo || undefined,
-      });
-      setLista(data);
-    } catch (e: any) {
-      toast.error(e?.message || 'No se pudo cargar el historial');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void cargar();
-  }, []);
-
-  const verDetalle = async (id: string) => {
-    try {
-      const data = await obtenerCalculoNomina(id);
-      setDetalle(data);
-    } catch (e: any) {
-      toast.error(e?.message || 'No se pudo cargar el detalle');
-    }
-  };
+  const { loading, lista, filtroPeriodo, setFiltroPeriodo, detalle, cargar, verDetalle } = useHistorialCalculosNomina();
 
   return (
     <div className="space-y-6">

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { toast } from 'react-toastify';
 import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 import { getConfigListarRepresenteEmpresarial, getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, postConfiguracionParametrizacionRepresentante, putConfiguracionParametrizacionRepresentante, deleteConfiguracionParametrizacionRepresentante } from '@/app/services/admin/representanteEmpresarialService';
@@ -149,6 +150,19 @@ export function useRepresentanteEmpresarial() {
 
     void fetchParams();
   }, []);
+
+  // Catálogos de perfil cambiados por el admin: solo se actualizan las listas, no los formularios.
+  useEventoRealtime('catalogosPerfil', () => {
+    void Promise.all([
+      getPerfilSeguridadTipoDocumentos(),
+      getPerfilSeguridadListarTipoNacionalidad(),
+      getPerfilSeguridadListarTipoPrefijo(),
+    ]).then(([tiposDoc, nacionalidadesRes, prefijosRes]) => {
+      setTiposDocumento(tiposDoc?.tipos || []);
+      setNacionalidades(nacionalidadesRes?.nacionalidades || []);
+      setPrefijos(prefijosRes?.prefijos || []);
+    }).catch(() => undefined);
+  });
 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

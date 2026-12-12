@@ -1,134 +1,21 @@
-import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 import { Building2, Mail, MapPin, Pencil, Phone, RefreshCcw, Search, ShieldCheck, Trash2 } from 'lucide-react';
-import inventarioService, { type InventarioProveedor } from '@/app/services/inventarioService';
-import InventarioProveedorModal, { type InventarioProveedorDraft } from './components/InventarioProveedorModal';
+import { nombreTipoProveedor, ubicacionProveedor } from '@/app/services/inventario/proveedoresFormService';
+import InventarioProveedorModal from './components/InventarioProveedorModal';
 import ProveedorResponsabilidadesModal from './components/ProveedorResponsabilidadesModal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useProveedores } from './hooks/useProveedores';
 
 export default function Proveedores(): React.ReactElement {
-  const [proveedores, setProveedores] = useState<InventarioProveedor[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [saving, setSaving] = useState<boolean>(false);
-  const [modalOpen, setModalOpen] = useState<boolean>(false);
-  const [search, setSearch] = useState<string>('');
-  const [proveedorResponsabilidades, setProveedorResponsabilidades] = useState<InventarioProveedor | null>(null);
-  const [proveedorEditar, setProveedorEditar] = useState<InventarioProveedor | null>(null);
-  const [proveedorEliminar, setProveedorEliminar] = useState<InventarioProveedor | null>(null);
-
-  const cargarProveedores = async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const data = await inventarioService.listarProveedoresCompra();
-      setProveedores(data);
-    } catch (error) {
-      console.error('Error cargando proveedores:', error);
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudieron cargar los proveedores.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void cargarProveedores();
-  }, []);
-  // Altas y cambios de proveedores hechos en otra sesión: se actualiza la lista sin mostrar la carga.
-  useInventarioRealtime(async (evento) => {
-    if (!(evento.scopes || []).includes('proveedores')) return;
-    await inventarioService.listarProveedoresCompra().then(setProveedores).catch(() => undefined);
-  });
-
-  const proveedoresFiltrados = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return proveedores;
-    return proveedores.filter((proveedor) => [
-      proveedor.nombre,
-      proveedor.nit,
-      proveedor.correo,
-      proveedor.telefono,
-      proveedor.direccion,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(term));
-  }, [proveedores, search]);
-
-  const guardarProveedor = async (draft: InventarioProveedorDraft): Promise<void> => {
-    const nombre = draft.nombre.trim();
-    const nit = draft.nit.trim();
-
-    if (!nombre) {
-      toast.error('El nombre del proveedor es obligatorio.');
-      return;
-    }
-    if (!nit) {
-      toast.error('El NIT del proveedor es obligatorio.');
-      return;
-    }
-
-    try {
-      setSaving(true);
-      const created = await inventarioService.crearProveedorCompra({
-        nombre,
-        nit,
-        correo: draft.correo.trim(),
-        telefono: draft.telefono.trim(),
-        direccion: draft.direccion.trim(),
-        aplicaIva: draft.aplicaIva,
-        tipoProveedorId: draft.tipoProveedorId || undefined,
-        paisId: draft.paisId || undefined,
-        departamentoId: draft.departamentoId || undefined,
-        ciudadId: draft.ciudadId || undefined,
-        responsabilidadesFiscales: draft.responsabilidadesFiscales,
-      });
-      setProveedores((prev) => [...prev, created].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
-      setModalOpen(false);
-      toast.success('Proveedor registrado.');
-    } catch (error) {
-      console.error('Error creando proveedor:', error);
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo registrar el proveedor.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const actualizarProveedor = async (draft: InventarioProveedorDraft): Promise<void> => {
-    if (!proveedorEditar?._id) return;
-    try {
-      setSaving(true);
-      const updated = await inventarioService.actualizarProveedorCompra(proveedorEditar._id, {
-        nombre: draft.nombre.trim(), nit: draft.nit.trim(), correo: draft.correo.trim(), telefono: draft.telefono.trim(),
-        direccion: draft.direccion.trim(), aplicaIva: draft.aplicaIva, tipoProveedorId: draft.tipoProveedorId || undefined,
-        paisId: draft.paisId || undefined, departamentoId: draft.departamentoId || undefined, ciudadId: draft.ciudadId || undefined,
-        // Viven en otra coleccion, pero viajan en el mismo payload: el backend las persiste en la
-        // misma transaccion. Vacio significa "sin cambios", nunca borrado.
-        responsabilidadesFiscales: draft.responsabilidadesFiscales,
-      });
-      setProveedores((prev) => prev.map((item) => item._id === updated._id ? updated : item));
-      setProveedorEditar(null);
-      toast.success('Proveedor actualizado.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo actualizar el proveedor.');
-    } finally { setSaving(false); }
-  };
-
-  const eliminarProveedor = async (): Promise<void> => {
-    if (!proveedorEliminar?._id) return;
-    try {
-      setSaving(true);
-      await inventarioService.eliminarProveedorCompra(proveedorEliminar._id);
-      setProveedores((prev) => prev.filter((item) => item._id !== proveedorEliminar._id));
-      setProveedorEliminar(null);
-      toast.success('Proveedor eliminado.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo eliminar el proveedor.');
-    } finally { setSaving(false); }
-  };
+  const {
+    proveedores, proveedoresFiltrados, loading, saving, modalOpen, setModalOpen, search, setSearch,
+    proveedorResponsabilidades, setProveedorResponsabilidades,
+    proveedorEditar, setProveedorEditar, proveedorEliminar, setProveedorEliminar,
+    cargarProveedores, guardarProveedor, actualizarProveedor, eliminarProveedor,
+  } = useProveedores();
 
   return (
     <div className="space-y-6 p-6">
@@ -201,9 +88,9 @@ export default function Proveedores(): React.ReactElement {
                     <div>
                       <p className="font-semibold text-foreground">{proveedor.nombre}</p>
                       <p className="mt-1 text-xs text-muted-foreground">NIT {proveedor.nit}</p>
-                      {(proveedor.tipoProveedorNombre || (proveedor.tipoProveedorId as any)?.nombre) ? (
+                      {nombreTipoProveedor(proveedor) ? (
                         <p className="mt-1 text-xs font-medium text-primary">
-                          {proveedor.tipoProveedorNombre || (proveedor.tipoProveedorId as any)?.nombre}
+                          {nombreTipoProveedor(proveedor)}
                         </p>
                       ) : null}
                     </div>
@@ -234,7 +121,7 @@ export default function Proveedores(): React.ReactElement {
                     {(proveedor.ciudadNombre || proveedor.departamentoNombre || proveedor.paisNombre) ? (
                       <p className="flex items-start gap-2">
                         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span>{[proveedor.ciudadNombre, proveedor.departamentoNombre, proveedor.paisNombre].filter(Boolean).join(', ')}</span>
+                        <span>{ubicacionProveedor(proveedor)}</span>
                       </p>
                     ) : null}
                   </div>

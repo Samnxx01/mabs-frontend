@@ -1,6 +1,4 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 import { Loader2, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,80 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  crearConfiguracionNomina,
-  listarConfiguracionNomina,
-  type BaseSeguridadSocialTipo,
-  type ConfiguracionNomina,
-  type CrearConfiguracionNominaPayload,
-} from '@/app/services/nominaService';
-
-const EMPTY_CONFIG: CrearConfiguracionNominaPayload = {
-  horasLaboralesMensuales: 220,
-  porcentajeHoraExtraDiurna: 1.25,
-  porcentajeHoraExtraNocturna: 1.75,
-  porcentajeHoraExtraDomFestDiurna: 2.0,
-  porcentajeHoraExtraDomFestNocturna: 2.5,
-  porcentajeRecargoNocturno: 0.35,
-  porcentajeRecargoDomFestDiurno: 0.75,
-  porcentajeRecargoDomFestNocturno: 1.1,
-  porcentajeSalud: 0.04,
-  porcentajePension: 0.04,
-  porcentajeFondoSolidaridad: 0,
-  baseSeguridadSocialTipo: 'TOTAL_DEVENGADO',
-  reglaRedondeo: 'HALF_UP',
-  decimalesRedondeo: 2,
-  vigenciaDesde: new Date().toISOString().slice(0, 10),
-  vigenciaHasta: null,
-  estado: true,
-};
+import type { BaseSeguridadSocialTipo, ConfiguracionNomina } from '@/app/services/nominaService';
+import { useConfiguracionNomina } from './hooks/useConfiguracionNomina';
 
 type Props = {
   onConfigChange?: (config: ConfiguracionNomina | null) => void;
 };
 
 export function ConfiguracionNominaPanel({ onConfigChange }: Props) {
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [lista, setLista] = useState<ConfiguracionNomina[]>([]);
-  const [form, setForm] = useState<CrearConfiguracionNominaPayload>(EMPTY_CONFIG);
-
-  const cargar = async () => {
-    setLoading(true);
-    try {
-      const data = await listarConfiguracionNomina();
-      setLista(data);
-      const activa = data.find((c) => c.estado !== false) ?? data[0] ?? null;
-      onConfigChange?.(activa);
-    } catch (e: any) {
-      toast.error(e?.message || 'No se pudo cargar la configuración');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void cargar();
-  }, []);
-
-  const setNum = (field: keyof CrearConfiguracionNominaPayload, value: string) => {
-    const n = value === '' ? 0 : Number(value);
-    setForm((prev) => ({ ...prev, [field]: n }));
-  };
-
-  const guardar = async () => {
-    setSaving(true);
-    try {
-      await crearConfiguracionNomina(form);
-      toast.success('Configuración de nómina creada');
-      await cargar();
-      setForm(EMPTY_CONFIG);
-    } catch (e: any) {
-      toast.error(e?.message || 'Error al guardar configuración');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { loading, saving, lista, form, setForm, setNum, cargar, guardar } = useConfiguracionNomina(onConfigChange);
 
   if (loading) {
     return <Precarga variante="seccion" mensaje="Cargando configuración" />;

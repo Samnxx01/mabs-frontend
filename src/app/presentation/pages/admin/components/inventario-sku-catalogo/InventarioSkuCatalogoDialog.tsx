@@ -9,13 +9,16 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TIPO_TODOS, MONEY } from '../hooks/inventarioSkuCatalogoModalTipos';
+import { useAccionesCatalogoSku } from './hooks/useAccionesCatalogoSku';
 import type { InventarioSkuCatalogoModalEstado } from '@/app/presentation/pages/admin/components/hooks/useInventarioSkuCatalogoModal';
 import type { InventarioSkuCatalogoModalProps } from '@/app/presentation/pages/admin/components/hooks/inventarioSkuCatalogoModalTipos';
 
 type Props = Pick<InventarioSkuCatalogoModalEstado, 'idsInactivos' | 'productos' | 'isScanRef' | 'importInputRef' | 'filtroInputRef' | 'refocarInputFiltro' | 'asignarTipoSeleccionados' | 'handleFiltroChange' | 'handleExportar' | 'handleImportarArchivo' | 'tiposDisponibles' | 'productosFiltrados' | 'toggleSeleccion' | 'todosSeleccionados' | 'toggleTodos' | 'productosSeleccionados' | 'tieneCodigoRegistrado' | 'productosSeleccionadosSinCodigo' | 'productosSeleccionadosConCodigo' | 'handleAbrirPreview' | 'aplicarUnico' | 'labelSeleccionados' | 'filtro' | 'setFiltro' | 'tipoFiltro' | 'setTipoFiltro' | 'estadoFiltro' | 'setEstadoFiltro' | 'scannerActivo' | 'setScannerActivo' | 'setBarcodePreview' | 'seleccionados' | 'setSeleccionados' | 'tiposProducto' | 'tipoAsignar' | 'setTipoAsignar' | 'asignandoTipo' | 'exportando' | 'importando' | 'refrescando' | 'setRefrescando' | 'generandoCodigos' | 'resultadoImport' | 'setResultadoImport' | 'errorImport' | 'setConfirmEliminar' | 'setConfirmReactivar' | 'setConfirmEliminarCodigo'> & Pick<InventarioSkuCatalogoModalProps, 'open' | 'onOpenChange' | 'onSelectSku' | 'onEditSku' | 'onDesactivarSku' | 'onReactivarSku' | 'onGenerarCodigoBarras' | 'onRefresh' | 'onExportarExcel' | 'onImportarExcel' | 'onGenerarCodigosMasivo' | 'onEliminarCodigoBarras'> & Required<Pick<InventarioSkuCatalogoModalProps, 'saving' | 'puedeGestionarSku'>>;
 
 /** Sección de catálogo SKU de inventario (InventarioSkuCatalogoDialog); solo pinta con el estado que le entrega `useInventarioSkuCatalogoModal`. */
-export function InventarioSkuCatalogoDialog({ idsInactivos, productos, isScanRef, importInputRef, filtroInputRef, refocarInputFiltro, asignarTipoSeleccionados, handleFiltroChange, handleExportar, handleImportarArchivo, tiposDisponibles, productosFiltrados, toggleSeleccion, todosSeleccionados, toggleTodos, productosSeleccionados, tieneCodigoRegistrado, productosSeleccionadosSinCodigo, productosSeleccionadosConCodigo, handleAbrirPreview, aplicarUnico, labelSeleccionados, filtro, setFiltro, tipoFiltro, setTipoFiltro, estadoFiltro, setEstadoFiltro, scannerActivo, setScannerActivo, setBarcodePreview, seleccionados, setSeleccionados, tiposProducto, tipoAsignar, setTipoAsignar, asignandoTipo, exportando, importando, refrescando, setRefrescando, generandoCodigos, resultadoImport, setResultadoImport, errorImport, setConfirmEliminar, setConfirmReactivar, setConfirmEliminarCodigo, open, saving, puedeGestionarSku, onOpenChange, onSelectSku, onEditSku, onDesactivarSku, onReactivarSku, onGenerarCodigoBarras, onRefresh, onExportarExcel, onImportarExcel, onGenerarCodigosMasivo, onEliminarCodigoBarras }: Props) {
+export function InventarioSkuCatalogoDialog(props: Props) {
+  const { idsInactivos, productos, importInputRef, filtroInputRef, asignarTipoSeleccionados, handleFiltroChange, handleExportar, handleImportarArchivo, tiposDisponibles, productosFiltrados, toggleSeleccion, todosSeleccionados, toggleTodos, productosSeleccionados, tieneCodigoRegistrado, productosSeleccionadosSinCodigo, productosSeleccionadosConCodigo, handleAbrirPreview, aplicarUnico, labelSeleccionados, filtro, tipoFiltro, estadoFiltro, scannerActivo, setBarcodePreview, seleccionados, tiposProducto, tipoAsignar, setTipoAsignar, asignandoTipo, exportando, importando, refrescando, generandoCodigos, resultadoImport, setResultadoImport, errorImport, setConfirmEliminar, setConfirmReactivar, setConfirmEliminarCodigo, open, saving, puedeGestionarSku, onOpenChange, onEditSku, onDesactivarSku, onReactivarSku, onGenerarCodigoBarras, onRefresh, onExportarExcel, onImportarExcel, onGenerarCodigosMasivo, onEliminarCodigoBarras } = props;
+  const { alPulsarTecla, cambiarTipo, cambiarEstado, actualizar } = useAccionesCatalogoSku(props);
   return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="w-[calc(100%-2rem)] max-h-[92dvh] max-w-5xl overflow-y-auto">
@@ -38,27 +41,7 @@ export function InventarioSkuCatalogoDialog({ idsInactivos, productos, isScanRef
                   autoFocus
                   value={filtro}
                   onChange={(event) => handleFiltroChange(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    const query = filtro.trim().toUpperCase();
-                    if (isScanRef.current && query) {
-                      // Pistola: match exacto por código de barras primero, luego primer resultado
-                      const exacto = productosFiltrados.find(
-                        (p) => String(p.codigoBarras || '').toUpperCase() === query,
-                      );
-                      const target = exacto ?? (productosFiltrados.length >= 1 ? productosFiltrados[0] : null);
-                      if (target) {
-                        onSelectSku(target);
-                        setFiltro('');
-                        setScannerActivo(false);
-                        isScanRef.current = false;
-                      }
-                      return;
-                    }
-                    if (productosFiltrados.length !== 1) return;
-                    onSelectSku(productosFiltrados[0]);
-                    setFiltro('');
-                  }}
+                  onKeyDown={alPulsarTecla}
                   className={`pl-9 ${scannerActivo ? 'pr-32' : 'pr-3'}`}
                   placeholder="Escanea codigo de barras o escribe nombre/SKU"
                 />
@@ -71,10 +54,7 @@ export function InventarioSkuCatalogoDialog({ idsInactivos, productos, isScanRef
               </div>
               <Select
                 value={tipoFiltro}
-                onValueChange={(value) => {
-                  setTipoFiltro(value);
-                  setSeleccionados(new Set());
-                }}
+                onValueChange={cambiarTipo}
               >
                 <SelectTrigger className="h-9 w-full md:w-44">
                   <SelectValue placeholder="Tipo de producto" />
@@ -88,11 +68,7 @@ export function InventarioSkuCatalogoDialog({ idsInactivos, productos, isScanRef
               </Select>
               <Select
                 value={estadoFiltro}
-                onValueChange={(value) => {
-                  setEstadoFiltro(value as 'ACTIVOS' | 'INACTIVOS' | 'TODOS');
-                  setTipoFiltro(TIPO_TODOS);
-                  setSeleccionados(new Set());
-                }}
+                onValueChange={cambiarEstado}
               >
                 <SelectTrigger className="h-9 w-full md:w-40" aria-label="Filtrar por estado">
                   <SelectValue placeholder="Estado" />
@@ -114,10 +90,7 @@ export function InventarioSkuCatalogoDialog({ idsInactivos, productos, isScanRef
                     variant="outline"
                     size="sm"
                     disabled={refrescando}
-                    onClick={async () => {
-                      setRefrescando(true);
-                      try { await onRefresh(); } finally { setRefrescando(false); refocarInputFiltro(); }
-                    }}
+                    onClick={() => void actualizar()}
                     title="Actualizar lista desde la base de datos"
                   >
                     <RefreshCw className={`mr-2 h-4 w-4 ${refrescando ? 'animate-spin' : ''}`} />

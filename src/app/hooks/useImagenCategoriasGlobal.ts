@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import productosService from '@/app/services/productosService';
+import { conservarIgual } from '@/app/utils/conservarIgual';
 import {
   IMAGEN_CATEGORIAS_DEFAULT,
   normalizeImagenCategorias,
@@ -20,7 +21,8 @@ const load = (): Promise<void> => {
   inflight = productosService
     .obtenerImagenCategoriasPublico()
     .then((data) => {
-      current = normalizeImagenCategorias(data);
+      // Misma referencia si nada cambió: así las tarjetas no se repintan en cada aviso del catálogo.
+      current = conservarIgual(current, normalizeImagenCategorias(data));
     })
     .catch(() => {
       // Sin respuesta: se conservan los defaults para no romper el catálogo.
@@ -34,6 +36,15 @@ const load = (): Promise<void> => {
 };
 
 export const refreshImagenCategoriasGlobal = (): Promise<void> => load();
+
+/**
+ * El admin pudo cambiar el tamaño: se vuelve a pedir si hay tarjetas montadas y, si no, la siguiente
+ * que se monte lo consulta de nuevo. La suscripción vive en `useImagenGlobalEnVivo`.
+ */
+export const invalidarImagenCategoriasGlobal = (): void => {
+  if (listeners.size) void load();
+  else loaded = false;
+};
 
 export function useImagenCategoriasGlobal(): ImagenCategoriasGlobal {
   const [cfg, setCfg] = useState<ImagenCategoriasGlobal>(current);

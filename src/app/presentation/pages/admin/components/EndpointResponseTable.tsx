@@ -1,38 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
-type Row = Record<string, unknown>;
-
-const extractRows = (response: unknown): Row[] => {
-  if (Array.isArray(response)) return response as Row[];
-  if (!response || typeof response !== 'object') return [];
-  const object = response as Record<string, unknown>;
-  for (const key of ['data', 'items', 'rows', 'results', 'registros']) {
-    if (Array.isArray(object[key])) return object[key] as Row[];
-  }
-  return [];
-};
-
-const displayValue = (value: unknown): string => {
-  if (value == null) return '—';
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
-};
+import { textoCelda } from '@/app/utils/filasRespuesta';
+import { useTablaRespuesta } from './hooks/useTablaRespuesta';
 
 export default function EndpointResponseTable({ response }: { response: unknown }): React.ReactElement {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const rows = useMemo(() => extractRows(response), [response]);
-  const columns = useMemo(() => {
-    const keys = new Set<string>();
-    rows.slice(0, 50).forEach((row) => Object.keys(row || {}).forEach((key) => keys.add(key)));
-    return [...keys];
-  }, [rows]);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const visible = rows.slice((page - 1) * pageSize, page * pageSize);
-
-  useEffect(() => setPage(1), [response, pageSize]);
+  const { page, setPage, pageSize, setPageSize, rows, columns, pages, visible } = useTablaRespuesta(response);
 
   if (!rows.length) {
     return <pre className="max-h-[420px] overflow-auto rounded-lg bg-button p-4 font-mono text-xs text-foreground whitespace-pre-wrap break-words">{JSON.stringify(response, null, 2)}</pre>;
@@ -58,7 +31,7 @@ export default function EndpointResponseTable({ response }: { response: unknown 
           <tbody className="divide-y divide-border">
             {visible.map((row, index) => (
               <tr key={String(row.iud || row._id || index)} className="hover:bg-muted/50">
-                {columns.map((column) => <td key={column} className="max-w-72 px-3 py-2 align-top text-foreground"><span className="block max-h-20 overflow-auto break-words">{displayValue(row[column])}</span></td>)}
+                {columns.map((column) => <td key={column} className="max-w-72 px-3 py-2 align-top text-foreground"><span className="block max-h-20 overflow-auto break-words">{textoCelda(row[column])}</span></td>)}
               </tr>
             ))}
           </tbody>

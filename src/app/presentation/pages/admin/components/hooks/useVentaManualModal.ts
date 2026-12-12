@@ -6,7 +6,10 @@ import inventarioService, { type StockActualItem } from '@/app/services/inventar
 import metodoPagoService, { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
 import terceroService from '@/app/services/terceroService';
 import { getCarritoCatalogosFacturacion } from '@/app/services/admin/ventaManualModalService';
-import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esDocumentoEmpresa, esMetodoEfectivo, Props } from './ventaManualModalTipos';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { conservarElementos } from '@/app/utils/conservarIgual';
+import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esMetodoEfectivo, filtrarProductosPorTexto, tiposDocumentoDePersona, Props } from './ventaManualModalTipos';
 
 /**
  * Estado, efectos y acciones de VentaManualModal. Las llamadas HTTP van por los servicios;
@@ -80,7 +83,7 @@ export function useVentaManualModal(props: Props) {
       const documentos = Array.isArray(catalogos?.data?.tiposDocumento) ? catalogos.data.tiposDocumento : [];
       setTiposDocumento(documentos);
       setCliente((actual) => {
-        const disponibles = documentos.filter((tipo: TipoDocumentoCatalogo) => actual.tipoPersona === 'JURIDICA' ? esDocumentoEmpresa(tipo) : !esDocumentoEmpresa(tipo));
+        const disponibles = tiposDocumentoDePersona(documentos, actual.tipoPersona);
         return disponibles.some((tipo: TipoDocumentoCatalogo) => tipo.codigo === actual.tipoDocumento)
           ? actual
           : { ...actual, tipoDocumento: disponibles[0]?.codigo || '' };
@@ -90,6 +93,22 @@ export function useVentaManualModal(props: Props) {
       .catch((e) => toast.error(e instanceof Error ? e.message : 'No se pudo cargar productos y stock.'))
       .finally(() => setLoading(false));
   }, [open]);
+
+  // Catálogos de facturación cambiados con el diálogo abierto: no se toca lo escrito del cliente y los
+  // elementos sin cambios conservan su referencia para no repetir la búsqueda del tercero.
+  const recargarCatalogos = (): void => {
+    if (!open) return;
+    void getCarritoCatalogosFacturacion()
+      .then((catalogos) => {
+        const ubicaciones = catalogos?.data?.departamentos;
+        const documentos = catalogos?.data?.tiposDocumento;
+        if (Array.isArray(ubicaciones)) setDepartamentos((previo) => conservarElementos(previo, ubicaciones));
+        if (Array.isArray(documentos)) setTiposDocumento((previo) => conservarElementos(previo, documentos));
+      })
+      .catch(() => undefined);
+  };
+  useEventoRealtime('catalogosPerfil', recargarCatalogos);
+  useContenidoPublicoEnVivo('ubicacion-colombia', recargarCatalogos);
 
   /** Método de pago en efectivo activo en metodopagos, si existe. */
   const metodoEfectivo = useMemo(() => metodosPago.find(esMetodoEfectivo), [metodosPago]);
@@ -105,7 +124,7 @@ export function useVentaManualModal(props: Props) {
   );
 
   const tiposDocumentoDisponibles = useMemo(() => {
-    const filtrados = tiposDocumento.filter((tipo) => cliente.tipoPersona === 'JURIDICA' ? esDocumentoEmpresa(tipo) : !esDocumentoEmpresa(tipo));
+    const filtrados = tiposDocumentoDePersona(tiposDocumento, cliente.tipoPersona);
     return filtrados.length ? filtrados : tiposDocumento;
   }, [tiposDocumento, cliente.tipoPersona]);
 
@@ -156,7 +175,7 @@ export function useVentaManualModal(props: Props) {
     setCargandoReferidores(true);
     void carritoService.listarReferidoresBypassPipelineB()
       .then((resp) => {
-        const rows = resp.data || [];
+        const rows = (resp.data || []) as ReferidorBypass[];
         setReferidoresBypass(rows);
         if (sponsorUserId && !rows.some((row) => row.id === sponsorUserId)) setSponsorUserId('');
       })
@@ -203,7 +222,7 @@ export function useVentaManualModal(props: Props) {
     const timer = window.setTimeout(() => {
       setCalculandoImpuestos(true);
       void carritoService.previsualizarVentaManual(lineas)
-        .then((resp) => { if (activo) setPreview(resp.data || null); })
+        .then((resp) => { if (activo) setPreview((resp.data || null) as typeof preview); })
         .catch((error) => {
           if (!activo) return;
           setPreview(null);
@@ -232,6 +251,8 @@ export function useVentaManualModal(props: Props) {
       colores,
       faltaColor: colores.length > 0 && !linea.colorPantone,
       disponible,
+      /** Valor de la línea antes de que el backend calcule los impuestos. */
+      importe: Number(producto?.precio || 0) * linea.cantidad,
       excede: !sku || (cantidadSeleccionadaSku.get(sku) || 0) > disponible,
     };
   });
@@ -241,15 +262,15 @@ export function useVentaManualModal(props: Props) {
     [preview],
   );
 
-  const total = preview?.total ?? detalle.reduce((sum, row) => sum + Number(row.producto?.precio || 0) * row.cantidad, 0);
+  const total = preview?.total ?? detalle.reduce((sum, row) => sum + row.importe, 0);
 
 
   const guardar = async (): Promise<void> => {
-    if (detalle.some((x) => !x.productoId || x.cantidad < 1 || x.excede)) return toast.error('Corrige productos, cantidades y disponibilidad.');
-    if (detalle.some((x) => x.faltaColor)) return toast.error('Selecciona el color de cada producto que maneja colores.');
-    if (!cliente.numeroDocumento || !cliente.email || !cliente.telefono || !cliente.direccion || !cliente.ciudad || !cliente.departamento || !cliente.ciudadId || !cliente.departamentoId) return toast.error('Completa los datos obligatorios y códigos geográficos del cliente.');
-    if (pipelineB && !sponsorUserId.trim()) return toast.error('Indica el ID del usuario referidor para Pipeline B.');
-    if (!metodoPagoCodigo) return toast.error('Selecciona el método de pago de la factura manual.');
+    if (detalle.some((x) => !x.productoId || x.cantidad < 1 || x.excede)) { toast.error('Corrige productos, cantidades y disponibilidad.'); return; }
+    if (detalle.some((x) => x.faltaColor)) { toast.error('Selecciona el color de cada producto que maneja colores.'); return; }
+    if (!cliente.numeroDocumento || !cliente.email || !cliente.telefono || !cliente.direccion || !cliente.ciudad || !cliente.departamento || !cliente.ciudadId || !cliente.departamentoId) { toast.error('Completa los datos obligatorios y códigos geográficos del cliente.'); return; }
+    if (pipelineB && !sponsorUserId.trim()) { toast.error('Indica el ID del usuario referidor para Pipeline B.'); return; }
+    if (!metodoPagoCodigo) { toast.error('Selecciona el método de pago de la factura manual.'); return; }
     setSaving(true);
     try {
       const resp = await carritoService.crearVentaManual({
@@ -280,37 +301,137 @@ export function useVentaManualModal(props: Props) {
   };
 
 
+  /** Cambia el tipo de persona y propone el primer documento compatible; descarta el tercero cargado. */
+  const cambiarTipoPersona = (tipoPersona: 'NATURAL' | 'JURIDICA'): void => {
+    const disponibles = tiposDocumentoDePersona(tiposDocumento, tipoPersona);
+    setTerceroEncontrado(false);
+    setCliente({ ...cliente, terceroId: '', tipoPersona, tipoDocumento: disponibles[0]?.codigo || '' });
+  };
+
+  /** Cambia el tipo de documento y descarta el tercero cargado. */
+  const cambiarTipoDocumento = (tipoDocumento: string): void => {
+    setTerceroEncontrado(false);
+    setCliente({ ...cliente, terceroId: '', tipoDocumento });
+  };
+
+  /** Cambia el número de documento y descarta el tercero cargado hasta repetir la búsqueda. */
+  const cambiarNumeroDocumento = (numeroDocumento: string): void => {
+    setTerceroEncontrado(false);
+    setCliente({ ...cliente, terceroId: '', numeroDocumento });
+  };
+
+  /** Escribe un campo de texto libre del cliente. */
+  const cambiarCampoCliente = (campo: 'razonSocial' | 'nombreCompleto' | 'email' | 'telefono' | 'direccion', valor: string): void => {
+    setCliente({ ...cliente, [campo]: valor });
+  };
+
+  /** Selecciona el departamento y limpia la ciudad. */
+  const cambiarDepartamento = (departamentoId: string): void => {
+    const departamento = departamentos.find((item) => item.departamentoId === departamentoId);
+    setCliente({ ...cliente, departamentoId, departamento: departamento?.nombre || '', ciudadId: '', ciudad: '' });
+  };
+
+  /** Selecciona la ciudad guardando código y nombre. */
+  const cambiarCiudad = (ciudadId: string): void => {
+    const ciudad = ciudades.find((item) => item.ciudadId === ciudadId);
+    setCliente({ ...cliente, ciudadId, ciudad: ciudad?.nombre || '' });
+  };
+
+  /** Añade una línea vacía. */
+  const agregarLinea = (): void => setLineas([...lineas, { productoId: '', cantidad: 1 }]);
+
+  /** Quita la línea de la posición indicada. */
+  const quitarLinea = (index: number): void => setLineas(lineas.filter((_, i) => i !== index));
+
+  /** Asigna el producto a la línea, olvida el color y cierra el buscador. */
+  const seleccionarProducto = (index: number, productoId: string): void => {
+    setLineas(lineas.map((l, i) => i === index ? { ...l, productoId, colorPantone: undefined } : l));
+    setSelectorProductoAbierto(null);
+    setBusquedasProducto((prev) => ({ ...prev, [index]: '' }));
+  };
+
+  /** Texto escrito en el buscador de producto de una línea. */
+  const buscarProducto = (index: number, texto: string): void => {
+    setBusquedasProducto((prev) => ({ ...prev, [index]: texto }));
+  };
+
+  /** Productos con stock que coinciden con la búsqueda de la línea. */
+  const productosDeLinea = (index: number) => filtrarProductosPorTexto(productosConStock, busquedasProducto[index]);
+
+  /** Asigna el color a la línea. */
+  const seleccionarColor = (index: number, colorPantone: string): void => {
+    setLineas(lineas.map((linea, i) => i === index ? { ...linea, colorPantone } : linea));
+  };
+
+  /** Cambia la cantidad de la línea; el mínimo es 1. */
+  const cambiarCantidad = (index: number, valor: string): void => {
+    setLineas(lineas.map((l, i) => i === index ? { ...l, cantidad: Math.max(1, Number(valor) || 1) } : l));
+  };
+
+  /** Activa la comisión de Pipeline B; al apagarla se olvida el referidor. */
+  const alternarPipelineB = (valor: boolean | 'indeterminate'): void => {
+    const activo = valor === true;
+    setPipelineB(activo);
+    if (!activo) setSponsorUserId('');
+  };
+
+  /** Copia el enlace de pago al portapapeles. */
+  const copiarEnlace = (): void => {
+    if (!enlacePago) return;
+    void navigator.clipboard.writeText(enlacePago.url).then(() => toast.success('Enlace copiado.'));
+  };
+
+  /** Abre el portal de pago en otra pestaña. */
+  const abrirPortalPago = (): void => {
+    if (!enlacePago) return;
+    window.open(enlacePago.url, '_blank', 'noopener,noreferrer');
+  };
+
+  /** El botón de confirmar queda bloqueado mientras falten datos, cálculo o disponibilidad. */
+  const confirmacionBloqueada = loading || saving || calculandoImpuestos || !preview || !metodoPagoCodigo || total <= 0
+    || detalle.some((x) => x.excede || x.faltaColor);
+
+
   return {
+    cambiarTipoPersona,
+    cambiarTipoDocumento,
+    cambiarNumeroDocumento,
+    cambiarCampoCliente,
+    cambiarDepartamento,
+    cambiarCiudad,
+    agregarLinea,
+    quitarLinea,
+    seleccionarProducto,
+    buscarProducto,
+    productosDeLinea,
+    seleccionarColor,
+    cambiarCantidad,
+    alternarPipelineB,
+    copiarEnlace,
+    abrirPortalPago,
+    confirmacionBloqueada,
     ciudades,
     tiposDocumentoDisponibles,
     validacionDocumento,
     stockSku,
-    productosConStock,
     detalle,
     previewPorProducto,
     total,
     guardar,
-    productos,
-    stock,
     metodosPago,
     metodoPagoCodigo,
     setMetodoPagoCodigo,
     departamentos,
-    tiposDocumento,
     buscandoTercero,
     terceroEncontrado,
-    setTerceroEncontrado,
     lineas,
-    setLineas,
     loading,
     saving,
     pipelineB,
-    setPipelineB,
     pagoYaRecibido,
     metodoEfectivo,
     alternarPagoEfectivo,
     busquedasProducto,
-    setBusquedasProducto,
     selectorProductoAbierto,
     setSelectorProductoAbierto,
     sponsorUserId,
@@ -321,6 +442,5 @@ export function useVentaManualModal(props: Props) {
     calculandoImpuestos,
     enlacePago,
     cliente,
-    setCliente,
   };
 }

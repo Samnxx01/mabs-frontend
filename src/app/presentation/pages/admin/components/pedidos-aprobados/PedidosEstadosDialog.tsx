@@ -52,7 +52,7 @@ export function PedidosEstadosDialog({ guardarEstadoCatalogo, estadosPedido, est
                   <Badge variant={estado.activo ? 'default' : 'outline'}>{estado.activo ? 'Activo' : 'Inactivo'}</Badge>
                 </button>
               ))}
-              <Button type="button" variant="outline" className="w-full" onClick={() => setEstadoForm({ ...ESTADO_FORM_VACIO, orden: (estadosPedido.at(-1)?.orden || 0) + 10 })}>
+              <Button type="button" variant="outline" className="w-full" onClick={() => setEstadoForm({ ...ESTADO_FORM_VACIO, orden: (estadosPedido[estadosPedido.length - 1]?.orden || 0) + 10 })}>
                 <Plus className="mr-2 h-4 w-4" /> Nuevo estado
               </Button>
             </div>

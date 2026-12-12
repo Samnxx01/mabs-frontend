@@ -28,7 +28,14 @@ const fmtDate = (value?: string | null): string => {
   return d.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-const documentoTipoLabel: Record<NonNullable<LedgerByInvoiceResponse['documentoTipo']>, string> = {
+/** El backend también devuelve los tipos de comprobante, que el contrato del servicio aún no declara. */
+type DocumentoTipoLedger =
+  | NonNullable<LedgerByInvoiceResponse['documentoTipo']>
+  | 'COMPROBANTE_ENTRADA'
+  | 'COMPROBANTE_ORDEN_COMPRA'
+  | 'COMPROBANTE_CONTABLE';
+
+const documentoTipoLabel: Record<DocumentoTipoLedger, string> = {
   FACTURA_PROVEEDOR_LEGACY: 'Factura proveedor (XML legacy)',
   ORDEN_COMPRA: 'Orden de compra',
   FACTURA_DIAN_COMPRA: 'Factura DIAN (compra)',

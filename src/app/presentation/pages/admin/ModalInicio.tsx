@@ -1,8 +1,6 @@
 import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
-import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useState, useMemo } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -30,253 +28,13 @@ import { Badge } from '@/components/ui/badge';
 // Lucide icons
 import { Plus, Edit, Trash2, Loader2, ImageUp, Eye } from 'lucide-react';
 import PostsParametrizables from './PostsParametrizables';
-import { getParametrizableListarPostPaginado, deleteParametrizableEliminarContenido, putParametrizableActualizarContenidoPost, postParametrizableGuardarContenidoPost } from '@/app/services/admin/modalInicioService';
-
-interface Publicidad {
-    id: string;
-    tittle: string;
-    subtittle?: string;
-    body: string;
-    price?: number;
-    buttonText?: string;
-    buttonLink?: string;
-    fileUrl?: string;
-    createdAt?: string;
-}
-
-interface FormData {
-    tittle: string;
-    subtittle: string;
-    body: string;
-    price: string;
-    buttonText: string;
-    buttonLink: string;
-    file: File | null;
-    filePreview: string | null;
-}
+import { useModalInicio } from './hooks/useModalInicio';
 
 export default function ModalInicio(): React.ReactElement {
-    const [openDialog, setOpenDialog] = useState<boolean>(false);
-    const [dialogType, setDialogType] = useState<'add' | 'edit' | 'view'>('add');
-    const [selectedPublicidad, setSelectedPublicidad] = useState<Publicidad | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
-    const [formData, setFormData] = useState<FormData>({
-        tittle: '',
-        subtittle: '',
-        body: '',
-        price: '',
-        buttonText: '',
-        buttonLink: '',
-        file: null,
-        filePreview: null
-    });
-
-    // Listado paginado en el servidor; recargar conserva la página.
-    const listado = useListadoPaginado<any>(getParametrizableListarPostPaginado, {
-        tamano: 10,
-        alFallar: (error) => {
-            console.error('Error al cargar publicidades:', error);
-            toast.error('Error al cargar las publicidades');
-        },
-    });
-    const loading = listado.cargando;
-    const loadPublicidades = async (): Promise<void> => { listado.recargar(); };
-    // Mapear el response al formato esperado por el frontend (URL de imagen/video desde el objeto img).
-    const publicidades: Publicidad[] = useMemo(() => {
-        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-            return listado.filas.map((pub: any) => {
-                // Construir URL de imagen/video desde el objeto img
-                let fileUrl = null;
-                if (pub.img) {
-                    if (typeof pub.img === 'string') {
-                        fileUrl = `${API_BASE_URL}/api/files/${pub.img}`;
-                    } else if (pub.img._id) {
-                        fileUrl = `${API_BASE_URL}/api/files/${pub.img._id}`;
-                    }
-                }
-                
-                return {
-                    id: pub.id || pub._id,
-                    tittle: pub.tittle,
-                    subtittle: pub.subtittle,
-                    body: pub.body,
-                    price: pub.price,
-                    buttonText: pub.buttonText,
-                    buttonLink: pub.buttonLink,
-                    fileUrl,
-                    createdAt: pub.creadoEl || pub.createdAt
-                };
-            }) as unknown as Publicidad[];
-    }, [listado.filas]);
-
-    const handleAdd = (): void => {
-        setFormData({
-            tittle: '',
-            subtittle: '',
-            body: '',
-            price: '',
-            buttonText: '',
-            buttonLink: '',
-            file: null,
-            filePreview: null
-        });
-        setSelectedPublicidad(null);
-        setDialogType('add');
-        setOpenDialog(true);
-    };
-
-    const handleEdit = (publicidad: Publicidad): void => {
-        setFormData({
-            tittle: publicidad.tittle,
-            subtittle: publicidad.subtittle || '',
-            body: publicidad.body,
-            price: publicidad.price?.toString() || '',
-            buttonText: publicidad.buttonText || '',
-            buttonLink: publicidad.buttonLink || '',
-            file: null,
-            filePreview: publicidad.fileUrl || null
-        });
-        setSelectedPublicidad(publicidad);
-        setDialogType('edit');
-        setOpenDialog(true);
-    };
-
-    const handleView = (publicidad: Publicidad): void => {
-        setFormData({
-            tittle: publicidad.tittle,
-            subtittle: publicidad.subtittle || '',
-            body: publicidad.body,
-            price: publicidad.price?.toString() || '',
-            buttonText: publicidad.buttonText || '',
-            buttonLink: publicidad.buttonLink || '',
-            file: null,
-            filePreview: publicidad.fileUrl || null
-        });
-        setSelectedPublicidad(publicidad);
-        setDialogType('view');
-        setOpenDialog(true);
-    };
-
-    const handleDelete = async (publicidad: Publicidad): Promise<void> => {
-        if (!window.confirm('¿Estás seguro de eliminar esta publicidad?')) {
-            return;
-        }
-
-        try {
-            await deleteParametrizableEliminarContenido(publicidad);
-            
-            toast.success('Publicidad eliminada exitosamente');
-            loadPublicidades();
-        } catch (error) {
-            console.error('Error al eliminar publicidad:', error);
-            toast.error('Error al eliminar la publicidad');
-        }
-    };
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-        const file = e.target.files?.[0];
-        if (file) {
-            // Validar que sea imagen o video
-            const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm'];
-            if (!validTypes.includes(file.type)) {
-                toast.error('Solo se permiten imágenes (JPEG, PNG, GIF, WEBP) o videos (MP4, WEBM)');
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (event: ProgressEvent<FileReader>): void => {
-                setFormData(prev => ({
-                    ...prev,
-                    file,
-                    filePreview: event.target?.result as string
-                }));
-            };
-            reader.readAsDataURL(file);
-        }
-    };
-
-    const handleInputChange = (field: keyof FormData, value: string): void => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
-    };
-
-    const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-        e.preventDefault();
-
-        // Validaciones
-        if (!formData.tittle.trim()) {
-            toast.error('El título es obligatorio');
-            return;
-        }
-
-        if (!formData.body.trim()) {
-            toast.error('El cuerpo es obligatorio');
-            return;
-        }
-
-        if (dialogType === 'add' && !formData.file) {
-            toast.error('Debe seleccionar una imagen o video');
-            return;
-        }
-
-        setIsSubmitting(true);
-
-        try {
-            const formDataToSend = new FormData();
-            formDataToSend.append('tittle', formData.tittle);
-            formDataToSend.append('subtittle', formData.subtittle);
-            formDataToSend.append('body', formData.body);
-            
-            if (formData.price) {
-                formDataToSend.append('price', formData.price);
-            }
-            if (formData.buttonText) {
-                formDataToSend.append('buttonText', formData.buttonText);
-            }
-            if (formData.buttonLink) {
-                formDataToSend.append('buttonLink', formData.buttonLink);
-            }
-            if (formData.file) {
-                formDataToSend.append('file', formData.file);
-            }
-
-            if (dialogType === 'edit' && selectedPublicidad) {
-                // Actualizar
-                await putParametrizableActualizarContenidoPost(selectedPublicidad, formDataToSend);
-                toast.success('Publicidad actualizada exitosamente');
-            } else {
-                // Crear
-                await postParametrizableGuardarContenidoPost(formDataToSend);
-                toast.success('Publicidad creada exitosamente');
-            }
-
-            setOpenDialog(false);
-            loadPublicidades();
-        } catch (error: any) {
-            console.error('Error al guardar publicidad:', error);
-            toast.error(error.message || 'Error al guardar la publicidad');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleClose = (): void => {
-        setOpenDialog(false);
-        setFormData({
-            tittle: '',
-            subtittle: '',
-            body: '',
-            price: '',
-            buttonText: '',
-            buttonLink: '',
-            file: null,
-            filePreview: null
-        });
-        setSelectedPublicidad(null);
-    };
+    const {
+        openDialog, dialogType, isSubmitting, formData, publicidades, loading, controles,
+        handleAdd, handleEdit, handleView, handleDelete, handleFileChange, handleInputChange, handleSubmit, handleClose,
+    } = useModalInicio();
 
     const isView = dialogType === 'view';
 
@@ -381,7 +139,7 @@ export default function ModalInicio(): React.ReactElement {
                                     </Table>
                                 </div>
                             )}
-                            <PedidosPagination {...listado.controles} etiqueta="publicidades" />
+                            <PedidosPagination {...controles} etiqueta="publicidades" />
                         </CardContent>
                     </Card>
 

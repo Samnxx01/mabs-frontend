@@ -64,12 +64,7 @@ export function estadoReglaActualizar({
   const reglaCargadaDoc = reglaCargadaId ? ruleCatalog[reglaCargadaId] : null;
   const docReglaSa = reglaCargadaDoc
     || (reglaPorSa ? ruleCatalog[reglaPorSa.id] : null);
-  const esReglaDiosSaSinTg = Boolean(
-    !soloLecturaActualizarGlobales
-    && docReglaSa?.securityPlatform === true
-    && reglaSinTenantGlobalMaterializado(docReglaSa),
-  );
-  // Se calcula y no se usa (ya ocurría en el componente); se conserva para no alterar las llamadas.
+  // Regla SA sin tenant global materializado: permite usar el combo aunque no haya tenants que ofrecer.
   const modoSaSinTg = Boolean(
     !soloLecturaActualizarGlobales
     && docReglaSa

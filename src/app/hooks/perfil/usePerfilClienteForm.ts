@@ -50,6 +50,30 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
     return () => { vigente = false; };
   }, [scope]);
 
+  /**
+   * Vuelve a pedir los catálogos sin indicador de carga ni avisos. Solo cambia las listas que difieren, así
+   * que no se reinicia el borrador ni las selecciones del formulario.
+   */
+  const recargarCatalogos = async () => {
+    if (!actual() || catalogosScope.current !== scope) return;
+    const resultados = await Promise.allSettled([
+      getPerfilSeguridadTipoDocumentos(API_BASE_URL), getPerfilSeguridadListarTipoGenero(API_BASE_URL),
+      getPerfilSeguridadListarTipoNacionalidad(API_BASE_URL), getPerfilSeguridadListarTipoPrefijo(API_BASE_URL),
+      getSeguridadListarPaisesDepartamentosCiudades(API_BASE_URL),
+    ]);
+    if (!actual()) return;
+    const valor = (i: number) => resultados[i].status === 'fulfilled' ? resultados[i].value : undefined;
+    function aplicar<T>(guardar: (actualizar: (previo: T[]) => T[]) => void, lista: T[]) {
+      guardar(previo => JSON.stringify(previo) === JSON.stringify(lista) ? previo : lista);
+    }
+    const doc = valor(0), genero = valor(1), nacionalidad = valor(2), prefijo = valor(3), lugar = valor(4);
+    if (doc?.ok) aplicar<TipoDocumento>(setTiposDocumento, doc.tipos || []);
+    if (genero?.ok) aplicar<Genero>(setGeneros, genero.generos || []);
+    if (nacionalidad?.ok) aplicar<Nacionalidad>(setNacionalidades, nacionalidad.nacionalidades || []);
+    if (prefijo?.ok) aplicar<Prefijo>(setPrefijos, prefijo.prefijos || []);
+    if (lugar?.ok) { aplicar<Pais>(setPaises, lugar.pais ? [lugar.pais] : []); aplicar<Departamento>(setDepartamentos, lugar.departamentos || []); }
+  };
+
   const aplicarPerfil = () => {
     formScope.current = scope;
     setSelectedTipoDoc(profile?.tipoDeIntendidad || ''); setSelectedGenero(profile?.genero || '');
@@ -99,7 +123,7 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
   };
   const catalogosVigentes = catalogosScope.current === scope;
   return {
-    formatDateForInput: fechaPerfilParaInput, departamentosFiltrados: catalogosVigentes ? departamentosFiltrados : [], ciudadesFiltradas: catalogosVigentes ? ciudadesFiltradas : [],
+    recargarCatalogos, formatDateForInput: fechaPerfilParaInput, departamentosFiltrados: catalogosVigentes ? departamentosFiltrados : [], ciudadesFiltradas: catalogosVigentes ? ciudadesFiltradas : [],
     nacionalidadesFiltradas: catalogosVigentes ? nacionalidadesFiltradas : [], nombreRef, apellidoRef, documentoRef, telefonoRef, fechaNacimientoRef,
     profileFormKey: profile?._id || String(profile?.documentoIntentidad || 'nuevo'), handleEdit, handleSave, handleCancel, isEditing: formScope.current === scope && isEditing, saving,
     tiposDocumento: catalogosVigentes ? tiposDocumento : [], generos: catalogosVigentes ? generos : [], nacionalidades: catalogosVigentes ? nacionalidades : [],

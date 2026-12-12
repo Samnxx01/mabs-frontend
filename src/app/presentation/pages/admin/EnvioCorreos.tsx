@@ -1,5 +1,4 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { toast } from 'react-toastify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +6,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { DEFAULT_COLORS, PaletaColores, TIPOS_CORREO, CAMPOS_CONTENIDO } from '@/app/services/emailPaletaService';
-import { putEmailPaletaVigencia } from '@/app/services/admin/envioCorreosService';
 import { useEnvioCorreos } from './hooks/useEnvioCorreos';
 import { COLOR_META, injectInteractivity, isValidHex } from './hooks/envioCorreosTipos';
 
@@ -17,7 +15,6 @@ export default function EnvioCorreos() {
   const {
     highlightTimer,
     colorRowRefs,
-    actualizarPreview,
     handleColorPicker,
     handleHexInput,
     handleHexBlur,
@@ -36,7 +33,7 @@ export default function EnvioCorreos() {
     vigenciaMinutos,
     setVigenciaMinutos,
     guardandoVigencia,
-    setGuardandoVigencia,
+    guardarVigencia,
     paletas,
     loading,
     saving,
@@ -312,17 +309,7 @@ export default function EnvioCorreos() {
               <p className="text-xs text-muted-foreground">Se aplica a los tokens nuevos de recuperación y cambio de contraseña, y al tiempo mostrado en sus correos. Guardar la paleta no cambia esta vigencia.</p>
               <div className="flex gap-2">
                 <Input id="vigencia-token-minutos" type="number" min={1} max={525600} step={1} value={vigenciaMinutos} onChange={e => setVigenciaMinutos(e.target.value)} />
-                <Button type="button" disabled={guardandoVigencia || !vigenciaMinutos} onClick={async () => {
-                  const minutos = Number(vigenciaMinutos);
-                  if (!Number.isSafeInteger(minutos) || minutos < 1 || minutos > 525600) { toast.error('Ingresa una duración válida en minutos.'); return; }
-                  setGuardandoVigencia(true);
-                  try {
-                    await putEmailPaletaVigencia(minutos);
-                    toast.success('Vigencia real guardada para los tokens nuevos.');
-                    actualizarPreview(form.colores, tipoPreview, contenido);
-                  } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo guardar la vigencia.'); }
-                  finally { setGuardandoVigencia(false); }
-                }}>{guardandoVigencia ? 'Guardando…' : 'Guardar vigencia'}</Button>
+                <Button type="button" disabled={guardandoVigencia || !vigenciaMinutos} onClick={() => void guardarVigencia()}>{guardandoVigencia ? 'Guardando…' : 'Guardar vigencia'}</Button>
               </div>
             </div>
           )}

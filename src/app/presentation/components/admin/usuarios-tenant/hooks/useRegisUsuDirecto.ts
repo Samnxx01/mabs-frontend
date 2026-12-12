@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { toast } from 'react-toastify';
+import {
+  crearRegisUsuDirecto,
+  obtenerOpcionesRegisUsu,
+  type PerfilSuperAdminOption,
+  type RegisUsuRolOption as RolOption,
+} from '@/app/services/tenantUsuariosService';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+
+/** Formulario en blanco del alta directa. */
+const FORMULARIO_INICIAL = {
+  correo: '', password: '', rol: '', perfilSuperAdmin: '',
+  estado: true, verificado: false, canReferir: true,
+};
+
+interface OpcionesRegisUsuDirecto {
+  open: boolean;
+  onClose: () => void;
+  /** Perfiles conocidos por la pantalla, usados si la consulta falla. */
+  perfiles: PerfilSuperAdminOption[];
+  onCreated?: () => void;
+}
+
+/**
+ * Opciones, formulario y alta de un usuario RegisUsu. Los cambios de gobernanza refrescan los
+ * selectores sin reiniciar lo elegido.
+ * @param opciones Estado del diálogo, perfiles de respaldo y avisos.
+ */
+export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: OpcionesRegisUsuDirecto) {
+  const [form, setForm] = useState(FORMULARIO_INICIAL);
+  const [saving, setSaving] = useState(false);
+  const [options, setOptions] = useState<PerfilSuperAdminOption[]>(perfiles);
+  const [roles, setRoles] = useState<RolOption[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [perfilSelectOpen, setPerfilSelectOpen] = useState(false);
+  const perfilSeleccionadoRef = useRef('');
+  perfilSeleccionadoRef.current = form.perfilSuperAdmin;
+
+  const cargarOpciones = useCallback(async () => {
+    setLoadingOptions(true);
+    try {
+      const { perfilesSuperAdmin: opcionesNuevas, roles: rolesNuevos } = await obtenerOpcionesRegisUsu();
+      setOptions((anteriores) => {
+        const seleccionado = perfilSeleccionadoRef.current;
+        if (!seleccionado || opcionesNuevas.some((row) => row.id === seleccionado)) {
+          return opcionesNuevas;
+        }
+        // El perfil elegido se conserva aunque la lista nueva ya no lo incluya.
+        const opcionSostenida = anteriores.find((row) => row.id === seleccionado);
+        return opcionSostenida ? [opcionSostenida, ...opcionesNuevas] : opcionesNuevas;
+      });
+      setRoles(rolesNuevos);
+    } catch {
+      setOptions(perfiles);
+    } finally {
+      setLoadingOptions(false);
+    }
+  }, [perfiles]);
+
+  useEffect(() => {
+    if (!open) { setForm(FORMULARIO_INICIAL); setPerfilSelectOpen(false); return; }
+    void cargarOpciones();
+  }, [open, cargarOpciones]);
+
+  useGobernanzaRealtime(async (evento) => {
+    if (!open) return;
+    const scopes = new Set(evento?.scopes || []);
+    if (!scopes.has('usuariosTenant') && !scopes.has('jerarquiaUsuarios') && !scopes.has('selects')) return;
+    // Actualiza los arreglos sin desmontar el modal ni reiniciar los valores elegidos.
+    await cargarOpciones();
+  });
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const mensaje = await crearRegisUsuDirecto(form);
+      toast.success(mensaje);
+      onCreated?.();
+      onClose();
+    } catch (error) {
+      toast.error(String((error as Error)?.message || 'No se pudo crear el usuario RegisUsu.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Hay al menos un perfil SuperAdmin que admite vinculación. */
+  const hayPerfilDisponible = options.some((perfil) => perfil.disponible !== false);
+
+  return {
+    form,
+    setForm,
+    saving,
+    options,
+    roles,
+    loadingOptions,
+    perfilSelectOpen,
+    setPerfilSelectOpen,
+    hayPerfilDisponible,
+    submit,
+  };
+}

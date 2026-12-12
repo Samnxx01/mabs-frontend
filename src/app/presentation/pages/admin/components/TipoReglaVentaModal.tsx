@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, RotateCcw, Tag, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasVentasService, {
-  type TipoReglaVentaCatalogo,
-  etiquetaComportamientoTipoReglaVenta,
-} from '@/app/services/reglasVentasService';
+import { etiquetaComportamientoTipoReglaVenta } from '@/app/services/reglasVentasService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import TipoReglaVentaFormSubmodal from './TipoReglaVentaFormSubmodal';
+import { useTipoReglaVentaModal } from './hooks/useTipoReglaVentaModal';
 
 export type TipoReglaVentaModalProps = {
   open: boolean;
@@ -18,7 +14,6 @@ export type TipoReglaVentaModalProps = {
   onTiposActualizados?: () => void;
 };
 
-const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function TipoReglaVentaModal({
   open,
@@ -26,60 +21,18 @@ export default function TipoReglaVentaModal({
   saving = false,
   onTiposActualizados,
 }: TipoReglaVentaModalProps): React.ReactElement {
-  const [tipos, setTipos] = useState<TipoReglaVentaCatalogo[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [submodalOpen, setSubmodalOpen] = useState(false);
-  const [registroEditar, setRegistroEditar] = useState<TipoReglaVentaCatalogo | null>(null);
-  const [eliminando, setEliminando] = useState<string | null>(null);
-
-  const cargar = useCallback(async () => {
-    try {
-      setLoading(true);
-      setTipos(await reglasVentasService.listarTiposAdmin());
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron cargar los tipos.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (open) void cargar();
-  }, [open, cargar]);
-
-  const recargar = (): void => {
-    void cargar();
-    onTiposActualizados?.();
-  };
-
-  const reactivarTipo = async (t: TipoReglaVentaCatalogo): Promise<void> => {
-    if (!window.confirm(`¿Reactivar el tipo "${t.codigo}"?`)) return;
-    try {
-      setEliminando(t.codigo);
-      await reglasVentasService.actualizarTipo(t.codigo, { estado: true });
-      toast.success(`Tipo "${t.codigo}" reactivado.`);
-      recargar();
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo reactivar el tipo.'));
-    } finally {
-      setEliminando(null);
-    }
-  };
-
-  const eliminarTipo = async (t: TipoReglaVentaCatalogo): Promise<void> => {
-    if (!window.confirm(`¿Eliminar el tipo "${t.codigo}"?`)) return;
-
-    try {
-      setEliminando(t.codigo);
-      const { msg } = await reglasVentasService.eliminarTipo(t.codigo);
-      toast.success(msg || `Tipo "${t.codigo}" eliminado.`);
-      recargar();
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo eliminar el tipo.'));
-    } finally {
-      setEliminando(null);
-    }
-  };
+  const {
+    tipos,
+    loading,
+    submodalOpen,
+    setSubmodalOpen,
+    registroEditar,
+    setRegistroEditar,
+    eliminando,
+    recargar,
+    reactivarTipo,
+    eliminarTipo,
+  } = useTipoReglaVentaModal({ open, onTiposActualizados });
 
   return (
     <>

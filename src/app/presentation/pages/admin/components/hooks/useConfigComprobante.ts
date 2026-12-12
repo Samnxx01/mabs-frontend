@@ -165,7 +165,15 @@ export function useConfigComprobante(periodo: FiltroPeriodoContable | null = {})
     }
   };
 
+  /** Tras cambiar las secuencias, recarga los tipos y vuelve a calcular el siguiente número. */
+  const alGuardarSecuencias = async (): Promise<void> => {
+    const activos = await cargarTiposDocumento();
+    const codigo = form.documentoCodigo || activos[0]?.codigo;
+    if (codigo) await refrescarSiguienteNumero(codigo);
+  };
+
   return {
+    alGuardarSecuencias,
     productosConSku,
     cargarComprobantes,
     cargarTiposDocumento,

@@ -5,10 +5,11 @@
  * Capas y carga:
  * - Service: kPIGlobalService (GET /api/membresia/seguridad/listar/membresia/usuario).
  * - Cuando llama: al montar y al pulsar Reintentar. Entrega data, loading, error y fetchData.
- * - Limpieza: NO EXISTE. Cache: NO EXISTE. Realtime: NO EXISTE.
+ * - Limpieza: NO EXISTE. Cache: NO EXISTE. Realtime: pagos de membresia (recarga silenciosa).
  */
 import { useState, useEffect, useCallback } from 'react';
 import { getMembresiaSeguridadListarMembresiaUsuario } from '@/app/services/admin/kPIGlobalService';
+import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
 
 export function useKpiGlobalMembresia<KPIGlobalData>() {
     const [data, setData] = useState<KPIGlobalData | null>(null);
@@ -33,6 +34,15 @@ export function useKpiGlobalMembresia<KPIGlobalData>() {
     }, []);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+
+    // Un pago cambió: se actualizan las cifras sin indicador de carga; si falla se conservan las visibles.
+    usePagosMembresiaRealtime(async () => {
+        const res = await getMembresiaSeguridadListarMembresiaUsuario();
+        if (res?.success && res?.data) {
+            setData(res.data);
+            setError(null);
+        }
+    });
 
     return { data, loading, error, fetchData };
 }

@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
-const DOMINIO = 'DIAN_MEDIOS_PAGO';
+import { useCatalogoMediosPagoDianModal } from '../hooks/useCatalogoMediosPagoDianModal';
 
 type Props = {
   open: boolean;
@@ -17,80 +13,24 @@ type Props = {
   onActualizado?: () => void;
 };
 
-const inicial = { codigo: '', nombre: '', descripcion: '' };
-const mensajeError = (error: unknown) =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo actualizar el catálogo DIAN.';
-
 export default function CatalogoMediosPagoDianModal({
   open,
   onOpenChange,
   onActualizado,
 }: Props): React.ReactElement {
-  const [items, setItems] = useState<CatalogoCodigo[]>([]);
-  const [draft, setDraft] = useState(inicial);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [editandoCodigo, setEditandoCodigo] = useState<string | null>(null);
-
-  const cargar = useCallback(async () => {
-    try {
-      setLoading(true);
-      setItems(await reglasContablesService.listarCatalogoCodigosAdmin(DOMINIO));
-    } catch (error) {
-      toast.error(mensajeError(error));
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(inicial);
-    void cargar();
-  }, [open, cargar]);
-
-  const guardar = async () => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toast.error('Código y nombre son obligatorios.');
-      return;
-    }
-    try {
-      setSaving(true);
-      if (editandoCodigo) {
-        await reglasContablesService.actualizarCatalogoCodigo(DOMINIO, editandoCodigo, { nombre: draft.nombre.trim(), descripcion: draft.descripcion.trim() });
-      } else {
-        await reglasContablesService.crearCatalogoCodigo({ dominio: DOMINIO, codigo: draft.codigo.trim(), nombre: draft.nombre.trim(), descripcion: draft.descripcion.trim(), metadata: { lista: '15A' } });
-      }
-      toast.success(editandoCodigo ? 'Medio de pago DIAN actualizado.' : 'Medio de pago DIAN registrado.');
-      setDraft(inicial);
-      setEditandoCodigo(null);
-      await cargar();
-      onActualizado?.();
-    } catch (error) {
-      toast.error(mensajeError(error));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const eliminar = async (item: CatalogoCodigo) => {
-    if (!window.confirm(`¿Desactivar el código DIAN "${item.codigo}"?`)) return;
-    try { await reglasContablesService.eliminarCatalogoCodigo(DOMINIO, item.codigo); await cargar(); onActualizado?.(); }
-    catch (error) { toast.error(mensajeError(error)); }
-  };
-
-  const cambiarEstado = async (item: CatalogoCodigo) => {
-    try {
-      await reglasContablesService.actualizarCatalogoCodigo(DOMINIO, item.codigo, {
-        estado: item.estado === false,
-      });
-      await cargar();
-      onActualizado?.();
-    } catch (error) {
-      toast.error(mensajeError(error));
-    }
-  };
+  const {
+    items,
+    draft,
+    setDraft,
+    loading,
+    saving,
+    editandoCodigo,
+    editar,
+    cancelarEdicion,
+    guardar,
+    eliminar,
+    cambiarEstado,
+  } = useCatalogoMediosPagoDianModal({ open, onActualizado });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -132,7 +72,7 @@ export default function CatalogoMediosPagoDianModal({
                       {item.auditoriaResumen ? <>{item.auditoriaResumen.ultimaAccion}<br />{item.auditoriaResumen.usuarioCorreo || item.auditoriaResumen.usuarioId?.correo || item.auditoriaResumen.usuarioId?.email || 'Usuario autenticado'}<br />{item.auditoriaResumen.fecha ? new Date(item.auditoriaResumen.fecha).toLocaleString('es-CO') : ''}</> : 'Registro anterior a auditoría'}
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon" onClick={() => { setEditandoCodigo(item.codigo); setDraft({ codigo: item.codigo, nombre: item.nombre, descripcion: item.descripcion || '' }); }}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => editar(item)}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" disabled={item.estado === false} onClick={() => void eliminar(item)}><Trash2 className="h-4 w-4" /></Button>
                     </TableCell>
                   </TableRow>
@@ -178,7 +118,7 @@ export default function CatalogoMediosPagoDianModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
-          {editandoCodigo && <Button variant="ghost" onClick={() => { setEditandoCodigo(null); setDraft(inicial); }}>Cancelar edición</Button>}
+          {editandoCodigo && <Button variant="ghost" onClick={cancelarEdicion}>Cancelar edición</Button>}
           <Button onClick={() => void guardar()} disabled={saving || loading}>
             <Plus className="mr-2 h-4 w-4" /> Registrar código
           </Button>

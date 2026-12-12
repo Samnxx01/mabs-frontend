@@ -14,7 +14,7 @@ import AuthLayout from '@/app/presentation/layouts/AuthLayout';
 import LoadingScreen from '@/app/presentation/components/common/LoadingScreen';
 import { reportarErrorFrontend } from '@/app/observability/newRelicBrowser';
 import { useLayoutRoutes } from './hooks/useLayoutRoutes';
-import { ComponentMapType, RouteConfig, flattenRouteConfigs } from './hooks/layoutRoutesTipos';
+import { ComponentMapType, RouteConfig } from './hooks/layoutRoutesTipos';
 
 const AdminLayout = lazy(() => import('@/app/presentation/layouts/AdminLayout'));
 
@@ -344,13 +344,6 @@ export default function LayoutRoutes(): ReactElement {
     ...hybridStorefrontRoutes,
   ], 'DetalleProducto');
   const hybridAdminShellRoutes = authorizedRoutes.hybridAdminShellRoutes ?? [];
-  const adminRoutesFlat = flattenRouteConfigs(authorizedRoutes.adminRoutes ?? []);
-  const menuTagRoutesFlat = flattenRouteConfigs(menuTagRoutes);
-  const currentAdminPath = location.pathname.replace(/\/+$/, '') || '/';
-  const currentAdminRouteRegistrada = [...adminRoutesFlat, ...menuTagRoutesFlat].some((route) => {
-    const routePath = route.path.replace(/\/+$/, '') || '/';
-    return routePath === currentAdminPath;
-  });
 
   const renderFallbackElement = (route: RouteConfig): ReactElement => (
     <DynamicRouteFallback routePath={route.path} componentName={route.component} />

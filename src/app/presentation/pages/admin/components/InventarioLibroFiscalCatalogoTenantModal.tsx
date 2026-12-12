@@ -1,16 +1,14 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Loader2, Plus, Save } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService, { type InventarioLibroFiscalCatalogoHijo } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
-export type CatalogoTenantModo = 'tipos-libro' | 'periodicidades';
+import { useInventarioLibroFiscalCatalogoTenantModal, type CatalogoTenantModo } from './hooks/useInventarioLibroFiscalCatalogoTenantModal';
+export type { CatalogoTenantModo } from './hooks/useInventarioLibroFiscalCatalogoTenantModal';
 
 type Props = {
   open: boolean;
@@ -18,13 +16,6 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
 };
-
-const blankRow = (): InventarioLibroFiscalCatalogoHijo => ({
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  activo: true,
-});
 
 const titulos: Record<CatalogoTenantModo, string> = {
   'tipos-libro': 'Tipos de libro fiscal',
@@ -37,81 +28,16 @@ export default function InventarioLibroFiscalCatalogoTenantModal({
   onOpenChange,
   onSaved,
 }: Props): React.ReactElement {
-  const [rows, setRows] = React.useState<InventarioLibroFiscalCatalogoHijo[]>([]);
-  const [draft, setDraft] = React.useState<InventarioLibroFiscalCatalogoHijo>(blankRow());
-  const [loading, setLoading] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-
-  const cargar = React.useCallback(async () => {
-    if (modo === 'tipos-libro') return inventarioService.listarTiposLibroFiscalCatalogo();
-    return inventarioService.listarPeriodicidadesLibroFiscalCatalogo();
-  }, [modo]);
-
-  const guardarCatalogo = React.useCallback(async (data: InventarioLibroFiscalCatalogoHijo[]) => {
-    if (modo === 'tipos-libro') return inventarioService.guardarTiposLibroFiscalCatalogo(data);
-    return inventarioService.guardarPeriodicidadesLibroFiscalCatalogo(data);
-  }, [modo]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    let mounted = true;
-    setLoading(true);
-    setDraft(blankRow());
-    cargar()
-      .then((data) => {
-        if (mounted) setRows(data);
-      })
-      .catch((err) => {
-        if (mounted) {
-          setRows([]);
-          toast.error(err instanceof Error ? err.message : 'No se pudo cargar el catalogo.');
-        }
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [open, cargar]);
-
-  const agregar = (): void => {
-    const next = {
-      ...draft,
-      codigo: draft.codigo.trim().toUpperCase(),
-      nombre: draft.nombre.trim(),
-      descripcion: String(draft.descripcion || '').trim(),
-    };
-    if (!next.codigo || !next.nombre) {
-      toast.error('Codigo y nombre son obligatorios.');
-      return;
-    }
-    setRows((prev) => {
-      const exists = prev.some((row) => row.codigo === next.codigo);
-      return exists
-        ? prev.map((row) => (row.codigo === next.codigo ? { ...row, ...next } : row))
-        : [...prev, next].sort((a, b) => a.codigo.localeCompare(b.codigo));
-    });
-    setDraft(blankRow());
-  };
-
-  const guardar = async (): Promise<void> => {
-    if (!rows.some((row) => row.activo)) {
-      toast.error('Debe existir al menos un registro activo.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const saved = await guardarCatalogo(rows);
-      setRows(saved);
-      toast.success('Catalogo guardado.');
-      onSaved?.();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo guardar el catalogo.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const {
+    rows,
+    draft,
+    setDraft,
+    loading,
+    saving,
+    agregar,
+    guardar,
+    alternarActivo,
+  } = useInventarioLibroFiscalCatalogoTenantModal({ open, modo, onSaved });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -164,7 +90,7 @@ export default function InventarioLibroFiscalCatalogoTenantModal({
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setRows((prev) => prev.map((item) => item.codigo === row.codigo ? { ...item, activo: !item.activo } : item))}
+                      onClick={() => alternarActivo(row.codigo)}
                     >
                       {row.activo ? 'Desactivar' : 'Activar'}
                     </Button>

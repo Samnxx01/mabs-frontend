@@ -28,10 +28,10 @@ export function TenantSuperAdminInsertDesignForm({
         <p className="mt-1 font-mono text-[10px] text-muted-foreground">{endpoint.path}</p>
       </div>
 
-      <CardDesignPreview endpoint={endpoint} value={value} />
-      <CardDesignControls endpoint={endpoint} value={value} onChange={onChange} readOnly={readOnly} />
-      <EmbeddedApiFormSection embeddedApiForm={embeddedApiForm} />
-      <DesignFormFooterNote endpoint={endpoint} />
+      <CardDesignPreview endpoint={endpoint} />
+      <CardDesignControls endpointId={endpoint.id} value={value} onChange={onChange} readOnly={readOnly} />
+      {embeddedApiForm ? <EmbeddedApiFormSection>{embeddedApiForm}</EmbeddedApiFormSection> : null}
+      <DesignFormFooterNote />
     </div>
   );
 }

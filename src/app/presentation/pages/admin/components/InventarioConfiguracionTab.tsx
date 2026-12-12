@@ -1,9 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { CheckCircle2, ClipboardCheck, Save } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService, { type InventarioComprasConfig, type InventarioConfig, type MetodoValuacion } from '@/app/services/inventarioService';
-import { useMetodosValuacionOpciones } from '../inventario/useMetodosValuacionOpciones';
+import { type InventarioComprasConfig, type InventarioConfig, type MetodoValuacion } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { useInventarioConfiguracionTab } from './hooks/useInventarioConfiguracionTab';
 
 type InventarioConfiguracionTabProps = {
   config: InventarioConfig | null;
@@ -32,33 +31,13 @@ export default function InventarioConfiguracionTab({
   cerrarPeriodo,
 }: InventarioConfiguracionTabProps): React.ReactElement {
   const {
-    opciones: metodosValuacionOpciones,
-    metodoActivo: metodoValuacionActivo,
-    loading: cargandoMetodosValuacion,
-    error: errorMetodosValuacion,
-  } = useMetodosValuacionOpciones(config?.metodoValuacion);
-  const metodoValuacionSeleccionado = config?.metodoValuacion ?? metodoValuacionActivo;
-  const [recepcionAutomatica, setRecepcionAutomatica] = useState(false);
-
-  useEffect(() => {
-    setRecepcionAutomatica(config?.compras?.recepcionAutomatica === true);
-  }, [config?.compras?.recepcionAutomatica]);
-
-  const guardarConfigCompras = async (compras: InventarioComprasConfig): Promise<void> => {
-    const previous = recepcionAutomatica;
-    setRecepcionAutomatica(compras.recepcionAutomatica);
-    try {
-      if (actualizarConfigCompras) {
-        await actualizarConfigCompras(compras);
-      } else {
-        await inventarioService.actualizarConfigCompras(compras);
-      }
-      toast.success('Configuracion de compras actualizada.');
-    } catch (error) {
-      setRecepcionAutomatica(previous);
-      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar la configuracion de compras.');
-    }
-  };
+    metodosValuacionOpciones,
+    cargandoMetodosValuacion,
+    errorMetodosValuacion,
+    metodoValuacionSeleccionado,
+    recepcionAutomatica,
+    guardarConfigCompras,
+  } = useInventarioConfiguracionTab({ config, actualizarConfigCompras });
 
   return (
     <div className="space-y-4">

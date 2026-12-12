@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import type { ReglaDios, RecursoVista, AccionUsu, ContextoDefi } from '@/app/services/reglasGobernanzaDiosService';
-
-type Tab = 'vistas' | 'acciones' | 'contexto';
+import { useTablaVistasRegla, useTabReglaDetalle, type ReglaDetalleTab } from './hooks/useReglaDetalle';
 
 const METHOD_STYLES: Record<string, string> = {
   GET:    'bg-success/10 text-success border-success/30',
@@ -30,29 +29,9 @@ function VistaTable({
   vistas: RecursoVista[];
   selection?: VistaSelectionProps;
 }) {
-  const [buscar, setBuscar] = useState('');
   const selectable = Boolean(selection);
-
-  const filtradas = useMemo(() => {
-    const q = buscar.trim().toLowerCase();
-    if (!q) return vistas;
-    return vistas.filter(
-      (v) =>
-        (v.path ?? '').toLowerCase().includes(q) ||
-        (v.name ?? '').toLowerCase().includes(q) ||
-        (v.component ?? '').toLowerCase().includes(q),
-    );
-  }, [vistas, buscar]);
-
-  const allFilteredIds = useMemo(
-    () => filtradas.map((v) => v._id ?? v.iud ?? '').filter(Boolean),
-    [filtradas],
-  );
-
-  const allSelected =
-    selectable &&
-    allFilteredIds.length > 0 &&
-    allFilteredIds.every((id) => selection!.selectedIds.has(id));
+  const { buscar, setBuscar, filtradas, allFilteredIds, allSelected } =
+    useTablaVistasRegla(vistas, selection?.selectedIds);
 
   return (
     <div className="space-y-2">
@@ -216,7 +195,7 @@ export interface ReglaDetailPanelProps {
 }
 
 export function ReglaDetailPanel({ regla, actions, vistaSelection }: ReglaDetailPanelProps): React.ReactElement {
-  const [tab, setTab] = useState<Tab>('vistas');
+  const { tab, setTab } = useTabReglaDetalle(vistaSelection);
 
   const vistas = Array.isArray(regla.recurso) ? regla.recurso : [];
   const acciones = Array.isArray(regla.accionesUsu) ? regla.accionesUsu : [];
@@ -224,12 +203,7 @@ export function ReglaDetailPanel({ regla, actions, vistaSelection }: ReglaDetail
   const activa = regla.estado !== false;
   const rid = String(regla.iud || regla._id || '');
 
-  // Si hay selección activa, cambiar a pestaña vistas automáticamente
-  React.useEffect(() => {
-    if (vistaSelection) setTab('vistas');
-  }, [vistaSelection]);
-
-  const tabs: { id: Tab; label: string; count: number }[] = [
+  const tabs: { id: ReglaDetalleTab; label: string; count: number }[] = [
     { id: 'vistas',   label: 'Vistas',   count: vistas.length   },
     { id: 'acciones', label: 'Acciones', count: acciones.length },
     { id: 'contexto', label: 'Contexto', count: contextos.length },

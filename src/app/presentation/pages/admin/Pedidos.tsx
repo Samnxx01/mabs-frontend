@@ -1,6 +1,4 @@
-import React, { useState } from 'react';
-import { toast } from 'react-toastify';
-import { swalFire as Swal } from '@/lib/sweetalert';
+import React from 'react';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -17,56 +15,28 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { filtrarPedidos, subtotalPedido } from '@/app/services/pedidos/pedidosCalculo';
+import { usePedidos } from '@/app/presentation/pages/admin/hooks/usePedidos';
 
 // Lucide icons
 import { Plus, Search, Eye, Trash2, Hash } from 'lucide-react';
 
-interface OrderItem {
-    name: string;
-    price: number;
-    quantity: number;
-    properties: string;
-}
-
-interface Order {
-    id: string;
-    quantity: number;
-    date: string;
-    address: string;
-    total: number;
-    status: string;
-    items: OrderItem[];
-    shipping?: number;
-    discount?: number;
-    note?: string;
-    paymentMethod?: string;
-}
-
 type OrderStatus = 'Pendiente' | 'Procesado' | 'Entregado' | 'Cancelado';
-
-const orders: Order[] = [
-    {
-        id: '#10ba538b', quantity: 3, date: '10 de nov de 2022', address: 'Kelly Williams 777 Brockton Avenue, Abington MA 2351', total: 350.00, status: 'Pendiente',
-        items: [
-            { name: 'Budi 2011', price: 226.00, quantity: 4, properties: 'Negro, L' },
-            { name: 'Resla 2015', price: 101.00, quantity: 4, properties: 'Negro, L' },
-            { name: 'Xursche 2018', price: 241.00, quantity: 4, properties: 'Negro, L' }
-        ], shipping: 10, discount: 0, note: 'Please deliver ASAP!', paymentMethod: 'Pagado con tarjeta de crédito/débito'
-    },
-    { id: '#1f110985b', quantity: 3, date: '10 de nov de 2022', address: 'Kelly Williams 777 Brockton Avenue, Abington MA 2351', total: 500.00, status: 'Procesado', items: [] },
-    { id: '#6d54d506', quantity: 3, date: '22 de dic de 2020', address: 'Kelly Williams 777 Brockton Avenue, Abington MA 2351', total: 700.00, status: 'Entregado', items: [] },
-    { id: '#753deee0', quantity: 3, date: '14 de dic de 2020', address: 'Kelly Williams 777 Brockton Avenue, Abington MA 2351', total: 300.00, status: 'Cancelado', items: [] },
-    { id: '#63d35462', quantity: 3, date: '20 de nov de 2020', address: 'Kelly Williams 777 Brockton Avenue, Abington MA 2351', total: 700.00, status: 'Entregado', items: [] }
-];
 
 const ORDER_STATUSES: OrderStatus[] = ['Pendiente', 'Procesado', 'Entregado', 'Cancelado'];
 
 export default function Pedidos(): React.ReactElement {
-    const [search, setSearch] = useState<string>('');
-    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-    const [openDialog, setOpenDialog] = useState<boolean>(false);
-    const [currentOrders, setCurrentOrders] = useState<Order[]>(orders);
+    const {
+        search,
+        setSearch,
+        selectedOrder,
+        subtotal,
+        openDialog,
+        setOpenDialog,
+        filteredOrders,
+        handleViewOrder,
+        handleStatusChange,
+        handleDeleteOrder,
+    } = usePedidos();
 
     // Función para manejar el color del estado
     const getStatusClasses = (status: string): string => {
@@ -84,44 +54,9 @@ export default function Pedidos(): React.ReactElement {
         }
     };
 
-    const handleViewOrder = (order: Order): void => {
-        setSelectedOrder(order);
-        setOpenDialog(true);
-    };
-
-    const handleStatusChange = (orderId: string, newStatus: string): void => {
-        setCurrentOrders(prevOrders =>
-            prevOrders.map(order =>
-                order.id === orderId ? { ...order, status: newStatus } : order
-            )
-        );
-        setSelectedOrder(prev => prev ? { ...prev, status: newStatus } : null);
-        toast.success(`Estado del pedido ${orderId} actualizado a: ${newStatus}`);
-    };
-
-    const handleDeleteOrder = (order: Order): void => {
-        Swal({
-            title: '¿Eliminar pedido?',
-            text: `Estás a punto de eliminar el pedido ${order.id}. ¿Confirmas la acción?`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                setCurrentOrders(prev => prev.filter(o => o.id !== order.id));
-                toast.success(`Pedido ${order.id} eliminado.`);
-            }
-        });
-    };
-
-    const filteredOrders = filtrarPedidos(currentOrders, search);
-
     // --- Contenido del Modal de Detalles ---
     const renderOrderDetails = (): React.ReactElement | null => {
         if (!selectedOrder) return null;
-
-        const subtotal = subtotalPedido(selectedOrder.items);
 
         return (
             <div className="flex flex-col gap-6 p-4">

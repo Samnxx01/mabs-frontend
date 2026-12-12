@@ -1,27 +1,21 @@
-import { toast } from 'react-toastify';
 import { Database, Plus, RefreshCw, Loader2, ChevronDown, Eye, EyeOff, Pencil } from 'lucide-react';
-import { tenantDbService } from '../../../../../services/tenantDbService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { getConfigJerarquiaLabel, FORM_VACIO } from '../../hooks/tenantDbManagerTipos';
+import { getConfigJerarquiaLabel } from '../../hooks/tenantDbManagerTipos';
 import { ContenedorSelect } from './TenantDbPartes';
+import { useAccionesConexionTenantDb } from './hooks/useAccionesConexionTenantDb';
 import type { TenantDbManagerEstado } from '@/app/presentation/pages/admin/hooks/useTenantDbManager';
 
 type Props = Pick<TenantDbManagerEstado, 'handleGuardarConexion' | 'handleAbrirParametrizacion' | 'handleSeleccionarEmpresa' | 'handleSeleccionarContenedor' | 'configsPadreDelContenedor' | 'debeOcultarSelectorPadre' | 'contenedorSeleccionadoActual' | 'saving' | 'dlgConexion' | 'setDlgConexion' | 'form' | 'setForm' | 'showUri' | 'setShowUri' | 'dialogoConexionModo' | 'setDialogoConexionModo' | 'setConfigEditando' | 'dbOptions' | 'setDbOptions' | 'dbLoading' | 'setDbLoading' | 'dbModoNueva' | 'setDbModoNueva' | 'esSuperAdmin' | 'tenantsDisponibles' | 'tenantsLoading' | 'contenedoresPorTenant' | 'contenedoresVisibles'>;
 
 /** Sección de Conexiones de BD por Tenant (TenantDbConexionDialog); solo pinta con el estado que le entrega `useTenantDbManager`. */
-export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParametrizacion, handleSeleccionarEmpresa, handleSeleccionarContenedor, configsPadreDelContenedor, debeOcultarSelectorPadre, contenedorSeleccionadoActual, saving, dlgConexion, setDlgConexion, form, setForm, showUri, setShowUri, dialogoConexionModo, setDialogoConexionModo, setConfigEditando, dbOptions, setDbOptions, dbLoading, setDbLoading, dbModoNueva, setDbModoNueva, esSuperAdmin, tenantsDisponibles, tenantsLoading, contenedoresPorTenant, contenedoresVisibles }: Props) {
+export function TenantDbConexionDialog(props: Props) {
+  const { handleGuardarConexion, handleSeleccionarEmpresa, handleSeleccionarContenedor, configsPadreDelContenedor, debeOcultarSelectorPadre, contenedorSeleccionadoActual, saving, dlgConexion, setDlgConexion, form, setForm, showUri, setShowUri, dialogoConexionModo, dbOptions, dbLoading, dbModoNueva, esSuperAdmin, tenantsDisponibles, tenantsLoading, contenedoresPorTenant, contenedoresVisibles } = props;
+  const { cambiarApertura, parametrizarContenedores, cambiarUri, consultarBases, cambiarModoBase } = useAccionesConexionTenantDb(props);
   return (
-      <Dialog open={dlgConexion} onOpenChange={(open) => {
-        setDlgConexion(open);
-        if (!open) {
-          setDialogoConexionModo('crear');
-          setConfigEditando(null);
-          setForm(FORM_VACIO);
-        }
-      }}>
+      <Dialog open={dlgConexion} onOpenChange={cambiarApertura}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -55,10 +49,7 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      const t = tenantsDisponibles.find(x => x.corporativo?.iud === form.corporativoId);
-                      if (t) handleAbrirParametrizacion(t);
-                    }}
+                    onClick={parametrizarContenedores}
                     title="Parametrizar contenedores"
                     disabled={false}
                   >
@@ -161,11 +152,7 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
                     type={showUri ? 'text' : 'password'}
                     placeholder="mongodb+srv://usuario:contraseña@cluster.mongodb.net/"
                     value={form.mongoUri}
-                    onChange={e => {
-                      setForm(f => ({ ...f, mongoUri: e.target.value }));
-                      setDbOptions([]);
-                      setDbModoNueva(false);
-                    }}
+                    onChange={e => cambiarUri(e.target.value)}
                     className="pr-10"
                     disabled={false}
                   />
@@ -183,30 +170,7 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
                   variant="outline"
                   size="sm"
                   disabled={!form.mongoUri.trim() || dbLoading}
-                  onClick={async () => {
-                    setDbLoading(true);
-                    try {
-                      const res = await tenantDbService.listarBasesDatos(
-                        form.mongoUri.trim(),
-                        form.corporativoId || undefined
-                      );
-                      const dbs = res.databases ?? [];
-                      setDbOptions(dbs);
-                      setDbModoNueva(false);
-                      setForm(f => ({
-                        ...f,
-                        dbName: '',
-                        poolName: f.poolName || res.poolName || '',
-                      }));
-                      if (res.fuentePool) {
-                        toast.success('Usando conexión del pool activo');
-                      }
-                    } catch (err: any) {
-                      toast.error(err?.message ?? 'No se pudo conectar al cluster. Verifica la URI.');
-                    } finally {
-                      setDbLoading(false);
-                    }
-                  }}
+                  onClick={() => void consultarBases()}
                   title="Consultar bases de datos del cluster"
                 >
                   {dbLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
@@ -235,7 +199,7 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => { setDbModoNueva(true); setForm(f => ({ ...f, dbName: '' })); }}
+                    onClick={() => cambiarModoBase(true)}
                     disabled={false}
                     title="Crear nueva base de datos"
                   >
@@ -257,7 +221,7 @@ export function TenantDbConexionDialog({ handleGuardarConexion, handleAbrirParam
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => { setDbModoNueva(false); setForm(f => ({ ...f, dbName: '' })); }}
+                      onClick={() => cambiarModoBase(false)}
                       disabled={false}
                       title="Volver a seleccionar"
                     >

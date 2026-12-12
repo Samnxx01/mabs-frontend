@@ -1,57 +1,8 @@
-import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import { useEffect, useState } from 'react';
-import { obtenerBrandingPublico } from '@/app/services/brandingWidget';
-import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
-import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
-import { getAuthToken } from '@/app/services/sesionService';
-
-const isPublicPath = (): boolean => {
-    if (typeof window === 'undefined') return true;
-    const pathname = window.location.pathname.toLowerCase();
-    return !getAuthToken() || pathname.startsWith('/public/') || pathname === '/' || pathname.includes('/registro') || pathname.includes('/login');
-};
+import { useRecursosPantallaCarga } from '@/app/hooks/branding/useRecursosPantallaCarga';
 
 export default function LoadingScreen(): React.ReactElement {
-    const [backgroundUrl, setBackgroundUrl] = useState<string>('');
-    const fondoListo = useImagenPrecargada(backgroundUrl);
-    const [logoUrl, setLogoUrl] = useState<string | null>(null);
-    const [logoFetchDone, setLogoFetchDone] = useState(false);
-    const [logoImageError, setLogoImageError] = useState(false);
-    const [publicMode] = useState<boolean>(() => isPublicPath());
-
-    useEffect(() => {
-        const cargarRecursos = async (): Promise<void> => {
-            try {
-                const tieneTokenSesion =
-                    typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
-
-                const [brandingResult, logoBox] = await Promise.allSettled([
-                    obtenerBrandingPublico(),
-                    fetchSplashLogo(tieneTokenSesion),
-                ]);
-
-                if (brandingResult.status === 'fulfilled') {
-                    const branding = brandingResult.value;
-                    const loadingBackground = branding?.widgets?.loadingBackground;
-                    const nextBackgroundUrl = normalizeImageRenderUrl(loadingBackground?.imageUrl);
-                    setBackgroundUrl(loadingBackground?.enabled !== false ? nextBackgroundUrl : '');
-                } else {
-                    setBackgroundUrl('');
-                }
-
-                if (logoBox.status === 'fulfilled' && logoBox.value) {
-                    setLogoUrl(resolveSplashLogoUrl(logoBox.value.logo));
-                } else {
-                    setLogoUrl(null);
-                }
-            } finally {
-                setLogoFetchDone(true);
-            }
-        };
-
-        void cargarRecursos();
-    }, []);
+    const { backgroundUrl, fondoListo, logoUrl, logoVisible, marcarLogoFallido, publicMode } = useRecursosPantallaCarga();
 
     return (
         <div
@@ -79,12 +30,12 @@ export default function LoadingScreen(): React.ReactElement {
                     <div className="absolute -inset-3 rounded-[2.4rem] border border-primary/15" />
                     <div className="absolute -inset-3 rounded-[2.4rem] border-4 border-primary/10 border-t-primary animate-spin" />
                     <div className="relative flex h-36 w-36 items-center justify-center rounded-[1.8rem] bg-background/90 shadow-2xl shadow-primary/20 ring-1 ring-primary/15 backdrop-blur-xl">
-                        {logoFetchDone && logoUrl && !logoImageError ? (
+                        {logoVisible && logoUrl ? (
                             <ImagenDinamica
                                 src={logoUrl}
                                 alt="Logo corporativo"
                                 className="h-24 w-24 object-contain drop-shadow-sm"
-                                onError={() => setLogoImageError(true)}
+                                onError={marcarLogoFallido}
                             />
                         ) : (
                             <p className="px-3 text-center text-sm font-semibold leading-snug text-muted-foreground">

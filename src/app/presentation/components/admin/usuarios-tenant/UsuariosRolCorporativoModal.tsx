@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import {
     Dialog,
     DialogContent,
@@ -10,27 +10,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, RefreshCw, Users, Search } from 'lucide-react';
-import { listarUsuariosRolCorporativo } from '@/app/services/tenantUsuariosService';
-import { toast } from 'react-toastify';
 import type { TenantUsuario } from '@/app/services/tenantUsuariosService';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useUsuariosRolCorporativoModal } from './hooks/useUsuariosRolCorporativoModal';
 
 export interface UsuarioRolCorporativoItem extends TenantUsuario {
     origen: 'TENANT_CORPORATIVO' | 'PLATAFORMA_GLOBAL';
     tenantCorporativoId: string | null;
     permisosClientePendiente?: boolean;
     marcoAfiliadoSeqAplicada?: number | null;
-}
-
-interface ListadoResponse {
-    scope: string | null;
-    total: number;
-    resumen: {
-        enTenantCorporativo: number;
-        plataformaGlobal: number;
-        enColumnaOrganigrama: number;
-    };
-    usuarios: UsuarioRolCorporativoItem[];
 }
 
 interface UsuariosRolCorporativoModalProps {
@@ -44,42 +32,7 @@ export const UsuariosRolCorporativoModal = ({
     onClose,
     onEditUsuario,
 }: UsuariosRolCorporativoModalProps): React.ReactElement => {
-    const [loading, setLoading] = useState(false);
-    const [data, setData] = useState<ListadoResponse | null>(null);
-    const [busqueda, setBusqueda] = useState('');
-
-    const cargar = useCallback(async () => {
-        setLoading(true);
-        try {
-            setData(await listarUsuariosRolCorporativo());
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Error al cargar usuarios';
-            toast.error(msg);
-            setData(null);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (open) {
-            void cargar();
-        } else {
-            setBusqueda('');
-        }
-    }, [open, cargar]);
-
-    const filtrados = useMemo(() => {
-        const lista = data?.usuarios ?? [];
-        const q = busqueda.trim().toLowerCase();
-        if (!q) return lista;
-        return lista.filter(
-            (u) =>
-                String(u.correo || '').toLowerCase().includes(q) ||
-                String(u.rol || '').toLowerCase().includes(q) ||
-                String(u.origen || '').toLowerCase().includes(q)
-        );
-    }, [data?.usuarios, busqueda]);
+    const { loading, data, busqueda, setBusqueda, cargar, filtrados } = useUsuariosRolCorporativoModal(open);
 
     return (
         <Dialog open={open} onOpenChange={(v) => !v && onClose()}>

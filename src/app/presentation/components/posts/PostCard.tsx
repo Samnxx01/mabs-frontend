@@ -1,6 +1,7 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import { useState } from 'react';
-import { GalleryPost, FileType } from '@/types/posts';
+import type { GalleryPost } from '@/types/posts';
+import { useTarjetaPost } from '@/app/hooks/contenido/useTarjetaPost';
+import { formatearAntiguedadPublicacion } from '@/app/services/fechaPublicacion';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Heart, MessageCircle, Share2, Calendar } from 'lucide-react';
@@ -14,42 +15,8 @@ interface PostCardProps {
  * Componente de tarjeta de post estilo redes sociales
  */
 export default function PostCard({ post }: PostCardProps) {
-    // Las publicaciones aún no traen contadores del backend: se parte de 0 (el «me gusta» es solo de esta vista).
-    const [likes, setLikes] = useState(0);
-    const [liked, setLiked] = useState(false);
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-    const handleLike = () => {
-        if (liked) {
-            setLikes(likes - 1);
-        } else {
-            setLikes(likes + 1);
-        }
-        setLiked(!liked);
-    };
-
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-
-        if (diffInHours < 1) {
-            return 'Hace unos minutos';
-        } else if (diffInHours < 24) {
-            return `Hace ${diffInHours} hora${diffInHours > 1 ? 's' : ''}`;
-        } else if (diffInHours < 48) {
-            return 'Hace 1 día';
-        } else {
-            return date.toLocaleDateString('es-ES', { 
-                day: 'numeric', 
-                month: 'long', 
-                year: 'numeric' 
-            });
-        }
-    };
-
-    const imageFiles = post.files.filter(f => f.type === FileType.IMAGE);
-    const videoFiles = post.files.filter(f => f.type === FileType.VIDEO);
+    const { likes, liked, handleLike, currentImageIndex, setCurrentImageIndex, imageFiles, videoFiles } =
+        useTarjetaPost(post);
 
     return (
         <Card className="shadow-md hover:shadow-lg transition-shadow">
@@ -65,7 +32,7 @@ export default function PostCard({ post }: PostCardProps) {
                         <p className="font-semibold text-foreground">Usuario {post.userId}</p>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
-                            <span>{formatDate(post.createdAt)}</span>
+                            <span>{formatearAntiguedadPublicacion(post.createdAt)}</span>
                         </div>
                     </div>
                 </div>

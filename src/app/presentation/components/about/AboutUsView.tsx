@@ -5,44 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from 'lucide-react';
 import type { PuntoClaveItemProps } from "@/types/components";
 import { sanitizeRichText, richTextToPlain } from '@/app/utils/sanitizeRichText';
-import { getPublicidadImageUrl, type BannerResponsive, type PublicidadModal } from '@/app/services/contenidoDestacadoService';
+import {
+    mapPublicidadToAboutUs,
+    tieneContenidoRenderizable,
+    type AboutUsContenido,
+} from '@/app/services/aboutUsService';
 
-export interface AboutUsContenido {
-    imagen: string;
-    badge: string;
-    tituloHtml: string;
-    descripcionHtml: string;
-    puntosClave: string[];
-    botonTexto: string;
-    botonLink: string;
-    publicidadId?: string;
-    bannerResponsive?: BannerResponsive | null;
-    ajusteImagen?: 'COVER' | 'CONTAIN';
-    imagenModo?: 'LATERAL' | 'FONDO' | 'TEXTO';
-    buttonAction?: 'AUTO' | 'REFERIDOS' | 'NAVEGACION';
-}
-
-/** Traduce el registro de Publicidad al contenido que consume la sección. */
-export const mapPublicidadToAboutUs = (publicidad: PublicidadModal): AboutUsContenido => ({
-    publicidadId: String(publicidad.iud || publicidad._id || ''),
-    imagen: getPublicidadImageUrl(publicidad),
-    imagenModo: publicidad.imagenModo,
-    bannerResponsive: publicidad.bannerResponsive,
-    ajusteImagen: publicidad.ajusteImagen,
-    buttonAction: publicidad.buttonAction,
-    badge: String(publicidad.subtittle || '').trim(),
-    tituloHtml: sanitizeRichText(publicidad.tittle),
-    descripcionHtml: sanitizeRichText(publicidad.body),
-    puntosClave: (publicidad.puntosClave || [])
-        .map((punto) => String(punto || '').trim())
-        .filter(Boolean),
-    botonTexto: richTextToPlain(publicidad.buttonText),
-    botonLink: String(publicidad.buttonLink || '').trim(),
-});
-
-/** Un contenido sin título ni descripción no alcanza para renderizar la sección. */
-export const tieneContenidoRenderizable = (contenido: AboutUsContenido | null): boolean =>
-    !!contenido && (!!richTextToPlain(contenido.tituloHtml) || !!richTextToPlain(contenido.descripcionHtml));
+export { mapPublicidadToAboutUs, tieneContenidoRenderizable };
+export type { AboutUsContenido };
 
 const PuntoClaveItem: React.FC<PuntoClaveItemProps> = ({ punto, index }) => (
     <div key={index} className="flex items-start gap-2">

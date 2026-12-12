@@ -1,5 +1,4 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,8 @@ import {
 } from '@/components/ui/table';
 import ParametrosGobernanza from './ParametrosGobernanza';
 import { GOBERNANZA_TIPO_SECTION_REGLAS_TG } from './gobernanza/gobernanzaActionIds';
-import { getTipoListarGlobalesContextoRoles } from '@/app/services/admin/reglasTenantGlobalService';
+import { rowId, type TenantGlobalListRow } from '@/app/services/admin/reglasTenantGlobalUtil';
+import { useTenantGlobalesLista } from './hooks/useTenantGlobalesLista';
 
 const REGLAS_TENANT_GLOBAL_ENDPOINT_IDS = [
   'tenant-crear-global-reglas',
@@ -25,98 +25,15 @@ const REGLAS_TENANT_GLOBAL_ENDPOINT_IDS = [
   'tenant-eliminar-global-reglas',
 ];
 
-type ActorContext = {
-  scope?: string | null;
-  tenantSuperAdminId?: string | null;
-  tenantGlobalId?: string | null;
-  tenantCorporativoId?: string | null;
-  rol?: string | null;
-};
-
-export type TenantGlobalListRow = {
-  id?: string;
-  tenantGlobalId?: string;
-  label?: string;
-  tenantSuperAdmin?: string | null;
-  tenantGlobalAdmin?: string | null;
-  corporativo?: string | null;
-  coporativo?: unknown;
-};
-
-function pickRows(payload: unknown): TenantGlobalListRow[] {
-  if (!payload || typeof payload !== 'object') return [];
-  const p = payload as Record<string, unknown>;
-  if (Array.isArray(p.data)) return p.data as TenantGlobalListRow[];
-  const items = p.items ?? (p.data as Record<string, unknown> | undefined)?.items;
-  if (Array.isArray(items)) return items as TenantGlobalListRow[];
-  return [];
-}
-
-function pickActor(payload: unknown): ActorContext | null {
-  if (!payload || typeof payload !== 'object') return null;
-  const p = payload as Record<string, unknown>;
-  const a = p.actor;
-  if (a && typeof a === 'object') return a as ActorContext;
-  return null;
-}
-
-function rowId(r: TenantGlobalListRow): string {
-  return String(r.tenantGlobalId || r.id || '').trim();
-}
+export type { TenantGlobalListRow };
 
 /**
  * Solo la tabla de **tenant globales** autorizados por el API (sin formularios de reglas).
  * Reutilizable en `ReglasTenantAdmin` u otras pantallas.
  */
 export function ReglasTenantGlobalesLista() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [rows, setRows] = useState<TenantGlobalListRow[]>([]);
-  const [actor, setActor] = useState<ActorContext | null>(null);
-  const [query, setQuery] = useState('');
-
-  const loadTenantGlobales = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await getTipoListarGlobalesContextoRoles();
-      const list = pickRows(res);
-      const seen = new Set<string>();
-      const deduped = list.filter((r) => {
-        const id = rowId(r);
-        if (!id || seen.has(id)) return false;
-        seen.add(id);
-        return true;
-      });
-      setRows(deduped);
-      setActor(pickActor(res));
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'No se pudieron cargar los tenant globales';
-      setError(msg);
-      setRows([]);
-      setActor(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadTenantGlobales();
-  }, [loadTenantGlobales]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) => {
-      const id = rowId(r);
-      const label = String(r.label || '').toLowerCase();
-      const corp = String(r.corporativo || '').toLowerCase();
-      const admin = String(r.tenantGlobalAdmin || '').toLowerCase();
-      return id.includes(q) || label.includes(q) || corp.includes(q) || admin.includes(q);
-    });
-  }, [rows, query]);
-
-  const sesionListadoPlataforma = Boolean(String(actor?.tenantSuperAdminId || '').trim()) && !actor?.tenantGlobalId && !actor?.tenantCorporativoId;
+  const { loading, error, actor, query, setQuery, filtered, sesionListadoPlataforma, loadTenantGlobales } =
+    useTenantGlobalesLista();
 
   return (
     <Card>

@@ -1,26 +1,14 @@
-import { useEffect, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasContablesService, {
-  type CatalogoCodigo,
-  type TipoReglaContableCatalogo,
-} from '@/app/services/reglasContablesService';
+import { type TipoReglaContableCatalogo } from '@/app/services/reglasContablesService';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { reglasContablesUi } from './reglasContablesUi';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useTipoReglaContableFormSubmodal } from './hooks/useTipoReglaContableFormSubmodal';
 
 type Props = {
   open: boolean;
@@ -30,77 +18,26 @@ type Props = {
   onGuardada?: () => void;
 };
 
-type Draft = { codigo: string; nombre: string; descripcion: string; codigoDian: string; estado: boolean };
-
-const inicial: Draft = { codigo: '', nombre: '', descripcion: '', codigoDian: '', estado: true };
 
 const SIN_DIAN = '__SIN_DIAN__';
 
-const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function TipoReglaContableFormSubmodal({
   open, onOpenChange, saving = false, registro = null, onGuardada,
 }: Props): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('TIPO_REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<Draft>(inicial);
-  const [codigosDian, setCodigosDian] = useState<CatalogoCodigo[]>([]);
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(
-      registro
-        ? {
-            codigo: registro.codigo,
-            nombre: registro.nombre,
-            descripcion: registro.descripcion ?? '',
-            codigoDian: registro.codigoDian ?? '',
-            estado: registro.estado !== false,
-          }
-        : inicial
-    );
-  }, [open, registro]);
-
-  useEffect(() => {
-    if (!open) return;
-    reglasContablesService.listarCatalogoCodigos('DIAN_TRIBUTOS')
-      .then((data) => setCodigosDian(data))
-      .catch(() => setCodigosDian([]));
-  }, [open]);
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toast.error('Código y nombre son obligatorios.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      const body = {
-        nombre: draft.nombre.trim(),
-        descripcion: draft.descripcion.trim(),
-        codigoDian: draft.codigoDian,
-        estado: draft.estado,
-      };
-      if (esEdicion && registro) {
-        const { msg } = await reglasContablesService.actualizarTipo(registro.codigo, body);
-        toast.success(msg || 'Tipo actualizado.');
-      } else {
-        const { msg } = await reglasContablesService.crearTipo({ codigo: draft.codigo.trim(), ...body });
-        toast.success(msg || 'Tipo registrado.');
-      }
-      onGuardada?.();
-      onOpenChange(false);
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo guardar el tipo.'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    esEdicion,
+    bloqueo,
+    draft,
+    setDraft,
+    codigosDian,
+    submitting,
+    guardar,
+    cambiarApertura,
+  } = useTipoReglaContableFormSubmodal({ open, onOpenChange, registro, onGuardada });
 
   return (
-    <Dialog open={open} onOpenChange={(n) => { if (!n) setDraft(inicial); onOpenChange(n); }}>
+    <Dialog open={open} onOpenChange={cambiarApertura}>
       <DialogContent className={reglasContablesUi.dialogContentSm}>
         <DialogHeader>
           <DialogTitle>{esEdicion ? 'Editar tipo de regla' : 'Nuevo tipo de regla'}</DialogTitle>

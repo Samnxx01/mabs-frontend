@@ -76,7 +76,6 @@ export function ReglasActualizarSaAlcancePanel({
   actorTsaJwt = '',
   actorTgJwt = '',
   actorTcJwt = '',
-  saJerarquiaConCorporativo = false,
   jerarquiaSaCounters = [],
   tenantSuperAdminsJerarquiaCounters = [],
   saOptions = [],

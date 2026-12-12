@@ -1,32 +1,21 @@
-import {
-generarCodigoBarrasDesdeSkú,
-normalizarCodigoBarrasAlfanumerico,
-} from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
+import { normalizarCodigoBarrasAlfanumerico } from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
 import type { InventarioUnidadMedida } from '@/app/services/inventarioService';
-import productosService,{ type BackendTipoProducto,type ProductoPrecioHistorialItem } from '@/app/services/productosService';
+import { type BackendTipoProducto } from '@/app/services/productosService';
 import type { SkuForm } from '@/app/types/inventarioProductosPresentacion';
 import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
 import { Button } from '@/components/ui/button';
-import {
-Dialog,
-DialogContent,
-DialogDescription,
-DialogHeader,
-DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ChevronDown,ChevronUp,CircleHelp,History,Loader2,RefreshCw,Save,SlidersHorizontal } from 'lucide-react';
-import React,{ useMemo,useState } from 'react';
-import { calcularDisponibleVenta } from '@/app/services/inventario/disponibleVenta';
-import { toast } from 'react-toastify';
+import { ChevronDown, ChevronUp, CircleHelp, History, Loader2, RefreshCw, Save, SlidersHorizontal } from 'lucide-react';
+import React from 'react';
+import { useInventarioSkuModal } from './hooks/useInventarioSkuModal';
 export type { SkuForm } from '@/app/types/inventarioProductosPresentacion';
 
 const formatCOP = (value: number): string =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
-
 
 
 type InventarioSkuModalProps = {
@@ -63,47 +52,23 @@ export default function InventarioSkuModal({
   onOpenTipoProducto,
   onSubmit,
 }: InventarioSkuModalProps): React.ReactElement {
-  const esEdicion = mode === 'edit';
-  const [ayudaVisible, setAyudaVisible] = useState(false);
-  const [historialOpen, setHistorialOpen] = useState(false);
-  const [historialLoading, setHistorialLoading] = useState(false);
-  const [historial, setHistorial] = useState<ProductoPrecioHistorialItem[]>([]);
-  const update = (field: keyof SkuForm, value: string): void => {
-    onFormChange({ ...form, [field]: value });
-  };
-  const abrirHistorial = async (): Promise<void> => {
-    if (!productoId) return;
-    setHistorialOpen(true);
-    setHistorialLoading(true);
-    try {
-      const resp = await productosService.obtenerHistorialPrecioProducto(productoId);
-      setHistorial(resp.data);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial de precio.');
-      setHistorial([]);
-    } finally {
-      setHistorialLoading(false);
-    }
-  };
-  const codigoExcluido = normalizarCodigoBarrasAlfanumerico(excluirCodigoBarras);
-  const codigosExistentesSet = useMemo(
-    () => new Set(
-      codigosBarrasExistentes
-        .map((codigo) => normalizarCodigoBarrasAlfanumerico(codigo))
-        .filter((codigo) => codigo && codigo !== codigoExcluido),
-    ),
-    [codigosBarrasExistentes, codigoExcluido],
-  );
-  const codigoNormalizado = normalizarCodigoBarrasAlfanumerico(form.codigoBarras);
-  const codigoDuplicado = codigoNormalizado.length >= 8 && codigosExistentesSet.has(codigoNormalizado);
-  const stockKardexNum = Number(form.stockKardex || 0);
-  const stockMinimoNum = Number(form.stockMinimo || 0);
-  const disponibleVenta = calcularDisponibleVenta(stockKardexNum, stockMinimoNum);
-  const stockMinimoExcedeKardex = esEdicion && stockMinimoNum > stockKardexNum;
-  const generarCodigoBarras = (): void => {
-    const candidato = generarCodigoBarrasDesdeSkú(form.sku, codigosExistentesSet);
-    update('codigoBarras', candidato);
-  };
+  const {
+    esEdicion,
+    ayudaVisible,
+    setAyudaVisible,
+    historialOpen,
+    setHistorialOpen,
+    historialLoading,
+    historial,
+    update,
+    abrirHistorial,
+    codigoDuplicado,
+    stockKardexNum,
+    disponibleVenta,
+    stockMinimoExcedeKardex,
+    generarCodigoBarras,
+  } = useInventarioSkuModal({ mode, productoId, form, codigosBarrasExistentes, excluirCodigoBarras, onFormChange });
+
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>

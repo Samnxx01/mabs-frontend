@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { toast } from 'react-toastify'; // Usaremos toast para errores de validación simple
+import React from 'react';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -24,14 +23,8 @@ import {
 import { Loader2, UserCheck } from 'lucide-react';
 
 import type { UserEditModalProps } from '@/types/components';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useUserEditForm } from '@/app/presentation/components/admin/hooks/useUserEditForm';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
-
-interface EditFormData {
-    correo: string;
-    rol: string;
-}
 
 // Recibe el 'user' para precargar los datos
 export const UserEditModal = ({ 
@@ -45,63 +38,8 @@ export const UserEditModal = ({
     isUpdating?: boolean;
     updateError?: Error | null;
 }): React.ReactElement => {
-    // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
-    const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(resolveEntityPublicId(user)), open && Boolean(user));
-    const [formData, setFormData] = useState<EditFormData>({
-        correo: '',
-        rol: '',
-    });
-
-    // Efecto para cargar los datos del usuario cuando el modal se abre o el usuario cambia
-    useEffect(() => {
-        if (user && open) {
-            setFormData({
-                correo: user.correo || '',
-                rol: user.rol || 'CLIENTE', // Asegúrate de tener un valor por defecto
-            });
-        } else if (!open) {
-            // Limpiar el formulario si el modal se cierra
-            setFormData({ correo: '', rol: 'CLIENTE' });
-        }
-    }, [user, open]);
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-        // Manejo de Input (correo)
-        setFormData((prev) => ({
-            ...prev,
-            [e.target.name]: e.target.value,
-        }));
-    };
-
-    const handleSelectChange = (value: string): void => {
-        // Manejo de Select (rol)
-        setFormData((prev) => ({
-            ...prev,
-            rol: value,
-        }));
-    };
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
-        e.preventDefault();
-        if (!user || bloqueo.soloLectura) return; // Seguridad (y formulario bloqueado por otro usuario)
-
-        // Validación básica
-        if (!formData.correo || !formData.rol) {
-            toast.error("Por favor, completa todos los campos requeridos.");
-            return;
-        }
-
-        try {
-            // Llama a 'updateUser' con el ID y los datos
-            await onSave(formData);
-            onClose(); // Cierra el modal solo si tiene éxito
-            toast.success("Usuario actualizado correctamente.");
-        } catch (error) {
-            // El error es manejado externamente por el hook y mostrado con updateError,
-            // pero si hay un error de red/código, lo mostramos aquí.
-            console.error("Fallo al actualizar usuario:", error);
-        }
-    };
+    const { bloqueo, formData, handleChange, handleSelectChange, handleSubmit } =
+        useUserEditForm({ open, onClose, onSave, user });
 
     return (
         <Dialog open={open} onOpenChange={onClose}>

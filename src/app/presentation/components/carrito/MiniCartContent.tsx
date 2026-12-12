@@ -1,28 +1,14 @@
 import { totalGrupoCarrito } from '@/app/services/carrito/totalesCarrito';
-import { getNavigationSearch } from '@/app/router/navegacionPrivada';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { appendPublicAttributionToInternalPath, capturePublicAttributionFromSearch } from '@/app/services/publicAttributionParams';
-import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';
-import {
-  buildCheckoutNavigationState,
-  getCheckoutPaymentPath,
-} from '@/app/services/checkoutNavigation';
 import { formatCOP } from '@/lib/utils';
 import type { CartItem } from '@/types/common';
 import type { CartProductGroup } from '@/app/presentation/components/carrito/cartColorQtyCache';
 import MiniCartQuantityRow from '@/app/presentation/components/carrito/MiniCartQuantityRow';
 import type { MiniCartConfig } from '@/app/config/miniCartConfig';
-import terceroService from '@/app/services/terceroService';
 import DatosFacturacionInvitadoModal from './DatosFacturacionInvitadoModal';
-import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
-
-import { persistCheckoutFacturacionHandoff } from '@/app/utils/checkoutSessionCache';
-import { getAuthToken } from '@/app/services/sesionService';
+import { useMiniCartContent } from './hooks/useMiniCartContent';
 
 type Props = {
   groups: CartProductGroup[];
@@ -43,36 +29,10 @@ export default function MiniCartContent({
   onQuantityChange,
   onImageError,
 }: Props): React.ReactElement {
-  const navigate = useNavigate();
-  const [billingOpen, setBillingOpen] = useState(false);
-  const [datosSugeridos, setDatosSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
-  const visibleGroups = groups.slice(0, config.maxVisibleProducts);
-  const hiddenCount = Math.max(0, groups.length - visibleGroups.length);
-
-  const continuarCheckout = (datosFacturacion?: DatosFacturacionInvitado): void => {
-    if (datosFacturacion) persistCheckoutFacturacionHandoff(datosFacturacion);
-    navigate(getCheckoutPaymentPath(), { state: buildCheckoutNavigationState({ datosFacturacion }) });
-  };
-
-  const finalizarCompra = async (): Promise<void> => {
-    capturePublicAttributionFromSearch(getNavigationSearch());
-    await hydrateGeneradorEnlaceVentasAttribution(getNavigationSearch());
-    if (!getAuthToken()) {
-      continuarCheckout();
-      return;
-    }
-    try {
-      const contexto = await terceroService.obtenerMiContextoFacturacion();
-      if (contexto.existeTercero && contexto.datosFacturacion) {
-        continuarCheckout(contexto.datosFacturacion);
-        return;
-      }
-      setDatosSugeridos(contexto.datosSugeridos || null);
-      setBillingOpen(true);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
-    }
-  };
+  const {
+    billingOpen, setBillingOpen, datosSugeridos, visibleGroups, hiddenCount,
+    finalizarCompra, confirmarFacturacion, verCarrito,
+  } = useMiniCartContent(groups, config.maxVisibleProducts);
 
   return (
     <>
@@ -81,10 +41,7 @@ export default function MiniCartContent({
       onOpenChange={setBillingOpen}
       persistDraft={false}
       initialData={datosSugeridos}
-      onContinue={(datos) => {
-        setBillingOpen(false);
-        continuarCheckout(datos);
-      }}
+      onContinue={confirmarFacturacion}
     />
     <div className={`flex flex-col ${dense ? 'gap-3' : 'gap-4'}`}>
       <div className={`space-y-3 overflow-y-auto ${dense ? 'max-h-[min(70vh,520px)] pr-1' : ''}`}>
@@ -156,7 +113,7 @@ export default function MiniCartContent({
           type="button"
           variant="outline"
           className="flex-1"
-          onClick={() => navigate(appendPublicAttributionToInternalPath('/carrito'))}
+          onClick={verCarrito}
         >
           Ver Carrito
         </Button>

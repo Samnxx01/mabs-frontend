@@ -12,7 +12,7 @@ type Props = {
   value: ProductoCatalogoLimites;
   onChange: (partial: Partial<ProductoCatalogoLimites>) => void;
   onSave: () => void | Promise<void>;
-  onReload?: () => void | Promise<void>;
+  onReload?: () => void | Promise<unknown>;
   saving?: boolean;
   loading?: boolean;
   compact?: boolean;

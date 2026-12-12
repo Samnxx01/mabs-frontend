@@ -1,0 +1,285 @@
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
+import { tenantDbService, type TenantDbConfig, type SyncPreview } from '@/app/services/tenantDbService';
+import { resolveConfigRefId } from '../tenantDbManagerTipos';
+import { resolverConfigId, parseSyncFiltro } from './tenantDbCalculos';
+
+type Opciones = {
+  configs: TenantDbConfig[];
+  cargarConfigs: () => Promise<void>;
+  setSyncPreview: (preview: SyncPreview | null) => void;
+};
+
+/** Diálogo que configura qué colecciones se traen de la conexión padre a un tenant. */
+export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }: Opciones) {
+  // ── Tenant seleccionado para sync ──
+  const [tenantSeleccionado, setTenantSeleccionado] = useState<TenantDbConfig | null>(null);
+
+  // ── Dialog sync ──
+  const [dlgSync, setDlgSync] = useState(false);
+
+  const [syncForm, setSyncForm] = useState({
+    sourceConfigId: '',
+    coleccion: '',
+    colecciones: [] as string[],
+    autoSync: true,
+    modo: 'full' as 'full' | 'incremental',
+    filtroTexto: '',
+  });
+
+  const [syncSaving, setSyncSaving] = useState(false);
+
+  const [syncCollections, setSyncCollections] = useState<string[]>([]);
+
+  const [syncCollectionsLoading, setSyncCollectionsLoading] = useState(false);
+
+  const [syncCollectionBusqueda, setSyncCollectionBusqueda] = useState('');
+
+  const syncAutoSourceCandidates = tenantSeleccionado
+    ? (() => {
+        const currentId = resolverConfigId(tenantSeleccionado);
+        const ids = new Set<string>();
+        const parentId = resolveConfigRefId(tenantSeleccionado.parentTenantDbConfig);
+        const rootId = resolveConfigRefId(tenantSeleccionado.rootTenantDbConfig);
+        if (parentId && parentId !== currentId) ids.add(parentId);
+        if (rootId && rootId !== currentId) ids.add(rootId);
+
+        return Array.from(ids)
+          .map((id) => configs.find((cfg) => resolverConfigId(cfg) === id))
+          .filter((cfg): cfg is TenantDbConfig => Boolean(cfg));
+      })()
+    : [];
+
+  const syncSourceCandidates = tenantSeleccionado
+    ? configs.filter(
+        (cfg) => cfg.estado && resolverConfigId(cfg) !== resolverConfigId(tenantSeleccionado),
+      )
+    : [];
+
+  // Colecciones que YA están guardadas en el sync de este tenant (para diferenciar "lo existente" de "lo nuevo").
+  const coleccionesYaSincronizadas = new Set(
+    (tenantSeleccionado?.coleccionesSync ?? [])
+      .filter((c) => c.estado)
+      .map((c) => c.coleccion)
+  );
+
+  const coleccionesNuevasDetectadas = syncCollections.filter((c) => !coleccionesYaSincronizadas.has(c));
+
+  const syncCollectionsFiltradas = syncCollectionBusqueda.trim()
+    ? syncCollections.filter((c) => c.toLowerCase().includes(syncCollectionBusqueda.trim().toLowerCase()))
+    : syncCollections;
+
+  const abrirDlgSync = (config: TenantDbConfig) => {
+    const currentId = resolverConfigId(config);
+    const sourcePreferido =
+      resolveConfigRefId(config.parentTenantDbConfig)
+      || resolveConfigRefId(config.rootTenantDbConfig)
+      || '';
+    const sourceInicial = configs.some(
+      (cfg) => resolverConfigId(cfg) === sourcePreferido && cfg.estado && sourcePreferido !== currentId
+    ) ? sourcePreferido : '';
+    setTenantSeleccionado(config);
+    setSyncCollections([]);
+    setSyncCollectionBusqueda('');
+    setSyncPreview(null);
+    setSyncForm({
+      sourceConfigId: String(sourceInicial || ''),
+      coleccion: '',
+      colecciones: [],
+      autoSync: true,
+      modo: 'full',
+      filtroTexto: '',
+    });
+    setDlgSync(true);
+  };
+
+  const cargarColeccionesSync = useCallback(async (targetConfigId: string, sourceConfigId: string) => {
+    if (!targetConfigId || !sourceConfigId) {
+      setSyncCollections([]);
+      return;
+    }
+    setSyncCollectionsLoading(true);
+    try {
+      const res = await tenantDbService.listarColeccionesSyncDisponibles(targetConfigId, sourceConfigId);
+      setSyncCollections(Array.isArray(res.data) ? res.data : []);
+    } catch (err: any) {
+      setSyncCollections([]);
+      toast.error(err?.message ?? 'No se pudieron cargar las colecciones del padre');
+    } finally {
+      setSyncCollectionsLoading(false);
+    }
+  }, []);
+
+  const handleGuardarSync = async () => {
+    if (!tenantSeleccionado || !syncForm.sourceConfigId || !syncForm.coleccion) {
+      toast.warning('Nombre de colección obligatorio');
+      return;
+    }
+    setSyncSaving(true);
+    const id = resolverConfigId(tenantSeleccionado);
+    try {
+      const filtro = parseSyncFiltro(syncForm.filtroTexto);
+      const res = await tenantDbService.configurarSync(id, {
+        sourceConfigId: syncForm.sourceConfigId,
+        coleccion: syncForm.coleccion,
+        autoSync: syncForm.autoSync,
+        modo: syncForm.modo,
+        filtro,
+      });
+      toast.success(res.msg ?? 'Sync configurado');
+      setDlgSync(false);
+      void cargarConfigs();
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Error configurando sync');
+    } finally {
+      setSyncSaving(false);
+    }
+  };
+
+  const handleGuardarSyncConfig = async () => {
+    if (!tenantSeleccionado || !syncForm.sourceConfigId) {
+      toast.warning('Selecciona la conexion padre');
+      return;
+    }
+
+    const targetConfigId = resolverConfigId(tenantSeleccionado);
+    let coleccionesObjetivo = [...syncForm.colecciones];
+    let omitidasPorExistentes = 0;
+
+    // Fase de resolución (rápida, una sola petición): sí se espera con el modal abierto,
+    // para poder avisar si no hay nada que configurar antes de cerrarlo.
+    setSyncSaving(true);
+    try {
+      if (syncForm.modo === 'full') {
+        let disponibles = syncCollections;
+        if (!disponibles.length) {
+          const res = await tenantDbService.listarColeccionesSyncDisponibles(targetConfigId, syncForm.sourceConfigId);
+          disponibles = Array.isArray(res.data) ? res.data : [];
+          setSyncCollections(disponibles);
+        }
+        // Full = "traer lo nuevo del padre": valida contra lo ya guardado y NO reprocesa
+        // lo existente (evita reiniciar watchers y resetear el preview de 200+ colecciones).
+        const yaSincronizadas = new Set(
+          (tenantSeleccionado.coleccionesSync ?? []).filter((c) => c.estado).map((c) => c.coleccion)
+        );
+        coleccionesObjetivo = disponibles.filter((c) => !yaSincronizadas.has(c));
+        omitidasPorExistentes = disponibles.length - coleccionesObjetivo.length;
+      }
+
+      coleccionesObjetivo = Array.from(new Set(coleccionesObjetivo.filter(Boolean)));
+      if (!coleccionesObjetivo.length) {
+        toast.warning(
+          syncForm.modo === 'full'
+            ? (omitidasPorExistentes > 0
+              ? `No hay colecciones nuevas en la BD padre; ya tienes las ${omitidasPorExistentes} sincronizadas.`
+              : 'No se encontraron colecciones en la BD padre')
+            : 'Selecciona una o varias colecciones'
+        );
+        return;
+      }
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Error resolviendo colecciones a sincronizar');
+      return;
+    } finally {
+      setSyncSaving(false);
+    }
+
+    // A partir de aquí puede ser lento (una petición por colección, con creación de
+    // watcher incluida) — cerramos el modal para no bloquear el formulario y avisamos
+    // el avance con un toast en vivo en vez de dejar el botón girando en silencio.
+    setDlgSync(false);
+    setSyncCollections([]);
+    setSyncPreview(null);
+
+    const total = coleccionesObjetivo.length;
+    const toastId = toast.loading(`Configurando sincronización: 0/${total} colecciones`);
+    let hechas = 0;
+    let fallidas = 0;
+
+    for (const coleccion of coleccionesObjetivo) {
+      try {
+        await tenantDbService.configurarSync(targetConfigId, {
+          sourceConfigId: syncForm.sourceConfigId,
+          coleccion,
+          autoSync: syncForm.autoSync,
+          modo: syncForm.modo,
+          filtro: null,
+        });
+        await tenantDbService.ejecutarSync(targetConfigId, {
+          sourceConfigId: syncForm.sourceConfigId,
+          coleccion,
+          modo: syncForm.modo,
+          filtro: null,
+          selectedIds: null,
+        });
+        hechas += 1;
+      } catch {
+        fallidas += 1;
+      }
+      toast.update(toastId, {
+        render: `Configurando sincronización: ${hechas + fallidas}/${total} colecciones${fallidas ? ` (${fallidas} con error)` : ''}`,
+      });
+    }
+
+    toast.update(toastId, {
+      render: fallidas > 0
+        ? `Listo con errores: ${hechas}/${total} colecciones configuradas, ${fallidas} fallaron`
+        : `Se configuraron y sincronizaron ${hechas} colecciones${omitidasPorExistentes > 0 ? ` (${omitidasPorExistentes} ya estaban sincronizadas)` : ''}`,
+      type: fallidas > 0 ? 'warning' : 'success',
+      isLoading: false,
+      autoClose: 6000,
+    });
+    void cargarConfigs();
+  };
+
+  useEffect(() => {
+    if (!dlgSync || !tenantSeleccionado) return;
+    void cargarColeccionesSync(resolverConfigId(tenantSeleccionado), syncForm.sourceConfigId);
+  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, cargarColeccionesSync]);
+
+  useEffect(() => {
+    if (!dlgSync || !tenantSeleccionado) return;
+    if (syncForm.sourceConfigId) return;
+    if (syncAutoSourceCandidates.length !== 1) return;
+
+    const unicoOrigen = resolverConfigId(syncAutoSourceCandidates[0]);
+    setSyncForm((prev) => ({ ...prev, sourceConfigId: unicoOrigen }));
+  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncAutoSourceCandidates]);
+
+  useEffect(() => {
+    if (!dlgSync || !tenantSeleccionado) return;
+    if (!syncForm.sourceConfigId) return;
+
+    const sourceValido = syncSourceCandidates.some(
+      (cfg) => resolverConfigId(cfg) === syncForm.sourceConfigId
+    );
+
+    if (!sourceValido) {
+      setSyncForm((prev) => ({ ...prev, sourceConfigId: '', coleccion: '', colecciones: [] }));
+      setSyncCollections([]);
+      setSyncPreview(null);
+    }
+  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncSourceCandidates]);
+
+  return {
+    tenantSeleccionado,
+    dlgSync,
+    setDlgSync,
+    syncForm,
+    setSyncForm,
+    syncSaving,
+    syncCollections,
+    syncCollectionsLoading,
+    syncCollectionBusqueda,
+    setSyncCollectionBusqueda,
+    syncAutoSourceCandidates,
+    syncSourceCandidates,
+    coleccionesYaSincronizadas,
+    coleccionesNuevasDetectadas,
+    syncCollectionsFiltradas,
+    abrirDlgSync,
+    cargarColeccionesSync,
+    handleGuardarSync,
+    handleGuardarSyncConfig,
+  };
+}

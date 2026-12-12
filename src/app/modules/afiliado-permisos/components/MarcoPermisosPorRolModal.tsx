@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useMemo, useState } from 'react';
+import React from 'react';
 import { Eye } from 'lucide-react';
 import type { AccionOption, Route } from '@/app/services/routesService';
 import { Button } from '@/components/ui/button';
@@ -13,9 +13,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { getMarcoAfiliadoActivo } from '../api/marco.api';
-import type { MarcoPermisosAfiliado, RolMarcoParametrizable } from '../types/marco.types';
-import { toId } from '../utils/toId';
+import type { RolMarcoParametrizable } from '../types/marco.types';
+import { useMarcosPorRol } from '../hooks/useMarcosPorRol';
 
 type Props = {
   roles: RolMarcoParametrizable[];
@@ -23,36 +22,8 @@ type Props = {
   acciones: AccionOption[];
 };
 
-type MarcoPorRol = { marco: MarcoPermisosAfiliado | null; error?: string };
-
 export function MarcoPermisosPorRolModal({ roles, rutas, acciones }: Props): React.ReactElement {
-  const [abierto, setAbierto] = useState(false);
-  const [cargando, setCargando] = useState(false);
-  const [marcos, setMarcos] = useState<Record<string, MarcoPorRol>>({});
-
-  const rutaPorId = useMemo(() => new Map(rutas.map((r) => [toId(r), r])), [rutas]);
-  const accionPorId = useMemo(() => new Map(acciones.map((a) => [toId(a), a])), [acciones]);
-
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    const resultados = await Promise.all(
-      roles.map(async (rol): Promise<[string, MarcoPorRol]> => {
-        try {
-          const res = await getMarcoAfiliadoActivo(rol._id, false);
-          return [rol._id, { marco: res?.marco ?? null }];
-        } catch (err: unknown) {
-          return [rol._id, { marco: null, error: err instanceof Error ? err.message : 'Error al consultar' }];
-        }
-      }),
-    );
-    setMarcos(Object.fromEntries(resultados));
-    setCargando(false);
-  }, [roles]);
-
-  const alCambiar = (open: boolean) => {
-    setAbierto(open);
-    if (open) void cargar();
-  };
+  const { abierto, alCambiar, cargando, detalleDeRol } = useMarcosPorRol(roles, rutas, acciones);
 
   return (
     <Dialog open={abierto} onOpenChange={alCambiar}>
@@ -80,9 +51,7 @@ export function MarcoPermisosPorRolModal({ roles, rutas, acciones }: Props): Rea
             )}
             {!cargando &&
               roles.map((rol) => {
-                const { marco, error } = marcos[rol._id] ?? { marco: null };
-                const vistas = (marco?.vistas ?? []).map((id) => rutaPorId.get(id) ?? null);
-                const accionesRol = (marco?.acciones ?? []).map((id) => accionPorId.get(id) ?? null);
+                const { marco, error, vistas, accionesRol } = detalleDeRol(rol._id);
                 return (
                   <section key={rol._id} className="rounded-xl border border-border/60">
                     <header className="flex flex-wrap items-center gap-2 border-b border-border/50 bg-muted/30 px-4 py-3">

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { ChevronLeft, ChevronRight, CircleHelp, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { GOVERNED_ACTION_CATALOG, type GovernedActionDefinition } from './registry/governedActionCatalog';
+import { useGovernedButtonCatalogEditor } from './useGovernedButtonCatalogEditor';
 
 export type GovernedButtonCatalogEditorProps = {
   selectedIds: ReadonlySet<string>;
@@ -18,35 +19,9 @@ export function GovernedButtonCatalogEditor({
   onSelectedIdsChange,
   catalog = GOVERNED_ACTION_CATALOG,
 }: GovernedButtonCatalogEditorProps): React.ReactElement {
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return [...catalog];
-    return catalog.filter((item) => [item.id, item.label, item.moduleLabel, item.groupLabel, item.routePath]
-      .some((value) => String(value || '').toLowerCase().includes(term)));
-  }, [catalog, search]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  useEffect(() => setPage((current) => Math.min(current, totalPages)), [totalPages]);
-  const paginated = useMemo(
-    () => filtered.slice((page - 1) * pageSize, page * pageSize),
-    [filtered, page, pageSize],
-  );
-  const groups = useMemo(() => {
-    const map = new Map<string, GovernedActionDefinition[]>();
-    paginated.forEach((item) => {
-      const key = `${item.moduleId}:${item.groupId}`;
-      map.set(key, [...(map.get(key) ?? []), item]);
-    });
-    return [...map.entries()];
-  }, [paginated]);
-
-  const toggle = (id: string, checked: boolean): void => {
-    const next = new Set(selectedIds);
-    if (checked) next.add(id); else next.delete(id);
-    onSelectedIdsChange(next);
-  };
+  const {
+    search, buscar, page, setPage, pageSize, cambiarTamano, filtered, totalPages, groups, toggle, toggleGrupo,
+  } = useGovernedButtonCatalogEditor({ selectedIds, onSelectedIdsChange, catalog });
 
   return (
     <section className="space-y-4 rounded-xl border border-border/80 bg-card/60 p-4 shadow-sm">
@@ -56,13 +31,13 @@ export function GovernedButtonCatalogEditor({
       </div>
       <div className="relative">
         <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por ID, botón, módulo o ruta…" className="pl-9" />
+        <Input value={search} onChange={(event) => buscar(event.target.value)} placeholder="Buscar por ID, botón, módulo o ruta…" className="pl-9" />
       </div>
       <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>{filtered.length} botón(es) mapeado(s) · página {page} de {totalPages}</span>
         <label className="flex items-center gap-2">
           Mostrar
-          <select className="h-8 rounded-md border border-input bg-background px-2 text-foreground" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
+          <select className="h-8 rounded-md border border-input bg-background px-2 text-foreground" value={pageSize} onChange={(event) => cambiarTamano(Number(event.target.value))}>
             <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
           </select>
         </label>
@@ -72,11 +47,7 @@ export function GovernedButtonCatalogEditor({
         return (
           <div key={key} className="space-y-2 rounded-lg border p-3">
             <label className="flex cursor-pointer items-center gap-2 font-medium">
-              <Checkbox checked={allSelected} onCheckedChange={(value) => {
-                const next = new Set(selectedIds);
-                items.forEach((item) => value === true ? next.add(item.id) : next.delete(item.id));
-                onSelectedIdsChange(next);
-              }} />
+              <Checkbox checked={allSelected} onCheckedChange={(value) => toggleGrupo(items, value === true)} />
               {items[0]?.moduleLabel} / {items[0]?.groupLabel}<Badge variant="outline">{items.length}</Badge>
             </label>
             <div className="space-y-2 pl-1 sm:pl-6">

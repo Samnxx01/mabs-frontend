@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
 import { getRecuperacionSeguridadPasswordValidar, postRecuperacionSeguridadCambioPasswordTodos } from '@/app/services/acceso/recuperarContrasenaTokenService';
 import { schema, FormData } from './recuperarContrasenaTokenTipos';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 
 /**
  * Estado, efectos y acciones de RecuperarContrasenaToken. Las llamadas HTTP van por los servicios;
@@ -90,11 +91,14 @@ export function useRecuperarContrasenaToken() {
   }, [tokenUrl]);
 
 
+  // Si el admin cambia el logo se vuelve a pedir; el enlace validado y lo escrito no se tocan.
+  const versionLogo = useVersionContenidoPublico('logos-corporativos');
+
   useEffect(() => {
     void fetchSplashLogo(false, { forceRefresh: true })
       .then((res) => setLogoUrl(resolveSplashLogoUrl(res?.logo)))
       .catch(() => setLogoUrl(null));
-  }, []);
+  }, [versionLogo]);
 
 
   const onSubmit = async ({ password }: FormData) => {

@@ -1,75 +1,26 @@
-import React, { useState } from 'react';
-import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
+import React from 'react';
 import { Loader2, Plus, RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
 import { TarjetaSincronizacion } from '@/app/modules/claves-sistema/components/TarjetaSincronizacion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
-import { useDominiosParametros } from '../hooks/useDominiosParametros';
-import { PREFIJO_PARAMETRO, esParametro, type Dominio } from '../types/parametrizacion.types';
+import { usePanelDominios } from '../hooks/usePanelDominios';
+import type { VistaDominios } from '../types/parametrizacion.types';
 import { useConfirmacion } from './DialogoConfirmacion';
 import { FormularioDominio } from './FormularioDominio';
 import { ValorEnmascarado } from './ValorEnmascarado';
 
-export type VistaDominios = 'parametros' | 'dominios';
-
-const avisar = async (accion: () => Promise<unknown>, exito: string) => {
-  try {
-    await accion();
-    toast.success(exito);
-  } catch (e) {
-    toast.error(mensajeVisible(e, 'No se pudo completar la operación.'));
-  }
-};
+export type { VistaDominios };
 
 /** Dominios del tenant y URLs parametrizadas (apisdominios): alta, edición, activación y borrado. */
 export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactElement {
-  const vm = useDominiosParametros();
   const confirmacion = useConfirmacion();
-  const [busqueda, setBusqueda] = useState('');
-
-  const texto = busqueda.trim().toLowerCase();
-  const coincide = (...valores: unknown[]) => !texto || valores.some((v) => String(v ?? '').toLowerCase().includes(texto));
-
-  const parametros = vm.dominios.filter(esParametro);
-  const etiquetaDe = (fila: Dominio) => String(fila.etiquetas ?? '').trim().toUpperCase();
-  // El catálogo lo entrega el backend a quien tiene alcance; sin él solo se ven las filas existentes.
-  const catalogo = (vm.sincronizacion.estado?.parametros ?? []).map((nombre) => `${PREFIJO_PARAMETRO}${nombre}`);
-  const sinFila = catalogo.filter((etiqueta) => !parametros.some((fila) => etiquetaDe(fila) === etiqueta));
-  const filas = vm.dominios.filter((fila) =>
-    esParametro(fila) === (vista === 'parametros') && coincide(fila.etiquetas, fila.dominio, fila.proovedor));
-
-  const sincronizar = () => confirmacion.pedir({
-    titulo: 'Sincronizar URLs desde el .env',
-    descripcion: `Se copiarán ${vm.sincronizacion.estado?.pendientes.length ?? 0} URL(s) a apisdominios. Las ya parametrizadas no se tocan.`,
-    elementos: vm.sincronizacion.estado?.pendientes,
-    aviso: 'Quedan inactivas hasta que las actives. Repetirla es exclusivo del DIOS raíz.',
-    textoConfirmar: 'Sincronizar',
-    accion: () => avisar(async () => {
-      await vm.sincronizacion.sincronizar();
-      await vm.recargar();
-    }, 'URLs sincronizadas. Quedan inactivas hasta que las actives.'),
-  });
-
-  const eliminar = (fila: Dominio) => confirmacion.pedir({
-    titulo: 'Eliminar registro',
-    descripcion: 'Según tu alcance, el registro se borra o se desactiva.',
-    elementos: [String(fila.etiquetas ?? '-')],
-    textoConfirmar: 'Eliminar',
-    peligro: true,
-    accion: () => avisar(() => vm.eliminar(fila), 'Registro eliminado o desactivado.'),
-  });
-
-  const usarProduccion = (fila: Dominio) => confirmacion.pedir({
-    titulo: 'Usar URL de producción',
-    descripcion: 'El valor actual del registro se reemplaza por la URL de producción del servidor.',
-    elementos: [String(fila.etiquetas ?? '-')],
-    textoConfirmar: 'Reemplazar',
-    accion: () => avisar(() => vm.sincronizarProduccion(fila), 'Sincronizado con producción.'),
-  });
+  const {
+    vm, busqueda, setBusqueda, filas, sinFila, vacio, sincronizar, eliminar, usarProduccion,
+    puedeActivarDesdeEntorno, crear, guardar, alternarEstado, activarDesdeEntorno,
+  } = usePanelDominios(vista, confirmacion.pedir);
 
   return (
     <div className="space-y-4">
@@ -91,7 +42,7 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
-        <Button size="sm" variant="outline" onClick={() => vm.nuevo(vista === 'parametros' ? PREFIJO_PARAMETRO : '')}>
+        <Button size="sm" variant="outline" onClick={crear}>
           <Plus className="mr-1 h-4 w-4" /> Crear
         </Button>
         <Button size="sm" variant="ghost" aria-label="Recargar" onClick={() => void vm.recargar()} disabled={vm.cargando}>
@@ -111,7 +62,7 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
           edicion={vm.edicion}
           ocupado={vm.ocupado}
           onCambiar={vm.cambiar}
-          onGuardar={() => void avisar(vm.guardar, 'Registro guardado.')}
+          onGuardar={guardar}
           onCancelar={vm.cancelar}
         />
       ) : null}
@@ -132,7 +83,7 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
                   size="sm"
                   variant={activo ? 'ghost' : 'default'}
                   disabled={vm.ocupado}
-                  onClick={() => void avisar(() => vm.cambiarEstado(fila, !activo), activo ? 'Desactivado.' : 'Activado.')}
+                  onClick={() => alternarEstado(fila, activo)}
                 >
                   {activo ? 'Desactivar' : 'Activar'}
                 </Button>
@@ -154,17 +105,16 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
             </li>
           );
         })}
-        {vista === 'parametros'
-          ? sinFila.filter((etiqueta) => coincide(etiqueta)).map((etiqueta) => (
+        {sinFila.map((etiqueta) => (
               <li key={etiqueta} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <p className="break-all text-sm font-medium">{etiqueta}</p>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">Sin parametrizar</Badge>
-                  {vm.sincronizacion.estado?.pendientes.includes(etiqueta.slice(PREFIJO_PARAMETRO.length)) ? (
+                  {puedeActivarDesdeEntorno(etiqueta) ? (
                     <Button
                       size="sm"
                       disabled={vm.ocupado}
-                      onClick={() => void avisar(() => vm.activarDesdeEntorno(etiqueta.slice(PREFIJO_PARAMETRO.length)), 'Creado y activado desde el .env.')}
+                      onClick={() => activarDesdeEntorno(etiqueta)}
                     >
                       Activar desde .env
                     </Button>
@@ -172,9 +122,8 @@ export function PanelDominios({ vista }: { vista: VistaDominios }): React.ReactE
                   <Button size="sm" variant="outline" onClick={() => vm.nuevo(etiqueta)}>Parametrizar</Button>
                 </div>
               </li>
-            ))
-          : null}
-        {!vm.cargando && !filas.length && (vista === 'dominios' || !sinFila.length) ? (
+            ))}
+        {!vm.cargando && vacio ? (
           <li className="p-3 text-center text-sm text-muted-foreground">Sin registros.</li>
         ) : null}
       </ul>

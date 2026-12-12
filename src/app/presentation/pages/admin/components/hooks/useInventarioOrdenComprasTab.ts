@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildOrdenCompraRowActionCatalog } from '@/app/presentation/actions';
 import { toast } from 'react-toastify';
+import { getGovernedPath, isGovernedPathConfigured } from '@/app/services/governedNavigation';
 import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
 import inventarioService, { type EstadoOrdenCompraConfig, type InventarioProveedor } from '@/app/services/inventarioService';
 import { type InventarioOrdenCompra } from '@/app/services/inventarioService';
@@ -16,7 +17,7 @@ import { DEFAULT_MONEY, sumSubtotalOrdenCompraDefault, InventarioOrdenComprasTab
  * el componente solo pinta con lo que devuelve este hook.
  */
 export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabProps) {
-  const { proveedoresCompra = [], ordenesCompra = [], money, setProveedorModalOpen, abrirEditarOrdenCompra, guardarProveedorCompra, onProveedorActualizado, onProveedorEliminado, onOrdenEliminada, onOrdenActualizadaEnPadre, sumSubtotalOrdenCompra: sumSubtotalProp, esTenantSuperAdmin = false, config = null } = props;
+  const { proveedoresCompra = [], ordenesCompra = [], money, setProveedorModalOpen, abrirEditarOrdenCompra, guardarProveedorCompra, onProveedorActualizado, onProveedorEliminado, onOrdenEliminada, onOrdenActualizadaEnPadre, onIrAParametrizacionReglas, sumSubtotalOrdenCompra: sumSubtotalProp, esTenantSuperAdmin = false, config = null } = props;
 
   const moneyFmt = money ?? DEFAULT_MONEY;
 
@@ -328,7 +329,21 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
     (ordenEliminar.nRecepciones ?? 0) > 0
   );
 
+  /**
+   * Cierra el diálogo y lleva a la parametrización de reglas contables: usa el redirect gobernado en una
+   * pestaña nueva y, si no está configurado, la pestaña interna del padre.
+   */
+  const irAReglasContables = (): void => {
+    setReglasContablesOpen(false);
+    if (isGovernedPathConfigured('reglasContablesCompleta')) {
+      window.open(getGovernedPath('reglasContablesCompleta'), '_blank', 'noopener');
+      return;
+    }
+    onIrAParametrizacionReglas?.();
+  };
+
   return {
+    irAReglasContables,
     moneyFmt,
     sumSubtotalOrdenCompra,
     recepcionAutomatica,

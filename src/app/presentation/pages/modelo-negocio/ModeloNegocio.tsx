@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { obtenerModeloNegocioPublico, type ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
+import { useModeloNegocio } from '@/app/hooks/contenido/useModeloNegocio';
 import ModeloNegocioVista from './components/ModeloNegocioVista';
-import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import AffiliateBanner from '@/app/presentation/components/affiliate/AffiliateBanner';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 
@@ -15,18 +13,7 @@ const BANNER_AFILIADOS_RESPALDO = {
 };
 
 export default function ModeloNegocio() {
-    const [contenido, setContenido] = useState<ModeloNegocioContenido | null>(null);
-
-    const cargar = useCallback(() => {
-        obtenerModeloNegocioPublico()
-            .then((res) => { if (res?.contenido) setContenido(res.contenido); })
-            .catch(() => { /* sin contenido: se conserva lo que ya se muestra */ });
-    }, []);
-
-    useEffect(() => { cargar(); }, [cargar]);
-
-    // El admin guardó cambios: se vuelve a pedir el contenido en silencio, sin recargar ni avisar.
-    useContenidoPublicoEnVivo('modelo-negocio', cargar);
+    const contenido = useModeloNegocio();
 
     if (!contenido) return <div className="min-h-screen bg-background" />;
 

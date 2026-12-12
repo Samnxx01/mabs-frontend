@@ -1,7 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { useImagenPrecargada } from '@/app/hooks/useImagenPrecargada';
 import AboutUsWidget from '@/app/presentation/components/about/AboutUsWidget';
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import {
   Dialog,
   DialogContent,
@@ -12,21 +12,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import {
-  getPublicidadImageUrl,
-  obtenerPublicidadModalActiva,
-  type PublicidadModal,
-} from '@/app/services/contenidoDestacadoService';
+import { getPublicidadImageUrl, type PublicidadModal } from '@/app/services/contenidoDestacadoService';
 import { sanitizeRichText, richTextToPlain } from '@/app/utils/sanitizeRichText';
-import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import {
+  useVistaPreviaPublicidad,
+  type PublicidadPreviewTarget,
+} from '@/app/presentation/components/admin/hooks/useVistaPreviaPublicidad';
 import AboutUsView, { mapPublicidadToAboutUs } from '@/app/presentation/components/about/AboutUsView';
 
-export interface PublicidadPreviewTarget {
-  /** Etiqueta del registro a resolver contra el endpoint público. */
-  etiqueta?: string;
-  /** Ruta de la sección a previsualizar, tal como la resolvería la página. */
-  seccionPath?: string;
-}
+export type { PublicidadPreviewTarget };
 
 interface PublicidadPreviewDialogProps {
   open: boolean;
@@ -86,47 +80,8 @@ export default function PublicidadPreviewDialog({
   onOpenChange,
   target,
 }: PublicidadPreviewDialogProps): React.ReactElement {
-  const [publicidad, setPublicidad] = useState<PublicidadModal | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const etiqueta = target?.etiqueta || '';
-  const seccionPath = target?.seccionPath || '';
-
-  const cargar = useCallback(async (silent = false) => {
-    if (!etiqueta && !seccionPath) return;
-    if (!silent) {
-      setLoading(true);
-      setError('');
-    }
-
-    try {
-      // Se consulta como visitante anónimo: es lo que verá el público en la página.
-      const resultado = await obtenerPublicidadModalActiva(
-        etiqueta
-          ? { etiqueta, comoVisitante: true }
-          : { path: seccionPath, seccionPath, comoVisitante: true }
-      );
-      setPublicidad(resultado);
-    } catch (err: any) {
-      if (silent) return;
-      setError(err?.message || 'No se pudo cargar la vista previa');
-      setPublicidad(null);
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [etiqueta, seccionPath]);
-
-  useEffect(() => {
-    if (open) void cargar();
-  }, [open, cargar]);
-
-  // Si el contenido cambia mientras la vista previa está abierta, se actualiza sola.
-  useContenidoPublicoEnVivo('home-contenido', () => {
-    if (open) void cargar(true);
-  });
-
-  const esSeccion = Boolean(publicidad?.seccionPath);
+  const { publicidad, loading, error, etiqueta, seccionPath, esSeccion, usaTarjeta, cargar } =
+    useVistaPreviaPublicidad(open, target);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -177,7 +132,7 @@ export default function PublicidadPreviewDialog({
             El endpoint público no devolvió contenido para {etiqueta ? `la etiqueta "${etiqueta}"` : `la ruta ${seccionPath}`}.
             Revisa que el registro esté activo y que la ruta asociada coincida con la ruta donde se muestra la sección.
           </div>
-        ) : (publicidad.imagenModo === 'FONDO' || publicidad.imagenModo === 'TEXTO' || publicidad.bannerResponsive) && esSeccion ? (
+        ) : usaTarjeta ? (
           <AboutUsWidget key={String(publicidad.iud || publicidad._id)} contenido={mapPublicidadToAboutUs(publicidad)}
             visual={{ render: 'TARJETA', flotante: false, cerrable: false, ancho: '100%' }} />
         ) : esSeccion ? (

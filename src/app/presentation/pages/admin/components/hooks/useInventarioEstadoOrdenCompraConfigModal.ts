@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import inventarioService, { type EstadoOrdenCompraConfig, type InventarioCausalAjuste, type InventarioTipoMovimiento } from '@/app/services/inventarioService';
+import {
+  agruparCausalesPorTipo,
+  aplicarRelacionAEstados,
+  errorRelacion,
+  estadoId,
+  estadosConIds,
+  opcionesCausales,
+  relacionesConEstadoActual,
+} from '@/app/services/inventario/estadosOrdenCompraRelacion';
 import { blankDraft, InventarioEstadoOrdenCompraConfigModalProps } from './inventarioEstadoOrdenCompraConfigModalTipos';
 
 /**
@@ -29,11 +38,6 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
   const [relacionOpen, setRelacionOpen] = useState(false);
 
   const [relacionDraft, setRelacionDraft] = useState<EstadoOrdenCompraConfig>(blankDraft());
-
-
-  const estadoId = (estado: EstadoOrdenCompraConfig | string | null | undefined): string => (
-    typeof estado === 'string' ? estado : String(estado?._id || estado?.iud || '')
-  );
 
 
   useEffect(() => {
@@ -211,27 +215,77 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
     }
   };
 
+  /** Abre el diálogo de relación con un borrador en blanco. */
+  const abrirRelacion = (): void => {
+    setRelacionDraft(blankDraft());
+    setRelacionOpen(true);
+  };
+
+  /** Carga en el borrador de relación el estado elegido del catálogo. */
+  const seleccionarEstadoRelacion = (codigo: string): void => {
+    const estado = rows.find((row) => row.codigo === codigo);
+    if (estado) setRelacionDraft({ ...estado });
+  };
+
+  /** Guarda el catálogo y vincula el estado del borrador con el tipo de movimiento de cada causal. */
+  const guardarRelacion = async (): Promise<void> => {
+    const mensaje = errorRelacion(relacionDraft);
+    if (mensaje) { toast.error(mensaje); return; }
+    const nextRows = aplicarRelacionAEstados(rows, relacionDraft);
+    const nextCodigos = new Set(codigosRelacionados).add(relacionDraft.codigo);
+    try {
+      setSaving(true);
+      const catalogoGuardado = await inventarioService.guardarTiposEstado(dominio, nextRows);
+      const rowsConIds = estadosConIds(catalogoGuardado, nextRows);
+      const estadoActual = rowsConIds.find((estado) => estado.codigo === relacionDraft.codigo);
+      if (!estadoActual || !estadoId(estadoActual)) throw new Error('No se pudo resolver el estado seleccionado.');
+      const destino = relacionDraft.estadoDestinoConfirmacion
+        ? rowsConIds.find((estado) => estado.codigo === relacionDraft.estadoDestinoConfirmacion)
+        : null;
+      const causalesPorTipo = agruparCausalesPorTipo(relacionDraft.causalIds || [], causales, tiposMovimiento);
+      for (const [tipoIdCausal, causalIds] of causalesPorTipo) {
+        const existentes = await inventarioService.listarEstadosTipoMovimiento(tipoIdCausal);
+        await inventarioService.guardarEstadosTipoMovimiento(
+          tipoIdCausal,
+          relacionesConEstadoActual({ existentes, borrador: relacionDraft, estadoActual, destino, causalIds }),
+        );
+      }
+      setRows(rowsConIds);
+      setCodigosRelacionados(nextCodigos);
+      setRelacionOpen(false);
+      onSaved?.(rowsConIds);
+      toast.success('Relación guardada y vinculada al tipo de movimiento.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo guardar la relación.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const tiposMovimientoActivos = tiposMovimiento.filter((tipo) => tipo.estado);
+  const estadosActivos = rows.filter((row) => row.activo);
+  const opcionesCausal = opcionesCausales(causales, tiposMovimiento, tipoMovimientoId);
+
   return {
-    estadoId,
+    abrirRelacion,
+    seleccionarEstadoRelacion,
+    guardarRelacion,
+    tiposMovimientoActivos,
+    estadosActivos,
+    opcionesCausal,
     codigosActivos,
     rowsVisibles,
     addOrUpdate,
     editRow,
     removeRow,
     save,
-    rows,
-    setRows,
     draft,
     setDraft,
     editCodigo,
     saving,
-    setSaving,
-    tiposMovimiento,
-    causales,
     tipoMovimientoId,
     setTipoMovimientoId,
     codigosRelacionados,
-    setCodigosRelacionados,
     relacionOpen,
     setRelacionOpen,
     relacionDraft,

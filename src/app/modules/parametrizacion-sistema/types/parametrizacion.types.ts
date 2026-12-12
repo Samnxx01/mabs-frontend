@@ -29,3 +29,6 @@ export interface FormularioDominioDatos {
 /** Indica si la fila es una URL parametrizada. */
 export const esParametro = (fila: Dominio): boolean =>
   String(fila.etiquetas ?? '').trim().toUpperCase().startsWith(PREFIJO_PARAMETRO);
+
+/** Pestaña del panel de dominios. */
+export type VistaDominios = 'parametros' | 'dominios';

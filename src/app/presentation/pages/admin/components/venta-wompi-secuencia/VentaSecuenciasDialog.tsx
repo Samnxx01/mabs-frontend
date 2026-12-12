@@ -1,23 +1,22 @@
-import { proximoTrasRecalculo } from '@/app/services/billing/proximoConsecutivo';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { Download, Hash, Layers, Plus, Radio, RefreshCw, RotateCcw, Save } from 'lucide-react';
-import { toast } from 'react-toastify';
-import billingSecuencialService from '@/app/services/billingSecuencialService';
 import { GovernedButton, PRODUCT_ACTION_IDS } from '@/app/presentation/actions';
 import { Button } from '@/components/ui/button';
-import { reconectarSocket } from '@/app/socket/socketService';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { etiquetaTipo, etiquetaCatalogo, validarCodigoRespuestaApi, normalizarTipoLimite, clampSequenceDigits } from '../hooks/ventaWompiSecuenciaModalTipos';
+import { etiquetaTipo, etiquetaCatalogo } from '../hooks/ventaWompiSecuenciaModalTipos';
+import { useAccionesSecuencias } from './hooks/useAccionesSecuencias';
 import type { VentaWompiSecuenciaModalEstado } from '@/app/presentation/pages/admin/components/hooks/useVentaWompiSecuenciaModal';
 import type { Props as PropsDelComponente } from '@/app/presentation/pages/admin/components/hooks/ventaWompiSecuenciaModalTipos';
 
 type Props = Pick<VentaWompiSecuenciaModalEstado, 'realtimeConnected' | 'metaTipo' | 'sinTiposConfigurados' | 'codigoSeleccionadoFormulario' | 'sinTipoSeleccionado' | 'tipoLimite' | 'conLimite' | 'esProductosContador' | 'tipoSeleccionado' | 'etiquetaSeleccionada' | 'codigoActivo' | 'prefijoTipo' | 'filasResumen' | 'exportarParametrizacion' | 'loadConfig' | 'handleCambioTipoReferencia' | 'abrirModalTipo' | 'capacidadPorDigitos' | 'maxRegistrosEfectivo' | 'contadorUltimo' | 'siguienteEfectivo' | 'emisionesHistoricas' | 'preview' | 'ejecutarRecalcularTodos' | 'limiteAlcanzado' | 'disponibles' | 'save' | 'codigoSecuencia' | 'loading' | 'setLoading' | 'saving' | 'reseteando' | 'setResetConfirmOpen' | 'setResetTodosConfirmOpen' | 'procesandoTodos' | 'creandoTipo' | 'catalogoDocumentos' | 'tiposEnriquecidos' | 'config' | 'setConfig'> & Pick<PropsDelComponente, 'open' | 'onOpenChange' | 'codigoRestringido'>;
 
 /** Sección de secuencias de referencia de venta (Wompi) (VentaSecuenciasDialog); solo pinta con el estado que le entrega `useVentaWompiSecuenciaModal`. */
-export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposConfigurados, codigoSeleccionadoFormulario, sinTipoSeleccionado, tipoLimite, conLimite, esProductosContador, tipoSeleccionado, etiquetaSeleccionada, codigoActivo, prefijoTipo, filasResumen, exportarParametrizacion, loadConfig, handleCambioTipoReferencia, abrirModalTipo, capacidadPorDigitos, maxRegistrosEfectivo, contadorUltimo, siguienteEfectivo, emisionesHistoricas, preview, ejecutarRecalcularTodos, limiteAlcanzado, disponibles, save, codigoSecuencia, loading, setLoading, saving, reseteando, setResetConfirmOpen, setResetTodosConfirmOpen, procesandoTodos, creandoTipo, catalogoDocumentos, tiposEnriquecidos, config, setConfig, open, onOpenChange, codigoRestringido }: Props) {
+export function VentaSecuenciasDialog(props: Props) {
+  const { realtimeConnected, metaTipo, sinTiposConfigurados, codigoSeleccionadoFormulario, sinTipoSeleccionado, tipoLimite, conLimite, esProductosContador, tipoSeleccionado, etiquetaSeleccionada, codigoActivo, prefijoTipo, filasResumen, exportarParametrizacion, handleCambioTipoReferencia, abrirModalTipo, capacidadPorDigitos, maxRegistrosEfectivo, contadorUltimo, siguienteEfectivo, emisionesHistoricas, preview, ejecutarRecalcularTodos, limiteAlcanzado, disponibles, save, codigoSecuencia, loading, saving, reseteando, setResetTodosConfirmOpen, procesandoTodos, creandoTipo, catalogoDocumentos, tiposEnriquecidos, config, open, onOpenChange, codigoRestringido } = props;
+  const { avisarTiempoReal, recalcular, pedirReset, cambiarNombre, cambiarDescripcion, cambiarDigitos, cambiarTipoLimite, cambiarMaximo, alternarSincronizacion } = useAccionesSecuencias(props);
   return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col overflow-hidden border-slate-200 bg-card p-3 text-foreground shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:p-5 lg:w-[min(1050px,calc(100vw-3rem))]">
@@ -32,10 +31,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                 className={realtimeConnected
                   ? 'ml-auto border-emerald-500/60 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
                   : 'ml-auto border-amber-500/60 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'}
-                onClick={() => {
-                  if (!realtimeConnected) reconectarSocket();
-                  toast.info(realtimeConnected ? 'Visualización en tiempo real activa.' : 'Conexión en tiempo real inactiva. Intentando reconectar...');
-                }}
+                onClick={avisarTiempoReal}
                 title={realtimeConnected ? 'Secuencias sincronizadas en tiempo real' : 'Reconectar visualización en tiempo real'}
               >
                 <Radio className={`mr-1.5 h-3.5 w-3.5 ${realtimeConnected ? 'animate-pulse' : ''}`} />
@@ -258,7 +254,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                 <Input
                   id="wompi-seq-nombre"
                   value={String(config.nombre || '')}
-                  onChange={(e) => setConfig((p) => ({ ...p, nombre: e.target.value }))}
+                  onChange={(e) => cambiarNombre(e.target.value)}
                   placeholder="Factura POS"
                   disabled={loading || saving || sinTiposConfigurados || sinTipoSeleccionado}
                   autoComplete="off"
@@ -270,7 +266,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                 <Input
                   id="wompi-seq-descripcion"
                   value={String(config.descripcion || '')}
-                  onChange={(e) => setConfig((p) => ({ ...p, descripcion: e.target.value }))}
+                  onChange={(e) => cambiarDescripcion(e.target.value)}
                   placeholder={metaTipo.descripcion}
                   disabled={loading || saving || sinTiposConfigurados || sinTipoSeleccionado}
                   autoComplete="off"
@@ -297,10 +293,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                   min={1}
                   max={12}
                   value={String(config.padding ?? 6)}
-                  onChange={(e) => setConfig((p) => ({
-                    ...p,
-                    padding: clampSequenceDigits(e.target.value),
-                  }))}
+                  onChange={(e) => cambiarDigitos(e.target.value)}
                   disabled={loading || saving || sinTiposConfigurados || sinTipoSeleccionado}
                 />
                 <p className="text-xs text-muted-foreground">
@@ -312,10 +305,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                 <Label htmlFor="wompi-seq-limite">Límite de registros</Label>
                 <Select
                   value={tipoLimite}
-                  onValueChange={(value) => setConfig((p) => ({
-                    ...p,
-                    tipoLimiteRegistros: normalizarTipoLimite(value),
-                  }))}
+                  onValueChange={cambiarTipoLimite}
                   disabled={loading || saving || sinTiposConfigurados || sinTipoSeleccionado}
                 >
                   <SelectTrigger id="wompi-seq-limite">
@@ -344,10 +334,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                     min={1}
                     max={capacidadPorDigitos}
                     value={String(config.maxRegistrosSecuencia ?? maxRegistrosEfectivo ?? 1000)}
-                    onChange={(e) => setConfig((p) => ({
-                      ...p,
-                      maxRegistrosSecuencia: Math.max(1, Number(e.target.value) || 1),
-                    }))}
+                    onChange={(e) => cambiarMaximo(e.target.value)}
                     disabled={loading || saving || sinTiposConfigurados || sinTipoSeleccionado}
                   />
                 </div>
@@ -361,10 +348,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
                     type="button"
                     variant={config.sincronizacionAutomatica !== false ? 'secondary' : 'outline'}
                     className="w-full justify-center"
-                    onClick={() => setConfig((p) => ({
-                      ...p,
-                      sincronizacionAutomatica: p.sincronizacionAutomatica === false,
-                    }))}
+                    onClick={alternarSincronizacion}
                     disabled={loading || saving || sinTiposConfigurados || sinTipoSeleccionado}
                   >
                     {config.sincronizacionAutomatica !== false ? 'Activa' : 'Inactiva'}
@@ -403,32 +387,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap">
               <Button
                 type="button"
-                onClick={async () => {
-                  const codigo = codigoSeleccionadoFormulario;
-                  if (!codigo) {
-                    toast.error('Selecciona un tipo de referencia antes de recalcular.');
-                    return;
-                  }
-                  setLoading(true);
-                  try {
-                    const recalculado = await billingSecuencialService.recalcularTipoConfig(codigo);
-                    validarCodigoRespuestaApi(recalculado, codigo, 'El recálculo');
-                    await loadConfig(codigo);
-                    const proximoRecalc = proximoTrasRecalculo(recalculado);
-                    toast.success(
-                      `${etiquetaSeleccionada} (${codigo}) recalculado: próximo=${proximoRecalc}.`,
-                    );
-                  } catch (error) {
-                    console.error('Error recalculando secuencia:', error);
-                    toast.error(
-                      error instanceof Error
-                        ? error.message.replace(/^\[\d+\]\s*/, '')
-                        : 'No se pudo recalcular la secuencia.',
-                    );
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
+                onClick={() => void recalcular()}
                 className="h-auto min-h-10 w-full whitespace-normal lg:w-auto"
                 disabled={loading || saving || reseteando || procesandoTodos || sinTipoSeleccionado}
               >
@@ -440,13 +399,7 @@ export function VentaSecuenciasDialog({ realtimeConnected, metaTipo, sinTiposCon
               <Button
                 type="button"
                 className="h-auto min-h-10 w-full whitespace-normal border-destructive/50 text-destructive hover:bg-destructive/10 lg:w-auto"
-                onClick={() => {
-                  if (!codigoSeleccionadoFormulario) {
-                    toast.error('Selecciona un tipo de referencia antes de resetear.');
-                    return;
-                  }
-                  setResetConfirmOpen(true);
-                }}
+                onClick={pedirReset}
                 disabled={loading || saving || reseteando || procesandoTodos || sinTipoSeleccionado}
               >
                 <RotateCcw className={`mr-2 h-4 w-4 ${reseteando ? 'animate-spin' : ''}`} />

@@ -1,4 +1,5 @@
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -109,12 +110,20 @@ export function useSubaccionesPermisos() {
   /** Recarga la matriz del rol elegido. */
   const recargar = useCallback(() => cargarMatriz(rolId, fuente), [cargarMatriz, rolId, fuente]);
 
-  // Cambios de roles o permisos hechos en otra sesión: se vuelve a pedir la matriz sin mostrar la carga.
-  useGobernanzaRealtime(async () => {
+  /** Vuelve a pedir la matriz del rol elegido sin mostrar la carga. */
+  const recargarEnSilencio = async (): Promise<void> => {
     if (!rolId) return;
-    const turno = ++secuencia.current;
+    // No avanza la secuencia: hacerlo descartaría una carga visible en curso y dejaría su indicador activo.
+    const turno = secuencia.current;
     const data = await obtenerMatrizSubacciones(rolId, fuente);
     if (turno === secuencia.current) setMatriz(data);
+  };
+
+  // Cambios de roles o permisos hechos en otra sesión.
+  useGobernanzaRealtime(recargarEnSilencio);
+  // Bloqueos, acciones o modo del rol cambiados: afectan lo que muestra la matriz.
+  useEventoRealtime(['subaccionesRol', 'accionesRol', 'modosAutorizacionRol'], () => {
+    recargarEnSilencio().catch(() => { /* se conserva la matriz visible */ });
   });
 
   /**

@@ -1,19 +1,11 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { AlertTriangle, Barcode, Loader2, Package, Tag, Warehouse } from 'lucide-react';
-import productosService, {
-  type BackendCategoria,
-  type ProductoConStock,
-} from '@/app/services/productosService';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { type BackendCategoria } from '@/app/services/productosService';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { useProductoDetalleEscaneo } from './hooks/useProductoDetalleEscaneo';
 
 const MONEY = new Intl.NumberFormat('es-CO', {
   style: 'currency',
@@ -37,29 +29,13 @@ export default function ProductoDetalleEscaneoModal({
   codigoBarras,
   onClose,
 }: ProductoDetalleEscaneoModalProps): React.ReactElement {
-  const [cargando, setCargando] = useState(false);
-  const [producto, setProducto] = useState<ProductoConStock | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!codigoBarras) {
-      setProducto(null);
-      setError(null);
-      return;
-    }
-    let cancelado = false;
-    setCargando(true);
-    setError(null);
-    setProducto(null);
-    productosService.buscarProductoPorCodigoBarras(codigoBarras)
-      .then((data) => { if (!cancelado) setProducto(data); })
-      .catch((err: Error) => { if (!cancelado) setError(err.message || 'No se encontró el producto'); })
-      .finally(() => { if (!cancelado) setCargando(false); });
-    return () => { cancelado = true; };
-  }, [codigoBarras]);
-
-  const venta = producto?.productoVentaRelacion;
-  const stock = producto?.stockDisponible;
+  const {
+    cargando,
+    producto,
+    error,
+    venta,
+    stock,
+  } = useProductoDetalleEscaneo(codigoBarras);
 
   return (
     <Dialog open={Boolean(codigoBarras)} onOpenChange={(next) => { if (!next) onClose(); }}>

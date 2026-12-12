@@ -11,6 +11,10 @@ import { fetchSplashLogo, resolveSplashLogoUrl, invalidateSplashLogoCache } from
 import { getAuthToken } from '@/app/services/sesionService';
 import { postConfigParametrizacionGuardarLogosCoporativa } from '@/app/services/admin/paletaRutasPageService';
 import { PaletaColores } from './paletaRutasPageTipos';
+import { fondosDeBranding } from './paletaRutasPageFondos';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 
 /**
  * Estado, efectos y acciones de PaletaRutasPage. Las llamadas HTTP van por los servicios;
@@ -96,23 +100,16 @@ export function usePaletaRutasPage() {
     const cargarFondoLogin = async (): Promise<void> => {
       try {
         const brandingData = await obtenerBrandingPrivado();
-        const loginBackground = brandingData?.widgets?.loginBackground;
-        const loadingBackground = brandingData?.widgets?.loadingBackground;
-        const homeImage = brandingData?.widgets?.homeImage;
+        const fondos = fondosDeBranding(brandingData);
 
         setBranding(brandingData || {});
-        setLoginBackgroundUrl(normalizeImageRenderUrl(loginBackground?.imageUrl));
-        setLoginBackgroundEnabled(loginBackground?.enabled !== false);
-        setLoadingBackgroundUrl(normalizeImageRenderUrl(loadingBackground?.imageUrl));
-        setLoadingBackgroundEnabled(loadingBackground?.enabled !== false);
-        setLoadingTextos({
-          title: loadingBackground?.title || '',
-          publicMessage: loadingBackground?.publicMessage || '',
-          privateMessage: loadingBackground?.privateMessage || '',
-        });
-        const configuredHomeImageUrl = normalizeConfiguredHomeImageUrl(homeImage?.imageUrl);
-        setHomeImageUrl(configuredHomeImageUrl);
-        setHomeImageEnabled(homeImage?.enabled !== false && Boolean(configuredHomeImageUrl));
+        setLoginBackgroundUrl(fondos.loginBackgroundUrl);
+        setLoginBackgroundEnabled(fondos.loginBackgroundEnabled);
+        setLoadingBackgroundUrl(fondos.loadingBackgroundUrl);
+        setLoadingBackgroundEnabled(fondos.loadingBackgroundEnabled);
+        setLoadingTextos(fondos.loadingTextos);
+        setHomeImageUrl(fondos.homeImageUrl);
+        setHomeImageEnabled(fondos.homeImageEnabled);
       } catch (error) {
         console.error(error);
         toast.error('No se pudo cargar la configuracion del fondo de login.');
@@ -144,6 +141,49 @@ export function usePaletaRutasPage() {
   useEffect(() => {
     void cargarLogo();
   }, []);
+
+
+  /**
+   * Cambió el branding en otra sesión: cada campo se actualiza solo si el usuario no lo había modificado
+   * respecto de lo último guardado, y no se muestran avisos ni cargas.
+   */
+  const recargarFondos = async (): Promise<void> => {
+    if (!branding || loginBackgroundSaving) return;
+    const anteriores = fondosDeBranding(branding);
+    const brandingData = await obtenerBrandingPrivado();
+    const nuevos = fondosDeBranding(brandingData);
+    const conservarEditado = <T,>(anterior: T, nuevo: T) => (actual: T): T => (actual === anterior ? nuevo : actual);
+
+    setBranding(brandingData || {});
+    setLoginBackgroundUrl(conservarEditado(anteriores.loginBackgroundUrl, nuevos.loginBackgroundUrl));
+    setLoginBackgroundEnabled(conservarEditado(anteriores.loginBackgroundEnabled, nuevos.loginBackgroundEnabled));
+    setLoadingBackgroundUrl(conservarEditado(anteriores.loadingBackgroundUrl, nuevos.loadingBackgroundUrl));
+    setLoadingBackgroundEnabled(conservarEditado(anteriores.loadingBackgroundEnabled, nuevos.loadingBackgroundEnabled));
+    setLoadingTextos((actual) => ({
+      title: conservarEditado(anteriores.loadingTextos.title, nuevos.loadingTextos.title)(actual.title),
+      publicMessage: conservarEditado(anteriores.loadingTextos.publicMessage, nuevos.loadingTextos.publicMessage)(actual.publicMessage),
+      privateMessage: conservarEditado(anteriores.loadingTextos.privateMessage, nuevos.loadingTextos.privateMessage)(actual.privateMessage),
+    }));
+    setHomeImageUrl(conservarEditado(anteriores.homeImageUrl, nuevos.homeImageUrl));
+    setHomeImageEnabled(conservarEditado(anteriores.homeImageEnabled, nuevos.homeImageEnabled));
+  };
+
+  useParametrizacionRealtime(['branding-widget'], recargarFondos);
+  useContenidoPublicoEnVivo('branding-widget', () => { recargarFondos().catch(() => { /* se conserva lo visible */ }); });
+
+  // Se subió, reemplazó o eliminó una imagen de fondo: se relee la galería sin indicador de carga.
+  useEventoRealtime('imagenesFondo', () => {
+    void listarImagenesFondo().then(setImagenesFondo).catch(() => { /* se conserva lo visible */ });
+  });
+
+  // El logo corporativo cambió: se vuelve a pedir sin ocultar el actual.
+  useContenidoPublicoEnVivo('logos-corporativos', () => {
+    invalidateSplashLogoCache();
+    const tieneToken = typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
+    fetchSplashLogo(tieneToken, { forceRefresh: true })
+      .then((res) => setLogoUrl(resolveSplashLogoUrl(res?.logo)))
+      .catch(() => { /* se conserva el logo visible */ });
+  });
 
 
   // ── Abrir modal y cargar colores actuales ─────────────────────────────────

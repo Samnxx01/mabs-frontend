@@ -1,7 +1,8 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { formatDiosRecursoDisplayLabel, type DiosRecursoRow, type DiosRecursoSuiteJerarquia } from './diosReglaRecursosJerarquia';
 import { gobernanzaEntityId } from './gobernanzaEntityId';
+import { useDiosRecursosJerarquia } from './hooks/useDiosRecursosJerarquia';
 
 type Props = {
   tree: DiosRecursoSuiteJerarquia[];
@@ -38,75 +39,10 @@ export function DiosReglaRecursosJerarquiaPanel({
   loading = false,
   search = '',
 }: Props): React.ReactElement {
-  const [modulosAbiertos, setModulosAbiertos] = useState<Set<string>>(() => new Set());
-
-  const searchTerm = search.trim().toLocaleLowerCase('es');
-  const matches = (...values: unknown[]) =>
-    !searchTerm || values.some((value) => String(value || '').toLocaleLowerCase('es').includes(searchTerm));
-  const filteredTree = useMemo(() => {
-    if (!searchTerm) return tree;
-    return tree
-      .map((suite) => {
-        if (matches(suite.name, gobernanzaEntityId(suite))) return suite;
-        const modulos = suite.modulos
-          .map((mod) => {
-            if (matches(mod.name, gobernanzaEntityId(mod))) return mod;
-            const formularios = mod.formularios.filter((formulario) =>
-              matches(formulario.name, formulario.path, formulario.tipo, gobernanzaEntityId(formulario))
-            );
-            return { ...mod, formularios };
-          })
-          .filter((mod) => mod.formularios.length > 0);
-        return { ...suite, modulos };
-      })
-      .filter((suite) => suite.modulos.length > 0);
-  }, [tree, searchTerm]);
-  const filteredFlatFallback = useMemo(
-    () => flatFallback.filter((recurso, idx, arr) =>
-      arr.findIndex((o) => gobernanzaEntityId(o) === gobernanzaEntityId(recurso)) === idx
-      && matches(recurso.name, recurso.path, gobernanzaEntityId(recurso))
-    ),
-    [flatFallback, searchTerm],
-  );
-
-  useEffect(() => {
-    if (!filteredTree.length) return;
-    const keys = filteredTree.flatMap((suite) =>
-      suite.modulos.map((mod) => `${gobernanzaEntityId(suite)}::${gobernanzaEntityId(mod)}`)
-    );
-    setModulosAbiertos(new Set(keys));
-  }, [filteredTree]);
-
-  const recursosFlat = useMemo(
-    () => (tree.length ? filteredTree.flatMap((s) => s.modulos.flatMap((m) => m.formularios)) : filteredFlatFallback),
-    [tree.length, filteredTree, filteredFlatFallback],
-  );
-
-  const selSet = useMemo(() => new Set(seleccionados.map((id) => String(id).trim())), [seleccionados]);
-
-  const toggle = (id: string, on: boolean) => {
-    if (onToggleIds) { onToggleIds([id], on); return; }
-    const next = new Set(selSet);
-    if (on) next.add(id);
-    else next.delete(id);
-    onChangeSeleccion(Array.from(next));
-  };
-
-  const toggleModulo = (_moduloKey: string, ids: string[], on: boolean) => {
-    if (onToggleIds) { onToggleIds(ids, on); return; }
-    const next = new Set(selSet);
-    ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
-    onChangeSeleccion(Array.from(next));
-  };
-
-  const toggleModuloExpanded = (moduloKey: string) => {
-    setModulosAbiertos((prev) => {
-      const next = new Set(prev);
-      if (next.has(moduloKey)) next.delete(moduloKey);
-      else next.add(moduloKey);
-      return next;
-    });
-  };
+  const {
+    modulosAbiertos, filteredTree, filteredFlatFallback, recursosFlat, selSet, toggle, marcarIds,
+    toggleModuloExpanded,
+  } = useDiosRecursosJerarquia({ tree, flatFallback, seleccionados, onChangeSeleccion, onToggleIds, search });
 
   if (loading) {
     return (
@@ -177,7 +113,7 @@ export function DiosReglaRecursosJerarquiaPanel({
                       <button
                         type="button"
                         className="text-[10px] text-primary hover:underline shrink-0"
-                        onClick={() => toggleModulo(modKey, ids, selectedInMod < ids.length)}
+                        onClick={() => marcarIds(ids, selectedInMod < ids.length)}
                       >
                         {selectedInMod < ids.length ? 'Todos' : 'Ninguno'}
                       </button>

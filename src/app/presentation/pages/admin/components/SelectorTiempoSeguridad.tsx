@@ -4,14 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { TiempoSeguridad } from '@/app/services/seguridadAlertasService';
-export const etiquetaTiempo = (t: TiempoSeguridad): string => t.cantidad + ' ' + (t.unidad === 'HORAS' ? (t.cantidad === 1 ? 'hora' : 'horas') : (t.cantidad === 1 ? 'minuto' : 'minutos'));
+import { etiquetaTiempo, filtrarTiempos } from '@/app/services/seguridad/tiemposSeguridad';
+export { etiquetaTiempo };
 type Props = { id: string; value: string; opciones: TiempoSeguridad[]; onChange: (value: string) => void; disabled?: boolean; maximo?: number; permitirVacio?: boolean };
 export default function SelectorTiempoSeguridad({ id, value, opciones, onChange, disabled, maximo = 1440, permitirVacio = true }: Props) {
   const [open, setOpen] = useState(false), [busqueda, setBusqueda] = useState('');
   const rows = opciones.filter((t) => t.minutos <= maximo);
   const actual = rows.find((t) => String(t.minutos) === value);
   const query = busqueda.trim().toLowerCase();
-  const visibles = rows.filter((t) => (etiquetaTiempo(t) + ' ' + t.minutos + ' minutos ' + (t.minutos % 60 === 0 ? t.minutos / 60 + ' horas' : '')).includes(query));
+  const visibles = filtrarTiempos(rows, query);
   const elegir = (v: string) => { onChange(v); setOpen(false); setBusqueda(''); };
   return <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) setBusqueda(''); }}>
     <PopoverTrigger asChild><Button id={id} type="button" variant="outline" role="combobox" aria-label="Seleccionar tiempo" aria-expanded={open} aria-controls={id + '-opciones'} disabled={disabled} className="w-full justify-between font-normal"><span className="truncate">{actual ? etiquetaTiempo(actual) : value ? value + ' minutos (valor anterior)' : 'Seleccionar tiempo'}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0" /></Button></PopoverTrigger>

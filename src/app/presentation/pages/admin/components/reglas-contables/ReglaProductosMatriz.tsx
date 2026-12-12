@@ -1,11 +1,8 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import reglasContablesService, {
-  type AplicaEnRegla,
-  type ProductoEnCategoria,
-} from '@/app/services/reglasContablesService';
+import type { AplicaEnRegla } from '@/app/services/reglasContablesService';
+import { pid, pNombre, useReglaProductosMatriz } from './hooks/useReglaProductosMatriz';
 
 type ReglaProductosMatrizProps = {
   codigo: string;
@@ -19,12 +16,6 @@ type ReglaProductosMatrizProps = {
   catalogo?: 'GENERAL' | 'VENTA';
 };
 
-const pid = (p: ProductoEnCategoria): string =>
-  String(p.iud || p._id || '');
-
-const pNombre = (p: ProductoEnCategoria): string =>
-  p.nombre || p.productoVentaId?.nombre || pid(p);
-
 export default function ReglaProductosMatriz({
   codigo,
   categorias,
@@ -34,30 +25,8 @@ export default function ReglaProductosMatriz({
   ambito,
   catalogo,
 }: ReglaProductosMatrizProps): React.ReactElement | null {
-  const [productos, setProductos] = useState<ProductoEnCategoria[]>([]);
-  const [loading, setLoading] = useState(false);
-  const categoriasKey = categorias.slice().sort().join(',');
-  const prevKey = useRef('');
-  /** El catálogo general de productos puede listarse sin filtrar por categoría. */
-  const permiteSinCategorias = catalogo === 'GENERAL' || (!catalogo && ambito === 'COMPRA');
-
-  useEffect(() => {
-    if (!codigo || (categorias.length === 0 && !permiteSinCategorias)) {
-      setProductos([]);
-      prevKey.current = '';
-      return;
-    }
-    const key = `${categoriasKey}::${ambito ?? ''}::${catalogo ?? ''}`;
-    if (key === prevKey.current) return;
-    prevKey.current = key;
-    setLoading(true);
-    reglasContablesService
-      .listarProductosPorRegla(codigo, categorias, ambito, catalogo)
-      .then((data) => setProductos(data))
-      .catch(() => setProductos([]))
-      .finally(() => setLoading(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codigo, categoriasKey, ambito, catalogo, permiteSinCategorias]);
+  const { productos, loading, permiteSinCategorias, toggle, selAll, clearAll } =
+    useReglaProductosMatriz({ codigo, categorias, selectedIds, onChange, ambito, catalogo });
 
   if (categorias.length === 0 && !permiteSinCategorias) return null;
 
@@ -72,16 +41,6 @@ export default function ReglaProductosMatriz({
       </p>
     );
   }
-
-  const toggle = (id: string, checked: boolean): void => {
-    const set = new Set(selectedIds);
-    if (checked) set.add(id);
-    else set.delete(id);
-    onChange(Array.from(set));
-  };
-
-  const selAll = (): void => onChange(productos.map(pid).filter(Boolean));
-  const clearAll = (): void => onChange([]);
 
   return (
     <div className="mt-2 space-y-2">

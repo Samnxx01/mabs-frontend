@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserIcon, Edit, Save, X } from 'lucide-react';
 import { usePerfilClienteForm } from './hooks/usePerfilClienteForm';
-import { TipoDocumento, DEPARTAMENTO_NOMBRES, PerfilClienteFormProps, catalogItemId } from './hooks/perfilClienteFormTipos';
+import { TipoDocumento, DEPARTAMENTO_NOMBRES, PerfilClienteFormProps } from './hooks/perfilClienteFormTipos';
 
 export default function PerfilClienteForm(props: PerfilClienteFormProps) {
   const { profile, profileLoading = false } = props;
@@ -28,10 +28,8 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
     saving,
     tiposDocumento,
     generos,
-    nacionalidades,
     prefijos,
     paises,
-    ciudades,
     filtroDepartamento,
     setFiltroDepartamento,
     filtroCiudad,
@@ -49,7 +47,8 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
     selectedPais,
     setSelectedPais,
     selectedDepartamento,
-    setSelectedDepartamento,
+    cambiarDepartamento,
+    etiquetas,
     selectedCiudad,
     setSelectedCiudad,
   } = usePerfilClienteForm(props);
@@ -142,7 +141,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {tiposDocumento.find(t => catalogItemId(t) === selectedTipoDoc)?.nombreDocumento || selectedTipoDoc}
+                {etiquetas.tipoDocumento}
               </div>
             )}
           </div>
@@ -196,7 +195,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {prefijos.find(p => p.iud === selectedPrefijo)?.prefijoTelefonicoPais || selectedPrefijo}
+                {etiquetas.prefijo}
               </div>
             )}
           </div>
@@ -217,7 +216,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {generos.find(g => g.iud === selectedGenero)?.nombre_genero || profile?.genero || ''}
+                {etiquetas.genero}
               </div>
             )}
           </div>
@@ -258,7 +257,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {nacionalidades.find(n => n.iud === selectedNacionalidad)?.naciondalidadss || selectedNacionalidad}
+                {etiquetas.nacionalidad}
               </div>
             )}
           </div>
@@ -295,17 +294,14 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {paises.find(p => p.Id === selectedPais)?.nombre_pais || 'Colombia'}
+                {etiquetas.pais}
               </div>
             )}
           </div>
           <div className="space-y-1">
             <Label htmlFor="departamentoId" className="text-foreground">Departamento</Label>
             {isEditing ? (
-              <Select onOpenChange={(abierto) => { if (!abierto) setFiltroDepartamento(''); }} value={selectedDepartamento} onValueChange={(value) => {
-                setSelectedDepartamento(value);
-                setSelectedCiudad(''); setFiltroCiudad(''); // Reset ciudad cuando cambia departamento
-              }}>
+              <Select onOpenChange={(abierto) => { if (!abierto) setFiltroDepartamento(''); }} value={selectedDepartamento} onValueChange={cambiarDepartamento}>
                 <SelectTrigger id="departamentoId" className="text-base">
                   <SelectValue placeholder="Selecciona departamento" />
                 </SelectTrigger>
@@ -337,7 +333,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {DEPARTAMENTO_NOMBRES[selectedDepartamento] || selectedDepartamento}
+                {etiquetas.departamento}
               </div>
             )}
           </div>
@@ -376,7 +372,7 @@ export default function PerfilClienteForm(props: PerfilClienteFormProps) {
               </Select>
             ) : (
               <div className="text-base text-foreground">
-                {ciudades.find(c => c.ciudadId === selectedCiudad)?.nombre_ciudad || selectedCiudad}
+                {etiquetas.ciudad}
               </div>
             )}
           </div>

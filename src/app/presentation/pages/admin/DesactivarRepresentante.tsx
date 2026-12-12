@@ -1,7 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,23 +13,15 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { AlertTriangle, Loader2, Trash2, UserX } from 'lucide-react';
-import { deleteConfigParametrizacionDesactivarRepreCoporativa } from '@/app/services/admin/desactivarRepresentanteService';
-
-interface RepresentanteItem {
-    _id?: string;
-    iud?: string;
-    nombre_representante_legal?: string;
-    cargo_representante_legal?: string;
-}
+import type { RepresentanteListado } from '@/app/services/admin/representanteScopeUtil';
+import { useDesactivarRepresentante } from './hooks/useDesactivarRepresentante';
 
 interface DesactivarProps {
     idRepresentante?: string;
-    representantes?: RepresentanteItem[];
+    representantes?: RepresentanteListado[];
     onSuccess?: () => void;
     showScopeDescription?: boolean;
 }
-
-type RepresentativeAction = 'DESACTIVAR' | 'ELIMINAR';
 
 export default function DesactivarRepresentante({
     idRepresentante,
@@ -40,102 +29,10 @@ export default function DesactivarRepresentante({
     onSuccess,
     showScopeDescription = true,
 }: DesactivarProps) {
-    const { user } = useAuth();
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [confirmOpen, setConfirmOpen] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [selectedRepresentativeId, setSelectedRepresentativeId] = useState('');
-    const [selectedAction, setSelectedAction] = useState<RepresentativeAction>('DESACTIVAR');
-
-    const scopeInfo = useMemo(() => {
-        const tenantScope = user?.auth?.tenantScope || {};
-        const tenantSuperAdminId = String(user?.tenantSuperAdminId || tenantScope?.tenantSuperAdminId || '').trim();
-        const tenantGlobalId = String(user?.tenantGlobalId || tenantScope?.tenantGlobalId || '').trim();
-        const tenantCorporativoId = String(user?.tenantCorporativoId || tenantScope?.tenantCorporativoId || '').trim();
-        const userRol = String(user?.rol || '').toUpperCase();
-        const isSystemSuperAdmin = ['DIOS', 'DESAROLLADOR'].includes(userRol);
-        const isSuperAdmin = (!!tenantSuperAdminId && !tenantGlobalId) || isSystemSuperAdmin;
-        const isTenantCorporativo = !!tenantCorporativoId;
-        const isTenantGlobal = !!tenantGlobalId && !isTenantCorporativo;
-
-        return {
-            canManage: isSuperAdmin || isTenantGlobal,
-            canDelete: isSuperAdmin,
-            showDescription: isSuperAdmin,
-        };
-    }, [user]);
-
-    const representativeOptions = useMemo(
-        () =>
-            representantes
-                .map((representante) => {
-                    const id = String(representante?._id || representante?.iud || '').trim();
-                    if (!id) return null;
-
-                    const nombre = representante?.nombre_representante_legal || id;
-                    const cargo = representante?.cargo_representante_legal ? ` - ${representante.cargo_representante_legal}` : '';
-                    return { id, label: `${nombre}${cargo}` };
-                })
-                .filter((item): item is { id: string; label: string } => item !== null),
-        [representantes]
-    );
-
-    useEffect(() => {
-        const fallbackId = String(idRepresentante || representativeOptions[0]?.id || '').trim();
-        setSelectedRepresentativeId((current) => {
-            if (idRepresentante) return fallbackId;
-            const currentExists = representativeOptions.some((item) => item.id === current);
-            return currentExists ? current : fallbackId;
-        });
-    }, [idRepresentante, representativeOptions]);
-
-    useEffect(() => {
-        if (!scopeInfo.canDelete && selectedAction === 'ELIMINAR') {
-            setSelectedAction('DESACTIVAR');
-        }
-    }, [scopeInfo.canDelete, selectedAction]);
-
-    const executeAction = async () => {
-        if (!scopeInfo.canManage) {
-            toast.error('Tu scope actual no puede gestionar representantes');
-            return;
-        }
-
-        if (!selectedRepresentativeId) {
-            toast.error('Selecciona un representante');
-            return;
-        }
-
-        if (selectedAction === 'ELIMINAR' && !scopeInfo.canDelete) {
-            toast.error('Solo tenantSuperAdmin puede eliminar representantes');
-            return;
-        }
-
-        setIsSubmitting(true);
-
-        try {
-            const response = await deleteConfigParametrizacionDesactivarRepreCoporativa(selectedRepresentativeId, selectedAction);
-
-            if (response?.ok) {
-                toast.success(
-                    selectedAction === 'ELIMINAR'
-                        ? 'Representante legal eliminado correctamente'
-                        : 'Representante legal desactivado correctamente'
-                );
-                setConfirmOpen(false);
-                setIsDialogOpen(false);
-                onSuccess?.();
-                return;
-            }
-
-            toast.error(response?.msg || 'No se pudo completar la accion');
-        } catch (error) {
-            console.error('Error gestionando representante:', error);
-            toast.error('Error de conexion con el servidor');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+    const {
+        scopeInfo, representativeOptions, isDialogOpen, setIsDialogOpen, confirmOpen, setConfirmOpen, isSubmitting,
+        selectedRepresentativeId, setSelectedRepresentativeId, selectedAction, setSelectedAction, executeAction,
+    } = useDesactivarRepresentante({ idRepresentante, representantes, onSuccess });
 
     if (!scopeInfo.canManage) {
         return (

@@ -106,8 +106,11 @@ test('payload corporativo genera objetos exigidos, no inventa fechas y respeta e
   assert.equal(con.tipoContrato.fechaFin, '2027-12-05'); assert.equal(con.estudios.institucion, 'Instituto'); assert.equal(con.estudios.titulo, 'Titulo');
   for (const cambio of [{ fechaInicio: '' }, { tipoContrato: 'FIJO' }, { tieneEstudios: 'si' }, { tieneEstudios: 'si', estudios: 'PREGRADO', institucion: 'Instituto' }]) assert.throws(() => corporativo.construirAltaCorporativa({ ...base, ...cambio }));
 });
+// Payloads puros de las altas (solo importan tipos).
+const altaTenant = cargarTsPuro(new URL('../src/app/services/acceso/altaUsuarioTenant.ts', import.meta.url));
 function handlerModal(nombre, globals) {
-  const file = new URL('../src/app/presentation/components/admin/usuarios-tenant/' + nombre + '.tsx', import.meta.url);
+  // El envío de cada modal vive en su hook (`hooks/use<Modal>Form.ts`).
+  const file = new URL('../src/app/presentation/components/admin/usuarios-tenant/hooks/use' + nombre.replace('Modal', 'Form') + '.ts', import.meta.url);
   const source = fs.readFileSync(file, 'utf8'), sf = ts.createSourceFile(file.pathname, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let handler; function visit(n) { if (ts.isVariableDeclaration(n) && n.name.getText(sf) === 'handleSubmit') handler = n.initializer; ts.forEachChild(n, visit); } visit(sf);
   const js = ts.transpileModule('const run=' + handler.getText(sf) + ';globalThis.run=run;', { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -119,6 +122,7 @@ for (const modal of ['UsuarioGlobalModal', 'UsuarioCorporativoModal', 'UsuarioSu
     const run = handlerModal(modal, {
       form: { ...tiposCorp.FORMULARIO_CORPORATIVO_VACIO, tipoContrato: 'INDEFINIDO', fechaInicio: '2026-12-05', tenantSuperAdminId: 'sa' },
       construirAltaCorporativa: corporativo.construirAltaCorporativa, esAlcanceSuperAdmin: () => false, esAlcanceCorporativo: () => true,
+      construirAltaUsuarioGlobal: altaTenant.construirAltaUsuarioGlobal, construirAltaUsuarioSuperAdmin: altaTenant.construirAltaUsuarioSuperAdmin,
       normalizePublicIdForApi: x => x, scope: 'TENANT_GLOBAL', tenantCorporativo: null, token: 'jwt', saJerarquiaAncla: '', publicTenants: [{ iud: 'sa' }], loadingPublicTenants: false,
       onSubmit: async () => { count++; return result; }, onClose: () => { closes++; }, toast: n.toast,
       capturarCierre: () => () => { closes++; },
@@ -142,7 +146,7 @@ test('GestionPersonas propaga el fallo legacy del registro publico y limpia el f
   assert.equal(requests, 1); assert.equal(resets, 1); assert.deepEqual(n.avisos, [['warning', 'Cuenta creada; requiere soporte.']]);
 });
 test('rama de gobernanza conserva DTO confirmado y muestra advertencia en lugar de exito generico', () => {
-  const file = new URL('../src/app/hooks/gobernanza/support/runEndpointLogic.ts', import.meta.url);
+  const file = new URL('../src/app/hooks/gobernanza/support/ejecucionEndpoint/presentacionResultado.ts', import.meta.url);
   const source = fs.readFileSync(file, 'utf8'), sf = ts.createSourceFile(file.pathname, source, ts.ScriptTarget.Latest, true);
   let branch, condition; function visit(n) { if (ts.isIfStatement(n) && n.expression.getText(sf).includes('response?.correoEnvio?.estado')) { branch = n.thenStatement; condition = n.expression; } ts.forEachChild(n, visit); } visit(sf);
   const js = ts.transpileModule('globalThis.run=(response)=>{if(' + condition.getText(sf) + ')' + branch.getText(sf) + '}', { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;

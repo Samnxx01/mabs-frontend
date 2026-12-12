@@ -61,6 +61,28 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
     } catch { if (actual() && lectura === lecturaCuentas.current) toast.error('No se pudieron cargar las cuentas bancarias'); }
     finally { if (actual() && lectura === lecturaCuentas.current) setCargandoCuentas(false); }
   };
+  const lecturaViva = useRef(0);
+  /** Relee las cuentas sin indicador de carga ni avisos; nunca toca el formulario abierto. */
+  const recargarCuentas = async () => {
+    if (!actual() || cuentasScope.current !== scope) return;
+    const viva = ++lecturaViva.current, lectura = lecturaCuentas.current;
+    try {
+      const res = await getPerfilSeguridadCuentaBancaria(API_BASE_URL);
+      if (!actual() || viva !== lecturaViva.current || lectura !== lecturaCuentas.current || !res?.ok) return;
+      const lista: BankAccount[] = res.cuentas || [];
+      setCuentas(previo => JSON.stringify(previo) === JSON.stringify(lista) ? previo : lista);
+    } catch { /* se conservan las cuentas que ya se ven */ }
+  };
+  /** Relee en silencio los tipos de documento del catálogo. */
+  const recargarTiposDocumento = async () => {
+    if (!actual() || catalogosScope.current !== scope) return;
+    try {
+      const res = await getPerfilSeguridadTipoDocumentos(API_BASE_URL);
+      if (!actual() || !res?.ok) return;
+      const lista: TipoDocumento[] = res.tipos || [];
+      setTiposDocumento(previo => JSON.stringify(previo) === JSON.stringify(lista) ? previo : lista);
+    } catch { /* se conserva el catálogo que ya se ve */ }
+  };
   useEffect(() => {
     setCuentas([]); setBancosCatalogo([]); setTiposDocumento([]); setTiposCuenta([]); setDeleteId(null); setCargandoCuentas(false); limpiarForm();
     void loadData();
@@ -122,6 +144,7 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
   };
   const cuentaPrincipal = useMemo(() => cuentas.find(cuenta => cuenta.es_principal) || null, [cuentas]);
   return {
+    recargarCuentas, recargarTiposDocumento,
     cuentaPrincipal: cuentasScope.current === scope ? cuentaPrincipal : null,
     resetForm: () => { if (actual()) limpiarForm(); }, handleInputChange, handleBancoChange, handleCreate, handleEdit, handleSubmit, handleDelete,
     tiposDocumento: catalogosScope.current === scope ? tiposDocumento : [], tiposCuenta: catalogosScope.current === scope ? tiposCuenta : [],

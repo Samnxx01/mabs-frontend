@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { obtenerCatalogoTenant } from '@/app/services/admin/catalogoTenantService';
 import type { CatalogoTenant, TonoPaleta } from '../parametrizacionCatologTenantDatos';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 
 const VACIO: CatalogoTenant = { secciones: [], endpoints: [], metodos: [], puedeGestionar: false };
 
@@ -22,6 +23,13 @@ export function useCatalogoTenant() {
   }, []);
 
   useEffect(() => { void recargar(); }, [recargar]);
+
+  // El catálogo se editó en otra sesión: se actualiza en silencio; si falla se conserva lo visible.
+  useEventoRealtime('catalogoTenant', () => {
+    obtenerCatalogoTenant()
+      .then((nuevo) => { setCatalogo(nuevo); setError(''); })
+      .catch(() => { /* se conserva el catálogo visible */ });
+  });
 
   const vista = useMemo(() => {
     const secciones = catalogo.secciones.filter((s) => s.estado !== false);

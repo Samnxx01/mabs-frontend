@@ -1,5 +1,5 @@
 import { apiFetch } from '@/app/services/api';
-import type { ClaveSistema, EstadoSincronizacion } from '../types/clavesSistema.types';
+import type { ClaveSistema, EstadoSincronizacion, ResultadoEnBloque } from '../types/clavesSistema.types';
 
 const BASE = '/api/seguridad/claves-sistema';
 
@@ -62,6 +62,18 @@ export const guardarClaveSistema = async (nombre: string, valor: string): Promis
 export const cambiarEstadoClave = async (nombre: string, estado: boolean): Promise<void> => {
   const res: RespuestaApi<ClaveSistema> = await apiFetch(`${ruta(nombre)}/estado`, { method: 'PATCH', useAuth: true, body: { estado } });
   if (!res?.ok) throw new Error(res?.msg || 'No se pudo cambiar el estado.');
+};
+
+/**
+ * Activa o desactiva varias claves parametrizadas a la vez (PATCH /api/seguridad/claves-sistema/estado).
+ * @param nombres Claves a cambiar. El backend rechaza en bloque las de conexión a la base.
+ * @param estado true activa, false desactiva.
+ * @returns Las claves cambiadas y las que fallaron con su motivo.
+ */
+export const cambiarEstadoEnBloque = async (nombres: string[], estado: boolean): Promise<ResultadoEnBloque> => {
+  const res: RespuestaApi<ResultadoEnBloque> = await apiFetch(`${BASE}/estado`, { method: 'PATCH', useAuth: true, body: { nombres, estado } });
+  if (!res?.ok || !res.data) throw new Error(res?.msg || 'No se pudo cambiar el estado.');
+  return res.data;
 };
 
 /** Quita la clave de la colección: el backend vuelve a leerla del entorno. */

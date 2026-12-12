@@ -1,25 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
-
+import React from 'react';
 import {
-
-  buildDiosReglaAlcancesPayload,
-
   getUsuariosParametrizablesSa,
-
   requiereSelectorUsuariosSa,
-
   type DiosReglaSaMeta,
-
 } from './diosReglaAlcanceHelpers';
-
 import { GobernanzaModuloDynamicMultiSelect } from './GobernanzaModuloDynamicMultiSelect';
-
 import { formatSaTenantJerarquiaSelectLabel } from './SaJerarquiaUsuariosPanel';
-import { totalUsuariosAlcances } from '@/app/services/gobernanza/conteosGobernanza';
-
-
+import { useDiosReglaAlcanceTenants } from './hooks/useDiosReglaAlcanceTenants';
 
 type Props = {
 
@@ -44,8 +31,6 @@ type Props = {
 
 };
 
-
-
 export function DiosReglaAlcanceTenantsPanel({
 
   endpointId,
@@ -68,164 +53,13 @@ export function DiosReglaAlcanceTenantsPanel({
 
 }: Props): React.ReactElement {
 
-  // Los usuarios marcados como principales no se listan para asignarles la regla.
-  const [principalIds, setPrincipalIds] = useState<Set<string>>(new Set());
-  const { user: usuarioSesion } = useAuth();
-  const correoSesion = String((usuarioSesion as any)?.correo || '').trim().toLowerCase();
-  useEffect(() => {
-    let activo = true;
-    getJerarquiaUsuarios({ forceRefresh: true })
-      .then((res) => {
-        if (!activo) return;
-        const filas = (res?.usuariosPorNivel?.sa ?? []) as any[];
-        setPrincipalIds(new Set(
-          // Principales y el usuario de la propia sesión no se listan para asignarles la regla.
-          // Un principal solo se lista si es el de la propia sesión; los demás principales y la sesión no principal no.
-          filas.filter((u) => {
-            const esSesion = Boolean(correoSesion) && String(u?.correo ?? u?.email ?? '').trim().toLowerCase() === correoSesion;
-            return u?.usuarioPrincipalRol === true ? !esSesion : esSesion;
-          })
-            .map((u) => String(u.iud || u._id || u.id || '').trim())
-            .filter(Boolean),
-        ));
-      })
-      .catch(() => { if (activo) setPrincipalIds(new Set()); });
-    return () => { activo = false; };
-  }, []);
-
-  const metaById = useMemo(() => {
-
-    const map = new Map(metas.map((m) => [String(m.id), m]));
-
-    const jwtSa = String(jwtSaId || '').trim();
-
-    if (jwtSa && !map.has(jwtSa)) {
-
-      map.set(jwtSa, { id: jwtSa });
-
-    }
-
-    return map;
-
-  }, [metas, jwtSaId]);
-
-
-
-  const tenantOptions = useMemo(
-
-    () =>
-
-      Array.from(metaById.values()).map((meta) => ({
-
-        value: String(meta.id),
-
-        label: formatSaTenantJerarquiaSelectLabel(meta),
-
-      })),
-
-    [metaById],
-
-  );
-
-  const selectedTenants = useMemo(
-
-    () => tenantsSel.map((id) => String(id || '').trim()).filter(Boolean),
-
-    [tenantsSel],
-
-  );
-
-  const dominioAncla = useMemo(() => {
-    if (!selectedTenants.length || !resolveDominioSa) return '';
-    return resolveDominioSa(selectedTenants[0]);
-  }, [selectedTenants, resolveDominioSa]);
-
-  const tenantOptionsFiltradas = useMemo(() => {
-    if (!resolveDominioSa || !dominioAncla || selectedTenants.length === 0) {
-      return tenantOptions;
-    }
-    return tenantOptions.filter((o) => resolveDominioSa(o.value) === dominioAncla);
-  }, [tenantOptions, resolveDominioSa, dominioAncla, selectedTenants.length]);
-
-
-
-  useEffect(() => {
-
-    if (disabled || !selectedTenants.length) return;
-
-    for (const saId of selectedTenants) {
-
-      const meta = metaById.get(saId);
-
-      const usuarios = getUsuariosParametrizablesSa(meta);
-
-      const current = usuariosPorTenantSel[saId] ?? [];
-
-      if (usuarios.length === 1 && current[0] !== usuarios[0].id) {
-
-        onUsuariosChange(endpointId, saId, [usuarios[0].id]);
-
-      }
-
-    }
-
-  }, [
-
-    disabled,
-
-    endpointId,
-
-    selectedTenants,
-
-    metaById,
-
-    usuariosPorTenantSel,
-
-    onUsuariosChange,
-
-  ]);
-
-
-
-  const handleTenantsChange = (nextTenantIds: string[]) => {
-
-    const prevSet = new Set(selectedTenants);
-
-    onTenantsChange(endpointId, nextTenantIds);
-
-    for (const saId of nextTenantIds) {
-
-      if (prevSet.has(saId)) continue;
-
-      const meta = metaById.get(saId);
-
-      const users = getUsuariosParametrizablesSa(meta);
-
-      if (users.length === 1) {
-
-        onUsuariosChange(endpointId, saId, [users[0].id]);
-
-      }
-
-    }
-
-  };
-
-
-
-  const previewAlcances = buildDiosReglaAlcancesPayload(
-
-    selectedTenants,
-
-    usuariosPorTenantSel,
-
-    metaById,
-
-  );
-
-  const totalUsuarios = totalUsuariosAlcances(previewAlcances);
-
-
+  const {
+    principalIds, metaById, selectedTenants, dominioAncla, tenantOptionsFiltradas, handleTenantsChange,
+    previewAlcances, totalUsuarios,
+  } = useDiosReglaAlcanceTenants({
+    endpointId, disabled, metas, jwtSaId, tenantsSel, usuariosPorTenantSel,
+    onTenantsChange, onUsuariosChange, resolveDominioSa,
+  });
 
   return (
 
@@ -284,8 +118,6 @@ export function DiosReglaAlcanceTenantsPanel({
         </p>
 
       ) : null}
-
-
 
       {selectedTenants.map((saId) => {
 
@@ -367,8 +199,6 @@ export function DiosReglaAlcanceTenantsPanel({
 
       })}
 
-
-
       {previewAlcances.length > 0 ? (
 
         <p className="text-[11px] text-muted-foreground">
@@ -387,8 +217,5 @@ export function DiosReglaAlcanceTenantsPanel({
 
 }
 
-
-
 export type { DiosReglaAlcancePayload } from './diosReglaAlcanceHelpers';
-
 

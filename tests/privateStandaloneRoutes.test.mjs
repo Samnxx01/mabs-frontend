@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = fs.readFileSync('src/app/services/routeService.ts', 'utf8');
+const source = fs.readFileSync('src/app/services/rutas/clasificacionRutas.ts', 'utf8');
 const code = ts.transpileModule(source.replaceAll('import.meta.env', '({})'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const exports = {};
 vm.runInNewContext(code, { exports, console, require: () => ({

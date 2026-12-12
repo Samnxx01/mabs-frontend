@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SUGERENCIAS_AFILIADO } from '../constants/catalog-filters';
+import { agruparRutasPorModulo, esRutaSugerida, mensajeSinAcciones } from '../utils/catalogoMarco';
 import type { MarcoCatalogTab } from '../types/marco.types';
 import { toId } from '../utils/toId';
 
@@ -59,19 +59,7 @@ export function MarcoPermisosCatalogCard({
   onSeleccionarAccionesVisibles,
   onLimpiarAccionesVisibles,
 }: Props): React.ReactElement {
-  const filtroAccionesNorm = filtroAcciones.trim().toLowerCase();
-  const rutasPorModulo = React.useMemo(() => {
-    const grupos = new Map<string, Route[]>();
-    for (const ruta of rutasFiltradas) {
-      const segmentos = String(ruta.path || '').split('/').filter(Boolean);
-      const moduloPath = segmentos.find((segmento) => !['admin', 'app', 'dashboard'].includes(segmento.toLowerCase()));
-      const modulo = String(moduloPath || ruta.layout || ruta.component || 'General')
-        .replace(/[-_]+/g, ' ')
-        .replace(/\b\w/g, (letra) => letra.toUpperCase());
-      grupos.set(modulo, [...(grupos.get(modulo) ?? []), ruta]);
-    }
-    return [...grupos.entries()].sort(([a], [b]) => a.localeCompare(b, 'es'));
-  }, [rutasFiltradas]);
+  const rutasPorModulo = React.useMemo(() => agruparRutasPorModulo(rutasFiltradas), [rutasFiltradas]);
 
   return (
     <Card>
@@ -152,7 +140,7 @@ export function MarcoPermisosCatalogCard({
                         {rutasModulo.map((r) => {
                           const id = toId(r);
                           const checked = vistasSel.has(id);
-                          const sugerida = SUGERENCIAS_AFILIADO.test(`${r.path} ${r.name}`);
+                          const sugerida = esRutaSugerida(r);
                           return (
                             <li key={id} className="flex items-start gap-3 px-3 py-2">
                               <Checkbox checked={checked} onCheckedChange={(v) => onToggleVista(id, v === true)} className="mt-0.5" />
@@ -193,11 +181,7 @@ export function MarcoPermisosCatalogCard({
               <ul className="divide-y p-2">
                 {accionesFiltradas.length === 0 ? (
                   <li className="p-4 text-center text-sm text-muted-foreground">
-                    {accionesTotal === 0
-                      ? 'No hay acciones HTTP en el catálogo. Créelas en Gestión de rutas o verifique el backend.'
-                      : filtroAccionesNorm
-                        ? `Ninguna acción coincide con «${filtroAcciones}». Hay ${accionesTotal} en catálogo — limpie el filtro.`
-                        : 'Sin acciones visibles. Use «Marcar visibles».'}
+                    {mensajeSinAcciones(accionesTotal, filtroAcciones)}
                   </li>
                 ) : (
                   accionesFiltradas.map((a) => {

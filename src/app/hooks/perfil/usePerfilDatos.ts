@@ -68,6 +68,47 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
     return () => { vigente = false; };
   }, [contextoKey, clientProfile?._id, clientProfile?.paisId, clientProfile?.departamentoId, clientProfile?.ciudadId]);
 
+  // Recargas en vivo: silenciosas y aplazadas mientras se edita la dirección, porque repintar el campo
+  // borraría lo escrito. Las pide `usePerfilDatosEnVivo`.
+  const editando = useRef(false); editando.current = isEditingAddress;
+  const pendiente = useRef({ perfil: false, direccion: false });
+  /** Vuelve a leer el perfil de la sesión sin indicador de carga; conserva lo mostrado si falla. */
+  const refrescarPerfil = async () => {
+    // Sin perfil creado el formulario está en modo alta: repintarlo borraría lo que se esté digitando.
+    if (!actual() || !habilitado || perfilScope.current !== scope || !clientProfile?._id) return;
+    if (editando.current || guardando.current) { pendiente.current.perfil = true; return; }
+    const secuencia = lectura.current;
+    try {
+      const data = await getPerfilSeguridadVisualizandoUsuario();
+      if (!actual() || secuencia !== lectura.current || !data?.ok || !data.perfil) return;
+      if (editando.current) { pendiente.current.perfil = true; return; }
+      const mapped = mapPerfilClienteFromApi(data.perfil);
+      if (JSON.stringify(mapped) === JSON.stringify(clientProfile)) return;
+      setClientProfile(mapped); syncClientProfile(mapped);
+    } catch { /* se conserva el perfil que ya se ve */ }
+  };
+  /** Vuelve a leer la dirección de envío sin indicador de carga ni avisos; conserva lo mostrado si falla. */
+  const refrescarDireccion = async () => {
+    if (!actual() || !habilitado || direccionScope.current !== scope) return;
+    if (editando.current || guardando.current) { pendiente.current.direccion = true; return; }
+    const version = direccionVersion.current;
+    try {
+      const response = await getProfileShippingAddress();
+      if (!actual() || version !== direccionVersion.current || guardando.current) return;
+      if (editando.current) { pendiente.current.direccion = true; return; }
+      setShippingAddress(prev => JSON.stringify(prev) === JSON.stringify(response.direccion) ? prev : response.direccion);
+      const direccion = response.direccion?.nomenclatura || '';
+      setLocalUser(prev => prev.direccion === direccion ? prev : { ...prev, direccion });
+    } catch { /* se conserva la dirección que ya se ve */ }
+  };
+  useEffect(() => {
+    if (isEditingAddress) return;
+    const { perfil, direccion } = pendiente.current;
+    pendiente.current = { perfil: false, direccion: false };
+    if (perfil) void refrescarPerfil();
+    if (direccion) void refrescarDireccion();
+  }, [isEditingAddress]);
+
   const handleEditAddress = () => {
     if (!actual() || perfilScope.current !== scope || !clientProfile?._id) { toast.warning('Primero debes crear la información personal del perfil.'); return; }
     setIsEditingAddress(true);
@@ -98,5 +139,6 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
     addressLoading, addressSaving, isEditingAddress, direccionRef,
     vistasMenuUsuario: vistasScope.current === scope ? vistasMenuUsuario : [],
     handleEditAddress, handleSaveAddress, handleCancelAddress: () => setIsEditingAddress(false), onProfileUpdate,
+    refrescarPerfil, refrescarDireccion,
   };
 }

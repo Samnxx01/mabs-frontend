@@ -40,3 +40,19 @@ export const esMetodoEfectivo = (metodo: MetodoPagoPadre | undefined): boolean =
   return [metodo.codigo, metodo.catalogoMetodoCodigo, metodo.pasarelaPago]
     .some((valor) => String(valor || '').trim().toUpperCase() === 'EFECTIVO');
 };
+
+/** Tipos de documento que corresponden a la persona: NIT para jurídica y los demás para natural. */
+export const tiposDocumentoDePersona = (
+  tipos: TipoDocumentoCatalogo[],
+  tipoPersona: 'NATURAL' | 'JURIDICA',
+): TipoDocumentoCatalogo[] => tipos.filter((tipo) => tipoPersona === 'JURIDICA' ? esDocumentoEmpresa(tipo) : !esDocumentoEmpresa(tipo));
+
+/** Productos cuyo nombre o SKU contiene el texto buscado; sin texto devuelve todos. */
+export const filtrarProductosPorTexto = (productos: BackendProducto[], texto: string | undefined): BackendProducto[] => {
+  const q = String(texto || '').trim().toLocaleLowerCase('es');
+  return productos.filter((p) => !q || `${p.nombre} ${p.sku}`.toLocaleLowerCase('es').includes(q));
+};
+
+/** Tarifas de la línea en texto, por ejemplo "19%, 8%". */
+export const textoTarifas = (impuesto: ImpuestoLinea | undefined): string | undefined =>
+  impuesto?.detalleImpuestos.map((item) => `${Number(item.tarifa || 0)}%`).join(', ');

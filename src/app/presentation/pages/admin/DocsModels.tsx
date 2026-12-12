@@ -1,26 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronRight, Loader2, RefreshCw, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import DocsModelDetalle from '@/app/presentation/components/docs-models/DocsModelDetalle';
-import {
-    buscarDocsCampo,
-    listarDocsModels,
-    listarDocsModulos,
-    obtenerEstadoDocsWatcher,
-    sincronizarDocsModels,
-    type DocsCampoEncontrado,
-    type DocsModelItem,
-    type DocsModulo,
-    type DocsWatcherEstado,
-} from '@/app/services/docsModelsService';
-
-const LIMITE = 30;
-
-/** Mensaje legible a partir de un error desconocido. */
-const mensajeError = (e: unknown): string => (e instanceof Error ? e.message : 'Error inesperado');
+import { useDocsModels } from './hooks/useDocsModels';
 
 /**
  * Página de consulta de la documentación de colecciones MongoDB.
@@ -31,72 +15,11 @@ const mensajeError = (e: unknown): string => (e instanceof Error ? e.message : '
  * - Muestra el estado del watcher y permite forzar la sincronización.
  */
 export default function DocsModels() {
-    const [modulos, setModulos] = useState<DocsModulo[]>([]);
-    // Filtros agrupados: cambiar cualquier filtro reinicia la paginación.
-    const [filtros, setFiltros] = useState({ modulo: '', q: '', pagina: 1 });
-    const { modulo, q, pagina } = filtros;
-    const [campoQ, setCampoQ] = useState('');
-    const [listado, setListado] = useState<{ items: DocsModelItem[]; total: number }>({ items: [], total: 0 });
-    const { items, total } = listado;
-    const [camposHallados, setCamposHallados] = useState<DocsCampoEncontrado[] | null>(null);
-    const [watcher, setWatcher] = useState<DocsWatcherEstado | null>(null);
-    const [seleccion, setSeleccion] = useState<string | null>(null);
-    // Estado de petición agrupado (cargando + último error).
-    const [peticion, setPeticion] = useState<{ cargando: boolean; error: string | null }>({ cargando: false, error: null });
-    const { cargando, error } = peticion;
-    const setCargando = (v: boolean) => setPeticion((p) => ({ ...p, cargando: v }));
-    const setError = (v: string | null) => setPeticion((p) => ({ ...p, error: v }));
-
-    const totalPaginas = useMemo(() => Math.max(1, Math.ceil(total / LIMITE)), [total]);
-
-    const cargar = useCallback(async () => {
-        setCargando(true);
-        setError(null);
-        try {
-            const r = await listarDocsModels({ modulo, q, pagina, limite: LIMITE });
-            setListado({ items: r.items, total: r.total });
-        } catch (e) {
-            setError(mensajeError(e));
-        } finally {
-            setCargando(false);
-        }
-    }, [modulo, q, pagina]);
-
-    const cargarEstado = useCallback(() => {
-        obtenerEstadoDocsWatcher().then(setWatcher).catch(() => setWatcher(null));
-    }, []);
-
-    useEffect(() => {
-        listarDocsModulos().then(setModulos).catch((e) => setError(mensajeError(e)));
-        cargarEstado();
-    }, [cargarEstado]);
-
-    // Debounce de 300 ms al escribir/filtrar.
-    useEffect(() => {
-        const t = setTimeout(() => { void cargar(); }, 300);
-        return () => clearTimeout(t);
-    }, [cargar]);
-
-    const buscarCampo = async () => {
-        if (campoQ.trim().length < 2) { setCamposHallados(null); return; }
-        try {
-            setCamposHallados(await buscarDocsCampo(campoQ.trim()));
-        } catch (e) {
-            setError(mensajeError(e));
-        }
-    };
-
-    const sincronizar = async () => {
-        setCargando(true);
-        try {
-            await sincronizarDocsModels();
-            cargarEstado();
-            await cargar();
-        } catch (e) {
-            setError(mensajeError(e));
-            setCargando(false);
-        }
-    };
+    const {
+        modulos, modulo, q, pagina, setFiltros, campoQ, setCampoQ, items, total, totalPaginas,
+        camposHallados, setCamposHallados, watcher, seleccion, setSeleccion, cargando, error,
+        buscarCampo, sincronizar,
+    } = useDocsModels();
 
     if (seleccion) {
         return <div className="p-4"><DocsModelDetalle nombre={seleccion} onVolver={() => setSeleccion(null)} /></div>;

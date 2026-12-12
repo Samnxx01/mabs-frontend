@@ -266,11 +266,13 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
    * campo "Imp. %" de la línea (junto con el código de la regla usada, para trazabilidad). Si el
    * usuario edita el % a mano, el código de regla se limpia; `restaurarTarifaParametrizada` vuelve
    * a llamar aquí para recuperarlo. Devuelve el resultado para que el llamador pueda avisar.
+   * `_sku` y `_productoId` no intervienen: el backend resuelve la misma tarifa para todas las líneas
+   * (ámbitos de compra y proveedor).
    */
   const aplicarTarifaImpuestoAutomatica = async (
     lineId: LineId,
-    sku: string,
-    productoId?: string,
+    _sku: string,
+    _productoId?: string,
     proveedorResolverId: string = proveedorId
   ): Promise<{ ok: boolean; tarifa: number; codigo: string | null; motivo: string | null }> => {
     if (!proveedorResolverId) {

@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { getRouteCatalog, RouteCatalogItem } from '@/app/services/routeService';
 import { AccionBackend, BrandingConfig, guardarBrandingPrivado, obtenerAccionesWidgetPrivado, obtenerBrandingPrivado, subirImagenFondoLogin } from '@/app/services/brandingWidget';
 import { normalizeImageRenderUrl } from '@/app/utils/normalizeImageRenderUrl';
 import { DesignFormState, DEFAULT_FORM, parseJsonTokens, parseAllowedPaths, ParametrizacionDisenoProps } from './parametrizacionDisenoTipos';
+import { formularioDeBranding } from './parametrizacionDisenoFormulario';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 
 /**
  * Estado, efectos y acciones de ParametrizacionDiseno. Las llamadas HTTP van por los servicios;
@@ -73,56 +77,35 @@ export function useParametrizacionDiseno(props: ParametrizacionDisenoProps) {
 
 
   useEffect(() => {
-    const routeConfigs = Array.isArray(branding?.widgets?.routes)
-      ? (branding?.widgets?.routes as Array<Record<string, unknown>>)
-      : [];
-
-    const activeRouteConfig = routeConfigs.find((item) => String(item.route) === selectedRoute);
-    const overrides = (activeRouteConfig?.overrides || {}) as Record<string, any>;
-    const tokens = (overrides?.tokens || {}) as Record<string, string>;
-    const navigation = (branding?.widgets?.navigation || {}) as Record<string, any>;
-    const loginBackground = (branding?.widgets?.loginBackground || {}) as Record<string, any>;
-    const allowedPaths = Array.isArray(navigation.allowedPaths) ? navigation.allowedPaths : [];
-
-    setForm({
-      fontFamilyBase: String(overrides?.tipografia?.fontFamilyBase || ''),
-      fontFamilyHeading: String(overrides?.tipografia?.fontFamilyHeading || ''),
-      lightPrimary: String(overrides?.paleta?.light?.primary || ''),
-      darkPrimary: String(overrides?.paleta?.dark?.primary || ''),
-      lightBackground: String(overrides?.paleta?.light?.background || ''),
-      darkBackground: String(overrides?.paleta?.dark?.background || ''),
-      buttonRadius: String(overrides?.botones?.radius || ''),
-      buttonWeight: String(overrides?.botones?.fontWeight || ''),
-      buttonHeight: String(tokens['button-height'] || ''),
-      buttonShadow: String(tokens['button-shadow'] || ''),
-      cardRadius: String(tokens['card-radius'] || ''),
-      cardShadow: String(tokens['card-shadow'] || ''),
-      cardBorder: String(tokens['card-border'] || ''),
-      inputRadius: String(tokens['input-radius'] || ''),
-      inputBorder: String(tokens['input-border'] || ''),
-      inputBackground: String(tokens['input-bg'] || ''),
-      tokensJson: JSON.stringify(tokens, null, 2),
-      loginPath: String(navigation.login?.path || DEFAULT_FORM.loginPath),
-      loginEnabled: navigation.login?.enabled !== false,
-      postLoginPath: String(navigation.postLogin?.path || DEFAULT_FORM.postLoginPath),
-      postLoginEnabled: navigation.postLogin?.enabled !== false,
-      logoutPath: String(navigation.logout?.path || DEFAULT_FORM.logoutPath),
-      logoutEnabled: navigation.logout?.enabled !== false,
-      registerPath: String(navigation.register?.path || DEFAULT_FORM.registerPath),
-      registerEnabled: navigation.register?.enabled !== false,
-      forgotPasswordPath: String(navigation.forgotPassword?.path || DEFAULT_FORM.forgotPasswordPath),
-      forgotPasswordEnabled: navigation.forgotPassword?.enabled !== false,
-      publicHomePath: String(navigation.publicHome?.path || DEFAULT_FORM.publicHomePath),
-      publicHomeEnabled: navigation.publicHome?.enabled !== false,
-      loginBackgroundUrl: normalizeImageRenderUrl(loginBackground.imageUrl),
-      loginBackgroundEnabled: loginBackground.enabled !== false,
-      allowedPathsJson: JSON.stringify(
-        allowedPaths.length > 0 ? allowedPaths : JSON.parse(DEFAULT_FORM.allowedPathsJson),
-        null,
-        2
-      )
-    });
+    setForm(formularioDeBranding(branding, selectedRoute));
   }, [branding, selectedRoute]);
+
+
+  // Cambios sin guardar: mientras existan, la recarga en vivo no toca el formulario.
+  const dirty = useMemo(
+    () => !loading && JSON.stringify(form) !== JSON.stringify(formularioDeBranding(branding, selectedRoute)),
+    [loading, form, branding, selectedRoute],
+  );
+  const bloqueadoRef = useRef(false);
+  bloqueadoRef.current = dirty || saving || uploadingLoginBackground;
+
+  /** Vuelve a pedir el branding sin indicador de carga; no lo aplica si hay un borrador. */
+  const recargarBranding = async (): Promise<void> => {
+    if (bloqueadoRef.current) return;
+    const brandingData = await obtenerBrandingPrivado();
+    if (!bloqueadoRef.current) setBranding(brandingData || {});
+  };
+
+  useParametrizacionRealtime(['branding-widget'], recargarBranding, !saving, dirty);
+  useContenidoPublicoEnVivo('branding-widget', () => { recargarBranding().catch(() => { /* se conserva lo visible */ }); });
+
+  // Rutas o acciones cambiadas en otra sesión: solo alimentan los selectores.
+  useGobernanzaRealtime(async () => {
+    const [catalog, acciones] = await Promise.all([getRouteCatalog(), obtenerAccionesWidgetPrivado()]);
+    setRoutes(catalog);
+    setAccionesTenant(acciones.accionesTenant);
+    setAccionesSistema(acciones.accionesSistema);
+  });
 
 
   const updateForm = (key: keyof DesignFormState, value: string): void => {

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { filtrarOpcionesPorTexto } from '@/app/services/listas/filtrarOpcionesPorTexto';
 
 export type GobernanzaSearchableSelectOption = {
   value: string;
@@ -43,14 +44,7 @@ export function GobernanzaModuloSearchableSelect({
     [options, value],
   );
 
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return options;
-    return options.filter((opt) => {
-      const haystack = String(opt.searchText || opt.value || '').toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [options, query]);
+  const filtered = useMemo(() => filtrarOpcionesPorTexto(options, query), [options, query]);
 
   return (
     <Popover

@@ -29,7 +29,7 @@ test('el formulario carga el catalogo y usa PATCH para editar, conservando PUT p
   const page = fuentes.map((f) => readFileSync(f, 'utf8')).join('\n');
   assert.ok(page.includes('<DominiosRegistradosSelect'));
   assert.ok(page.includes('[eid]: dominioAFormulario(dominio)'));
-  const select = readFileSync('src/app/presentation/pages/admin/components/dominios/DominiosRegistradosSelect.tsx', 'utf8');
+  const select = readFileSync('src/app/presentation/pages/admin/components/hooks/useDominiosRegistrados.ts', 'utf8');
   assert.ok(select.includes('listarDominios()'));
   const manifest = JSON.parse(readFileSync('src/app/generated/endpointsPorVista.json', 'utf8')).componentes.ParametrizacionCatologTenant;
   assert.ok(manifest.some((item) => item.method === 'GET' && item.path === '/api/seguridad/listar/dominios'));

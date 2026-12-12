@@ -173,7 +173,8 @@ async function resolverEstadoFinalPago(
   let referenciaPago = String(data.reference || '');
   let ventaReferencia = String(data.ventaReferencia || '');
   let facturaId = String(data.facturaId || '');
-  let transactionId = String(data.transactionId || data.transaccion?.id || '');
+  const transaccion = data.transaccion as { id?: string } | undefined;
+  let transactionId = String(data.transactionId || transaccion?.id || '');
   let monto = extraerMontoCopDeRespuestaCarrito(data);
   let referencia = extraerReferenciaWompiDeRespuestaCarrito(data);
 
@@ -707,10 +708,10 @@ export function useCartCheckoutPayment(
         return;
       }
       if (estado === 'pendiente') {
+        // El pago por QR ya salió antes (arriba), así que aquí solo quedan Nequi y tarjeta.
         if (
           paymentInfo.paymentMethod === 'nequi'
           || paymentInfo.paymentMethod === 'card'
-          || paymentInfo.paymentMethod === 'qr'
         ) {
           setMonitoreandoPago(true);
           setPollCount(0);

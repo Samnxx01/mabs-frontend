@@ -5,7 +5,33 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { createRouteMenuTag, deleteRouteMenuTag, getRouteMenuTags, RouteMenuTag, updateRoute, updateRouteMenuTag } from '@/app/services/routesService';
 import { getJerarquiaUsuarios, getTenantsSuperAdmin, TenantGlobalInfo, TenantGlobalNode, TenantSuperAdminOption } from '@/app/services/tenantUsuariosService';
 import { getSeguridadRolesGlobales, getSeguridadRutasMenuTags, postSeguridadRutasMenuTagsSincronizarContadores, getSeguridadRutasFormulariosOpciones } from '@/app/services/admin/parametrizacionMenuService';
-import { MenuKey, SlotState, NavbarItemState, SidebarItemState, VisibilityModalState, FormularioRutaOption, MenuTagFormState, USER_MENU_SLOTS, EMPTY_TAG_FORM, normalizeCode } from './parametrizacionMenuTipos';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+import { MenuKey, SlotState, NavbarItemState, VisibilityModalState, FormularioRutaOption, MenuTagFormState, USER_MENU_SLOTS, EMPTY_TAG_FORM, normalizeCode } from './parametrizacionMenuTipos';
+
+/** TenantGlobales enlazados a algún rol global activo, sin repetir. */
+const tenantsDesdeRoles = (res: any): TenantGlobalInfo[] => {
+  const roles: any[] = Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [];
+  const porTenant = new Map<string, TenantGlobalInfo>();
+  roles.forEach((rol) => {
+    if (rol?.estado === false || !rol?.tenantGlobal) return;
+    const tg = rol.tenantGlobal;
+    const id = String(tg?.iud ?? tg?._id ?? tg ?? '').trim();
+    if (!id || porTenant.has(id)) return;
+    const codigo = typeof tg === 'object' ? String(tg?.codigoJerarquia || '').trim() : '';
+    const nombre = String(rol?.nombre || '').trim();
+    porTenant.set(id, {
+      iud: id,
+      razon_social: [codigo, nombre].filter(Boolean).join(' · ') || id,
+    } as TenantGlobalInfo);
+  });
+  return Array.from(porTenant.values());
+};
+
+/** TenantGlobales presentes en la jerarquía de usuarios. */
+const tenantsDeJerarquia = (nodos: TenantGlobalNode[]): TenantGlobalInfo[] =>
+  nodos
+    .map((tg) => tg.tenantGlobal)
+    .filter((tg): tg is TenantGlobalInfo => tg !== null);
 
 /**
  * Estado, efectos y acciones de ParametrizacionMenu. Las llamadas HTTP van por los servicios;
@@ -18,15 +44,13 @@ export function useParametrizacionMenu() {
 
   const [savingTag, setSavingTag] = useState(false);
 
-  const [slots, setSlots] = useState<Record<MenuKey, SlotState>>({
+  const [, setSlots] = useState<Record<MenuKey, SlotState>>({
     PANEL_ADMIN: { route: null, enabled: false, label: '', order: 0, saving: false, saved: false },
     MI_MEMBRESIA: { route: null, enabled: false, label: '', order: 0, saving: false, saved: false },
     MI_PERFIL: { route: null, enabled: false, label: '', order: 0, saving: false, saved: false },
   });
 
   const [navbarItems, setNavbarItems] = useState<NavbarItemState[]>([]);
-
-  const [sidebarItems, setSidebarItems] = useState<SidebarItemState[]>([]);
 
   const [visibilityModal, setVisibilityModal] = useState<VisibilityModalState>({ open: false });
 
@@ -41,8 +65,6 @@ export function useParametrizacionMenu() {
   const [tagDeleteTarget, setTagDeleteTarget] = useState<RouteMenuTag | null>(null);
 
   const [tagDeleteBusy, setTagDeleteBusy] = useState(false);
-
-  const [savingAcciones, setSavingAcciones] = useState<Record<string, boolean>>({});
 
   const [sincronizandoContadores, setSincronizandoContadores] = useState(false);
 
@@ -79,10 +101,7 @@ export function useParametrizacionMenu() {
       .then(res => {
         const nodos: TenantGlobalNode[] = res?.tenantsGlobales ?? [];
         setJerarquiaGlobales(nodos);
-        const lista: TenantGlobalInfo[] = nodos
-          .map((tg) => tg.tenantGlobal)
-          .filter((tg): tg is TenantGlobalInfo => tg !== null);
-        setTenantsGlobales(lista);
+        setTenantsGlobales(tenantsDeJerarquia(nodos));
       })
       .catch(() => {/* silencioso */});
   }, []);
@@ -96,21 +115,7 @@ export function useParametrizacionMenu() {
     getSeguridadRolesGlobales()
       .then((res: any) => {
         if (!activo) return;
-        const roles: any[] = Array.isArray(res?.rolesGlobales) ? res.rolesGlobales : [];
-        const porTenant = new Map<string, TenantGlobalInfo>();
-        roles.forEach((rol) => {
-          if (rol?.estado === false || !rol?.tenantGlobal) return;
-          const tg = rol.tenantGlobal;
-          const id = String(tg?.iud ?? tg?._id ?? tg ?? '').trim();
-          if (!id || porTenant.has(id)) return;
-          const codigo = typeof tg === 'object' ? String(tg?.codigoJerarquia || '').trim() : '';
-          const nombre = String(rol?.nombre || '').trim();
-          porTenant.set(id, {
-            iud: id,
-            razon_social: [codigo, nombre].filter(Boolean).join(' · ') || id,
-          } as TenantGlobalInfo);
-        });
-        setTenantsGlobales(Array.from(porTenant.values()));
+        setTenantsGlobales(tenantsDesdeRoles(res));
       })
       .catch(() => {/* sin acceso al catálogo de roles globales: se conserva la lista por jerarquía */});
     return () => { activo = false; };
@@ -196,16 +201,6 @@ export function useParametrizacionMenu() {
 
 
   // Rutas agrupadas por contexto de renderización
-  const rutasNavbarPublico = useMemo(
-    () =>
-      routeCatalog.filter(
-        (r) =>
-          r.mostrarEnNavbarPublico === true &&
-          isPublicRoute(r)
-      ),
-    [routeCatalog]
-  );
-
   const rutasSidebar = useMemo(
     () =>
       routeCatalog.filter(
@@ -213,15 +208,6 @@ export function useParametrizacionMenu() {
           r.mostrarEnSidebar === true &&
           isPrivateRoute(r)
       ),
-    [routeCatalog]
-  );
-
-  const rutasConConfig = useMemo(
-    () => routeCatalog.filter((r) =>
-      (r.accionesPublicas && r.accionesPublicas.length > 0) ||
-      (r.accionesPrivadas && r.accionesPrivadas.length > 0) ||
-      r.formulariosConfig?.habilitado === true
-    ),
     [routeCatalog]
   );
 
@@ -292,8 +278,12 @@ export function useParametrizacionMenu() {
   };
 
 
-  const loadCatalog = async () => {
-    setLoading(true);
+  /**
+   * Consulta el catálogo de rutas, los tags y los formularios.
+   * @param silencioso Recarga en vivo: sin indicador de carga ni avisos, conservando los slots editados.
+   */
+  const loadCatalog = async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
+    if (!silencioso) setLoading(true);
     try {
       const [catalog, menuTagsResponse, formulariosResponse] = await Promise.all([
         getRouteCatalog(),
@@ -316,19 +306,28 @@ export function useParametrizacionMenu() {
           : []
       );
 
-      const nextSlots = { ...slots };
-      for (const slot of USER_MENU_SLOTS) {
-        const route = catalog.find((r) => r.tiquetaNavb === slot.key) ?? null;
-        nextSlots[slot.key] = {
-          route,
-          enabled: route?.mostrarEnMenuUsuario === true,
-          label: route?.menuUsuarioLabel ?? '',
-          order: route?.menuUsuarioOrder ?? 0,
-          saving: false,
-          saved: false,
-        };
-      }
-      setSlots(nextSlots);
+      setSlots((previos) => {
+        const nextSlots = { ...previos };
+        for (const slot of USER_MENU_SLOTS) {
+          const route = catalog.find((r) => r.tiquetaNavb === slot.key) ?? null;
+          const actual = previos[slot.key];
+          // En vivo, un slot con cambios sin guardar conserva lo escrito.
+          const editado = silencioso && actual.route !== null && (
+            actual.enabled !== (actual.route.mostrarEnMenuUsuario === true)
+            || actual.label !== (actual.route.menuUsuarioLabel ?? '')
+            || actual.order !== (actual.route.menuUsuarioOrder ?? 0)
+          );
+          nextSlots[slot.key] = editado ? { ...actual, route } : {
+            route,
+            enabled: route?.mostrarEnMenuUsuario === true,
+            label: route?.menuUsuarioLabel ?? '',
+            order: route?.menuUsuarioOrder ?? 0,
+            saving: false,
+            saved: false,
+          };
+        }
+        return nextSlots;
+      });
 
       const nextNavbarItems = catalog
         .filter((r) => {
@@ -338,14 +337,9 @@ export function useParametrizacionMenu() {
         })
         .map((r) => ({ route: r, enabled: r.mostrarEnNavbarPublico === true, saving: false }));
       setNavbarItems(nextNavbarItems);
-      setSidebarItems(
-        catalog
-          .filter((r) => r.mostrarEnSidebar === true && isPrivateRoute(r))
-          .map((route) => ({ route, enabled: route.mostrarEnSidebar === true, saving: false }))
-      );
     } catch (error) {
       console.error(error);
-      toast.error('No se pudo cargar la parametrizacion del menu.');
+      if (!silencioso) toast.error('No se pudo cargar la parametrizacion del menu.');
     } finally {
       setLoading(false);
     }
@@ -355,6 +349,28 @@ export function useParametrizacionMenu() {
   useEffect(() => {
     loadCatalog();
   }, []);
+
+  /** Repite en silencio las consultas de alcance (jerarquía, roles globales y SuperAdmins). */
+  const refrescarAlcance = async () => {
+    if (actorScope.tenantCorporativoId) return;
+    const [jerarquia, roles, superAdmins] = await Promise.allSettled([
+      getJerarquiaUsuarios(),
+      getSeguridadRolesGlobales(),
+      getTenantsSuperAdmin(true),
+    ]);
+    const nodos: TenantGlobalNode[] | null = jerarquia.status === 'fulfilled' ? jerarquia.value?.tenantsGlobales ?? [] : null;
+    if (nodos) setJerarquiaGlobales(nodos);
+    if (roles.status === 'fulfilled') setTenantsGlobales(tenantsDesdeRoles(roles.value));
+    else if (nodos) setTenantsGlobales(tenantsDeJerarquia(nodos));
+    if (superAdmins.status === 'fulfilled') {
+      setSuperAdminTenants(Array.isArray(superAdmins.value?.tenants) ? superAdmins.value.tenants : []);
+    }
+  };
+
+  // Rutas, tags o jerarquía cambiados en otra sesión; el formulario de tag es un borrador aparte y no se toca.
+  useGobernanzaRealtime(async () => {
+    await Promise.all([loadCatalog({ silencioso: true }), refrescarAlcance()]);
+  });
 
 
   useEffect(() => {
@@ -431,16 +447,6 @@ export function useParametrizacionMenu() {
           route.iud === item.route.iud ? { ...route, mostrarEnNavbarPublico: enabled } : route
         )
       );
-      setSidebarItems((prev) =>
-        prev.map((itemState) =>
-          itemState.route.iud === item.route.iud
-            ? {
-                ...itemState,
-                route: { ...itemState.route, mostrarEnNavbarPublico: enabled },
-              }
-            : itemState
-        )
-      );
     } catch (error) {
       console.error(error);
       toast.error('No se pudo guardar el navbar publico.');
@@ -472,19 +478,6 @@ export function useParametrizacionMenu() {
 
     try {
       await updateRoute(routeIud, { mostrarEnSidebar: enabled } as any);
-      setSidebarItems((prev) => {
-        const exists = prev.some((entry) => entry.route.iud === routeIud);
-        if (enabled && !exists) {
-          return [...prev, { route: { ...item, mostrarEnSidebar: true }, enabled: true, saving: false }];
-        }
-        return prev
-          .map((entry) =>
-            entry.route.iud === routeIud
-              ? { ...entry, enabled, route: { ...entry.route, mostrarEnSidebar: enabled } }
-              : entry
-          )
-          .filter((entry) => entry.enabled);
-      });
     } catch (error) {
       console.error(error);
       setRouteCatalog((prev) =>
@@ -592,6 +585,17 @@ export function useParametrizacionMenu() {
     }
   };
 
+  /** Activa o quita del navbar público la ruta elegida en el modal; avisa si no está en el catálogo público. */
+  const cambiarNavbarDeRutaSeleccionada = (checked: boolean): void => {
+    if (!selectedVisibilityRoute) return;
+    const index = navbarItems.findIndex((item) => item.route.iud === selectedVisibilityRoute.iud);
+    if (index >= 0) {
+      void saveNavbarItem(index, checked);
+    } else if (checked) {
+      toast.error('Esta ruta no puede activarse en navbar publico con el catalogo actual.');
+    }
+  };
+
   return {
     actorScope,
     routeOptions,
@@ -608,6 +612,7 @@ export function useParametrizacionMenu() {
     resetTagForm,
     populateTagForm,
     saveNavbarItem,
+    cambiarNavbarDeRutaSeleccionada,
     saveSidebarItem,
     handleTagSubmit,
     confirmarEliminarTag,

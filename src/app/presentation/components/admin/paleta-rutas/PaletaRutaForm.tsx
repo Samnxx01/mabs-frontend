@@ -1,16 +1,5 @@
-import React, { useState } from 'react';
-import type {
-  PaletaRuta,
-  PaletaRutaColores,
-  ImgFondoConfig,
-  BotonesConfig,
-  RutaInfo,
-} from '@/app/services/paletaRutaService';
-import {
-  DEFAULT_COLORES,
-  DEFAULT_IMG_FONDO,
-  DEFAULT_BOTONES_CONFIG,
-} from '@/app/services/paletaRutaService';
+import type { PaletaRuta, PaletaRutaColores, ImgFondoConfig, BotonesConfig, RutaInfo } from '@/app/services/paletaRutaService';
+import { usePaletaRutaForm, type FormPayload } from './hooks/usePaletaRutaForm';
 import ColorPickerField from './ColorPickerField';
 import PaletaPreview from './PaletaPreview';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -30,14 +19,7 @@ interface Props {
   cargando?: boolean;
 }
 
-export interface FormPayload {
-  rutaId: string;
-  nombre: string;
-  activa: boolean;
-  colores: PaletaRutaColores;
-  imgFondo: ImgFondoConfig;
-  botonesConfig: BotonesConfig;
-}
+export type { FormPayload };
 
 // ─── Etiquetas de campos de color ─────────────────────────────────────────────
 
@@ -67,49 +49,10 @@ export default function PaletaRutaForm({
   onCancelar,
   cargando = false,
 }: Props) {
-  const [rutaId, setRutaId] = useState<string>(
-    typeof paletaInicial?.rutaId === 'object'
-      ? paletaInicial.rutaId._id
-      : (paletaInicial?.rutaId as string | undefined) ?? ''
-  );
-  const [nombre, setNombre] = useState(paletaInicial?.nombre ?? '');
-  const [activa, setActiva] = useState(paletaInicial?.activa ?? true);
-  const [colores, setColores] = useState<PaletaRutaColores>(
-    paletaInicial?.colores ?? { ...DEFAULT_COLORES }
-  );
-  const [imgFondo, setImgFondo] = useState<ImgFondoConfig>(
-    paletaInicial?.imgFondo ?? { ...DEFAULT_IMG_FONDO }
-  );
-  const [botonesConfig, setBotonesConfig] = useState<BotonesConfig>(
-    paletaInicial?.botonesConfig ?? { ...DEFAULT_BOTONES_CONFIG }
-  );
-
-  // ─── Handlers ───────────────────────────────────────────────────────────────
-
-  const setColor = (key: keyof PaletaRutaColores) => (color: string) => {
-    setColores((prev) => ({ ...prev, [key]: color }));
-  };
-
-  const setImgField = <K extends keyof ImgFondoConfig>(
-    key: K,
-    value: ImgFondoConfig[K]
-  ) => {
-    setImgFondo((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const setBtnField = <K extends keyof BotonesConfig>(
-    key: K,
-    value: BotonesConfig[K]
-  ) => {
-    setBotonesConfig((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onGuardar({ rutaId, nombre, activa, colores, imgFondo, botonesConfig });
-  };
-
-  const rutaSeleccionada = rutasDisponibles.find((r) => r._id === rutaId);
+  const {
+    rutaId, setRutaId, nombre, setNombre, activa, setActiva, colores, setColor,
+    imgFondo, setImgField, botonesConfig, setBtnField, rutaSeleccionada, handleSubmit,
+  } = usePaletaRutaForm(paletaInicial, rutasDisponibles, onGuardar);
 
   // ─── Render ─────────────────────────────────────────────────────────────────
 

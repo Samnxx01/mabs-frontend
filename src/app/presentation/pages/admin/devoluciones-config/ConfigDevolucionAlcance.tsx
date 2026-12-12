@@ -3,10 +3,10 @@
  * Los roles y tenants se editan con el editor de rutas existente (EditarRutaModal): no hay un modelo de permisos aparte.
  */
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAlcanceConfigDevolucion } from '@/app/hooks/compras/useAlcanceConfigDevolucion';
+import { useVincularApisConAviso } from '@/app/hooks/compras/useVincularApisConAviso';
 import EditarRutaModal from '@/app/presentation/pages/admin/components/EditarRutaModal';
 import { BannerError, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
 import type { Route } from '@/app/services/routesService';
@@ -15,14 +15,7 @@ export default function ConfigDevolucionAlcance(): React.ReactElement {
   const a = useAlcanceConfigDevolucion();
   const [editando, setEditando] = useState<Route | null>(null);
 
-  const vincular = async (path: string, componente: string) => {
-    try {
-      await a.vincular(path, componente);
-      toast.success(`APIs de ${componente} vinculadas.`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudieron vincular las APIs.');
-    }
-  };
+  const vincular = useVincularApisConAviso(a.vincular);
 
   if (a.cargando) return <SkeletonFilas />;
   return (

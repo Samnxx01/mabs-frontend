@@ -1,13 +1,9 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { History, Loader2, LockOpen, RefreshCw } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { puedeDesbloquearFormularios } from '@/app/services/acceso/permisosPantalla';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import formularioBloqueoService, { type FormularioBloqueo } from '@/app/services/formularioBloqueoService';
-import { useFormularioBloqueoRealtime } from '@/app/realtime/useFormularioBloqueoRealtime';
+import { useFormulariosBloqueados } from '@/app/hooks/acceso/useFormulariosBloqueados';
 import AuditoriaCrudModal from '@/app/presentation/components/auditoria/AuditoriaCrudModal';
 
 const NOMBRES_FORMULARIO: Record<string, string> = {
@@ -27,48 +23,21 @@ const formatearFecha = (valor: string): string => {
  * valida el permiso de cada desbloqueo.
  */
 export default function DesbloquearFormulariosButton(): React.ReactElement | null {
-  const { user } = useAuth();
-  const autorizado = puedeDesbloquearFormularios(user);
-
-  const [abierto, setAbierto] = useState(false);
-
-  const [auditoriaAbierta, setAuditoriaAbierta] = useState(false);
-  const [bloqueos, setBloqueos] = useState<FormularioBloqueo[]>([]);
-  const [cargando, setCargando] = useState(false);
-  const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null);
-
-  const cargar = useCallback(async (silencioso = false, forzar = false): Promise<void> => {
-    if (!silencioso) setCargando(true);
-    try {
-      setBloqueos(await formularioBloqueoService.listar(forzar || !silencioso));
-    } catch {
-      /* se conserva la última lista */
-    } finally {
-      if (!silencioso) setCargando(false);
-    }
-  }, []);
-
-  // Sin polling: carga al autorizarse/abrir el panel y se refresca cuando el servidor avisa (socket) que cambió un bloqueo.
-  useEffect(() => {
-    if (!autorizado) return;
-    void cargar(true);
-  }, [autorizado, abierto, cargar]);
-  useFormularioBloqueoRealtime(() => cargar(true, true), autorizado);
+  const {
+    autorizado,
+    abierto,
+    setAbierto,
+    abrirPanel,
+    auditoriaAbierta,
+    setAuditoriaAbierta,
+    bloqueos,
+    cargando,
+    cargar,
+    desbloqueandoId,
+    desbloquear,
+  } = useFormulariosBloqueados();
 
   if (!autorizado) return null;
-
-  const desbloquear = async (bloqueo: FormularioBloqueo): Promise<void> => {
-    setDesbloqueandoId(bloqueo.id);
-    try {
-      await formularioBloqueoService.desbloquear(bloqueo.id);
-      toast.success('Formulario desbloqueado');
-      await cargar(true, true);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo desbloquear el formulario');
-    } finally {
-      setDesbloqueandoId(null);
-    }
-  };
 
   return (
     <>
@@ -76,7 +45,7 @@ export default function DesbloquearFormulariosButton(): React.ReactElement | nul
         variant="ghost"
         size="icon"
         className="relative h-9 w-9"
-        onClick={() => { setAbierto(true); void cargar(); }}
+        onClick={abrirPanel}
         title="Formularios bloqueados"
       >
         <LockOpen className="h-5 w-5" />

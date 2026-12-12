@@ -1,12 +1,8 @@
 import { CronosSyncLimitesSection } from './CronosSyncLimitesSection';
-import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Loader2 } from 'lucide-react';
 
-import {
-  tenantDbService,
-  type CronSyncHijosSettings,
-} from '@/app/services/tenantDbService';
+import type { CronSyncHijosSettings } from '@/app/services/tenantDbService';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -25,108 +21,14 @@ import { CronosSyncJerarquiaModoSection } from './CronosSyncJerarquiaModoSection
 import { CronosSyncJerarquiaAlcanceSection } from './CronosSyncJerarquiaAlcanceSection';
 import { CronosSyncJerarquiaDestinosSection } from './CronosSyncJerarquiaDestinosSection';
 import { CronosSyncSeguimientoSection } from './CronosSyncSeguimientoSection';
-
-const DEFAULT_FORM: CronSyncHijosSettings = {
-  limiteOperacionSegundos: 30,
-  limiteCorridaMinutos: 10,
-  limiteLatenciaNodeMs: 200,
-  habilitado: false,
-  cronExpresion: '0 3 * * *',
-  incluirColeccionesAutoSync: false,
-  habilitadoSubidaJerarquia: false,
-  cronExpresionSubidaJerarquia: '0 4 * * *',
-  modoSubidaJerarquia: 'incremental',
-  origenesSubidaJerarquia: [],
-  soloColeccionesSyncGuardadas: true,
-  zonaHoraria: 'America/Bogota',
-  actualizadoEl: null,
-};
-
-function mapApiToForm(d: CronSyncHijosSettings): CronSyncHijosSettings {
-  return {
-    limiteOperacionSegundos: d.limiteOperacionSegundos ?? 30,
-    limiteCorridaMinutos: d.limiteCorridaMinutos ?? 10,
-    limiteLatenciaNodeMs: d.limiteLatenciaNodeMs ?? 200,
-    habilitado: d.habilitado,
-    cronExpresion: d.cronExpresion,
-    incluirColeccionesAutoSync: d.incluirColeccionesAutoSync,
-    habilitadoSubidaJerarquia: d.habilitadoSubidaJerarquia ?? false,
-    cronExpresionSubidaJerarquia: d.cronExpresionSubidaJerarquia ?? '0 4 * * *',
-    modoSubidaJerarquia: d.modoSubidaJerarquia ?? 'incremental',
-    origenesSubidaJerarquia: d.origenesSubidaJerarquia ?? [],
-    soloColeccionesSyncGuardadas: d.soloColeccionesSyncGuardadas !== false,
-    zonaHoraria: d.zonaHoraria || 'America/Bogota',
-    actualizadoEl: d.actualizadoEl ?? null,
-  };
-}
+import { useCronSyncHijos } from './useCronSyncHijos';
 
 export interface CronosSyncHijosTabProps {
   esSuperAdmin: boolean;
 }
 
 export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabProps) {
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<CronSyncHijosSettings>(DEFAULT_FORM);
-
-  const cargar = useCallback(async () => {
-    if (!esSuperAdmin) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await tenantDbService.obtenerCronSyncHijosSettings();
-      setForm(mapApiToForm(res.data));
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'No se pudo cargar la configuración';
-      toast.error(msg);
-      setForm(DEFAULT_FORM);
-    } finally {
-      setLoading(false);
-    }
-  }, [esSuperAdmin]);
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
-
-  const guardar = async () => {
-    if (!esSuperAdmin) return;
-    const limites = [
-      [form.limiteOperacionSegundos, 1, 300],
-      [form.limiteCorridaMinutos, 1, 120],
-      [form.limiteLatenciaNodeMs, 50, 5000],
-    ];
-    if (limites.some(([valor, min, max]) => !Number.isInteger(valor) || valor < min || valor > max)) {
-      toast.warning('Revisa los l\u00edmites de copia: deben ser enteros dentro de los rangos indicados.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await tenantDbService.guardarCronSyncHijosSettings({
-        limiteOperacionSegundos: form.limiteOperacionSegundos,
-        limiteCorridaMinutos: form.limiteCorridaMinutos,
-        limiteLatenciaNodeMs: form.limiteLatenciaNodeMs,
-        habilitado: form.habilitado,
-        cronExpresion: form.cronExpresion.trim(),
-        incluirColeccionesAutoSync: form.incluirColeccionesAutoSync,
-        habilitadoSubidaJerarquia: form.habilitadoSubidaJerarquia,
-        cronExpresionSubidaJerarquia: form.cronExpresionSubidaJerarquia.trim(),
-        modoSubidaJerarquia: form.modoSubidaJerarquia,
-        origenesSubidaJerarquia: form.origenesSubidaJerarquia,
-        soloColeccionesSyncGuardadas: form.soloColeccionesSyncGuardadas,
-        zonaHoraria: form.zonaHoraria,
-      });
-      toast.success(res.msg ?? 'Configuración guardada');
-      setForm(mapApiToForm(res.data));
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar';
-      toast.error(msg);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { loading, saving, form, setForm, guardar } = useCronSyncHijos(esSuperAdmin);
 
   const cambiarEstado = <K extends keyof CronSyncHijosSettings,>(campo: K, valor: CronSyncHijosSettings[K], mensaje: string) => {
     if (form[campo] === valor) return;

@@ -1,47 +1,18 @@
-import React, { useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Copy, Link2, Loader2, Orbit, Sparkles } from 'lucide-react';
-import {
-    buildReferralShareUrl,
-    generarEnlaceConAttribution,
-    type ReferralAttributionResult,
-} from '@/app/services/referralAttributionService';
-
-function copyToClipboard(value: string, label: string): void {
-    navigator.clipboard.writeText(value)
-        .then(() => toast.success(`${label} copiado correctamente.`))
-        .catch(() => toast.error(`No fue posible copiar ${label.toLowerCase()}.`));
-}
+import { useGenerarEnlaceReferido } from '@/app/presentation/pages/admin/hooks/useGenerarEnlaceReferido';
+import { useCopiarConAviso } from '@/app/hooks/useCopiarConAviso';
 
 export default function GeneradorEnlaceAttribution(): React.ReactElement {
-    const [emailCliente, setEmailCliente] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState<ReferralAttributionResult | null>(null);
-
-    const handleGenerate = async (): Promise<void> => {
-        try {
-            setLoading(true);
-            const data = await generarEnlaceConAttribution({
-                emailCliente: emailCliente.trim() || undefined,
-                originType: 'membresia',
-                redirectTo: 'referidos',
-            });
-
-            setResult(data);
-            toast.success(data.msg || 'Enlace con attribution generado correctamente.');
-        } catch (error) {
-            const message = error instanceof Error ? error.message : 'No fue posible generar el enlace con attribution.';
-            toast.error(message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const enlaceCompleto = result ? buildReferralShareUrl(result, 'referidos') : '';
+    const { emailCliente, setEmailCliente, loading, result, generatedLink: enlaceCompleto, handleGenerate } = useGenerarEnlaceReferido({
+        exito: 'Enlace con attribution generado correctamente.',
+        error: 'No fue posible generar el enlace con attribution.',
+    });
+    const copiar = useCopiarConAviso();
 
     return (
         <div className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
@@ -138,7 +109,7 @@ export default function GeneradorEnlaceAttribution(): React.ReactElement {
                                     variant="outline"
                                     size="icon"
                                     disabled={!enlaceCompleto}
-                                    onClick={() => copyToClipboard(enlaceCompleto, 'Enlace')}
+                                    onClick={() => copiar(enlaceCompleto, 'Enlace')}
                                 >
                                     <Copy className="h-4 w-4" />
                                 </Button>

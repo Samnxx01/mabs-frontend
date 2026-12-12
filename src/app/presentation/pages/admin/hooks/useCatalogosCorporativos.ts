@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { type CatalogoCorporativo, catalogoCorporativoService } from '@/app/services/catalogoCorporativoService';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 
 /**
  * Estado, efectos y acciones de CatalogosCorporativos. Las llamadas HTTP van por los servicios;
@@ -44,6 +45,12 @@ export function useCatalogosCorporativos() {
   useEffect(() => {
     void cargarCatalogos();
   }, [cargarCatalogos]);
+
+  // Catálogos cambiados en otra sesión: se actualiza la lista sin indicador de carga; el formulario no se toca.
+  useCorporativoRealtime(async () => {
+    const res = await catalogoCorporativoService.listar();
+    setCatalogos(res?.data ?? []);
+  }, ['catalogos']);
 
 
   const handleInicializar = async () => {

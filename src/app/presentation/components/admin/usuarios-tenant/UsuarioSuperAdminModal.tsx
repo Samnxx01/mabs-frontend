@@ -1,7 +1,5 @@
-import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
-import { esAlcanceSuperAdminOTenantGlobal } from '@/app/services/acceso/alcanceUsuarios';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useMemo, useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,22 +20,17 @@ import {
 import { Loader2, RefreshCw, Shield } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import {
-    getTenantsSuperAdmin,
     describeTenantSuperAdminOption,
-    filtrarTenantsSuperAdminDestinoRegistro,
-    resolverTenantSuperAdminIdDesdeJwtScope,
     type CreateUsuarioSuperAdminData,
-    type TenantSuperAdminOption,
 } from '@/app/services/tenantUsuariosService';
 import { RH_OPTIONS } from './catalogos';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { toast } from 'react-toastify';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useUsuarioSuperAdminForm } from './hooks/useUsuarioSuperAdminForm';
 
 interface UsuarioSuperAdminModalProps {
     open: boolean;
     onClose: () => void;
-    onSubmit: (data: CreateUsuarioSuperAdminData) => Promise<any>;
+    onSubmit: (data: CreateUsuarioSuperAdminData) => Promise<unknown>;
     isSubmitting?: boolean;
     submitError?: Error | null;
     renderMode?: 'modal' | 'page';
@@ -46,43 +39,10 @@ interface UsuarioSuperAdminModalProps {
     /** Si true, el bootstrap DIOS ya existe: registro público exige tenant SuperAdmin activo. */
     diosUserExists?: boolean;
     /** Función para sincronizar canReferir globalmente en todos los tenants */
-    onSincronizarGlobalCanReferir?: (canReferir: boolean) => Promise<any>;
+    onSincronizarGlobalCanReferir?: (canReferir: boolean) => Promise<unknown>;
     isSincronizandoGlobal?: boolean;
     sincronizarGlobalError?: Error | null;
 }
-
-interface FormState {
-    tenantSuperAdminId: string;
-    correo: string;
-    password: string;
-    nombre: string;
-    apellido: string;
-    cc: string;
-    telefono: string;
-    direccion: string;
-    rh: string;
-    fecha_nacimiento: string;
-    canReferir: boolean;
-}
-
-const EMPTY_FORM: FormState = {
-    tenantSuperAdminId: '',
-    correo: '',
-    password: '',
-    nombre: '',
-    apellido: '',
-    cc: '',
-    telefono: '',
-    direccion: '',
-    rh: '',
-    fecha_nacimiento: '',
-    canReferir: true,
-};
-
-const mensajeErrorApi = (err: unknown, fallback: string): string => {
-    const raw = String((err as Error)?.message || fallback).trim();
-    return raw.replace(/^\[\d{3}\]\s*/, '').trim() || fallback;
-};
 
 export const UsuarioSuperAdminModal = ({
     open,
@@ -97,176 +57,21 @@ export const UsuarioSuperAdminModal = ({
     isSincronizandoGlobal = false,
     sincronizarGlobalError,
 }: UsuarioSuperAdminModalProps): React.ReactElement => {
-    const { token, user } = useAuth();
-    const [form, setForm] = useState<FormState>(EMPTY_FORM);
-    const [publicTenants, setPublicTenants] = useState<TenantSuperAdminOption[]>([]);
-    const [loadingPublicTenants, setLoadingPublicTenants] = useState(false);
-    const [publicTenantsError, setPublicTenantsError] = useState(false);
-
-    const tenantSuperAdminIdFromScope = useMemo(
-        () => resolverTenantSuperAdminIdDesdeJwtScope(token, user),
-        [token, user],
-    );
-
-    const bajoTenantSuperAdminIdPublico = useMemo(() => {
-        if (token) return null;
-        const params = new URLSearchParams(globalThis.location?.search || '');
-        const raw = params.get('bajoTenantSuperAdminId') || params.get('tenantSuperAdminId');
-        return raw ? normalizePublicIdForApi(raw) : null;
-    }, [token]);
-
-    const tenantSuperAdminIdFromJwt = useMemo(() => {
-        if (tenantSuperAdminIdFromScope) return tenantSuperAdminIdFromScope;
-
-        const fromUser = String(
-            user?.tenantSuperAdminId ||
-            user?.auth?.tenantScope?.tenantSuperAdminId ||
-            ''
-        ).trim();
-
-        if (fromUser) return fromUser;
-        if (!token) return '';
-
-        try {
-            const [, payloadBase64] = token.split('.');
-            if (!payloadBase64) return '';
-            const normalized = payloadBase64.replace(/-/g, '+').replace(/_/g, '/');
-            const padded = normalized.padEnd(normalized.length + (4 - normalized.length % 4) % 4, '=');
-            const payload = JSON.parse(globalThis.atob(padded));
-            return String(
-                payload?.auth?.tenantScope?.tenantSuperAdminId ||
-                payload?.tenantScope?.tenantSuperAdminId ||
-                ''
-            ).trim();
-        } catch {
-            return '';
-        }
-    }, [token, user, tenantSuperAdminIdFromScope]);
-
-    useEffect(() => {
-        if (!open) {
-            setForm(EMPTY_FORM);
-            setPublicTenantsError(false);
-            return;
-        }
-
-        const puedeListarTenants =
-            !token || esAlcanceSuperAdminOTenantGlobal(scope);
-
-        if (!puedeListarTenants) {
-            setPublicTenants([]);
-            setPublicTenantsError(false);
-            return;
-        }
-
-        setLoadingPublicTenants(true);
-        setPublicTenantsError(false);
-        getTenantsSuperAdmin(
-            Boolean(token),
-            bajoTenantSuperAdminIdPublico
-                ? { bajoTenantSuperAdminId: bajoTenantSuperAdminIdPublico }
-                : undefined,
-        )
-            .then((res) => {
-                const tenantsRaw = Array.isArray(res?.tenants) ? res.tenants : [];
-                const tenants = filtrarTenantsSuperAdminDestinoRegistro(tenantsRaw, {
-                    token,
-                    tenantScopeSaId: tenantSuperAdminIdFromScope,
-                });
-                setPublicTenants(tenants);
-
-                const jwtNorm = normalizePublicIdForApi(
-                    tenantSuperAdminIdFromScope || tenantSuperAdminIdFromJwt,
-                );
-                if (jwtNorm && tenants.some((t) => resolveEntityPublicId(t) === jwtNorm)) {
-                    setForm((prev) => ({ ...prev, tenantSuperAdminId: jwtNorm }));
-                } else if (tenants.length === 1) {
-                    setForm((prev) => ({
-                        ...prev,
-                        tenantSuperAdminId: resolveEntityPublicId(tenants[0]),
-                    }));
-                }
-            })
-            .catch(() => {
-                setPublicTenants([]);
-                setPublicTenantsError(true);
-            })
-            .finally(() => setLoadingPublicTenants(false));
-    }, [open, token, scope, tenantSuperAdminIdFromJwt, tenantSuperAdminIdFromScope, bajoTenantSuperAdminIdPublico]);
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    };
-
-    const handleSelect = (field: keyof FormState) => (value: string) => {
-        setForm(prev => ({ ...prev, [field]: value }));
-    };
-
-    const capturarCierre = useCierreAltaVigente({ open, onClose });
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        const cerrarAlConfirmar = capturarCierre();
-        e.preventDefault();
-        const payload: CreateUsuarioSuperAdminData = {
-            correo: form.correo,
-            password: form.password,
-            nombre: form.nombre,
-            apellido: form.apellido,
-            cc: form.cc,
-            telefono: form.telefono,
-            direccion: form.direccion,
-            rh: form.rh,
-            fecha_nacimiento: form.fecha_nacimiento,
-            canReferir: form.canReferir,
-        };
-
-        const tenantDestino = normalizePublicIdForApi(form.tenantSuperAdminId);
-        const esBootstrapDiosPublico =
-            !token &&
-            !diosUserExists &&
-            !loadingPublicTenants &&
-            !publicTenantsError &&
-            publicTenants.length === 0;
-
-        if (!tenantDestino && !esBootstrapDiosPublico) {
-            toast.error(
-                loadingPublicTenants
-                    ? 'Espera a que carguen los tenants activos.'
-                    : publicTenants.length === 0
-                        ? !token
-                            ? 'No hay tenants SuperAdmin con registro público habilitado (estadoPublico).'
-                            : 'No hay tenants SuperAdmin activos disponibles.'
-                        : 'Selecciona el tenant SuperAdmin (corporativo asociado) donde se creará el usuario.',
-            );
-            return;
-        }
-
-        if (tenantDestino) {
-            payload.tenantSuperAdminId = tenantDestino;
-        }
-        try {
-            const result = await onSubmit(payload);
-            // El hook notifica una sola vez y devuelve undefined si la identidad ya cambio.
-            if (result) cerrarAlConfirmar();
-        } catch (err) {
-            toast.error(mensajeErrorApi(err, 'No se pudo crear el usuario SuperAdmin.'));
-        }
-    };
-
-    const handleSincronizarGlobalCanReferir = async (canReferir: boolean) => {
-        if (!onSincronizarGlobalCanReferir) return;
-        try {
-            const result = await onSincronizarGlobalCanReferir(canReferir);
-            const msg =
-                String(result?.msg || result?.message || '').trim() ||
-                'Preferencia de referidos sincronizada en todos los tenants.';
-            toast.success(msg);
-        } catch (err) {
-            toast.error(mensajeErrorApi(err, 'No se pudo sincronizar referidos globalmente.'));
-        }
-    };
-
-    const muestraSelectorTenant =
-        !token || esAlcanceSuperAdminOTenantGlobal(scope);
+    const {
+        token,
+        form,
+        handleChange,
+        handleSelect,
+        cambiarPuedeReferir,
+        handleSubmit,
+        handleSincronizarGlobalCanReferir,
+        publicTenants,
+        loadingPublicTenants,
+        publicTenantsError,
+        tenantSuperAdminIdFromScope,
+        tenantSuperAdminIdFromJwt,
+        muestraSelectorTenant,
+    } = useUsuarioSuperAdminForm({ open, onClose, onSubmit, scope, diosUserExists, onSincronizarGlobalCanReferir });
 
     const contenidoFormulario = (
         <>
@@ -498,9 +303,7 @@ export const UsuarioSuperAdminModal = ({
                             </div>
                             <Switch
                                 checked={form.canReferir}
-                                onCheckedChange={(checked) =>
-                                    setForm(prev => ({ ...prev, canReferir: checked }))
-                                }
+                                onCheckedChange={cambiarPuedeReferir}
                             />
                         </div>
 

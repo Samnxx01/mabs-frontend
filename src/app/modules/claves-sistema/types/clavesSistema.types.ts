@@ -21,3 +21,9 @@ export interface ClaveSistema {
   estado: boolean;
   actualizadoEl?: string | null;
 }
+
+/** Resultado de activar o desactivar varias claves a la vez: las que cambiaron y las que no, con su motivo. */
+export interface ResultadoEnBloque {
+  cambiadas: string[];
+  fallidas: { nombre: string; motivo: string }[];
+}

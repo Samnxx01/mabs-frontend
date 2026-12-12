@@ -123,7 +123,7 @@ const FONT_STACKS: Record<string, string> = {
  * Aplica los colores de una paleta como CSS variables en :root.
  * Convierte HEX → HSL y hace setProperty en document.documentElement.
  */
-export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
+export function aplicarPaletaEnApp(colores: Omit<ColoresPaleta, 'FONT_FAMILY'> & Partial<Pick<ColoresPaleta, 'FONT_FAMILY'>>): void {
     const root = document.documentElement;
 
     // SIN colores por defecto: un color solo se publica si está parametrizado (HEX válido). Si falta, se elimina su
@@ -151,7 +151,7 @@ export function aplicarPaletaEnApp(colores: ColoresPaleta): void {
     // muted-foreground se usa como texto secundario sobre fondo, tarjeta y superficies muted a la vez.
     const textoMuted = textoSobre(colores.COLOR_LIGHT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE);
     // La fuente no es un color: conserva su respaldo.
-    const fuenteGlobal = FONT_STACKS[colores.FONT_FAMILY] || FONT_STACKS.Poppins;
+    const fuenteGlobal = FONT_STACKS[colores.FONT_FAMILY ?? ''] || FONT_STACKS.Poppins;
 
     root.style.setProperty('--font-family-base', fuenteGlobal);
     root.style.setProperty('--font-family-heading', fuenteGlobal);

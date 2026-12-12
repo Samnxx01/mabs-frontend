@@ -11,8 +11,9 @@ test('la importacion registra ambas APIs con el formulario de Politicas runtime'
 
 test('reemplazar exige una vista previa confirmada y envia su revision', () => {
   const source = readFileSync('src/app/presentation/pages/admin/components/ImportarPoliticasJsonDialog.tsx', 'utf8');
-  assert.ok(source.includes('if (!preview || !confirmado || ocupado) return;'));
-  assert.ok(source.includes('reemplazarPoliticasJson(datos, preview.revision)'));
+  const hook = readFileSync('src/app/presentation/pages/admin/components/hooks/useImportarPoliticasJson.ts', 'utf8');
+  assert.ok(hook.includes('if (!preview || !confirmado || ocupado) return;'));
+  assert.ok(hook.includes('reemplazarPoliticasJson(datos, preview.revision)'));
   assert.ok(source.includes('ocupado || !preview || !confirmado'));
   assert.ok(source.includes('Importar JSON'));
 });

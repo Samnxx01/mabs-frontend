@@ -1,7 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
-import { type Contenedor, type CrearContenedorPayload, type Dominio, type GuardarConexionPayload, type TenantDbConfig, type TenantDisponible, contenedorService, dbConfigService } from '@/app/services/contenedorParametrizacionService';
+import { type Contenedor, type CrearContenedorPayload, type Dominio, type GuardarConexionPayload, type TenantDbConfig, type TenantDisponible, contenedorService, dbConfigService, listarDominios } from '@/app/services/contenedorParametrizacionService';
+import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
+import { useDominiosRealtime } from '@/app/realtime/useDominiosRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { toSlug, resolveId, ContenedorForm, CONTENEDOR_EMPTY, DbForm, DB_EMPTY } from './contenedorParametrizacionTipos';
 
 /**
@@ -170,6 +173,77 @@ export function useContenedorParametrizacion() {
       .catch(() => toast.error('Error al cargar datos del tenant'))
       .finally(() => setCargandoContenedores(false));
   }, []);
+
+
+  // ── Datos maestros: tenants + dominios + contenedores visibles (para la tabla por perfil) ──
+  const consultarDatosIniciales = useCallback(async () => {
+    const [t, d, v] = await Promise.all([
+      contenedorService.listarTenantsDisponibles(),
+      listarDominios(),
+      contenedorService.listarVisibles(),
+    ]);
+    if (t.ok) {
+      const data = t.data ?? [];
+      setTodosCorporativos(data);
+      // Esta pantalla opera por tenantGlobal (contenedores/config BD se listan por
+      // tenantGlobalId): una empresa que aún no tiene tenantGlobal vinculado llega con
+      // iud:'' desde el backend (ese endpoint es compartido con otra pantalla que sí la
+      // admite, usando corporativo.iud). Para el selector de arriba no sirve — y si hay
+      // más de una, duplica la key '' en el <SelectItem>. La filtramos.
+      setTenants(data.filter((tenant) => tenant.iud));
+    }
+    if (d.success) setDominios(d.data ?? []);
+    if (v.ok) setContenedoresVisibles(v.data ?? []);
+  }, []);
+
+
+  useEffect(() => {
+    setCargandoInicial(true);
+    setCargandoVisibles(true);
+    consultarDatosIniciales()
+      .catch(() => toast.error('Error cargando datos iniciales'))
+      .finally(() => {
+        setCargandoInicial(false);
+        setCargandoVisibles(false);
+      });
+  }, []);
+
+
+  // Tenant elegido en este momento, para descartar respuestas en vivo de una selección anterior.
+  const tenantIdRef = useRef(tenantId);
+  tenantIdRef.current = tenantId;
+
+  /**
+   * Repite las consultas visibles sin indicadores de carga ni avisos. Solo actualiza listas: los formularios
+   * y lo elegido dentro de los diálogos no se tocan.
+   */
+  const recargarEnSilencio = (): void => {
+    const conservar = () => { /* se conserva lo que ya está en pantalla */ };
+    consultarDatosIniciales().catch(conservar);
+    const id = tenantIdRef.current;
+    if (id) {
+      Promise.all([contenedorService.listarPorTenant(id), dbConfigService.listarActivos()])
+        .then(([c, d]) => {
+          if (id !== tenantIdRef.current) return;
+          if (c.ok) setContenedores(c.data ?? []);
+          if (d.ok) setDbConfigs((d.data ?? []).filter((cfg) => resolveId(cfg.tenantGlobal) === id));
+        })
+        .catch(conservar);
+    }
+    if (!dialogParametrizar) return;
+    dbConfigService.listarActivos()
+      .then((res) => { if (res.ok) setPTodasConfigs(res.data ?? []); })
+      .catch(conservar);
+    if (pTenantId) {
+      contenedorService.listarPorTenant(pTenantId)
+        .then((res) => { if (res.ok) setPContenedores(res.data ?? []); })
+        .catch(conservar);
+    }
+  };
+
+  useCorporativoRealtime(() => recargarEnSilencio(), ['contenedores']);
+  useDominiosRealtime(() => recargarEnSilencio(), ['dominios']);
+  useEventoRealtime('tenantDb', recargarEnSilencio);
 
 
   const handleTenantChange = (val: string) => {

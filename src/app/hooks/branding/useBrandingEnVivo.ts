@@ -1,5 +1,6 @@
 /** Efectos de marca y paleta que estaban dentro de BrandingProvider (§ Componentes sin lógica). */
-import { useEffect, type MutableRefObject } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { obtenerBrandingPublico, type BrandingConfig } from '@/app/services/brandingWidget';
 import { aplicarPaletaEnApp, restaurarPaletaLocal, type ColoresPaleta } from '@/app/utils/ColorUtils';
 import { fusionarColoresApp, type ColoresApp } from '@/app/services/coloresAppService';
@@ -44,12 +45,17 @@ export function usePaletaPorSocket(): void {
 /**
  * Carga el branding público de la ruta actual y la paleta activa; se repite al cambiar de ruta o de sesión,
  * y recarga la paleta cuando cambia la clase del documento (tema claro/oscuro).
+ * También vuelve a aplicarlo cuando el admin guarda el branding, sin retirar antes las variables ya aplicadas.
  */
 export function useBrandingPorRuta(
   pathname: string,
   token: string | null,
   appliedVarsRef: MutableRefObject<Set<string>>,
 ): void {
+  /** Carga de la ruta vigente, para repetirla en vivo sin volver a montar el efecto. */
+  const recargarRef = useRef<(() => Promise<void>) | null>(null);
+  useContenidoPublicoEnVivo('branding-widget', () => { void recargarRef.current?.(); });
+
   useEffect(() => {
     let brandingSnapshot: BrandingConfig | null = null;
 
@@ -91,9 +97,11 @@ export function useBrandingPorRuta(
       attributeFilter: ['class'],
     });
 
+    recargarRef.current = cargarBranding;
     cargarBranding();
 
     return () => {
+      recargarRef.current = null;
       observer.disconnect();
       appliedVarsRef.current.forEach((cssVar) => document.documentElement.style.removeProperty(cssVar));
       appliedVarsRef.current.clear();

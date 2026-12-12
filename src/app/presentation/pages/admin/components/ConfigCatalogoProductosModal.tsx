@@ -1,6 +1,5 @@
 import React from 'react';
 import { Settings2 } from 'lucide-react';
-import { toast } from 'react-toastify';
 import {
   Dialog,
   DialogContent,
@@ -8,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useProductoCatalogoConfig } from '@/app/hooks/useProductoCatalogoConfig';
+import { useConfigCatalogoProductosModal } from './hooks/useConfigCatalogoProductosModal';
 import ConfigCatalogoProductosPanel from './ConfigCatalogoProductosPanel';
 
 type Props = {
@@ -20,7 +19,7 @@ type Props = {
 /**
  * Capas y carga:
  * - Lazy: import() desde GestionProductos, la primera vez que se abre.
- * - Componente → hook (hooks/useProductoCatalogoConfig) → service (productosService#obtenerLimitesCatalogo y
+ * - Componente → hooks/useConfigCatalogoProductosModal → app/hooks/useProductoCatalogoConfig → service (productosService#obtenerLimitesCatalogo y
  *   #actualizarLimitesCatalogo) → cliente HTTP (services/api).
  * - Peticiones: una lectura en cada apertura; escritura al guardar. Sin socket.
  */
@@ -29,29 +28,7 @@ export default function ConfigCatalogoProductosModal({
   onOpenChange,
   onSaved,
 }: Props): React.ReactElement {
-  const {
-    config,
-    patch,
-    load,
-    save,
-    loading,
-    saving,
-  } = useProductoCatalogoConfig({ autoLoad: false });
-
-  React.useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
-
-  const handleSave = async (): Promise<void> => {
-    try {
-      await save();
-      toast.success('Parametrización del catálogo guardada.');
-      onSaved?.();
-      onOpenChange(false);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo guardar la configuración.');
-    }
-  };
+  const { config, patch, load, loading, saving, handleSave } = useConfigCatalogoProductosModal({ open, onOpenChange, onSaved });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

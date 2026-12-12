@@ -1,69 +1,20 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React from 'react';
 import { AlertTriangle, Component, Route as RouteIcon } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { getRouteCatalog, type RouteCatalogItem } from '@/app/services/routeService';
+import { useRutaDinamica } from './hooks/useRutaDinamica';
 
 interface DynamicRouteFallbackProps {
   routePath?: string;
   componentName?: string;
 }
 
-const normalizePath = (value: string): string => {
-  const trimmed = String(value || '').trim();
-  if (!trimmed) return '/';
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-};
-
-const toAdminCandidatePaths = (pathname: string): string[] => {
-  const normalized = normalizePath(pathname);
-  const candidates = [normalized];
-
-  if (normalized.startsWith('/admin/')) {
-    candidates.push(normalized.replace(/^\/admin/, ''));
-  } else {
-    candidates.push(`/admin${normalized === '/' ? '' : normalized}`);
-  }
-
-  return Array.from(new Set(candidates.map(normalizePath)));
-};
-
 export default function DynamicRouteFallback({
   routePath = '',
   componentName = '',
 }: DynamicRouteFallbackProps): React.ReactElement {
-  const location = useLocation();
-  const [catalogRoute, setCatalogRoute] = useState<RouteCatalogItem | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadRoute = async (): Promise<void> => {
-      try {
-        setLoading(true);
-        const catalog = await getRouteCatalog();
-        if (!active) return;
-
-        const candidates = toAdminCandidatePaths(routePath || location.pathname);
-        const found = catalog.find((route) => candidates.includes(normalizePath(route.path))) || null;
-        setCatalogRoute(found);
-      } catch (error) {
-        console.error('Error cargando metadata de la ruta dinámica:', error);
-        if (!active) return;
-        setCatalogRoute(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void loadRoute();
-    return () => {
-      active = false;
-    };
-  }, [location.pathname, routePath]);
+  const { catalogRoute, loading, pathname } = useRutaDinamica(routePath);
 
   return (
     <div className="p-6">
@@ -90,7 +41,7 @@ export default function DynamicRouteFallback({
                 <RouteIcon className="h-4 w-4" />
                 Ruta
               </div>
-              <p className="font-mono text-sm">{catalogRoute?.path || routePath || location.pathname}</p>
+              <p className="font-mono text-sm">{catalogRoute?.path || routePath || pathname}</p>
             </div>
 
             <div className="rounded-lg border bg-muted/30 p-4">

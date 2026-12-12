@@ -65,7 +65,8 @@ export const fmtPct = (p: number) => {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 
-export type AlcanceMultinivel = 'VER' | 'EDITAR' | 'TOTAL';
+import type { AlcanceMultinivel } from '@/app/services/admin/alcanceTenantsMultinivelUtil';
+export type { AlcanceMultinivel };
 
 
 export interface Props {

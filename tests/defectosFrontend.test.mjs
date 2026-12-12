@@ -22,6 +22,8 @@ test('el consecutivo recalculado usa «siguiente» cuando no viene «proximoCons
 });
 
 test('las publicaciones no inventan contadores al azar', () => {
-  const tarjeta = readFileSync('src/app/presentation/components/posts/PostCard.tsx', 'utf8');
-  assert.equal(tarjeta.includes('Math.random'), false);
+  // El estado de la tarjeta vive en su hook: se revisan los dos archivos.
+  for (const ruta of ['src/app/presentation/components/posts/PostCard.tsx', 'src/app/hooks/contenido/useTarjetaPost.ts']) {
+    assert.equal(readFileSync(ruta, 'utf8').includes('Math.random'), false);
+  }
 });

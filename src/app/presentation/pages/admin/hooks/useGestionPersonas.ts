@@ -5,6 +5,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoGenero, getPerfilSeguridadListarTipoNacionalidad, getPerfilSeguridadListarTipoPrefijo, getCreacionUsuTenantGlobalSelects, getTipoListarGlobalesContextoRoles, getPermisosCreacionAdminTenantCorporativos, listarPersonasPaginado, postRegistroClient } from '@/app/services/admin/gestionPersonasService';
 import { notificarResultadoAlta } from '@/app/services/acceso/resultadoCorreo';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { opcionesGeneros, opcionesNacionalidades, opcionesPrefijos, opcionesTiposDocumento } from '@/app/utils/opcionesCatalogoPersona';
 import { TenantActor, SelectOption, TenantGlobalOption, TenantCorpOption, CatalogoData, PersonaForm, PersonaListItem, EMPTY_FORM } from './gestionPersonasTipos';
 
 /**
@@ -70,18 +72,10 @@ export function useGestionPersonas() {
       ]);
 
       // Catálogos básicos
-      const tiposDocumento: SelectOption[] = docsRes.status === 'fulfilled'
-        ? (docsRes.value?.tipos ?? []).map((t: any) => ({ id: String(t?.iud || t?._id || ''), label: String(t?.nombreDocumento || t?.tipos || '') })).filter((x: SelectOption) => x.id)
-        : [];
-      const generos: SelectOption[] = generosRes.status === 'fulfilled'
-        ? (generosRes.value?.generos ?? []).map((g: any) => ({ id: String(g?.id || g?._id || ''), label: String(g?.nombre_genero || '') })).filter((x: SelectOption) => x.id)
-        : [];
-      const nacionalidades: SelectOption[] = nacRes.status === 'fulfilled'
-        ? (nacRes.value?.nacionalidades ?? []).map((n: any) => ({ id: String(n?.iud || n?._id || ''), label: String(n?.naciondalidadss || n?.siglaNaciona || '') })).filter((x: SelectOption) => x.id)
-        : [];
-      const prefijos: SelectOption[] = prefRes.status === 'fulfilled'
-        ? (prefRes.value?.prefijos ?? []).map((p: any) => ({ id: String(p?.iud || p?._id || ''), label: String(p?.prefijoTelefonicoPais || '') })).filter((x: SelectOption) => x.id)
-        : [];
+      const tiposDocumento: SelectOption[] = docsRes.status === 'fulfilled' ? opcionesTiposDocumento(docsRes.value) : [];
+      const generos: SelectOption[] = generosRes.status === 'fulfilled' ? opcionesGeneros(generosRes.value) : [];
+      const nacionalidades: SelectOption[] = nacRes.status === 'fulfilled' ? opcionesNacionalidades(nacRes.value) : [];
+      const prefijos: SelectOption[] = prefRes.status === 'fulfilled' ? opcionesPrefijos(prefRes.value) : [];
 
       setCatalogos({ tiposDocumento, generos, nacionalidades, prefijos });
 
@@ -131,6 +125,22 @@ export function useGestionPersonas() {
 
 
   useEffect(() => { void cargarCatalogos(); }, [cargarCatalogos]);
+
+  // Catálogos de perfil cambiados por el admin: se releen en silencio sin tocar el formulario en curso.
+  useEventoRealtime('catalogosPerfil', () => {
+    const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
+    void Promise.allSettled([
+      getPerfilSeguridadTipoDocumentos(API),
+      getPerfilSeguridadListarTipoGenero(API),
+      getPerfilSeguridadListarTipoNacionalidad(API),
+      getPerfilSeguridadListarTipoPrefijo(API),
+    ]).then(([docs, generos, nac, pref]) => setCatalogos((previo) => ({
+      tiposDocumento: docs.status === 'fulfilled' ? opcionesTiposDocumento(docs.value) : previo.tiposDocumento,
+      generos: generos.status === 'fulfilled' ? opcionesGeneros(generos.value) : previo.generos,
+      nacionalidades: nac.status === 'fulfilled' ? opcionesNacionalidades(nac.value) : previo.nacionalidades,
+      prefijos: pref.status === 'fulfilled' ? opcionesPrefijos(pref.value) : previo.prefijos,
+    })));
+  });
 
 
   // ─── Cargar TenantCorporativos al cambiar tenantGlobal ──────────────────────

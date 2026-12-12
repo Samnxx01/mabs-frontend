@@ -1,6 +1,8 @@
 import React from 'react';
 import { Pencil, Plus, Save, Trash2, Warehouse } from 'lucide-react';
 import type { BodegaInventario } from '@/app/services/inventarioService';
+import type { BodegaFormState, CiudadRow, GeoDepartamentoRow } from '@/app/services/inventario/bodegaFormulario';
+import { useInventarioBodegasForm } from './hooks/useInventarioBodegasForm';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,28 +22,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 
-type BodegaFormState = {
-  nombre: string;
-  descripcion: string;
-  depId: string;
-  ciudadId: string;
-  municipiosExtra: string[];
-  estado: boolean;
-};
-
-type GeoDepartamentoRow = {
-  departamentoId: string;
-  nombre_Departamento?: string;
-  nombre_departamento?: string;
-  nombre_Dapartamento?: string;
-  ciudades?: Array<{ ciudadId: string; nombre_ciudad: string }>;
-};
-
-type CiudadRow = {
-  ciudadId: string;
-  nombre_ciudad: string;
-};
-
 type InventarioBodegasTabProps = {
   bodegaForm?: BodegaFormState;
   setBodegaForm: React.Dispatch<React.SetStateAction<BodegaFormState>>;
@@ -59,28 +39,6 @@ type InventarioBodegasTabProps = {
   iniciarEdicionBodega: (doc: BodegaInventario) => void;
   confirmarEliminarBodega: () => Promise<void>;
 };
-
-const getDepartamentoNombre = (departamento: GeoDepartamentoRow, nombres: Record<string, string>): string =>
-  nombres[String(departamento.departamentoId)] ??
-  departamento.nombre_departamento ??
-  departamento.nombre_Dapartamento ??
-  departamento.nombre_Departamento ??
-  String(departamento.departamentoId);
-
-const EMPTY_BODEGA_FORM: BodegaFormState = {
-  nombre: '',
-  descripcion: '',
-  depId: '',
-  ciudadId: '',
-  municipiosExtra: [],
-  estado: true,
-};
-
-const normalizeBodegaForm = (form?: Partial<BodegaFormState> | null): BodegaFormState => ({
-  ...EMPTY_BODEGA_FORM,
-  ...(form ?? {}),
-  municipiosExtra: Array.isArray(form?.municipiosExtra) ? form.municipiosExtra : [],
-});
 
 const bodegaId = (bodega: BodegaInventario): string =>
   String(bodega._id || bodega.iud || bodega.nombre || '').trim();
@@ -112,9 +70,26 @@ export default function InventarioBodegasTab({
   iniciarEdicionBodega,
   confirmarEliminarBodega,
 }: InventarioBodegasTabProps): React.ReactElement {
-  const bodegaForm = normalizeBodegaForm(rawBodegaForm);
-  const departamentoCabecera = bodegaDepartamentos.find((d) => String(d.departamentoId) === String(bodegaForm.depId));
-  const ciudadCabecera = bodegaCiudades.find((c) => String(c.ciudadId) === String(bodegaForm.ciudadId));
+  const {
+    bodegaForm,
+    departamentos,
+    municipios,
+    nombreDepartamentoCabecera,
+    nombreCiudadCabecera,
+    totalCobertura,
+    cambiarNombre,
+    cambiarDescripcion,
+    cambiarDepartamento,
+    cambiarCiudad,
+    alternarMunicipio,
+    cambiarEstado,
+  } = useInventarioBodegasForm({
+    bodegaForm: rawBodegaForm,
+    setBodegaForm,
+    bodegaDepartamentos,
+    bodegaCiudades,
+    departamentoNombres,
+  });
 
   return (
     <div className="space-y-4">
@@ -135,7 +110,7 @@ export default function InventarioBodegasTab({
               <Label>Nombre</Label>
               <Input
                 value={bodegaForm.nombre}
-                onChange={(event) => setBodegaForm((prev) => ({ ...normalizeBodegaForm(prev), nombre: event.target.value }))}
+                onChange={(event) => cambiarNombre(event.target.value)}
                 placeholder="BODEGA-PRINCIPAL"
                 className="border-input bg-background"
                 disabled={!!editingBodegaId}
@@ -146,7 +121,7 @@ export default function InventarioBodegasTab({
               <Label>Descripcion</Label>
               <Input
                 value={bodegaForm.descripcion}
-                onChange={(event) => setBodegaForm((prev) => ({ ...normalizeBodegaForm(prev), descripcion: event.target.value }))}
+                onChange={(event) => cambiarDescripcion(event.target.value)}
                 className="border-input bg-background"
               />
             </div>
@@ -154,15 +129,15 @@ export default function InventarioBodegasTab({
               <Label>Departamento</Label>
               <Select
                 value={bodegaForm.depId || undefined}
-                onValueChange={(val) => setBodegaForm((prev) => ({ ...normalizeBodegaForm(prev), depId: val, ciudadId: '', municipiosExtra: [] }))}
+                onValueChange={cambiarDepartamento}
               >
                 <SelectTrigger className="border-input bg-background">
                   <SelectValue placeholder="Selecciona departamento" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72 border-border bg-popover text-popover-foreground">
-                  {bodegaDepartamentos.map((d) => (
+                  {departamentos.map((d) => (
                     <SelectItem key={d.departamentoId} value={String(d.departamentoId)}>
-                      {getDepartamentoNombre(d, departamentoNombres)}
+                      {d.nombre}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -172,16 +147,7 @@ export default function InventarioBodegasTab({
               <Label>Ciudad</Label>
               <Select
                 value={bodegaForm.ciudadId || undefined}
-                onValueChange={(val) => setBodegaForm((prev) => {
-                  const normalized = normalizeBodegaForm(prev);
-                  return {
-                  ...normalized,
-                  ciudadId: val,
-                  municipiosExtra: normalized.municipiosExtra.filter((id) =>
-                    bodegaCiudades.some((c) => String(c.ciudadId) === String(id))
-                  ),
-                };
-                })}
+                onValueChange={cambiarCiudad}
                 disabled={!bodegaForm.depId}
               >
                 <SelectTrigger className="border-input bg-background">
@@ -205,40 +171,25 @@ export default function InventarioBodegasTab({
                 Los municipios listados son los del departamento seleccionado. La ciudad elegida arriba es la cabecera; marca los demas en los que tambien opera la bodega.
               </p>
               <div className="max-h-52 space-y-1 overflow-y-auto overscroll-contain pr-1">
-                {bodegaCiudades.map((c) => {
-                  const isPrincipal = String(c.ciudadId) === String(bodegaForm.ciudadId);
-                  const checkedExtra = bodegaForm.municipiosExtra.some((id) => String(id) === String(c.ciudadId));
-                  const checked = isPrincipal || checkedExtra;
-                  return (
-                    <label
-                      key={String(c.ciudadId)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 transition-colors hover:bg-muted/50"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        disabled={isPrincipal}
-                        onCheckedChange={(v) => {
-                          if (isPrincipal) return;
-                          setBodegaForm((prev) => {
-                            const normalized = normalizeBodegaForm(prev);
-                            if (v === true) {
-                              if (normalized.municipiosExtra.some((id) => String(id) === String(c.ciudadId))) return normalized;
-                              return { ...normalized, municipiosExtra: [...normalized.municipiosExtra, String(c.ciudadId)] };
-                            }
-                            return {
-                              ...normalized,
-                              municipiosExtra: normalized.municipiosExtra.filter((id) => String(id) !== String(c.ciudadId)),
-                            };
-                          });
-                        }}
-                      />
-                      <span className={`text-sm ${isPrincipal ? 'font-semibold text-foreground' : 'text-foreground'}`}>
-                        {c.nombre_ciudad}
-                        {isPrincipal ? ' · cabecera' : ''}
-                      </span>
-                    </label>
-                  );
-                })}
+                {municipios.map((c) => (
+                  <label
+                    key={String(c.ciudadId)}
+                    className="flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 transition-colors hover:bg-muted/50"
+                  >
+                    <Checkbox
+                      checked={c.marcado}
+                      disabled={c.esPrincipal}
+                      onCheckedChange={(v) => {
+                        if (c.esPrincipal) return;
+                        alternarMunicipio(c.ciudadId, v === true);
+                      }}
+                    />
+                    <span className={`text-sm ${c.esPrincipal ? 'font-semibold text-foreground' : 'text-foreground'}`}>
+                      {c.nombre}
+                      {c.esPrincipal ? ' · cabecera' : ''}
+                    </span>
+                  </label>
+                ))}
               </div>
             </div>
           ) : null}
@@ -247,12 +198,12 @@ export default function InventarioBodegasTab({
             <p className="text-xs text-muted-foreground">
               Cabecera:{' '}
               <span className="font-medium text-foreground">
-                {departamentoCabecera ? getDepartamentoNombre(departamentoCabecera, departamentoNombres) : bodegaForm.depId}
+                {nombreDepartamentoCabecera}
                 {' · '}
-                {ciudadCabecera?.nombre_ciudad}
+                {nombreCiudadCabecera}
               </span>
-              {1 + bodegaForm.municipiosExtra.length > 1 ? (
-                <span className="text-foreground"> - Cobertura: {1 + bodegaForm.municipiosExtra.length} municipios</span>
+              {totalCobertura > 1 ? (
+                <span className="text-foreground"> - Cobertura: {totalCobertura} municipios</span>
               ) : null}
             </p>
           ) : null}
@@ -262,7 +213,7 @@ export default function InventarioBodegasTab({
               <Switch
                 id="bodega-activa"
                 checked={bodegaForm.estado}
-                onCheckedChange={(v) => setBodegaForm((prev) => ({ ...normalizeBodegaForm(prev), estado: v === true }))}
+                onCheckedChange={(v) => cambiarEstado(v === true)}
               />
               <Label htmlFor="bodega-activa" className="cursor-pointer text-sm font-normal leading-none">
                 Bodega activa (visible en listados y selectores)

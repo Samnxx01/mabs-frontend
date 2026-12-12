@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Building2, Calendar as CalendarIcon, FileText, Globe, Loader2, Save } from 'lucide-react';
-import { format, isValid, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { toast } from 'react-toastify';
-import { cargarCatalogosPerfilCorporativo, crearPerfilCorporativo } from '@/app/services/perfilCorporativoService';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -22,118 +20,33 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import {
+  etiquetaSociedad,
+  fechaConstitucionLegible,
+  fechaConstitucionNoPermitida,
+  fechaFormulario,
+} from '@/app/services/perfilCorporativoFormulario';
+import { usePerfilCorporativoCreate } from './hooks/usePerfilCorporativoCreate';
 
 interface PerfilCorporativoCreateModalProps {
   open: boolean;
   onClose: () => void;
 }
 
-interface FormState {
-  razon_social: string;
-  titulo: string;
-  descripcion: string;
-  represeLegaEmpresa: string;
-  nit_ruc_rtn: string;
-  tipo_sociedad: string;
-  direccion_empresa: string;
-  direccion_empresa_relacion: string;
-  movil_corporativo: string;
-  descripcion_mision_empresa: string;
-  descripcion_vision_empresa: string;
-  fecha_constitucion: string;
-  camara_comercio: string;
-  estado: boolean;
-}
-
-const EMPTY_FORM: FormState = {
-  razon_social: '',
-  titulo: '',
-  descripcion: '',
-  represeLegaEmpresa: '',
-  nit_ruc_rtn: '',
-  tipo_sociedad: '',
-  direccion_empresa: '',
-  direccion_empresa_relacion: '',
-  movil_corporativo: '',
-  descripcion_mision_empresa: '',
-  descripcion_vision_empresa: '',
-  fecha_constitucion: '',
-  camara_comercio: '',
-  estado: false,
-};
-
 export function PerfilCorporativoCreateModal({
   open,
   onClose,
 }: PerfilCorporativoCreateModalProps): React.ReactElement {
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [submitting, setSubmitting] = useState(false);
-  const [representantes, setRepresentantes] = useState<any[]>([]);
-  const [tiposSociedad, setTiposSociedad] = useState<any[]>([]);
-  const [direcciones, setDirecciones] = useState<any[]>([]);
-  const [loadingCatalogos, setLoadingCatalogos] = useState(false);
-
-  const tiposSociedadUnicos = tiposSociedad.filter((item, index, array) => {
-    const id = resolveEntityPublicId(item);
-    if (id) {
-      return array.findIndex((candidate) => resolveEntityPublicId(candidate) === id) === index;
-    }
-
-    const key = `${String(item?.tipo_sociedad || '').trim()}|${String(item?.nombre_sociedad || '').trim()}`;
-    return array.findIndex((candidate) => (
-      `${String(candidate?.tipo_sociedad || '').trim()}|${String(candidate?.nombre_sociedad || '').trim()}`
-    ) === key) === index;
-  });
-
-  useEffect(() => {
-    if (!open) {
-      setForm(EMPTY_FORM);
-      return;
-    }
-
-    const fetchCatalogos = async (): Promise<void> => {
-      try {
-        setLoadingCatalogos(true);
-        const catalogos = await cargarCatalogosPerfilCorporativo();
-
-        setRepresentantes(catalogos.representantes);
-        setTiposSociedad(catalogos.tiposSociedad);
-        setDirecciones(catalogos.direcciones);
-      } catch (error) {
-        console.error('Error cargando catalogos corporativos:', error);
-        toast.error('No se pudieron cargar los catálogos del perfil corporativo');
-      } finally {
-        setLoadingCatalogos(false);
-      }
-    };
-
-    void fetchCatalogos();
-  }, [open]);
-
-  const updateField = (field: keyof FormState, value: string | boolean) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSubmitting(true);
-
-    try {
-      const res = await crearPerfilCorporativo({ ...form });
-
-      if (res.ok) {
-        toast.success(res.msg || 'Perfil corporativo creado correctamente');
-        onClose();
-      } else {
-        toast.error(res.msg || 'No se pudo crear el perfil corporativo');
-      }
-    } catch (error: any) {
-      console.error('Error creando perfil corporativo:', error);
-      toast.error(error?.message || 'Error creando perfil corporativo');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    form,
+    updateField,
+    handleSubmit,
+    submitting,
+    loadingCatalogos,
+    representantes,
+    direcciones,
+    tiposSociedadUnicos,
+  } = usePerfilCorporativoCreate(open, onClose);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -196,12 +109,9 @@ export function PerfilCorporativoCreateModal({
                   <SelectContent>
                     {tiposSociedadUnicos.map((item) => {
                       const id = resolveEntityPublicId(item);
-                      const tipoCatalogo = typeof item.tipo_sociedad === 'object'
-                        ? item.tipo_sociedad
-                        : item;
                       return (
                       <SelectItem key={id} value={id}>
-                        {tipoCatalogo.tipo_sociedad || tipoCatalogo.nombre_sociedad || 'Sociedad'} - {item.nombre_sociedad}
+                        {etiquetaSociedad(item)}
                       </SelectItem>
                       );
                     })}
@@ -276,9 +186,7 @@ export function PerfilCorporativoCreateModal({
                       )}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {form.fecha_constitucion && isValid(parseISO(form.fecha_constitucion))
-                        ? format(parseISO(form.fecha_constitucion), 'PPP', { locale: es })
-                        : <span>Seleccionar fecha</span>}
+                      {fechaConstitucionLegible(form.fecha_constitucion) ?? <span>Seleccionar fecha</span>}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
@@ -288,8 +196,8 @@ export function PerfilCorporativoCreateModal({
                       fromYear={1900}
                       toYear={new Date().getFullYear()}
                       selected={form.fecha_constitucion ? parseISO(form.fecha_constitucion) : undefined}
-                      onSelect={(date) => updateField('fecha_constitucion', date ? format(date, 'yyyy-MM-dd') : '')}
-                      disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
+                      onSelect={(date) => updateField('fecha_constitucion', fechaFormulario(date))}
+                      disabled={fechaConstitucionNoPermitida}
                       locale={es}
                     />
                   </PopoverContent>

@@ -1,4 +1,4 @@
-import { toast } from 'react-toastify';
+import { copiarConAviso } from '@/app/utils/copiarValor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,11 +91,7 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
                         {audit.referenciaPersonalizada && <Button
                           type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0"
                           aria-label="Copiar referencia personalizada Wompi" title="Copiar referencia personalizada Wompi"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(audit.referenciaPersonalizada)
-                              .then(() => toast.success('Referencia copiada'))
-                              .catch(() => toast.error('No se pudo copiar la referencia'));
-                          }}
+                          onClick={() => void copiarConAviso(audit.referenciaPersonalizada, 'Referencia copiada', 'No se pudo copiar la referencia')}
                         ><Copy className="h-3.5 w-3.5" /></Button>}
                       </div>
                       {audit.referencia && audit.referencia !== audit.referenciaPersonalizada &&
@@ -107,11 +103,7 @@ export function PedidosAuditoriaDialog({ cargarAuditorias, auditoriaOpen, setAud
                         {audit.transactionId && <Button
                           type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0"
                           aria-label="Copiar código de la transacción" title="Copiar código de la transacción"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(String(audit.transactionId))
-                              .then(() => toast.success('Transacción copiada'))
-                              .catch(() => toast.error('No se pudo copiar la transacción'));
-                          }}
+                          onClick={() => void copiarConAviso(String(audit.transactionId), 'Transacción copiada', 'No se pudo copiar la transacción')}
                         ><Copy className="h-3.5 w-3.5" /></Button>}
                       </div>
                     </TableCell>

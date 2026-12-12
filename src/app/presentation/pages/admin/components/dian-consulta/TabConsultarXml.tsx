@@ -1,36 +1,21 @@
-import { useState } from 'react';
 import { Loader2, FileSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
-import { consultarDesdeXml, type DianConsultaXmlResponse } from '@/app/services/dianService';
 import { XML_EJEMPLO, EstadoBadge } from '../../DianConsultaPartes';
 import { RespuestaJson } from './RespuestaJson';
+import { useTabConsultarXml } from './hooks/useTabConsultarXml';
 
 export function TabConsultarXml() {
-  const [xml, setXml] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [resultado, setResultado] = useState<DianConsultaXmlResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleConsultar = async () => {
-    if (!xml.trim()) {
-      setError('Pega el contenido XML de la factura.');
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setResultado(null);
-    try {
-      const res = await consultarDesdeXml(xml.trim());
-      setResultado(res);
-    } catch (err: any) {
-      setError(err?.message || 'Error al procesar el XML o consultar DIAN');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    xml,
+    setXml,
+    loading,
+    resultado,
+    error,
+    handleConsultar,
+  } = useTabConsultarXml();
 
   return (
     <div className="space-y-4">

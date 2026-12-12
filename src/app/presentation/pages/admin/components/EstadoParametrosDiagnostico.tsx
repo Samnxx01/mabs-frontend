@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { consultarConfiguracionDiagnostico, type ConfiguracionDiagnostico } from '@/app/services/configuracionDiagnosticoService';
+import React from 'react';
+import { useEstadoParametrosDiagnostico } from '../hooks/useEstadoParametrosDiagnostico';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -11,17 +10,7 @@ const etiquetas: Record<string, string> = {
 const estados = { ACTIVO: 'Activo', INACTIVO: 'Inactivo', SIN_CONFIGURAR: 'Sin parametrizar', INVALIDO: 'Valor inválido' };
 
 export default function EstadoParametrosDiagnostico({ actualizacion }: { actualizacion?: number }): React.ReactElement | null {
-  const { user } = useAuth();
-  const [datos, setDatos] = useState<ConfiguracionDiagnostico | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    let vigente = true;
-    if (!user) { setDatos(null); return; }
-    setError(false);
-    void consultarConfiguracionDiagnostico().then(data => { if (vigente) setDatos(data); })
-      .catch(() => { if (vigente) { setDatos(null); setError(true); } });
-    return () => { vigente = false; };
-  }, [user?.correo, actualizacion]);
+  const { user, datos, error } = useEstadoParametrosDiagnostico(actualizacion);
   if (!user || (datos && !datos.puedeEditar)) return null;
   return <Card>
     <CardHeader><CardTitle className="text-base">Estado de parámetros del diagnóstico</CardTitle></CardHeader>

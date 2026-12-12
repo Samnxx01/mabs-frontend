@@ -1,18 +1,12 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Download, FileSpreadsheet, Loader2, Printer } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService, { type ComprobanteEntradaDetalle } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { GovernedButton, INVENTORY_REPORT_ACTION_IDS } from '@/app/presentation/actions';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import InventarioReporteKardexEntrada from './InventarioReporteKardexEntrada';
-import {
-  descargarReporteKardexCsv,
-  imprimirReporteKardex,
-} from '@/app/presentation/pages/admin/utils/inventarioReporteKardexExport';
-import { resolveCorporateNameFromSession } from '@/lib/print/printDocument';
+import { useInventarioReporteKardexModal } from './hooks/useInventarioReporteKardexModal';
 
 export type InventarioReporteKardexModalProps = {
   open: boolean;
@@ -34,75 +28,16 @@ export default function InventarioReporteKardexModal({
   nombreCorporativo,
   onOpenChange,
 }: InventarioReporteKardexModalProps): React.ReactElement {
-  const [loading, setLoading] = React.useState(false);
-  const [exportandoSku, setExportandoSku] = React.useState(false);
-  const [detalle, setDetalle] = React.useState<ComprobanteEntradaDetalle | null>(null);
-
-  React.useEffect(() => {
-    if (!open || !recepcionId) {
-      setDetalle(null);
-      return;
-    }
-    let cancelled = false;
-    const cargar = async (): Promise<void> => {
-      try {
-        setLoading(true);
-        const data = await inventarioService.obtenerDetalleComprobanteEntrada(recepcionId);
-        if (!cancelled) setDetalle(data);
-      } catch (error) {
-        console.error('Error cargando reporte kardex:', error);
-        toast.error('No se pudo cargar el reporte de kardex.');
-        if (!cancelled) onOpenChange(false);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    void cargar();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, recepcionId, onOpenChange]);
-
-  const lineas = detalle?.reporteKardex ?? [];
-  const tieneReporte = lineas.length > 0;
-  const corporativo = nombreCorporativo || resolveCorporateNameFromSession() || 'Mabs by Gabs';
-
-  const exportarCsv = (): void => {
-    if (!detalle || !tieneReporte) {
-      toast.info('No hay líneas de kardex para exportar.');
-      return;
-    }
-    descargarReporteKardexCsv(detalle);
-    toast.success('Reporte exportado en CSV (compatible con Excel).');
-  };
-
-  const exportarExcelSku = async (): Promise<void> => {
-    const sku = lineas[0]?.sku?.trim();
-    if (!sku) {
-      toast.info('Seleccione un comprobante con kardex registrado.');
-      return;
-    }
-    const bodega = lineas[0]?.bodega?.trim();
-    try {
-      setExportandoSku(true);
-      await inventarioService.exportarKardexExcel({ sku, bodega });
-      toast.success(`Kardex histórico del SKU ${sku} exportado.`);
-    } catch (error) {
-      console.error('Error exportando kardex SKU:', error);
-      toast.error(error instanceof Error ? error.message : 'No se pudo exportar el kardex del SKU.');
-    } finally {
-      setExportandoSku(false);
-    }
-  };
-
-  const imprimir = (): void => {
-    if (!detalle || !tieneReporte) {
-      toast.info('No hay líneas de kardex para imprimir.');
-      return;
-    }
-    const ok = imprimirReporteKardex(detalle, { nombreCorporativo: corporativo });
-    if (!ok) toast.error('El navegador bloqueó la ventana de impresión.');
-  };
+  const {
+    loading,
+    exportandoSku,
+    detalle,
+    lineas,
+    tieneReporte,
+    exportarCsv,
+    exportarExcelSku,
+    imprimir,
+  } = useInventarioReporteKardexModal({ open, recepcionId, nombreCorporativo, onOpenChange });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

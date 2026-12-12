@@ -8,10 +8,14 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'react-toastify';
 import { Globe, LayoutDashboard, Loader2, Pencil, Plus, RefreshCw, Save, Settings, SlidersHorizontal, Trash2, User } from 'lucide-react';
 import { GobernanzaModuloSearchableSelect } from './gobernanza/GobernanzaModuloSearchableSelect';
-import { RouteMenuTag } from '@/app/services/routesService';
+import {
+  alternarSuperAdminDeTag,
+  alternarTenantGlobalDeTag,
+  alternarTenantGlobalPropioDeTag,
+  insigniaAlcanceTag,
+} from '@/app/services/admin/parametrizacionMenuAlcanceUtil';
 import { describeTenantSuperAdminOption } from '@/app/services/tenantUsuariosService';
 import { useParametrizacionMenu } from './hooks/useParametrizacionMenu';
 import { ICON_OPTIONS } from './hooks/parametrizacionMenuTipos';
@@ -33,6 +37,7 @@ export default function ParametrizacionMenu() {
     resetTagForm,
     populateTagForm,
     saveNavbarItem,
+    cambiarNavbarDeRutaSeleccionada,
     saveSidebarItem,
     handleTagSubmit,
     confirmarEliminarTag,
@@ -70,7 +75,7 @@ export default function ParametrizacionMenu() {
             Administra el menu del avatar y relaciona cada tag con una ruta principal por path.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={loadCatalog}>
+        <Button variant="outline" size="sm" onClick={() => void loadCatalog()}>
           <RefreshCw className="h-4 w-4 mr-2" /> Recargar
         </Button>
       </div>
@@ -201,15 +206,7 @@ export default function ParametrizacionMenu() {
                                 type="checkbox"
                                 className="h-4 w-4 rounded border-gray-300 accent-primary"
                                 checked={tagForm.tagTenantSuperAdminIds.includes(sa.iud)}
-                                onChange={(e) => {
-                                  const checked = e.target.checked;
-                                  setTagForm((prev) => {
-                                    const next = checked
-                                      ? [...prev.tagTenantSuperAdminIds.filter((x) => x !== sa.iud), sa.iud]
-                                      : prev.tagTenantSuperAdminIds.filter((x) => x !== sa.iud);
-                                    return { ...prev, tagTenantSuperAdminIds: next };
-                                  });
-                                }}
+                                onChange={(e) => setTagForm((prev) => alternarSuperAdminDeTag(prev, sa.iud, e.target.checked))}
                               />
                               <span className="leading-tight">{primary}</span>
                             </label>
@@ -236,13 +233,7 @@ export default function ParametrizacionMenu() {
                             onChange={(e) => {
                               const checked = e.target.checked;
                               const id = actorScope.tenantGlobalId!;
-                              setTagForm(prev => ({
-                                ...prev,
-                                tagTenantGlobalIds: checked
-                                  ? [...prev.tagTenantGlobalIds.filter(x => x !== id), id]
-                                  : prev.tagTenantGlobalIds.filter(x => x !== id),
-                                tagTenantCorporativoId: checked ? prev.tagTenantCorporativoId : null,
-                              }));
+                              setTagForm((prev) => alternarTenantGlobalPropioDeTag(prev, id, checked));
                             }}
                           />
                           {tenantsGlobales.find(t => t.iud === actorScope.tenantGlobalId)?.razon_social
@@ -258,19 +249,7 @@ export default function ParametrizacionMenu() {
                               type="checkbox"
                               className="h-4 w-4 rounded border-gray-300 accent-primary"
                               checked={tagForm.tagTenantGlobalIds.includes(tg.iud)}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
-                                setTagForm(prev => {
-                                  const next = checked
-                                    ? [...prev.tagTenantGlobalIds.filter(x => x !== tg.iud), tg.iud]
-                                    : prev.tagTenantGlobalIds.filter(x => x !== tg.iud);
-                                  return {
-                                    ...prev,
-                                    tagTenantGlobalIds: next,
-                                    tagTenantCorporativoId: next.length === 0 ? null : prev.tagTenantCorporativoId,
-                                  };
-                                });
-                              }}
+                              onChange={(e) => setTagForm((prev) => alternarTenantGlobalDeTag(prev, tg.iud, e.target.checked))}
                             />
                             {tg.razon_social ?? tg.titulo ?? tg.iud}
                           </label>
@@ -432,34 +411,7 @@ export default function ParametrizacionMenu() {
                     <p><span className="font-medium">Secuencia:</span> {Number(tag.secuenciaTag || 0) || '—'}</p>
                     <p><span className="font-medium">Orden:</span> {tag.order}</p>
                       <div className="flex flex-wrap gap-2 pt-1">
-                        {(() => {
-                        const saIds =
-                          Array.isArray((tag as RouteMenuTag).tenantSuperAdminIds) && (tag as RouteMenuTag).tenantSuperAdminIds!.length > 0
-                            ? (tag as RouteMenuTag).tenantSuperAdminIds!
-                            : Array.isArray(tag.scope?.tenantSuperAdminIds) && (tag.scope as { tenantSuperAdminIds?: string[] }).tenantSuperAdminIds!.length
-                              ? (tag.scope as { tenantSuperAdminIds: string[] }).tenantSuperAdminIds
-                              : tag.tenantSuperAdminId || tag.scope?.tenantSuperAdminId
-                                ? [String(tag.tenantSuperAdminId || tag.scope?.tenantSuperAdminId)]
-                                : [];
-                        const hasSuper = saIds.filter(Boolean).length > 0;
-                        const globalIds = Array.isArray((tag as any).tenantGlobalIds) && (tag as any).tenantGlobalIds.length > 0
-                          ? (tag as any).tenantGlobalIds
-                          : Array.isArray(tag.scope?.tenantGlobalIds) && (tag.scope as any).tenantGlobalIds.length > 0
-                            ? (tag.scope as any).tenantGlobalIds
-                            : (tag.tenantGlobalId || tag.scope?.tenantGlobalId)
-                              ? [tag.tenantGlobalId || tag.scope?.tenantGlobalId]
-                              : [];
-                        const hasGlobal = globalIds.filter(Boolean).length > 0;
-                        const hasCorp = !!(tag.tenantCorporativoId || tag.scope?.tenantCorporativoId);
-                        if (!hasSuper && !hasGlobal && !hasCorp) return <Badge variant="secondary">General</Badge>;
-                        if (hasSuper && !hasGlobal && !hasCorp) return <Badge variant="outline">Solo SuperAdmin</Badge>;
-                        if (hasSuper && hasGlobal && hasCorp) return <Badge variant="outline">SuperAdmin + Global + Corporativo</Badge>;
-                        if (hasSuper && hasGlobal && !hasCorp) return <Badge variant="outline">Global + SuperAdmin</Badge>;
-                        if (!hasSuper && hasGlobal && hasCorp) return <Badge variant="outline">Global + Corporativo</Badge>;
-                        if (hasGlobal) return <Badge variant="outline">{globalIds.length > 1 ? 'Multi-Global' : 'Solo Global'}</Badge>;
-                        if (hasCorp) return <Badge variant="outline">Solo Corporativo</Badge>;
-                        return <Badge variant="secondary">General</Badge>;
-                      })()}
+                        <Badge variant={insigniaAlcanceTag(tag).variant}>{insigniaAlcanceTag(tag).texto}</Badge>
                       {tag.permitirSinTenant && (
                         <Badge variant="secondary" className="bg-warning/10 text-warning border-warning/30">
                           Sin tenant
@@ -629,14 +581,7 @@ export default function ParametrizacionMenu() {
                           </div>
                           <Switch
                             checked={selectedVisibilityRoute.mostrarEnNavbarPublico === true}
-                            onCheckedChange={(checked) => {
-                              const index = navbarItems.findIndex((item) => item.route.iud === selectedVisibilityRoute.iud);
-                              if (index >= 0) {
-                                void saveNavbarItem(index, checked);
-                              } else if (checked) {
-                                toast.error('Esta ruta no puede activarse en navbar publico con el catalogo actual.');
-                              }
-                            }}
+                            onCheckedChange={cambiarNavbarDeRutaSeleccionada}
                           />
                         </div>
 

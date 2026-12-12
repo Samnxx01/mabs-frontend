@@ -77,7 +77,7 @@ export function useDashboardVenta() {
     }, [selectedConfig]);
 
     const productosConfigurados = useMemo(
-        () => productos.filter((producto) => configMap.has(producto.iud)),
+        () => productos.filter((producto) => producto.iud !== undefined && configMap.has(producto.iud)),
         [configMap, productos]
     );
 

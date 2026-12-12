@@ -1,51 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Loader2, Lock, Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { catalogoCorporativoService } from '@/app/services/catalogoCorporativoService';
+import { useEditarCatalogo } from './hooks/useEditarCatalogo';
 import { useCatalogosCorporativos } from './hooks/useCatalogosCorporativos';
 import { EditDialogProps } from './hooks/catalogosCorporativosTipos';
 
 // ─── Edit dialog ──────────────────────────────────────────────────────────────
 
 function EditDialog({ item, onClose, onSaved }: EditDialogProps): React.ReactElement {
-    const [tipo_comprador, setTipoComprador] = useState('');
-    const [sigla, setSigla] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-
-    useEffect(() => {
-        if (item) {
-            setTipoComprador(item.tipo_comprador);
-            setSigla(item.sigla);
-        }
-    }, [item]);
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!item) return;
-        setSubmitting(true);
-        try {
-            const res = await catalogoCorporativoService.actualizar(item.iud, {
-                tipo_comprador,
-                sigla,
-            });
-            if (res?.ok) {
-                toast.success('Catálogo actualizado');
-                onSaved();
-                onClose();
-            } else {
-                toast.error(res?.msg || 'No se pudo actualizar');
-            }
-        } catch (error: any) {
-            toast.error(error?.message || 'Error al actualizar');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+    const { tipo_comprador, setTipoComprador, sigla, setSigla, submitting, handleSubmit } =
+        useEditarCatalogo({ item, onClose, onSaved });
 
     return (
         <Dialog open={!!item} onOpenChange={onClose}>

@@ -1,9 +1,9 @@
 // src/app/router/componentRegistry.ts
-import { lazy } from 'react';
+import { lazy, type ComponentType } from 'react';
 
 // Páginas lazy por nombre de archivo. Excluye `**/components/**`: son subcomponentes (p. ej. pestañas)
 // que no deben registrarse como ruta; si se montan solos, no reciben props ni `loadData` del padre.
-const modules = import.meta.glob(
+const modules = import.meta.glob<{ default: ComponentType<object> }>(
   ['../presentation/pages/**/*.tsx', '!../presentation/pages/**/components/**'],
   { eager: false },
 );

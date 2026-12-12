@@ -9,6 +9,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../../providers/CartProvider';
 import { useCheckoutCarrito } from '@/app/hooks/carrito/useCheckoutCarrito';
+import { useCarritoEnVivo } from '@/app/hooks/carrito/useCarritoEnVivo';
 import { useAuth } from '../../../providers/AuthProvider';
 
 import { Button } from '@/components/ui/button';
@@ -42,10 +43,14 @@ export default function Carrito(): React.ReactElement {
     loading,
     aplicarDescuento,
     removerDescuento,
+    sincronizar,
   } = useCart();
 
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  // Precios, existencias y descuentos al día mientras el carrito está a la vista.
+  useCarritoEnVivo(cartItems.length > 0 && Boolean(backendCartId), sincronizar);
 
   const {
     billingGuestOpen,

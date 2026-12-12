@@ -1,78 +1,13 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Sparkles, ArrowRight, Mail, KeyRound, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getGovernedAccountActivationPath } from '@/app/services/governedNavigation';
-import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
-
-const resolveRedirectPath = (params: URLSearchParams): string => {
-    const requestedPath = String(
-        params.get('redirect') || params.get('returnTo') || ''
-    ).trim();
-
-    return requestedPath.startsWith('/')
-        && !requestedPath.startsWith('//')
-        && !requestedPath.includes('\\')
-        ? requestedPath
-        : '';
-};
+import { useActivacionCuenta } from '@/app/hooks/acceso/useActivacionCuenta';
 
 export default function ActivacionCuenta() {
-    const [params] = useSearchParams();
-    const navigate = useNavigate();
-    const [visible, setVisible] = useState(false);
-    const [razonSocialPublica, setRazonSocialPublica] = useState('');
-    const [correoCorporativoPublico, setCorreoCorporativoPublico] = useState('');
+    const { visible, correoCorporativoPublico, redirectPath, textoBoton, tituloBienvenida, fallo, continuar } =
+        useActivacionCuenta();
 
-    const nombre = params.get('nombre') ?? '';
-    const error = params.get('error'); // 'token-invalido' | 'ya-verificado' | 'servidor' | null
-    const redirectPath = resolveRedirectPath(params) || getGovernedAccountActivationPath();
-    const redirectLabel = String(params.get('redirectLabel') || '').trim();
-
-    useEffect(() => {
-        const t = setTimeout(() => setVisible(true), 8000);
-        return () => clearTimeout(t);
-    }, []);
-
-    useEffect(() => {
-        let active = true;
-        void fetchPerfilCorporativoPublico()
-            .then((response) => {
-                if (!active) return;
-                setRazonSocialPublica(String(response?.perfil?.razon_social || '').trim());
-                setCorreoCorporativoPublico(
-                    String(response?.perfil?.direccion_empresa_relacion?.correo_empresa || '').trim(),
-                );
-            })
-            .catch(() => {
-                if (active) setRazonSocialPublica('');
-            });
-        return () => {
-            active = false;
-        };
-    }, []);
-
-    const tituloBienvenida = razonSocialPublica
-        ? nombre
-            ? `¡Bienvenido a ${razonSocialPublica}, ${nombre}!`
-            : `¡Bienvenido a ${razonSocialPublica}!`
-        : nombre
-            ? `¡Bienvenido, ${nombre}!`
-            : '¡Tu cuenta ha sido activada!';
-
-    if (error) {
-        const esYaVerificado = error === 'ya-verificado';
-        const esServidor = error === 'servidor';
-        const titulo = esYaVerificado
-            ? 'Cuenta ya verificada'
-            : esServidor
-              ? 'No pudimos completar la verificación'
-              : 'Enlace inválido o expirado';
-        const descripcion = esYaVerificado
-            ? 'Esta cuenta ya fue activada anteriormente. Puedes iniciar sesión directamente.'
-            : esServidor
-              ? 'Ocurrió un error en el servidor al verificar tu correo. Intenta de nuevo en unos minutos o contacta a soporte.'
-              : 'El enlace de activación no es válido o ha expirado. Contacta a soporte para recibir uno nuevo.';
+    if (fallo) {
+        const { esYaVerificado, titulo, descripcion } = fallo;
         return (
             <div className="min-h-screen bg-background flex items-center justify-center px-4 py-16">
                 <div className="w-full max-w-sm text-center space-y-6">
@@ -91,11 +26,11 @@ export default function ActivacionCuenta() {
                     </div>
                     <div className={`space-y-3 transition-all duration-500 delay-150 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
                         <Button
-                            onClick={() => redirectPath && navigate(redirectPath)}
+                            onClick={continuar}
                             disabled={!redirectPath}
                             className="w-full gap-2 h-11 text-sm font-semibold"
                         >
-                            {redirectLabel || (redirectPath ? 'Continuar' : 'Destino no configurado')}
+                            {textoBoton}
                             <ArrowRight className="w-4 h-4" />
                         </Button>
                         {!esYaVerificado && correoCorporativoPublico && (
@@ -159,11 +94,11 @@ export default function ActivacionCuenta() {
 
                 <div className={`space-y-3 transition-all duration-500 delay-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
                     <Button
-                        onClick={() => redirectPath && navigate(redirectPath)}
+                        onClick={continuar}
                         disabled={!redirectPath}
                         className="w-full gap-2 h-11 text-sm font-semibold"
                     >
-                        {redirectLabel || (redirectPath ? 'Continuar' : 'Destino no configurado')}
+                        {textoBoton}
                         <ArrowRight className="w-4 h-4" />
                     </Button>
                     {correoCorporativoPublico ? <p className="text-[11px] text-muted-foreground">

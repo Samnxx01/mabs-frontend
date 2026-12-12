@@ -15,7 +15,8 @@ import {
 import { GobernanzaModuloAccionesSelector } from './GobernanzaModuloAccionesSelector';
 import { GobernanzaModuloTipoCrearButton } from './GobernanzaModuloTipoCrearDialog';
 import { GobernanzaModuloSearchableSelect } from './GobernanzaModuloSearchableSelect';
-import { useGobernanzaModuloTiposSections } from './useGobernanzaModuloTiposSections';
+import { useGobernanzaModuloParametrizarFields } from './hooks/useGobernanzaModuloParametrizarFields';
+import type { OpcionConDetalle } from '@/app/services/gobernanza/moduloParametrizarOpciones';
 import type { useGobernanzaModuloParametrizar } from './useGobernanzaModuloParametrizar';
 
 export type GobernanzaModuloParametrizarState = ReturnType<typeof useGobernanzaModuloParametrizar>;
@@ -46,9 +47,21 @@ function FieldCard({
   );
 }
 
+/** Opciones de selector con el detalle atenuado junto al nombre. */
+const conEtiqueta = (opciones: OpcionConDetalle[]) =>
+  opciones.map((o) => ({
+    value: o.value,
+    searchText: o.searchText,
+    label: (
+      <>
+        <span className="font-medium">{o.principal}</span>
+        {o.detalle ? <span className="ml-1 text-muted-foreground">· {o.detalle}</span> : null}
+      </>
+    ),
+  }));
+
 export function GobernanzaModuloParametrizarFields({
   state,
-  moduloSlug,
   hideTipoSelector = false,
 }: GobernanzaModuloParametrizarFieldsProps): React.ReactElement {
   const {
@@ -70,13 +83,10 @@ export function GobernanzaModuloParametrizarFields({
     rutaSeleccionada,
     rutasLoading,
     formularioError,
-    accionesPublicables,
     accionesSeleccionadas,
     setAccionesSeleccionadas,
-    accionesPublicadas,
     cargandoAccionesModulo,
     cargandoAccionesCatalogo,
-    configCargada,
     configSlug,
     configsOpciones,
     seleccionarConfig,
@@ -85,66 +95,23 @@ export function GobernanzaModuloParametrizarFields({
     esModoNuevo,
     cargandoConfigSeleccionada,
     refrescarAcciones,
-    refrescarTipos,
     componenteActivo,
   } = state;
 
-  const { sections: sectionsBd, loading: sectionsLoading, refresh: refreshSectionsBd } =
-    useGobernanzaModuloTiposSections(true, tipoSectionFiltro);
+  const {
+    sectionsBd,
+    sectionsLoading,
+    cargandoInicial,
+    accionesParaSelector,
+    registradasCount,
+    rutasOpciones,
+    configsConDetalle,
+    tiposSelectOptions,
+    alCrearTipo,
+  } = useGobernanzaModuloParametrizarFields(state);
 
-  const cargandoInicial = (cargandoAccionesModulo && !configCargada) || cargandoAccionesCatalogo;
-
-  const accionesParaSelector = useMemo(
-    () =>
-      accionesPublicables.map((a) => ({
-        accionId: a.accionId,
-        method: String(a.method || 'GET').toUpperCase(),
-        title: a.title || a.accionId,
-      })),
-    [accionesPublicables]
-  );
-
-  const registradasCount = accionesPublicadas.filter((a) => a.id).length;
-
-  const rutasSelectOptions = useMemo(
-    () =>
-      rutas.map((r) => ({
-        value: r.id,
-        searchText: [r.name, r.path, r.component, r.id].filter(Boolean).join(' '),
-        label: (
-          <>
-            <span className="font-medium">{r.name || 'Sin nombre'}</span>
-            {r.path ? <span className="ml-1 text-muted-foreground">· {r.path}</span> : null}
-          </>
-        ),
-      })),
-    [rutas],
-  );
-
-  const tiposSelectOptions = useMemo(
-    () =>
-      tiposOpciones.map((o) => ({
-        value: o.value,
-        searchText: o.label,
-        label: o.label,
-      })),
-    [tiposOpciones],
-  );
-
-  const configsSelectOptions = useMemo(
-    () =>
-      configsOpciones.map((o) => ({
-        value: o.value,
-        searchText: [o.label, o.hint].filter(Boolean).join(' '),
-        label: (
-          <>
-            <span className="font-medium">{o.label}</span>
-            {o.hint ? <span className="ml-1 text-muted-foreground">· {o.hint}</span> : null}
-          </>
-        ),
-      })),
-    [configsOpciones],
-  );
+  const rutasSelectOptions = useMemo(() => conEtiqueta(rutasOpciones), [rutasOpciones]);
+  const configsSelectOptions = useMemo(() => conEtiqueta(configsConDetalle), [configsConDetalle]);
 
   return (
     <div className="space-y-4">
@@ -226,15 +193,7 @@ export function GobernanzaModuloParametrizarFields({
                 section={tipoSectionFiltro}
                 formularioComponentHint={componenteActivo || rutaSeleccionada?.component}
                 disabled={tiposLoading}
-                onCreated={(tipo) => {
-                  const sec = String(tipo.section || tipoSectionFiltro).trim().toLowerCase();
-                  void refreshSectionsBd();
-                  if (sec && sec !== tipoSectionFiltro) {
-                    seleccionarTipoSectionFiltro(sec);
-                  }
-                  void refrescarTipos(sec);
-                  if (tipo.id) seleccionarTipoModulo(tipo.id);
-                }}
+                onCreated={alCrearTipo}
               />
             </div>
             <GobernanzaModuloSearchableSelect

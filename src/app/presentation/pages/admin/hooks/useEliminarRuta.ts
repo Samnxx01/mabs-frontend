@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { deleteRoute, getAllRoutes, getRouteById, type Route } from '@/app/services/routesService';
 import { resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 import { invalidateSidebarCache } from '@/app/services/routeService';
 import { iniciarGraciaRedireccion } from '@/app/router/redireccionRutasGuard';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 
 /**
  * Estado, efectos y acciones de EliminarRuta. Las llamadas HTTP van por los servicios;
@@ -59,6 +60,23 @@ export function useEliminarRuta() {
     return () => { activo = false; };
   }, [id, revision]);
 
+
+  // Ruta elegida en este momento, para descartar respuestas en vivo de una selección anterior.
+  const idRef = useRef(id);
+  idRef.current = id;
+
+  // Las rutas cambiaron en otra sesión: se actualizan lista y ficha sin indicadores de carga. No se
+  // incrementa `revision`, que cerraría la confirmación abierta.
+  useGobernanzaRealtime(async () => {
+    const lista = await getAllRoutes();
+    if (!lista.success) return;
+    setRutas(lista.data);
+    setPermitido(lista.toolbarPolicy?.canDelete === true);
+    const pedido = idRef.current;
+    if (!pedido) return;
+    const detalle = await getRouteById(pedido);
+    if (detalle.success && pedido === idRef.current) setRuta(detalle.data);
+  });
 
   const listado = rutas.find((item) => resolveRouteApiId(item) === id);
 

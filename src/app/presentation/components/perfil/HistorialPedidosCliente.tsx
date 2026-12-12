@@ -1,33 +1,22 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 import { Calendar, Check, Clock3, Package, Radio, Truck } from 'lucide-react';
-import carritoService from '@/app/services/carritoService';
-import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
-import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
-import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-
-type MiPedido = Awaited<ReturnType<typeof carritoService.listarMisPedidos>>['data'][number];
-
-const formatMoneda = (value: number, moneda: string): string => new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: moneda || 'COP',
-  minimumFractionDigits: 0,
-}).format(value || 0);
-
-const formatFecha = (value?: string | null): string => value
-  ? formatearFechaHoraColombia(value)
-  : 'Sin fecha';
+import {
+  formatFechaPedido as formatFecha,
+  formatMonedaPedido as formatMoneda,
+  historialReciente,
+  rutaEstadosActivos,
+  type MiPedido,
+} from '@/app/services/historialPedidosCliente';
+import { useHistorialPedidosCliente } from '@/app/hooks/perfil/useHistorialPedidosCliente';
 
 function PedidoCard({ pedido }: { pedido: MiPedido }): React.ReactElement {
   const seguimiento = pedido.seguimiento;
   const actual = seguimiento?.estadoActual;
-  const ruta = [...(seguimiento?.rutaEstados || [])]
-    .filter((estado) => estado.activo)
-    .sort((a, b) => a.orden - b.orden);
+  const ruta = rutaEstadosActivos(pedido);
 
   return (
     <article className="rounded-lg border border-border bg-background/70 p-4 shadow-sm">
@@ -91,7 +80,7 @@ function PedidoCard({ pedido }: { pedido: MiPedido }): React.ReactElement {
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Actividad</p>
           <div className="max-h-32 space-y-2 overflow-auto pr-1 text-xs">
-            {[...(seguimiento?.historial || [])].reverse().map((evento, index) => (
+            {historialReciente(pedido).map((evento, index) => (
               <div key={`${evento.codigo}-${evento.fecha}-${index}`} className="flex items-start gap-2">
                 <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: evento.color }} />
                 <span><strong>{evento.nombre}</strong> · {formatFecha(evento.fecha)}{evento.observacion ? ` · ${evento.observacion}` : ''}</span>
@@ -105,30 +94,14 @@ function PedidoCard({ pedido }: { pedido: MiPedido }): React.ReactElement {
 }
 
 export default function HistorialPedidosCliente(): React.ReactElement {
-  const [pedidos, setPedidos] = useState<MiPedido[]>([]);
-  const [loading, setLoading] = useState(true);
-  const realtimeConnected = useRealtimeConnectionStatus();
-
-  const cargar = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
-    if (!silencioso) setLoading(true);
-    try {
-      const resp = await carritoService.listarMisPedidos({ limit: 100 });
-      setPedidos(resp.data || []);
-    } catch (error) {
-      if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar tus pedidos.');
-    } finally {
-      if (!silencioso) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void cargar(); }, [cargar]);
-  usePedidosAprobadosRealtime(async (evento) => {
-    const scopes = new Set(evento?.scopes || []);
-    if (scopes.has('pedidos') || scopes.has('seguimiento-cliente')) await cargar({ silencioso: true });
-  });
-
-  const pedidosActivos = useMemo(() => pedidos.filter((pedido) => pedido.seguimiento?.activo), [pedidos]);
-  const pedidosFinalizados = useMemo(() => pedidos.filter((pedido) => !pedido.seguimiento?.activo), [pedidos]);
+  const {
+    pedidos,
+    pedidosActivos,
+    pedidosFinalizados,
+    loading,
+    realtimeConnected,
+    cargar,
+  } = useHistorialPedidosCliente();
 
   return (
     <Card className="border-border bg-card shadow-sm">

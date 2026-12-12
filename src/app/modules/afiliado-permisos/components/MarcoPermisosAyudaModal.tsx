@@ -25,7 +25,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { useCopiarTexto } from '@/app/hooks/useCopiarTexto';
 import { AFILIADO_PERMISOS_PATHS } from '../api/paths';
+import { construirEjemplosMarco } from '../utils/ejemplosApiMarco';
 import type { MarcoPermisosAfiliado } from '../types/marco.types';
 
 type Props = {
@@ -61,17 +63,7 @@ function CodeBlock({
   label: string;
   variant?: 'request' | 'response' | 'default';
 }): React.ReactElement {
-  const [copied, setCopied] = useState(false);
-
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(children);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* ignore */
-    }
-  };
+  const { copied, copiar } = useCopiarTexto(children);
 
   const accent =
     variant === 'request'
@@ -211,17 +203,7 @@ export function MarcoPermisosAyudaModal({
 }: Props): React.ReactElement {
   const [apiAbierta, setApiAbierta] = useState(false);
   const seqActual = marcoActivo?.seq ?? 1;
-  // Guardar actualiza el mismo techo: la seq no se incrementa.
-  const seqNueva = seqActual;
-
-  const ejemploBodyGuardar = JSON.stringify(
-    {
-      vistas: ['idRutaSeguridad1', 'idRutaSeguridad2'],
-      acciones: ['idAccionGet1', 'idAccionPost1'],
-    },
-    null,
-    2
-  );
+  const ejemplos = construirEjemplosMarco(seqActual);
 
   return (
     <Dialog>
@@ -376,67 +358,24 @@ export function MarcoPermisosAyudaModal({
                     method="GET"
                     title={AFILIADO_PERMISOS_PATHS.marcoActivo(true)}
                     description="Carga el marco activo del rol. Con bootstrap=true crea seq 1 vacío si aún no existe."
-                    request={`// Sin body
-Authorization: Bearer <token>  // opcional en GET activo`}
-                    response={JSON.stringify(
-                      {
-                        marco: {
-                          seq: seqActual,
-                          codigo: 'CLIENTE_PLATAFORMA',
-                          vistas: [],
-                          acciones: [],
-                        },
-                        creado: false,
-                        msg: 'Marco activo',
-                      },
-                      null,
-                      2
-                    )}
+                    request={ejemplos.marcoActivoRequest}
+                    response={ejemplos.marcoActivoResponse}
                   />
 
                   <EndpointSection
                     method="POST"
                     title={AFILIADO_PERMISOS_PATHS.marcoGuardar}
                     description={`Equivale a «Guardar techo»: actualiza el techo seq ${seqActual} del rol (la seq no cambia).`}
-                    request={`Authorization: Bearer <token>
-Content-Type: application/json
-
-${ejemploBodyGuardar}`}
-                    response={JSON.stringify(
-                      {
-                        msg: 'Marco de permisos afiliado guardado',
-                        marco: {
-                          seq: seqNueva,
-                          rolCorporativoId: '…',
-                          vistas: ['…'],
-                          acciones: ['…'],
-                        },
-                      },
-                      null,
-                      2
-                    )}
+                    request={ejemplos.guardarRequest}
+                    response={ejemplos.guardarResponse}
                   />
 
                   <EndpointSection
                     method="POST"
                     title={AFILIADO_PERMISOS_PATHS.sync}
                     description="Equivale a «Sincronizar mi sesión» o barrido por lote de afiliados."
-                    request={`Authorization: Bearer <token>
-// Body vacío`}
-                    response={JSON.stringify(
-                      {
-                        msg: 'Barrido de permisos afiliado ejecutado',
-                        resultado: {
-                          procesados: 12,
-                          errores: 0,
-                          omitidos: 0,
-                          marcoSeq: seqNueva,
-                          pendientes: 13,
-                        },
-                      },
-                      null,
-                      2
-                    )}
+                    request={ejemplos.syncRequest}
+                    response={ejemplos.syncResponse}
                   />
 
                   <div className="space-y-2">
@@ -444,17 +383,7 @@ ${ejemploBodyGuardar}`}
                       Fragmento del JWT tras login del afiliado
                     </p>
                     <CodeBlock label="rolCorporativoScope" variant="default">
-                      {JSON.stringify(
-                        {
-                          rolCorporativoScope: {
-                            modoAutorizacion: 'MARCO_AFILIADO',
-                            marcoSeq: seqNueva,
-                            permisosSincronizados: true,
-                          },
-                        },
-                        null,
-                        2
-                      )}
+                      {ejemplos.fragmentoJwt}
                     </CodeBlock>
                   </div>
                 </div>

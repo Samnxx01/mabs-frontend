@@ -1,17 +1,14 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Loader2, Plus, Save } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService, {
-  type InventarioLibroFiscalCatalogoHijo,
-  type InventarioLibroFiscalConfig,
-} from '@/app/services/inventarioService';
+import { type InventarioLibroFiscalConfig } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useFormatosLibroFiscal } from './hooks/useFormatosLibroFiscal';
 
 type Props = {
   open: boolean;
@@ -19,80 +16,12 @@ type Props = {
   onOpenChange: (open: boolean) => void;
 };
 
-const blankRow = (): InventarioLibroFiscalCatalogoHijo => ({
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  activo: true,
-});
-
 export default function InventarioLibroFiscalFormatosModal({
   open,
   libro,
   onOpenChange,
 }: Props): React.ReactElement {
-  const [rows, setRows] = React.useState<InventarioLibroFiscalCatalogoHijo[]>([]);
-  const [draft, setDraft] = React.useState<InventarioLibroFiscalCatalogoHijo>(blankRow());
-  const [loading, setLoading] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!open || !libro?.iud) return;
-    let mounted = true;
-    setLoading(true);
-    setDraft(blankRow());
-    inventarioService
-      .listarFormatosLibroFiscal(libro.iud)
-      .then((data) => {
-        if (mounted) setRows(data);
-      })
-      .catch((err) => {
-        if (mounted) {
-          setRows([]);
-          toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los formatos.');
-        }
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [open, libro?.iud]);
-
-  const agregar = (): void => {
-    const next = {
-      ...draft,
-      codigo: draft.codigo.trim().toUpperCase(),
-      nombre: draft.nombre.trim(),
-      descripcion: String(draft.descripcion || '').trim(),
-    };
-    if (!next.codigo || !next.nombre) {
-      toast.error('Codigo y nombre son obligatorios.');
-      return;
-    }
-    setRows((prev) => {
-      const exists = prev.some((row) => row.codigo === next.codigo);
-      return exists
-        ? prev.map((row) => (row.codigo === next.codigo ? { ...row, ...next } : row))
-        : [...prev, next].sort((a, b) => a.codigo.localeCompare(b.codigo));
-    });
-    setDraft(blankRow());
-  };
-
-  const guardar = async (): Promise<void> => {
-    if (!libro?.iud) return;
-    setSaving(true);
-    try {
-      const saved = await inventarioService.guardarFormatosLibroFiscal(libro.iud, rows);
-      setRows(saved);
-      toast.success('Formatos guardados.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudieron guardar los formatos.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { rows, draft, setDraft, loading, saving, agregar, alternarActivo, guardar } = useFormatosLibroFiscal(open, libro);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -145,7 +74,7 @@ export default function InventarioLibroFiscalFormatosModal({
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setRows((prev) => prev.map((item) => item.codigo === row.codigo ? { ...item, activo: !item.activo } : item))}
+                      onClick={() => alternarActivo(row.codigo)}
                     >
                       {row.activo ? 'Desactivar' : 'Activar'}
                     </Button>

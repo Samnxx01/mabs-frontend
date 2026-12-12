@@ -17,7 +17,8 @@ export const GOBERNANZA_PERMISOS_FORM_REGISTRY: Record<
   PermAdminActualizarHerenciaSaForm,
   PermAdminDesactivarHerenciaForm,
   PermAdminEliminarHerenciaForm,
-  GobernanzaFormularioPorRuta,
+  // Se resuelve por la ruta actual e ignora `endpoint` y `embeddedApiForm` (igual que en el registro de reglas).
+  GobernanzaFormularioPorRuta: GobernanzaFormularioPorRuta as React.ComponentType<GobernanzaPermisosFormProps>,
 };
 export function resolverPermisosFormComponent(
   formularioComponent?: string | null

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
 import inventarioService from '@/app/services/inventarioService';
 import { type InventarioOrdenCompra } from '@/app/services/inventarioService';
-import { TIPO_DOCUMENTO_ENTRADA_FISICA } from '../../inventario/inventarioComprasMensajes';
+import { mensajeErrorComprasInventario, TIPO_DOCUMENTO_ENTRADA_FISICA } from '../../inventario/inventarioComprasMensajes';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { nextDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
 import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
@@ -13,7 +14,7 @@ import { InventarioComprobanteEntradaParamValues, buildRecepcionItems, ordenComp
  * el componente solo pinta con lo que devuelve este hook.
  */
 export function useInventarioComprobanteEntradaParamModal(props: InventarioComprobanteEntradaParamModalProps) {
-  const { open, ordenesCompra, saving = false } = props;
+  const { open, ordenesCompra, saving = false, onOpenChange, onPreview } = props;
 
   const ordenesSorted = useMemo(
     () => [...ordenesCompra].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.numeroOrden || '').localeCompare(String(a.numeroOrden || ''))),
@@ -143,7 +144,131 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
     });
   }, [open, orden, tipoEntradaConfig]);
 
+  const elegirTipoDocumento = (codigo: string): void => {
+    if (codigo !== TIPO_DOCUMENTO_ENTRADA_FISICA) return;
+    const { numero } = nextDocNumero(TIPO_DOCUMENTO_ENTRADA_FISICA, tiposDoc);
+    setValues((p) => ({
+      ...p,
+      documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA,
+      documentoNumero: numero || '',
+    }));
+  };
+
+  /** Sugiere el consecutivo según la orden o, en su defecto, la secuencia global. */
+  const generarNumero = (): void => {
+    const numero = numeroRecepcionParaOrden(orden, tipoEntradaConfig)
+      || nextDocNumero(TIPO_DOCUMENTO_ENTRADA_FISICA, tiposDoc).numero;
+    if (numero) {
+      setValues((p) => ({
+        ...p,
+        documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA,
+        documentoNumero: numero,
+      }));
+    }
+  };
+
+  const elegirOrden = (ordenId: string): void => {
+    const ordenSeleccionada = ordenesSorted.find((oc) => getOrdenCompraId(oc) === ordenId) ?? null;
+    const numeroOrden = numeroRecepcionParaOrden(ordenSeleccionada, tipoEntradaConfig);
+    setValues((p) => ({
+      ...p,
+      ordenId,
+      documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA,
+      documentoNumero: numeroOrden || p.documentoNumero,
+    }));
+  };
+
+  /** Registra el borrador de recepción con los pendientes actuales de la orden y abre su vista previa. */
+  const generarComprobante = async (): Promise<void> => {
+    if (!orden) return;
+    const tipo = TIPO_DOCUMENTO_ENTRADA_FISICA;
+    if (!tieneSecuenciaEntrada) {
+      toast.error(`Configure la secuencia ${TIPO_DOCUMENTO_ENTRADA_FISICA} en Parametrizar.`);
+      return;
+    }
+    const numeroDigitado = values.documentoNumero.trim();
+    const expected = numeroRecepcionParaOrden(orden, tipoEntradaConfig)
+      || nextDocNumero(tipo, tiposDoc).numero;
+    const numeroFinal = expected || numeroDigitado;
+    if (!numeroFinal) return;
+
+    try {
+      setSubmitting(true);
+      const ordenFresh = await inventarioService.obtenerOrdenCompra(getOrdenCompraId(orden));
+      const items = buildRecepcionItems(ordenFresh);
+      if (!items.length) {
+        toast.error(
+          mensajeErrorComprasInventario(
+            ordenFresh.estado === 'RECIBIDA_TOTAL'
+              ? new Error(
+                  'Esta orden ya fue recibida por completo (recepcion automatica o comprobante previo).',
+                )
+              : new Error('No hay cantidades pendientes por recibir en esta orden.'),
+          ),
+          { autoClose: 10000 },
+        );
+        return;
+      }
+      const data = await inventarioService.registrarRecepcionOrdenCompra(getOrdenCompraId(ordenFresh), {
+        confirmar: false,
+        numeroRecepcion: numeroFinal,
+        documentoSoporte: { tipo, numero: numeroFinal },
+        items,
+      });
+      const numeroAsignado = String(data?.recepcion?.numeroRecepcion || numeroFinal).trim();
+      setValues((actual) => ({ ...actual, documentoNumero: numeroAsignado }));
+      const serverRows = await inventarioService.listarDocumentosSoporte();
+      setTiposDoc(tiposCatalogoActivos(serverRows));
+      toast.info(
+        `Borrador ${numeroAsignado} creado. Confirme el comprobante para ocupar la secuencia.`,
+        { autoClose: 10000 },
+      );
+      onPreview({
+        data,
+        documentoSoporte: { tipo, numero: numeroAsignado },
+      });
+    } catch (error) {
+      console.error('Error registrando comprobante de entrada:', error);
+      toast.error(
+        mensajeErrorComprasInventario(error, 'No se pudo registrar el comprobante de entrada.'),
+        { autoClose: 10000 },
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /** Tras guardar las secuencias se refresca el catálogo y el número sugerido. */
+  const alGuardarSecuencias = async (next?: DocumentoSoporteTipoConfig[]): Promise<void> => {
+    const serverRows = next?.length ? next : await inventarioService.listarDocumentosSoporte();
+    const activos = tiposCatalogoActivos(serverRows);
+    setTiposDoc(activos);
+    const tipoActual = TIPO_DOCUMENTO_ENTRADA_FISICA;
+    const configEntrada = activos.find((row) => row.codigo === tipoActual) ?? null;
+    const numero = numeroRecepcionParaOrden(orden, configEntrada)
+      || nextDocNumero(tipoActual, activos).numero;
+    setValues((p) => ({
+      ...p,
+      documentoTipo: tipoActual,
+      documentoNumero: numero || '',
+    }));
+  };
+
+  /** Al cerrar se descarta lo digitado. */
+  const cambiarApertura = (next: boolean): void => {
+    onOpenChange(next);
+    if (!next) {
+      setValues({ ordenId: '', documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA, documentoNumero: '' });
+    }
+  };
+
   return {
+    elegirTipoDocumento,
+    generarNumero,
+    elegirOrden,
+    generarComprobante,
+    alGuardarSecuencias,
+    cambiarApertura,
     ordenesSorted,
     ordenesElegibles,
     orden,
@@ -156,10 +281,8 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
     values,
     setValues,
     tiposDoc,
-    setTiposDoc,
     configOpen,
     setConfigOpen,
     submitting,
-    setSubmitting,
   };
 }

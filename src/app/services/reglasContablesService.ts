@@ -90,6 +90,8 @@ export interface CatalogoCodigo {
   };
   orden: number;
   estado: boolean;
+  /** Resumen de la última operación registrada por el backend (auditoría CRUD). */
+  auditoriaResumen?: AuditoriaResumenCrud;
 }
 
 export interface ReglaContable {

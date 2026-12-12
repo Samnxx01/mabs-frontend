@@ -1,6 +1,5 @@
 import React from 'react';
 import { Eye, FileSpreadsheet, CircleHelp, ClipboardList, PackageSearch, Plus, RefreshCw, Save, Settings2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
-import { type MotivoMovimiento } from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { idTipoMovimiento } from '@/app/presentation/pages/admin/inventario/inventarioTipoMovimientoKardex';
 import { useInventarioMovimientosTab } from './hooks/useInventarioMovimientosTab';
-import { InventarioMovimientosTabProps, noop, formatQty, lineaKeyDeItem, esTrasladoBodega, etiquetaComprobanteMovimiento } from './hooks/inventarioMovimientosTabTipos';
+import { InventarioMovimientosTabProps, noop, formatQty, etiquetaComprobanteMovimiento } from './hooks/inventarioMovimientosTabTipos';
 
 export default function InventarioMovimientosTab(props: InventarioMovimientosTabProps): React.ReactElement {
   const { onOrdenCompraLineChange, onComprobanteSalidaLineChange, onComprobanteEntradaLineChange, onVerComprobante, onVerReporteKardex, onRecargarComprobantes, saving, renderSkuSelect, renderBodegaSelect, abrirModalTiposMovimiento, abrirModalCausalesMotivo, abrirModalEstadosMovimiento, abrirModalKardexControlDuplicado, abrirAyudaKardexControlDuplicado, kardexOmitirControlDuplicado = false, abrirModalSkuCatalogo, abrirModalSku } = props;
@@ -19,10 +18,10 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
     updateForm,
     tipos,
     comprobantes,
+    comprobantesSeleccionables,
     motivosList,
+    motivosSeleccionables,
     motivoActual,
-    idTipoDeMotivo,
-    motivoParaTipo,
     esTraslado,
     esEntradaCompra,
     esSalidaConComprobante,
@@ -31,15 +30,21 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
     ordenSeleccionada,
     comprobanteConKardex,
     lineasParaSalida,
+    lineasSalidaSeleccionables,
     lineaComprobanteSel,
     lineasParaEntrada,
-    skusEnBodegaOrigen,
+    lineasEntradaSeleccionables,
+    skusSeleccionables,
     lineasVisibles,
     totalPendienteSeleccionado,
     ordenConfirmada,
     saldoKardexLinea,
     handleRegistrar,
-    limpiarVinculosCompra,
+    seleccionarTipo,
+    seleccionarComprobanteEntrada,
+    seleccionarComprobanteSalida,
+    seleccionarSkuTraslado,
+    seleccionarMotivo,
   } = useInventarioMovimientosTab(props);
 
   const renderSku = renderSkuSelect ?? ((value, onChange) => (
@@ -105,25 +110,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
             <Label>Tipo</Label>
             <Select
               value={form.tipoMovimientoConfigId ? String(form.tipoMovimientoConfigId) : undefined}
-              onValueChange={(value) => {
-              const selected = tipos.find((tipo) => idTipoMovimiento(tipo) === value);
-              const traslado = esTrasladoBodega(selected?.codigo);
-              updateForm((prev) => ({
-                ...prev,
-                tipoMovimientoConfigId: value,
-                tipo: selected?.naturaleza === 'ENTRADA' ? 'ENTRADA' : prev.tipo,
-                ...limpiarVinculosCompra(),
-                sku: '',
-                bodega: '',
-                bodegaDestino: '',
-                cantidad: '',
-                costoUnitario: '',
-                documentoTipo: traslado ? 'TRASLADO_BODEGA' : prev.documentoTipo,
-                documentoNumero: traslado ? '' : prev.documentoNumero,
-                motivo: traslado ? '' : motivoParaTipo(value),
-                motivoPersonalizado: '',
-              }));
-            }}>
+              onValueChange={seleccionarTipo}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecciona tipo" />
               </SelectTrigger>
@@ -153,14 +140,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                   <Label>Comprobante de entrada (para compra)</Label>
                   <Select
                     value={form.recepcionCompraId || undefined}
-                    onValueChange={(value) => {
-                      const comp = comprobantes.find((c) => c.recepcionId === value);
-                      const first = comp?.items?.find((item) =>
-                        String(item.estadoKardex || 'NO_CONFIRMADO').toUpperCase() !== 'CONFIRMADO'
-                      );
-                      const firstKey = first ? lineaKeyDeItem(first) : '';
-                      onComprobanteEntradaLineChange?.(value, firstKey);
-                    }}
+                    onValueChange={seleccionarComprobanteEntrada}
                   >
                     <SelectTrigger><SelectValue placeholder="Selecciona comprobante" /></SelectTrigger>
                     <SelectContent>
@@ -168,9 +148,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                         <SelectItem value="__empty_comp_entrada" disabled>
                           Sin comprobantes de entrada pendientes
                         </SelectItem>
-                      ) : comprobantes
-                        .filter((comp) => String(comp.recepcionId || '').trim().length > 0)
-                        .map((comp) => (
+                      ) : comprobantesSeleccionables.map((comp) => (
                         <SelectItem key={comp.recepcionId} value={comp.recepcionId}>
                           {comp.documentoSoporte?.numero || comp.numeroRecepcion}
                           {' '}| {etiquetaComprobanteMovimiento(comp)}
@@ -228,12 +206,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                   <Label>Comprobante de entrada</Label>
                   <Select
                     value={form.recepcionCompraId || undefined}
-                    onValueChange={(value) => {
-                      const comp = comprobantes.find((c) => c.recepcionId === value);
-                      const firstSalida = comp?.items?.find((i) => i.puedeSalida);
-                      const firstKey = firstSalida ? lineaKeyDeItem(firstSalida) : '';
-                      onComprobanteSalidaLineChange?.(value, firstKey);
-                    }}
+                    onValueChange={seleccionarComprobanteSalida}
                   >
                     <SelectTrigger><SelectValue placeholder="Selecciona comprobante" /></SelectTrigger>
                     <SelectContent>
@@ -241,9 +214,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                         <SelectItem value="__empty_comp" disabled>
                           Sin comprobantes confirmados
                         </SelectItem>
-                      ) : comprobantes
-                        .filter((comp) => String(comp.recepcionId || '').trim().length > 0)
-                        .map((comp) => (
+                      ) : comprobantesSeleccionables.map((comp) => (
                         <SelectItem key={comp.recepcionId} value={comp.recepcionId}>
                           {comp.documentoSoporte?.numero || comp.numeroRecepcion}
                           {' '}| Confirmado
@@ -332,22 +303,12 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                 <Label>SKU (stock en origen)</Label>
                 <Select
                   value={form.sku || undefined}
-                  onValueChange={(value) => {
-                    const saldo = skusEnBodegaOrigen.find((s) => String(s.sku).toUpperCase() === value.toUpperCase());
-                    updateForm((prev) => ({
-                      ...prev,
-                      sku: value,
-                      cantidad: saldo ? String(saldo.cantidadDisponible) : '',
-                      costoUnitario: saldo ? String(saldo.costoPromedioUnitario || 0) : '',
-                    }));
-                  }}
+                  onValueChange={seleccionarSkuTraslado}
                   disabled={!form.bodega.trim()}
                 >
                   <SelectTrigger><SelectValue placeholder={form.bodega ? 'Selecciona SKU' : 'Primero bodega origen'} /></SelectTrigger>
                   <SelectContent>
-                    {skusEnBodegaOrigen
-                      .filter((saldo) => String(saldo.sku || '').trim().length > 0)
-                      .map((saldo) => (
+                    {skusSeleccionables.map((saldo) => (
                       <SelectItem key={`${saldo.sku}-${saldo.bodega}`} value={saldo.sku}>
                         {saldo.sku} | Disp. {formatQty(Number(saldo.cantidadDisponible || 0))}
                       </SelectItem>
@@ -372,9 +333,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                         <SelectItem value="__sin_lineas_entrada" disabled>
                           Sin líneas en el comprobante
                         </SelectItem>
-                      ) : lineasParaEntrada
-                        .filter(({ key }) => String(key || '').trim().length > 0)
-                        .map(({ item, key }) => (
+                      ) : lineasEntradaSeleccionables.map(({ item, key }) => (
                         <SelectItem key={key} value={key}>
                           {item.sku} | {item.bodega} | Cant. {formatQty(Number(item.cantidadRecibida || 0))}
                         </SelectItem>
@@ -407,9 +366,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                         <SelectItem value="__sin_lineas" disabled>
                           Registre kardex o revise stock en bodega
                         </SelectItem>
-                      ) : lineasParaSalida
-                        .filter(({ key }) => String(key || '').trim().length > 0)
-                        .map(({ item, key, disponible }) => (
+                      ) : lineasSalidaSeleccionables.map(({ item, key, disponible }) => (
                         <SelectItem key={key} value={key}>
                           {item.sku} | {item.bodega} | Disp. {formatQty(disponible)}
                         </SelectItem>
@@ -465,18 +422,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
               </div>
               <Select
                 value={form.motivo}
-                onValueChange={(value) => {
-                  const causal = motivosList.find((motivo) => motivo.codigo === value);
-                  const tipoRelacionadoId = causal ? idTipoDeMotivo(causal) : '';
-                  const tipoRelacionado = tipos.find((tipo) => idTipoMovimiento(tipo) === tipoRelacionadoId);
-                  updateForm((prev) => ({
-                    ...prev,
-                    motivo: value as MotivoMovimiento,
-                    tipoMovimientoConfigId: tipoRelacionadoId || prev.tipoMovimientoConfigId,
-                    tipo: tipoRelacionado?.naturaleza === 'SALIDA' ? 'SALIDA' : 'ENTRADA',
-                    motivoPersonalizado: value === 'OTRO' ? prev.motivoPersonalizado : '',
-                  }));
-                }}
+                onValueChange={seleccionarMotivo}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecciona motivo">
@@ -492,9 +438,7 @@ export default function InventarioMovimientosTab(props: InventarioMovimientosTab
                     <SelectItem value="__sin_causales" disabled>
                       Sin causales parametrizadas
                     </SelectItem>
-                  ) : motivosList
-                    .filter((motivo) => String(motivo.codigo || '').trim().length > 0)
-                    .map((motivo) => (
+                  ) : motivosSeleccionables.map((motivo) => (
                     <SelectItem key={motivo.codigo} value={motivo.codigo} className="py-2">
                       <span className="flex flex-col items-start gap-0.5">
                         <span>{motivo.nombre} ({motivo.codigo})</span>

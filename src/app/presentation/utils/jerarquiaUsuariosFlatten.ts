@@ -274,7 +274,7 @@ export type UsuarioJerarquiaNivelRow = UsuarioListaJerarquiaRow & {
 };
 
 function rowConNivel(
-  u: TenantUsuario,
+  u: TenantUsuario | undefined | null,
   nivel: NivelJerarquiaTenant,
   contexto: string,
 ): UsuarioJerarquiaNivelRow | null {
@@ -353,7 +353,8 @@ function recorrerSuperAdminTreePorNivel(
   for (const sn of nodos) {
     const saLabel = sn.superAdmin?.nombre || 'Super Admin';
     (sn.usuarios ?? []).forEach((u) => agregarPorNivel(sa, u, 'SA', saLabel));
-    (sn.tenantsGlobales ?? []).forEach((tg) => recorrerTenantGlobalPorNivel(tg, sa, tg, tc));
+    // El nodo no puede llamarse `tg`: taparía al mapa de TG que recibe la función.
+    (sn.tenantsGlobales ?? []).forEach((nodoTg) => recorrerTenantGlobalPorNivel(nodoTg, sa, tg, tc));
     recorrerSuperAdminTreePorNivel(sn.subSuperAdmins, sa, tg, tc);
   }
 }

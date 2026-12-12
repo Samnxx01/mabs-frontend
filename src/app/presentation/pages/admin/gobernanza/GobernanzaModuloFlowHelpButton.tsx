@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
-  PopoverDescription,
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
@@ -33,7 +32,6 @@ export function GobernanzaModuloFlowHelpButton({
       <PopoverContent align="end" className="max-h-[min(70vh,520px)] w-80 overflow-y-auto sm:w-96">
         <PopoverHeader>
           <PopoverTitle>{meta?.helpTitle ?? 'Ayuda de esta acción'}</PopoverTitle>
-          <PopoverDescription asChild>
             <div className="space-y-2 pt-1 text-xs leading-relaxed text-muted-foreground">
               {(meta?.helpParagraphs ?? ['Selecciona una acción del menú superior para ver su explicación.']).map(
                 (p, i) => (
@@ -49,7 +47,6 @@ export function GobernanzaModuloFlowHelpButton({
               ) : null}
               {helpExtra}
             </div>
-          </PopoverDescription>
         </PopoverHeader>
       </PopoverContent>
     </Popover>

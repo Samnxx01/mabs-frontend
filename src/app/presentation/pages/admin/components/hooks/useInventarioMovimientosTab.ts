@@ -1,5 +1,5 @@
 import React from 'react';
-import { type InventarioMotivoMovimiento, type StockActualItem } from '@/app/services/inventarioService';
+import { type InventarioMotivoMovimiento, type MotivoMovimiento, type StockActualItem } from '@/app/services/inventarioService';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { esIdTipoMovimientoValido, idTipoMovimiento, resolverIdTipoEntradaCompra } from '@/app/presentation/pages/admin/inventario/inventarioTipoMovimientoKardex';
 import { MovimientoForm, movimientoFallback, noop, lineaKeyDeItem, esTrasladoBodega, esEntradaCompraTipo, comprobanteTieneKardex, InventarioMovimientosTabProps } from './inventarioMovimientosTabTipos';
@@ -117,10 +117,6 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
     ? lineasOrdenCompra.filter((line) => line.pendiente > 0)
     : lineasOrdenCompra;
 
-  const totalOrdenadoSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + Number(line.item.cantidadOrdenada || 0), 0);
-
-  const totalRecibidoSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + Number((line.item as { cantidadRecibida?: number }).cantidadRecibida || 0), 0);
-
   const totalPendienteSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + line.pendiente, 0);
 
   const ordenConfirmada = Boolean(
@@ -204,7 +200,7 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
     const tipoEntradaCompraId = resolverIdTipoEntradaCompra(tipos);
     if (!tipoEntradaCompraId) return;
     updateForm((prev) => (
-      idTipoMovimiento({ _id: prev.tipoMovimientoConfigId }) === tipoEntradaCompraId
+      String(prev.tipoMovimientoConfigId ?? '').trim() === tipoEntradaCompraId
         ? prev
         : { ...prev, tipoMovimientoConfigId: tipoEntradaCompraId }
     ));
@@ -216,15 +212,93 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
     updateForm,
   ]);
 
+  /** Al cambiar el tipo se limpian vínculos de compra y datos de la línea; el traslado fija su documento. */
+  const seleccionarTipo = (value: string): void => {
+    const selected = tipos.find((tipo) => idTipoMovimiento(tipo) === value);
+    const traslado = esTrasladoBodega(selected?.codigo);
+    updateForm((prev) => ({
+      ...prev,
+      tipoMovimientoConfigId: value,
+      tipo: selected?.naturaleza === 'ENTRADA' ? 'ENTRADA' : prev.tipo,
+      ...limpiarVinculosCompra(),
+      sku: '',
+      bodega: '',
+      bodegaDestino: '',
+      cantidad: '',
+      costoUnitario: '',
+      documentoTipo: traslado ? 'TRASLADO_BODEGA' : prev.documentoTipo,
+      documentoNumero: traslado ? '' : prev.documentoNumero,
+      motivo: traslado ? '' : motivoParaTipo(value),
+      motivoPersonalizado: '',
+    }));
+  };
+
+  /** Elige el comprobante de entrada y preselecciona su primera línea sin kardex confirmado. */
+  const seleccionarComprobanteEntrada = (value: string): void => {
+    const comp = comprobantes.find((c) => c.recepcionId === value);
+    const first = comp?.items?.find((item) =>
+      String(item.estadoKardex || 'NO_CONFIRMADO').toUpperCase() !== 'CONFIRMADO'
+    );
+    onComprobanteEntradaLineChange?.(value, first ? lineaKeyDeItem(first) : '');
+  };
+
+  /** Elige el comprobante para la salida y preselecciona su primera línea con stock. */
+  const seleccionarComprobanteSalida = (value: string): void => {
+    const comp = comprobantes.find((c) => c.recepcionId === value);
+    const firstSalida = comp?.items?.find((i) => i.puedeSalida);
+    onComprobanteSalidaLineChange?.(value, firstSalida ? lineaKeyDeItem(firstSalida) : '');
+  };
+
+  /** En traslados, el SKU elegido propone la cantidad disponible y su costo promedio. */
+  const seleccionarSkuTraslado = (value: string): void => {
+    const saldo = skusEnBodegaOrigen.find((s) => String(s.sku).toUpperCase() === value.toUpperCase());
+    updateForm((prev) => ({
+      ...prev,
+      sku: value,
+      cantidad: saldo ? String(saldo.cantidadDisponible) : '',
+      costoUnitario: saldo ? String(saldo.costoPromedioUnitario || 0) : '',
+    }));
+  };
+
+  /** La causal elegida determina el tipo de movimiento relacionado y su naturaleza. */
+  const seleccionarMotivo = (value: string): void => {
+    const causal = motivosList.find((motivo) => motivo.codigo === value);
+    const tipoRelacionadoId = causal ? idTipoDeMotivo(causal) : '';
+    const tipoRelacionado = tipos.find((tipo) => idTipoMovimiento(tipo) === tipoRelacionadoId);
+    updateForm((prev) => ({
+      ...prev,
+      motivo: value as MotivoMovimiento,
+      tipoMovimientoConfigId: tipoRelacionadoId || prev.tipoMovimientoConfigId,
+      tipo: tipoRelacionado?.naturaleza === 'SALIDA' ? 'SALIDA' : 'ENTRADA',
+      motivoPersonalizado: value === 'OTRO' ? prev.motivoPersonalizado : '',
+    }));
+  };
+
+  // Los selectores no admiten valores vacíos.
+  const conTexto = (valor: unknown): boolean => String(valor || '').trim().length > 0;
+  const comprobantesSeleccionables = comprobantes.filter((comp) => conTexto(comp.recepcionId));
+  const skusSeleccionables = skusEnBodegaOrigen.filter((saldo) => conTexto(saldo.sku));
+  const lineasEntradaSeleccionables = lineasParaEntrada.filter(({ key }) => conTexto(key));
+  const lineasSalidaSeleccionables = lineasParaSalida.filter(({ key }) => conTexto(key));
+  const motivosSeleccionables = motivosList.filter((motivo) => conTexto(motivo.codigo));
+
   return {
+    seleccionarTipo,
+    seleccionarComprobanteEntrada,
+    seleccionarComprobanteSalida,
+    seleccionarSkuTraslado,
+    seleccionarMotivo,
+    comprobantesSeleccionables,
+    skusSeleccionables,
+    lineasEntradaSeleccionables,
+    lineasSalidaSeleccionables,
+    motivosSeleccionables,
     form,
     updateForm,
     tipos,
     comprobantes,
     motivosList,
     motivoActual,
-    idTipoDeMotivo,
-    motivoParaTipo,
     esTraslado,
     esEntradaCompra,
     esSalidaConComprobante,
@@ -235,12 +309,10 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
     lineasParaSalida,
     lineaComprobanteSel,
     lineasParaEntrada,
-    skusEnBodegaOrigen,
     lineasVisibles,
     totalPendienteSeleccionado,
     ordenConfirmada,
     saldoKardexLinea,
     handleRegistrar,
-    limpiarVinculosCompra,
   };
 }

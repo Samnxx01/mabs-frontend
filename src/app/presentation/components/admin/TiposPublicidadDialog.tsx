@@ -1,6 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useState } from 'react';
-import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
+import React from 'react';
 import {
   Dialog,
   DialogContent,
@@ -24,16 +23,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import {
-  actualizarTipoPublicidad,
-  crearTipoPublicidad,
-  eliminarTipoPublicidad,
-  listarTiposPublicidad,
-  type TipoPublicidad,
-  type PublicidadRender,
-  type PublicidadPosicion,
-} from '@/app/services/contenidoDestacadoService';
+import type { PublicidadRender, PublicidadPosicion } from '@/app/services/contenidoDestacadoService';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  ETIQUETAS_POSICION as POSICION_LABELS,
+  ETIQUETAS_RENDER as RENDER_LABELS,
+  cambiarRenderTipo,
+  idTipoPublicidad as getTipoId,
+} from '@/app/services/tiposPublicidadFormulario';
+import { useTiposPublicidad } from './hooks/useTiposPublicidad';
 
 interface TiposPublicidadDialogProps {
   open: boolean;
@@ -42,182 +40,27 @@ interface TiposPublicidadDialogProps {
   onCatalogoActualizado?: () => void;
 }
 
-type TipoForm = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  orden: string;
-  estado: boolean;
-  // Visualización: define cómo se dibuja el contenido de este tipo.
-  render: PublicidadRender;
-  flotante: boolean;
-  posicion: PublicidadPosicion;
-  ancho: string;
-  cerrable: boolean;
-};
-
-const emptyForm: TipoForm = {
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  orden: '0',
-  estado: true,
-  render: 'SECCION',
-  flotante: false,
-  posicion: 'INFERIOR_DERECHA',
-  ancho: '22rem',
-  cerrable: true,
-};
-
-const RENDER_LABELS: Record<PublicidadRender, string> = {
-  SECCION: 'Seccion completa (ancho de la pagina)',
-  TARJETA: 'Tarjeta (widget)',
-  MODAL: 'Modal emergente',
-  CARRUSEL: 'Diapositiva del banner principal',
-  BANNER: 'Banner de invitacion (imagen + llamado a la accion)',
-};
-
-const POSICION_LABELS: Record<PublicidadPosicion, string> = {
-  SUPERIOR_IZQUIERDA: 'Arriba a la izquierda',
-  SUPERIOR_CENTRO: 'Arriba al centro',
-  SUPERIOR_DERECHA: 'Arriba a la derecha',
-  CENTRO_IZQUIERDA: 'Centro a la izquierda',
-  CENTRO: 'Centro de la pantalla',
-  CENTRO_DERECHA: 'Centro a la derecha',
-  INFERIOR_IZQUIERDA: 'Abajo a la izquierda',
-  INFERIOR_CENTRO: 'Abajo al centro',
-  INFERIOR_DERECHA: 'Abajo a la derecha',
-};
-
-const getTipoId = (tipo: TipoPublicidad): string => tipo.iud || tipo._id || '';
-
 /** CRUD del catálogo de tipos de publicidad (colección tipoPublicidad). */
 export default function TiposPublicidadDialog({
   open,
   onOpenChange,
   onCatalogoActualizado,
 }: TiposPublicidadDialogProps): React.ReactElement {
-  const [tipos, setTipos] = useState<TipoPublicidad[]>([]);
-  const [form, setForm] = useState<TipoForm>(emptyForm);
-  const [editandoId, setEditandoId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [eliminandoId, setEliminandoId] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const cargar = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setTipos(await listarTiposPublicidad());
-    } catch (err: any) {
-      setError(err?.message || 'No se pudo cargar el catalogo');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (open) void cargar();
-  }, [open, cargar]);
-
-  const cancelarEdicion = (): void => {
-    setEditandoId('');
-    setForm(emptyForm);
-  };
-
-  const editar = (tipo: TipoPublicidad): void => {
-    setEditandoId(getTipoId(tipo));
-    setError('');
-    setSuccess('');
-    setForm({
-      codigo: tipo.codigo || '',
-      nombre: tipo.nombre || '',
-      descripcion: tipo.descripcion || '',
-      orden: String(tipo.orden ?? 0),
-      estado: tipo.estado !== false,
-      render: tipo.visual?.render || 'SECCION',
-      flotante: tipo.visual?.flotante === true,
-      posicion: tipo.visual?.posicion || 'INFERIOR_DERECHA',
-      ancho: tipo.visual?.ancho || '22rem',
-      cerrable: tipo.visual?.cerrable !== false,
-    });
-  };
-
-  const handleSubmit = async (event: React.FormEvent): Promise<void> => {
-    event.preventDefault();
-    setSubmitting(true);
-    setError('');
-    setSuccess('');
-    const alerta = abrirAlerta(editandoId ? 'Guardando cambios del tipo…' : 'Creando tipo…');
-
-    try {
-      const payload = {
-        codigo: form.codigo.trim().toUpperCase().replace(/\s+/g, '_'),
-        nombre: form.nombre.trim(),
-        descripcion: form.descripcion.trim(),
-        orden: Number(form.orden || 0),
-        estado: form.estado,
-        visual: {
-          render: form.render,
-          flotante: form.flotante,
-          posicion: form.posicion,
-          ancho: form.ancho.trim() || '22rem',
-          cerrable: form.cerrable,
-        },
-      };
-
-      if (!payload.nombre) throw new Error('Escribe el nombre del tipo.');
-      if (!editandoId && !payload.codigo) throw new Error('Escribe el codigo del tipo.');
-
-      if (editandoId) {
-        await actualizarTipoPublicidad(editandoId, payload);
-        setSuccess('Tipo actualizado.');
-        cerrarAlerta(alerta, 'success', 'Tipo actualizado.');
-      } else {
-        await crearTipoPublicidad(payload);
-        setSuccess('Tipo creado.');
-        cerrarAlerta(alerta, 'success', 'Tipo creado.');
-      }
-
-      cancelarEdicion();
-      await cargar();
-      onCatalogoActualizado?.();
-    } catch (err: any) {
-      const mensaje = err?.message || 'No se pudo guardar el tipo';
-      setError(mensaje);
-      cerrarAlerta(alerta, 'error', mensaje);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleEliminar = async (tipo: TipoPublicidad): Promise<void> => {
-    const id = getTipoId(tipo);
-    if (!id) return;
-    if (typeof window !== 'undefined' && !window.confirm(`¿Eliminar el tipo "${tipo.nombre}"?`)) return;
-
-    setEliminandoId(id);
-    setError('');
-    setSuccess('');
-    const alerta = abrirAlerta('Eliminando tipo…');
-
-    try {
-      await eliminarTipoPublicidad(id);
-      if (editandoId === id) cancelarEdicion();
-      setSuccess('Tipo eliminado.');
-      cerrarAlerta(alerta, 'success', 'Tipo eliminado.');
-      await cargar();
-      onCatalogoActualizado?.();
-    } catch (err: any) {
-      const mensaje = err?.message || 'No se pudo eliminar el tipo';
-      setError(mensaje);
-      cerrarAlerta(alerta, 'error', mensaje);
-    } finally {
-      setEliminandoId('');
-    }
-  };
+  const {
+    tipos,
+    form,
+    setForm,
+    editandoId,
+    loading,
+    submitting,
+    eliminandoId,
+    error,
+    success,
+    cancelarEdicion,
+    editar,
+    handleSubmit,
+    handleEliminar,
+  } = useTiposPublicidad(open, onCatalogoActualizado);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -383,12 +226,7 @@ export default function TiposPublicidadDialog({
                 <Label htmlFor="tipo-render" className="text-xs text-muted-foreground">Se dibuja como</Label>
                 <Select
                   value={form.render}
-                  onValueChange={(value) => setForm((prev) => ({
-                    ...prev,
-                    render: value as PublicidadRender,
-                    // Una seccion o un carrusel nunca flotan.
-                    flotante: value === 'TARJETA' || value === 'MODAL' ? prev.flotante : false,
-                  }))}
+                  onValueChange={(value) => setForm((prev) => cambiarRenderTipo(prev, value as PublicidadRender))}
                 >
                   <SelectTrigger id="tipo-render"><SelectValue /></SelectTrigger>
                   <SelectContent>

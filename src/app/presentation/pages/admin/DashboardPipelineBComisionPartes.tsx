@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 import { type PipelineBProductoAgregado, type PipelineBProductoConfigurado, type PipelineBComisionLineaProducto, type PipelineBComisionRegistro } from '@/app/services/pipelineBComisionService';
 import { formatMoney, formatPesos, formatDate } from './hooks/dashboardPipelineBComisionTipos';
+import { useLineasSinRegla, useProductosConfigurados } from './hooks/useTablasComisionPipelineB';
 
 /** Tipos, utilidades y piezas auxiliares de DashboardPipelineBComision, separados del componente. */
 export const estadoBadge = (estado: string): React.ReactNode => {
@@ -33,21 +34,13 @@ export const reglaBadge = (producto: PipelineBProductoAgregado | null | undefine
 };
 
 export const TablaProductosConfigurados = ({ filas }: { filas: PipelineBProductoConfigurado[] }): React.ReactElement => {
-    const [sku, setSku] = useState('');
-    const [pagina, setPagina] = useState(1);
-    const pageSize = 25;
-    const filtro = sku.trim().toLowerCase();
-    const registros = filas.filter((producto) => !filtro || String(producto.sku || '').toLowerCase().includes(filtro))
-        .flatMap((producto) => producto.reglasVentas.map((regla, index) => ({ producto, regla, index })));
-    const totalPaginas = Math.max(1, Math.ceil(registros.length / pageSize));
-    const paginaActual = Math.min(pagina, totalPaginas);
-    const visibles = registros.slice((paginaActual - 1) * pageSize, paginaActual * pageSize);
+    const { sku, filtro, total, totalPaginas, paginaActual, visibles, cambiarSku, anterior, siguiente } = useProductosConfigurados(filas);
     return (
         <div className="space-y-4 text-foreground">
             <div className="space-y-2">
                 <Label htmlFor="productos-regla-sku">Filtrar por SKU</Label>
                 <Input id="productos-regla-sku" value={sku} placeholder="Buscar SKU"
-                    onChange={(event) => { setSku(event.target.value); setPagina(1); }} />
+                    onChange={(event) => cambiarSku(event.target.value)} />
             </div>
         <div className="overflow-x-auto rounded-xl border border-border">
             <Table>
@@ -74,10 +67,10 @@ export const TablaProductosConfigurados = ({ filas }: { filas: PipelineBProducto
             </Table>
         </div>
             <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-                <span>{registros.length} registro(s) | 25 por página | Página {paginaActual} de {totalPaginas}</span>
+                <span>{total} registro(s) | 25 por página | Página {paginaActual} de {totalPaginas}</span>
                 <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)}>Anterior</Button>
-                    <Button type="button" variant="outline" size="sm" disabled={paginaActual >= totalPaginas} onClick={() => setPagina(paginaActual + 1)}>Siguiente</Button>
+                    <Button type="button" variant="outline" size="sm" disabled={paginaActual <= 1} onClick={anterior}>Anterior</Button>
+                    <Button type="button" variant="outline" size="sm" disabled={paginaActual >= totalPaginas} onClick={siguiente}>Siguiente</Button>
                 </div>
             </div>
         </div>
@@ -85,11 +78,7 @@ export const TablaProductosConfigurados = ({ filas }: { filas: PipelineBProducto
 };
 
 export const TablaLineasSinRegla = ({ filas }: { filas: PipelineBComisionLineaProducto[] }): React.ReactElement => {
-    const pageSize = 5;
-    const [pagina, setPagina] = useState(1);
-    const totalPaginas = Math.max(1, Math.ceil(filas.length / pageSize));
-    const paginaActual = Math.min(pagina, totalPaginas);
-    const visibles = filas.slice((paginaActual - 1) * pageSize, paginaActual * pageSize);
+    const { totalPaginas, paginaActual, visibles, anterior, siguiente } = useLineasSinRegla(filas);
 
     if (!filas.length) {
         return (
@@ -128,8 +117,8 @@ export const TablaLineasSinRegla = ({ filas }: { filas: PipelineBComisionLineaPr
             <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-foreground">{filas.length} registro(s) · Página {paginaActual} de {totalPaginas}</span>
                 <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" disabled={paginaActual <= 1} onClick={() => setPagina((prev) => Math.max(1, prev - 1))}>Anterior</Button>
-                    <Button type="button" variant="outline" size="sm" disabled={paginaActual >= totalPaginas} onClick={() => setPagina((prev) => Math.min(totalPaginas, prev + 1))}>Siguiente</Button>
+                    <Button type="button" variant="outline" size="sm" disabled={paginaActual <= 1} onClick={anterior}>Anterior</Button>
+                    <Button type="button" variant="outline" size="sm" disabled={paginaActual >= totalPaginas} onClick={siguiente}>Siguiente</Button>
                 </div>
             </div>
         </div>

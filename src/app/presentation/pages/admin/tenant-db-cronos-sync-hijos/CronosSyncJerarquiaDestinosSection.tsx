@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { ArrowRight, AlertTriangle } from 'lucide-react';
 
-import { tenantDbService, type TenantDbConfig } from '@/app/services/tenantDbService';
+import type { TenantDbConfig } from '@/app/services/tenantDbService';
+import { useDestinosSubidaJerarquia } from './useDestinosSubidaJerarquia';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const idDe = (v: TenantDbConfig['parentTenantDbConfig']): string =>
@@ -23,14 +23,7 @@ export interface CronosSyncJerarquiaDestinosSectionProps {
 }
 
 export function CronosSyncJerarquiaDestinosSection({ origenes, disabled, onChange }: CronosSyncJerarquiaDestinosSectionProps) {
-  const [configs, setConfigs] = useState<TenantDbConfig[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    tenantDbService.listarActivos()
-      .then((r) => setConfigs(r.data ?? []))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'No se pudo cargar'));
-  }, []);
+  const { configs, error } = useDestinosSubidaJerarquia();
 
   const porId = new Map((configs ?? []).map((c) => [c.iud, c]));
   const hijas = (configs ?? []).filter((c) => idDe(c.parentTenantDbConfig));

@@ -6,6 +6,7 @@ import type {
   PaginaReportes,
   ReporteUsuario,
 } from '../types/reportesError.types';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 
 /** Reportes por página que pide la pantalla. */
 export const REPORTES_POR_PAGINA = 25;
@@ -47,6 +48,20 @@ export function useReportesError() {
   }, [filtroEstado, pagina]);
 
   useEffect(() => { void recargar(); }, [recargar]);
+
+  /** Reportes nuevos o cambios de estado hechos en otra sesión: recarga la página visible sin indicador de carga. */
+  const recargarSilencioso = useCallback(async () => {
+    try {
+      setDatos(await listarReportesUsuarios({
+        estado: filtroEstado === 'TODOS' ? undefined : filtroEstado,
+        pagina,
+        limite: REPORTES_POR_PAGINA,
+      }));
+    } catch {
+      // Un fallo del refresco en segundo plano conserva la lista que ya se está viendo.
+    }
+  }, [filtroEstado, pagina]);
+  useEventoRealtime('reportesError', () => { void recargarSilencioso(); });
 
   /** Cambiar el filtro de estado vuelve a la primera página. */
   const cambiarFiltroEstado = useCallback((estado: FiltroEstadoReporte) => {

@@ -1,74 +1,27 @@
-import { useState } from 'react';
 import { Search, Send, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
-import { enviarFacturaPrueba, consultarEstadoZip, type DianEnvioResponse, type DianZipEstadoResponse } from '@/app/services/dianService';
-import { PAYLOAD_INICIAL } from '../../hooks/qrScannerModalTipos';
 import { EstadoBadge } from '../../DianConsultaPartes';
 import { RespuestaJson } from './RespuestaJson';
+import { useTabEnviarPrueba } from './hooks/useTabEnviarPrueba';
 
 export function TabEnviarPrueba() {
-  const [payload, setPayload] = useState(JSON.stringify(PAYLOAD_INICIAL, null, 2));
-  const [loading, setLoading] = useState(false);
-  const [resultado, setResultado] = useState<DianEnvioResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const [zipKey, setZipKey] = useState<string | null>(null);
-  const [zipLoading, setZipLoading] = useState(false);
-  const [zipResultado, setZipResultado] = useState<DianZipEstadoResponse | null>(null);
-  const [zipError, setZipError] = useState<string | null>(null);
-
-  const handleEnviar = async () => {
-    setError(null);
-    setResultado(null);
-    setZipKey(null);
-    setZipResultado(null);
-
-    let parsed: any;
-    try {
-      parsed = JSON.parse(payload);
-    } catch {
-      setError('El JSON del payload no es válido. Corrígelo antes de enviar.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await enviarFacturaPrueba(parsed);
-      setResultado(res);
-      if (res.data?.zipKey) {
-        setZipKey(res.data.zipKey);
-      }
-    } catch (err: any) {
-      setError(err?.message || 'Error al enviar la factura a DIAN');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleConsultarZip = async () => {
-    if (!zipKey) return;
-    setZipLoading(true);
-    setZipError(null);
-    try {
-      const res = await consultarEstadoZip(zipKey);
-      setZipResultado(res);
-    } catch (err: any) {
-      setZipError(err?.message || 'Error al consultar el estado del ZIP');
-    } finally {
-      setZipLoading(false);
-    }
-  };
-
-  const handleReset = () => {
-    setPayload(JSON.stringify(PAYLOAD_INICIAL, null, 2));
-    setResultado(null);
-    setError(null);
-    setZipKey(null);
-    setZipResultado(null);
-  };
+  const {
+    payload,
+    setPayload,
+    loading,
+    resultado,
+    error,
+    zipKey,
+    zipLoading,
+    zipResultado,
+    zipError,
+    handleEnviar,
+    handleConsultarZip,
+    handleReset,
+  } = useTabEnviarPrueba();
 
   return (
     <div className="space-y-4">

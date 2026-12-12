@@ -1,7 +1,5 @@
 import React from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import inventarioService from '@/app/services/inventarioService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,36 +11,35 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { GobernanzaModuloDynamicMultiSelect } from '@/app/presentation/pages/admin/gobernanza/GobernanzaModuloDynamicMultiSelect';
 import { useInventarioEstadoOrdenCompraConfigModal } from './hooks/useInventarioEstadoOrdenCompraConfigModal';
-import { blankDraft, InventarioEstadoOrdenCompraConfigModalProps } from './hooks/inventarioEstadoOrdenCompraConfigModalTipos';
+import type { InventarioEstadoOrdenCompraConfigModalProps } from './hooks/inventarioEstadoOrdenCompraConfigModalTipos';
 export type { InventarioEstadoOrdenCompraConfigModalProps } from './hooks/inventarioEstadoOrdenCompraConfigModalTipos';
 
 export default function InventarioEstadoOrdenCompraConfigModal(props: InventarioEstadoOrdenCompraConfigModalProps): React.ReactElement {
-  const { open, onOpenChange, onSaved, dominio = 'ORDEN_COMPRA', title = 'Parametrización estados — Orden de compra', description = 'Define el flujo: estado inicial, confirmación y acciones permitidas en cada estado.' } = props;
+  const { open, onOpenChange, dominio = 'ORDEN_COMPRA', title = 'Parametrización estados — Orden de compra', description = 'Define el flujo: estado inicial, confirmación y acciones permitidas en cada estado.' } = props;
   const {
-    estadoId,
     codigosActivos,
     rowsVisibles,
     addOrUpdate,
     editRow,
     removeRow,
     save,
-    rows,
-    setRows,
     draft,
     setDraft,
     editCodigo,
     saving,
-    setSaving,
-    tiposMovimiento,
-    causales,
     tipoMovimientoId,
     setTipoMovimientoId,
     codigosRelacionados,
-    setCodigosRelacionados,
     relacionOpen,
     setRelacionOpen,
     relacionDraft,
     setRelacionDraft,
+    abrirRelacion,
+    seleccionarEstadoRelacion,
+    guardarRelacion,
+    tiposMovimientoActivos,
+    estadosActivos,
+    opcionesCausal,
   } = useInventarioEstadoOrdenCompraConfigModal(props);
 
   return (
@@ -62,13 +59,13 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
               <Select value={tipoMovimientoId || undefined} onValueChange={setTipoMovimientoId}>
                 <SelectTrigger className="flex-1"><SelectValue placeholder="Selecciona tipo de movimiento" /></SelectTrigger>
                 <SelectContent>
-                  {tiposMovimiento.filter((tipo) => tipo.estado).map((tipo) => {
+                  {tiposMovimientoActivos.map((tipo) => {
                     const id = String(tipo._id || tipo.iud || '');
                     return <SelectItem key={id} value={id}>{tipo.nombre} ({tipo.codigo})</SelectItem>;
                   })}
                 </SelectContent>
               </Select>
-              <Button type="button" variant="outline" onClick={() => { setRelacionDraft(blankDraft()); setRelacionOpen(true); }}>
+              <Button type="button" variant="outline" onClick={abrirRelacion}>
                 <Plus className="mr-2 h-4 w-4" /> Relacionar estado
               </Button>
             </div>
@@ -260,13 +257,10 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Estado *</Label>
-                <Select value={relacionDraft.codigo || undefined} onValueChange={(codigo) => {
-                  const estado = rows.find((row) => row.codigo === codigo);
-                  if (estado) setRelacionDraft({ ...estado });
-                }}>
+                <Select value={relacionDraft.codigo || undefined} onValueChange={seleccionarEstadoRelacion}>
                   <SelectTrigger><SelectValue placeholder="Selecciona estado" /></SelectTrigger>
                   <SelectContent>
-                    {rows.filter((row) => row.activo).map((row) => (
+                    {estadosActivos.map((row) => (
                       <SelectItem key={row.codigo} value={row.codigo}>{row.nombre} ({row.codigo})</SelectItem>
                     ))}
                   </SelectContent>
@@ -281,18 +275,7 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
                   emptySelectedHint="Seleccione una o varias causales."
                   selected={relacionDraft.causalIds || []}
                   onSelectedChange={(causalIds) => setRelacionDraft((prev) => ({ ...prev, causalIds }))}
-                  options={causales.filter((causal) => causal.estado).map((causal) => {
-                      const relacionado = typeof causal.tipoMovimientoId === 'string'
-                        ? causal.tipoMovimientoId
-                        : String(causal.tipoMovimientoId?._id || causal.tipoMovimientoId?.iud || causal.tipoMovimientoReferenciaId || '');
-                      const id = String(causal._id || causal.iud || '');
-                      const tipoActual = causal.tipoMovimiento?.codigo || tiposMovimiento.find((tipo) => String(tipo._id || tipo.iud || '') === relacionado)?.codigo;
-                      return {
-                        value: id,
-                        label: `${causal.nombre} (${causal.codigo})`,
-                        hint: relacionado && relacionado !== tipoMovimientoId ? `tipo actual: ${tipoActual || 'otro'}` : undefined,
-                      };
-                    }).filter((opcion) => Boolean(opcion.value))}
+                  options={opcionesCausal}
                 />
                 <p className="text-xs text-muted-foreground">
                   Puede seleccionar cualquier causal activa para relacionarla con este flujo. Si ya pertenece a otro tipo, se muestra su tipo actual como referencia.
@@ -304,7 +287,7 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">—</SelectItem>
-                    {rows.filter((row) => row.activo && row.codigo !== relacionDraft.codigo).map((row) => (
+                    {estadosActivos.filter((row) => row.codigo !== relacionDraft.codigo).map((row) => (
                       <SelectItem key={row.codigo} value={row.codigo}>{row.nombre} ({row.codigo})</SelectItem>
                     ))}
                   </SelectContent>
@@ -325,88 +308,7 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setRelacionOpen(false)}>Cancelar</Button>
-              <Button type="button" disabled={saving} onClick={() => void (async () => {
-                if (!relacionDraft.codigo) { toast.error('Seleccione un estado.'); return; }
-                if (!relacionDraft.causalIds?.length) { toast.error('Seleccione al menos una causal.'); return; }
-                const nextRows = rows.map((row) => {
-                  const causalIds = relacionDraft.causalIds || [];
-                  if (relacionDraft.esEstadoInicial && row.codigo !== relacionDraft.codigo && causalIds.some((causalId) => row.causalIds?.includes(causalId))) {
-                    return { ...row, causalIds: (row.causalIds || []).filter((causalId) => !causalIds.includes(causalId)) };
-                  }
-                  return row.codigo === relacionDraft.codigo ? { ...row, ...relacionDraft } : row;
-                });
-                const nextCodigos = new Set(codigosRelacionados).add(relacionDraft.codigo);
-                try {
-                  setSaving(true);
-                  const catalogoGuardado = await inventarioService.guardarTiposEstado(dominio, nextRows);
-                  const rowsConIds = catalogoGuardado.map((estado) => ({
-                    ...estado,
-                    ...(nextRows.find((row) => row.codigo === estado.codigo) || {}),
-                    _id: estado._id,
-                    iud: estado.iud,
-                  }));
-                  const estadoActual = rowsConIds.find((estado) => estado.codigo === relacionDraft.codigo);
-                  if (!estadoActual || !estadoId(estadoActual)) throw new Error('No se pudo resolver el estado seleccionado.');
-                  const destino = relacionDraft.estadoDestinoConfirmacion
-                    ? rowsConIds.find((estado) => estado.codigo === relacionDraft.estadoDestinoConfirmacion)
-                    : null;
-                  const causalesPorTipo = new Map<string, string[]>();
-                  for (const causalId of relacionDraft.causalIds || []) {
-                    const causal = causales.find((item) => String(item._id || item.iud || '') === causalId);
-                    const referencia = causal?.tipoMovimientoId;
-                    const referenciaCruda = typeof referencia === 'string'
-                      ? referencia
-                      : String(referencia?._id || referencia?.iud || causal?.tipoMovimientoReferenciaId || '');
-                    const tipoCatalogo = tiposMovimiento.find((tipo) => (
-                      String(tipo.iud || tipo._id || '') === referenciaCruda
-                      || String(tipo.iud || tipo._id || '') === String(causal?.tipoMovimientoReferenciaId || '')
-                    ));
-                    const tipoIdCausal = String(tipoCatalogo?.iud || tipoCatalogo?._id || referenciaCruda || '');
-                    if (!tipoIdCausal) throw new Error(`La causal ${causal?.nombre || causalId} no tiene tipo de movimiento configurado.`);
-                    causalesPorTipo.set(tipoIdCausal, [...(causalesPorTipo.get(tipoIdCausal) || []), causalId]);
-                  }
-                  for (const [tipoIdCausal, causalIds] of causalesPorTipo) {
-                    const existentes = await inventarioService.listarEstadosTipoMovimiento(tipoIdCausal);
-                    const actualId = estadoId(estadoActual);
-                    const normalizadas = existentes.map((item) => ({
-                      tipoEstadoId: estadoId(item.tipoEstadoId),
-                      causalIds: (item.causalIds || []).map((causal) => typeof causal === 'string' ? causal : String(causal._id || causal.iud || '')),
-                      esInicial: item.esInicial === true,
-                      permiteEditar: item.permiteEditar === true,
-                      permiteConfirmar: item.permiteConfirmar === true,
-                      estadoDestinoId: estadoId(item.estadoDestinoId),
-                      aplicaKardex: item.aplicaKardex === true,
-                      generaComprobanteContable: item.generaComprobanteContable === true,
-                      activo: item.activo !== false,
-                    }));
-                    const sinActual = normalizadas
-                      .filter((item) => item.tipoEstadoId !== actualId)
-                      .map((item) => relacionDraft.esEstadoInicial
-                        ? { ...item, causalIds: item.causalIds.filter((id) => !causalIds.includes(id)) }
-                        : item);
-                    await inventarioService.guardarEstadosTipoMovimiento(tipoIdCausal, [...sinActual, {
-                      tipoEstadoId: actualId,
-                      causalIds,
-                      esInicial: relacionDraft.esEstadoInicial === true,
-                      permiteEditar: relacionDraft.permiteEditarOrden === true,
-                      permiteConfirmar: relacionDraft.permiteConfirmarOrden === true,
-                      estadoDestinoId: destino ? estadoId(destino) : null,
-                      aplicaKardex: relacionDraft.aplicaKardex === true,
-                      generaComprobanteContable: relacionDraft.generaComprobanteContable === true,
-                      activo: true,
-                    }]);
-                  }
-                  setRows(rowsConIds);
-                  setCodigosRelacionados(nextCodigos);
-                  setRelacionOpen(false);
-                  onSaved?.(rowsConIds);
-                  toast.success('Relación guardada y vinculada al tipo de movimiento.');
-                } catch (error) {
-                  toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo guardar la relación.');
-                } finally {
-                  setSaving(false);
-                }
-              })()}>Guardar relación</Button>
+              <Button type="button" disabled={saving} onClick={() => void guardarRelacion()}>Guardar relación</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

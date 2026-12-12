@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { invalidateResolvedMenuTagsCache } from '@/app/services/menuTagsRequest';
 import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { getMenuUsuarioRoutes, getPrivateHomeRoute, readCachedPrivateHomeRoute, type MenuUsuarioItem } from '@/app/services/routeService';
@@ -40,11 +41,17 @@ export function useAdminNavbar(props: AdminNavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
 
 
+  // Se vuelve a pedir el logo cuando el admin lo cambia, sin indicador de carga.
+  const versionLogo = useVersionContenidoPublico('logos-corporativos')
+  const versionLogoAplicada = useRef(versionLogo)
+
   useEffect(() => {
     let active = true
+    const recargaEnVivo = versionLogoAplicada.current !== versionLogo
+    versionLogoAplicada.current = versionLogo
 
     const cargarLogoAdmin = async (): Promise<void> => {
-      setLogoLoading(true)
+      if (!recargaEnVivo) setLogoLoading(true)
       try {
         const resContextual = await getParametrizacionListarLogosCoporativoAdmin()
 
@@ -65,7 +72,7 @@ export function useAdminNavbar(props: AdminNavbarProps) {
       } catch (_error) {
         if (!active) return
         // No fallback sin JWT: evita mostrar un logo publico global (otra marca) en rutas admin.
-        setLogoUrl(null)
+        if (!recargaEnVivo) setLogoUrl(null)
       } finally {
         if (active) setLogoLoading(false)
       }
@@ -75,7 +82,7 @@ export function useAdminNavbar(props: AdminNavbarProps) {
     return () => {
       active = false
     }
-  }, [user?.iud, user?._id, user?.correo, user?.rol])
+  }, [user?.iud, user?._id, user?.correo, user?.rol, versionLogo])
 
 
   // El espaciador de AdminLayout lee estas variables para igualar el alto del header fijo.

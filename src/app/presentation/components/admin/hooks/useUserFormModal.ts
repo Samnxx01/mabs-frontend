@@ -1,0 +1,65 @@
+/**
+ * Estado y envío del formulario de alta de usuario.
+ */
+import React, { useState, useEffect } from 'react';
+import type { UserFormModalProps } from '@/types/components';
+
+interface FormData {
+    correo: string;
+    password: string;
+    rol: string;
+}
+
+export function useUserFormModal({
+    open,
+    onClose,
+    onSubmit,
+}: Pick<UserFormModalProps, 'open' | 'onClose' | 'onSubmit'>) {
+    const [formData, setFormData] = useState<FormData>({
+        correo: '',
+        password: '',
+        rol: 'ADMIN',
+    });
+
+    // Limpiar el formulario si cerramos el modal
+    useEffect(() => {
+        if (!open) {
+            setFormData({ correo: '', password: '', rol: 'ADMIN' });
+        }
+    }, [open]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+        // Manejo de Input (correo, password)
+        setFormData((prev) => ({
+            ...prev,
+            [e.target.name]: e.target.value,
+        }));
+    };
+
+    const handleSelectChange = (value: string): void => {
+        // Manejo de Select (rol)
+        setFormData((prev) => ({
+            ...prev,
+            rol: value,
+        }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+        e.preventDefault();
+        // Validación básica manual antes de la llamada al hook
+        if (!formData.correo || !formData.password || !formData.rol) {
+            alert("Por favor, completa todos los campos."); // Usamos alert temporalmente
+            return;
+        }
+
+        try {
+            await onSubmit(formData); // Llama a 'createUser'
+            onClose(); // Cierra el modal solo si tiene éxito
+        } catch (error) {
+            // El error ya se maneja en el hook, solo logueamos aquí
+            console.error("Fallo al crear usuario:", error);
+        }
+    };
+
+    return { formData, handleChange, handleSelectChange, handleSubmit };
+}

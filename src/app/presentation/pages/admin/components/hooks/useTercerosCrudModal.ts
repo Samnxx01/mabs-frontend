@@ -6,6 +6,9 @@ import tipoPersonaService, { type TipoPersonaAdmin } from '@/app/services/tipoPe
 import { type TipoPersonaSeleccionado } from '../TipoPersonaCrudSubModal';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { conservarIgual } from '@/app/utils/conservarIgual';
 import { getCarritoCatalogosFacturacion } from '@/app/services/admin/tercerosCrudModalService';
 import { Catalogos, Draft, vacio, idTercero, esEmpresa, Props } from './tercerosCrudModalTipos';
 
@@ -92,6 +95,17 @@ export function useTercerosCrudModal(props: Props) {
       .then((response) => setCatalogos(response.data as Catalogos))
       .catch(() => toast.error('No se pudieron cargar los catálogos de facturación.'));
   }, [open, cargarTiposPersona]);
+
+  // Catálogos cambiados con el diálogo abierto: se releen en silencio sin tocar el borrador.
+  const recargarCatalogos = (): void => {
+    if (!open) return;
+    void getCarritoCatalogosFacturacion()
+      .then((response) => setCatalogos((previo) => conservarIgual(previo, response.data as Catalogos)))
+      .catch(() => undefined);
+  };
+  useEventoRealtime('catalogosPerfil', recargarCatalogos);
+  useContenidoPublicoEnVivo('ubicacion-colombia', recargarCatalogos);
+  useContenidoPublicoEnVivo('tipos-persona', () => { if (open) void cargarTiposPersona(); });
 
 
 

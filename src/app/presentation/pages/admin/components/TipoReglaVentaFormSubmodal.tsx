@@ -1,19 +1,12 @@
-import { useEffect, useState } from 'react';
 import { Plus, Pencil } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasVentasService, {
-  type ComportamientoTipoReglaVenta,
-  type TipoReglaVentaCatalogo,
-  etiquetaComportamientoTipoReglaVenta,
-} from '@/app/services/reglasVentasService';
+import { type ComportamientoTipoReglaVenta, type TipoReglaVentaCatalogo, etiquetaComportamientoTipoReglaVenta } from '@/app/services/reglasVentasService';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useTipoReglaVentaFormSubmodal } from './hooks/useTipoReglaVentaFormSubmodal';
 
 type Props = {
   open: boolean;
@@ -23,25 +16,6 @@ type Props = {
   onGuardada?: () => void;
 };
 
-type Draft = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  comportamiento: ComportamientoTipoReglaVenta;
-  orden: string;
-  estado: boolean;
-};
-
-const inicial: Draft = {
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  comportamiento: 'LIMITE_CANTIDAD',
-  orden: '0',
-  estado: true,
-};
-
-const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function TipoReglaVentaFormSubmodal({
   open,
@@ -50,60 +24,18 @@ export default function TipoReglaVentaFormSubmodal({
   registro = null,
   onGuardada,
 }: Props): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('TIPO_REGLA_VENTA', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<Draft>(inicial);
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(
-      registro
-        ? {
-            codigo: registro.codigo,
-            nombre: registro.nombre,
-            descripcion: registro.descripcion ?? '',
-            comportamiento: registro.comportamiento,
-            orden: String(registro.orden ?? 0),
-            estado: registro.estado !== false,
-          }
-        : inicial,
-    );
-  }, [open, registro]);
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toast.error('Codigo y nombre son obligatorios.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      const body = {
-        nombre: draft.nombre.trim(),
-        descripcion: draft.descripcion.trim(),
-        comportamiento: draft.comportamiento,
-        orden: Number(draft.orden) || 0,
-        estado: draft.estado,
-      };
-      if (esEdicion && registro) {
-        const { msg } = await reglasVentasService.actualizarTipo(registro.codigo, body);
-        toast.success(msg || 'Tipo actualizado.');
-      } else {
-        const { msg } = await reglasVentasService.crearTipo({ codigo: draft.codigo.trim(), ...body });
-        toast.success(msg || 'Tipo registrado.');
-      }
-      onGuardada?.();
-      onOpenChange(false);
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo guardar el tipo.'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    esEdicion,
+    bloqueo,
+    draft,
+    setDraft,
+    submitting,
+    guardar,
+    cambiarApertura,
+  } = useTipoReglaVentaFormSubmodal({ open, onOpenChange, registro, onGuardada });
 
   return (
-    <Dialog open={open} onOpenChange={(n) => { if (!n) setDraft(inicial); onOpenChange(n); }}>
+    <Dialog open={open} onOpenChange={cambiarApertura}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{esEdicion ? 'Editar tipo de regla' : 'Nuevo tipo de regla'}</DialogTitle>

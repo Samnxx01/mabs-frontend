@@ -1,9 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { obtenerRedesSocialesPublico } from '@/app/services/redesSocialesService';
-import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
-
-/** Solo enlaces http(s): el valor lo escribe un admin y se usa como href. */
-const esEnlaceSeguro = (valor: string): boolean => /^https?:\/\//i.test(valor);
+import React from 'react';
+import { useEnlaceWhatsApp } from '@/app/hooks/contenido/useEnlaceWhatsApp';
 
 /** Logo de WhatsApp (burbuja con teléfono). Lucide no trae íconos de marca; hereda el color con currentColor. */
 function WhatsAppLogo({ className }: { className?: string }): React.ReactElement {
@@ -20,18 +16,9 @@ function WhatsAppLogo({ className }: { className?: string }): React.ReactElement
  * botón no se muestra, y se actualiza en vivo cuando el admin lo cambia.
  */
 export default function WhatsAppFlotante(): React.ReactElement | null {
-  const [enlace, setEnlace] = useState('');
+  const enlace = useEnlaceWhatsApp();
 
-  const cargar = useCallback(() => {
-    obtenerRedesSocialesPublico()
-      .then((res) => setEnlace(String(res?.redes?.whatsapp ?? '').trim()))
-      .catch(() => { /* se conserva el estado actual */ });
-  }, []);
-
-  useEffect(() => { cargar(); }, [cargar]);
-  useContenidoPublicoEnVivo('redes-sociales', cargar);
-
-  if (!enlace || !esEnlaceSeguro(enlace)) return null;
+  if (!enlace) return null;
 
   return (
     <a

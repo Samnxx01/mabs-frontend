@@ -26,10 +26,13 @@ export function useTenantCorporativo() {
   const [catalogItemsLoaded, setCatalogItemsLoaded] = useState(false);
   const [catalogSeedRunning, setCatalogSeedRunning] = useState(false);
 
-  const loadCatalogItems = async (token = apertura.current) => {
+  // Cada incremento repite la consulta de los selects sin indicador de carga (recarga en vivo).
+  const [revisionSelects, setRevisionSelects] = useState(0);
+
+  const loadCatalogItems = async (token = apertura.current, silencioso = false) => {
     const solicitud = ++lecturaCatalogo.current;
     const vigente = () => actual(token) && solicitud === lecturaCatalogo.current;
-    if (actual(token)) setCatalogItemsLoaded(false);
+    if (!silencioso && actual(token)) setCatalogItemsLoaded(false);
     try {
       const res = await getCorporativoListarCatalogoTenantCorporativo();
       if (!vigente()) return;
@@ -37,7 +40,7 @@ export function useTenantCorporativo() {
       setCatalogItemsLoaded(true);
     } catch {
       // El fallo no se marca como carga completa; reabrir permite reintentar.
-      if (vigente()) { setCatalogItems([]); setCatalogItemsLoaded(false); }
+      if (!silencioso && vigente()) { setCatalogItems([]); setCatalogItemsLoaded(false); }
     }
   };
 
@@ -90,9 +93,10 @@ export function useTenantCorporativo() {
 
   useEffect(() => {
     let vigente = true;
+    const enSilencio = revisionSelects > 0;
     const hydrateSelects = async () => {
       try {
-        setLoadingSelects(true);
+        if (!enSilencio) setLoadingSelects(true);
         const [globalSelectsRes, nvlGlobalRes, nvlCorpRes, rolesCorpRes, catalogoCorpRes, perfilCorpRes, tenantsCorpRes] =
           await Promise.allSettled([
             getCreacionUsuTenantGlobalSelects(),
@@ -209,9 +213,10 @@ export function useTenantCorporativo() {
             .filter(Boolean) as GenericSelectOption[];
         }
 
-        setSelectOptions(nextOptions);
+        // En vivo se mezcla: una consulta que falle no borra las opciones que ya se mostraban.
+        setSelectOptions((previas) => (enSilencio ? { ...previas, ...nextOptions } : nextOptions));
       } catch (error: any) {
-        if (vigente) toast.error(String(error?.message || 'No se pudieron cargar los selects corporativos'));
+        if (vigente && !enSilencio) toast.error(String(error?.message || 'No se pudieron cargar los selects corporativos'));
       } finally {
         if (vigente) setLoadingSelects(false);
       }
@@ -219,7 +224,13 @@ export function useTenantCorporativo() {
 
     void hydrateSelects();
     return () => { vigente = false; };
-  }, []);
+  }, [revisionSelects]);
+
+  /** Vuelve a pedir selects y catálogo sin indicadores de carga ni tocar los formularios. */
+  const recargarEnSilencio = (): void => {
+    setRevisionSelects((revision) => revision + 1);
+    if (endpointModal?.id === 'perm-corporativo-guardar-catalogo') void loadCatalogItems(apertura.current, true);
+  };
 
   const getField = (endpointId: string, name: string): string => fieldValues?.[endpointId]?.[name] ?? '';
   const setField = (endpointId: string, name: string, value: string): void => {
@@ -266,5 +277,5 @@ export function useTenantCorporativo() {
   const getOptionsForField = (fieldName: string): GenericSelectOption[] => selectOptions[fieldName] || [];
 
   
-  return { endpointModal, setEndpointModal, result, loading, search, setSearch, loadingSelects, catalogItems, catalogItemsLoaded, catalogSeedRunning, handleCatalogSeedDefaults, endpointGroups, getField, setField, handleRun, handleClean, getOptionsForField };
+  return { endpointModal, setEndpointModal, result, loading, search, setSearch, loadingSelects, catalogItems, catalogItemsLoaded, catalogSeedRunning, handleCatalogSeedDefaults, endpointGroups, getField, setField, handleRun, handleClean, getOptionsForField, recargarEnSilencio };
 }

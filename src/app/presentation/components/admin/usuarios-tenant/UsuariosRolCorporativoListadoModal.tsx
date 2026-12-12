@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React from 'react';
 import {
     Dialog,
     DialogContent,
@@ -21,18 +21,13 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Circle, Loader2, RefreshCw, Users, Search, Zap, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { listarUsuariosRolCorporativo } from '@/app/services/tenantUsuariosService';
-import { deactivateUser } from '@/app/services/adminService';
-import { sincronizarLoteAfiliadosAdmin, sincronizarUsuarioAfiliadoAdmin } from '@/app/modules/afiliado-permisos/api/marco.api';
 import { HerenciaClienteRelacionCard } from '@/app/presentation/components/admin/usuarios-tenant/HerenciaClienteRelacionCard';
 import type {
-    ListadoUsuariosRolCorporativoResponse,
     UsuarioRolCorporativoItem,
 } from '@/app/presentation/components/admin/usuarios-tenant/usuariosRolCorporativoTypes';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
-import { useUserPresence } from '@/app/realtime/useUserPresence';
-import { contarUsuariosEnLinea } from '@/app/services/gobernanza/conteosGobernanza';
+import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { estaUsuarioEnLinea } from '@/app/services/usuariosRolCorporativoVista';
+import { useUsuariosRolCorporativoListado } from '@/app/presentation/components/admin/usuarios-tenant/hooks/useUsuariosRolCorporativoListado';
 
 interface UsuariosRolCorporativoListadoModalProps {
     open: boolean;
@@ -45,128 +40,28 @@ export const UsuariosRolCorporativoListadoModal = ({
     onClose,
     onEditUsuario,
 }: UsuariosRolCorporativoListadoModalProps): React.ReactElement => {
-    const onlineUserKeys = useUserPresence(open);
-    const [loading, setLoading] = useState(false);
-    const [syncingLote, setSyncingLote] = useState(false);
-    const [data, setData] = useState<ListadoUsuariosRolCorporativoResponse | null>(null);
-    const [busqueda, setBusqueda] = useState('');
-    const [syncingUsuarioId, setSyncingUsuarioId] = useState<string | null>(null);
-    const [usuarioDetalleId, setUsuarioDetalleId] = useState<string | null>(null);
-    const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<string | null>(null);
-    const [eliminando, setEliminando] = useState(false);
-
-    const ultimaCargaRef = useRef(0);
-    const cargar = useCallback(async () => {
-        ultimaCargaRef.current = Date.now();
-        setLoading(true);
-        try {
-            setData(await listarUsuariosRolCorporativo());
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Error al cargar usuarios');
-            setData(null);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (!open) {
-            setBusqueda('');
-            setUsuarioDetalleId(null);
-            setUsuarioSeleccionadoId(null);
-            return;
-        }
-        // Evita recargar al reabrir el modal: reutiliza los datos si se cargaron hace menos de 60 s.
-        if (Date.now() - ultimaCargaRef.current < 60_000) return;
-        void cargar();
-    }, [open, cargar]);
-
-    const filtrados = useMemo(() => {
-        const lista = data?.usuarios ?? [];
-        const q = busqueda.trim().toLowerCase();
-        if (!q) return lista;
-        return lista.filter(
-            (u) =>
-                String(u.correo || '').toLowerCase().includes(q) ||
-                String(u.rol || '').toLowerCase().includes(q)
-        );
-    }, [data?.usuarios, busqueda]);
-
-    const pendientesCount = useMemo(
-        () => (data?.usuarios ?? []).filter((u) => u.permisosClientePendiente).length,
-        [data?.usuarios]
-    );
-
-    const onlineCount = useMemo(
-        () => contarUsuariosEnLinea(data?.usuarios ?? [], onlineUserKeys, resolveEntityPublicId),
-        [data?.usuarios, onlineUserKeys]
-    );
-
-    const usuarioSeleccionado = useMemo(
-        () => filtrados.find((u) => resolveEntityPublicId(u) === usuarioSeleccionadoId) ?? null,
-        [filtrados, usuarioSeleccionadoId]
-    );
-
-    useEffect(() => {
-        if (!open || filtrados.length !== 1) return;
-        const unico = resolveEntityPublicId(filtrados[0]);
-        setUsuarioSeleccionadoId((prev) => prev ?? unico);
-    }, [open, filtrados]);
-
-    const eliminarSeleccionado = async () => {
-        const id = normalizePublicIdForApi(usuarioSeleccionadoId);
-        if (!id) return;
-        setEliminando(true);
-        try {
-            await deactivateUser(id);
-            toast.success('Usuario desactivado');
-            setUsuarioSeleccionadoId(null);
-            setUsuarioDetalleId(null);
-            await cargar();
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Error al desactivar usuario');
-        } finally {
-            setEliminando(false);
-        }
-    };
-
-    const sincronizarUsuario = async (usuarioId: string) => {
-        const normId = normalizePublicIdForApi(usuarioId);
-        setSyncingUsuarioId(normId);
-        try {
-            const res = await sincronizarUsuarioAfiliadoAdmin(normId);
-            const hc = res?.herenciaCliente;
-            toast.success(
-                res?.msg ||
-                    (hc?.herencia?.id
-                        ? `Herencia cliente ${hc.herencia.id.slice(-8)} enlazada.`
-                        : 'Permisos aplicados al usuario')
-            );
-            await cargar();
-            if (hc) setUsuarioDetalleId(normId);
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'No se pudo sincronizar el usuario');
-        } finally {
-            setSyncingUsuarioId(null);
-        }
-    };
-
-    const sincronizarLote = async () => {
-        setSyncingLote(true);
-        try {
-            const res = await sincronizarLoteAfiliadosAdmin(100);
-            const r = res?.resultado;
-            toast.success(
-                res?.msg ||
-                    `Lote: ${r?.procesados ?? 0} sincronizados, ${r?.omitidos ?? 0} omitidos`
-            );
-            await cargar();
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Error al sincronizar lote');
-        } finally {
-            setSyncingLote(false);
-        }
-    };
+    const {
+        onlineUserKeys,
+        onlineCount,
+        data,
+        loading,
+        cargar,
+        busqueda,
+        setBusqueda,
+        filtrados,
+        pendientesCount,
+        usuarioSeleccionado,
+        usuarioSeleccionadoId,
+        alternarSeleccion,
+        usuarioDetalleId,
+        alternarDetalle,
+        syncingUsuarioId,
+        syncingLote,
+        sincronizarUsuario,
+        sincronizarLote,
+        eliminando,
+        eliminarSeleccionado,
+    } = useUsuariosRolCorporativoListado(open);
 
     return (
         <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -256,8 +151,7 @@ export const UsuariosRolCorporativoListadoModal = ({
                                 const syncing = syncingUsuarioId === uid;
                                 const expandido = usuarioDetalleId === uid;
                                 const seleccionado = usuarioSeleccionadoId === uid;
-                                const online = onlineUserKeys.has(uid.trim().toLowerCase())
-                                    || onlineUserKeys.has(String(u.correo || '').trim().toLowerCase());
+                                const online = estaUsuarioEnLinea(u, onlineUserKeys);
                                 return (
                                     <div
                                         key={uid}
@@ -266,13 +160,11 @@ export const UsuariosRolCorporativoListadoModal = ({
                                         className={`cursor-pointer bg-background px-4 py-2.5 text-sm hover:bg-muted/30 ${
                                             seleccionado ? 'ring-2 ring-inset ring-primary bg-primary/5' : ''
                                         }`}
-                                        onClick={() =>
-                                            setUsuarioSeleccionadoId(seleccionado ? null : uid)
-                                        }
+                                        onClick={() => alternarSeleccion(uid)}
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter' || e.key === ' ') {
                                                 e.preventDefault();
-                                                setUsuarioSeleccionadoId(seleccionado ? null : uid);
+                                                alternarSeleccion(uid);
                                             }
                                         }}
                                     >
@@ -348,9 +240,7 @@ export const UsuariosRolCorporativoListadoModal = ({
                                                     variant="ghost"
                                                     size="sm"
                                                     className="h-8 text-xs"
-                                                    onClick={() =>
-                                                        setUsuarioDetalleId(expandido ? null : uid)
-                                                    }
+                                                    onClick={() => alternarDetalle(uid)}
                                                 >
                                                     {expandido ? 'Ocultar' : 'Herencia'}
                                                 </Button>

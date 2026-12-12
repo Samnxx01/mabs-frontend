@@ -1,13 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Landmark, Pencil, Plus } from 'lucide-react';
-import { toast } from 'react-toastify';
-import metodoPagoService, {
-  type MedioPagoDian,
-  type MetodoPagoCatalogo,
-  type ModoBancosMetodoPago,
-} from '@/app/services/metodoPagoService';
-import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
-import { useBancosColombiaCatalogo } from '@/app/hooks/useBancosColombiaCatalogo';
+import { type MedioPagoDian, type MetodoPagoCatalogo } from '@/app/services/metodoPagoService';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -15,18 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { reglasContablesUi } from '../reglas-contables/reglasContablesUi';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
-
-const nombreBancoVisible = (nombreCorto?: string | null, nombre = ''): string => {
-  const valor = String(nombreCorto || nombre).trim();
-  return valor
-    .replace(/\s*\(en adelante.*$/i, '')
-    .replace(/\s+COMPAÑ[IÍ]A\s+DE\s+FINANCIAMIENTO.*$/i, '')
-    .replace(/\s*,\s*(?:pudiendo|podrá).*$/i, '')
-    .trim() || valor;
-};
+import { nombreBancoVisible } from '@/app/utils/nombreBanco';
+import { useMetodoPagoFormSubmodal } from '../hooks/useMetodoPagoFormSubmodal';
 
 type Props = {
   open: boolean;
@@ -36,105 +19,28 @@ type Props = {
   onGuardada?: () => void;
 };
 
-type Draft = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  medioPagoDian: MedioPagoDian;
-  estado: boolean;
-  modoBancos: ModoBancosMetodoPago;
-  bancosAsociados: string[];
-};
-
-const inicial: Draft = {
-  codigo: '', nombre: '', descripcion: '', medioPagoDian: '', estado: true, modoBancos: 'NINGUNO', bancosAsociados: [],
-};
-
-const errMsg = (e: unknown, f: string): string => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function MetodoPagoFormSubmodal({
   open, onOpenChange, saving = false, registro = null, onGuardada,
 }: Props): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un método existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('METODO_PAGO', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<Draft>(inicial);
-  const [submitting, setSubmitting] = useState(false);
-  const [mediosDian, setMediosDian] = useState<CatalogoCodigo[]>([]);
-  const { bancos: bancosCatalogo } = useBancosColombiaCatalogo();
-  const bancosActivos = bancosCatalogo.filter((banco) => banco.estado);
-
-  const cargarMediosDian = async (): Promise<void> => {
-    try {
-      setMediosDian(await reglasContablesService.listarCatalogoCodigos('DIAN_MEDIOS_PAGO'));
-    } catch {
-      setMediosDian([]);
-    }
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(
-      registro
-        ? {
-            codigo: registro.codigo,
-            nombre: registro.nombre,
-            descripcion: registro.descripcion ?? '',
-            medioPagoDian: registro.medioPagoDian ?? '',
-            estado: registro.estado !== false,
-            modoBancos: registro.modoBancos ?? (registro.esPse ? 'MULTIPLE' : 'NINGUNO'),
-            bancosAsociados: registro.bancosAsociados ?? registro.bancosPse ?? [],
-          }
-        : inicial
-    );
-    void cargarMediosDian();
-  }, [open, registro]);
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim() || !draft.medioPagoDian) {
-      toast.error('Código, nombre y medio de pago DIAN son obligatorios.');
-      return;
-    }
-    if (draft.modoBancos === 'UNICO' && draft.bancosAsociados.length !== 1) {
-      toast.error('Seleccione exactamente una entidad bancaria.');
-      return;
-    }
-    if (draft.modoBancos === 'MULTIPLE' && draft.bancosAsociados.length === 0) {
-      toast.error('Seleccione al menos una entidad bancaria.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      const body = {
-        nombre: draft.nombre.trim(),
-        descripcion: draft.descripcion.trim(),
-        medioPagoDian: draft.medioPagoDian,
-        estado: draft.estado,
-        esPse: draft.codigo.trim().toUpperCase() === 'PSE',
-        modoBancos: draft.modoBancos,
-        bancosAsociados: draft.modoBancos === 'NINGUNO' ? [] : draft.bancosAsociados,
-      };
-      if (esEdicion && registro) {
-        const { msg } = await metodoPagoService.actualizar(registro.codigo, body);
-        toast.success(msg || 'Método de pago actualizado.');
-      } else {
-        const { msg } = await metodoPagoService.crear({
-          codigo: draft.codigo.trim(),
-          ...body,
-        });
-        toast.success(msg || 'Método de pago registrado.');
-      }
-      onGuardada?.();
-      onOpenChange(false);
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudo guardar el método de pago.'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    esEdicion,
+    bloqueo,
+    draft,
+    setDraft,
+    submitting,
+    mediosDian,
+    bancosActivos,
+    guardar,
+    cambiarCodigo,
+    cambiarModoBancos,
+    alternarTodosLosBancos,
+    marcarBanco,
+    cambiarApertura,
+  } = useMetodoPagoFormSubmodal({ open, onOpenChange, registro, onGuardada });
 
   return (
-    <Dialog open={open} onOpenChange={(n) => { if (!n) setDraft(inicial); onOpenChange(n); }}>
+    <Dialog open={open} onOpenChange={cambiarApertura}>
       <DialogContent className={reglasContablesUi.dialogContentSm}>
         <DialogHeader>
           <DialogTitle>{esEdicion ? 'Editar método de pago' : 'Nuevo método de pago'}</DialogTitle>
@@ -150,16 +56,7 @@ export default function MetodoPagoFormSubmodal({
               className={reglasContablesUi.input}
               value={draft.codigo}
               disabled={esEdicion}
-              onChange={(e) => {
-                const codigo = e.target.value;
-                setDraft((p) => ({
-                  ...p,
-                  codigo,
-                  modoBancos: codigo.trim().toUpperCase() === 'PSE' && p.modoBancos === 'NINGUNO'
-                    ? 'MULTIPLE'
-                    : p.modoBancos,
-                }));
-              }}
+              onChange={(e) => cambiarCodigo(e.target.value)}
               placeholder="Ej: NEQUI"
             />
           </div>
@@ -202,11 +99,7 @@ export default function MetodoPagoFormSubmodal({
             <Label>Asociación con catálogo bancario</Label>
             <Select
               value={draft.modoBancos}
-              onValueChange={(value) => setDraft((p) => ({
-                ...p,
-                modoBancos: value as ModoBancosMetodoPago,
-                bancosAsociados: value === 'NINGUNO' ? [] : p.bancosAsociados,
-              }))}
+              onValueChange={cambiarModoBancos}
             >
               <SelectTrigger id="select-modo-bancos-metodo-pago" className={reglasContablesUi.input}>
                 <SelectValue />
@@ -248,12 +141,7 @@ export default function MetodoPagoFormSubmodal({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setDraft((p) => ({
-                    ...p,
-                    bancosAsociados: p.bancosAsociados.length === bancosActivos.length
-                      ? []
-                      : bancosActivos.map((banco) => banco.sfcId),
-                  }))}
+                  onClick={alternarTodosLosBancos}
                 >
                   {draft.bancosAsociados.length === bancosActivos.length ? 'Limpiar' : 'Seleccionar todos'}
                 </Button>
@@ -266,12 +154,7 @@ export default function MetodoPagoFormSubmodal({
                   <label key={banco.sfcId} className="flex cursor-pointer items-center gap-2 rounded p-1.5 text-sm hover:bg-muted/50">
                     <Checkbox
                       checked={draft.bancosAsociados.includes(banco.sfcId)}
-                      onCheckedChange={(checked) => setDraft((p) => ({
-                        ...p,
-                        bancosAsociados: checked === true
-                          ? [...new Set([...p.bancosAsociados, banco.sfcId])]
-                          : p.bancosAsociados.filter((id) => id !== banco.sfcId),
-                      }))}
+                      onCheckedChange={(checked) => marcarBanco(banco.sfcId, checked === true)}
                     />
                     <span>{nombreBancoVisible(banco.nombreCorto, banco.nombre)}</span>
                   </label>

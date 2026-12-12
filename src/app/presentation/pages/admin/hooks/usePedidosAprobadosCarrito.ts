@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
 import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { reenviarTransmisionDian } from '@/app/services/dianService';
 import { EstadoPedidoForm, ESTADO_FORM_VACIO } from './pedidosAprobadosCarritoTipos';
 
@@ -316,6 +317,9 @@ export function usePedidosAprobadosCarrito() {
 
 
   useParametrizacionRealtime(['alcance-pedidos'], () => Promise.all([cargar(qAplicada, { silencioso: true }), cargarProcesos({ silencioso: true })]));
+
+  // La DIAN respondió por una factura: se actualiza el estado de transmisión de la tabla sin indicador de carga.
+  useEventoRealtime('dianTransmision', () => { void cargar(qAplicada, { silencioso: true }); });
 
   usePedidosAprobadosRealtime(async (evento) => {
     const scopes = new Set(evento?.scopes || []);

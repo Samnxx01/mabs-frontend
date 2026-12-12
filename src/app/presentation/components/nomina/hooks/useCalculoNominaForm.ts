@@ -1,7 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { calcularNomina, obtenerConfiguracionActiva, simularNomina, type CalculoNominaPayload, type ResultadoCalculoNomina } from '@/app/services/nominaService';
 import { ConceptoHoras } from './calculoNominaFormTipos';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+
+/** Conceptos de horas extra y recargo que el formulario pide, en su orden de presentación. */
+const conceptosDeEntrada = (config: Awaited<ReturnType<typeof obtenerConfiguracionActiva>>): ConceptoHoras[] =>
+  (config?.conceptos ?? [])
+    .filter((c): c is ConceptoHoras =>
+      c.activo !== false
+      && Boolean(c.campoEntrada)
+      && (c.categoria === 'HORA_EXTRA' || c.categoria === 'RECARGO'))
+    .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
 
 /**
  * Estado, efectos y acciones de CalculoNominaForm. Las llamadas HTTP van por los servicios;
@@ -50,14 +60,7 @@ export function useCalculoNominaForm() {
     try {
       const ref = fechaRef || periodo ? `${periodo}-01` : undefined;
       const config = await obtenerConfiguracionActiva(ref);
-      const lista = (config?.conceptos ?? [])
-        .filter((c): c is ConceptoHoras =>
-          c.activo !== false
-          && Boolean(c.campoEntrada)
-          && (c.categoria === 'HORA_EXTRA' || c.categoria === 'RECARGO'))
-        .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
-
-      setConceptosHoras(lista);
+      setConceptosHoras(conceptosDeEntrada(config));
       setActivos({});
       setHoras({});
     } catch (e: any) {
@@ -77,6 +80,23 @@ export function useCalculoNominaForm() {
   useEffect(() => {
     if (periodo) void cargarConceptos(`${periodo}-01`);
   }, [periodo]);
+
+
+  // Periodo vigente, para descartar respuestas en vivo que lleguen después de cambiarlo.
+  const periodoRef = useRef(periodo);
+  periodoRef.current = periodo;
+
+  // Cambió la configuración de nómina: se actualizan los conceptos ofrecidos sin indicador de carga y
+  // conservando lo que el usuario ya marcó y digitó.
+  useEventoRealtime('nomina', ({ scopes }) => {
+    if (scopes && !scopes.includes('configuracion')) return;
+    const pedido = periodoRef.current;
+    obtenerConfiguracionActiva(pedido ? `${pedido}-01` : undefined)
+      .then((config) => {
+        if (pedido === periodoRef.current) setConceptosHoras(conceptosDeEntrada(config));
+      })
+      .catch(() => { /* se conservan los conceptos visibles */ });
+  });
 
 
   const armarPayload = (soloSimular: boolean): CalculoNominaPayload => {

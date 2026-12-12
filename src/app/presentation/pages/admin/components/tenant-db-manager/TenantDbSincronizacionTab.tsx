@@ -11,7 +11,7 @@ import type { TenantDbManagerEstado } from '@/app/presentation/pages/admin/hooks
 type Props = Pick<TenantDbManagerEstado, 'abrirDlgSync' | 'abrirDlgSyncMasivo' | 'handleRemoverSync' | 'handleRevisarNovedades' | 'handleAbrirSyncDatos' | 'toggleExpand' | 'configs' | 'connectivityLoadingId' | 'expandedRows' | 'syncFiltroPorConfig' | 'setSyncFiltroPorConfig' | 'novedadesPorConfig' | 'novedadesLoadingId' | 'syncManualLoading' | 'resolverConfigId'>;
 
 /** Sección de Conexiones de BD por Tenant (TenantDbSincronizacionTab); solo pinta con el estado que le entrega `useTenantDbManager`. */
-export function TenantDbSincronizacionTab({ abrirDlgSync, abrirDlgSyncMasivo, handleRemoverSync, handleRevisarNovedades, handleAbrirSyncDatos, toggleExpand, configs, connectivityLoadingId, expandedRows, syncFiltroPorConfig, setSyncFiltroPorConfig, novedadesPorConfig, novedadesLoadingId, syncManualLoading, resolverConfigId }: Props) {
+export function TenantDbSincronizacionTab({ abrirDlgSync, abrirDlgSyncMasivo, handleRemoverSync, handleRevisarNovedades, handleAbrirSyncDatos, toggleExpand, configs, expandedRows, syncFiltroPorConfig, setSyncFiltroPorConfig, novedadesPorConfig, novedadesLoadingId, syncManualLoading, resolverConfigId }: Props) {
   return (
       <TabsContent value="sync" className="mt-4 space-y-4">
         {configs.length === 0 ? (
@@ -26,7 +26,6 @@ export function TenantDbSincronizacionTab({ abrirDlgSync, abrirDlgSyncMasivo, ha
             const id = resolverConfigId(cfg);
             const expanded = expandedRows.has(cfg.iud);
             const colsActivas = cfg.coleccionesSync?.filter(c => c.estado) ?? [];
-            const isCheckingConnectivity = connectivityLoadingId === id;
             const novedades = novedadesPorConfig[id];
             const revisandoNovedades = novedadesLoadingId === id;
             const syncFiltroTexto = syncFiltroPorConfig[cfg.iud] ?? '';

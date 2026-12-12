@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import terceroService from '@/app/services/terceroService';
 import { toast } from 'react-toastify';
+import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { conservarElementos } from '@/app/utils/conservarIgual';
 import { DATOS_FACTURACION_INVITADO_KEY } from '@/app/utils/billingStorageKey';
 import { getCarritoCatalogosFacturacion } from '@/app/services/comun/datosFacturacionInvitadoModalService';
 import { TipoPersonaFacturacion, DatosFacturacionInvitado, FacturacionDraft, INITIAL_DRAFT, FacturacionCatalogos, PROGRESO_FACTURACION_KEY, ProgresoFacturacion, leerProgresoFacturacion, limpiarProgresoFacturacion, esDocumentoEmpresa, readDatosFacturacionInvitado, DatosFacturacionInvitadoModalProps } from './datosFacturacionInvitadoModalTipos';
@@ -151,6 +154,32 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
       .catch(() => setCatalogosError('No se pudieron cargar los catalogos parametrizados.'))
       .finally(() => setLoadingCatalogos(false));
   }, [open, persistDraft, initialData]);
+
+  /**
+   * Recarga silenciosa de tipos de documento y ubicaciones con el diálogo abierto. No toca el borrador y
+   * conserva los elementos sin cambios para no reiniciar la verificación por código en curso.
+   */
+  const recargarCatalogos = (): void => {
+    if (!open) return;
+    void getCarritoCatalogosFacturacion()
+      .then((response) => {
+        const next = response?.data as FacturacionCatalogos | undefined;
+        if (!next) return;
+        setCatalogos((previo) => {
+          const tiposDocumento = conservarElementos(previo.tiposDocumento, next.tiposDocumento);
+          const departamentos = conservarElementos(previo.departamentos, next.departamentos);
+          return tiposDocumento === previo.tiposDocumento && departamentos === previo.departamentos
+            ? previo
+            : { ...next, tiposDocumento, departamentos };
+        });
+        setCatalogosError('');
+      })
+      .catch(() => undefined);
+  };
+
+  // `catalogosPerfil` llega también a invitados: el canal público lo repite como evento de dominio.
+  useEventoRealtime('catalogosPerfil', recargarCatalogos);
+  useContenidoPublicoEnVivo('ubicacion-colombia', recargarCatalogos);
 
 
   const tiposDocumentoDisponibles = useMemo(() => {

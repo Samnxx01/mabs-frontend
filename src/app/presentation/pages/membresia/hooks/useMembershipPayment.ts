@@ -4,6 +4,7 @@ import { useParams, useNavigate, useSearchParams, useLocation } from 'react-rout
 import { toast } from 'react-toastify';
 import { useMembership } from '../../../../providers/MembershipProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { membershipRequestHeaders } from '@/app/utils/membershipRequestHeaders';
 import { readMembershipPaymentReturn } from '@/app/utils/membershipPaymentReturn';
 import { obtenerBeneficiosMembresiaPago, type BeneficioMembresiaPago } from '@/app/services/brandingWidget';
@@ -193,12 +194,15 @@ export function useMembershipPayment() {
   const [beneficiosPago, setBeneficiosPago] = useState<BeneficioMembresiaPago[]>([]);
 
 
+  // El pie se vuelve a pedir cuando el admin cambia el branding; si esa recarga falla se conserva el texto.
+  const versionBranding = useVersionContenidoPublico('branding-widget');
+
   useEffect(() => {
     // Texto del pie dinámico (endpoint público, parametrizable vía branding).
     obtenerBeneficiosMembresiaPago()
       .then((data) => setBeneficiosPago(data))
-      .catch(() => setBeneficiosPago([]));
-  }, []);
+      .catch(() => { if (versionBranding === 0) setBeneficiosPago([]); });
+  }, [versionBranding]);
 
 
   // Estado para polling mejorado del pago pendiente

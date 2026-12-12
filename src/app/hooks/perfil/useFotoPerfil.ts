@@ -27,6 +27,18 @@ export function useFotoPerfil({ contextoKey, habilitado }: { contextoKey: string
   }, [contextoKey, habilitado, version]);
   useEffect(() => () => { if (profileImageBlobUrl) URL.revokeObjectURL(profileImageBlobUrl); }, [profileImageBlobUrl]);
   useEffect(() => () => { if (previewImage) URL.revokeObjectURL(previewImage); }, [previewImage]);
+  const lecturaVivo = useRef(0);
+  /** Vuelve a pedir la foto sin indicador de carga ni avisos; no toca la vista previa que se esté eligiendo. */
+  const recargarFoto = async () => {
+    if (!actual() || !habilitado) return;
+    const lectura = ++lecturaVivo.current;
+    try {
+      const url = await getProfileImageBlobUrl();
+      if (!url) return;
+      if (!actual() || lectura !== lecturaVivo.current) { URL.revokeObjectURL(url); return; }
+      imagenScope.current = contexto; setProfileImageBlobUrl(url);
+    } catch { /* se conserva la foto que ya se ve */ }
+  };
   const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
     if (!actual()) return;
     const file = event.target.files?.[0]; if (!file) return;
@@ -55,7 +67,7 @@ export function useFotoPerfil({ contextoKey, habilitado }: { contextoKey: string
   return {
     openPhotoDialog, setOpenPhotoDialog, previewImage: previewScope.current === contexto ? previewImage : null,
     profileImageBlobUrl: imagenScope.current === contexto ? profileImageBlobUrl : null,
-    imageLoading, isUploading, handleFileSelect, handleUploadImage, handleDeletePhoto,
+    imageLoading, isUploading, handleFileSelect, handleUploadImage, handleDeletePhoto, recargarFoto,
     hasImage: previewScope.current === contexto && Boolean(imageFile),
   };
 }

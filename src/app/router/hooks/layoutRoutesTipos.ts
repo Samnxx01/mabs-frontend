@@ -22,6 +22,8 @@ export interface AuthorizedRoutes {
     authRoutes?: RouteConfig[];
     hybridStorefrontRoutes?: RouteConfig[];
     hybridAdminShellRoutes?: RouteConfig[];
+    /** Vistas privadas autorizadas fuera de `/admin`; se registran con su path completo bajo AdminLayout. */
+    privateStandaloneRoutes?: RouteConfig[];
     warnings?: Array<{ code: string; message: string }>;
     loadFailed?: boolean;
 }

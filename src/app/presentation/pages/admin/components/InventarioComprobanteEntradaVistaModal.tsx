@@ -141,7 +141,7 @@ export default function InventarioComprobanteEntradaVistaModal(props: Inventario
                 <p className="text-xs text-muted-foreground">Salida en kardex</p>
                 <Badge
                   variant="outline"
-                  className={`mt-1 ${salidaKardexComprobanteBadgeClass(detalle.puedeSalidaComprobante)}`}
+                  className={`mt-1 ${salidaKardexComprobanteBadgeClass(Boolean(detalle.puedeSalidaComprobante))}`}
                 >
                   {detalle.puedeSalidaComprobante ? 'Disponible' : 'Sin stock / pendiente kardex'}
                 </Badge>

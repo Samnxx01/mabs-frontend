@@ -3,7 +3,6 @@ import { CircleHelp } from 'lucide-react';
 import {
     Popover,
     PopoverContent,
-    PopoverDescription,
     PopoverHeader,
     PopoverTitle,
     PopoverTrigger,
@@ -45,7 +44,6 @@ export default function MembresiaHelpButton({
             <PopoverContent align={align} className="w-80 max-w-[calc(100vw-2rem)]">
                 <PopoverHeader>
                     <PopoverTitle className="text-sm">{title}</PopoverTitle>
-                    <PopoverDescription asChild>
                         <div className="space-y-3 pt-1 text-xs leading-relaxed text-muted-foreground">
                             <p>{description}</p>
                             {items.length > 0 && (
@@ -54,7 +52,6 @@ export default function MembresiaHelpButton({
                                 </ul>
                             )}
                         </div>
-                    </PopoverDescription>
                 </PopoverHeader>
             </PopoverContent>
         </Popover>

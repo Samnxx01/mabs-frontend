@@ -1,20 +1,13 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, UserPlus } from 'lucide-react';
-import { toast } from 'react-toastify';
-import {
-  crearRegisUsuDirecto,
-  obtenerOpcionesRegisUsu,
-  type PerfilSuperAdminOption,
-  type RegisUsuRolOption as RolOption,
-} from '@/app/services/tenantUsuariosService';
+import type { PerfilSuperAdminOption } from '@/app/services/tenantUsuariosService';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+import { useRegisUsuDirecto } from './hooks/useRegisUsuDirecto';
 
 export type { PerfilSuperAdminOption };
 
@@ -25,68 +18,19 @@ type Props = {
   onCreated?: () => void;
 };
 
-const initial = {
-  correo: '', password: '', rol: '', perfilSuperAdmin: '',
-  estado: true, verificado: false, canReferir: true,
-};
-
 export function RegisUsuDirectoModal({ open, onClose, perfiles, onCreated }: Props) {
-  const [form, setForm] = useState(initial);
-  const [saving, setSaving] = useState(false);
-  const [options, setOptions] = useState<PerfilSuperAdminOption[]>(perfiles);
-  const [roles, setRoles] = useState<RolOption[]>([]);
-  const [loadingOptions, setLoadingOptions] = useState(false);
-  const [perfilSelectOpen, setPerfilSelectOpen] = useState(false);
-  const perfilSeleccionadoRef = useRef('');
-  perfilSeleccionadoRef.current = form.perfilSuperAdmin;
-
-  const cargarOpciones = useCallback(async () => {
-    setLoadingOptions(true);
-    try {
-      const { perfilesSuperAdmin: opcionesNuevas, roles: rolesNuevos } = await obtenerOpcionesRegisUsu();
-      setOptions((anteriores) => {
-        const seleccionado = perfilSeleccionadoRef.current;
-        if (!seleccionado || opcionesNuevas.some((row) => row.id === seleccionado)) {
-          return opcionesNuevas;
-        }
-        const opcionSostenida = anteriores.find((row) => row.id === seleccionado);
-        return opcionSostenida ? [opcionSostenida, ...opcionesNuevas] : opcionesNuevas;
-      });
-      setRoles(rolesNuevos);
-    } catch {
-      setOptions(perfiles);
-    } finally {
-      setLoadingOptions(false);
-    }
-  }, [perfiles]);
-
-  useEffect(() => {
-    if (!open) { setForm(initial); setPerfilSelectOpen(false); return; }
-    void cargarOpciones();
-  }, [open, cargarOpciones]);
-
-  useGobernanzaRealtime(async (evento) => {
-    if (!open) return;
-    const scopes = new Set(evento?.scopes || []);
-    if (!scopes.has('usuariosTenant') && !scopes.has('jerarquiaUsuarios') && !scopes.has('selects')) return;
-    // Actualiza los arreglos sin desmontar el modal ni reiniciar los valores elegidos.
-    await cargarOpciones();
-  });
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    try {
-      const mensaje = await crearRegisUsuDirecto(form);
-      toast.success(mensaje);
-      onCreated?.();
-      onClose();
-    } catch (error) {
-      toast.error(String((error as Error)?.message || 'No se pudo crear el usuario RegisUsu.'));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const {
+    form,
+    setForm,
+    saving,
+    options,
+    roles,
+    loadingOptions,
+    perfilSelectOpen,
+    setPerfilSelectOpen,
+    hayPerfilDisponible,
+    submit,
+  } = useRegisUsuDirecto({ open, onClose, perfiles, onCreated });
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -115,7 +59,7 @@ export function RegisUsuDirectoModal({ open, onClose, perfiles, onCreated }: Pro
               <SelectContent>{options.map((perfil) => <SelectItem key={perfil.id} value={perfil.id} disabled={perfil.disponible === false}>{perfil.label}{perfil.usuarioVinculado ? ` · vinculado a ${perfil.usuarioVinculado}` : ''}</SelectItem>)}</SelectContent>
             </Select>
             {loadingOptions && <p className="text-xs text-muted-foreground"><Precarga variante="linea" mensaje="Cargando perfiles disponibles" /></p>}
-            {!loadingOptions && !options.some((perfil) => perfil.disponible !== false) && <p className="text-xs text-destructive">No hay perfiles SuperAdmin activos disponibles.</p>}
+            {!loadingOptions && !hayPerfilDisponible && <p className="text-xs text-destructive">No hay perfiles SuperAdmin activos disponibles.</p>}
           </div>
           {(['estado', 'verificado', 'canReferir'] as const).map((field) => (
             <div key={field} className="flex items-center justify-between rounded-md border p-3">
@@ -124,7 +68,7 @@ export function RegisUsuDirectoModal({ open, onClose, perfiles, onCreated }: Pro
           ))}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
-            <Button type="submit" disabled={saving || loadingOptions || !roles.length || !options.some((perfil) => perfil.disponible !== false)}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Crear usuario</Button>
+            <Button type="submit" disabled={saving || loadingOptions || !roles.length || !hayPerfilDisponible}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Crear usuario</Button>
           </DialogFooter>
         </form>
       </DialogContent>

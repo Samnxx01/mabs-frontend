@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { Facebook, Instagram, Linkedin, MessageCircle, Share2, Twitter, Youtube } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -6,14 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
-import {
-    completarRedes,
-    obtenerRedesSocialesPublico,
-    REDES_SOCIALES,
-    type RedSocial,
-    type RedesSociales,
-} from '@/app/services/redesSocialesService';
+import { REDES_SOCIALES, type RedSocial } from '@/app/services/redesSocialesService';
 import ParametrizacionRedesSociales from '../ParametrizacionRedesSociales';
+import { useRedesSocialesResumen } from '../hooks/useRedesSocialesResumen';
 
 const ICONOS: Record<RedSocial, { icono: LucideIcon; nombre: string }> = {
     facebook: { icono: Facebook, nombre: 'Facebook' },
@@ -31,19 +26,8 @@ export default function RedesSocialesDashboardCard() {
         (user as any)?.herenciaTenantCancelada
         || ((user as any)?.hayPrincipalEnMiRol && !(user as any)?.usuarioPrincipalRol),
     );
-    const [redes, setRedes] = useState<RedesSociales>(() => completarRedes());
+    const { redes, recargar } = useRedesSocialesResumen();
     const [open, setOpen] = useState(false);
-
-    const cargar = useCallback(async () => {
-        try {
-            const res = await obtenerRedesSocialesPublico();
-            setRedes(completarRedes(res?.redes));
-        } catch {
-            /* sin datos: la tarjeta muestra el estado vacío */
-        }
-    }, []);
-
-    useEffect(() => { void cargar(); }, [cargar]);
 
     const configuradas = REDES_SOCIALES.filter((red) => redes[red]);
 
@@ -109,7 +93,7 @@ export default function RedesSocialesDashboardCard() {
                             Pega la URL completa de cada red. Déjala vacía para ocultar su ícono.
                         </DialogDescription>
                     </DialogHeader>
-                    <ParametrizacionRedesSociales onGuardado={() => { void cargar(); setOpen(false); }} />
+                    <ParametrizacionRedesSociales onGuardado={() => { void recargar(); setOpen(false); }} />
                 </DialogContent>
             </Dialog>
         </Card>

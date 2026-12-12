@@ -1,8 +1,9 @@
-import React, { memo, useDeferredValue, useMemo, useState } from 'react';
+import React, { memo } from 'react';
 import type { BackendProducto } from '@/app/services/productosService';
 import { getProductoId } from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useInventarioSkuStockSelect } from './hooks/useInventarioSkuStockSelect';
 
 /** Valor interno del select cuando no hay SKU filtrado (Radix Select no admite value vacío). */
 const SIN_SKU = '__SIN_SKU__';
@@ -37,68 +38,8 @@ function InventarioSkuStockSelect({
   value,
   onChange,
 }: InventarioSkuStockSelectProps): React.ReactElement {
-  const [query, setQuery] = useState('');
-  const queryDiferida = useDeferredValue(query);
-
-  const { opciones, totalCoincidencias } = useMemo(() => {
-    const q = queryDiferida.trim().toUpperCase();
-    const coincidencias = q
-      ? skuOptions.filter((producto) => {
-        const sku = String(producto.sku || '').trim().toUpperCase();
-        const nombre = String(producto.nombre || '').trim().toUpperCase();
-        return sku.includes(q) || nombre.includes(q);
-      })
-      : skuOptions;
-
-    const visibles = coincidencias.slice(0, MAX_OPCIONES);
-
-    // El SKU seleccionado debe existir siempre entre los items montados; si el
-    // recorte lo dejó fuera, Radix pintaría el trigger vacío.
-    const seleccionado = String(value || '').trim();
-    if (seleccionado && !visibles.some((producto) => producto.sku === seleccionado)) {
-      const actual = skuOptions.find((producto) => producto.sku === seleccionado);
-      if (actual) visibles.unshift(actual);
-    }
-
-    return { opciones: visibles, totalCoincidencias: coincidencias.length };
-  }, [skuOptions, queryDiferida, value]);
-
-  const nombreSeleccionado = useMemo(
-    () => (value ? skuOptions.find((producto) => producto.sku === value)?.nombre || value : 'Todos los SKU'),
-    [skuOptions, value],
-  );
-
-  const hayRecorte = totalCoincidencias > MAX_OPCIONES;
-
-  const handleQueryChange = (nextQuery: string): void => {
-    setQuery(nextQuery);
-    const q = nextQuery.trim().toUpperCase();
-    if (!q) return;
-    const coincidencias = skuOptions.filter((producto) => {
-      const sku = String(producto.sku || '').trim().toUpperCase();
-      const nombre = String(producto.nombre || '').trim().toUpperCase();
-      return sku.includes(q) || nombre.includes(q);
-    });
-    if (coincidencias.length === 1 && coincidencias[0]?.sku) {
-      onChange(coincidencias[0].sku);
-    }
-  };
-
-  const commitQuery = (): void => {
-    const q = query.trim().toUpperCase();
-    if (!q) return;
-    const coincidencias = skuOptions.filter((producto) => {
-      const sku = String(producto.sku || '').trim().toUpperCase();
-      const nombre = String(producto.nombre || '').trim().toUpperCase();
-      return sku.includes(q) || nombre.includes(q);
-    });
-    const exacta = coincidencias.find((producto) => (
-      String(producto.sku || '').trim().toUpperCase() === q
-      || String(producto.nombre || '').trim().toUpperCase() === q
-    ));
-    const seleccion = exacta || coincidencias[0];
-    if (seleccion?.sku) onChange(seleccion.sku);
-  };
+  const { query, opciones, totalCoincidencias, nombreSeleccionado, hayRecorte, handleQueryChange, commitQuery } =
+    useInventarioSkuStockSelect(skuOptions, value, onChange, MAX_OPCIONES);
 
   return (
     <div className="space-y-2">

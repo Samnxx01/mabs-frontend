@@ -1,7 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useState, useEffect } from 'react';
-import { GalleryPost } from '@/types/posts';
-import { postsService } from '@/app/services/postsService';
+import { useGaleriaPosts } from '@/app/hooks/contenido/useGaleriaPosts';
 import PostCard from '@/app/presentation/components/posts/PostCard';
 
 /**
@@ -9,24 +7,7 @@ import PostCard from '@/app/presentation/components/posts/PostCard';
  * Muestra una galería de posts estilo redes sociales
  */
 export default function Posts() {
-    const [posts, setPosts] = useState<GalleryPost[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        loadPosts();
-    }, []);
-
-    const loadPosts = async () => {
-        try {
-            setLoading(true);
-            const data = await postsService.getPosts();
-            setPosts(data);
-        } catch (error) {
-            console.error('Error al cargar posts:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const { posts, loading } = useGaleriaPosts();
 
     if (loading) {
         return <Precarga mensaje="Cargando publicaciones" />;

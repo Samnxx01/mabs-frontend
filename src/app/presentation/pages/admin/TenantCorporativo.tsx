@@ -1,4 +1,4 @@
-import { useTenantCorporativo } from '@/app/hooks/useTenantCorporativo';
+import { useTenantCorporativoEnVivo } from './hooks/useTenantCorporativoEnVivo';
 import type { HttpMethod, EndpointActor, EndpointSection } from '@/app/types/admin/tenantCorporativo';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
@@ -33,7 +33,7 @@ const SECTION_LABEL: Record<EndpointSection, string> = {
 };
 
 const TenantCorporativo: React.FC = () => {
-  const { endpointModal, setEndpointModal, result, loading, search, setSearch, loadingSelects, catalogItems, catalogItemsLoaded, catalogSeedRunning, handleCatalogSeedDefaults, endpointGroups, getField, setField, handleRun, handleClean, getOptionsForField } = useTenantCorporativo();
+  const { endpointModal, setEndpointModal, result, loading, search, setSearch, loadingSelects, catalogItems, catalogItemsLoaded, catalogSeedRunning, handleCatalogSeedDefaults, endpointGroups, getField, setField, handleRun, handleClean, getOptionsForField } = useTenantCorporativoEnVivo();
 
   return (
     <div className="space-y-6 p-4 md:p-6">

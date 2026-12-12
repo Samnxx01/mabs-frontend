@@ -1,7 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { AlertTriangle, FileText, Pencil, Percent, Settings2, ShoppingCart, Trash2 } from 'lucide-react';
-import { getGovernedPath, isGovernedPathConfigured } from '@/app/services/governedNavigation';
+import { isGovernedPathConfigured } from '@/app/services/governedNavigation';
 import { GovernedButton, INVENTORY_PURCHASE_ACTION_IDS, ParameterizedActionBar, resolveOrdenCompraRowAllowedIds } from '@/app/presentation/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
     setEstadosOrdenOpen,
     reglasContablesOpen,
     setReglasContablesOpen,
+    irAReglasContables,
     estadosOrden,
     setEstadosOrden,
     localOrdenes,
@@ -453,17 +454,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
         modoResumen
         onIrACompleta={
           onIrAParametrizacionReglas || isGovernedPathConfigured('reglasContablesCompleta')
-            ? () => {
-                setReglasContablesOpen(false);
-                // Redirect gobernado: parametrizable en Dashboard admin → Redirects dinámicos.
-                // Abre el destino en una pestaña nueva del navegador; si no está
-                // configurado, cae al comportamiento local (pestaña interna de parametrización).
-                if (isGovernedPathConfigured('reglasContablesCompleta')) {
-                  window.open(getGovernedPath('reglasContablesCompleta'), '_blank', 'noopener');
-                  return;
-                }
-                onIrAParametrizacionReglas?.();
-              }
+            ? irAReglasContables
             : undefined
         }
       />

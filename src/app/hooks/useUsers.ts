@@ -1,4 +1,6 @@
 import { useListadoPaginado } from '@/app/hooks/useListadoPaginado';
+import { useUsuariosAfiliadosRealtime } from '@/app/realtime/useUsuariosAfiliadosRealtime';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { useState, useCallback } from 'react';
 // Importamos TODOS los servicios que necesitamos
 import {
@@ -28,6 +30,13 @@ export const useUsers = () => {
     // --- LÓGICA DE LISTAR: paginada en el servidor; recargar conserva la página ---
     const listado = useListadoPaginado<any>((page, limit) => listUsersPaginado(page, limit), { tamano: 25 });
     const fetchUsers = useCallback(async (): Promise<void> => { listado.recargar(); }, [listado.recargar]);
+
+    // Cambios de usuarios hechos en otra sesión: se refresca la página visible sin indicador de carga,
+    // que en la pantalla desmontaría los diálogos abiertos.
+    useUsuariosAfiliadosRealtime(() => listado.recargarSilencioso());
+    useGobernanzaRealtime(({ scopes }) => {
+        if (scopes.some((scope) => scope === 'usuariosTenant' || scope === 'jerarquiaUsuarios')) listado.recargarSilencioso();
+    });
 
     // --- LÓGICA DE CREAR (createUser) ---
     const createUser = async (adminData: any) => {

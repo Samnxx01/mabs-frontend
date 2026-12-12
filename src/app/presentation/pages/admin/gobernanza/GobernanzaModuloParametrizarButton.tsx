@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { toast } from 'react-toastify';
 import { Database, Loader2, Settings2 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { esRolPrincipalSesionDios } from '@/app/utils/esDios';
@@ -13,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { GobernanzaModuloParametrizarFields } from './GobernanzaModuloParametrizarFields';
-import { sembrarGobernanzaModulosCatalogo } from './gobernanzaModuloService';
+import { useSembrarModulosCatalogo } from './hooks/useSembrarModulosCatalogo';
 import { useGobernanzaModuloParametrizar } from './useGobernanzaModuloParametrizar';
 
 export type GobernanzaModuloParametrizarButtonProps = {
@@ -42,7 +41,6 @@ export function GobernanzaModuloParametrizarButton({
   const esDios = esRolPrincipalSesionDios(user);
 
   const [open, setOpen] = useState(false);
-  const [sembrando, setSembrando] = useState(false);
 
   const parametrizar = useGobernanzaModuloParametrizar({
     moduloSlug,
@@ -50,6 +48,8 @@ export function GobernanzaModuloParametrizarButton({
     menuPathInicial,
     onMenuRefresh,
   });
+
+  const { sembrando, sembrar } = useSembrarModulosCatalogo(parametrizar.refrescarAcciones, onMenuRefresh);
 
   const tituloModal =
     parametrizar.rutaSeleccionada?.name?.trim()
@@ -59,22 +59,6 @@ export function GobernanzaModuloParametrizarButton({
 
   const modoEdicion = esEdicion || parametrizar.esEdicionConfig;
   const verboAccion = modoEdicion ? 'Actualizar' : 'Parametrizar';
-
-  const sembrar = async () => {
-    setSembrando(true);
-    try {
-      const data = await sembrarGobernanzaModulosCatalogo();
-      const n = data?.totalSembrados ?? 0;
-      if (n > 0) toast.success(`Sembrados ${n} módulo(s) desde catálogo.`);
-      else toast.info('No hubo módulos nuevos para sembrar.');
-      await parametrizar.refrescarAcciones();
-      await onMenuRefresh?.();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al sembrar');
-    } finally {
-      setSembrando(false);
-    }
-  };
 
   return (
     <>

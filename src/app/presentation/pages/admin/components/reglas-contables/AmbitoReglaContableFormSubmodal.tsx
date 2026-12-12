@@ -1,33 +1,15 @@
-import { useEffect, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { toast } from 'react-toastify';
-import reglasContablesService, { type AmbitoReglaContable } from '@/app/services/reglasContablesService';
-import { useTiposReglaContable } from '@/app/hooks/useTiposReglaContable';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { type AmbitoReglaContable } from '@/app/services/reglasContablesService';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { reglasContablesUi } from './reglasContablesUi';
-import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
-import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useAmbitoReglaContableFormSubmodal } from './hooks/useAmbitoReglaContableFormSubmodal';
 
-type TenantOption = { value: string; label: string };
 
 type AmbitoReglaContableFormSubmodalProps = {
   open: boolean;
@@ -37,34 +19,9 @@ type AmbitoReglaContableFormSubmodalProps = {
   onGuardada?: () => void;
 };
 
-type DraftAmbito = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  tipoReglaCodigo: string;
-  estado: boolean;
-};
-
-const draftInicial: DraftAmbito = {
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  tipoReglaCodigo: '',
-  estado: true,
-};
 
 const SIN_TIPO = '__SIN_TIPO__';
 
-const draftDesdeRegistro = (registro: AmbitoReglaContable): DraftAmbito => ({
-  codigo: registro.codigo,
-  nombre: registro.nombre,
-  descripcion: registro.descripcion ?? '',
-  tipoReglaCodigo: registro.tipoReglaCodigo ?? '',
-  estado: registro.estado !== false,
-});
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
 
 export default function AmbitoReglaContableFormSubmodal({
   open,
@@ -73,74 +30,24 @@ export default function AmbitoReglaContableFormSubmodal({
   registro = null,
   onGuardada,
 }: AmbitoReglaContableFormSubmodalProps): React.ReactElement {
-  const esEdicion = Boolean(registro?.codigo);
-  // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
-  const bloqueo = useBloqueoFormulario('AMBITO_REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
-  const [draft, setDraft] = useState<DraftAmbito>(draftInicial);
-  const [submitting, setSubmitting] = useState(false);
-  const [tenantOptions, setTenantOptions] = useState<TenantOption[]>([]);
-  const [tenantsSel, setTenantsSel] = useState<string[]>([]);
-  const { tipos } = useTiposReglaContable({ enabled: open });
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
-    setTenantsSel([]);
-    if (!registro) {
-      // Tenants de la rama del JWT (tenantjerarquiacounters). Sin selección aplica al tenant actual.
-      reglasContablesService.listarTenantsAutorizables()
-        .then((data) => setTenantOptions(data.map((t) => ({ value: t.tenantId, label: t.label }))))
-        .catch(() => setTenantOptions([]));
-    }
-  }, [open, registro]);
-
-  const toggleTenant = (id: string): void => {
-    setTenantsSel((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
-  };
-
-  const guardar = async (): Promise<void> => {
-    if (!draft.codigo.trim() || !draft.nombre.trim()) {
-      toast.error('Código y nombre son obligatorios.');
-      return;
-    }
-    try {
-      setSubmitting(true);
-      const payload = {
-        nombre: draft.nombre.trim(),
-        descripcion: draft.descripcion.trim(),
-        tipoReglaCodigo: draft.tipoReglaCodigo,
-        estado: draft.estado,
-      };
-      if (esEdicion && registro) {
-        const { msg } = await reglasContablesService.actualizarAmbito(registro.codigo, payload);
-        toast.success(msg || `Ámbito "${registro.codigo}" actualizado.`);
-      } else {
-        const { msg } = await reglasContablesService.crearAmbito({
-          codigo: draft.codigo.trim(),
-          ...payload,
-          ...(tenantsSel.length > 0 ? { tenantIds: tenantsSel } : {}),
-        });
-        toast.success(msg || `Ámbito "${draft.codigo}" registrado.`);
-      }
-      setDraft(draftInicial);
-      onGuardada?.();
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(
-        errorMessage(error, esEdicion ? 'No se pudo actualizar el ámbito.' : 'No se pudo registrar el ámbito.')
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    esEdicion,
+    bloqueo,
+    draft,
+    setDraft,
+    submitting,
+    tenantOptions,
+    tenantsSel,
+    tipos,
+    toggleTenant,
+    guardar,
+    cambiarApertura,
+  } = useAmbitoReglaContableFormSubmodal({ open, onOpenChange, registro, onGuardada });
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) setDraft(draftInicial);
-        onOpenChange(next);
-      }}
+      onOpenChange={cambiarApertura}
     >
       <DialogContent className={reglasContablesUi.dialogContentSm}>
         <DialogHeader>

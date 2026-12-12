@@ -8,6 +8,7 @@ import { getAdminSidebarFallbackTree, getAdminSidebarTreeWithContext, invalidate
 import { normalizeRoutePath } from '@/app/services/routePathNormalizer';
 import { type AdminSidebarProps } from '@/types/components';
 import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
+import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { confirmarCerrarSesion } from '@/app/utils/confirmarCerrarSesion';
 import { getAuthToken } from '@/app/services/sesionService';
 import { iconByLabel } from '../AdminSidebarPartes';
@@ -142,12 +143,15 @@ export function useAdminSidebar(props: AdminSidebarProps) {
   }, []);
 
 
+  // Se vuelve a pedir el logo cuando el admin lo cambia; si esa recarga falla se conserva el visible.
+  const versionLogo = useVersionContenidoPublico('logos-corporativos');
+
   useEffect(() => {
     const tieneToken = typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
     void fetchSplashLogo(tieneToken)
       .then((res) => setSidebarLogoUrl(resolveSplashLogoUrl(res?.logo)))
-      .catch(() => setSidebarLogoUrl(null));
-  }, []);
+      .catch(() => { if (versionLogo === 0) setSidebarLogoUrl(null); });
+  }, [versionLogo]);
 
 
   useEffect(() => {
