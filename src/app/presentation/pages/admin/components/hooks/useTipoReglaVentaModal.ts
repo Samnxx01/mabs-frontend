@@ -12,15 +12,17 @@ const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replac
 export function useTipoReglaVentaModal({ open, onTiposActualizados }: { open: boolean; onTiposActualizados?: () => void }) {
   const [tipos, setTipos] = useState<TipoReglaVentaCatalogo[]>([]);
   const [loading, setLoading] = useState(false);
+  const [errorCarga, setErrorCarga] = useState('');
   const [submodalOpen, setSubmodalOpen] = useState(false);
   const [registroEditar, setRegistroEditar] = useState<TipoReglaVentaCatalogo | null>(null);
   const [eliminando, setEliminando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
-      setLoading(true);
+      setLoading(true); setErrorCarga('');
       setTipos(await reglasVentasService.listarTiposAdmin());
     } catch (e) {
+      setTipos([]); setErrorCarga(errMsg(e, 'No se pudieron cargar los tipos.'));
       toast.error(errMsg(e, 'No se pudieron cargar los tipos.'));
     } finally {
       setLoading(false);
@@ -38,6 +40,7 @@ export function useTipoReglaVentaModal({ open, onTiposActualizados }: { open: bo
   };
 
   const reactivarTipo = async (t: TipoReglaVentaCatalogo): Promise<void> => {
+    if (t.editable === false) { toast.info('Este tipo esta compartido para uso; su propietario conserva la edicion.'); return; }
     if (!window.confirm(`¿Reactivar el tipo "${t.codigo}"?`)) return;
     try {
       setEliminando(t.codigo);
@@ -52,6 +55,7 @@ export function useTipoReglaVentaModal({ open, onTiposActualizados }: { open: bo
   };
 
   const eliminarTipo = async (t: TipoReglaVentaCatalogo): Promise<void> => {
+    if (t.editable === false) { toast.info('Este tipo esta compartido para uso; su propietario conserva la edicion.'); return; }
     if (!window.confirm(`¿Eliminar el tipo "${t.codigo}"?`)) return;
 
     try {
@@ -68,6 +72,7 @@ export function useTipoReglaVentaModal({ open, onTiposActualizados }: { open: bo
 
   return {
     tipos,
+    errorCarga,
     loading,
     submodalOpen,
     setSubmodalOpen,

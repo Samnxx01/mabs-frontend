@@ -5,6 +5,7 @@ import { getLazyComponent } from './componentRegistry';
 import { setComponenteActual } from '@/app/services/grabadoraEndpoints';
 import { RouteCatalogItem } from '../services/routeService';
 import DynamicRouteFallback from '@/app/presentation/pages/admin/DynamicRouteFallback';
+import Precarga from '@/app/presentation/components/common/Precarga';
 
 interface DynamicRouterProps {
     routes: RouteCatalogItem[];
@@ -23,7 +24,7 @@ function MarcadorVista({ componente, children }: { componente: string; children:
     return <>{children}</>;
 }
 
-export function DynamicRouter({ routes, fallback = <div>Cargando...</div> }: DynamicRouterProps) {
+export function DynamicRouter({ routes, fallback = <Precarga mensaje="Preparando tu pantalla" /> }: DynamicRouterProps) {
     return (
         <Routes>
             {routes.map((route) => {

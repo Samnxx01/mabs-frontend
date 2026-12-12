@@ -183,7 +183,7 @@ export function useReglaContableFormSubmodal(props: ReglaContableFormSubmodalPro
     if (open && !esEdicion && capacidadAlcance.preferencia) setTenantsSel(capacidadAlcance.preferencia.tenantIds || []);
   }, { incluirMontaje: true });
   const guardadoAlcance = useGuardarAlcanceFormulario({ formulario: 'reglas-contables', capacidad: capacidadAlcance,
-    valores: { tenantIds: tenantsSel }, bloqueado: submitting || bloqueo.soloLectura });
+    onGuardado: onGuardada, valores: { tenantIds: tenantsSel }, bloqueado: submitting || bloqueo.soloLectura });
   return {
     ...guardadoAlcance,
     capacidadAlcance,

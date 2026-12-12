@@ -12,6 +12,7 @@ import { toast } from 'react-toastify';
 import PublicLayout from '@/app/presentation/layouts/PublicLayout';
 import AuthLayout from '@/app/presentation/layouts/AuthLayout';
 import LoadingScreen from '@/app/presentation/components/common/LoadingScreen';
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { reportarErrorFrontend } from '@/app/observability/newRelicBrowser';
 import { useLayoutRoutes } from './hooks/useLayoutRoutes';
 import { ComponentMapType, RouteConfig } from './hooks/layoutRoutesTipos';
@@ -266,7 +267,7 @@ function RootRedirect({ user }: { user: unknown }): ReactElement {
     }, [user]);
 
     if (!targetPath) {
-        return <div>Cargando redireccion...</div>;
+        return <Precarga mensaje="Preparando tu inicio" />;
     }
 
     return <Navigate to={targetPath} replace />;
@@ -314,7 +315,11 @@ export default function LayoutRoutes(): ReactElement {
     routeLoadError,
     user,
     isAuthenticated,
+    authLoading,
   } = useLayoutRoutes();
+
+  // No muestra rutas de otra identidad mientras se restaura la sesion.
+  if (authLoading) return <LoadingScreen />;
 
   if (routeLoadError) {
     // Estado-sistema siempre debe ser accesible aunque el backend esté caído
@@ -375,7 +380,7 @@ export default function LayoutRoutes(): ReactElement {
         ? (
           <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
             <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={rutaVistaConsumidora(route.pathGuardado, routeFullPath, prefijoVista)} enabled={!hasChildren}>
-              <Suspense fallback={<div>Cargando...</div>}><LazyComponent /></Suspense>
+              <Suspense fallback={<Precarga mensaje="Preparando tu pantalla" />}><LazyComponent /></Suspense>
             </MarcadorConsumoVista>
           </DynamicPageErrorBoundary>
         )

@@ -139,6 +139,7 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
 
 
   const eliminarMetodo = async (metodo: MetodoPagoCatalogo): Promise<void> => {
+    if (metodo.puedeEditar === false) { toast.info('El catalogo compartido conserva los permisos de su propietario.'); return; }
     if (metodo.esSistema) {
       toast.error(`El método "${metodo.codigo}" es del sistema. Desactívelo en lugar de eliminarlo.`);
       return;

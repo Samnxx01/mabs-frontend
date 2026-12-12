@@ -23,6 +23,7 @@ export default function TipoReglaVentaModal({
 }: TipoReglaVentaModalProps): React.ReactElement {
   const {
     tipos,
+    errorCarga,
     loading,
     submodalOpen,
     setSubmodalOpen,
@@ -61,13 +62,14 @@ export default function TipoReglaVentaModal({
               </TableRow>
             </TableHeader>
             <TableBody>
+              {!loading && tipos.length === 0 && <TableRow><TableCell colSpan={5} role={errorCarga ? 'alert' : 'status'}>{errorCarga || 'No hay tipos propios o compartidos en el alcance de tu sesion.'}</TableCell></TableRow>}
               {tipos.map((t) => (
-                <TableRow key={t.codigo}>
+                <TableRow key={t.iud || t._id || `${t.tenantId}:${t.codigo}`}>
                   <TableCell className="font-medium">
                     {t.codigo}
                     {t.esSistema ? <Badge variant="outline" className="ml-1">Sistema</Badge> : null}
                   </TableCell>
-                  <TableCell>{t.nombre}</TableCell>
+                  <TableCell>{t.nombre}{t.editable === false && <span className="block text-xs text-muted-foreground">Compartido ? solo lectura</span>}</TableCell>
                   <TableCell>{etiquetaComportamientoTipoReglaVenta(t.comportamiento)}</TableCell>
                   <TableCell>{t.estado ? 'Activo' : 'Inactivo'}</TableCell>
                   <TableCell className="text-right">
@@ -77,7 +79,7 @@ export default function TipoReglaVentaModal({
                         variant="ghost"
                         size="icon"
                         title="Editar"
-                        disabled={saving || eliminando === t.codigo}
+                        disabled={saving || eliminando === t.codigo || t.editable === false}
                         onClick={() => { setRegistroEditar(t); setSubmodalOpen(true); }}
                       >
                         <Pencil className="h-4 w-4" />

@@ -5,6 +5,7 @@ export type MedioPagoDian = string;
 export type ModoBancosMetodoPago = 'NINGUNO' | 'UNICO' | 'MULTIPLE';
 
 export interface MetodoPagoCatalogo {
+  puedeEditar?: boolean;
   iud?: string;
   _id?: string;
   tenantId?: string;

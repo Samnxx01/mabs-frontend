@@ -23,10 +23,11 @@ export function useGuardarAlcanceFormulario({ formulario, capacidad, valores, te
     try {
       const campos = { tenantPropietarioId: valores.tenantPropietarioId || tenantOriginal || capacidad.tenantId, tenantIds: valores.tenantIds || [] };
       if (guardarRegistro) await guardarRegistro(campos);
-      else await guardarAlcanceGuardado(formulario, campos);
+      // El resultado incluye existentes de la jerarquia, confirmados por el servidor.
+      const resultado = guardarRegistro ? undefined : await guardarAlcanceGuardado(formulario, campos);
       capacidad.marcarSucio(false);
       await onGuardado?.();
-      toast.success(guardarRegistro ? 'Alcance del registro guardado.' : 'Alcance del formulario guardado para nuevos registros.');
+      toast.success(guardarRegistro ? 'Alcance del registro guardado.' : `Alcance guardado para nuevos registros y ${resultado?.registrosEncontrados ?? 0} registros existentes de tu jerarquía.`);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudo guardar el alcance.'); }
     finally { enCurso.current = false; setGuardandoAlcance(false); }
   };

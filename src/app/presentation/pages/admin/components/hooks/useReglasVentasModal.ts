@@ -305,11 +305,10 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
   /** Persiste solo alcance: no crea reglas incompletas ni exige nombre/tipo del borrador. */
   const { guardarAlcance: guardarSoloAlcance, guardandoAlcance } = useGuardarAlcanceFormulario({
     formulario: 'reglas-ventas', capacidad: alcance, valores: form || {}, tenantOriginal: form?.tenantId,
-    bloqueado: saving || !form, onGuardado: onChanged,
+    bloqueado: saving || !form, onGuardado: async () => { await loadReglas(); onChanged?.(); },
     guardarRegistro: editingCodigo && form ? async campos => {
       const actualizada = await reglasVentasService.actualizar(editingCodigo, { ...campos, tenantId: form.tenantId });
       setForm(prev => prev ? { ...prev, tenantId: actualizada.tenantId } : prev);
-      await loadReglas();
     } : undefined,
   });
   return {

@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
+import Precarga from '@/app/presentation/components/common/Precarga';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { ReactNode } from 'react';
 import { useAuth } from '../providers/AuthProvider';
@@ -12,15 +13,18 @@ interface PrivateRouteProps {
 }
 
 export const PrivateRoute = ({ children, requireAdmin = true }: PrivateRouteProps) => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
   const location = useLocation();
   const sinPermisoAdmin = requireAdmin && !puedeEntrarPanelAdmin(user?.role);
 
   useEffect(() => {
-    if (isAuthenticated && sinPermisoAdmin) {
+    if (!loading && isAuthenticated && sinPermisoAdmin) {
       registrarRedireccion('private-route-sin-rol-admin', { rol: user?.role ?? null }, getGovernedPublicHomePath());
     }
-  }, [isAuthenticated, sinPermisoAdmin, user?.role]);
+  }, [loading, isAuthenticated, sinPermisoAdmin, user?.role]);
+
+  // Espera la restauracion real de sesion antes de decidir acceso o mostrar la pagina.
+  if (loading) return <Precarga mensaje="Preparando tu sesión" />;
 
   if (!isAuthenticated) {
     return <Navigate to={getGovernedLoginPath()} replace state={{ from: location }} />;
@@ -31,5 +35,5 @@ export const PrivateRoute = ({ children, requireAdmin = true }: PrivateRouteProp
     return <Navigate to={getGovernedPublicHomePath()} replace />;
   }
 
-  return <>{children}</>;
+  return <Suspense fallback={<Precarga mensaje="Preparando tu pantalla" />}>{children}</Suspense>;
 };

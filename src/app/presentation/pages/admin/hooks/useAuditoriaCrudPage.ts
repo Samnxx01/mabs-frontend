@@ -60,7 +60,22 @@ export function useAuditoriaCrudPage() {
 
   const botones = [...(formulario?.botones || []), ...(vista?.botonesRuta || [])];
 
+  // Preparacion de opciones; los valores siguen siendo IDs del catalogo.
+  const opcionesVista = useMemo(() => (catalogo?.vistas || []).map(item => ({
+    value: item.rutaId, label: item.nombre + ' · ' + item.path,
+    searchText: [item.nombre, item.path, item.rutaId].join(' '),
+  })), [catalogo]);
+  const opcionesFormulario = useMemo(() => (vista?.formularios || []).map(item => ({
+    value: item.configId, label: item.nombre + ' · ' + (item.formularioComponent || 'sin componente'),
+    searchText: [item.nombre, item.formularioComponent, item.configId, item.slug].join(' '),
+  })), [vista]);
+  const opcionesAccion = useMemo(() => [{ value: 'TODAS', label: 'Todas las acciones', searchText: 'Todas las acciones' },
+    ...['CREAR', 'MODIFICAR', 'DESACTIVAR', 'REACTIVAR', 'ELIMINAR'].map(value => ({ value, label: value }))], []);
+
   return {
+    opcionesVista,
+    opcionesFormulario,
+    opcionesAccion,
     consultar,
     vista,
     formulario,

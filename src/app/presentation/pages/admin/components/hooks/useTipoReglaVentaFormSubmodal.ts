@@ -109,7 +109,7 @@ export function useTipoReglaVentaFormSubmodal({ open, onOpenChange, registro, on
 
   const { guardarAlcance: guardarSoloAlcance, guardandoAlcance } = useGuardarAlcanceFormulario({
     formulario: 'tipos-regla-venta', capacidad: alcance, valores: draft, tenantOriginal: tenantRegistroId,
-    bloqueado: submitting || bloqueo.soloLectura,
+    bloqueado: submitting || bloqueo.soloLectura, onGuardado: onGuardada,
     guardarRegistro: esEdicion && registro ? async campos => {
       const { data } = await reglasVentasService.actualizarTipo(registro.codigo, { ...campos, tenantId: tenantRegistroId });
       setTenantRegistroId(data.tenantId);

@@ -149,7 +149,7 @@ export default function AmbitoReglaContableFormSubmodal({
               </div>
               {capacidadAlcance.error && <p role="alert" className="text-sm text-destructive">{capacidadAlcance.error}</p>}
               <Button type="button" size="sm" disabled={submitting || saving || guardandoAlcance || capacidadAlcance.loading || Boolean(capacidadAlcance.error)} onClick={() => void guardarAlcance()}>
-                {guardandoAlcance ? 'Guardando alcance...' : 'Guardar alcance'}
+                {guardandoAlcance ? 'Guardando alcance...' : 'Guardar alcance de mi jerarquía'}
               </Button>
               <p className="text-xs text-muted-foreground">Guarda los tenants para nuevos ámbitos sin crear un ámbito incompleto.</p>
               {tenantsSel.length > 0 && (

@@ -385,7 +385,7 @@ export default function MetodosPagoParametrizacion(props: MetodosPagoParametriza
               </TableHeader>
               <TableBody>
                 {metodos.map((metodo) => (
-                  <TableRow key={metodo.codigo} className={reglasContablesUi.tableRowHover}>
+                  <TableRow key={metodo.iud || metodo._id || `${metodo.tenantId}:${metodo.codigo}`} className={reglasContablesUi.tableRowHover}>
                     <TableCell className="font-medium">{metodo.codigo}</TableCell>
                     <TableCell>{metodo.nombre}</TableCell>
                     <TableCell>
@@ -404,8 +404,8 @@ export default function MetodosPagoParametrizacion(props: MetodosPagoParametriza
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      <Button type="button" variant="ghost" size="icon" title="Editar" onClick={() => { setRegistroEditar(metodo); setSubmodalOpen(true); }}><Pencil className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="icon" title="Desactivar" disabled={metodo.estado === false} onClick={() => void eliminarMetodo(metodo)}><Trash2 className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" title="Editar" disabled={metodo.puedeEditar === false} onClick={() => { setRegistroEditar(metodo); setSubmodalOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" title="Desactivar" disabled={metodo.estado === false || metodo.puedeEditar === false} onClick={() => void eliminarMetodo(metodo)}><Trash2 className="h-4 w-4" /></Button>
                     </TableCell>
                   </TableRow>
                 ))}

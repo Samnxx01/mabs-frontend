@@ -109,9 +109,9 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
                 <AlcanceFormularioCampos value={form} opciones={alcance.opciones}
                   tenantPredeterminado={form.tenantId || alcance.tenantId} loading={alcance.loading}
                   error={alcance.error} disabled={saving}
-                  textoGuardarAlcance={editingCodigo ? 'Guardar alcance de esta regla' : 'Guardar alcance para nuevas reglas'}
+                  textoGuardarAlcance={editingCodigo ? 'Guardar alcance de esta regla' : 'Guardar alcance de mi jerarquía'}
                   onChange={cambiarAlcance} onGuardarAlcance={guardarSoloAlcance} guardandoAlcance={guardandoAlcance} />
-                <p className="mt-2 text-xs text-muted-foreground">Al editar una regla, guarda su alcance. Sin una regla seleccionada, guarda el alcance predeterminado para nuevas reglas.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Al editar una regla, guarda su alcance. Sin una regla seleccionada, aplica a las reglas existentes de tu jerarquía y a las nuevas; conserva los propietarios actuales.</p>
               </div>}
 
               <div className="space-y-3">

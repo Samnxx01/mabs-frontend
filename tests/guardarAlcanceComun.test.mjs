@@ -43,3 +43,9 @@ test('sin capacidad o con lectura fallida no escribe alcance', async () => {
     await h.render().guardarAlcance(); assert.equal(h.llamadas.length, 0);
   }
 });
+
+test('el aviso confirma el numero de registros existentes informado por el servidor', async () => {
+  const h = montar({}, async () => ({ registrosEncontrados: 7, registrosActualizados: 5 }));
+  await h.render().guardarAlcance();
+  assert.ok(h.avisos.some(mensaje => mensaje.includes('7 registros existentes')));
+});

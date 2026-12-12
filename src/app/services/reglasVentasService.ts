@@ -10,6 +10,7 @@ export type ComportamientoTipoReglaVenta =
   | 'DESCUENTO_FIJO';
 
 export interface TipoReglaVentaCatalogo extends AlcanceFormulario {
+  editable?: boolean;
   iud?: string;
   _id?: string;
   tenantId?: string;
