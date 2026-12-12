@@ -29,7 +29,7 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
 
   const [dialogoConexionModo, setDialogoConexionModo] = useState<DialogoConexionModo>('crear');
 
-  const [configEditando, setConfigEditando] = useState<TenantDbConfig | null>(null);
+  const [, setConfigEditando] = useState<TenantDbConfig | null>(null);
 
   // ── Bases de datos del cluster ──
   const [dbOptions, setDbOptions] = useState<string[]>([]);
@@ -67,37 +67,9 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
     }
   };
 
+  /** Guarda la conexión (alta o edición): ambos modos pasan por el mismo guardado de `handleGuardar`. */
   const handleGuardarConexion = async () => {
-    if (dialogoConexionModo !== 'editar') {
-      await handleGuardar();
-      return;
-    }
-
     await handleGuardar();
-    return;
-
-    const tenantGlobalId = String(configEditando?.tenantGlobal || '').trim();
-    if (!tenantGlobalId) {
-      toast.warning('No se pudo resolver el tenant de esta conexión');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const res = await tenantDbService.actualizarUrlBase(tenantGlobalId, form.urlBase || null);
-      toast.success(res.msg ?? 'URL parametrizada actualizada');
-      setDlgConexion(false);
-      setForm(FORM_VACIO);
-      setDialogoConexionModo('crear');
-      setConfigEditando(null);
-      setDialogoConexionModo('crear');
-      setConfigEditando(null);
-      void cargarConfigs();
-    } catch (err: unknown) {
-      toast.error((err as Error)?.message ?? 'Error actualizando la URL parametrizada');
-    } finally {
-      setSaving(false);
-    }
   };
 
   const abrirDlgNuevaConexion = () => {

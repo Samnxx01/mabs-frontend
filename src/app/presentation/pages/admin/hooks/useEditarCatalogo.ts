@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import { catalogoCorporativoService } from '@/app/services/catalogoCorporativoService';
 import type { EditDialogProps } from './catalogosCorporativosTipos';
@@ -8,16 +9,17 @@ import type { EditDialogProps } from './catalogosCorporativosTipos';
  * @returns Valores del formulario, estado de envío y manejador del submit.
  */
 export function useEditarCatalogo({ item, onClose, onSaved }: EditDialogProps) {
-  const [tipo_comprador, setTipoComprador] = useState('');
-  const [sigla, setSigla] = useState('');
+  const [tipo_comprador, setTipoComprador] = useState(item?.tipo_comprador ?? '');
+  const [sigla, setSigla] = useState(item?.sigla ?? '');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  // Al recibir otro registro se vuelcan sus valores en el formulario.
+  useAjustarAlCambiar([item], () => {
     if (item) {
       setTipoComprador(item.tipo_comprador);
       setSigla(item.sigla);
     }
-  }, [item]);
+  });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

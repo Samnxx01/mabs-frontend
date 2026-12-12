@@ -1,60 +1,15 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import carritoService from '@/app/services/carritoService';
-import { membershipBenefits } from '@/app/utils/membershipBenefits';
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import FormField from '@/components/common/FormField';
-import metodoPagoService, { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
-import type { BeneficioMembresiaPago } from '@/app/services/brandingWidget';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { Mail, CheckCircle2, Sparkles, CreditCard, Smartphone, Building2, Shield, Zap, Gift, TrendingUp, QrCode } from 'lucide-react';
+import { Mail, CheckCircle2, Sparkles, CreditCard, Smartphone, Building2, Shield, QrCode } from 'lucide-react';
+import type { MembershipStepContentProps } from './hooks/membershipStepTipos';
+import { BANCOS_PSE, CUOTAS_DISPONIBLES } from './hooks/membershipStepUtils';
+import { useMembershipStepContent } from './hooks/useMembershipStepContent';
 
-interface PersonalInfo {
-  email: string;
-}
-
-interface PaymentInfo {
-  paymentMethod: 'nequi' | 'card' | 'pse' | 'qr' | '';
-  metodoPagoCodigo?: string;
-  metodoPagoEtiqueta?: string;
-  cardType?: 'credit' | 'debit';
-  nequiPhone?: string;
-  cardNumber?: string;
-  cardName?: string;
-  expiryDate?: string;
-  cvv?: string;
-  installments?: number;
-  pseUserType?: '0' | '1' | '';
-  pseLegalIdType?: 'CC' | 'CE' | 'NIT' | '';
-  pseLegalId?: string;
-  pseFinancialInstitution?: string;
-  fullName?: string;
-  phoneNumber?: string;
-}
-
-interface FormData {
-  personalInfo: PersonalInfo;
-  paymentInfo: PaymentInfo;
-}
-
-interface MembershipStepContentProps {
-  step: number;
-  formData: FormData;
-  handleFormChange: (section: 'personalInfo' | 'paymentInfo', field: string, value: any) => void;
-  MEMBERSHIP_PRICE: number | null;
-  EMAIL_READ_ONLY?: boolean;
-  MEMBERSHIP_NOMBRE?: string;
-  BENEFICIOS_PLAN?: string[];
-  TIPO_PAGO?: string;
-  METODO_PAGO_CODIGO?: string;
-  MONEDA?: string;
-  BENEFICIOS_PAGO?: BeneficioMembresiaPago[];
-  token: string;
-  contextoPago?: 'MEMBRESIA' | 'PRODUCTO';
-  carritoId?: string;
-}
-
+/** Contenido de cada paso del pago de membresía/compra. Solo presentación: la lógica vive en `useMembershipStepContent`. */
 export default function MembershipStepContent({
   step,
   formData,
@@ -71,110 +26,18 @@ export default function MembershipStepContent({
   contextoPago = 'MEMBRESIA',
   carritoId,
 }: MembershipStepContentProps): React.ReactElement | null {
-  const [metodosPago, setMetodosPago] = useState<MetodoPagoPadre[]>([]);
-  const [cargandoMetodosPago, setCargandoMetodosPago] = useState(true);
-  const [errorMetodosPago, setErrorMetodosPago] = useState('');
-
-  useEffect(() => {
-    if (step !== 2) return;
-
-    let mounted = true;
-    setCargandoMetodosPago(true);
-    setErrorMetodosPago('');
-    const consulta = contextoPago === 'PRODUCTO'
-      ? carritoService.listarMetodosPagoProducto(carritoId || '')
-      : metodoPagoService.listarPadresReferido(token);
-    consulta
-      .then((data) => {
-        // El backend considera activo todo lo que no sea estado=false; aquí se aplica el mismo criterio.
-        if (mounted) setMetodosPago(data.filter((metodo) => metodo.estado !== false));
-      })
-      .catch((error) => {
-        console.error('Error cargando métodos de pago:', error);
-        if (mounted) {
-          setMetodosPago([]);
-          setErrorMetodosPago('No se pudieron cargar los métodos de pago. Intenta nuevamente.');
-        }
-      })
-      .finally(() => {
-        if (mounted) setCargandoMetodosPago(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [carritoId, contextoPago, step, token]);
-
-  const paymentMethods = useMemo(() => {
-    const presentationByCode = {
-      nequi: {
-        id: 'nequi' as const,
-        label: 'Nequi',
-        defaultDescription: 'Paga desde tu cuenta Nequi',
-        icon: Smartphone,
-        color: 'from-primary/15 to-accent/10',
-      },
-      card: {
-        id: 'card' as const,
-        label: 'Tarjetas',
-        defaultDescription: 'Crédito o débito por Wompi',
-        icon: CreditCard,
-        color: 'from-accent/15 to-secondary/10',
-      },
-      pse: {
-        id: 'pse' as const,
-        label: 'PSE',
-        defaultDescription: 'Transferencia desde tu banco',
-        icon: Building2,
-        color: 'from-secondary/15 to-primary/10',
-      },
-      qr: {
-        id: 'qr' as const,
-        label: 'QR',
-        defaultDescription: 'Escanea y paga desde una app compatible',
-        icon: QrCode,
-        color: 'from-primary/15 to-secondary/10',
-      },
-    };
-
-    const detectarTipo = (method: MetodoPagoPadre): keyof typeof presentationByCode | null => {
-      // El código del método lo escribe el admin (p. ej. "PAGOS_WOMPI"); el tipo real puede venir del catálogo o del nombre.
-      const code = [method.codigo, method.catalogoMetodoCodigo, method.nombreMetodoPago]
-        .map((valor) => String(valor || '').trim().toUpperCase())
-        .join(' ');
-      if (code.includes('QR')) return 'qr';
-      if (code.includes('PSE')) return 'pse';
-      if (code.includes('NEQUI')) return 'nequi';
-      if (code.includes('TARJET') || code.includes('CARD') || code.includes('CREDIT') || code.includes('DEBIT')) return 'card';
-      return null;
-    };
-
-    const porTipo = new Map<keyof typeof presentationByCode, MetodoPagoPadre>();
-    metodosPago.forEach((method) => {
-      const tipo = detectarTipo(method);
-      if (tipo && !porTipo.has(tipo)) porTipo.set(tipo, method);
-    });
-
-    const ordenVisualizacion: Array<keyof typeof presentationByCode> = ['nequi', 'card', 'pse', 'qr'];
-    // Solo se listan los tipos parametrizados y activos; sin parametrización no se
-    // ofrece ningún medio de Wompi (membresía ni productos).
-    const tiposVisibles = ordenVisualizacion.filter((tipo) => porTipo.has(tipo));
-
-    return tiposVisibles.map((tipo) => {
-      const method = porTipo.get(tipo);
-      const presentation = presentationByCode[tipo];
-      return {
-        ...presentationByCode[tipo],
-        // Wompi define la etiqueta comercial; la parametrización solo enriquece
-        // la descripción y nunca reemplaza el label por una razón social extensa.
-        name: presentation.label,
-        description: method?.descripcion || presentation.defaultDescription,
-        metodoPagoCodigo: method?.codigo || presentation.id.toUpperCase(),
-        metodoPagoEtiqueta: method?.nombreMetodoPago || presentation.label,
-        configured: Boolean(method),
-      };
-    });
-  }, [metodosPago]);
+  const vm = useMembershipStepContent({
+    step,
+    token,
+    contextoPago,
+    carritoId,
+    handleFormChange,
+    beneficiosPlan: BENEFICIOS_PLAN,
+    nombreMembresia: MEMBERSHIP_NOMBRE,
+    precioMembresia: MEMBERSHIP_PRICE,
+  });
+  const { paymentMethods, beneficios, nombrePlan } = vm;
+  const pago = formData.paymentInfo;
 
   switch (step) {
     // Step 0: Email 
@@ -200,9 +63,7 @@ export default function MembershipStepContent({
             required
             readOnly={EMAIL_READ_ONLY}
             value={formData.personalInfo.email}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              handleFormChange('personalInfo', 'email', e.target.value);
-            }}
+            onChange={vm.cambiarEmail}
             placeholder="ejemplo@email.com"
           />
           {EMAIL_READ_ONLY && <p className="text-sm text-muted-foreground">El correo está vinculado a esta compra y no se puede modificar.</p>}
@@ -211,13 +72,7 @@ export default function MembershipStepContent({
       );
 
     // Step 1: Resumen
-    case 1: {
-      const icons = [Gift, TrendingUp, Zap, Shield];
-      const benefits = membershipBenefits(BENEFICIOS_PLAN).map((text, index) => ({ icon: icons[index], text }));
-
-      // Nombre del plan: usa el dinámico si viene, si no fallback genérico
-      const nombrePlan = MEMBERSHIP_NOMBRE || 'Membresía Premium';
-
+    case 1:
       return (
         <div className="space-y-6">
           {/* Hero */}
@@ -231,7 +86,7 @@ export default function MembershipStepContent({
 
           {/* Beneficios */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-            {benefits.map((benefit, index) => (
+            {beneficios.map((benefit, index) => (
               <div
                 key={index}
                 className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 border border-border/40"
@@ -272,10 +127,10 @@ export default function MembershipStepContent({
               <div className="flex items-baseline justify-between">
                 <span className="text-2xl font-bold text-foreground">Total a pagar:</span>
                 <div className="text-right">
-                  {MEMBERSHIP_PRICE != null ? (
+                  {vm.precioFormateado != null ? (
                     <>
                       <div className="text-3xl font-bold text-primary">
-                        ${MEMBERSHIP_PRICE.toLocaleString('es-CO')}
+                        ${vm.precioFormateado}
                       </div>
                       <div className="text-xs text-muted-foreground">{MONEDA}</div>
                     </>
@@ -300,10 +155,9 @@ export default function MembershipStepContent({
           )}
         </div>
       );
-    }
 
     // Step 2: Pago
-    case 2: {
+    case 2:
       return (
         <div className="space-y-6">
           {/* Header */}
@@ -324,15 +178,11 @@ export default function MembershipStepContent({
             {paymentMethods.map((method) => (
               <button
                 key={method.id}
-                onClick={() => {
-                  handleFormChange('paymentInfo', 'paymentMethod', method.id);
-                  handleFormChange('paymentInfo', 'metodoPagoCodigo', method.metodoPagoCodigo);
-                  handleFormChange('paymentInfo', 'metodoPagoEtiqueta', method.metodoPagoEtiqueta);
-                }}
+                onClick={() => vm.seleccionarMetodo(method)}
                 className={`
                   relative p-4 rounded-xl border-2 transition-all duration-200
                   hover:scale-105 hover:shadow-md
-                  ${formData.paymentInfo.paymentMethod === method.id
+                  ${pago.paymentMethod === method.id
                     ? 'border-primary bg-primary/5'
                     : 'border-border/40 hover:border-primary/50'
                   }
@@ -341,7 +191,7 @@ export default function MembershipStepContent({
                 <div className={`absolute inset-0 rounded-xl bg-gradient-to-br ${method.color} opacity-50`} />
                 <div className="relative">
                   <div className="flex flex-col items-center gap-2">
-                    <method.icon className={`w-8 h-8 ${formData.paymentInfo.paymentMethod === method.id
+                    <method.icon className={`w-8 h-8 ${pago.paymentMethod === method.id
                       ? 'text-primary'
                       : 'text-muted-foreground'
                       }`} />
@@ -349,7 +199,7 @@ export default function MembershipStepContent({
                       <div className="font-semibold text-sm line-clamp-1" title={method.name}>{method.name}</div>
                       <div className="text-xs text-muted-foreground line-clamp-2" title={method.description}>{method.description}</div>
                     </div>
-                    {formData.paymentInfo.paymentMethod === method.id && (
+                    {pago.paymentMethod === method.id && (
                       <CheckCircle2 className="absolute -top-2 -right-2 w-5 h-5 text-primary" />
                     )}
                   </div>
@@ -357,10 +207,10 @@ export default function MembershipStepContent({
               </button>
             ))}
           </div>
-          {cargandoMetodosPago ? (
+          {vm.cargandoMetodosPago ? (
             <Precarga variante="seccion" mensaje="Cargando métodos de pago" />
-          ) : errorMetodosPago ? (
-            <p role="alert" className="py-4 text-center text-sm text-destructive">{errorMetodosPago}</p>
+          ) : vm.errorMetodosPago ? (
+            <p role="alert" className="py-4 text-center text-sm text-destructive">{vm.errorMetodosPago}</p>
           ) : paymentMethods.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
               No hay métodos de pago disponibles por el momento.
@@ -368,11 +218,11 @@ export default function MembershipStepContent({
           ) : null}
 
           {/* Formularios dinámicos por método */}
-          {formData.paymentInfo.paymentMethod && (
+          {pago.paymentMethod && (
             <Card className="p-6 animate-in fade-in-50 slide-in-from-bottom-4 duration-300">
 
               {/* ── Nequi ── */}
-              {formData.paymentInfo.paymentMethod === 'nequi' && (
+              {pago.paymentMethod === 'nequi' && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 mb-4">
                     <Smartphone className="w-5 h-5 text-primary" />
@@ -383,11 +233,8 @@ export default function MembershipStepContent({
                     label="Número de teléfono Nequi"
                     type="tel"
                     required
-                    value={formData.paymentInfo.nequiPhone || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      const value = e.target.value.replace(/[^0-9]/g, '').slice(0, 10);
-                      handleFormChange('paymentInfo', 'nequiPhone', value);
-                    }}
+                    value={pago.nequiPhone || ''}
+                    onChange={vm.cambiarNequiPhone}
                     placeholder="3001234567"
                   />
                   <div className="flex items-start gap-2 p-3 bg-accent/10 border border-accent/25 rounded-lg">
@@ -400,7 +247,7 @@ export default function MembershipStepContent({
               )}
 
               {/* Tarjeta */}
-              {formData.paymentInfo.paymentMethod === 'card' && (
+              {pago.paymentMethod === 'card' && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 mb-4">
                     <CreditCard className="w-5 h-5 text-primary" />
@@ -410,13 +257,7 @@ export default function MembershipStepContent({
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="cardType">Tipo de tarjeta *</Label>
-                      <Select
-                        value={formData.paymentInfo.cardType || ''}
-                        onValueChange={(value) => {
-                          handleFormChange('paymentInfo', 'cardType', value);
-                          if (value === 'debit') handleFormChange('paymentInfo', 'installments', 1);
-                        }}
-                      >
+                      <Select value={pago.cardType || ''} onValueChange={vm.cambiarTipoTarjeta}>
                         <SelectTrigger id="cardType"><SelectValue placeholder="Selecciona" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="credit">💳 Crédito</SelectItem>
@@ -425,16 +266,16 @@ export default function MembershipStepContent({
                       </Select>
                     </div>
 
-                    {formData.paymentInfo.cardType === 'credit' && (
+                    {pago.cardType === 'credit' && (
                       <div className="space-y-2">
                         <Label htmlFor="installments">Cuotas *</Label>
                         <Select
-                          value={(formData.paymentInfo.installments || 1).toString()}
-                          onValueChange={(v) => handleFormChange('paymentInfo', 'installments', parseInt(v, 10))}
+                          value={(pago.installments || 1).toString()}
+                          onValueChange={vm.cambiarCuotas}
                         >
                           <SelectTrigger id="installments"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {[1, 2, 3, 6, 12].map(num => (
+                            {CUOTAS_DISPONIBLES.map(num => (
                               <SelectItem key={num} value={num.toString()}>
                                 {num} {num === 1 ? 'cuota' : 'cuotas'}
                               </SelectItem>
@@ -447,38 +288,28 @@ export default function MembershipStepContent({
 
                   <FormField
                     id="cardNumber" label="Número de tarjeta" type="text" required
-                    value={formData.paymentInfo.cardNumber || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      handleFormChange('paymentInfo', 'cardNumber', e.target.value.replace(/[^0-9]/g, '').slice(0, 16));
-                    }}
+                    value={pago.cardNumber || ''}
+                    onChange={vm.cambiarNumeroTarjeta}
                     placeholder="•••• •••• •••• ••••"
                   />
                   <FormField
                     id="cardName" label="Nombre en la tarjeta" type="text" required
-                    value={formData.paymentInfo.cardName || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      handleFormChange('paymentInfo', 'cardName', e.target.value.toUpperCase());
-                    }}
+                    value={pago.cardName || ''}
+                    onChange={vm.cambiarNombreTarjeta}
                     placeholder="JUAN PEREZ"
                   />
 
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
                       id="expiryDate" label="Vencimiento" type="text" required
-                      value={formData.paymentInfo.expiryDate || ''}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        let v = e.target.value.replace(/[^0-9]/g, '');
-                        if (v.length >= 2) v = v.slice(0, 2) + '/' + v.slice(2, 4);
-                        handleFormChange('paymentInfo', 'expiryDate', v);
-                      }}
+                      value={pago.expiryDate || ''}
+                      onChange={vm.cambiarVencimiento}
                       placeholder="MM/AA"
                     />
                     <FormField
                       id="cvv" label="CVV" type="text" required
-                      value={formData.paymentInfo.cvv || ''}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        handleFormChange('paymentInfo', 'cvv', e.target.value.replace(/[^0-9]/g, '').slice(0, 4));
-                      }}
+                      value={pago.cvv || ''}
+                      onChange={vm.cambiarCvv}
                       placeholder="•••"
                     />
                   </div>
@@ -486,7 +317,7 @@ export default function MembershipStepContent({
               )}
 
               {/* QR */}
-              {formData.paymentInfo.paymentMethod === 'qr' && (
+              {pago.paymentMethod === 'qr' && (
                 <div className="space-y-4 text-center">
                   <div className="flex items-center justify-center gap-2">
                     <QrCode className="w-6 h-6 text-primary" />
@@ -504,7 +335,7 @@ export default function MembershipStepContent({
                 </div>
               )}
               {/* PSE */}
-              {formData.paymentInfo.paymentMethod === 'pse' && (
+              {pago.paymentMethod === 'pse' && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 mb-4">
                     <Building2 className="w-5 h-5 text-primary" />
@@ -514,10 +345,7 @@ export default function MembershipStepContent({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="pseUserType">Tipo de persona *</Label>
-                      <Select
-                        value={formData.paymentInfo.pseUserType || ''}
-                        onValueChange={(v) => handleFormChange('paymentInfo', 'pseUserType', v)}
-                      >
+                      <Select value={pago.pseUserType || ''} onValueChange={vm.cambiarPseTipoPersona}>
                         <SelectTrigger id="pseUserType"><SelectValue placeholder="Selecciona" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="0">👤 Natural</SelectItem>
@@ -527,10 +355,7 @@ export default function MembershipStepContent({
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="pseLegalIdType">Tipo de documento *</Label>
-                      <Select
-                        value={formData.paymentInfo.pseLegalIdType || ''}
-                        onValueChange={(v) => handleFormChange('paymentInfo', 'pseLegalIdType', v)}
-                      >
+                      <Select value={pago.pseLegalIdType || ''} onValueChange={vm.cambiarPseTipoDocumento}>
                         <SelectTrigger id="pseLegalIdType"><SelectValue placeholder="Selecciona" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="CC">CC - Cédula</SelectItem>
@@ -543,33 +368,19 @@ export default function MembershipStepContent({
 
                   <FormField
                     id="pseLegalId" label="Número de documento" type="text" required
-                    value={formData.paymentInfo.pseLegalId || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      handleFormChange('paymentInfo', 'pseLegalId', e.target.value.replace(/[^0-9]/g, ''));
-                    }}
+                    value={pago.pseLegalId || ''}
+                    onChange={vm.cambiarPseDocumento}
                     placeholder="1099888777"
                   />
 
                   <div className="space-y-2">
                     <Label htmlFor="pseFinancialInstitution">Banco *</Label>
-                    <Select
-                      value={formData.paymentInfo.pseFinancialInstitution || ''}
-                      onValueChange={(v) => handleFormChange('paymentInfo', 'pseFinancialInstitution', v)}
-                    >
+                    <Select value={pago.pseFinancialInstitution || ''} onValueChange={vm.cambiarPseBanco}>
                       <SelectTrigger id="pseFinancialInstitution"><SelectValue placeholder="Selecciona tu banco" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="1007">Bancolombia</SelectItem>
-                        <SelectItem value="1013">BBVA</SelectItem>
-                        <SelectItem value="1063">Davivienda</SelectItem>
-                        <SelectItem value="1023">Occidente</SelectItem>
-                        <SelectItem value="1002">Popular</SelectItem>
-                        <SelectItem value="1019">Colpatria</SelectItem>
-                        <SelectItem value="1060">Caja Social</SelectItem>
-                        <SelectItem value="1040">AV Villas</SelectItem>
-                        <SelectItem value="1032">Falabella</SelectItem>
-                        <SelectItem value="1507">Nequi</SelectItem>
-                        <SelectItem value="1551">Daviplata</SelectItem>
-                        <SelectItem value="1009">Lulo Bank</SelectItem>
+                        {BANCOS_PSE.map((banco) => (
+                          <SelectItem key={banco.codigo} value={banco.codigo}>{banco.nombre}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -579,18 +390,14 @@ export default function MembershipStepContent({
                     <div className="space-y-4">
                       <FormField
                         id="pseFullName" label="Nombre completo" type="text" required
-                        value={formData.paymentInfo.fullName || ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                          handleFormChange('paymentInfo', 'fullName', e.target.value);
-                        }}
+                        value={pago.fullName || ''}
+                        onChange={vm.cambiarNombreCompleto}
                         placeholder="Juan Pérez"
                       />
                       <FormField
                         id="psePhoneNumber" label="Teléfono" type="tel" required
-                        value={formData.paymentInfo.phoneNumber || ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                          handleFormChange('paymentInfo', 'phoneNumber', e.target.value.replace(/[^0-9]/g, '').slice(0, 10));
-                        }}
+                        value={pago.phoneNumber || ''}
+                        onChange={vm.cambiarTelefono}
                         placeholder="3001234567"
                       />
                     </div>
@@ -608,7 +415,6 @@ export default function MembershipStepContent({
           )}
         </div>
       );
-    }
 
     default:
       return null;

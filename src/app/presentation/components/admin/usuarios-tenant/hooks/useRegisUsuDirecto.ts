@@ -35,7 +35,7 @@ export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: Opcio
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [perfilSelectOpen, setPerfilSelectOpen] = useState(false);
   const perfilSeleccionadoRef = useRef('');
-  perfilSeleccionadoRef.current = form.perfilSuperAdmin;
+  useEffect(() => { perfilSeleccionadoRef.current = form.perfilSuperAdmin; }); // refleja la última versión sin escribir el ref durante el render
 
   const cargarOpciones = useCallback(async () => {
     setLoadingOptions(true);

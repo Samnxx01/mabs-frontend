@@ -1,5 +1,6 @@
 // Estado de la pestaña de stock: filtro por proveedor, paginación en cliente e histórico de valor.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import type { InventarioMovimiento, StockActualItem } from '@/app/services/inventarioService';
 import {
   STOCK_PAGE_SIZE,
@@ -39,9 +40,8 @@ export function useInventarioStockTab(stockActual: StockActualItem[], kardex: In
     [stockFiltrado, paginaStockActual],
   );
 
-  useEffect(() => {
-    setPaginaStock(1);
-  }, [stockActual, filtroProveedor]);
+  // Al cambiar el stock o el filtro de proveedor se vuelve a la primera página.
+  useAjustarAlCambiar([stockActual, filtroProveedor], () => setPaginaStock(1));
 
   const historicoValor = useMemo(
     () => buildHistoricoValor(stockActual, kardex, skuConsultado),

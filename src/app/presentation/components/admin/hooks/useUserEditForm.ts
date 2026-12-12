@@ -1,7 +1,7 @@
 /**
  * Estado y envío del formulario de edición de usuario.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import type { UserEditModalProps } from '@/types/components';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
@@ -20,13 +20,17 @@ export function useUserEditForm({
 }: Pick<UserEditModalProps, 'open' | 'onClose' | 'onSave' | 'user'>) {
     // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
     const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(resolveEntityPublicId(user)), open && Boolean(user));
-    const [formData, setFormData] = useState<EditFormData>({
-        correo: '',
-        rol: '',
-    });
+    // El modal puede montarse ya abierto y con el usuario definido: el estado inicial debe salir de ellos,
+    // porque el ajuste durante el render solo corre cuando `user` u `open` cambian después del primer render.
+    const [formData, setFormData] = useState<EditFormData>(() => (
+        user && open ? { correo: user.correo || '', rol: user.rol || 'CLIENTE' } : { correo: '', rol: '' }
+    ));
 
     // Efecto para cargar los datos del usuario cuando el modal se abre o el usuario cambia
-    useEffect(() => {
+    // Ajuste durante el render (sin efecto) cuando cambian `user` u `open`.
+    const [origen, setOrigen] = useState({ user, open });
+    if (origen.user !== user || origen.open !== open) {
+        setOrigen({ user, open });
         if (user && open) {
             setFormData({
                 correo: user.correo || '',
@@ -36,7 +40,7 @@ export function useUserEditForm({
             // Limpiar el formulario si el modal se cierra
             setFormData({ correo: '', rol: 'CLIENTE' });
         }
-    }, [user, open]);
+    }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
         // Manejo de Input (correo)

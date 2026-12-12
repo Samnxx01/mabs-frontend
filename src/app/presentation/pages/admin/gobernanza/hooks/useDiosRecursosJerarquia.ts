@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   aplicarMarcaRecursos,
   filtrarArbolRecursos,
@@ -30,13 +30,17 @@ export function useDiosRecursosJerarquia({ tree, flatFallback, seleccionados, on
     [flatFallback, searchTerm],
   );
 
-  useEffect(() => {
-    if (!filteredTree.length) return;
-    const keys = filteredTree.flatMap((suite) =>
-      suite.modulos.map((mod) => `${gobernanzaEntityId(suite)}::${gobernanzaEntityId(mod)}`)
-    );
-    setModulosAbiertos(new Set(keys));
-  }, [filteredTree]);
+  // Cada vez que cambia el árbol filtrado se abren todos sus módulos (ajuste durante el render, sin efecto).
+  const [arbolAnterior, setArbolAnterior] = useState<typeof filteredTree | null>(null);
+  if (arbolAnterior !== filteredTree) {
+    setArbolAnterior(filteredTree);
+    if (filteredTree.length) {
+      const keys = filteredTree.flatMap((suite) =>
+        suite.modulos.map((mod) => `${gobernanzaEntityId(suite)}::${gobernanzaEntityId(mod)}`)
+      );
+      setModulosAbiertos(new Set(keys));
+    }
+  }
 
   const recursosFlat = useMemo(
     () => (tree.length ? filteredTree.flatMap((s) => s.modulos.flatMap((m) => m.formularios)) : filteredFlatFallback),

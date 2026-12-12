@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { toast } from 'sonner';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { deleteConfigParametrizacionDesactivarRepreCoporativa } from '@/app/services/admin/desactivarRepresentanteService';
@@ -10,9 +11,12 @@ import {
 
 export type RepresentativeAction = 'DESACTIVAR' | 'ELIMINAR';
 
+/** Valor por defecto estable: un `[]` nuevo en cada render rompería la comparación de `useAjustarAlCambiar`. */
+const SIN_REPRESENTANTES: RepresentanteListado[] = [];
+
 interface Opciones {
   idRepresentante?: string;
-  representantes: RepresentanteListado[];
+  representantes?: RepresentanteListado[];
   onSuccess?: () => void;
 }
 
@@ -20,7 +24,7 @@ interface Opciones {
  * Selección de representante y acción (desactivar o eliminar) con sus validaciones de alcance.
  * @returns Estado de los diálogos y la ejecución de la acción.
  */
-export function useDesactivarRepresentante({ idRepresentante, representantes, onSuccess }: Opciones) {
+export function useDesactivarRepresentante({ idRepresentante, representantes = SIN_REPRESENTANTES, onSuccess }: Opciones) {
   const { user } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -31,20 +35,22 @@ export function useDesactivarRepresentante({ idRepresentante, representantes, on
   const scopeInfo = useMemo(() => resolverAlcanceRepresentante(user), [user]);
   const representativeOptions = useMemo(() => opcionesRepresentante(representantes), [representantes]);
 
-  useEffect(() => {
+  // Con un representante indicado se elige ese; si no, se conserva la selección mientras siga en la lista.
+  useAjustarAlCambiar([idRepresentante, representativeOptions], () => {
     const fallbackId = String(idRepresentante || representativeOptions[0]?.id || '').trim();
     setSelectedRepresentativeId((current) => {
       if (idRepresentante) return fallbackId;
       const currentExists = representativeOptions.some((item) => item.id === current);
       return currentExists ? current : fallbackId;
     });
-  }, [idRepresentante, representativeOptions]);
+  }, { incluirMontaje: true });
 
-  useEffect(() => {
+  // Sin permiso de eliminar, la acción elegida vuelve a «desactivar».
+  useAjustarAlCambiar([scopeInfo.canDelete, selectedAction], () => {
     if (!scopeInfo.canDelete && selectedAction === 'ELIMINAR') {
       setSelectedAction('DESACTIVAR');
     }
-  }, [scopeInfo.canDelete, selectedAction]);
+  });
 
   const executeAction = async () => {
     if (!scopeInfo.canManage) {

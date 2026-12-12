@@ -23,7 +23,7 @@ export function useAccionesRol(tipo: TipoRol, rolId: string) {
   const editadoRef = useRef(false);
   // Rol visible, para descartar respuestas en vivo de otro rol.
   const rolRef = useRef('');
-  rolRef.current = `${tipo}|${rolId}`;
+  useEffect(() => { rolRef.current = `${tipo}|${rolId}`; }); // refleja la última versión sin escribir el ref durante el render
 
   useEffect(() => {
     if (!open) return;

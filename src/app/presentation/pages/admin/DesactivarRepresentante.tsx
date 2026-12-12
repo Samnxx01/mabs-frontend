@@ -25,7 +25,7 @@ interface DesactivarProps {
 
 export default function DesactivarRepresentante({
     idRepresentante,
-    representantes = [],
+    representantes,
     onSuccess,
     showScopeDescription = true,
 }: DesactivarProps) {

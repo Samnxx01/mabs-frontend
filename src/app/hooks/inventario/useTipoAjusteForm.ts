@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import inventarioService, { type InventarioTipoAjuste, type TipoAjuste } from '@/app/services/inventarioService';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';

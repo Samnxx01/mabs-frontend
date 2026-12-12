@@ -102,6 +102,12 @@ export function useInventario(props: InventarioPageProps = {}) {
             return;
         setActiveTab(inventarioMenuTabs[0].value);
     }, [activeTab, inventarioMenuTabs]);
+    // Catálogo de departamentos y ciudades de bodegas: va después de la carga inicial y de la validación de pestañas, como al inicio.
+    const { cargarGeografia } = bodegas;
+    useEffect(() => {
+        void cargarGeografia();
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- Carga única al montar; cargarGeografia se recrea en cada render y repetiría la petición.
+    }, []);
     const registro = useRegistroMovimientoPantalla({
         movimientoForm, setMovimientoForm, tiposMovimientoEntradaActivos: tipos.tiposMovimientoEntradaActivos,
         compras, comprobantes, stock: existencias,

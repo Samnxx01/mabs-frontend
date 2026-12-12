@@ -5,6 +5,8 @@ import reglasContablesService, { type AmbitoReglaContable } from '@/app/services
 import { useTiposReglaContable } from '@/app/hooks/useTiposReglaContable';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
+import { useGuardarAlcanceFormulario } from '@/app/hooks/useGuardarAlcanceFormulario';
 
 type TenantOption = { value: string; label: string };
 
@@ -41,6 +43,7 @@ const errorMessage = (error: unknown, fallback: string): string =>
  */
 export function useAmbitoReglaContableFormSubmodal({ open, onOpenChange, registro, onGuardada }: { open: boolean; onOpenChange: (open: boolean) => void; registro: AmbitoReglaContable | null; onGuardada?: () => void }) {
   const esEdicion = Boolean(registro?.codigo);
+  const capacidadAlcance = useAlcanceFormulario(open, 'ambitos-regla-contable');
   // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
   const bloqueo = useBloqueoFormulario('AMBITO_REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
   const [draft, setDraft] = useState<DraftAmbito>(draftInicial);
@@ -62,6 +65,7 @@ export function useAmbitoReglaContableFormSubmodal({ open, onOpenChange, registr
   }, [open, registro]);
 
   const toggleTenant = (id: string): void => {
+    capacidadAlcance.marcarSucio(true);
     setTenantsSel((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
   };
 
@@ -107,7 +111,14 @@ export function useAmbitoReglaContableFormSubmodal({ open, onOpenChange, registr
     onOpenChange(abierto);
   };
 
+  useEffect(() => {
+    if (open && !esEdicion && capacidadAlcance.preferencia) setTenantsSel(capacidadAlcance.preferencia.tenantIds || []);
+  }, [open, esEdicion, capacidadAlcance.preferencia]);
+  const guardadoAlcance = useGuardarAlcanceFormulario({ formulario: 'ambitos-regla-contable', capacidad: capacidadAlcance,
+    valores: { tenantIds: tenantsSel }, bloqueado: submitting || bloqueo.soloLectura });
   return {
+    ...guardadoAlcance,
+    capacidadAlcance,
     esEdicion,
     bloqueo,
     draft,

@@ -1,16 +1,13 @@
 import React from 'react';
-import { mensajeVisible } from '@/app/modules/parametrizacion-sistema/utils/mensajeError';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { BarraSeleccion } from './BarraSeleccion';
-import { useConfirmacion } from '@/app/modules/parametrizacion-sistema/components/DialogoConfirmacion';
 import { ModalClave } from './ModalClave';
 import { TarjetaSincronizacion } from './TarjetaSincronizacion';
-import { useClavesSistema } from '../hooks/useClavesSistema';
+import { usePanelClaves } from '../hooks/usePanelClaves';
 import type { OrigenClave } from '../types/clavesSistema.types';
 
 const ORIGEN: Record<OrigenClave, { texto: string; variante: 'default' | 'secondary' | 'destructive' }> = {
@@ -26,57 +23,7 @@ const formatearFecha = (valor?: string | null): string => (valor ? new Date(valo
  * Los valores nunca se muestran: solo se escriben.
  */
 export function PanelClaves(): React.ReactElement {
-  const vm = useClavesSistema();
-  const confirmacion = useConfirmacion();
-
-  const ejecutar = async (accion: () => Promise<void>, exito: string) => {
-    try {
-      await accion();
-      toast.success(exito);
-    } catch (e) {
-      toast.error(mensajeVisible(e, 'No se pudo completar la operación.'));
-    }
-  };
-
-  const quitar = (nombre: string) => confirmacion.pedir({
-    titulo: 'Quitar clave de la colección',
-    descripcion: 'El backend volverá a leerla del .env. El valor guardado no se puede recuperar.',
-    elementos: [nombre],
-    textoConfirmar: 'Quitar',
-    peligro: true,
-    accion: () => ejecutar(() => vm.quitar(nombre), `${nombre} quitada.`),
-  });
-
-  const sincronizar = () => confirmacion.pedir({
-    titulo: 'Sincronizar claves desde el .env',
-    descripcion: `Se copiarán ${vm.deClaves.estado?.pendientes.length ?? 0} valor(es) a las claves del sistema, cifrados. Los ya parametrizados no se tocan.`,
-    elementos: vm.deClaves.estado?.pendientes,
-    aviso: 'Quedan inactivas hasta que las actives. Repetirla es exclusivo del DIOS raíz.',
-    textoConfirmar: 'Sincronizar',
-    accion: async () => {
-      try {
-        toast.success(`${await vm.deClaves.sincronizar()} valor(es) sincronizados.`);
-        void vm.recargar();
-      } catch (e) {
-        toast.error(mensajeVisible(e, 'No se pudo sincronizar.'));
-      }
-    },
-  });
-
-  /** Activa o desactiva lo marcado y avisa cuántas cambiaron y cuáles fallaron. */
-  const cambiarEnBloque = async (estado: boolean) => {
-    try {
-      const resultado = await vm.seleccion.aplicar(estado);
-      const hechas = resultado.cambiadas?.length ?? 0;
-      const fallidas = resultado.fallidas?.length ?? 0;
-      if (hechas) toast.success(`${hechas} clave(s) ${estado ? 'activadas' : 'desactivadas'}.`);
-      if (fallidas) toast.error(`${fallidas} clave(s) no se pudieron cambiar.`);
-    } catch (e) {
-      toast.error(mensajeVisible(e, 'No se pudo cambiar el estado.'));
-    }
-  };
-
-  const enEdicion = vm.claves.find((clave) => clave.nombre === vm.editando);
+  const { vm, confirmacion, ejecutar, quitar, sincronizar, cambiarEnBloque, enEdicion } = usePanelClaves();
 
   return (
     <div className="space-y-4">

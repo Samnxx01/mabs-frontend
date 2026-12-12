@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { toast } from 'react-toastify';
 import billingSecuencialService, { type TipoSecuenciaEmision } from '@/app/services/billingSecuencialService';
@@ -305,9 +306,8 @@ export function useVentaWompiSecuenciaModal(props: Props) {
   }, [nuevoTipoOpen, cargarClasificaciones, refrescarTiposEnriquecidos, refrescarCatalogoDocumentos]);
 
 
-  useEffect(() => {
-    setResetConfirmOpen(false);
-  }, [codigoSeleccionadoFormulario]);
+  // Al cambiar de formulario se cierra la confirmación de reinicio pendiente.
+  useAjustarAlCambiar([codigoSeleccionadoFormulario], () => setResetConfirmOpen(false));
 
 
   const handleCambioTipoReferencia = (value: CodigoReferenciaVenta): void => {

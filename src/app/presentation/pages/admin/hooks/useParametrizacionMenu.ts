@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import { getRouteCatalog, RouteCatalogItem } from '@/app/services/routeService';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -385,7 +386,8 @@ export function useParametrizacionMenu() {
   });
 
 
-  useEffect(() => {
+  // La ruta elegida debe existir entre las de visibilidad híbrida; si no, se toma la primera (o ninguna).
+  useAjustarAlCambiar([rutasVisibilidadHibrida, selectedVisibilityRouteId], () => {
     if (rutasVisibilidadHibrida.length === 0) {
       if (selectedVisibilityRouteId) setSelectedVisibilityRouteId('');
       return;
@@ -395,7 +397,7 @@ export function useParametrizacionMenu() {
     if (!exists) {
       setSelectedVisibilityRouteId(rutasVisibilidadHibrida[0].iud);
     }
-  }, [rutasVisibilidadHibrida, selectedVisibilityRouteId]);
+  }, { incluirMontaje: true });
 
 
   const resetTagForm = () => {

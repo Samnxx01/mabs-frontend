@@ -12,11 +12,11 @@ interface PresencePayload {
 export const useUserPresence = (enabled: boolean): ReadonlySet<string> => {
   const [onlineUserIds, setOnlineUserIds] = useState<ReadonlySet<string>>(new Set());
 
+  // Al desactivar la presencia se vacía la lista (ajuste durante el render, sin efecto).
+  if (!enabled && onlineUserIds.size > 0) setOnlineUserIds(new Set());
+
   useEffect(() => {
-    if (!enabled) {
-      setOnlineUserIds(new Set());
-      return;
-    }
+    if (!enabled) return;
 
     let observedSocket: Socket | null = null;
     const onPresence = (payload: PresencePayload): void => {

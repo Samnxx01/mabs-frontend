@@ -13,7 +13,7 @@ export function useDominiosRealtime(
   scopes: Array<'dominios' | 'api-consumos'> = ['dominios', 'api-consumos'],
 ): void {
   const handlerRef = useRef(onInvalidado);
-  handlerRef.current = onInvalidado;
+  useEffect(() => { handlerRef.current = onInvalidado; }); // refleja la última versión sin escribir el ref durante el render
   const scopesKey = scopes.join('|');
 
   useEffect(() => {

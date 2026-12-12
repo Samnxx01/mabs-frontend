@@ -1,6 +1,7 @@
 // Estado y acciones del comprobante de entrada: confirmar, anular e imprimir.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import inventarioService, { type RecepcionOrdenCompraResponse } from '@/app/services/inventarioService';
 import { resumenRecepcion, totalRecepcion } from '@/app/services/inventario/desgloseCompra';
 import { imprimirComprobanteEntrada } from '@/app/services/inventario/comprobanteEntradaImpresion';
@@ -46,9 +47,8 @@ export function useInventarioComprobanteEntradaModal({
   const mostrarConfirmar = pendienteConfirmacion && Boolean(recepcionId);
   const mostrarAnular = Boolean(recepcionId) && estadoRecepcion !== 'ANULADA';
 
-  useEffect(() => {
-    if (open) setDataLocal(data);
-  }, [open, data]);
+  // Al abrir (o llegar datos nuevos) se parte de la recepción recibida; las acciones locales la reemplazan después.
+  useAjustarAlCambiar([open, data], () => { if (open) setDataLocal(data); }, { incluirMontaje: true });
 
   const total = useMemo(() => totalRecepcion(dataUi?.recepcion?.items ?? [], orden?.items), [dataUi, orden?.items]);
   const resumen = useMemo(() => resumenRecepcion(dataUi?.recepcion?.items ?? [], orden?.items), [dataUi, orden?.items]);

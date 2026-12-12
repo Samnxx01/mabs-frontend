@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '../hooks/useAjustarAlCambiar';
 import inventarioService, {
   type MetodoValuacion,
   type MetodoValuacionOpcion,
@@ -33,9 +34,10 @@ export function useMetodosValuacionOpciones(metodoDesdeConfig?: MetodoValuacion 
     };
   }, []);
 
-  useEffect(() => {
+  // El método guardado en la configuración manda sobre el valor por defecto.
+  useAjustarAlCambiar([metodoDesdeConfig], () => {
     if (metodoDesdeConfig) setMetodoActivo(metodoDesdeConfig);
-  }, [metodoDesdeConfig]);
+  }, { incluirMontaje: true });
 
   return { opciones, metodoActivo, setMetodoActivo, loading, error };
 }

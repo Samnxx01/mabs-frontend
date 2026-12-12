@@ -62,7 +62,7 @@ export const iniciarContenidoPublicoRealtime = (): (() => void) => {
  */
 export const useContenidoPublicoEnVivo = (recurso: string, alCambiar: () => void): void => {
   const alCambiarRef = useRef(alCambiar);
-  alCambiarRef.current = alCambiar;
+  useEffect(() => { alCambiarRef.current = alCambiar; }); // refleja la última versión sin escribir el ref durante el render
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;

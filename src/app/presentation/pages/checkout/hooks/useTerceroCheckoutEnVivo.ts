@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import terceroService from '@/app/services/terceroService';
 import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
@@ -15,7 +15,7 @@ export function useTerceroCheckoutEnVivo(
     aplicar: (actualizar: (previo: DatosFacturacionInvitado | null) => DatosFacturacionInvitado | null) => void,
 ): void {
     const activoRef = useRef(activo);
-    activoRef.current = activo;
+    useEffect(() => { activoRef.current = activo; }); // refleja la última versión sin escribir el ref durante el render
 
     useEventoRealtime(['direccionPerfil', 'perfilCliente'], () => {
         if (!activoRef.current) return;

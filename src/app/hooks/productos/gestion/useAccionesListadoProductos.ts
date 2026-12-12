@@ -4,9 +4,10 @@ import { toast } from "react-toastify";
 import { ProductRow, mapProduct } from "@/app/services/admin/gestionProductosDatosService";
 import { mensajeErrorProducto } from "@/app/services/productos/mensajeErrorProducto";
 import productosService from "@/app/services/productosService";
+import { guardarEstadosVentaProducto } from '@/app/services/admin/productoEstadosVentaService';
 
 /** Cada accion guarda en el backend y refleja el resultado en la lista local, sin recargar todo. */
-export function useAccionesListadoProductos(setProductos: Dispatch<SetStateAction<ProductRow[]>>) {
+export function useAccionesListadoProductos(setProductos: Dispatch<SetStateAction<ProductRow[]>>, recargar: () => Promise<unknown>) {
     const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
     const [aplicandoMasivo, setAplicandoMasivo] = useState(false);
     const onTogglePublished = async (producto: ProductRow): Promise<void> => {
@@ -75,7 +76,21 @@ export function useAccionesListadoProductos(setProductos: Dispatch<SetStateActio
             setAplicandoMasivo(false);
         }
     };
+    /** Aplica estados exclusivamente a los productos marcados, en una unica transaccion del servidor. */
+    const aplicarEstadoVentaMasivo = async (objetivo: 'imagenes' | 'relaciones', estado: boolean) => {
+        if (!seleccionados.size || aplicandoMasivo) return;
+        setAplicandoMasivo(true);
+        try {
+            const resultado = await guardarEstadosVentaProducto({ productoIds: [...seleccionados],
+                ...(objetivo === 'imagenes' ? { estadoImagenes: estado } : { estadoRelacion: estado }) });
+            await recargar();
+            toast.success(`${objetivo === 'imagenes' ? resultado.imagenesActualizadas : resultado.relacionesActualizadas} ${objetivo === 'imagenes' ? 'imagen(es)' : 'relacion(es)'} ${estado ? 'activada(s)' : 'desactivada(s)'}.`);
+            setSeleccionados(new Set());
+        } catch (error) { toast.error(mensajeErrorProducto(error, 'No se pudieron aplicar los estados de forma masiva.')); }
+        finally { setAplicandoMasivo(false); }
+    };
     return {
+        aplicarEstadoVentaMasivo,
         seleccionados,
         setSeleccionados,
         aplicandoMasivo,

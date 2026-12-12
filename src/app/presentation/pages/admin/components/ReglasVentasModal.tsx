@@ -41,6 +41,8 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
     labelPorCodigo,
     alcance,
     cambiarAlcance,
+    guardarSoloAlcance,
+    guardandoAlcance,
   } = useReglasVentasModal(props);
 
   return (
@@ -106,7 +108,8 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
                 <AlcanceFormularioCampos value={form} opciones={alcance.opciones}
                   tenantPredeterminado={form.tenantId || alcance.tenantId} loading={alcance.loading}
                   error={alcance.error} disabled={saving}
-                  onChange={cambiarAlcance} />
+                  onChange={cambiarAlcance} onGuardarAlcance={guardarSoloAlcance} guardandoAlcance={guardandoAlcance} />
+                <p className="mt-2 text-xs text-muted-foreground">Al editar una regla, guarda su alcance. Sin una regla seleccionada, guarda el alcance predeterminado para nuevas reglas.</p>
               </div>}
 
               <div className="space-y-3">

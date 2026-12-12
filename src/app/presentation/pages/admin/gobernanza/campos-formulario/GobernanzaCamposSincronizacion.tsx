@@ -1,5 +1,6 @@
 import type { GobernanzaCampoProps } from './GobernanzaCampoProps';
 import { resumenSincronizacion } from '@/app/services/gobernanza/formulario/vistaPermisos';
+import { leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 
 /** Diagnóstico de sincronización del catálogo en las asignaciones a tenant global. */
 export function GobernanzaCamposSincronizacion({ contexto, endpoint }: Pick<GobernanzaCampoProps, 'contexto' | 'endpoint'>) {
@@ -23,12 +24,12 @@ export function GobernanzaCamposSincronizacion({ contexto, endpoint }: Pick<Gobe
             </p>
             {resumen.filas.length ? (
               <div className="max-h-36 overflow-auto rounded border border-info/20 bg-card p-2 text-[11px] text-foreground">
-                {resumen.filas.map((r: any, idx: number) => (
-                  <div key={`${r?.tenantGlobal || 'tg'}-${r?.tenantCorporativo || 'tc'}-${idx}`} className="mb-2 border-b border-border/80 pb-1 last:mb-0 last:border-b-0">
+                {resumen.filas.map((r: unknown, idx: number) => (
+                  <div key={`${leerProp(r, 'tenantGlobal') || 'tg'}-${leerProp(r, 'tenantCorporativo') || 'tc'}-${idx}`} className="mb-2 border-b border-border/80 pb-1 last:mb-0 last:border-b-0">
                     <p>
-                      TG: <span className="font-mono">{String(r?.tenantGlobal || '-')}</span> | TC:{' '}
-                      <span className="font-mono">{String(r?.tenantCorporativo || '-')}</span> | Faltantes:{' '}
-                      <span className="font-semibold">{Number(r?.rutasNoAgregadasTotal || 0)}</span>
+                      TG: <span className="font-mono">{String(leerProp(r, 'tenantGlobal') || '-')}</span> | TC:{' '}
+                      <span className="font-mono">{String(leerProp(r, 'tenantCorporativo') || '-')}</span> | Faltantes:{' '}
+                      <span className="font-semibold">{Number(leerProp(r, 'rutasNoAgregadasTotal') || 0)}</span>
                     </p>
                   </div>
                 ))}

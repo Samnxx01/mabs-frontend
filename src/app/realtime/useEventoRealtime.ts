@@ -15,7 +15,7 @@ export const useEventoRealtime = (
   alCambiar: (detalle: DetalleEventoDominio) => void,
 ): void => {
   const alCambiarRef = useRef(alCambiar);
-  alCambiarRef.current = alCambiar;
+  useEffect(() => { alCambiarRef.current = alCambiar; }); // refleja la última versión sin escribir el ref durante el render
   // Clave estable: un arreglo literal nuevo en cada render no debe volver a suscribir.
   const clave = ([] as EventoDominio[]).concat(eventos).join('|');
 

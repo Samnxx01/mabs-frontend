@@ -1,7 +1,8 @@
 // Borrador del diálogo "Parametrizar toolbar": preset, acciones visibles y aplicación.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ActionId, UiActionDef } from '@/app/presentation/actions';
 import { mismosIdsAccion, normalizarIdsAccion } from '@/app/utils/idsAccionToolbar';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 export type GestionRutasToolbarMode = 'all' | 'consulta' | 'parametrizacion' | 'crear' | 'personalizado';
 
@@ -47,9 +48,8 @@ export function useGestionRutasToolbarParametrizacion<TContext>({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<GestionRutasToolbarDraft>(safeValue);
 
-  useEffect(() => {
-    if (!open) setDraft(safeValue);
-  }, [open, safeValue]);
+  // Con el diálogo cerrado el borrador sigue al valor vigente.
+  useAjustarAlCambiar([open, safeValue], () => { if (!open) setDraft(safeValue); }, { incluirMontaje: true });
 
   const normalizedDraftIds = useMemo(
     () => normalizarIdsAccion(draft?.actionIds) ?? catalog.map((action) => action.id),

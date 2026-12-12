@@ -489,6 +489,16 @@ export function useContenedorParametrizacion() {
   };
 
 
+  // Mapa contenedorId → config (sobre el set global cargado en el modal)
+  const pConfigPorContenedor = useMemo(() => {
+    const map = new Map<string, TenantDbConfig>();
+    for (const cfg of pTodasConfigs) {
+      const cid = resolveId(cfg.contenedorId);
+      if (cid) map.set(cid, cfg);
+    }
+    return map;
+  }, [pTodasConfigs]);
+
   const handlePContenedorChange = async (id: string) => {
     const cont = pContenedores.find((c) => c.iud === id);
     if (!cont) return;
@@ -629,16 +639,6 @@ export function useContenedorParametrizacion() {
     return s;
   }, [pTodasConfigs]);
 
-
-  // Mapa contenedorId → config (sobre el set global cargado en el modal)
-  const pConfigPorContenedor = useMemo(() => {
-    const map = new Map<string, TenantDbConfig>();
-    for (const cfg of pTodasConfigs) {
-      const cid = resolveId(cfg.contenedorId);
-      if (cid) map.set(cid, cfg);
-    }
-    return map;
-  }, [pTodasConfigs]);
 
   return {
     perfilesConContenedores,

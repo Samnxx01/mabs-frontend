@@ -33,6 +33,7 @@ export function GobernanzaReglasFormByEndpoint({
     ?? ReglasListarTenantForm;
 
   return (
+    // eslint-disable-next-line react-hooks/static-components -- falso positivo: Form sale de registros de módulo fijos (resolvers por endpoint/nombre), no se crea en el render.
     <Form
       embeddedApiForm={embeddedApiForm}
       endpoint={endpoint}

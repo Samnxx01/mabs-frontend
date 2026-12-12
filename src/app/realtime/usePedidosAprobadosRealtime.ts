@@ -6,7 +6,7 @@ export function usePedidosAprobadosRealtime(
   onInvalidado: (evento: PedidosAprobadosInvalidadoEvent) => void | Promise<void>,
 ): void {
   const handlerRef = useRef(onInvalidado);
-  handlerRef.current = onInvalidado;
+  useEffect(() => { handlerRef.current = onInvalidado; }); // refleja la última versión sin escribir el ref durante el render
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;

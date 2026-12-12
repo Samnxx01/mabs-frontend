@@ -1,4 +1,5 @@
 import type { useParametrosGobernanza } from '@/app/hooks/useParametrosGobernanza';
+import { comoLista, leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 import { Button } from "@/components/ui/button";
 import { Dialog,DialogContent,DialogHeader,DialogTitle } from "@/components/ui/dialog";
 
@@ -32,22 +33,22 @@ export function GobernanzaHerenciaDialogos({ estado }: { estado: Pick<ReturnType
                     </tr>
                   </thead>
                   <tbody>
-                    {(Array.isArray(herenciaDetalle?.items) ? herenciaDetalle.items : []).map((row: any, idx: number) => (<tr key={String(row?._id || row?.iud || idx)} className="border-t border-border/80">
+                    {(Array.isArray(herenciaDetalle?.items) ? herenciaDetalle.items : []).map((row, idx: number) => (<tr key={String(row?._id || row?.iud || idx)} className="border-t border-border/80">
                         <td className="px-3 py-2 font-mono">{String(row?._id || row?.iud || '-')}</td>
-                        <td className="px-3 py-2">{String(row?.tenantGlobal?._id || row?.tenantGlobal || '-')}</td>
-                        <td className="px-3 py-2">{String(row?.tenantCorporativo?._id || row?.tenantCorporativo || '-')}</td>
-                        <td className="px-3 py-2">{String(row?.rolId?.rol || row?.rolId?._id || row?.rolId || '-')}</td>
+                        <td className="px-3 py-2">{String(leerProp(row, 'tenantGlobal', '_id') || row?.tenantGlobal || '-')}</td>
+                        <td className="px-3 py-2">{String(leerProp(row, 'tenantCorporativo', '_id') || row?.tenantCorporativo || '-')}</td>
+                        <td className="px-3 py-2">{String(leerProp(row, 'rolId', 'rol') || leerProp(row, 'rolId', '_id') || row?.rolId || '-')}</td>
                         <td className="px-3 py-2">
-                          {Array.isArray(row?.vistas) && row.vistas.length
-                    ? row.vistas.map((v: any) => String(v?.name || v?.path || v?._id || '-')).join(', ')
+                          {comoLista(row?.vistas).length
+                    ? comoLista(row?.vistas).map((v) => String(leerProp(v, 'name') || leerProp(v, 'path') || leerProp(v, '_id') || '-')).join(', ')
                     : '-'}
                         </td>
                         <td className="px-3 py-2">
-                          {Array.isArray(row?.vistas) && row.vistas.length
-                    ? row.vistas
-                        .map((v: any) => {
-                        const nodo = String(v?.tipoNodo || '').trim();
-                        const form = String(v?.formulariosConfig || '').trim();
+                          {comoLista(row?.vistas).length
+                    ? comoLista(row?.vistas)
+                        .map((v) => {
+                        const nodo = String(leerProp(v, 'tipoNodo') || '').trim();
+                        const form = String(leerProp(v, 'formulariosConfig') || '').trim();
                         if (nodo && form)
                             return `${nodo}/${form}`;
                         return nodo || form || '-';
@@ -56,8 +57,8 @@ export function GobernanzaHerenciaDialogos({ estado }: { estado: Pick<ReturnType
                     : '-'}
                         </td>
                         <td className="px-3 py-2">
-                          {Array.isArray(row?.acciones) && row.acciones.length
-                    ? row.acciones.map((a: any) => String(a?.etiquetas || a?.method || a?._id || '-')).join(', ')
+                          {comoLista(row?.acciones).length
+                    ? comoLista(row?.acciones).map((a) => String(leerProp(a, 'etiquetas') || leerProp(a, 'method') || leerProp(a, '_id') || '-')).join(', ')
                     : '-'}
                         </td>
                         <td className="px-3 py-2">{String(row?.fechaAsignacion || row?.createdAt || '-')}</td>
@@ -99,7 +100,7 @@ export function GobernanzaHerenciaDialogos({ estado }: { estado: Pick<ReturnType
                       </tr>
                     </thead>
                     <tbody>
-                      {reglasHerenciaSyncReport.cambios.map((cambio: any, index: number) => (<tr key={`${cambio?.rutaId || index}`} className="border-t border-border align-top">
+                      {reglasHerenciaSyncReport.cambios.map((cambio, index: number) => (<tr key={`${cambio?.rutaId || index}`} className="border-t border-border align-top">
                           <td className="px-2 py-2">
                             <div className="font-medium text-foreground">{String(cambio?.nombre || '-')}</div>
                             <div className="font-mono text-[10px] text-muted-foreground">{String(cambio?.path || '-')}</div>
@@ -119,7 +120,7 @@ export function GobernanzaHerenciaDialogos({ estado }: { estado: Pick<ReturnType
                   Nuevas rutas/herencias disponibles para parametrizar ({reglasHerenciaSyncReport.nuevasParametrizables?.length || 0})
                 </p>
                 {reglasHerenciaSyncReport.nuevasParametrizables?.length ? (<ul className="max-h-44 space-y-2 overflow-auto">
-                    {reglasHerenciaSyncReport.nuevasParametrizables.map((item: any, index: number) => (<li key={`${item?.rutaId || item?.path || index}`} className="rounded border border-border bg-muted/30 p-2">
+                    {reglasHerenciaSyncReport.nuevasParametrizables.map((item, index: number) => (<li key={`${item?.rutaId || item?.path || index}`} className="rounded border border-border bg-muted/30 p-2">
                         <div className="font-medium text-foreground">{String(item?.nombre || item?.path || 'Ruta sin nombre')}</div>
                         <div className="font-mono text-[10px] text-muted-foreground">{String(item?.path || '-')}</div>
                         <div className="mt-1 text-muted-foreground">Tipo: {String(item?.tipo || 'RUTA')} · Resultado: {String(item?.resultado || 'Pendiente de parametrizar')}</div>

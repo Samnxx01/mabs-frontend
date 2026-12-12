@@ -18,6 +18,7 @@ export function GobernanzaPermisosFormByEndpoint({
   const Form = resolverPermisosFormComponent(formularioComponent);
 
   if (Form) {
+    // eslint-disable-next-line react-hooks/static-components -- falso positivo: Form sale de un registro de módulo fijo (mismo componente para el mismo nombre), no se crea en el render.
     return <Form embeddedApiForm={embeddedApiForm} {...props} />;
   }
 

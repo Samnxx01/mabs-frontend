@@ -4,6 +4,7 @@ import { colectarTodasOpcionesPerfilCorporativo, fetchPerfilCorporativoDetallePo
 import { useAuth } from '@/app/providers/AuthProvider';
 import { toast } from 'react-toastify';
 import { getConfigListarRepresenteEmpresarial, getConfiguracionListarUsuarioSociedades, getConfigParametrizacionDireccionCoporativa, getListarUserCoporativoPerfilPublico, postConfiguracionParametrizacionCorporativoPerfil, putConfiguracionParametrizacionActualizarCorporativoPerfil } from '@/app/services/admin/perfilCorporativoService';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { initialFormState, perfilToUpdateForm, opcionDesdePerfil, type PerfilFormState, type PerfilCorporativoDato, type RepresentanteCatalogo, type TipoSociedadCatalogo, type DireccionCatalogo } from './perfilCorporativoTipos';
 
 /**
@@ -279,10 +280,11 @@ export function usePerfilCorporativo() {
   }, ['representantes', 'sociedades', 'perfil']);
 
 
-  useEffect(() => {
+  // El formulario de edición se rehace desde el perfil cuando cambia el perfil o alguno de sus catálogos.
+  useAjustarAlCambiar([perfil, representantes, tiposSociedad, direcciones], () => {
     if (!perfil) return;
     setUpdateForm(perfilToUpdateForm(perfil));
-  }, [perfil, representantes, tiposSociedad, direcciones]);
+  }, { incluirMontaje: true });
 
 
   useEffect(() => {

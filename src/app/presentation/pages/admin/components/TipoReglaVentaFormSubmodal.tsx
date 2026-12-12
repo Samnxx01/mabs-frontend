@@ -29,6 +29,8 @@ export default function TipoReglaVentaFormSubmodal({
     esEdicion,
     alcance,
     cambiarAlcance,
+    guardarSoloAlcance,
+    guardandoAlcance,
     bloqueo,
     draft,
     setDraft,
@@ -52,7 +54,7 @@ export default function TipoReglaVentaFormSubmodal({
           {alcance.puedeParametrizar && <AlcanceFormularioCampos value={draft} opciones={alcance.opciones}
             tenantPredeterminado={registro?.tenantId || alcance.tenantId} loading={alcance.loading}
             error={alcance.error} disabled={submitting || saving || bloqueo.soloLectura}
-            onChange={cambiarAlcance} />}
+            onChange={cambiarAlcance} onGuardarAlcance={guardarSoloAlcance} guardandoAlcance={guardandoAlcance} />}
           {!esEdicion ? (
             <div className="space-y-2">
               <Label htmlFor="trv-codigo">Codigo</Label>
@@ -123,7 +125,7 @@ export default function TipoReglaVentaFormSubmodal({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="button" onClick={() => void guardar()} disabled={submitting || saving || bloqueo.soloLectura}>
+          <Button type="button" onClick={() => void guardar()} disabled={submitting || saving || guardandoAlcance || bloqueo.soloLectura}>
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             Guardar
           </Button>

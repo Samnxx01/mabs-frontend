@@ -1,6 +1,7 @@
 import type { useGestionProductosPantalla } from '@/app/hooks/productos/useGestionProductosVista';
 import ImagenDinamica from "@/app/presentation/components/common/ImagenDinamica";
 import ProductoImagenesGaleria from "@/app/presentation/pages/admin/components/ProductoImagenesGaleria";
+import ProductoEstadosVentaPanel from './ProductoEstadosVentaPanel';
 import { GobernanzaModuloSearchableSelect } from "@/app/presentation/pages/admin/gobernanza/GobernanzaModuloSearchableSelect";
 import { backendId,mediaSrc,monedaCopId,PLACEHOLDER } from "@/app/services/admin/gestionProductosDatosService";
 import { vistaReglaVenta } from "@/app/services/admin/gestionProductosVistaService";
@@ -413,6 +414,7 @@ export function ProductoEdicionDialog({ modelo }: { modelo: ReturnType<typeof us
                   )}
                 </div>
                 <div className="min-w-0 space-y-2">
+                  {current?.id && <ProductoEstadosVentaPanel productoId={current.id} soloLectura={dialogType === 'view'} onActualizado={modelo.refrescarEstadosVenta} />}
                   <Label htmlFor="imagenProducto">
                     Imágenes del producto
                     {' '}

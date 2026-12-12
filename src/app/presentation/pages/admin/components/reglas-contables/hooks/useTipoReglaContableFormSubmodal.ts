@@ -1,5 +1,6 @@
 // Estado y acciones del formulario de tipo de regla contable.
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import reglasContablesService, { type CatalogoCodigo, type TipoReglaContableCatalogo } from '@/app/services/reglasContablesService';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
@@ -23,7 +24,8 @@ export function useTipoReglaContableFormSubmodal({ open, onOpenChange, registro,
   const [codigosDian, setCodigosDian] = useState<CatalogoCodigo[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  // Al abrir (o cambiar el registro) el borrador parte de los valores del registro, o del inicial si es alta.
+  useAjustarAlCambiar([open, registro], () => {
     if (!open) return;
     setDraft(
       registro
@@ -36,7 +38,7 @@ export function useTipoReglaContableFormSubmodal({ open, onOpenChange, registro,
           }
         : inicial
     );
-  }, [open, registro]);
+  }, { incluirMontaje: true });
 
   useEffect(() => {
     if (!open) return;

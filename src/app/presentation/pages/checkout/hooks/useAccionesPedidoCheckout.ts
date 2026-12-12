@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
@@ -46,11 +46,11 @@ export function useAccionesPedidoCheckout({
 
   const backendCartIdRef = useRef(backendCartId);
 
-  pagoRechazadoRef.current = pagoRechazado;
+  useEffect(() => { pagoRechazadoRef.current = pagoRechazado; }); // refleja la última versión sin escribir el ref durante el render
 
-  carritoIdPagoRef.current = carritoIdPago;
+  useEffect(() => { carritoIdPagoRef.current = carritoIdPago; }); // refleja la última versión sin escribir el ref durante el render
 
-  backendCartIdRef.current = backendCartId;
+  useEffect(() => { backendCartIdRef.current = backendCartId; }); // refleja la última versión sin escribir el ref durante el render
 
 
   const resolverCarritoIdPedido = useCallback(

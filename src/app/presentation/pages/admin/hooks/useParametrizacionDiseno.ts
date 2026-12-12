@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import { getRouteCatalog, RouteCatalogItem } from '@/app/services/routeService';
 import { AccionBackend, BrandingConfig, guardarBrandingPrivado, obtenerAccionesWidgetPrivado, obtenerBrandingPrivado, subirImagenFondoLogin } from '@/app/services/brandingWidget';
@@ -69,16 +70,18 @@ export function useParametrizacionDiseno(props: ParametrizacionDisenoProps) {
   }, [routes]);
 
 
-  useEffect(() => {
+  // Una ruta inicial recibida por la URL o el contexto pasa a ser la seleccionada.
+  useAjustarAlCambiar([initialRoute], () => {
     if (initialRoute) {
       setSelectedRoute(initialRoute);
     }
-  }, [initialRoute]);
+  }, { incluirMontaje: true });
 
 
-  useEffect(() => {
+  // El formulario parte del branding guardado para la ruta elegida y se rehace cuando cambia alguno de los dos.
+  useAjustarAlCambiar([branding, selectedRoute], () => {
     setForm(formularioDeBranding(branding, selectedRoute));
-  }, [branding, selectedRoute]);
+  }, { incluirMontaje: true });
 
 
   // Cambios sin guardar: mientras existan, la recarga en vivo no toca el formulario.

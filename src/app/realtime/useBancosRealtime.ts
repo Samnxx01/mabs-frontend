@@ -4,7 +4,7 @@ import { BANCOS_BROWSER_EVENT, type FuenteCatalogoBancario } from './bancosRealt
 /** Agrupa avisos de la fuente solicitada; al desactivar/desmontar quita listener y trabajo diferido. */
 export function useBancosRealtime(fuente: FuenteCatalogoBancario, onInvalidado: () => void | Promise<void>, enabled = true): void {
   const callback = useRef(onInvalidado);
-  callback.current = onInvalidado;
+  useEffect(() => { callback.current = onInvalidado; }); // refleja la última versión sin escribir el ref durante el render
   useEffect(() => {
     if (!enabled) return;
     let vigente = true;

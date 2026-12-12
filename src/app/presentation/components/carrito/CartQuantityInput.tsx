@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,9 +28,12 @@ export default function CartQuantityInput({
 }: CartQuantityInputProps): React.ReactElement {
   const [draft, setDraft] = useState(String(value));
 
-  useEffect(() => {
+  // El borrador se rehace cuando cambia el valor confirmado o la revisión (ajuste durante el render, sin efecto).
+  const [origen, setOrigen] = useState({ value, revision });
+  if (origen.value !== value || origen.revision !== revision) {
+    setOrigen({ value, revision });
     setDraft(String(value));
-  }, [value, revision]);
+  }
 
   const normalize = (raw: string): number => {
     const parsed = Number.parseInt(String(raw).trim(), 10);

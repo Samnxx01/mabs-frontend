@@ -1,5 +1,5 @@
 /** Tema claro/oscuro: estado del documento y preferencia guardada. */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 export type Tema = 'light' | 'dark';
 

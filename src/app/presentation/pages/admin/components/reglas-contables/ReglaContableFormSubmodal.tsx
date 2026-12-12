@@ -50,6 +50,9 @@ export default function ReglaContableFormSubmodal(props: ReglaContableFormSubmod
     presetsDinamicos,
     tenantOptions,
     tenantsSel,
+    capacidadAlcance,
+    guardarAlcance,
+    guardandoAlcance,
   } = useReglaContableFormSubmodal(props);
 
   return (
@@ -252,7 +255,7 @@ export default function ReglaContableFormSubmodal(props: ReglaContableFormSubmod
             />
           </div>
 
-          {!esEdicion && tenantOptions.length > 0 && (
+          {!esEdicion && tenantOptions.length > 0 && capacidadAlcance.puedeParametrizar && (
             <div className="space-y-2">
               <Label>Tenants autorizados</Label>
               <p className="text-xs text-muted-foreground">
@@ -274,6 +277,11 @@ export default function ReglaContableFormSubmodal(props: ReglaContableFormSubmod
                   </div>
                 ))}
               </div>
+              {capacidadAlcance.error && <p role="alert" className="text-sm text-destructive">{capacidadAlcance.error}</p>}
+              <Button type="button" size="sm" disabled={submitting || saving || guardandoAlcance || capacidadAlcance.loading || Boolean(capacidadAlcance.error)} onClick={() => void guardarAlcance()}>
+                {guardandoAlcance ? 'Guardando alcance...' : 'Guardar alcance'}
+              </Button>
+              <p className="text-xs text-muted-foreground">Guarda los tenants para nuevas reglas sin crear una regla incompleta.</p>
               {tenantsSel.length > 0 && (
                 <p className="text-xs text-muted-foreground">{tenantsSel.length} tenant(s) seleccionado(s).</p>
               )}
@@ -359,7 +367,7 @@ export default function ReglaContableFormSubmodal(props: ReglaContableFormSubmod
             type="button"
             className={reglasContablesUi.btnPrimary}
             onClick={() => void guardar()}
-            disabled={saving || submitting || bloqueo.soloLectura}
+            disabled={saving || submitting || guardandoAlcance || bloqueo.soloLectura}
           >
             {esEdicion ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {esEdicion ? 'Guardar cambios' : 'Guardar regla'}

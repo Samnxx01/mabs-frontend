@@ -88,7 +88,7 @@ export function useCalculoNominaForm() {
 
   // Periodo vigente, para descartar respuestas en vivo que lleguen después de cambiarlo.
   const periodoRef = useRef(periodo);
-  periodoRef.current = periodo;
+  useEffect(() => { periodoRef.current = periodo; }); // refleja la última versión sin escribir el ref durante el render
 
   // Cambió la configuración de nómina: se actualizan los conceptos ofrecidos sin indicador de carga y
   // conservando lo que el usuario ya marcó y digitó.

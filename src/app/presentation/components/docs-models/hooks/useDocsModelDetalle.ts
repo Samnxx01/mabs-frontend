@@ -28,7 +28,7 @@ export function useDocsModelDetalle(nombre: string) {
     const [guardado, setGuardado] = useState(false);
     // Último documento recibido: sirve para saber qué borradores siguen sin editar.
     const docRef = useRef<DocsModelItem | null>(null);
-    docRef.current = doc;
+    useEffect(() => { docRef.current = doc; }); // refleja la última versión sin escribir el ref durante el render
 
     useEffect(() => {
         let activo = true;

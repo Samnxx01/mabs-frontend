@@ -8,9 +8,9 @@ export function usePagosMembresiaRealtime(
   enabled = true,
 ): void {
   const handlerRef = useRef(onInvalidado);
-  handlerRef.current = onInvalidado;
+  useEffect(() => { handlerRef.current = onInvalidado; }); // refleja la última versión sin escribir el ref durante el render
   const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
+  useEffect(() => { enabledRef.current = enabled; }); // refleja la última versión sin escribir el ref durante el render
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;

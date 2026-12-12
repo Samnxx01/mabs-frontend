@@ -2,6 +2,7 @@
 import { useProductoCatalogoConfig } from "@/app/hooks/useProductoCatalogoConfig";
 import { useTiposReglaVenta } from "@/app/hooks/useTiposReglaVenta";
 import { useAccionesListadoProductos } from "@/app/hooks/productos/gestion/useAccionesListadoProductos";
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { useCamposFormularioProducto } from "@/app/hooks/productos/gestion/useCamposFormularioProducto";
 import { useCreacionCategoria } from "@/app/hooks/productos/gestion/useCreacionCategoria";
 import { useDatosGestionProductos } from "@/app/hooks/productos/gestion/useDatosGestionProductos";
@@ -109,7 +110,10 @@ export function useGestionProductos() {
     const creacionCategoria = useCreacionCategoria({ categorias, setCategorias, setForm });
     const edicionCategoria = useEdicionCategoria(loadData);
     const tipos = useTiposProductoGestion({ tiposProducto, setTiposProducto, setForm });
-    const acciones = useAccionesListadoProductos(setProductos);
+    const acciones = useAccionesListadoProductos(setProductos, loadData);
+    // Otra sesion actualiza el listado sin reemplazar el borrador de un dialogo abierto.
+    useParametrizacionRealtime(['productos', 'imagenes-productos'], loadData,
+        !openDialog && !saving && !acciones.aplicandoMasivo);
     const closeDialog = (): void => {
         setOpenDialog(false);
         setSelected(null);
@@ -260,6 +264,16 @@ export function useGestionProductos() {
         });
     };
     const current = dialogType === 'view' ? selected : form;
+    /** Relee solo media despues de cambiar estados, conservando los demas campos del borrador. */
+    const refrescarEstadosVenta = async () => {
+        const id = current?.id;
+        await loadData();
+        if (!id) return;
+        const actualizado = mapProduct(await productosService.obtenerProductoAdmin(id));
+        const campos = { imagen: actualizado.imagen, media: actualizado.media };
+        setForm(prev => ({ ...prev, ...campos }));
+        setSelected(prev => prev ? { ...prev, ...campos } : prev);
+    };
     const onSyncCollection = async (): Promise<void> => {
         const ok = await loadData();
         if (ok)
@@ -279,6 +293,7 @@ export function useGestionProductos() {
         }
     };
     return {
+        refrescarEstadosVenta,
         ...media,
         ...filtros,
         ...campos,

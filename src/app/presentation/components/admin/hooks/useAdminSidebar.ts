@@ -47,7 +47,7 @@ export function useAdminSidebar(props: AdminSidebarProps) {
 
   const previousPath = useRef(location.pathname);
 
-  currentPath.current = location.pathname;
+  useEffect(() => { currentPath.current = location.pathname; }); // refleja la última versión sin escribir el ref durante el render
 
   const [dynamicTree, setDynamicTree] = useState<MenuTreeItem[]>([]);
 

@@ -3,6 +3,28 @@ import { useEffect, useRef, useState } from 'react';
 import { Props } from './bannerLivePreviewTipos';
 
 /**
+ * Copia al documento del iframe de vista previa los estilos de la página (hojas, clases y variables CSS),
+ * para que el banner se vea igual que en producción. Escribe solo en el DOM del iframe, no en el estado de React.
+ * @param doc Documento del iframe.
+ * @param origenEstilos Elemento desde el que se leen las variables CSS y la tipografía.
+ */
+function sincronizarEstilosEnDocumento(doc: Document, origenEstilos: HTMLElement): void {
+  doc.head.querySelectorAll('[data-banner-style]').forEach(nodo => nodo.remove());
+  document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach(nodo => {
+    const copia = nodo.cloneNode(true) as HTMLElement;
+    copia.setAttribute('data-banner-style', '');
+    if (nodo instanceof HTMLLinkElement) (copia as HTMLLinkElement).href = nodo.href;
+    doc.head.appendChild(copia);
+  });
+  doc.documentElement.className = document.documentElement.className;
+  const estilos = getComputedStyle(origenEstilos);
+  for (const propiedad of estilos) {
+    if (propiedad.startsWith('--')) doc.documentElement.style.setProperty(propiedad, estilos.getPropertyValue(propiedad));
+  }
+  doc.body.style.fontFamily = estilos.fontFamily;
+}
+
+/**
  * Estado, efectos y acciones de BannerLivePreview. Las llamadas HTTP van por los servicios;
  * el componente solo pinta con lo que devuelve este hook.
  */
@@ -49,21 +71,7 @@ export function useBannerLivePreview(props: Props) {
   useEffect(() => {
     if (!destino) return;
     const doc = destino.ownerDocument;
-    const sincronizarEstilos = () => {
-      doc.head.querySelectorAll('[data-banner-style]').forEach(nodo => nodo.remove());
-      document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach(nodo => {
-        const copia = nodo.cloneNode(true) as HTMLElement;
-        copia.setAttribute('data-banner-style', '');
-        if (nodo instanceof HTMLLinkElement) (copia as HTMLLinkElement).href = nodo.href;
-        doc.head.appendChild(copia);
-      });
-      doc.documentElement.className = document.documentElement.className;
-      const estilos = getComputedStyle(contenedor.current || document.documentElement);
-      for (const propiedad of estilos) {
-        if (propiedad.startsWith('--')) doc.documentElement.style.setProperty(propiedad, estilos.getPropertyValue(propiedad));
-      }
-      doc.body.style.fontFamily = estilos.fontFamily;
-    };
+    const sincronizarEstilos = () => sincronizarEstilosEnDocumento(doc, contenedor.current || document.documentElement);
     sincronizarEstilos();
     const estilosObserver = new MutationObserver(sincronizarEstilos);
     estilosObserver.observe(document.head, { childList: true, subtree: true, characterData: true });

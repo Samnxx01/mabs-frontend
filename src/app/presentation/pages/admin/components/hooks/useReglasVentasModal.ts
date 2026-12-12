@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import { useTiposReglaVenta } from '@/app/hooks/useTiposReglaVenta';
 import reglasVentasService, { type ReglaVenta, type ReglaVentaPayload } from '@/app/services/reglasVentasService';
@@ -6,6 +7,7 @@ import { ReglasVentasModalProps } from './reglasVentasModalTipos';
 import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
 import { prepararPayloadAlcance } from '@/app/services/seleccionAlcanceFormulario';
 import type { AlcanceFormulario } from '@/app/services/alcanceFormularioService';
+import { useGuardarAlcanceFormulario } from '@/app/hooks/useGuardarAlcanceFormulario';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 
 /**
@@ -14,7 +16,7 @@ import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRea
  */
 export function useReglasVentasModal(props: ReglasVentasModalProps) {
   const { open, onChanged } = props;
-  const alcance = useAlcanceFormulario(open);
+  const alcance = useAlcanceFormulario(open, 'reglas-ventas');
 
   const [reglas, setReglas] = useState<ReglaVenta[]>([]);
 
@@ -139,13 +141,11 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
 
-  useEffect(() => {
-
+  // Con el modal abierto y sin formulario ni edición en curso, se parte del formulario vacío.
+  useAjustarAlCambiar([open, form, editingCodigo, emptyForm], () => {
     if (!open || form || editingCodigo) return;
-
-    setForm(emptyForm);
-
-  }, [open, form, editingCodigo, emptyForm]);
+    setForm({ ...emptyForm, ...alcance.preferencia });
+  }, { incluirMontaje: true });
 
 
 
@@ -292,7 +292,22 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     alcance.marcarSucio(true);
     setForm(prev => prev ? { ...prev, ...seleccion } : prev);
   };
+  useEffect(() => {
+    if (open && !editingCodigo && alcance.preferencia) setForm(prev => prev ? { ...prev, ...alcance.preferencia } : prev);
+  }, [open, editingCodigo, alcance.preferencia]);
+  /** Persiste solo alcance: no crea reglas incompletas ni exige nombre/tipo del borrador. */
+  const { guardarAlcance: guardarSoloAlcance, guardandoAlcance } = useGuardarAlcanceFormulario({
+    formulario: 'reglas-ventas', capacidad: alcance, valores: form || {}, tenantOriginal: form?.tenantId,
+    bloqueado: saving || !form, onGuardado: onChanged,
+    guardarRegistro: editingCodigo && form ? async campos => {
+      const actualizada = await reglasVentasService.actualizar(editingCodigo, { ...campos, tenantId: form.tenantId });
+      setForm(prev => prev ? { ...prev, tenantId: actualizada.tenantId } : prev);
+      await loadReglas();
+    } : undefined,
+  });
   return {
+    guardarSoloAlcance,
+    guardandoAlcance,
     cambiarAlcance,
     tiposActivos,
     tiposEnSelect,

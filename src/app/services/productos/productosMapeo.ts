@@ -5,6 +5,7 @@
 import type { BackendCategoria, BackendProducto } from './productosTipos';
 import type { Product as ComponentProduct } from '../../../types/components';
 import { imagenesProducto } from '../productoDetalleVista';
+import { resolverUrlMediaApi } from '@/app/utils/urlMediaApi';
 
 // ── Mapeo backend → ComponentProduct (para ProductCard) ───────────────────
 
@@ -49,13 +50,9 @@ export function resolverCategoriaDesdeQuery(
   return byName ? getCategoriaId(byName) : raw;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export const mediaSrc = (url: string): string => {
-  const value = String(url || '').trim();
-  if (!value || value.startsWith('http') || value.startsWith('data:') || value.startsWith('blob:')) return value;
-  if (!value.startsWith('/api') || !API_BASE_URL.startsWith('http')) return value;
-  return `${API_BASE_URL.replace(/\/api\/?$/, '')}${value}`;
+  return resolverUrlMediaApi(url);
 };
 
 export const mapCategoriaConMediaUrl = (cat: BackendCategoria): BackendCategoria => {

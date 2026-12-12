@@ -106,6 +106,7 @@ export default function GestionProductos() {
     onToggleAfectaInventario,
     alternarSeleccion,
     aplicarAfectaInventarioMasivo,
+    aplicarEstadoVentaMasivo,
     onCreateType,
     editarTipoProducto,
     eliminarTipoProducto,
@@ -251,6 +252,10 @@ export default function GestionProductos() {
       {seleccionados.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm">
           <span className="font-medium">{seleccionados.size} producto(s) seleccionado(s)</span>
+          <Button size="sm" disabled={aplicandoMasivo} onClick={() => void aplicarEstadoVentaMasivo('imagenes', true)}>Activar imágenes</Button>
+          <Button size="sm" variant="outline" disabled={aplicandoMasivo} onClick={() => void aplicarEstadoVentaMasivo('imagenes', false)}>Desactivar imágenes</Button>
+          <Button size="sm" disabled={aplicandoMasivo} onClick={() => void aplicarEstadoVentaMasivo('relaciones', true)}>Activar relaciones de venta</Button>
+          <Button size="sm" variant="outline" disabled={aplicandoMasivo} onClick={() => void aplicarEstadoVentaMasivo('relaciones', false)}>Desactivar relaciones de venta</Button>
           <Button size="sm" disabled={aplicandoMasivo} onClick={() => { void aplicarAfectaInventarioMasivo(true); }}>
             Activar afecta inventario
           </Button>

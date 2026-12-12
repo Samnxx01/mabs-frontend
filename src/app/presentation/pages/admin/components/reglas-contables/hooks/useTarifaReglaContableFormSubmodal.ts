@@ -1,5 +1,6 @@
 // Estado y acciones del formulario de tarifa contable.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import reglasContablesService, { type TarifaReglaContable } from '@/app/services/reglasContablesService';
 import { useAmbitosReglaContable } from '@/app/hooks/useAmbitosReglaContable';
@@ -33,7 +34,8 @@ export function useTarifaReglaContableFormSubmodal({ open, onOpenChange, registr
   const [submitting, setSubmitting] = useState(false);
   const { ambitos } = useAmbitosReglaContable({ refreshKey: ambitosRefreshKey });
 
-  useEffect(() => {
+  // Al abrir (o cambiar el registro) el borrador parte de los valores del registro, o del inicial si es alta.
+  useAjustarAlCambiar([open, registro], () => {
     if (!open) return;
     setDraft(
       registro
@@ -47,7 +49,7 @@ export function useTarifaReglaContableFormSubmodal({ open, onOpenChange, registr
           }
         : inicial
     );
-  }, [open, registro]);
+  }, { incluirMontaje: true });
 
   const guardar = async (): Promise<void> => {
     if (!draft.codigo.trim() || !draft.nombre.trim()) {

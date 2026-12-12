@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   TODOS,
   crearEtiquetadorTenant,
@@ -55,12 +55,17 @@ export function useHerenciasUsuarioTabla() {
   );
   const { totalPaginas, paginaActual, desde, visibles } = paginarFilas(filtradas, pagina, tamano);
 
-  // Cualquier cambio de filtro, tamaño o resultado vuelve a la primera página.
-  useEffect(() => { setPagina(1); }, [tenantSel, usuarioSel, busqueda, tamano, filas.length]);
-  useEffect(() => { setUsuarioSel(TODOS); }, [tenantSel]);
-  useEffect(() => {
-    if (tenantSel !== TODOS && !tenants.some((t) => t.clave === tenantSel)) setTenantSel(TODOS);
-  }, [tenants, tenantSel]);
+  // Cualquier cambio de filtro, tamaño o resultado vuelve a la primera página; al cambiar de tenant se limpia el usuario.
+  // Se ajusta durante el render comparando con los valores anteriores (sin efectos): evita un render intermedio con la página vieja.
+  const [anteriores, setAnteriores] = useState({ tenantSel, usuarioSel, busqueda, tamano, total: filas.length });
+  if (anteriores.tenantSel !== tenantSel || anteriores.usuarioSel !== usuarioSel || anteriores.busqueda !== busqueda
+    || anteriores.tamano !== tamano || anteriores.total !== filas.length) {
+    setAnteriores({ tenantSel, usuarioSel, busqueda, tamano, total: filas.length });
+    setPagina(1);
+    if (anteriores.tenantSel !== tenantSel) setUsuarioSel(TODOS);
+  }
+  // Un tenant elegido que ya no existe en las filas vuelve a «todos».
+  if (tenantSel !== TODOS && !tenants.some((t) => t.clave === tenantSel)) setTenantSel(TODOS);
 
   /** Expande o colapsa el detalle de vistas de una fila. */
   const alternar = (id: string): void =>

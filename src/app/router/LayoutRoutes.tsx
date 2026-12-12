@@ -279,7 +279,7 @@ function RootRedirect({ user }: { user: unknown }): ReactElement {
 function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: string; detalle?: Record<string, unknown> }): ReactElement {
     // `detalle` llega como objeto nuevo en cada render: se lee por ref para registrar una sola vez por destino/origen.
     const detalleRef = useRef(detalle);
-    detalleRef.current = detalle;
+    useEffect(() => { detalleRef.current = detalle; }); // refleja la última versión sin escribir el ref durante el render
     useEffect(() => {
         registrarRedireccion(origen, detalleRef.current, to);
     }, [to, origen]);

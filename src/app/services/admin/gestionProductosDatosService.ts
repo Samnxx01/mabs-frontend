@@ -4,6 +4,7 @@ import type { AdminProductoPayload, BackendProducto, BackendTipoProducto } from 
 import { getProductoVentaRelacionId } from '@/app/services/productos/productosMapeo';
 import type { ImagenCardConfig } from "@/app/utils/imagenCard";
 import { imagenesProducto } from '@/app/services/productoDetalleVista';
+import { ORIGEN_MEDIA_API, resolverUrlMediaApi } from '@/app/utils/urlMediaApi';
 /** Identificador estable de media, con respaldo para registros legacy. */
 export const mediaRowId = (item: { iud?: string; _id?: string; url?: string }): string =>
     String(item.iud || item._id || item.url || '');
@@ -54,14 +55,9 @@ export interface ProductRow {
 export const PLACEHOLDER = 'https://placehold.co/80x80/f3f4f6/a3a3a3?text=IMG';
 export const isDataImage = (value: string): boolean => /^data:image\//i.test(String(value || ''));
 export const isBlobUrl = (value: string): boolean => /^blob:/i.test(String(value || ''));
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+export const API_BASE_URL = ORIGEN_MEDIA_API;
 export const mediaSrc = (url: string): string => {
-    const value = String(url || '').trim();
-    if (!value || value === PLACEHOLDER || value.startsWith('http') || value.startsWith('blob:') || value.startsWith('data:'))
-        return value;
-    if (!value.startsWith('/api') || !API_BASE_URL.startsWith('http'))
-        return value;
-    return `${API_BASE_URL.replace(/\/api\/?$/, '')}${value}`;
+    return resolverUrlMediaApi(url);
 };
 export const backendId = (row: {
     _id?: string;

@@ -6,6 +6,17 @@ export interface AlcanceFormulario {
   tenantIds?: string[];
 }
 export interface TenantFormularioOpcion { tenantId: string; label: string; esActual?: boolean }
+export interface AlcanceFormularioGuardado { tenantId: string; tenantIds: string[] }
+
+/** Preferencias persistidas del formulario, independientes de los campos de negocio. */
+export async function obtenerAlcanceGuardado(formulario: string): Promise<AlcanceFormularioGuardado | null> {
+  const respuesta = await apiFetch(`/api/formularios/${encodeURIComponent(formulario)}/alcance`, { method: 'GET' });
+  return respuesta.data;
+}
+export async function guardarAlcanceGuardado(formulario: string, alcance: AlcanceFormulario): Promise<AlcanceFormularioGuardado> {
+  const respuesta = await apiFetch(`/api/formularios/${encodeURIComponent(formulario)}/alcance`, { method: 'PUT', body: alcance });
+  return respuesta.data;
+}
 
 /** Lee exclusivamente las opciones autorizadas para la sesion actual, sin cache compartida. */
 export async function obtenerOpcionesAlcanceFormulario(): Promise<{ tenantId: string; tenants: TenantFormularioOpcion[]; puedeParametrizar: boolean }> {

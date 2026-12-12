@@ -27,7 +27,7 @@ export function useHome() {
 
   const categoriaSeleccionadaRef = useRef(categoriaSeleccionada);
 
-  categoriaSeleccionadaRef.current = categoriaSeleccionada;
+  useEffect(() => { categoriaSeleccionadaRef.current = categoriaSeleccionada; }); // refleja la última versión sin escribir el ref durante el render
 
   const [productos, setProductos] = useState<ComponentProduct[]>([]);
 

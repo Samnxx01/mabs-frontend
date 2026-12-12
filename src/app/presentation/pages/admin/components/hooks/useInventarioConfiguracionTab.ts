@@ -1,5 +1,6 @@
 // Estado y acciones de la pestaña de configuración de inventario.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import inventarioService, { type InventarioComprasConfig, type InventarioConfig } from '@/app/services/inventarioService';
 import { useMetodosValuacionOpciones } from '../../inventario/useMetodosValuacionOpciones';
@@ -16,11 +17,12 @@ export function useInventarioConfiguracionTab({ config, actualizarConfigCompras 
     error: errorMetodosValuacion,
   } = useMetodosValuacionOpciones(config?.metodoValuacion);
   const metodoValuacionSeleccionado = config?.metodoValuacion ?? metodoValuacionActivo;
-  const [recepcionAutomatica, setRecepcionAutomatica] = useState(false);
+  const [recepcionAutomatica, setRecepcionAutomatica] = useState(config?.compras?.recepcionAutomatica === true);
 
-  useEffect(() => {
+  // El conmutador sigue al valor guardado en la configuración cada vez que este cambia.
+  useAjustarAlCambiar([config?.compras?.recepcionAutomatica], () => {
     setRecepcionAutomatica(config?.compras?.recepcionAutomatica === true);
-  }, [config?.compras?.recepcionAutomatica]);
+  });
 
   const guardarConfigCompras = async (compras: InventarioComprasConfig): Promise<void> => {
     const previous = recepcionAutomatica;

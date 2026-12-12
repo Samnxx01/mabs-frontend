@@ -198,7 +198,7 @@ export function UsuariosOrganigramaSeccion({ ctx }: { ctx: UsuariosTenantEstado 
                   nivel={0}
                   scope={scope as 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO'}
                   onAddUsuario={nodo => setNodoCorp(nodo)}
-                  onEditUsuario={(u: TenantUsuario, tg: TenantGlobalInfo) => void openEditUser(u, tg)}
+                  onEditUsuario={(u: TenantUsuario, tg: TenantGlobalInfo | null) => void openEditUser(u, tg)}
                   onEditUsuarioCorp={(u: TenantUsuario, corp: CorpNode) => void openEditCorp(u, corp)}
                   onEditTG={(tg: TenantGlobalInfo) => void openEditTG(tg)}
                 />

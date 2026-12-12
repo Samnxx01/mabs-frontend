@@ -36,10 +36,14 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
   const version = useRef(0);
   const operacion = useRef(false);
   const parametrosActuales = useRef({ habilitado, rutaId, configSeleccionada });
+  // Se deja la escritura en el render: la identidad de `parametrosDeRender` debe cambiar en el mismo render en que cambian los
+  // parámetros para invalidar de inmediato los cierres anteriores (si se movía a un efecto, quedaría una ventana con respuestas viejas vigentes).
+  /* eslint-disable react-hooks/refs -- patrón deliberado de vigencia por render (ver comentario anterior) */
   if (parametrosActuales.current.habilitado !== habilitado || parametrosActuales.current.rutaId !== rutaId || parametrosActuales.current.configSeleccionada !== configSeleccionada) {
     parametrosActuales.current = { habilitado, rutaId, configSeleccionada };
   }
   const parametrosDeRender = parametrosActuales.current;
+  /* eslint-enable react-hooks/refs */
   const opciones = useOpcionesCentroGobernanza({ habilitado });
   useEffect(() => {
     activo.current = true;

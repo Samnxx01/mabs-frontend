@@ -24,6 +24,9 @@ interface PoliticasMarcoModalProps {
   onGuardado?: (ids: string[]) => void;
 }
 
+/** Valor por defecto estable: un `[]` en los parámetros crearía un arreglo nuevo en cada render y reiniciaría los efectos del hook. */
+const SIN_POLITICAS: string[] = [];
+
 const EFECTO_COLORS: Record<string, string> = {
   ALLOW: 'bg-success/10 text-success',
   DENY: 'bg-destructive/10 text-destructive',
@@ -35,7 +38,7 @@ export const PoliticasMarcoModal = ({
   open,
   onClose,
   rolCorporativoId,
-  politicasRuntimeIds = [],
+  politicasRuntimeIds = SIN_POLITICAS,
   onGuardado,
 }: PoliticasMarcoModalProps): React.ReactElement => {
   const {

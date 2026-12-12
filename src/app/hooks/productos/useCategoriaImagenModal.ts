@@ -9,7 +9,7 @@ import { refreshImagenCategoriasGlobal, useImagenCategoriasGlobal } from '@/app/
 import productosService from '@/app/services/productosService';
 import type { CategoriaImagenTarget } from '@/app/types/inventarioProductosPresentacion';
 import { normalizeImagen, resolveImagen, validateImagen, type ImagenCircularConfig, type ImagenConfig, type ImagenEntidad } from '@/app/utils/imagenCategoria';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 
 /** 'completo' = todas las categorías padre Y todas las subcategorías (solo en el modal). */

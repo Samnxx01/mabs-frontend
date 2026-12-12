@@ -1,7 +1,7 @@
 /**
  * Estado y envío del formulario de alta de usuario.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import type { UserFormModalProps } from '@/types/components';
 
 interface FormData {
@@ -22,11 +22,12 @@ export function useUserFormModal({
     });
 
     // Limpiar el formulario si cerramos el modal
-    useEffect(() => {
-        if (!open) {
-            setFormData({ correo: '', password: '', rol: 'ADMIN' });
-        }
-    }, [open]);
+    // Ajuste durante el render: al pasar a cerrado se reinicia el formulario (sin efecto).
+    const [abiertoPrevio, setAbiertoPrevio] = useState(open);
+    if (abiertoPrevio !== open) {
+        setAbiertoPrevio(open);
+        if (!open) setFormData({ correo: '', password: '', rol: 'ADMIN' });
+    }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
         // Manejo de Input (correo, password)

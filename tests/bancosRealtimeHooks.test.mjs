@@ -58,6 +58,8 @@ test('bridge cliente y hook reales: fuente correcta, agrupacion, reconexion y cl
   }), e.globales);
   reactivo.render(); await reactivo.asentar();
   const bridge = cargarTsPuro(new URL('../src/app/realtime/dataRealtime.ts', import.meta.url), {
+    'react-toastify': { toast: { info() {} } },
+    './notificacionesRealtime': cargarTsPuro(new URL('../src/app/realtime/notificacionesRealtime.ts', import.meta.url)),
     './bancosRealtimeEvents': events,
     './recuperacionAltaEvents': cargarTsPuro(new URL('../src/app/realtime/recuperacionAltaEvents.ts', import.meta.url)),
   }, e.globales);

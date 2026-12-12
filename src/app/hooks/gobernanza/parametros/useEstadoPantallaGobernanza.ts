@@ -2,7 +2,7 @@ import { useRealtimeConnectionStatus } from "@/app/realtime/useRealtimeConnectio
 import { type PermisoItem } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
 import { loadAllCardDesigns, persistAllCardDesigns, type GobernanzaCardDesign } from "@/app/types/gobernanza/support/gobernanzaCardDesignTypes";
 import type { EndpointSection, EndpointSpec } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { useVistaGobernanzaDerivada } from './useVistaGobernanzaDerivada';
 
@@ -36,7 +36,8 @@ export function useEstadoPantallaGobernanza(opciones: Opciones) {
     const [resultData, setResultData] = useState<Record<string, unknown>>({});
     const [formData, setFormData] = useState<Record<string, Record<string, string>>>({});
     const formDataRef = useRef<Record<string, Record<string, string>>>({});
-    formDataRef.current = formData;
+    // Última versión del formulario para handlers y efectos: se actualiza antes del siguiente paint y antes de cualquier efecto pasivo.
+    useLayoutEffect(() => { formDataRef.current = formData; });
     const [permisoData, setPermisoData] = useState<Record<string, PermisoItem[]>>({});
     return {
         activeSection, setActiveSection, searchParams, setSearchParams, endpointModal, setEndpointModal,

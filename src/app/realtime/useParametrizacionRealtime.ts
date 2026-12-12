@@ -4,7 +4,7 @@ import { PARAMETRIZACION_BROWSER_EVENT } from './dataRealtime';
 /** Solo recibe invalidaciones. La recarga conserva la autorizacion REST del usuario. */
 export function useParametrizacionRealtime(scopes: string[], recargar: () => unknown, enabled = true, dirty = false): void {
   const actual = useRef({ scopes, recargar, enabled, dirty });
-  actual.current = { scopes, recargar, enabled, dirty };
+  useEffect(() => { actual.current = { scopes, recargar, enabled, dirty }; }); // refleja la última versión sin escribir el ref durante el render
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const listener = (event: Event) => {

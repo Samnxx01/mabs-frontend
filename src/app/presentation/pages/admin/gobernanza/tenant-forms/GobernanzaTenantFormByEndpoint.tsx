@@ -74,5 +74,6 @@ export function GobernanzaTenantFormByEndpoint({
     REGISTRY_BY_ENDPOINT[endpointId]
     ?? (TENANT_SUPERADMIN_INSERT_ENDPOINT_ID_SET.has(endpointId) ? TenantSuperAdminInsertForm : null);
   const Form = FormByEndpoint ?? resolverTenantFormComponent(formularioComponent) ?? TenantListarLibresForm;
+  // eslint-disable-next-line react-hooks/static-components -- falso positivo: Form sale de registros de módulo fijos (mapa por endpoint/nombre), no se crea en el render.
   return <Form endpoint={endpoint} embeddedApiForm={embeddedApiForm} {...props} />;
 }

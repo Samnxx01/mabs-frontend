@@ -35,9 +35,12 @@ interface AboutUsViewProps {
 export default function AboutUsView({ contenido, onBotonClick }: AboutUsViewProps): React.ReactElement {
     const [imagenFallida, setImagenFallida] = React.useState(false);
 
-    React.useEffect(() => {
+    // Al cambiar la imagen se reinicia el fallo previo (ajuste durante el render, sin efecto).
+    const [imagenPrevia, setImagenPrevia] = React.useState(contenido.imagen);
+    if (imagenPrevia !== contenido.imagen) {
+        setImagenPrevia(contenido.imagen);
         setImagenFallida(false);
-    }, [contenido.imagen]);
+    }
 
     return (
         <section className="py-12 md:py-24 bg-background">

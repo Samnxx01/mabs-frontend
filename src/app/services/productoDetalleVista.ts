@@ -3,11 +3,11 @@
  */
 import type { BackendProducto, mapProducto } from '@/app/services/productosService';
 import type { Product } from '@/types/common';
+import { resolverUrlMediaApi } from '@/app/utils/urlMediaApi';
 
 /** Imagen que se muestra cuando el producto no tiene ninguna o la carga falla. */
 export const IMAGEN_PRODUCTO_PLACEHOLDER = 'https://placehold.co/500x500/f3f4f6/a3a3a3?text=IMG';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 /** Color seleccionable de un producto. */
 export interface ColorProducto {
@@ -21,11 +21,7 @@ export interface ColorProducto {
  * @returns URL utilizable por el navegador.
  */
 export const urlMedioProducto = (url: string): string => {
-  const value = String(url || '').trim();
-  if (!value || value.startsWith('http') || value.startsWith('data:') || value.startsWith('blob:')) return value;
-  if (!value.startsWith('/api') || !API_BASE_URL.startsWith('http')) return value;
-  // Una base terminada en / tambien debe producir /api, sin duplicar separadores.
-  return `${API_BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}${value}`;
+  return resolverUrlMediaApi(url);
 };
 
 /** Nombre de la categoría a mostrar; si no hay, el tipo de producto. */

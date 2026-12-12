@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import auditoriaCrudService, { type AuditoriaCatalogo } from '@/app/services/auditoriaCrudService';
 import { AUDITORIA_CRUD_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { VACIA } from './auditoriaCrudPageTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de AuditoriaCrudPage. Las llamadas HTTP van por los servicios;
@@ -54,7 +55,8 @@ export function useAuditoriaCrudPage() {
 
   const formulario = useMemo(() => vista?.formularios.find((item) => item.configId === configId) || null, [vista, configId]);
 
-  useEffect(() => { setConfigId(vista?.formularios[0]?.configId || ''); setPagina(1); setConsultado(false); }, [vista]);
+  // Al cambiar de vista se elige su primer formulario y se limpia la consulta anterior.
+  useAjustarAlCambiar([vista], () => { setConfigId(vista?.formularios[0]?.configId || ''); setPagina(1); setConsultado(false); }, { incluirMontaje: true });
 
   const botones = [...(formulario?.botones || []), ...(vista?.botonesRuta || [])];
 

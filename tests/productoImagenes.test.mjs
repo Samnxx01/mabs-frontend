@@ -43,3 +43,24 @@ test('normaliza rutas del producto de origen y conserva URLs externas', () => {
   assert.equal(mapProducto({ imagenes: ['https://example.test/foto.jpg'] }).image,
     'https://example.test/foto.jpg');
 });
+
+/** Carga el resolvedor con las variables reales que Vite inyecta por entorno. */
+async function resolvedorConEntorno(entorno) {
+  const salida = await build({
+    entryPoints: ['src/app/utils/urlMediaApi.ts'], bundle: true, write: false,
+    format: 'esm', platform: 'node', define: { 'import.meta.env': JSON.stringify(entorno) },
+  });
+  return import(`data:text/javascript;base64,${Buffer.from(salida.outputFiles[0].text).toString('base64')}`);
+}
+
+test('produccion usa VITE_API_URL aunque no exista VITE_API_BASE_URL', async () => {
+  const { resolverUrlMediaApi } = await resolvedorConEntorno({ PROD: true, VITE_API_URL: 'https://backend.example.test/api/' });
+  assert.equal(resolverUrlMediaApi(ruta), `https://backend.example.test${ruta}`);
+  assert.equal(resolverUrlMediaApi('blob:preview'), 'blob:preview');
+});
+
+test('desarrollo mantiene las rutas relativas para el proxy de Vite', async () => {
+  const { resolverUrlMediaApi } = await resolvedorConEntorno({ PROD: false, VITE_API_URL: 'https://backend.example.test/api' });
+  assert.equal(resolverUrlMediaApi(ruta), ruta);
+  assert.equal(resolverUrlMediaApi('/aplicacion/foto.jpg'), '/aplicacion/foto.jpg');
+});

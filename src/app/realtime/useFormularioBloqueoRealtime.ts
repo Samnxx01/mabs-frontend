@@ -8,7 +8,7 @@ import { FORMULARIO_BLOQUEO_BROWSER_EVENT } from './dataRealtime';
  */
 export function useFormularioBloqueoRealtime(onCambio: () => void | Promise<void>, enabled = true): void {
   const handlerRef = useRef(onCambio);
-  handlerRef.current = onCambio;
+  useEffect(() => { handlerRef.current = onCambio; }); // refleja la última versión sin escribir el ref durante el render
   useEffect(() => {
     if (!enabled) return undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;

@@ -173,7 +173,7 @@ export function useUsuariosTenant() {
   const [editUserTG, setEditUserTG] = useState<TenantGlobalInfo | null>(null);
 
 
-  const openEditUser = (u: TenantUsuario | UsuarioEdicionGlobal, tg?: TenantGlobalInfo) => {
+  const openEditUser = (u: TenantUsuario | UsuarioEdicionGlobal, tg?: TenantGlobalInfo | null) => {
     setEditUserTarget(u as UsuarioEdicionGlobal);
     setEditUserTG(tg ?? null);
     setEditUserModal(true);

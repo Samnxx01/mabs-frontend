@@ -1,6 +1,6 @@
 import './aboutUsWidget.css';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
@@ -47,7 +47,12 @@ export default function AboutUsWidget({
     const [cerrado, setCerrado] = useState(false);
     const [imagenFallida, setImagenFallida] = useState(false);
 
-    useEffect(() => { setImagenFallida(false); }, [contenido.imagen]);
+    // Al cambiar la imagen se reinicia el fallo previo (ajuste durante el render, sin efecto).
+    const [imagenPrevia, setImagenPrevia] = useState(contenido.imagen);
+    if (imagenPrevia !== contenido.imagen) {
+        setImagenPrevia(contenido.imagen);
+        setImagenFallida(false);
+    }
     if (cerrado) return null;
 
     const flotante = visual.flotante !== false;

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import {
   generarEnlaceConAttribution,
@@ -20,9 +21,8 @@ export function useGeneradorEnlaceVentas(originId: string | null) {
 
   const originType = originId ? 'producto' : 'membresia';
 
-  useEffect(() => {
-    setDestination(originId ? 'productos' : 'home');
-  }, [originId]);
+  // Al cambiar el producto de origen el destino vuelve al que le corresponde.
+  useAjustarAlCambiar([originId], () => setDestination(originId ? 'productos' : 'home'));
 
   const generatedLink = useMemo(() => {
     if (!result?.codigoReferido) return '';

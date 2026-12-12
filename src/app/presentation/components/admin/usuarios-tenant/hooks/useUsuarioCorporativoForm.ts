@@ -1,4 +1,4 @@
-import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
 import { construirAltaCorporativa } from '@/app/services/acceso/altaCorporativa';
@@ -22,9 +22,12 @@ interface OpcionesUsuarioCorporativo {
 export function useUsuarioCorporativoForm({ open, onClose, onSubmit, tenantCorporativo, scope }: OpcionesUsuarioCorporativo) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
-  useEffect(() => {
+  // Al cerrar el modal se reinicia el formulario (ajuste durante el render, sin efecto).
+  const [abiertoPrevio, setAbiertoPrevio] = useState(open);
+  if (abiertoPrevio !== open) {
+    setAbiertoPrevio(open);
     if (!open) setForm(EMPTY_FORM);
-  }, [open]);
+  }
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));

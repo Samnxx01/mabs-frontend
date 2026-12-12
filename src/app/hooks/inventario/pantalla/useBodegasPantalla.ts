@@ -1,5 +1,5 @@
 /** @module Bodegas: lista, formulario de alta y edicion, eliminacion y catalogo de departamentos y ciudades. */
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "react-toastify";
 import { getSeguridadListarPaisesDepartamentosCiudades } from "@/app/services/admin/inventarioService";
 import * as inventarioCatalogos from '@/app/services/inventario/inventarioCatalogosFormService';
@@ -24,19 +24,20 @@ export function useBodegasPantalla(setSaving: Dispatch<SetStateAction<boolean>>)
     const [bodegaDeleteBusy, setBodegaDeleteBusy] = useState(false);
     const [bodegaDepartamentos, setBodegaDepartamentos] = useState<GeoDepartamentoRow[]>([]);
     const bodegaOptions = useMemo(() => bodegas.filter((b) => b.estado).map((bodega) => bodega.nombre), [bodegas]);
-    useEffect(() => {
-        const loadGeo = async (): Promise<void> => {
-            try {
-                const location = await getSeguridadListarPaisesDepartamentosCiudades();
-                setBodegaDepartamentos((location?.departamentos || []) as GeoDepartamentoRow[]);
-            }
-            catch (error) {
-                console.error('Error cargando departamentos:', error);
-                toast.error('No se pudo cargar el catálogo de departamentos y ciudades.');
-            }
-        };
-        void loadGeo();
-    }, []);
+    /**
+     * Carga el catálogo de departamentos y ciudades. Lo invoca `useInventario` en un efecto propio, para que
+     * se ejecute después de la carga inicial y de la validación de pestañas (orden original de los efectos).
+     */
+    const cargarGeografia = async (): Promise<void> => {
+        try {
+            const location = await getSeguridadListarPaisesDepartamentosCiudades();
+            setBodegaDepartamentos((location?.departamentos || []) as GeoDepartamentoRow[]);
+        }
+        catch (error) {
+            console.error('Error cargando departamentos:', error);
+            toast.error('No se pudo cargar el catálogo de departamentos y ciudades.');
+        }
+    };
     // Las ciudades se derivan del departamento elegido: no necesitan estado propio ni un efecto.
     const bodegaCiudades = useMemo<Array<{
         ciudadId: string;
@@ -165,6 +166,7 @@ export function useBodegasPantalla(setSaving: Dispatch<SetStateAction<boolean>>)
         bodegaDepartamentos,
         bodegaCiudades,
         bodegaOptions,
+        cargarGeografia,
         iniciarEdicionBodega,
         cancelarEdicionBodega,
         guardarBodegaForm,

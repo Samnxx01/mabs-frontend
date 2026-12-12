@@ -45,11 +45,12 @@ export function useMembershipPayment() {
 
   const { user, loading: cargandoSesion } = useAuth();
 
-  const sesionCompraIniciada = useRef(searchParams.get('compra') === 'cuenta' || retornoPago?.compraConSesion === true);
+  // La sesión de compra queda marcada aunque luego se cierre la sesión; se ajusta durante el render al verla por primera vez.
+  const [sesionCompraIniciada, setSesionCompraIniciada] = useState(searchParams.get('compra') === 'cuenta' || retornoPago?.compraConSesion === true);
 
-  if (user) sesionCompraIniciada.current = true;
+  if (user && !sesionCompraIniciada) setSesionCompraIniciada(true);
 
-  const compraConSesion = sesionCompraIniciada.current;
+  const compraConSesion = sesionCompraIniciada || Boolean(user);
 
   const correoSesion = String(user?.correo || '').trim();
 

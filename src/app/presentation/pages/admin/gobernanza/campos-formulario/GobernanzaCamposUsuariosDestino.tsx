@@ -99,7 +99,7 @@ export function GobernanzaCamposUsuariosDestino({ contexto, endpoint, manejadore
                 {tieneHerencia && seleccionados.includes(u.id) && (
                   <div className="ml-5 rounded-md border border-warning/20 bg-warning/10 px-2 py-1.5 space-y-1">
                     <p className="text-[10px] font-semibold text-warning-foreground uppercase tracking-wide">Herencias existentes</p>
-                    {herenciasUsu.map((h: any) => {
+                    {herenciasUsu.map((h) => {
                       const { hId, vistas, acciones, tgRef, tcRef } = resumenHerenciaExistente(h);
                       return (
                         <div key={hId} className="text-[10px] text-warning-foreground flex flex-wrap gap-x-3 gap-y-0.5">

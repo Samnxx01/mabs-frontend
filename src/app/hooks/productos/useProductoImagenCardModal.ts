@@ -8,7 +8,7 @@ import { refreshImagenCardGlobal, useImagenCardGlobal } from '@/app/hooks/useIma
 import productosService from '@/app/services/productosService';
 import type { ProductoImagenCardTarget } from '@/app/types/inventarioProductosPresentacion';
 import { normalizeImagenCard, resolveImagenCard, validateImagenCard, type ImagenCardCampo, type ImagenCardConfig } from '@/app/utils/imagenCard';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 
 type ImagenCardScope = 'producto' | 'todos';

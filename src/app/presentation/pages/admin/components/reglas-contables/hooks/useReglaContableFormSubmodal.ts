@@ -4,6 +4,8 @@ import reglasContablesService, { type ReglaContable } from '@/app/services/regla
 import productosService, { type BackendCategoria } from '@/app/services/productosService';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
+import { useGuardarAlcanceFormulario } from '@/app/hooks/useGuardarAlcanceFormulario';
 import { TenantOption, DraftRegla, draftInicial, draftDesdeRegistro, errorMessage, ReglaContableFormSubmodalProps } from './reglaContableFormSubmodalTipos';
 
 /**
@@ -14,6 +16,7 @@ export function useReglaContableFormSubmodal(props: ReglaContableFormSubmodalPro
   const { open, onOpenChange, registro = null, onGuardada } = props;
 
   const esEdicion = Boolean(registro?.codigo);
+  const capacidadAlcance = useAlcanceFormulario(open, 'reglas-contables');
 
   // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
   const bloqueo = useBloqueoFormulario('REGLA_CONTABLE', normalizePublicIdForApi(resolveEntityPublicId(registro)), open && esEdicion);
@@ -60,6 +63,7 @@ export function useReglaContableFormSubmodal(props: ReglaContableFormSubmodalPro
 
 
   const toggleTenant = (id: string): void => {
+    capacidadAlcance.marcarSucio(true);
     setTenantsSel((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
   };
 
@@ -170,7 +174,14 @@ export function useReglaContableFormSubmodal(props: ReglaContableFormSubmodalPro
     });
   };
 
+  useEffect(() => {
+    if (open && !esEdicion && capacidadAlcance.preferencia) setTenantsSel(capacidadAlcance.preferencia.tenantIds || []);
+  }, [open, esEdicion, capacidadAlcance.preferencia]);
+  const guardadoAlcance = useGuardarAlcanceFormulario({ formulario: 'reglas-contables', capacidad: capacidadAlcance,
+    valores: { tenantIds: tenantsSel }, bloqueado: submitting || bloqueo.soloLectura });
   return {
+    ...guardadoAlcance,
+    capacidadAlcance,
     esEdicion,
     bloqueo,
     toggleTenant,

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { conectarSocket, getSocket } from './socketService';
 import { socketEmitters, socketListeners, socketCleanup } from './socketEvents';
 import type { SocketStatus } from './socketTypes';
@@ -17,8 +17,9 @@ interface UseSocketReturn {
 
 // Custom hook for socket functionality
 export const useSocket = (): UseSocketReturn => {
-    const [socket, setSocket] = useState<Socket | null>(null);
-    const [status, setStatus] = useState<SocketStatus>('disconnected');
+    // Si ya hay una instancia creada al montar, se toma como estado inicial (antes se hacía en un efecto).
+    const [socket, setSocket] = useState<Socket | null>(() => getSocket());
+    const [status, setStatus] = useState<SocketStatus>(() => (getSocket()?.connected ? 'connected' : 'disconnected'));
 
     const connect = useCallback((): Socket | null => {
         if (socket?.connected) {
@@ -60,15 +61,6 @@ export const useSocket = (): UseSocketReturn => {
             return null;
         }
     }, [socket]);
-
-    // Initialize socket on mount
-    useEffect(() => {
-        const currentSocket = getSocket();
-        if (currentSocket) {
-            setSocket(currentSocket);
-            setStatus(currentSocket.connected ? 'connected' : 'disconnected');
-        }
-    }, []);
 
     return {
         socket,

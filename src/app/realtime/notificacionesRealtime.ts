@@ -41,6 +41,7 @@ export function mensajeEventoRealtime(nombre: string, evento: EventoNotificableR
   if (!MENSAJES[nombre] || evento.method === 'RECONNECT') return null;
   if (evento.resource === 'devoluciones-compra-config') return 'Configuración de devoluciones de compra actualizada.';
   if (evento.scopes?.includes('reglas-ventas')) return 'Reglas de venta y alcance de tenants actualizados.';
+  if (evento.scopes?.includes('imagenes-productos')) return 'Estados de imágenes y relaciones de venta actualizados.';
   return MENSAJES[nombre];
 }
 

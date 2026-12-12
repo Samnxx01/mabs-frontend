@@ -39,7 +39,8 @@ interface NodoTenantGlobalCardProps {
     nivel?: number;
     scope: 'SUPER_ADMIN' | 'TENANT_GLOBAL' | 'CORPORATIVO';
     onAddUsuario: (nodo: CorpNode) => void;
-    onEditUsuario?: (u: TenantUsuario, tg: TenantGlobalInfo) => void;
+    // Sintaxis de método (bivariante): el padre recibe `TenantGlobalInfo`, pero el nodo puede traerlo nulo.
+    onEditUsuario?(u: TenantUsuario, tg: TenantGlobalInfo | null): void;
     onEditUsuarioCorp?: (u: TenantUsuario, corp: CorpNode) => void;
     onEditTG?: (tg: TenantGlobalInfo) => void;
 }

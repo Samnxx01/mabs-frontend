@@ -92,9 +92,9 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
     // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
     const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(usuarioId), open && Boolean(usuario));
     const usuarioRef = useRef(usuario);
-    useEffect(() => { usuarioRef.current = usuario; }); // Última versión, guardada en un efecto y no durante el render.
+    useEffect(() => { usuarioRef.current = usuario; }, [usuario]); // Última versión, guardada en un efecto y no durante el render.
     const tenantGlobalActualRef = useRef(tenantGlobalActual);
-    useEffect(() => { tenantGlobalActualRef.current = tenantGlobalActual; }); // Última versión, guardada en un efecto y no durante el render.
+    useEffect(() => { tenantGlobalActualRef.current = tenantGlobalActual; }, [tenantGlobalActual]); // Última versión, guardada en un efecto y no durante el render.
     const [form, setForm] = useState<FormState>({
         rol: '',
         rolGlobalId: '',

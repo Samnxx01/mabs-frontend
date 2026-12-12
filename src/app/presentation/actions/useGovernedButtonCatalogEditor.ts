@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { agruparBotones, filtrarBotones, marcarBotones } from '@/app/services/gobernanza/catalogoBotonesFiltro';
 import type { GovernedActionDefinition } from './registry/governedActionCatalog';
 
@@ -18,7 +18,8 @@ export function useGovernedButtonCatalogEditor({ selectedIds, onSelectedIdsChang
   const [pageSize, setPageSize] = useState(10);
   const filtered = useMemo(() => filtrarBotones(catalog, search), [catalog, search]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  useEffect(() => setPage((current) => Math.min(current, totalPages)), [totalPages]);
+  // La página no puede superar el total (ajuste durante el render, sin efecto).
+  if (page > totalPages) setPage(totalPages);
   const paginated = useMemo(
     () => filtered.slice((page - 1) * pageSize, page * pageSize),
     [filtered, page, pageSize],

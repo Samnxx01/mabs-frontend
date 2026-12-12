@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { filtrarVistasDeRegla, idsDeVistas } from '@/app/services/gobernanza/reglaDetalleVistas';
 import type { RecursoVista } from '@/app/services/reglasGobernanzaDiosService';
 
@@ -26,8 +26,11 @@ export function useTablaVistasRegla(vistas: RecursoVista[], selectedIds?: Set<st
  */
 export function useTabReglaDetalle(seleccion: unknown) {
   const [tab, setTab] = useState<ReglaDetalleTab>('vistas');
-  useEffect(() => {
+  // Salta a «Vistas» cuando cambia la selección (ajuste durante el render comparando con la anterior, sin efecto).
+  const [seleccionAnterior, setSeleccionAnterior] = useState(seleccion);
+  if (seleccionAnterior !== seleccion) {
+    setSeleccionAnterior(seleccion);
     if (seleccion) setTab('vistas');
-  }, [seleccion]);
+  }
   return { tab, setTab };
 }

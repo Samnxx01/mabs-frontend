@@ -18,6 +18,22 @@ import { useSincronizacionMasiva } from './tenantDb/useSincronizacionMasiva';
  * el componente solo pinta con lo que devuelve este hook.
  * Compone los hooks de `tenantDb/`.
  */
+/** Indica si el usuario guardado en localStorage tiene alcance tenantSuperAdmin; sin usuario o con datos inválidos, no. */
+const leerEsSuperAdminLocal = (): boolean => {
+  try {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) return false;
+    const u = JSON.parse(userStr) as { tenantSuperAdminId?: unknown; auth?: { tenantScope?: { tenantSuperAdminId?: unknown } } } | null;
+    const superAdminId =
+      u?.tenantSuperAdminId ||
+      u?.auth?.tenantScope?.tenantSuperAdminId ||
+      '';
+    return !!String(superAdminId).trim();
+  } catch {
+    return false;
+  }
+};
+
 export function useTenantDbManager() {
   // Ruta de nivel superior montada vía rutas dinámicas: se renderiza dentro de un
   // Dialog abierto por defecto (ver return) para heredar el botón "Agrandar" de
@@ -44,7 +60,8 @@ export function useTenantDbManager() {
   const metricasMigracion = useMemo(() => calcularMetricasMigracion(configs, pool), [configs, pool]);
 
   // ── Scope: solo tenantSuperAdmin puede operar este módulo ──
-  const [esSuperAdmin, setEsSuperAdmin] = useState(false);
+  // Scope tenantSuperAdmin leído del objeto user en localStorage al montar (no cambia durante la vida de la pantalla).
+  const [esSuperAdmin] = useState(leerEsSuperAdminLocal);
 
   // ── Parametrización de contenedores ──
   const [tenantsDisponibles, setTenantsDisponibles] = useState<TenantDisponible[]>([]);
@@ -138,20 +155,6 @@ export function useTenantDbManager() {
     }
     if (esSuperAdmin) void cargarContenedoresVisibles({ silent: true });
   });
-
-  // Verifica scope tenantSuperAdmin desde el objeto user en localStorage
-  useEffect(() => {
-    try {
-      const userStr = localStorage.getItem('user');
-      if (!userStr) return;
-      const u = JSON.parse(userStr) as { tenantSuperAdminId?: unknown; auth?: { tenantScope?: { tenantSuperAdminId?: unknown } } } | null;
-      const superAdminId =
-        u?.tenantSuperAdminId ||
-        u?.auth?.tenantScope?.tenantSuperAdminId ||
-        '';
-      setEsSuperAdmin(!!String(superAdminId).trim());
-    } catch { /* parse error */ }
-  }, []);
 
   const {
     saving, dlgConexion, setDlgConexion, form, setForm, showUri, setShowUri, dialogoConexionModo, setDialogoConexionModo,
