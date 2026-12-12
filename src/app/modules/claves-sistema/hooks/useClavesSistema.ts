@@ -9,6 +9,7 @@ import {
 } from '../api/clavesSistema.api';
 import type { ClaveSistema } from '../types/clavesSistema.types';
 import { useSincronizacion } from './useSincronizacion';
+import { useSeleccionClaves } from './useSeleccionClaves';
 import { CLAVES_SISTEMA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);
@@ -89,5 +90,8 @@ export function useClavesSistema() {
     }
   }, [recargar]);
 
-  return { cambiarEstado, deClaves, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
+  /** Selección para activar o desactivar varias claves parametrizadas a la vez. */
+  const seleccion = useSeleccionClaves(claves, setOcupada, recargar);
+
+  return { cambiarEstado, seleccion, deClaves, claves, cargando, error, editando, valor, ocupada, setValor, editar, guardar, quitar, recargar };
 }

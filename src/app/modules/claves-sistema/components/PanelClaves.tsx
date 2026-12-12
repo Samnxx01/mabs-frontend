@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { BarraSeleccion } from './BarraSeleccion';
 import { useConfirmacion } from '@/app/modules/parametrizacion-sistema/components/DialogoConfirmacion';
 import { ModalClave } from './ModalClave';
 import { TarjetaSincronizacion } from './TarjetaSincronizacion';
@@ -61,6 +63,19 @@ export function PanelClaves(): React.ReactElement {
     },
   });
 
+  /** Activa o desactiva lo marcado y avisa cuántas cambiaron y cuáles fallaron. */
+  const cambiarEnBloque = async (estado: boolean) => {
+    try {
+      const resultado = await vm.seleccion.aplicar(estado);
+      const hechas = resultado.cambiadas?.length ?? 0;
+      const fallidas = resultado.fallidas?.length ?? 0;
+      if (hechas) toast.success(`${hechas} clave(s) ${estado ? 'activadas' : 'desactivadas'}.`);
+      if (fallidas) toast.error(`${fallidas} clave(s) no se pudieron cambiar.`);
+    } catch (e) {
+      toast.error(mensajeVisible(e, 'No se pudo cambiar el estado.'));
+    }
+  };
+
   const enEdicion = vm.claves.find((clave) => clave.nombre === vm.editando);
 
   return (
@@ -102,11 +117,21 @@ export function PanelClaves(): React.ReactElement {
         />
       ) : null}
 
+      <BarraSeleccion seleccion={vm.seleccion} ocupado={vm.ocupada !== null} onCambiar={(estado) => void cambiarEnBloque(estado)} />
+
       <ul className="divide-y rounded-md border">
         {vm.claves.map((clave) => (
           <li key={clave.nombre} className="space-y-3 p-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
+              {vm.seleccion.esSeleccionable(clave) ? (
+                <Checkbox
+                  aria-label={`Seleccionar ${clave.nombre}`}
+                  checked={vm.seleccion.estaMarcada(clave.nombre)}
+                  disabled={vm.ocupada !== null}
+                  onCheckedChange={() => vm.seleccion.alternar(clave.nombre)}
+                />
+              ) : null}
+              <div className="min-w-0 flex-1">
                 <p className="break-all font-mono text-sm font-medium">{clave.nombre}</p>
                 <p className="text-xs text-muted-foreground">Actualizada: {formatearFecha(clave.actualizadoEl)}</p>
                 {clave.nombre === 'MONGODB_URI' || clave.nombre === 'DBNAME' ? (

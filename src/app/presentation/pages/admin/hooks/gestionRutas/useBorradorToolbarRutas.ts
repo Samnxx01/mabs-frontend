@@ -63,9 +63,17 @@ export function useBorradorToolbarRutas({ toolbarPolicy, toolbarDraft, routesAct
       ? toolbarPolicy.actionIds.map((id) => String(id || '').trim()).filter(Boolean) as ActionId[]
       : [];
 
-    if (['all', 'consulta', 'parametrizacion', 'crear', 'sin-acceso'].includes(mode)) {
+    if (mode === 'sin-acceso') {
+      // Sin acciones concedidas no se puede dejar la lista vacía (la barra mostraría todo): queda solo Refrescar.
       return {
-        mode: mode === 'sin-acceso' ? 'consulta' : mode as GestionRutasToolbarMode,
+        mode: 'consulta',
+        actionIds: policyIds.length > 0 ? policyIds : [GESTION_RUTAS_TOOLBAR_ACTION_IDS.REFRESCAR],
+      };
+    }
+
+    if (['all', 'consulta', 'parametrizacion', 'crear'].includes(mode)) {
+      return {
+        mode: mode as GestionRutasToolbarMode,
         actionIds: policyIds.length > 0 ? policyIds : toolbarPresetOptions.find((item) => item.mode === mode)?.ids,
       };
     }

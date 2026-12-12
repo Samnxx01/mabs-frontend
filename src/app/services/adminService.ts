@@ -23,10 +23,14 @@ export interface UpdateUserData {
     [key: string]: unknown;
 }
 
+/**
+ * Alta de usuario desde la gestión de usuarios. Con rol ADMIN usa POST /api/admin/registro (requiere JWT);
+ * cualquier otro rol usa el registro de cliente.
+ */
 export const registerAdmin = async (adminData: AdminData): Promise<ApiResponse> => {
     // Determinar el endpoint según el rol
-    const endpoint = adminData.rol === 'ADMIN' 
-        ? '/api/admin/registro' 
+    const endpoint = adminData.rol === 'ADMIN'
+        ? '/api/admin/registro'
         : '/api/registro/client';
     
     return apiFetch(endpoint, {

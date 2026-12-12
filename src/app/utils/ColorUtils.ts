@@ -150,11 +150,13 @@ export function aplicarPaletaEnApp(colores: Omit<ColoresPaleta, 'FONT_FAMILY'> &
     const textoCard = textoSobre(colores.COLOR_CHAMPAGNE);
     // muted-foreground se usa como texto secundario sobre fondo, tarjeta y superficies muted a la vez.
     const textoMuted = textoSobre(colores.COLOR_LIGHT, colores.COLOR_BG, colores.COLOR_CHAMPAGNE);
-    // La fuente no es un color: conserva su respaldo.
-    const fuenteGlobal = FONT_STACKS[colores.FONT_FAMILY ?? ''] || FONT_STACKS.Poppins;
-
-    root.style.setProperty('--font-family-base', fuenteGlobal);
-    root.style.setProperty('--font-family-heading', fuenteGlobal);
+    // La fuente no es un color. Si la paleta no trae FONT_FAMILY (p. ej. las paletas de correo) se deja la fuente
+    // vigente intacta; solo cuando viene informada se aplica, con Poppins como respaldo si no se reconoce.
+    if (colores.FONT_FAMILY) {
+        const fuenteGlobal = FONT_STACKS[colores.FONT_FAMILY] || FONT_STACKS.Poppins;
+        root.style.setProperty('--font-family-base', fuenteGlobal);
+        root.style.setProperty('--font-family-heading', fuenteGlobal);
+    }
 
     fijar('--background', hsl('COLOR_BG'));
 
