@@ -39,7 +39,9 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
     return () => { activo.current = false; ++lecturaVigente.current; clearTimeout(redirecciones.current); };
   }, []);
   useEffect(() => {
-    ++lectura.current; registrado.current = false; setCheckingEmail(false);
+    ++lectura.current; registrado.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- El reinicio por ámbito combina escrituras de refs con el valor de `operacion.current` (un ref, ilegible durante el render); no se puede ajustar en el render sin leer refs.
+    setCheckingEmail(false);
     setIsSubmitting(operacion.current); setDialogOpen(false); setDialogMessage(''); clearTimeout(redireccion.current);
   }, [scope]);
 

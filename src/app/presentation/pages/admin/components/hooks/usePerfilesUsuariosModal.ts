@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { perfilesUsuariosService, type PerfilesAgrupados, type PerfilUsuarioFila, type TipoPerfil } from '@/app/services/perfilesUsuariosService';
 import { CAMPOS_PERSONAL, CAMPOS_CLIENTE, valoresIniciales, Props } from './perfilesUsuariosModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de PerfilesUsuariosModal. Las llamadas HTTP van por los servicios;
@@ -43,11 +44,13 @@ export function usePerfilesUsuariosModal(props: Props) {
   }, []);
 
 
+  // Al abrir: reinicia edición, confirmación y búsqueda durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => {
+    if (open) { setEditando(null); setConfirmacion(null); setBusqueda(''); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    setEditando(null);
-    setConfirmacion(null);
-    setBusqueda('');
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargar();
   }, [open, cargar]);
 

@@ -50,7 +50,7 @@ export function useDashboardPipelineBComision() {
   /** Última versión de la carga, para que un comando en vuelo recargue con la consulta actual. */
   const cargarActual = useRef(loadDashboard);
   useEffect(() => { cargarActual.current = loadDashboard; });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: al limpiar se invalida la lectura en vuelo incrementando el contador actual (no es un nodo DOM)
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- intencional: al limpiar se invalida la lectura en vuelo incrementando el contador actual (no es un nodo DOM); además es una carga asíncrona compartida con acciones y tiempo real y reescribirla cambiaría cuándo se pide
   useEffect(() => { void loadDashboard(); return () => { ++lectura.current; }; }, [loadDashboard]);
   useComisionesRealtime(() => loadDashboard({ silencioso: true }));
 

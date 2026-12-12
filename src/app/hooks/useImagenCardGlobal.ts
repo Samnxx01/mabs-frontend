@@ -48,6 +48,7 @@ export function useImagenCardGlobal(): ImagenCardConfig {
   useEffect(() => {
     listeners.add(setCfg);
     if (!loaded) void load();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Sincroniza con el valor compartido a nivel de módulo, que pudo cambiar entre el render y la suscripción; useSyncExternalStore no está disponible en el React simulado de las pruebas.
     else setCfg(current);
     return () => {
       listeners.delete(setCfg);

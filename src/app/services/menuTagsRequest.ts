@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch, type RespuestaApiAbierta } from './api';
 import { getAuthToken } from '@/app/services/sesionService';
 
 const TTL_MS = 300_000;
@@ -13,9 +13,8 @@ export const ofuscarMenuTipo =(menuTipo: string): string => {
 };
 
 /** Deduplica resoluciones de menú entre LayoutRoutes, Navbar y AdminNavbar. */
-// Se mantiene any en el retorno: lo consumen Navbar, LayoutRoutes y AdminNavbar con distintas formas de menú.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const fetchResolvedMenuTags = (menuTipo = 'USER_DROPDOWN'): Promise<any> => {
+// Retorno abierto (RespuestaApiAbierta): lo consumen Navbar, LayoutRoutes y AdminNavbar con distintas formas de menú.
+export const fetchResolvedMenuTags = (menuTipo = 'USER_DROPDOWN'): Promise<RespuestaApiAbierta> => {
   const normalized = String(menuTipo || 'USER_DROPDOWN').trim().toUpperCase();
   const sessionKey = `${normalized}|${String(getAuthToken() || '')}`;
   const now = Date.now();

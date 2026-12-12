@@ -7,6 +7,7 @@ import type {
   ReporteUsuario,
 } from '../types/reportesError.types';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /** Reportes por página que pide la pantalla. */
 export const REPORTES_POR_PAGINA = 25;
@@ -31,23 +32,31 @@ export function useReportesError() {
   const [error, setError] = useState<string | null>(null);
   const [actualizandoId, setActualizandoId] = useState<string | null>(null);
 
+  /**
+   * Consulta la página con promesas (los setState quedan dentro de callbacks) y apaga `cargando`.
+   * Los indicadores se encienden en `recargar` o, al montar y al cambiar filtro/página, en el ajuste de abajo.
+   */
+  const consultarPagina = useCallback(() => listarReportesUsuarios({
+    estado: filtroEstado === 'TODOS' ? undefined : filtroEstado,
+    pagina,
+    limite: REPORTES_POR_PAGINA,
+  })
+    .then(setDatos)
+    .catch((e: unknown) => setError(e instanceof Error ? e.message : 'No se pudieron cargar los reportes.'))
+    .finally(() => setCargando(false)), [filtroEstado, pagina]);
+
   const recargar = useCallback(async () => {
     setCargando(true);
     setError(null);
-    try {
-      setDatos(await listarReportesUsuarios({
-        estado: filtroEstado === 'TODOS' ? undefined : filtroEstado,
-        pagina,
-        limite: REPORTES_POR_PAGINA,
-      }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar los reportes.');
-    } finally {
-      setCargando(false);
-    }
-  }, [filtroEstado, pagina]);
+    await consultarPagina();
+  }, [consultarPagina]);
 
-  useEffect(() => { void recargar(); }, [recargar]);
+  useAjustarAlCambiar([consultarPagina], () => {
+    setCargando(true);
+    setError(null);
+  }, { incluirMontaje: true });
+
+  useEffect(() => { void consultarPagina(); }, [consultarPagina]);
 
   /** Reportes nuevos o cambios de estado hechos en otra sesión: recarga la página visible sin indicador de carga. */
   const recargarSilencioso = useCallback(async () => {

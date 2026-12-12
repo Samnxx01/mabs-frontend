@@ -6,6 +6,7 @@ import { getEmpleadoGlobalContext, getTenantCorporativos, type TenantCorporativo
 import { getSeguridadRutasListarRutasPublic } from '@/app/services/admin/publicidadPanelService';
 import { API_BASE_URL, mapPublicRouteCatalog, esFormularioOSubformulario, routeMatchesSearch, optionMatchesSearch } from '../publicidadPanelTipos';
 import { rutasDesdeFormularios } from './rutasAutorizacion';
+import { useAjustarAlCambiar } from '../useAjustarAlCambiar';
 
 /**
  * Rutas y tenants disponibles para el alcance de una publicidad, con sus buscadores.
@@ -143,11 +144,10 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
     };
   }, [form.tenantGlobalId]);
 
+  // Sin tenant superadmin no hay rutas acotadas (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([form.tenantSuperAdminId], () => { if (!form.tenantSuperAdminId) setTenantScopedRoutes(null); }, { incluirMontaje: true });
   useEffect(() => {
-    if (!form.tenantSuperAdminId) {
-      setTenantScopedRoutes(null);
-      return;
-    }
+    if (!form.tenantSuperAdminId) return;
     let mounted = true;
 
     const loadTenantSuperAdminOptions = async (): Promise<void> => {

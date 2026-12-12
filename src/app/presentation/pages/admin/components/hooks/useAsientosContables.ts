@@ -2,6 +2,7 @@ import React from 'react';
 import inventarioService, { type AsientoContable, type AsientosPage, type VisorContableParametros, type VistaAsientos } from '@/app/services/inventarioService';
 import { ASIENTOS_BROWSER_EVENT, INVENTARIO_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { useVisorContable } from './useVisorContable';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 export type VistaContable = VistaAsientos | 'comprobantes';
 
@@ -36,11 +37,13 @@ export function useAsientosContables() {
     [visor.listo, anio, mes],
   );
 
-  const cargar = React.useCallback(async () => {
+  /** Solo se consulta en las vistas de asientos y con el periodo ya conocido. */
+  const puedeCargar = vista !== 'comprobantes' && periodo !== null;
+
+  /** Lee la página; quien la invoque decide si marca `loading` antes. */
+  const leer = React.useCallback(async () => {
     if (vista === 'comprobantes' || !periodo) return;
     const propio = ++turno.current;
-    setLoading(true);
-    setError('');
     try {
       const respuesta = await inventarioService.listarAsientosContables({ vista, page, q, ...periodo });
       if (propio === turno.current) setPagina(respuesta);
@@ -53,7 +56,18 @@ export function useAsientosContables() {
     }
   }, [vista, page, q, periodo]);
 
-  React.useEffect(() => { void cargar(); }, [cargar]);
+  /** Recarga marcando `loading` (avisos del socket y navegador). */
+  const cargar = React.useCallback(async () => {
+    if (!puedeCargar) return;
+    setLoading(true);
+    setError('');
+    await leer();
+  }, [puedeCargar, leer]);
+
+  // Marca la carga durante el render cuando cambia la consulta (sin cascada desde el efecto).
+  useAjustarAlCambiar([leer], () => { if (puedeCargar) { setLoading(true); setError(''); } }, { incluirMontaje: true });
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
+  React.useEffect(() => { void leer(); }, [leer]);
 
   React.useEffect(() => {
     const refrescar = () => { void cargar(); };

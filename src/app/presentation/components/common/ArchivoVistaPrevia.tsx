@@ -5,6 +5,7 @@ import ImagenDinamica from './ImagenDinamica';
 export default function ArchivoVistaPrevia({ file, url, alt = 'Vista previa' }: { file?: File | null; url?: string; alt?: string }) {
   const [local, setLocal] = useState<{ file: File; url: string } | null>(null);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL de objeto se crea y se revoca en el mismo efecto (también en StrictMode); crearla en el render o con useMemo la dejaría revocada por la limpieza del montaje simulado
     if (!file || !/^(image|video)\//.test(file.type)) { setLocal(null); return; }
     const objectUrl = URL.createObjectURL(file);
     setLocal({ file, url: objectUrl });

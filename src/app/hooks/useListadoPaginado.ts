@@ -41,6 +41,7 @@ export function useListadoPaginado<T>(
         }
         claveAnterior.current = clave;
         if (!activo) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- Máquina de estados de consulta paginada con espera, modo silencioso y reinicio de página gobernados por refs; no es derivable durante el render.
             setFilas([]);
             setTotal(0);
             setCargando(false);

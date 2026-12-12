@@ -5,11 +5,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { montar } from './helpers/montarComponente.mjs';
-import { cargarPantalla, prepararVentana, serializarArbol } from './helpers/montarConRed.mjs';
+import { cargarPantalla, conHijosReales, prepararVentana, serializarArbol } from './helpers/montarConRed.mjs';
 
 prepararVentana();
 const raiz = 'src/app/presentation/pages/admin';
-const Pantalla = await cargarPantalla(`${raiz}/GestionProductos.tsx`);
+// La pantalla delega sus diálogos de producto y de categorías en componentes hijos: se ejecutan de verdad dentro de la pantalla.
+const Pantalla = conHijosReales(await cargarPantalla(`${raiz}/GestionProductos.tsx`), {
+  ProductoEdicionDialog: await cargarPantalla(`${raiz}/productos/ProductoEdicionDialog.tsx`, { exportacion: 'ProductoEdicionDialog' }),
+  CategoriasGestionDialogos: await cargarPantalla(`${raiz}/productos/CategoriasGestionDialogos.tsx`, { exportacion: 'CategoriasGestionDialogos' }),
+});
 const ImagenCategoria = await cargarPantalla(`${raiz}/components/CategoriaImagenModal.tsx`);
 const ImagenProducto = await cargarPantalla(`${raiz}/components/ProductoImagenCardModal.tsx`);
 const Alcance = await cargarPantalla(`${raiz}/components/reglas-contables/AlcanceReglasProductosModal.tsx`);

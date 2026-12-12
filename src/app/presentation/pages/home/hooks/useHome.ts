@@ -60,28 +60,33 @@ export function useHome() {
 
   // Carga de productos por categoría. En modo silencioso (cambios en vivo del admin) no muestra el
   // esqueleto, no vuelve a la primera página, no avisa de errores y conserva lo que ya se ve si falla.
+  // La consulta usa promesas (los setState quedan dentro de callbacks); quien llama enciende el esqueleto y vuelve a la página 0.
+  const consultarProductos = useCallback((categoriaId?: string, silencioso = false): Promise<void> => productosService
+    .listarParaHome(categoriaId)
+    .then(setProductos)
+    .catch(() => {
+      if (!silencioso) {
+        toast.error('Error cargando productos');
+        setProductos([]);
+      }
+    })
+    .finally(() => {
+      if (!silencioso) setLoadingProductos(false);
+    }), []);
+
   const cargarProductos = useCallback(async (categoriaId?: string, silencioso = false) => {
     if (!silencioso) {
       setLoadingProductos(true);
       setPage(0);
     }
-    try {
-      const data = await productosService.listarParaHome(categoriaId);
-      setProductos(data);
-    } catch {
-      if (!silencioso) {
-        toast.error('Error cargando productos');
-        setProductos([]);
-      }
-    } finally {
-      if (!silencioso) setLoadingProductos(false);
-    }
-  }, []);
+    await consultarProductos(categoriaId, silencioso);
+  }, [consultarProductos]);
 
 
+  // Al montar `loadingProductos` ya nace en true y `page` en 0: solo se pide la lista.
   useEffect(() => {
-    cargarProductos();
-  }, [cargarProductos]);
+    void consultarProductos();
+  }, [consultarProductos]);
 
 
   // El admin cambió productos o categorías: se actualiza todo en silencio, sin recargar la página.
@@ -107,6 +112,7 @@ export function useHome() {
     if (categoriaSeleccionada === 'todas' || categorias.length === 0) return;
     const sigueVisible = categorias.some((cat, index) =>
       Number(cat.nivel) === 1 && getCategoriaId(cat, index) === categoriaSeleccionada);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacciona a datos del servidor (la categoría elegida dejó de existir): reinicia la selección y vuelve a pedir productos; no es estado derivable del render
     if (!sigueVisible) handleSelectCategoria('todas');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categorias]);

@@ -5,6 +5,7 @@ import {
   type ConfiguracionDiagnostico as Configuracion, type SeleccionDiagnostico,
 } from '@/app/services/configuracionDiagnosticoService';
 import { useDominiosRealtime } from '@/app/realtime/useDominiosRealtime';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /** Selección guardada en el servidor, en la forma que edita el formulario. */
 const seleccionDe = (data: Configuracion): SeleccionDiagnostico => ({
@@ -34,9 +35,10 @@ export function useConfiguracionDiagnostico() {
     setValores(seleccionDe(data));
   };
 
+  // Al cambiar la sesión se descarta la configuración anterior (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([user?.correo], () => setConfiguracion(null));
   useEffect(() => {
     let activo = true;
-    setConfiguracion(null);
     if (!user) return;
     void consultarConfiguracionDiagnostico().then(data => { if (activo) identificar(data); })
       .catch(e => { if (activo) setError(e instanceof Error ? e.message : 'No se pudo cargar la configuración.'); });

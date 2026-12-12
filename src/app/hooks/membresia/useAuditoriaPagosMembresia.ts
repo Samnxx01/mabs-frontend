@@ -9,6 +9,7 @@
  * - Limpieza: cancela el temporizador y descarta respuestas obsoletas. Cache: NO EXISTE.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
 import { getApi } from '@/app/services/admin/auditoriaPagosMembresiaDialogService';
 import { conDetalleConciliacion, type ConciliacionCobro } from '@/app/services/pagos/conciliacionPago';
@@ -65,10 +66,9 @@ export function useAuditoriaPagosMembresia(open: boolean) {
     return () => window.clearTimeout(timer);
   }, [open, borrador, aplicados]);
 
-  const consultar = useCallback(async (silencioso = false) => {
+  /** Lee la página actual sin marcar `cargando`/`error` al inicio: lo hace el ajuste en render o `consultar`. */
+  const leer = useCallback(async (silencioso = false) => {
     const consultaId = ++ultimaConsulta.current;
-    if (!silencioso) setCargando(true);
-    setError('');
     try {
       const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
       if (aplicados.q.trim()) params.set('q', aplicados.q.trim());
@@ -92,10 +92,20 @@ export function useAuditoriaPagosMembresia(open: boolean) {
     }
   }, [pagina, aplicados]);
 
+  /** Consulta marcando primero la carga (si no es silenciosa) y limpiando el error. */
+  const consultar = useCallback(async (silencioso = false) => {
+    if (!silencioso) setCargando(true);
+    setError('');
+    await leer(silencioso);
+  }, [leer]);
+
+  // Al abrir o cambiar página/filtros (cambia `leer`) se marca la carga durante el render; el efecto solo dispara la lectura.
+  useAjustarAlCambiar([open, leer], () => { if (open) { setCargando(true); setError(''); } }, { incluirMontaje: true });
   useEffect(() => {
-    if (open) void consultar();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
+    if (open) void leer();
     return () => { ultimaConsulta.current += 1; };
-  }, [open, consultar]);
+  }, [open, leer]);
 
   // Tiempo real: si cambia una auditoría de pago (webhook de Wompi, aprobación manual, nuevo checkout) se refresca en silencio.
   usePagosMembresiaRealtime(() => consultar(true), open);

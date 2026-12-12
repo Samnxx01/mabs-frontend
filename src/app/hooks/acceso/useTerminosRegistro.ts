@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { obtenerTerminosRegistro, type TerminosRegistro } from '@/app/services/terminosRegistroService';
 
@@ -9,9 +10,10 @@ export function useTerminosRegistro() {
   const [error, setError] = useState('');
   const [aceptado, setAceptado] = useState(false);
   const [intento, setIntento] = useState(0);
+  // Al reintentar se reinicia el estado durante el render (en el montaje ya está en su valor inicial).
+  useAjustarAlCambiar([intento], () => { setCargando(true); setError(''); setDocumento(null); setAceptado(false); });
   useEffect(() => {
     let vigente = true;
-    setCargando(true); setError(''); setDocumento(null); setAceptado(false);
     obtenerTerminosRegistro().then(({ documento }) => {
       if (vigente) setDocumento(documento);
     }).catch(() => {

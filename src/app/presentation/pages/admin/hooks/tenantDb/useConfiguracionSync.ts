@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDbConfig, type SyncPreview } from '@/app/services/tenantDbService';
 import { resolveConfigRefId } from '../tenantDbManagerTipos';
 import { resolverConfigId, parseSyncFiltro } from './tenantDbCalculos';
+import { useAjustarAlCambiar } from '../useAjustarAlCambiar';
 
 type Opciones = {
   configs: TenantDbConfig[];
@@ -234,19 +235,22 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
 
   useEffect(() => {
     if (!dlgSync || !tenantSeleccionado) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarColeccionesSync(resolverConfigId(tenantSeleccionado), syncForm.sourceConfigId);
   }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, cargarColeccionesSync]);
 
-  useEffect(() => {
+  // Origen único: se autoselecciona durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncAutoSourceCandidates], () => {
     if (!dlgSync || !tenantSeleccionado) return;
     if (syncForm.sourceConfigId) return;
     if (syncAutoSourceCandidates.length !== 1) return;
 
     const unicoOrigen = resolverConfigId(syncAutoSourceCandidates[0]);
     setSyncForm((prev) => ({ ...prev, sourceConfigId: unicoOrigen }));
-  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncAutoSourceCandidates]);
+  }, { incluirMontaje: true });
 
-  useEffect(() => {
+  // Un origen que dejó de ser válido se descarta durante el render (setSyncPreview es un setter estable).
+  useAjustarAlCambiar([dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncSourceCandidates], () => {
     if (!dlgSync || !tenantSeleccionado) return;
     if (!syncForm.sourceConfigId) return;
 
@@ -259,7 +263,7 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
       setSyncCollections([]);
       setSyncPreview(null);
     }
-  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncSourceCandidates, setSyncPreview]);
+  }, { incluirMontaje: true });
 
   return {
     tenantSeleccionado,

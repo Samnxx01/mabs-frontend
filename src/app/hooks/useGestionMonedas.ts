@@ -72,6 +72,7 @@ export function useGestionMonedas() {
         }
     };
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- listarMonedas es también la recarga pública y por tiempo real y marca loading al iniciar; al montar la lectura debe arrancar aquí.
     useEffect(() => { listarMonedas(); }, [listarMonedas]);
     // Tiempo real: si las monedas cambian en otra sesión, la lista se actualiza sola.
     useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], listarMonedas);

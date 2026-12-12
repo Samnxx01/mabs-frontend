@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { getSocket } from '@/app/socket/socketService';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { patchCorreo, postReenviar, getApi } from '@/app/services/admin/auditoriaCorreoActivacionDialogService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { REGEX_CORREO, POR_PAGINA, FiltroEstado, FilaAuditoria, Respuesta, Props } from './auditoriaCorreoActivacionDialogTipos';
 
 /**
@@ -87,11 +88,13 @@ export function useAuditoriaCorreoActivacionDialog(props: Props) {
   }, [busqueda]);
 
 
+  // Al abrir o cambiar la consulta: marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, pagina, filtro, busquedaAplicada, recarga], () => {
+    if (open) { setCargando(true); setError(''); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let vigente = true;
-    setCargando(true);
-    setError('');
     const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
     if (filtro) params.set('estado', filtro);
     if (busquedaAplicada) params.set('q', busquedaAplicada);

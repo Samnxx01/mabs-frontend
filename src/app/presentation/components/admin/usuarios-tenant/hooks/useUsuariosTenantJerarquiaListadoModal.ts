@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { getJerarquiaUsuarios, type JerarquiaEvaluacionUsuarios } from '@/app/services/tenantUsuariosService';
 import { buildUsuariosSaTgTcDesdeJerarquia, type NivelJerarquiaTenant, type UsuarioJerarquiaNivelRow } from '@/app/presentation/utils/jerarquiaUsuariosFlatten';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { filtrarUsuarios, UsuariosTenantJerarquiaListadoModalProps } from './usuariosTenantJerarquiaListadoModalTipos';
 
 /**
@@ -69,12 +70,16 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
   }, []);
 
 
-  useEffect(() => {
+  // Al cerrar se limpian búsqueda y pestaña durante el render (no en el efecto).
+  useAjustarAlCambiar([open], () => {
     if (!open) {
       setBusqueda('');
       setTab('todos');
-      return;
     }
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (!open) return;
     // Evita recargar al reabrir el modal: reutiliza los datos si se cargaron hace menos de 60 s.
     if (Date.now() - ultimaCargaRef.current < 60_000) return;
     ultimaCargaRef.current = Date.now();

@@ -7,6 +7,7 @@ import {
   type RegisUsuRolOption as RolOption,
 } from '@/app/services/tenantUsuariosService';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /** Formulario en blanco del alta directa. */
 const FORMULARIO_INICIAL = {
@@ -37,10 +38,9 @@ export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: Opcio
   const perfilSeleccionadoRef = useRef('');
   useEffect(() => { perfilSeleccionadoRef.current = form.perfilSuperAdmin; }); // refleja la última versión sin escribir el ref durante el render
 
-  const cargarOpciones = useCallback(async () => {
-    setLoadingOptions(true);
-    try {
-      const { perfilesSuperAdmin: opcionesNuevas, roles: rolesNuevos } = await obtenerOpcionesRegisUsu();
+  /** Consulta las opciones con promesas; `loadingOptions` lo enciende `cargarOpciones` o, al abrir, el ajuste de abajo. */
+  const consultarOpciones = useCallback(() => obtenerOpcionesRegisUsu()
+    .then(({ perfilesSuperAdmin: opcionesNuevas, roles: rolesNuevos }) => {
       setOptions((anteriores) => {
         const seleccionado = perfilSeleccionadoRef.current;
         if (!seleccionado || opcionesNuevas.some((row) => row.id === seleccionado)) {
@@ -51,17 +51,26 @@ export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: Opcio
         return opcionSostenida ? [opcionSostenida, ...opcionesNuevas] : opcionesNuevas;
       });
       setRoles(rolesNuevos);
-    } catch {
+    })
+    .catch(() => {
       setOptions(perfiles);
-    } finally {
-      setLoadingOptions(false);
-    }
-  }, [perfiles]);
+    })
+    .finally(() => setLoadingOptions(false)), [perfiles]);
+
+  const cargarOpciones = useCallback(async () => {
+    setLoadingOptions(true);
+    await consultarOpciones();
+  }, [consultarOpciones]);
+
+  // Al cerrar se descarta el formulario; al abrir se enciende la carga (durante el render, no en el efecto).
+  useAjustarAlCambiar([open, consultarOpciones], () => {
+    if (!open) { setForm(FORMULARIO_INICIAL); setPerfilSelectOpen(false); }
+    else setLoadingOptions(true);
+  }, { incluirMontaje: true });
 
   useEffect(() => {
-    if (!open) { setForm(FORMULARIO_INICIAL); setPerfilSelectOpen(false); return; }
-    void cargarOpciones();
-  }, [open, cargarOpciones]);
+    if (open) void consultarOpciones();
+  }, [open, consultarOpciones]);
 
   useGobernanzaRealtime(async (evento) => {
     if (!open) return;

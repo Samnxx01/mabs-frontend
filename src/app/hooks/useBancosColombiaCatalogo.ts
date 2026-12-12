@@ -25,6 +25,7 @@ export function useBancosColombiaCatalogo(): {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar es también la recarga pública (recargar) y marca loading al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
     void cargar();
   }, [cargar]);
 

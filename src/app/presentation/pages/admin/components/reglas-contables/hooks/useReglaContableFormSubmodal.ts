@@ -7,6 +7,7 @@ import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/enti
 import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
 import { useGuardarAlcanceFormulario } from '@/app/hooks/useGuardarAlcanceFormulario';
 import { TenantOption, DraftRegla, draftInicial, draftDesdeRegistro, errorMessage, ReglaContableFormSubmodalProps } from './reglaContableFormSubmodalTipos';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de ReglaContableFormSubmodal. Las llamadas HTTP van por los servicios;
@@ -48,11 +49,15 @@ export function useReglaContableFormSubmodal(props: ReglaContableFormSubmodalPro
   const [tenantsSel, setTenantsSel] = useState<string[]>([]);
 
 
-  useEffect(() => {
+  // Al abrir (o cambiar de registro): reinicia borrador y selección durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, registro], () => {
     if (!open) return;
     setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
     setTenantsSel([]);
     setAyudaBasesVisible(false);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!open) return;
     if (!registro) {
       // Tenants de la rama del JWT (tenantjerarquiacounters). Sin selección aplica al tenant actual.
       reglasContablesService.listarTenantsAutorizables()
@@ -174,9 +179,9 @@ export function useReglaContableFormSubmodal(props: ReglaContableFormSubmodalPro
     });
   };
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, esEdicion, capacidadAlcance.preferencia], () => {
     if (open && !esEdicion && capacidadAlcance.preferencia) setTenantsSel(capacidadAlcance.preferencia.tenantIds || []);
-  }, [open, esEdicion, capacidadAlcance.preferencia]);
+  }, { incluirMontaje: true });
   const guardadoAlcance = useGuardarAlcanceFormulario({ formulario: 'reglas-contables', capacidad: capacidadAlcance,
     valores: { tenantIds: tenantsSel }, bloqueado: submitting || bloqueo.soloLectura });
   return {

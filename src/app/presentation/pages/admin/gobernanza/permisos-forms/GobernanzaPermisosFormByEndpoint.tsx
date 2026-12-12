@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { GobernanzaFormularioPorRuta } from '../GobernanzaFormularioPorRuta';
+import { GobernanzaFormularioResuelto } from '../GobernanzaFormularioResuelto';
 
 import { resolverPermisosFormComponent } from './gobernanzaPermisosFormRegistry';
 import type { GobernanzaPermisosFormProps } from './types';
@@ -18,8 +19,7 @@ export function GobernanzaPermisosFormByEndpoint({
   const Form = resolverPermisosFormComponent(formularioComponent);
 
   if (Form) {
-    // eslint-disable-next-line react-hooks/static-components -- falso positivo: Form sale de un registro de módulo fijo (mismo componente para el mismo nombre), no se crea en el render.
-    return <Form embeddedApiForm={embeddedApiForm} {...props} />;
+    return <GobernanzaFormularioResuelto componente={Form} propiedades={{ embeddedApiForm, ...props }} />;
   }
 
   if (embeddedApiForm) {

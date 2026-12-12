@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { esAlcanceSuperAdminOTenantGlobal } from '@/app/services/acceso/alcanceUsuarios';
 import {
   FORMULARIO_USUARIO_SUPERADMIN_VACIO,
@@ -73,24 +74,31 @@ export function useUsuarioSuperAdminForm({
     return tenantSuperAdminIdDesdeToken(token);
   }, [token, user, tenantSuperAdminIdFromScope]);
 
+  const puedeListarTenants = !token || esAlcanceSuperAdminOTenantGlobal(scope);
+
+  // Reinicios e indicadores de carga durante el render (no en el efecto de abajo).
+  useAjustarAlCambiar(
+    [open, token, scope, tenantSuperAdminIdFromJwt, tenantSuperAdminIdFromScope, bajoTenantSuperAdminIdPublico],
+    () => {
+      if (!open) {
+        setForm(FORMULARIO_USUARIO_SUPERADMIN_VACIO);
+        setPublicTenantsError(false);
+        return;
+      }
+      if (!puedeListarTenants) {
+        setPublicTenants([]);
+        setPublicTenantsError(false);
+        return;
+      }
+      setLoadingPublicTenants(true);
+      setPublicTenantsError(false);
+    },
+    { incluirMontaje: true },
+  );
+
   useEffect(() => {
-    if (!open) {
-      setForm(FORMULARIO_USUARIO_SUPERADMIN_VACIO);
-      setPublicTenantsError(false);
-      return;
-    }
+    if (!open || !puedeListarTenants) return;
 
-    const puedeListarTenants =
-      !token || esAlcanceSuperAdminOTenantGlobal(scope);
-
-    if (!puedeListarTenants) {
-      setPublicTenants([]);
-      setPublicTenantsError(false);
-      return;
-    }
-
-    setLoadingPublicTenants(true);
-    setPublicTenantsError(false);
     getTenantsSuperAdmin(
       Boolean(token),
       bajoTenantSuperAdminIdPublico
@@ -122,7 +130,7 @@ export function useUsuarioSuperAdminForm({
         setPublicTenantsError(true);
       })
       .finally(() => setLoadingPublicTenants(false));
-  }, [open, token, scope, tenantSuperAdminIdFromJwt, tenantSuperAdminIdFromScope, bajoTenantSuperAdminIdPublico]);
+  }, [open, token, scope, puedeListarTenants, tenantSuperAdminIdFromJwt, tenantSuperAdminIdFromScope, bajoTenantSuperAdminIdPublico]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));

@@ -53,6 +53,7 @@ export function useBannerLivePreview(props: Props) {
 
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL de objeto se crea y se revoca en el mismo efecto (también en StrictMode); crearla en el render o con useMemo la dejaría revocada por la limpieza del montaje simulado
     if (!archivo) { setLocal(null); return; }
     const url = URL.createObjectURL(archivo);
     setLocal({ archivo, url });

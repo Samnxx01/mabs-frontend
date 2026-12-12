@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { listarRolesCorporativos } from '@/app/services/rolesTenantService';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import {
   cambiosRolCorporativo,
   rolesCorporativosUnicos,
@@ -32,12 +33,15 @@ export function useRolCorporativoEdit({ open, onClose, usuario, onSave }: Opcion
   );
 
   // Cargar roles corporativos y pre-rellenar form al abrir
+  useAjustarAlCambiar([open, usuario], () => {
+    if (!open || !usuario) return;
+    setForm({ rol: usuario.rol ?? '', password: '' });
+    setLoadingRoles(true);
+  }, { incluirMontaje: true });
+
   useEffect(() => {
     if (!open || !usuario) return;
 
-    setForm({ rol: usuario.rol ?? '', password: '' });
-
-    setLoadingRoles(true);
     listarRolesCorporativos()
       .then((data) => setRoles(rolesCorporativosUnicos(data)))
       .catch(() => setRoles([]))

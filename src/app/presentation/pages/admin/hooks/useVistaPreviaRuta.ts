@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { previewRoute } from '@/app/services/routesService';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 export function useVistaPreviaRuta() {
   const [search] = useSearchParams();
   const id = search.get('rutaId') || '';
   const [path, setPath] = useState('');
   const [error, setError] = useState('');
+  // Cada ruta nueva reinicia el resultado durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([id], () => {
+    setPath('');
+    setError(id ? '' : 'Selecciona una ruta desde Gestión de Rutas.');
+  }, { incluirMontaje: true });
   useEffect(() => {
     let active = true;
-    setPath(''); setError('');
-    if (!id) { setError('Selecciona una ruta desde Gestión de Rutas.'); return; }
+    if (!id) return;
     previewRoute(id).then((response) => {
       if (!active) return;
       const destination = response.data?.path;

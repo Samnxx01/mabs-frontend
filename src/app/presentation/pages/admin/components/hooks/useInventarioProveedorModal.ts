@@ -7,6 +7,7 @@ import { type InventarioProveedorDraft } from '@/app/types/inventarioProductosPr
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { toast } from 'react-toastify';
 import { GeoDepartamento, GeoPais, draftInicial, RESPONSABILIDADES_OFICIALES, RESPONSABILIDAD_COMODIN, TipoProveedorDraft, tipoProveedorInicial, getTipoProveedorId, getTipoIdDeProveedor, InventarioProveedorModalProps } from './inventarioProveedorModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de InventarioProveedorModal. Las llamadas HTTP van por los servicios;
@@ -121,7 +122,8 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
   };
 
 
-  useEffect(() => {
+  // Al abrir (o cambiar de proveedor): carga el borrador durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([cargarResponsabilidades, open, proveedor], () => {
     if (!open) return;
     setDraft(proveedor ? {
       nombre: proveedor.nombre || '', nit: proveedor.nit || '', correo: proveedor.correo || '',
@@ -130,6 +132,10 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
       paisId: proveedor.paisId || '1', departamentoId: proveedor.departamentoId || '', ciudadId: proveedor.ciudadId || '',
       aplicaIva: proveedor.aplicaIva === true, responsabilidadesFiscales: [],
     } : draftInicial);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarCatalogos();
     void cargarResponsabilidades();
 
@@ -159,13 +165,17 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
   }, [cargarResponsabilidades, open, proveedor]);
 
 
-  useEffect(() => {
+  // Al cerrar el modal de tipos: reinicia su edición durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([tipoModalOpen], () => {
     if (!tipoModalOpen) {
       setEditingTipoId(null);
       setTipoDraft(tipoProveedorInicial);
       setTipoDeleteTarget(null);
-      return;
     }
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!tipoModalOpen) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void refreshTiposProveedor();
   }, [tipoModalOpen, refreshTiposProveedor]);
 

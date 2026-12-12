@@ -8,6 +8,7 @@ import {
   normalizarRegistroLibroFiscal,
   registroLibroFiscalVacio,
 } from '@/app/services/inventario/libroFiscalCatalogo';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 export type CatalogoTenantModo = 'tipos-libro' | 'periodicidades';
 
@@ -31,11 +32,13 @@ export function useInventarioLibroFiscalCatalogoTenantModal({ open, modo, onSave
     return inventarioService.guardarPeriodicidadesLibroFiscalCatalogo(data);
   }, [modo]);
 
+  // Al abrir (o cambiar de catálogo): reinicio durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, cargar], () => {
+    if (open) { setLoading(true); setDraft(registroLibroFiscalVacio()); }
+  }, { incluirMontaje: true });
   React.useEffect(() => {
     if (!open) return;
     let mounted = true;
-    setLoading(true);
-    setDraft(registroLibroFiscalVacio());
     cargar()
       .then((data) => {
         if (mounted) setRows(data);

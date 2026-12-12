@@ -92,6 +92,7 @@ export function useTercerosCrudModal(props: Props) {
 
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarTiposPersona();
     void getCarritoCatalogosFacturacion()
       .then((response) => setCatalogos(response.data as Catalogos))

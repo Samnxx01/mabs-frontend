@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import inventarioService, {
   type ComprobanteEntradaAjuste,
   type ComprobanteEntradaAjusteItem,
@@ -33,17 +34,22 @@ export function useComprobantesEntradaAjuste({ recepcionCompraId, onSelect, tipo
   const [comprobantes, setComprobantes] = useState<ComprobanteEntradaAjuste[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    onSelect(null);
+  // Al cambiar la dirección se ajusta el estado de carga durante el render (también al montar, donde `loading` nace en true).
+  useAjustarAlCambiar([tipoAjusteDireccion], () => {
     if (!tipoAjusteDireccion) {
       setComprobantes([]);
       setLoading(false);
-      return;
+    } else {
+      setLoading(true);
     }
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    onSelect(null);
+    if (!tipoAjusteDireccion) return;
     let mounted = true;
     const load = async (): Promise<void> => {
       try {
-        setLoading(true);
         const data = await inventarioService.listarComprobantesEntradaAjustes();
         if (!mounted) return;
         const asociados = tipoAjusteDireccion === 'NEGATIVO'

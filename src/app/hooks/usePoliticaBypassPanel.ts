@@ -79,10 +79,12 @@ export function usePoliticaBypassPanel() {
   }, [filtrosQuery]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargarFiltros valida refs de vigencia/solicitud y marca loadingFiltros antes de pedir; no es ajustable en render sin leer refs.
     void cargarFiltros(filtrosQuery);
   }, [cargarFiltros, filtrosQuery, filterTenantSA, filterTenantGlobal, filterUsuario]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar valida refs de vigencia/solicitud y marca loading antes de pedir; es también el refresco en vivo y no es ajustable en render sin leer refs.
     void cargar();
   }, [cargar]);
 

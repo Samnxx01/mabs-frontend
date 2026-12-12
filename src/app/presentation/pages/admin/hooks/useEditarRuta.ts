@@ -8,6 +8,7 @@ import { iniciarGraciaRedireccion } from '@/app/router/redireccionRutasGuard';
 import { getComponentLabel } from '@/app/router/componentRegistry';
 import { cambiosRuta, rutaAFormulario, validarRutaForm, type RutaForm } from '../editar-ruta/editarRutaForm';
 import { EditarRutaProps } from './editarRutaTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de EditarRuta. Las llamadas HTTP van por los servicios;
@@ -53,9 +54,10 @@ export function useEditarRuta(props: EditarRutaProps) {
   const [confirmarGuardado, setConfirmarGuardado] = useState(false);
 
 
+  // Cada recarga de catálogos marca la carga durante el render (el estado ya nace cargando).
+  useAjustarAlCambiar([revision], () => { setCargando(true); setError(''); });
   useEffect(() => {
     let activo = true;
-    setCargando(true); setError('');
     Promise.all([getAllRoutes(), getTiposNodoRuta(), getAccessTypes()])
       .then(([lista, catalogoTipos, catalogoAccesos]) => {
         if (!activo) return;
@@ -69,10 +71,15 @@ export function useEditarRuta(props: EditarRutaProps) {
   }, [revision]);
 
 
+  // Cada lectura de ruta reinicia el formulario durante el render (sin cascada desde el efecto).
+  // `error` solo se lee como guarda, igual que en el efecto.
+  useAjustarAlCambiar([rutaId, cargando, tipos, revision], () => {
+    if (!rutaId || cargando || error) return;
+    setLeyendo(true); setRuta(null); setForm(null); setOriginal(null);
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!rutaId || cargando || error) return;
     let activo = true;
-    setLeyendo(true); setRuta(null); setForm(null); setOriginal(null);
     getRouteById(rutaId).then((response) => {
       if (!activo) return;
       if (!response.success || !response.data) throw new Error(response.message || 'Ruta no disponible.');

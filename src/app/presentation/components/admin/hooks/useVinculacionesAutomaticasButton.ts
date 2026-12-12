@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { esUsuarioDios } from '@/app/utils/esDios';
 import { getSocket } from '@/app/socket/socketService';
 import { SOCKET_INSTANCE_CREATED_EVENT } from '@/app/socket/socketService';
@@ -41,19 +42,24 @@ export function useVinculacionesAutomaticasButton() {
   }, [aviso]);
 
 
-  const cargar = useCallback(async (): Promise<VinculacionAutomatica[]> => {
-    setCargando(true);
-    try {
-      const lista = await vinculacionesAutomaticasService.listar();
+  /** Consulta la lista con promesas; `cargando` se enciende en `cargar` o, al montar siendo DIOS, en el ajuste de abajo. */
+  const consultar = useCallback((): Promise<VinculacionAutomatica[]> => vinculacionesAutomaticasService.listar()
+    .then((lista) => {
       setFilas(lista);
       return lista;
-    } catch {
-      /* se conserva la última lista */
-      return [];
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+    })
+    // se conserva la última lista
+    .catch((): VinculacionAutomatica[] => [])
+    .finally(() => setCargando(false)), []);
+
+  const cargar = useCallback(async (): Promise<VinculacionAutomatica[]> => {
+    setCargando(true);
+    return consultar();
+  }, [consultar]);
+
+  useAjustarAlCambiar([esDios], () => {
+    if (esDios) setCargando(true);
+  }, { incluirMontaje: true });
 
 
   // El "visto" se calcula con la fecha del SERVIDOR (la de la última vinculación), no con el reloj del equipo:
@@ -68,8 +74,8 @@ export function useVinculacionesAutomaticasButton() {
 
 
   useEffect(() => {
-    if (esDios) void cargar();
-  }, [esDios, cargar]);
+    if (esDios) void consultar();
+  }, [esDios, consultar]);
 
 
   // Avisos en vivo: la instancia del socket puede crearse después de montar el botón.

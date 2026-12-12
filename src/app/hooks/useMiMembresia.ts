@@ -31,15 +31,21 @@ export function useMiMembresia(): EstadoMiMembresia {
     }
   }, []);
 
+  // Al iniciar o cerrar sesión se reinicia el estado durante el render (en el montaje `cargando` ya nace según la sesión).
+  const [sesionPrevia, setSesionPrevia] = useState(isAuthenticated);
+  if (sesionPrevia !== isAuthenticated) {
+    setSesionPrevia(isAuthenticated);
+    if (!isAuthenticated) { setDatos(null); setCargando(false); } else setCargando(true);
+  }
+
   useEffect(() => {
-    if (!isAuthenticated) {
-      setDatos(null);
-      setCargando(false);
-      return;
-    }
-    setCargando(true);
-    void refrescar(false).finally(() => setCargando(false));
-  }, [isAuthenticated, refrescar]);
+    if (!isAuthenticated) return;
+    // Misma lectura que `refrescar(false)`, encadenada para no escribir estado de forma síncrona.
+    void getMiMembresia(false)
+      .then((nuevos) => setDatos(nuevos))
+      .catch(() => { /* se conserva lo último conocido */ })
+      .finally(() => setCargando(false));
+  }, [isAuthenticated]);
 
   // Los eventos del servidor piden el estado actual (ignoran la copia corta); las instancias que reciben el mismo evento comparten la petición.
   const refrescarPorEvento = useCallback(() => refrescar(true), [refrescar]);

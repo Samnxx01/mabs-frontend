@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
 import {
   actualizarTipoPublicidad,
@@ -35,21 +36,29 @@ export function useTiposPublicidad(open: boolean, onCatalogoActualizado?: () => 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  /** Consulta el catálogo con promesas; los indicadores se encienden en `cargar` o, al abrir, en el ajuste de abajo. */
+  const consultar = useCallback(() => listarTiposPublicidad()
+    .then(setTipos)
+    .catch((err: unknown) => setError(mensajeDe(err, 'No se pudo cargar el catalogo')))
+    .finally(() => setLoading(false)), []);
+
   const cargar = useCallback(async () => {
     setLoading(true);
     setError('');
-    try {
-      setTipos(await listarTiposPublicidad());
-    } catch (err: unknown) {
-      setError(mensajeDe(err, 'No se pudo cargar el catalogo'));
-    } finally {
-      setLoading(false);
+    await consultar();
+  }, [consultar]);
+
+  // Al abrir el diálogo se enciende la carga y se limpia el error durante el render (no en el efecto).
+  useAjustarAlCambiar([open], () => {
+    if (open) {
+      setLoading(true);
+      setError('');
     }
-  }, []);
+  }, { incluirMontaje: true });
 
   useEffect(() => {
-    if (open) void cargar();
-  }, [open, cargar]);
+    if (open) void consultar();
+  }, [open, consultar]);
 
   const cancelarEdicion = (): void => {
     setEditandoId('');

@@ -13,6 +13,7 @@ import { isReferidoTokenComplete, resolveReferidoToken } from '@/app/utils/refer
 import { type MembresiaPlanUi, normalizeMembresiaPlanFromApi, pickPlanesCheckout, resolveMembershipGuestSessionId, type MembresiaPlanApi } from '@/app/utils/membershipPlanUtils';
 import { useMembershipPaymentForm } from '@/app/hooks/useMembershipPaymentForm';
 import { useCloudflareGate } from '@/app/hooks/useCloudflareGate';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { invalidateAttributionAttempt } from '@/app/services/attributionInvalidation';
 import { consultarEstadoPagoMembresia, postMembresiaSeguridadCancelarEnlacePago, getSeguridadListarParametrizacionMembresiaReferido } from '@/app/services/membresia/membershipPaymentService';
 import { normalizeMembershipPriceFromApiLegacy, steps } from './membershipPaymentTipos';
@@ -26,6 +27,14 @@ const wompiStatusToEstado = (status: string): 'aprobada' | 'pendiente' | 'rechaz
   if (s === 'APPROVED') return 'aprobada';
   if (s === 'PENDING') return 'pendiente';
   return 'rechazada';
+};
+
+/** Mensaje de error si el token de invitación falta o está incompleto; `null` si es utilizable. */
+const mensajeTokenInvalido = (token: string | undefined): string | null => {
+  const normalizedToken = token?.trim() || '';
+  if (!normalizedToken) return 'El enlace de inscripción no contiene un token de invitación.';
+  if (!isReferidoTokenComplete(normalizedToken)) return 'El token del enlace de inscripción está incompleto o no tiene un formato válido.';
+  return null;
 };
 
 /**
@@ -75,22 +84,28 @@ export function useMembershipPayment() {
     || sessionStorage.getItem('mabs_referidos_flow') === '1';
 
 
-  useEffect(() => {
+  // Estado inicial del enlace corto al cambiar sus entradas: se ajusta durante el render (no en el efecto de abajo).
+  useAjustarAlCambiar([linkCodeInUrl, location.search, tokenFromPath, token], () => {
     if (!linkCodeInUrl) {
       setShortLinkState('idle');
       return;
     }
+    const currentToken = resolveReferidoToken(
+      resolvePublicAttributionContext(location.search).ref,
+      tokenFromPath,
+    );
+    setShortLinkState(currentToken && isReferidoTokenComplete(currentToken) ? 'idle' : 'waiting');
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (!linkCodeInUrl) return;
 
     const currentToken = resolveReferidoToken(
       resolvePublicAttributionContext(location.search).ref,
       tokenFromPath,
     );
-    if (currentToken && isReferidoTokenComplete(currentToken)) {
-      setShortLinkState('idle');
-      return;
-    }
+    if (currentToken && isReferidoTokenComplete(currentToken)) return;
 
-    setShortLinkState('waiting');
     const timeout = window.setTimeout(() => setShortLinkState('error'), 15000);
     const poll = window.setInterval(() => {
       const stillHasCode = getAttributionLinkCodeFromSearch(getNavigationSearch());
@@ -122,11 +137,8 @@ export function useMembershipPayment() {
   }, [linkCodeInUrl, location.search, tokenFromPath, token]);
 
 
-  useEffect(() => {
-    if (token && isReferidoTokenComplete(token) && shortLinkState !== 'idle') {
-      setShortLinkState('idle');
-    }
-  }, [token, shortLinkState]);
+  // Con el token ya completo el enlace corto deja de esperar (ajuste durante el render, no en un efecto).
+  if (token && isReferidoTokenComplete(token) && shortLinkState !== 'idle') setShortLinkState('idle');
 
 
   const guestSessionIdFromUrl = searchParams.get('guestSessionId')?.trim() || '';
@@ -238,6 +250,7 @@ export function useMembershipPayment() {
   useEffect(() => {
     if (!resultado || resultado.estado !== 'pendiente' || !pollingActive || pollCount >= maxPolls) {
       if (pollingActive) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- detener el sondeo va junto al registro y al aviso de tiempo agotado, que deben ocurrir una sola vez al pasar de activo a detenido; no se puede derivar en el render
         setPollingActive(false);
         console.log('Polling detenido:', { pollCount, maxPolls });
         // Si se detuvo por timeout, mostrar mensaje
@@ -335,18 +348,26 @@ export function useMembershipPayment() {
 
 
   // Precios activos: requiere token de referido (checkout) o sesión (admin)
-  useEffect(() => {
+  // Estado previo a cada consulta de planes (token inválido, o indicador de carga encendido): se ajusta durante el render.
+  useAjustarAlCambiar([token, isResolvingShortLink, guestSessionIdFromUrl, searchParams, resolveGuestSessionId], () => {
     if (isResolvingShortLink) return;
-
-    const normalizedToken = token?.trim() || '';
-    if (!normalizedToken || !isReferidoTokenComplete(normalizedToken)) {
-      const message = !normalizedToken
-        ? 'El enlace de inscripción no contiene un token de invitación.'
-        : 'El token del enlace de inscripción está incompleto o no tiene un formato válido.';
+    const message = mensajeTokenInvalido(token);
+    if (message) {
       setLoadingPrice(false);
       setPlanes([]);
       setPlanSeleccionado(null);
       setTokenValidationError(message);
+      return;
+    }
+    setLoadingPrice(true);
+    setTokenValidationError(null);
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (isResolvingShortLink) return;
+
+    const message = mensajeTokenInvalido(token);
+    if (message) {
       if (tokenAlertShownRef.current !== message) {
         tokenAlertShownRef.current = message;
         toast.error(message, { toastId: 'membresia-token-invalido', autoClose: 7000 });
@@ -356,17 +377,14 @@ export function useMembershipPayment() {
 
     let cancelled = false;
 
-    async function loadPlanes() {
-      try {
-        setLoadingPrice(true);
-        setTokenValidationError(null);
-        const guestSessionHeader = resolveGuestSessionId();
-        const headers = membershipRequestHeaders(token, guestSessionHeader);
-        if (guestSessionHeader) {
-          headers['x-guest-session-id'] = guestSessionHeader;
-        }
-        const json = await getSeguridadListarParametrizacionMembresiaReferido(token, searchParams, headers);
-
+    // Con promesas (los setState quedan dentro de callbacks); el indicador de carga ya se encendió en el ajuste de arriba.
+    const guestSessionHeader = resolveGuestSessionId();
+    const headers = membershipRequestHeaders(token, guestSessionHeader);
+    if (guestSessionHeader) {
+      headers['x-guest-session-id'] = guestSessionHeader;
+    }
+    getSeguridadListarParametrizacionMembresiaReferido(token, searchParams, headers)
+      .then((json) => {
         const rawList: MembresiaPlanApi[] = Array.isArray(json?.data) ? json.data : [];
         const normalizados = rawList
           .map((row) => normalizeMembresiaPlanFromApi(row))
@@ -376,7 +394,8 @@ export function useMembershipPayment() {
         if (cancelled) return;
         setPlanes(lista);
         setPlanSeleccionado(lista[0] ?? null);
-      } catch (err) {
+      })
+      .catch((err: unknown) => {
         if (!cancelled) {
           const backendMessage = err instanceof Error
             ? err.message.replace(/^\[\d+\]\s*/, '')
@@ -390,11 +409,10 @@ export function useMembershipPayment() {
             toast.error(message, { toastId: 'membresia-token-backend', autoClose: 7000 });
           }
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setLoadingPrice(false);
-      }
-    }
-    void loadPlanes();
+      });
 
     return () => {
       cancelled = true;

@@ -26,8 +26,15 @@ export const useMembership = (): UseMembershipReturn => {
         }
     };
 
+    // Carga inicial al montar (`loading` nace en true); misma lectura que `loadMembershipData`, encadenada para no escribir estado de forma síncrona.
     useEffect(() => {
-        void loadMembershipData();
+        void getCurrentMembership()
+            .then((data) => setMembershipData(data))
+            .catch((error) => {
+                console.error('Error loading membership data:', error);
+                setMembershipData(null);
+            })
+            .finally(() => setLoading(false));
     }, []);
 
     const refreshMembership = async (): Promise<void> => {

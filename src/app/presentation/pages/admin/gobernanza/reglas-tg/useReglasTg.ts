@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from '@/app/services/politicasRuntimeService';
 import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import {
@@ -31,7 +32,8 @@ export function useReglasTg(modo: ModoReglasTg) {
   const [vistaIds, setVistaIds] = useState<string[]>([]);
   const [accionIds, setAccionIds] = useState<string[]>([]);
   const [politicaIds, setPoliticaIds] = useState<string[]>([]);
-  const [cargando, setCargando] = useState(false);
+  // Nace en true: el primer efecto siempre consulta los tenants globales al montar.
+  const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   /** En modo crear: regla ya guardada del TG cuyos checks se precargaron (null = nada que precargar). */
   const [precarga, setPrecarga] = useState<{ vistas: number; acciones: number; politicas: number } | null>(null);
@@ -40,9 +42,11 @@ export function useReglasTg(modo: ModoReglasTg) {
   const necesitaRegla = modo !== 'crear';
   const regla = useMemo(() => reglas.find((r) => r.xReglaId === reglaId) ?? null, [reglas, reglaId]);
 
+  // Al cambiar de modo (necesitaCatalogo) se vuelve a consultar: se enciende el indicador durante el render.
+  useAjustarAlCambiar([necesitaCatalogo], () => setCargando(true));
+
   useEffect(() => {
     let activo = true;
-    setCargando(true);
     void Promise.all([
       listarTenantGlobalesTg(),
       necesitaCatalogo
@@ -60,27 +64,37 @@ export function useReglasTg(modo: ModoReglasTg) {
     return () => { activo = false; };
   }, [necesitaCatalogo]);
 
-  const recargarReglas = useCallback(async (tg: string, conservar = '') => {
-    if (!tg || !necesitaRegla) { setReglas([]); return; }
-    const filas = await listarReglasTg(tg);
+  /** Lee las reglas del tenant y las vuelca en el estado (los `setState` ocurren al resolver la petición). */
+  const aplicarReglasDe = useCallback((tg: string, conservar = ''): Promise<void> => listarReglasTg(tg).then((filas) => {
     setReglas(filas);
     setReglaId((prev) => {
       const objetivo = conservar || prev;
       if (filas.some((r) => r.xReglaId === objetivo)) return objetivo;
       return filas.length === 1 ? filas[0].xReglaId : '';
     });
-  }, [necesitaRegla]);
+  }), []);
 
-  // Cambia el tenant global: techo (vistas/acciones permitidas) + reglas del tenant.
-  useEffect(() => {
+  const recargarReglas = useCallback(async (tg: string, conservar = ''): Promise<void> => {
+    if (!tg || !necesitaRegla) { setReglas([]); return; }
+    await aplicarReglasDe(tg, conservar);
+  }, [necesitaRegla, aplicarReglasDe]);
+
+  // Cambia el tenant global (o lo que define la carga): se reinicia la selección durante el render y
+  // se enciende el indicador solo si hay tenant; el efecto de abajo consulta techo + reglas.
+  useAjustarAlCambiar([tenantId, modo, necesitaCatalogo, recargarReglas], () => {
     setReglaId(''); setReglas([]); setCatalogo(null);
     setVistaIds([]); setAccionIds([]); setPoliticaIds([]); setPrecarga(null);
+    if (tenantId) setCargando(true);
+  });
+
+  // Techo (vistas/acciones permitidas) + reglas del tenant global elegido.
+  useEffect(() => {
     if (!tenantId) return undefined;
     let activo = true;
-    setCargando(true);
     void Promise.all([
       necesitaCatalogo ? obtenerCatalogoTg(tenantId) : Promise.resolve(null),
-      recargarReglas(tenantId),
+      // Sin necesidad de reglas el estado ya quedó vacío en el ajuste de arriba.
+      necesitaRegla ? aplicarReglasDe(tenantId) : Promise.resolve(),
       // En "crear" las reglas no se listan en pantalla, pero se leen para precargar los checks.
       modo === 'crear' ? listarReglasTg(tenantId).catch(() => [] as ReglaTg[]) : Promise.resolve([] as ReglaTg[]),
     ])
@@ -102,15 +116,15 @@ export function useReglasTg(modo: ModoReglasTg) {
       .catch((e) => toast.error(mensajeDe(e, 'No se pudo consultar el tenant global.')))
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [tenantId, modo, necesitaCatalogo, recargarReglas]);
+  }, [tenantId, modo, necesitaCatalogo, necesitaRegla, aplicarReglasDe]);
 
   // Al elegir la regla a actualizar se precargan sus vistas, acciones y políticas.
-  useEffect(() => {
+  useAjustarAlCambiar([modo, regla], () => {
     if (modo !== 'actualizar') return;
     setVistaIds(regla?.vistaIds ?? []);
     setAccionIds(regla?.accionIds ?? []);
     setPoliticaIds(regla?.politicaIds ?? []);
-  }, [modo, regla]);
+  });
 
   // Tiempo real: otra sesión cambió reglas → releer la lista sin mover al usuario de pantalla.
   useEffect(() => {

@@ -12,7 +12,9 @@ import { resolverSeleccionAccionGobernanza } from '@/app/services/gobernanza/sup
 import type { GobernanzaModuloConfigApi, GobernanzaModuloMenuAccion } from '@/app/types/gobernanza/support/gobernanzaModuloApiTypes';
 import type { EndpointSpec } from '@/app/types/gobernanza/support/parametrosGobernanzaTypes';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+type ResultadoMenuOperativo = Awaited<ReturnType<typeof fetchGobernanzaModuloOperativo>>;
 function apiModuloToConfig(api: GobernanzaModuloConfigApi): GobernanzaModuloConfig {
     return {
         slug: api.slug,
@@ -83,7 +85,134 @@ export function useGobernanzaModuloMenu({ moduloSlug, sectionKey = null, menuPat
     const [saJerarquiaConCorporativo, setSaJerarquiaConCorporativo] = useState(false);
     const [menuConfigCount, setMenuConfigCount] = useState(0);
     const [selectedActionId, setSelectedActionId] = useState('');
-    const refreshMenu = useCallback(async () => {
+    /** Consulta el menú operativo y resuelve acciones y configs; no toca estado (los `setState` van en `aplicarMenu`). */
+    const obtenerMenu = useCallback(async () => {
+        const res = await fetchGobernanzaModuloOperativo({
+            section: sectionQuery,
+            menuPath: menuPathNorm || undefined,
+            hubOperaciones: operacionesHub,
+            tipoSection: tipoSectionNorm || undefined,
+        });
+        let acciones = Array.isArray(res.acciones) ? res.acciones : [];
+        let configs = filtrarConfigsConAlcancesParametrizados(Array.isArray(res.configs) ? res.configs : []);
+        if (operacionesHub) {
+            const completos = Array.isArray(res.configsCompletos) ? res.configsCompletos : [];
+            if (completos.length) {
+                configs = filtrarConfigsConAlcancesParametrizados(completos);
+            }
+            else {
+                try {
+                    const raw = await fetchGobernanzaModuloConfigs(sectionQuery, {
+                        tipoSection: tipoSectionNorm || undefined,
+                    });
+                    const full = Array.isArray(raw.configs) ? raw.configs : [];
+                    if (full.length)
+                        configs = filtrarConfigsConAlcancesParametrizados(full);
+                }
+                catch {
+                    // usa configs del GET operativo
+                }
+            }
+            const hubAcciones = buildAccionesHubDesdeConfigsClient(configs, menuPathNorm || undefined);
+            if (hubAcciones.length) {
+                acciones = hubAcciones;
+            }
+        }
+        else if (!acciones.length && configs.length) {
+            acciones = buildAccionesFromConfigsClient(configs);
+        }
+        acciones = enriquecerAccionesDesdeConfigs(acciones, configs, menuPathNorm || undefined);
+        acciones = normalizarGobernanzaMenuAcciones(acciones);
+        acciones = acciones.filter((a) => a.disponible !== false);
+        if (allowedEndpointKey) {
+            const permitidos = new Set(allowedEndpointKey.split('|'));
+            acciones = acciones.filter((a) => permitidos.has(resolverGobernanzaEndpointId({
+                endpointId: a.endpointId,
+                id: a.id,
+                formularioComponent: a.formularioComponent,
+                menuPath: a.menuPath,
+            })));
+        }
+        if (!acciones.length && !configs.length) {
+            const raw = await fetchGobernanzaModuloConfigs(sectionQuery, {
+                tipoSection: tipoSectionNorm || undefined,
+            });
+            configs = filtrarConfigsConAlcancesParametrizados(Array.isArray(raw.configs) ? raw.configs : []);
+            if (configs.length) {
+                const baseAcciones = operacionesHub
+                    ? buildAccionesHubDesdeConfigsClient(configs, menuPathNorm || undefined)
+                    : buildAccionesFromConfigsClient(configs);
+                acciones = enriquecerAccionesDesdeConfigs(baseAcciones, configs, menuPathNorm || undefined);
+                acciones = normalizarGobernanzaMenuAcciones(acciones);
+                acciones = acciones.filter((a) => a.disponible !== false);
+                if (allowedEndpointKey) {
+                    const permitidos = new Set(allowedEndpointKey.split('|'));
+                    acciones = acciones.filter((a) => permitidos.has(resolverGobernanzaEndpointId({
+                        endpointId: a.endpointId,
+                        id: a.id,
+                        formularioComponent: a.formularioComponent,
+                        menuPath: a.menuPath,
+                    })));
+                }
+            }
+        }
+        return { res, configs, acciones };
+    }, [sectionQuery, menuPathNorm, operacionesHub, tipoSectionNorm, allowedEndpointKey]);
+    /** Vuelca en el estado el resultado de `obtenerMenu`. */
+    const aplicarMenu = useCallback(({ res, configs, acciones }: { res: ResultadoMenuOperativo; configs: GobernanzaModuloConfigApi[]; acciones: GobernanzaModuloMenuAccion[] }) => {
+        setMenuConfigs(configs);
+        setMenuConfigCount(configs.length || res.meta?.configCount || 0);
+        setMenuAcciones(acciones);
+        const cfgActiva = resolverConfigActivaPorMenuPath(configs, menuPathNorm || res.modulo?.menuPath);
+        const firstCfg = cfgActiva ?? configs[0];
+        setMenuConfigApi(res.modulo
+            ? { ...res.modulo, label: res.modulo.nombre ?? res.modulo.label }
+            : (firstCfg
+                ? {
+                    slug: firstCfg.slug,
+                    section: firstCfg.section,
+                    nombre: firstCfg.nombre ?? firstCfg.label,
+                    label: firstCfg.nombre ?? firstCfg.label,
+                    description: firstCfg.description,
+                    frontPath: firstCfg.frontPath || '',
+                    menuPath: firstCfg.menuPath ?? null,
+                    rutaId: firstCfg.rutaId ?? null,
+                    formularioId: firstCfg.formularioId ?? null,
+                    formularioNombre: firstCfg.formularioNombre ?? null,
+                    formularioComponent: firstCfg.formularioComponent ?? null,
+                    defaultActionId: firstCfg.defaultActionId ?? acciones[0]?.id ?? null,
+                    actionQueryParam: firstCfg.actionQueryParam || 'accion',
+                    submenuTitle: firstCfg.submenuTitle,
+                    submenuHint: firstCfg.submenuHint,
+                    endpointIds: acciones.map((a) => a.id),
+                }
+                : null));
+        setMenuDefaultActionId(res.defaultActionId
+            ?? res.modulo?.defaultActionId
+            ?? acciones.find((a) => a.disponible)?.id
+            ?? acciones[0]?.id
+            ?? null);
+        setSaJerarquiaConCorporativo(Boolean(res.saJerarquiaConCorporativo));
+    }, [menuPathNorm]);
+    /** Carga el menú; los `setState` ocurren solo al resolver la petición (los reinicios van en `refreshMenu` / el ajuste de render). */
+    const cargarMenu = useCallback((): Promise<void> => {
+        if (!enabled || !sectionQuery)
+            return Promise.resolve();
+        return obtenerMenu()
+            .then(aplicarMenu)
+            .catch((err: unknown) => {
+                setMenuAcciones(null);
+                setMenuConfigApi(null);
+                setMenuConfigs([]);
+                setMenuConfigCount(0);
+                setMenuError(err instanceof Error ? err.message : 'Error al cargar configuración');
+            })
+            .finally(() => {
+                setMenuLoading(false);
+            });
+    }, [enabled, sectionQuery, obtenerMenu, aplicarMenu]);
+    /** Reinicio al deshabilitar / indicador de carga al habilitar. */
+    const reiniciarMenu = useCallback(() => {
         if (!enabled || !sectionQuery) {
             setMenuLoading(false);
             setMenuAcciones(null);
@@ -94,124 +223,18 @@ export function useGobernanzaModuloMenu({ moduloSlug, sectionKey = null, menuPat
         }
         setMenuLoading(true);
         setMenuError(null);
-        try {
-            const res = await fetchGobernanzaModuloOperativo({
-                section: sectionQuery,
-                menuPath: menuPathNorm || undefined,
-                hubOperaciones: operacionesHub,
-                tipoSection: tipoSectionNorm || undefined,
-            });
-            let acciones = Array.isArray(res.acciones) ? res.acciones : [];
-            let configs = filtrarConfigsConAlcancesParametrizados(Array.isArray(res.configs) ? res.configs : []);
-            if (operacionesHub) {
-                const completos = Array.isArray(res.configsCompletos) ? res.configsCompletos : [];
-                if (completos.length) {
-                    configs = filtrarConfigsConAlcancesParametrizados(completos);
-                }
-                else {
-                    try {
-                        const raw = await fetchGobernanzaModuloConfigs(sectionQuery, {
-                            tipoSection: tipoSectionNorm || undefined,
-                        });
-                        const full = Array.isArray(raw.configs) ? raw.configs : [];
-                        if (full.length)
-                            configs = filtrarConfigsConAlcancesParametrizados(full);
-                    }
-                    catch {
-                        // usa configs del GET operativo
-                    }
-                }
-                const hubAcciones = buildAccionesHubDesdeConfigsClient(configs, menuPathNorm || undefined);
-                if (hubAcciones.length) {
-                    acciones = hubAcciones;
-                }
-            }
-            else if (!acciones.length && configs.length) {
-                acciones = buildAccionesFromConfigsClient(configs);
-            }
-            acciones = enriquecerAccionesDesdeConfigs(acciones, configs, menuPathNorm || undefined);
-            acciones = normalizarGobernanzaMenuAcciones(acciones);
-            acciones = acciones.filter((a) => a.disponible !== false);
-            if (allowedEndpointKey) {
-                const permitidos = new Set(allowedEndpointKey.split('|'));
-                acciones = acciones.filter((a) => permitidos.has(resolverGobernanzaEndpointId({
-                    endpointId: a.endpointId,
-                    id: a.id,
-                    formularioComponent: a.formularioComponent,
-                    menuPath: a.menuPath,
-                })));
-            }
-            if (!acciones.length && !configs.length) {
-                const raw = await fetchGobernanzaModuloConfigs(sectionQuery, {
-                    tipoSection: tipoSectionNorm || undefined,
-                });
-                configs = filtrarConfigsConAlcancesParametrizados(Array.isArray(raw.configs) ? raw.configs : []);
-                if (configs.length) {
-                    const baseAcciones = operacionesHub
-                        ? buildAccionesHubDesdeConfigsClient(configs, menuPathNorm || undefined)
-                        : buildAccionesFromConfigsClient(configs);
-                    acciones = enriquecerAccionesDesdeConfigs(baseAcciones, configs, menuPathNorm || undefined);
-                    acciones = normalizarGobernanzaMenuAcciones(acciones);
-                    acciones = acciones.filter((a) => a.disponible !== false);
-                    if (allowedEndpointKey) {
-                        const permitidos = new Set(allowedEndpointKey.split('|'));
-                        acciones = acciones.filter((a) => permitidos.has(resolverGobernanzaEndpointId({
-                            endpointId: a.endpointId,
-                            id: a.id,
-                            formularioComponent: a.formularioComponent,
-                            menuPath: a.menuPath,
-                        })));
-                    }
-                }
-            }
-            setMenuConfigs(configs);
-            setMenuConfigCount(configs.length || res.meta?.configCount || 0);
-            setMenuAcciones(acciones);
-            const cfgActiva = resolverConfigActivaPorMenuPath(configs, menuPathNorm || res.modulo?.menuPath);
-            const firstCfg = cfgActiva ?? configs[0];
-            setMenuConfigApi(res.modulo
-                ? { ...res.modulo, label: res.modulo.nombre ?? res.modulo.label }
-                : (firstCfg
-                    ? {
-                        slug: firstCfg.slug,
-                        section: firstCfg.section,
-                        nombre: firstCfg.nombre ?? firstCfg.label,
-                        label: firstCfg.nombre ?? firstCfg.label,
-                        description: firstCfg.description,
-                        frontPath: firstCfg.frontPath || '',
-                        menuPath: firstCfg.menuPath ?? null,
-                        rutaId: firstCfg.rutaId ?? null,
-                        formularioId: firstCfg.formularioId ?? null,
-                        formularioNombre: firstCfg.formularioNombre ?? null,
-                        formularioComponent: firstCfg.formularioComponent ?? null,
-                        defaultActionId: firstCfg.defaultActionId ?? acciones[0]?.id ?? null,
-                        actionQueryParam: firstCfg.actionQueryParam || 'accion',
-                        submenuTitle: firstCfg.submenuTitle,
-                        submenuHint: firstCfg.submenuHint,
-                        endpointIds: acciones.map((a) => a.id),
-                    }
-                    : null));
-            setMenuDefaultActionId(res.defaultActionId
-                ?? res.modulo?.defaultActionId
-                ?? acciones.find((a) => a.disponible)?.id
-                ?? acciones[0]?.id
-                ?? null);
-            setSaJerarquiaConCorporativo(Boolean(res.saJerarquiaConCorporativo));
-        }
-        catch (err: unknown) {
-            setMenuAcciones(null);
-            setMenuConfigApi(null);
-            setMenuConfigs([]);
-            setMenuConfigCount(0);
-            setMenuError(err instanceof Error ? err.message : 'Error al cargar configuración');
-        }
-        finally {
-            setMenuLoading(false);
-        }
-    }, [enabled, sectionQuery, menuPathNorm, operacionesHub, tipoSectionNorm, allowedEndpointKey]);
+    }, [enabled, sectionQuery]);
+    /** Recarga manual: reinicia el estado y vuelve a pedir el menú. */
+    const refreshMenu = useCallback(async () => {
+        reiniciarMenu();
+        await cargarMenu();
+    }, [reiniciarMenu, cargarMenu]);
+    // Mismas entradas que `cargarMenu`: al cambiar alguna se reinicia durante el render (sin setState síncrono en el efecto).
+    // En el montaje no hace falta: `menuLoading` ya nace en `enabled && sectionQuery` y el resto del estado nace vacío.
+    useAjustarAlCambiar([enabled, sectionQuery, menuPathNorm, operacionesHub, tipoSectionNorm, allowedEndpointKey], reiniciarMenu);
     useEffect(() => {
-        void refreshMenu();
-    }, [refreshMenu]);
+        void cargarMenu();
+    }, [cargarMenu]);
     const config = useMemo((): GobernanzaModuloConfig => {
         if (menuConfigApi)
             return apiModuloToConfig(menuConfigApi);
@@ -299,29 +322,24 @@ export function useGobernanzaModuloMenu({ moduloSlug, sectionKey = null, menuPat
         menuDefaultActionId,
         endpoints,
     ]);
-    useEffect(() => {
-        if (!inlineFormularios) {
+    // Ajuste de la acción seleccionada durante el render (antes era un efecto): fuera de modo inline se limpia y, dentro,
+    // si la selección no es válida se siembra con la preferida / resuelta / primera. Cada `setState` solo ocurre mientras
+    // la condición se cumple y la deja de cumplir en el render siguiente, así que no hay bucle.
+    if (!inlineFormularios) {
+        if (selectedActionId !== '')
             setSelectedActionId('');
-            return;
-        }
-        if (!endpoints.length)
-            return;
+    }
+    else if (endpoints.length) {
         const valid = (id: string) => id && endpoints.some((e) => e.id === id);
-        if (valid(selectedActionId))
-            return;
-        const seed = (preferredActionNorm && valid(preferredActionNorm) ? preferredActionNorm : '')
-            || (activeActionIdResolved && valid(activeActionIdResolved) ? activeActionIdResolved : '')
-            || endpoints[0]?.id
-            || '';
-        if (seed)
-            setSelectedActionId(seed);
-    }, [
-        inlineFormularios,
-        endpoints,
-        preferredActionNorm,
-        activeActionIdResolved,
-        selectedActionId,
-    ]);
+        if (!valid(selectedActionId)) {
+            const seed = (preferredActionNorm && valid(preferredActionNorm) ? preferredActionNorm : '')
+                || (activeActionIdResolved && valid(activeActionIdResolved) ? activeActionIdResolved : '')
+                || endpoints[0]?.id
+                || '';
+            if (seed)
+                setSelectedActionId(seed);
+        }
+    }
     const activeActionId = inlineFormularios && selectedActionId
         ? selectedActionId
         : activeActionIdResolved;

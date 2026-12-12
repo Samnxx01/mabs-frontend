@@ -139,6 +139,7 @@ export function useHerenciaGlobalRegla() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Al cambiar de tenant se limpia la selección y se lee su catálogo; aplicarSeleccionDe y cargarCatalogo validan refs de vigencia y marcan loadingCatalogo antes de pedir, no ajustable en render sin leer refs.
     setUsuarioId('');
     aplicarSeleccionDe(null);
     void cargarCatalogo(tenantId);
@@ -146,6 +147,7 @@ export function useHerenciaGlobalRegla() {
 
   const tenantCatalogoId = catalogo?.tenantGlobal ?? '';
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Al cambiar de modo o de catálogo cargado se reinicia la selección con aplicarSeleccionDe (escribe estado y refs de edición); no ajustable en render sin leer/escribir refs.
     setUsuarioId('');
     aplicarSeleccionDe(modo === 'TENANT' ? { asignacion: catalogo?.tenantAsignacion ?? null } : null);
     // Solo al cambiar de modo o al cargar otro tenant: un refresco por tiempo real no pisa la edicion.

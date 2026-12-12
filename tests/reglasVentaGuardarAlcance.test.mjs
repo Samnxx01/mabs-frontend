@@ -47,3 +47,12 @@ test('al editar una regla el boton guarda solo propietario y destinatarios de es
   assert.equal(payload.tenantId, 'original'); assert.equal(payload.tenantPropietarioId, 'nuevo');
   assert.equal(payload.nombre, undefined); assert.equal(payload.tipo, undefined);
 });
+
+test('una regla compartida de solo lectura no abre edicion ni permite eliminar desde el hook', async () => {
+  const h = montar(); await h.asentar();
+  const compartida = { codigo: 'COMPARTIDA', tenantId: 'otro', nombre: 'Compartida', editable: false };
+  h.render().startEdit(compartida);
+  assert.equal(h.render().editingCodigo, null);
+  await h.render().handleDelete(compartida);
+  assert.equal(h.reglas.length, 0);
+});

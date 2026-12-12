@@ -2,6 +2,7 @@
 import React from 'react';
 import { toast } from 'react-toastify';
 import type { InventarioLibroFiscalCatalogoHijo, InventarioLibroFiscalConfig } from '@/app/services/inventarioService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import {
   agregarRegistroLibroFiscal,
   alternarActivoLibroFiscal,
@@ -29,11 +30,13 @@ export function useCatalogoDeLibroFiscal(open: boolean, libro: InventarioLibroFi
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
+  // Al abrir o cambiar de libro: reinicio durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, libro?.iud, fuente], () => {
+    if (open && libro?.iud) { setLoading(true); setDraft(registroLibroFiscalVacio()); }
+  }, { incluirMontaje: true });
   React.useEffect(() => {
     if (!open || !libro?.iud) return;
     let mounted = true;
-    setLoading(true);
-    setDraft(registroLibroFiscalVacio());
     fuente
       .listar(libro.iud)
       .then((data) => {

@@ -40,6 +40,7 @@ export function useGobernanzaParametrizacionUi(options: UseGobernanzaParametriza
         }
     }, [enabled]);
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh decide según la caché del servicio (peek) en el momento de ejecutarse: si se movieran los reinicios al render y la caché cambiara entre el render y el efecto, `loading` quedaría en true sin petición. Se conserva la lectura de caché dentro del efecto.
         void refresh();
     }, [refresh]);
     const sets: GobernanzaParametrizacionUiSets = useMemo(() => (raw ? toParametrizacionUiSets(raw) : GOBERNANZA_PARAMETRIZACION_UI_SETS_VACIO), [raw]);

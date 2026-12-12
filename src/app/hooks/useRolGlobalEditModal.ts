@@ -158,11 +158,18 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
     }, [open, usuarioId, scope]);
 
     // Lee de la consulta si el usuario ya está marcado como principal y deja el check así al abrir.
+    // Al abrir o cambiar de usuario se descarta lo persistido anterior durante el render.
+    const [claveUsuario, setClaveUsuario] = useState<{ open: boolean; usuarioId: string } | null>(null);
+    if (!claveUsuario || claveUsuario.open !== open || claveUsuario.usuarioId !== usuarioId) {
+        setClaveUsuario({ open, usuarioId });
+        if (open && usuarioId) {
+            setPrincipalPersistido(null);
+            setPadreInfo(null);
+        }
+    }
     useEffect(() => {
         if (!open || !usuarioId) return;
         let activo = true;
-        setPrincipalPersistido(null);
-        setPadreInfo(null);
         getJerarquiaUsuarios({ forceRefresh: true })
             .then((res) => {
                 if (!activo) return;
@@ -198,10 +205,15 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
     // Con el check activo y destino TG, el rol se elige del catálogo rolesglobales.
     const usarRolesGlobales = form.parametrizarTenant && form.tenantDestinoTipo === 'TG';
 
+    // Al abrir o activar el catálogo de roles globales se marca la carga durante el render (también al montar).
+    const [claveRolesGlobales, setClaveRolesGlobales] = useState<{ open: boolean; usar: boolean } | null>(null);
+    if (!claveRolesGlobales || claveRolesGlobales.open !== open || claveRolesGlobales.usar !== usarRolesGlobales) {
+        setClaveRolesGlobales({ open, usar: usarRolesGlobales });
+        if (open && usarRolesGlobales) setLoadingRolesGlobales(true);
+    }
     useEffect(() => {
         if (!open || !usarRolesGlobales) return;
         let activo = true;
-        setLoadingRolesGlobales(true);
         listarRolesGlobalesTenantGlobalActivos()
             .then((lista) => {
                 if (!activo) return;

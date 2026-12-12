@@ -15,7 +15,8 @@ import {
 /** Coordina cargas y operaciones de reglas por tenant, sin JSX. */
 export function useReglasEliminarDiosForm() {
   const guardia = useGuardiaReglasDios();
-  const [faseSa, setFaseSa] = useState<Fase>('idle');
+  // Arranca en 'loading': el efecto de abajo siempre consulta los tenants al montar, así no hace falta un setState síncrono dentro del efecto.
+  const [faseSa, setFaseSa] = useState<Fase>('loading');
   const [tenants, setTenants] = useState<SaAlcanceDiosItem[]>([]);
   const [errorSa, setErrorSa] = useState<string | null>(null);
 
@@ -38,8 +39,6 @@ export function useReglasEliminarDiosForm() {
 
   useEffect(() => {
     let vigente = true;
-    setFaseSa('loading');
-    setErrorSa(null);
     listarSaAlcanceDios()
       .then((res) => { if (!vigente) return; setTenants(res.tenants ?? []); setFaseSa('idle'); })
       .catch((err) => {

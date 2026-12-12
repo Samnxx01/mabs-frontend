@@ -27,6 +27,7 @@ export function useMiniCartConfig() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reload también es la recarga pública y marca loading al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
     void reload();
   }, [reload]);
 

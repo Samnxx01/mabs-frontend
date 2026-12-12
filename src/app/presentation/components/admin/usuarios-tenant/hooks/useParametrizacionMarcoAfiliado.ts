@@ -12,9 +12,11 @@ export function useParametrizacionMarcoAfiliado(open: boolean) {
   const [pendientesCount, setPendientesCount] = useState(0);
   const [politicasModalOpen, setPoliticasModalOpen] = useState(false);
 
-  const cargarPendientes = useCallback(async () => {
-    setPendientesCount(await contarUsuariosPermisosClientePendientes());
-  }, []);
+  // Con promesas (no async/await): el setState queda dentro de un callback y no cuenta como síncrono en el efecto.
+  const cargarPendientes = useCallback(
+    () => contarUsuariosPermisosClientePendientes().then(setPendientesCount),
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;

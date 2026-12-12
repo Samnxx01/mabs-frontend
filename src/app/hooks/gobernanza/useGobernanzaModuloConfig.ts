@@ -56,12 +56,19 @@ export function useGobernanzaModuloConfig({ refresh, buildPayload }: {
   const saIdsMarcados = useMemo(() => idsFromChecked(selectedSaIds), [selectedSaIds]);
   /** Clave estable de los SA marcados: el efecto de rama solo se re-ejecuta si cambia el conjunto. */
   const saIdsClave = saIdsMarcados.join(',');
+  // Reinicio de la rama al cambiar apertura/versión/SA marcados: se ajusta durante el render (mismas entradas que el
+  // efecto de abajo) en lugar de hacer setState síncrono dentro del efecto. El indicador queda encendido solo si el
+  // efecto va a pedir la rama (diálogo abierto y al menos un SA marcado).
+  const claveRama = `${dialogOpen ? 1 : 0}|${dialogVersion}|${saIdsClave}`;
+  const [claveRamaPrevia, setClaveRamaPrevia] = useState(claveRama);
+  if (claveRamaPrevia !== claveRama) {
+    setClaveRamaPrevia(claveRama);
+    setTenantGlobales([]); setUsuarios([]); setRamaLoading(dialogOpen && saIdsMarcados.length > 0);
+  }
   useEffect(() => {
     const token = version.current, lectura = ++lecturaRama.current;
     let vigente = true;
-    setTenantGlobales([]); setUsuarios([]); setRamaLoading(false);
     if (!dialogOpen || !saIdsMarcados.length) return;
-    setRamaLoading(true);
     const valida = () => vigente && actual(token) && lectura === lecturaRama.current;
     void Promise.all(saIdsMarcados.map(id => fetchGobernanzaModuloFiltrosOpciones(id)))
       .then(responses => {

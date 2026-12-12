@@ -1,5 +1,6 @@
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -58,20 +59,6 @@ export function useSubaccionesPermisos() {
   /** Descarta respuestas de peticiones viejas si el usuario cambió de fuente o de rol mientras cargaban. */
   const secuencia = useRef(0);
 
-  const cargarRoles = useCallback(async (fuenteElegida: FuenteRol) => {
-    const turno = ++secuencia.current;
-    setCargandoRoles(true);
-    try {
-      const lista = await listarRolesParametrizables(fuenteElegida);
-      if (turno === secuencia.current) setRoles(lista);
-    } catch (e) {
-      toast.error(mensajeError(e, 'No se pudieron cargar los roles.'));
-      if (turno === secuencia.current) setRoles([]);
-    } finally {
-      if (turno === secuencia.current) setCargandoRoles(false);
-    }
-  }, []);
-
   const cargarMatriz = useCallback(async (rol: string, fuenteElegida: FuenteRol) => {
     if (!rol) {
       setMatriz(null);
@@ -90,9 +77,23 @@ export function useSubaccionesPermisos() {
     }
   }, []);
 
+  // Al montar y al cambiar la fuente se enciende la carga de roles durante el render (no en el efecto).
+  useAjustarAlCambiar([fuente], () => setCargandoRoles(true), { incluirMontaje: true });
+
   useEffect(() => {
-    void cargarRoles(fuente);
-  }, [fuente, cargarRoles]);
+    const turno = ++secuencia.current;
+    listarRolesParametrizables(fuente)
+      .then((lista) => {
+        if (turno === secuencia.current) setRoles(lista);
+      })
+      .catch((e: unknown) => {
+        toast.error(mensajeError(e, 'No se pudieron cargar los roles.'));
+        if (turno === secuencia.current) setRoles([]);
+      })
+      .finally(() => {
+        if (turno === secuencia.current) setCargandoRoles(false);
+      });
+  }, [fuente]);
 
   /** Cambia la fuente de roles y limpia el rol y la matriz elegidos. */
   const setFuente = useCallback((nueva: FuenteRol) => {

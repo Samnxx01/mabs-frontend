@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { calcularNomina, obtenerConfiguracionActiva, simularNomina, type CalculoNominaPayload, type ResultadoCalculoNomina } from '@/app/services/nominaService';
 import { ConceptoHoras } from './calculoNominaFormTipos';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /** Conceptos de horas extra y recargo que el formulario pide, en su orden de presentación. */
 const conceptosDeEntrada = (config: Awaited<ReturnType<typeof obtenerConfiguracionActiva>>): ConceptoHoras[] =>
@@ -55,33 +56,40 @@ export function useCalculoNominaForm() {
   }), [conceptosHoras]);
 
 
-  const cargarConceptos = async (fechaRef?: string) => {
-    setLoadingConceptos(true);
-    try {
-      const ref = fechaRef || periodo ? `${periodo}-01` : undefined;
-      const config = await obtenerConfiguracionActiva(ref);
-      setConceptosHoras(conceptosDeEntrada(config));
-      setActivos({});
-      setHoras({});
-    } catch (e: unknown) {
-      setConceptosHoras([]);
-      toast.error((e as { message?: string } | null)?.message || 'No hay configuración activa para cargar conceptos');
-    } finally {
-      setLoadingConceptos(false);
-    }
+  /**
+   * Consulta los conceptos con promesas (los setState quedan dentro de callbacks) y apaga `loadingConceptos`.
+   * El indicador nace en true al montar y se vuelve a encender al cambiar el periodo (ajuste de abajo).
+   */
+  const consultarConceptos = (fechaRef?: string): Promise<void> => {
+    const ref = fechaRef || periodo ? `${periodo}-01` : undefined;
+    return obtenerConfiguracionActiva(ref)
+      .then((config) => {
+        setConceptosHoras(conceptosDeEntrada(config));
+        setActivos({});
+        setHoras({});
+      })
+      .catch((e: unknown) => {
+        setConceptosHoras([]);
+        toast.error((e as { message?: string } | null)?.message || 'No hay configuración activa para cargar conceptos');
+      })
+      .finally(() => setLoadingConceptos(false));
   };
 
 
   useEffect(() => {
-    void cargarConceptos();
-    // Solo al montar: cargarConceptos cambia en cada render y reenviaría la petición.
+    void consultarConceptos();
+    // Solo al montar: consultarConceptos cambia en cada render y reenviaría la petición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
+  useAjustarAlCambiar([periodo], () => {
+    if (periodo) setLoadingConceptos(true);
+  });
+
   useEffect(() => {
-    if (periodo) void cargarConceptos(`${periodo}-01`);
-    // Solo cuando cambia el periodo: cargarConceptos cambia en cada render y reenviaría la petición.
+    if (periodo) void consultarConceptos(`${periodo}-01`);
+    // Solo cuando cambia el periodo: consultarConceptos cambia en cada render y reenviaría la petición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodo]);
 

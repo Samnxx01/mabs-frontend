@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
+// Marca de carga: permite que las pruebas lo activen por import dinamico (activarSandboxServicios.mjs) sin duplicar los hooks.
+globalThis.__servicioSandboxLoaderActivo = true;
 const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const helperPath = path.join(root, 'tests', 'helpers', 'bundleServicio.mjs');
 const apiPath = path.join(root, 'src', 'app', 'services', 'api.ts');

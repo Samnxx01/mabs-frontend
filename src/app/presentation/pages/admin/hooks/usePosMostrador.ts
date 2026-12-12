@@ -5,6 +5,7 @@ import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealt
 import { posService, nuevaIdempotencyKey, type PosCaja, type PosPagoInput, type PosTurno, type PosVenta } from '@/app/services/posService';
 import { cop, errMsg, Linea } from './posMostradorTipos';
 import { efectivoEsperadoPos, recibidoPos, totalVentaPos } from '@/app/services/pos/cobroPos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de PosMostrador. Las llamadas HTTP van por los servicios;
@@ -60,7 +61,8 @@ export function usePosMostrador() {
   const efectivoEsperado = efectivoEsperadoPos(turno);
 
 
-  useEffect(() => { setIdemKey(nuevaIdempotencyKey()); }, [lineas, pagos]);
+  // Cambió el contenido del cobro: se renueva la clave durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([lineas, pagos], () => setIdemKey(nuevaIdempotencyKey()), { incluirMontaje: true });
 
 
   // Ventas del turno paginadas en el servidor; se vuelven a pedir cuando se refresca el turno (venta, socket) sin cambiar de página.
@@ -90,6 +92,7 @@ export function usePosMostrador() {
   }, []);
 
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
   useEffect(() => { void cargar(); }, [cargar]);
   // Tiempo real: ventas/turnos del tenant publican el scope 'pos' (INVENTARIO_INVALIDADO); solo se vuelve a consultar.
   useInventarioRealtime((evento) => {

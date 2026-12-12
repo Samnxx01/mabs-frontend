@@ -1,7 +1,7 @@
 /**
  * Estado y acciones de la pantalla de perfil: sesión, secciones visibles, datos, foto y cierre de sesión.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -34,12 +34,11 @@ export function usePerfilPantalla() {
     const generadores = visibilidadGeneradores(datos.vistasMenuUsuario);
     const visibleSections = construirSeccionesPerfil({ ...generadores, tenantSuperAdmin: isTenantSuperAdmin });
 
-    useEffect(() => {
-        const exists = visibleSections.some((section) => section.key === activeNavItem);
-        if (!exists && visibleSections.length > 0) {
-            setActiveNavItem(visibleSections[0].key);
-        }
-    }, [activeNavItem, visibleSections]);
+    // Si la sección activa deja de estar visible se pasa a la primera durante el render (sin cuadro intermedio).
+    const activaVisible = visibleSections.some((section) => section.key === activeNavItem);
+    if (!activaVisible && visibleSections.length > 0) {
+        setActiveNavItem(visibleSections[0].key);
+    }
 
     return {
         ...datos,

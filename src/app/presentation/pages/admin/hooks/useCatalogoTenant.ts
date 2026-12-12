@@ -22,6 +22,7 @@ export function useCatalogoTenant() {
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
   useEffect(() => { void recargar(); }, [recargar]);
 
   // El catálogo se editó en otra sesión: se actualiza en silencio; si falla se conserva lo visible.

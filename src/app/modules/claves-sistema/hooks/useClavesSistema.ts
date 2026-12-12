@@ -11,6 +11,7 @@ import type { ClaveSistema } from '../types/clavesSistema.types';
 import { useSincronizacion } from './useSincronizacion';
 import { useSeleccionClaves } from './useSeleccionClaves';
 import { CLAVES_SISTEMA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);
 
@@ -28,26 +29,37 @@ export function useClavesSistema() {
   const [valor, setValor] = useState('');
   const [ocupada, setOcupada] = useState<string | null>(null);
 
+  /**
+   * Consulta las claves con promesas (los setState quedan dentro de callbacks) y apaga `cargando`.
+   * Los indicadores se encienden en `recargar` o, al montar, en el ajuste de abajo.
+   */
+  const consultarClaves = useCallback(() => {
+    void recargarDeClaves(); // async: no lanza de forma síncrona
+    return listarClavesSistema()
+      .then(setClaves)
+      .catch((e: unknown) => setError(mensajeDe(e, 'No se pudieron cargar las claves.')))
+      .finally(() => setCargando(false));
+  }, [recargarDeClaves]);
+
   const recargar = useCallback(async () => {
     setCargando(true);
     setError(null);
-    try {
-      void recargarDeClaves();
-      setClaves(await listarClavesSistema());
-    } catch (e) {
-      setError(mensajeDe(e, 'No se pudieron cargar las claves.'));
-    } finally {
-      setCargando(false);
-    }
-  }, [recargarDeClaves]);
+    await consultarClaves();
+  }, [consultarClaves]);
+
+  // Al montar (o si cambia la consulta) los indicadores se encienden durante el render, como antes lo hacía `recargar`.
+  useAjustarAlCambiar([consultarClaves], () => {
+    setCargando(true);
+    setError(null);
+  }, { incluirMontaje: true });
 
   useEffect(() => {
-    void recargar();
+    void consultarClaves();
     // Otra sesión cambió una clave: se vuelve a consultar (no toca lo que se esté escribiendo).
     const alAvisar = (): void => { void recargar(); };
     window.addEventListener(CLAVES_SISTEMA_BROWSER_EVENT, alAvisar);
     return () => window.removeEventListener(CLAVES_SISTEMA_BROWSER_EVENT, alAvisar);
-  }, [recargar]);
+  }, [consultarClaves, recargar]);
 
   /** Abre (o cierra con null) la edición de una clave, siempre con el campo vacío. */
   const editar = useCallback((nombre: string | null) => {

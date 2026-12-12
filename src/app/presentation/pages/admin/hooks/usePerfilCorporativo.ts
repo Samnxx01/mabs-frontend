@@ -269,6 +269,7 @@ export function usePerfilCorporativo() {
 
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void fetchCatalogos();
   }, []);
 
@@ -289,6 +290,7 @@ export function usePerfilCorporativo() {
 
   useEffect(() => {
     if (!user) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void fetchPerfil();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recargar solo al cambiar scope JWT
   }, [
@@ -301,6 +303,7 @@ export function usePerfilCorporativo() {
 
   useEffect(() => {
     if (!isUpdateModalOpen || !user) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void fetchPerfil();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isUpdateModalOpen]);
@@ -309,6 +312,7 @@ export function usePerfilCorporativo() {
   useEffect(() => {
     const id = selectedPerfilScopeId;
     if (!id || id === PERFIL_CORPORATIVO_NUEVO_ID || perfil || loading || loadingPerfilDetalle) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void handleCambioPerfilScope(id, 'vista');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cargar detalle si el select quedó con id sin perfil
   }, [selectedPerfilScopeId, perfil, loading, loadingPerfilDetalle]);

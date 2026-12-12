@@ -5,6 +5,7 @@ import { normalizeMongoId } from '@/app/utils/normalizeMongoId';
 import { invalidateSidebarCache } from '@/app/services/routeService';
 import { validarRutaForm, type RutaForm } from '../editar-ruta/editarRutaForm';
 import { vacio, leerBorrador, guardarBorrador, formularioSinCambios, CrearRutaProps } from './crearRutaTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de CrearRuta. Las llamadas HTTP van por los servicios;
@@ -40,9 +41,10 @@ export function useCrearRuta(props: CrearRutaProps) {
   }, [form, pathManual, initialTipoNodoId]);
 
 
+  // Cada recarga marca la carga durante el render (el estado ya nace cargando).
+  useAjustarAlCambiar([revision], () => { setCargando(true); setError(''); });
   useEffect(() => {
     let activo = true;
-    setCargando(true); setError('');
     Promise.all([getAllRoutes(), getTiposNodoRuta(), getAccessTypes()]).then(([lista, tiposResp, accesosResp]) => {
       if (!activo) return;
       if (!lista.success || !tiposResp.success || !accesosResp.success) throw new Error('No se pudieron cargar los catálogos.');

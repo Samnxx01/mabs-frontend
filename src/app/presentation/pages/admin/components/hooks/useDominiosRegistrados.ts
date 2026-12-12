@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { listarDominios, type Dominio } from '@/app/services/contenedorParametrizacionService';
 import { dominioId } from '../dominios/dominioFormulario';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * @param value Id del dominio seleccionado (siempre visible aunque no coincida con la búsqueda).
@@ -14,9 +15,10 @@ export function useDominiosRegistrados(value: string, onSelect: (dominio: Domini
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [recarga, setRecarga] = useState(0);
+  // Cada nueva consulta marca la carga durante el render (el estado ya nace cargando).
+  useAjustarAlCambiar([revision, recarga], () => { setCargando(true); setError(''); });
   useEffect(() => {
     let activo = true;
-    setCargando(true); setError('');
     listarDominios().then((response) => {
       if (!activo) return;
       if (!response.success || !Array.isArray(response.data)) throw new Error('No se pudo cargar el catálogo de dominios.');

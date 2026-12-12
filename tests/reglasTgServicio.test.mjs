@@ -1,7 +1,8 @@
 ﻿// Transporte real con HTTP simulado por servicioSandboxLoader; nunca usa la API real.
 import test from 'node:test';import assert from 'node:assert/strict';
-import * as servicio from '../src/app/services/gobernanza/reglasTgService.ts';
-import * as compat from '../src/app/presentation/pages/admin/gobernanza/reglas-tg/reglasTgApi.ts';
+await import('./helpers/activarSandboxServicios.mjs');
+const servicio = await import('../src/app/services/gobernanza/reglasTgService.ts');
+const compat = await import('../src/app/presentation/pages/admin/gobernanza/reglas-tg/reglasTgApi.ts');
 import {montarHookPuro} from './helpers/montarHookPuro.mjs';
 test('servicio TG conserva endpoints, normalizacion y cabecera opaca en crear/actualizar/eliminar',async()=>{
  globalThis.__calls=[];globalThis.__resp={msg:'OK',data:[]};globalThis.__error=null;const cuerpo={vistaIds:['v1'],accionIds:['a1'],politicaIds:['p1']};

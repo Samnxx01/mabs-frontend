@@ -5,6 +5,7 @@ import reglasContablesService, { type AmbitoReglaContable, type CatalogoCodigo, 
 import { errorMessage, AlcanceReglasOcModalProps } from './alcanceReglasOcModalTipos';
 import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
 import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de AlcanceReglasOcModal. Las llamadas HTTP van por los servicios;
@@ -69,8 +70,11 @@ export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
   }, []);
 
 
+  // Al abrir: descarta cambios sin guardar durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([cargar, open], () => { if (open) setDirty(false); }, { incluirMontaje: true });
   useEffect(() => {
-    if (open) { setDirty(false); void cargar(); }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
+    if (open) void cargar();
   }, [cargar, open]);
 
 

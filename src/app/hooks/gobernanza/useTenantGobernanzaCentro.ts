@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { swalFire } from '@/lib/sweetalert';
 import { obtenerBotonesGobernanzaPorRuta } from '@/app/services/gobernanzaBotonesService';
@@ -35,15 +35,13 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
   const activo = useRef(false);
   const version = useRef(0);
   const operacion = useRef(false);
-  const parametrosActuales = useRef({ habilitado, rutaId, configSeleccionada });
-  // Se deja la escritura en el render: la identidad de `parametrosDeRender` debe cambiar en el mismo render en que cambian los
-  // parámetros para invalidar de inmediato los cierres anteriores (si se movía a un efecto, quedaría una ventana con respuestas viejas vigentes).
-  /* eslint-disable react-hooks/refs -- patrón deliberado de vigencia por render (ver comentario anterior) */
-  if (parametrosActuales.current.habilitado !== habilitado || parametrosActuales.current.rutaId !== rutaId || parametrosActuales.current.configSeleccionada !== configSeleccionada) {
-    parametrosActuales.current = { habilitado, rutaId, configSeleccionada };
-  }
-  const parametrosDeRender = parametrosActuales.current;
-  /* eslint-enable react-hooks/refs */
+  // La identidad de `parametrosDeRender` cambia en el mismo render en que cambian los parámetros; cada cierre
+  // (callback) conserva la suya y `parametrosActuales` guarda la del último render confirmado, así un cierre
+  // retenido de otra ruta/apertura deja de coincidir y no puede escribir. La ref se actualiza en un efecto
+  // (no durante el render) tras cada confirmación.
+  const parametrosDeRender = useMemo(() => ({ habilitado, rutaId, configSeleccionada }), [habilitado, rutaId, configSeleccionada]);
+  const parametrosActuales = useRef(parametrosDeRender);
+  useEffect(() => { parametrosActuales.current = parametrosDeRender; });
   const opciones = useOpcionesCentroGobernanza({ habilitado });
   useEffect(() => {
     activo.current = true;
@@ -56,6 +54,7 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
   useEffect(() => {
     const contexto = ++version.current;
     let vigente = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- trasladar este reinicio al render haría que el efecto de la rama (más abajo) viera ya el alcance nuevo y se saltara la petición con el alcance anterior que hoy se dispara y descarta en cada cambio de ruta/config; cambiaría el número de peticiones.
     setRolIds([]); setRolGlobalIds([]); setSelectedButtonIds(new Set()); setButtonScope(scopeVacio());
     setCatalogoLoading(false);
     if (!habilitado || !rutaId) return;
@@ -86,12 +85,17 @@ export function useTenantGobernanzaCentro({ habilitado, rutaId, configSelecciona
 
   /** Clave estable de los SA del alcance: la rama solo se recarga si cambia el conjunto. */
   const scopeSaClave = buttonScope.tenantSuperAdminIds.join(',');
+  // Reinicio de la rama al cambiar sus entradas (las mismas del efecto de abajo): se ajusta durante el render en lugar de
+  // un setState síncrono en el efecto. El indicador queda encendido solo si el efecto va a pedir la rama.
+  const [entradasRama, setEntradasRama] = useState({ habilitado, rutaId, configSeleccionada, scopeSaClave });
+  if (entradasRama.habilitado !== habilitado || entradasRama.rutaId !== rutaId || entradasRama.configSeleccionada !== configSeleccionada || entradasRama.scopeSaClave !== scopeSaClave) {
+    setEntradasRama({ habilitado, rutaId, configSeleccionada, scopeSaClave });
+    setTenantGlobales([]); setUsuarios([]); setRamaLoading(habilitado && buttonScope.tenantSuperAdminIds.length > 0);
+  }
   useEffect(() => {
     let vigente = true;
     const contexto = version.current;
-    setTenantGlobales([]); setUsuarios([]); setRamaLoading(false);
     if (!habilitado || buttonScope.tenantSuperAdminIds.length === 0) return;
-    setRamaLoading(true);
     void Promise.all(buttonScope.tenantSuperAdminIds.map(id => fetchGobernanzaModuloFiltrosOpciones(id)))
       .then(responses => {
         if (!vigente || contexto !== version.current) return;

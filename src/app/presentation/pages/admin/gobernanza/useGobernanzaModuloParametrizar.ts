@@ -34,6 +34,7 @@ import {
   normalizarGobernanzaTipoId,
 } from './gobernanzaActionIds';
 import { useGobernanzaModuloRutasOpciones } from './useGobernanzaModuloRutasOpciones';
+import { useAjustarAlCambiar } from '../hooks/useAjustarAlCambiar';
 import {
   canonicalGobernanzaTipoSection,
   esSectionSlugValido,
@@ -177,11 +178,6 @@ export function useGobernanzaModuloParametrizar({
     [accionesSeleccionadas]
   );
 
-  const resolverRutaIdDesdePath = useCallback(
-    (menuPath: string): string => rutaIdDesdePath(rutasRef.current, menuPath),
-    []
-  );
-
   const resolverRutaIdDesdeConfig = useCallback(
     (cfg: GobernanzaModuloConfigApi): string => rutaIdDesdeConfig(rutasRef.current, cfg),
     []
@@ -229,27 +225,21 @@ export function useGobernanzaModuloParametrizar({
     [resolverRutaIdDesdeConfig, resolverTipoIdDesdeConfig, setRutaId]
   );
 
-  const cargarFormularioDetalle = useCallback(async (selectedRutaId: string) => {
-    if (!selectedRutaId) {
-      setFormularioDetalle(null);
-      setFormularioError(null);
-      return;
-    }
-    setCargandoFormulario(true);
-    setFormularioError(null);
-    try {
-      const detalle = await fetchGobernanzaModuloFormularioDetalle(selectedRutaId);
+  /** Pide el detalle del formulario de la ruta; los reinicios síncronos (cargando/error) se ajustan en el render. */
+  const cargarFormularioDetalle = useCallback((selectedRutaId: string): Promise<void> => fetchGobernanzaModuloFormularioDetalle(selectedRutaId)
+    .then((detalle) => {
       if (!detalle?.component && !tipoSeleccionado?.formularioComponent) {
         throw new Error('El formulario no tiene componente asignado en rutaseguridads ni en el tipo.');
       }
       setFormularioDetalle(detalle ?? null);
-    } catch (err: unknown) {
+    })
+    .catch((err: unknown) => {
       setFormularioDetalle(null);
       setFormularioError(err instanceof Error ? err.message : 'No se pudo cargar el formulario');
-    } finally {
+    })
+    .finally(() => {
       setCargandoFormulario(false);
-    }
-  }, [tipoSeleccionado]);
+    }), [tipoSeleccionado]);
 
   const cargarAccionesCatalogo = useCallback(async () => {
     setCargandoAccionesCatalogo(true);
@@ -323,15 +313,20 @@ export function useGobernanzaModuloParametrizar({
     [moduloSlug, aplicarDesdeConfig, setRutaId, menuPathInicialNorm]
   );
 
+  // Al cerrar el modal se reinicia el estado (durante el render); las banderas en ref se reinician en el efecto de abajo.
+  useAjustarAlCambiar([open], () => {
+    if (open) return;
+    setConfigCargada(false);
+    setEsModoNuevo(false);
+    setTipoId('');
+    setAccionesCatalogoParam([]);
+  });
+
   useEffect(() => {
     if (!open) {
       modalInicializadoRef.current = false;
       usuarioEligioNuevoRef.current = false;
       accionesSeleccionInicializadaRef.current = false;
-      setConfigCargada(false);
-      setEsModoNuevo(false);
-      setTipoId('');
-      setAccionesCatalogoParam([]);
       return;
     }
     if (modalInicializadoRef.current) return;
@@ -341,24 +336,34 @@ export function useGobernanzaModuloParametrizar({
     void cargarConfigExistente({ aplicarPrincipal: true });
   }, [open, refreshRutas, cargarAccionesCatalogo, cargarConfigExistente]);
 
-  useEffect(() => {
+  // Mismas entradas que el efecto de carga: al cambiar alguna se reinicia el detalle o se marca «cargando» durante el render.
+  useAjustarAlCambiar([open, rutaId, cargarFormularioDetalle, tipoSeleccionado], () => {
     if (!open || !rutaId) {
       setFormularioDetalle(null);
       if (!tipoSeleccionado?.formularioComponent) setFormularioError(null);
       return;
     }
+    setCargandoFormulario(true);
+    setFormularioError(null);
+  });
+
+  useEffect(() => {
+    if (!open || !rutaId) return;
     void cargarFormularioDetalle(rutaId);
   }, [open, rutaId, cargarFormularioDetalle, tipoSeleccionado]);
+
+  /** Pide los tipos de una section; `setTiposLoading(false)` ocurre al terminar. */
+  const cargarTipos = useCallback((sec: string) => fetchGobernanzaModuloTipos(sec)
+    .then((res) => setModuloTipos(Array.isArray(res.tipos) ? res.tipos : []))
+    .catch(() => setModuloTipos([]))
+    .finally(() => setTiposLoading(false)), []);
 
   const refrescarTipos = useCallback((sectionOverride?: string) => {
     const sec = canonicalGobernanzaTipoSection(sectionOverride || tipoSectionFiltro);
     if (!sec) return Promise.resolve();
     setTiposLoading(true);
-    return fetchGobernanzaModuloTipos(sec)
-      .then((res) => setModuloTipos(Array.isArray(res.tipos) ? res.tipos : []))
-      .catch(() => setModuloTipos([]))
-      .finally(() => setTiposLoading(false));
-  }, [tipoSectionFiltro]);
+    return cargarTipos(sec);
+  }, [tipoSectionFiltro, cargarTipos]);
 
   const seleccionarTipoSectionFiltro = useCallback((section: string) => {
     const sec = canonicalGobernanzaTipoSection(section);
@@ -371,6 +376,7 @@ export function useGobernanzaModuloParametrizar({
     if (!open) return;
     const fromComp = sectionDesdeComponente(rutaSeleccionada?.component);
     if (fromComp) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- moverlo al render haría que el efecto de carga de tipos (más abajo) viera ya la section correcta y se saltara la petición inicial con la section por defecto que hoy se dispara y se descarta al abrir; cambiaría el número de peticiones.
       setTipoSectionFiltro(fromComp);
       return;
     }
@@ -381,48 +387,38 @@ export function useGobernanzaModuloParametrizar({
     );
   }, [open, rutaSeleccionada?.component, sectionKey, moduloSlug]);
 
+  // Indicador de carga de tipos: se ajusta en el render con las mismas entradas que el efecto de carga.
+  useAjustarAlCambiar([open, tipoSectionFiltro], () => {
+    if (open && canonicalGobernanzaTipoSection(tipoSectionFiltro)) setTiposLoading(true);
+  }, { incluirMontaje: true });
+
   useEffect(() => {
     if (!open) return;
-    void refrescarTipos();
-  }, [open, tipoSectionFiltro, refrescarTipos]);
+    const sec = canonicalGobernanzaTipoSection(tipoSectionFiltro);
+    if (!sec) return;
+    void cargarTipos(sec);
+  }, [open, tipoSectionFiltro, cargarTipos]);
 
-  useEffect(() => {
-    if (!open || !configCargada || tipoId || moduloTipos.length !== 1) return;
-    setTipoId(moduloTipos[0].id);
-  }, [open, configCargada, tipoId, moduloTipos]);
+  // Con un único tipo disponible se elige solo (ajuste durante el render; deja de cumplirse en cuanto hay tipoId).
+  const tipoUnico = moduloTipos.length === 1 ? moduloTipos[0].id : '';
+  if (open && configCargada && !tipoId && tipoUnico) setTipoId(tipoUnico);
 
-  useEffect(() => {
-    if (!open || !configCargada || !rutas.length) return;
-
-    if (menuPathInicialNorm) {
-      const rid = resolverRutaIdDesdePath(menuPathInicialNorm);
-      if (rid) {
-        setRutaId(rid);
-        return;
-      }
+  // Ruta por defecto (ajuste durante el render, misma lógica que el efecto anterior): la del menú inicial si existe;
+  // si no hay ruta elegida, la sugerida, la vinculada al módulo o la primera. Cada rama se detiene al quedar rutaId igual.
+  if (open && configCargada && rutas.length) {
+    const ridMenu = menuPathInicialNorm ? rutaIdDesdePath(rutas, menuPathInicialNorm) : '';
+    if (ridMenu) {
+      if (ridMenu !== rutaId) setRutaId(ridMenu);
+    } else if (!rutaId) {
+      const destino = sugerida?.id
+        || rutas.find((r) => r.vinculadoSlug === moduloSlug)?.id
+        || rutas[0]?.id;
+      if (destino) setRutaId(destino);
     }
+  }
 
-    if (rutaId) return;
-    if (sugerida?.id) {
-      setRutaId(sugerida.id);
-      return;
-    }
-    const vinculada = rutas.find((r) => r.vinculadoSlug === moduloSlug);
-    if (vinculada?.id) setRutaId(vinculada.id);
-    else if (rutas[0]?.id) setRutaId(rutas[0].id);
-  }, [
-    open,
-    rutaId,
-    configCargada,
-    menuPathInicialNorm,
-    sugerida,
-    rutas,
-    moduloSlug,
-    setRutaId,
-    resolverRutaIdDesdePath,
-  ]);
-
-  useEffect(() => {
+  // Nombre de la ruta como etiqueta por defecto (ajuste durante el render al cambiar el nombre de la ruta).
+  useAjustarAlCambiar([open, rutaSeleccionada?.name, catalogoLocal?.label], () => {
     if (!open || !rutaSeleccionada?.name?.trim()) return;
     const nombreRuta = rutaSeleccionada.name.trim();
     setLabel((prev) => {
@@ -430,7 +426,7 @@ export function useGobernanzaModuloParametrizar({
       if (!p || p === catalogoLocal?.label) return nombreRuta;
       return prev;
     });
-  }, [open, rutaSeleccionada?.name, catalogoLocal?.label]);
+  }, { incluirMontaje: true });
 
   useEffect(() => {
     if (!open || !configCargada || !rutaId) return;
@@ -440,6 +436,7 @@ export function useGobernanzaModuloParametrizar({
       rutaSeleccionada?.path || formularioDetalle?.path
     );
     if (!cfg) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- este efecto mezcla estado con la ref accionesSeleccionInicializadaRef (que solo puede escribirse en efectos/handlers) y precede en el mismo commit al efecto de selección inicial, que lee esa ref; separarlos al render cambiaría el orden en que se reinician las acciones.
       setAccionesPublicadas([]);
       accionesSeleccionInicializadaRef.current = false;
       return;
@@ -471,6 +468,7 @@ export function useGobernanzaModuloParametrizar({
     accionesSeleccionInicializadaRef.current = true;
 
     if (accionesPublicadas.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- la siembra inicial de acciones depende de la ref accionesSeleccionInicializadaRef (se marca al sembrar y la reinician otros efectos/handlers); leerla en el render no es válido y se perdería la garantía de «una sola siembra».
       setAccionesSeleccionadas(
         buildAccionesSeleccionInicial(
           accionesPublicables.map((a) => ({ accionId: a.accionId, method: a.method })),

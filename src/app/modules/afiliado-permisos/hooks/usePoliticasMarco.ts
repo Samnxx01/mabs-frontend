@@ -1,7 +1,7 @@
 /**
  * Selección de políticas runtime vinculadas a la herenciaCliente de un rol corporativo.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
   type PoliticaRuntime,
@@ -9,6 +9,7 @@ import {
   guardarPoliticasMarco,
 } from '../api/marco.api';
 import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /** Id público normalizado de una política. */
 export const idDePolitica = (p: PoliticaRuntime): string => normalizePublicIdForApi(p.iud ?? p._id);
@@ -50,31 +51,33 @@ export function usePoliticasMarco({
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
   const [filtro, setFiltro] = useState('');
 
-  const cargarCatalogo = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getPoliticasCatalogo();
-      const lista = (res?.politicas ?? []).filter((p) => p.activo !== false);
-      setPoliticas(lista);
-      const preIds = new Set(
-        politicasRuntimeIds
-          .map((id) => normalizePublicIdForApi(id))
-          .filter(Boolean),
-      );
-      setSeleccionados(preIds);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar catálogo de políticas');
-    } finally {
-      setLoading(false);
-    }
-  }, [politicasRuntimeIds]);
-
-  useEffect(() => {
+  // Al abrir (o cambiar la preselección) se reinicia el filtro y se enciende la carga durante el render.
+  useAjustarAlCambiar([open, politicasRuntimeIds], () => {
     if (open) {
-      void cargarCatalogo();
+      setLoading(true);
       setFiltro('');
     }
-  }, [open, cargarCatalogo]);
+  }, { incluirMontaje: true });
+
+  // Carga el catálogo al abrir (con promesas, para que los setState ocurran en callbacks); `loading` ya se encendió arriba.
+  useEffect(() => {
+    if (!open) return;
+    getPoliticasCatalogo()
+      .then((res) => {
+        const lista = (res?.politicas ?? []).filter((p) => p.activo !== false);
+        setPoliticas(lista);
+        const preIds = new Set(
+          politicasRuntimeIds
+            .map((id) => normalizePublicIdForApi(id))
+            .filter(Boolean),
+        );
+        setSeleccionados(preIds);
+      })
+      .catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : 'Error al cargar catálogo de políticas');
+      })
+      .finally(() => setLoading(false));
+  }, [open, politicasRuntimeIds]);
 
   const politicasFiltradas = useMemo(() => filtrarPoliticas(politicas, filtro), [politicas, filtro]);
 

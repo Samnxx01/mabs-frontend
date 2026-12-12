@@ -13,14 +13,15 @@ export function useMensajesWhatsApp() {
   const [formulario, setFormulario] = useState(VACIO);
   const [enviando, setEnviando] = useState(false);
 
-  const recargar = useCallback(async () => {
-    try {
-      setMensajes(await listarMensajesWhatsApp());
+  /** Consulta la bandeja con promesas, de modo que los setState ocurren dentro de callbacks. */
+  const recargar = useCallback(() => listarMensajesWhatsApp()
+    .then((lista) => {
+      setMensajes(lista);
       setError(null);
-    } catch (e) {
+    })
+    .catch((e: unknown) => {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar los mensajes.');
-    }
-  }, []);
+    }), []);
 
   useEffect(() => {
     void recargar();

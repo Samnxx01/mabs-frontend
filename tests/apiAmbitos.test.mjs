@@ -11,7 +11,7 @@ const stubs = 'const axios=globalThis.__axiosAmbitos; const AUTH_COOKIE_MODE=tru
 'const getAuthToken=()=>globalThis.__ambitoToken; const haySesion=()=>Boolean(getAuthToken()); const getCsrfToken=()=>"csrf-test";'+
 'const guardarCsrfToken=()=>{}; const limpiarSesion=()=>{}; const actualizarAutoVinculoDesdeRespuesta=()=>{}; const invalidateSplashLogoCache=()=>{};'+
 'const registrarRedireccion=()=>{}; const reportarPeticionLentaFrontend=()=>{}; const guardarAvisoRedireccion=()=>{};'+
-'const getVistaConsumidoraActual=()=>globalThis.__ambitoRuta; const grabarConsumo=(...a)=>globalThis.__ambitoGrabadas.push(a);'+
+'const getVistaConsumidoraActual=()=>globalThis.__ambitoRuta; const getCadenaComponentes=()=>[]; const grabarConsumo=(...a)=>globalThis.__ambitoGrabadas.push(a);'+
 'const validarHostSaliente=(...a)=>globalThis.__validarHost(...a);'+
 'const esStatusReportable=s=>s===409||(s>=500&&![502,503,504].includes(s)); const emitirErrorApiReportable=e=>globalThis.__ambitoEventos.push(e);';
 const api = await import('data:text/javascript;base64,' + Buffer.from(stubs+codigo).toString('base64'));

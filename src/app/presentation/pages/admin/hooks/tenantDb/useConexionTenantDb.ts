@@ -191,6 +191,7 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
   useEffect(() => {
     if (!form.contenedorId) {
       if (form.parentTenantDbConfigId) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- normaliza el formulario según datos derivados (configsPadreDelContenedor) que cambian de identidad en cada render; como ajuste durante el render entraría en bucle
         setForm((prev) => ({ ...prev, parentTenantDbConfigId: '', backupReplicaDbName: '' }));
       }
       return;
@@ -228,6 +229,7 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
     const contenedores = contenedoresPorTenant.get(tenantSeleccionado.iud) ?? [];
 
     if (contenedores.length === 1 && form.contenedorId !== contenedores[0].iud) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- autoselecciona el único contenedor según datos derivados que cambian de identidad en cada render; como ajuste durante el render entraría en bucle
       handleSeleccionarContenedor(contenedores[0]);
       return;
     }

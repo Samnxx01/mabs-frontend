@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarTsPuro, montarHookPuro } from './helpers/montarHookPuro.mjs';
-import { guardarPerfilCliente, API_BASE_URL } from '../src/app/services/perfil/perfilClienteFormService.ts';
+await import('./helpers/activarSandboxServicios.mjs');
+const { guardarPerfilCliente, API_BASE_URL } = await import('../src/app/services/perfil/perfilClienteFormService.ts');
 const tipos = cargarTsPuro(new URL('../src/app/types/perfil/perfilCliente.ts', import.meta.url));
 const formulario = cargarTsPuro(new URL('../src/app/services/perfil/perfilClienteFormulario.ts', import.meta.url));
 const mapper = cargarTsPuro(new URL('../src/app/utils/mapPerfilClienteFromApi.ts', import.meta.url));

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { consultarEnlaceVentaConfig, guardarEnlaceVentaConfig, type CatalogosEnlaceVenta, type EnlaceVentaConfig } from '@/app/services/enlaceVentaConfigService';
 
 const VACIO: EnlaceVentaConfig = { tipoPago: '', vigenciaAtribucionId: '', tipoProducto: '', metodoPago: '', monedaId: '', reglaContable: '' };
@@ -32,11 +33,13 @@ export function useEnlaceVentaParametrizacion(open: boolean, onOpenChange: (open
   const sucio = useRef(dirty);
   useEffect(() => { sucio.current = dirty; }, [dirty]);
 
+  // Al abrir o recargar: reinicio durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, revision], () => {
+    if (open) { setDirty(false); setLoading(true); setError(''); setCatalogos(null); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let vigente = true;
-    setDirty(false);
-    setLoading(true); setError(''); setCatalogos(null);
     consultarEnlaceVentaConfig().then((data) => {
       if (vigente) { setCatalogos(data.catalogos); setForm({ ...VACIO, ...data.configuracion }); }
     }).catch((err: unknown) => {

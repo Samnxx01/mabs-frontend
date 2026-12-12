@@ -60,6 +60,7 @@ function TurnstileWidget({ sitekey, action, onToken, onRetry, onStatus, compact 
       if (cancelled) return;
       onToken(''); setStatus('error');
     };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- El estado del widget refleja un sistema externo (script y widget de Turnstile): se reinicia a «cargando» y se notifica al padre al montar o recrear el widget.
     setStatus('cargando');
     if (!sitekey) { unavailable(); return; }
     void loadTurnstile().then(instance => {

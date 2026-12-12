@@ -95,13 +95,10 @@ export function useInventario(props: InventarioPageProps = {}) {
         catalogo, tiposMovimiento: tipos, unidades, tiposProducto,
     });
     // La pestaña elegida debe estar entre las que el menu permite.
-    useEffect(() => {
-        if (!inventarioMenuTabs.length)
-            return;
-        if (inventarioMenuTabs.some((t) => t.value === activeTab))
-            return;
+    // Si la pestaña activa deja de estar permitida se pasa a la primera durante el render (converge: la nueva sí está en la lista).
+    if (inventarioMenuTabs.length && !inventarioMenuTabs.some((t) => t.value === activeTab)) {
         setActiveTab(inventarioMenuTabs[0].value);
-    }, [activeTab, inventarioMenuTabs]);
+    }
     // Catálogo de departamentos y ciudades de bodegas: va después de la carga inicial y de la validación de pestañas, como al inicio.
     const { cargarGeografia } = bodegas;
     useEffect(() => {

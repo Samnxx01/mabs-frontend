@@ -111,13 +111,8 @@ export function useMarcoPermisosParametrizacion() {
     [aplicarMarcoEnEstado]
   );
 
-  const cargar = useCallback(async () => {
-    const firstLoad = isFirstLoadRef.current;
-    if (firstLoad) {
-      setInitialLoading(true);
-    } else {
-      setMarcoLoading(true);
-    }
+  /** Cuerpo de la carga: no enciende indicadores (lo hace `cargar`; al montar `initialLoading` ya nace en true). */
+  const ejecutarCarga = useCallback(async (firstLoad: boolean) => {
     try {
       const [rolesRes, rutasRes, accRes] = await Promise.all([
         getRolesMarcoParametrizables(),
@@ -177,6 +172,16 @@ export function useMarcoPermisosParametrizacion() {
     }
   }, [cargarMarcoParaRol, setRolActivo]);
 
+  const cargar = useCallback(async () => {
+    const firstLoad = isFirstLoadRef.current;
+    if (firstLoad) {
+      setInitialLoading(true);
+    } else {
+      setMarcoLoading(true);
+    }
+    await ejecutarCarga(firstLoad);
+  }, [ejecutarCarga]);
+
   const seleccionarRol = useCallback(
     async (rolId: string) => {
       if (!rolId || rolId === rolSeleccionadoIdRef.current) return;
@@ -194,8 +199,8 @@ export function useMarcoPermisosParametrizacion() {
   );
 
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    void ejecutarCarga(isFirstLoadRef.current);
+  }, [ejecutarCarga]);
 
   // El modo de autorización de un rol decide si aparece aquí: se actualiza la lista sin tocar la selección.
   useEventoRealtime('modosAutorizacionRol', () => {

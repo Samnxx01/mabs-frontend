@@ -18,6 +18,7 @@ export function useRedesSocialesResumen() {
         }
     }, []);
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     useEffect(() => { void recargar(); }, [recargar]);
     useEventoRealtime('redesSociales', () => { void recargar(); });
 

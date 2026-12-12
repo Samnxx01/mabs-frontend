@@ -10,6 +10,7 @@ import {
   type RolConModo,
 } from '../api/modosAutorizacion.api';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 const mensajeError = (e: unknown, fallback: string): string =>
   e instanceof Error && e.message ? e.message : fallback;
@@ -31,12 +32,15 @@ export function useModosAutorizacion({ onCambio, rolId }: { onCambio?: () => voi
   const [roles, setRoles] = useState<RolConModo[]>([]);
   const [borrador, setBorrador] = useState<Borrador>(BORRADOR_VACIO);
 
-  /** Pide el catálogo y los roles y los pinta. */
-  const consultar = useCallback(async () => {
-    const res = await listarModosAutorizacion();
+  /** Pinta el catálogo y los roles (los del rol filtrado si se indicó). */
+  const aplicarCatalogo = useCallback((res: Awaited<ReturnType<typeof listarModosAutorizacion>>) => {
     setModos(res.items);
     setRoles(rolId ? res.roles.filter((r) => r.iud === rolId) : res.roles);
   }, [rolId]);
+
+  const consultar = useCallback(async () => {
+    aplicarCatalogo(await listarModosAutorizacion());
+  }, [aplicarCatalogo]);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -49,9 +53,19 @@ export function useModosAutorizacion({ onCambio, rolId }: { onCambio?: () => voi
     }
   }, [consultar]);
 
+  // Al abrir (o cambiar el rol filtrado) el indicador se enciende durante el render, igual que lo hacía `cargar`.
+  useAjustarAlCambiar([abierto, rolId], () => {
+    if (abierto) setCargando(true);
+  }, { incluirMontaje: true });
+
+  // Misma carga que `cargar`, escrita con promesas: el indicador ya se encendió en el ajuste de arriba.
   useEffect(() => {
-    if (abierto) void cargar();
-  }, [abierto, cargar]);
+    if (!abierto) return;
+    listarModosAutorizacion()
+      .then(aplicarCatalogo)
+      .catch((e: unknown) => toast.error(mensajeError(e, 'No se pudo cargar el catálogo de modos de autorización.')))
+      .finally(() => setCargando(false));
+  }, [abierto, aplicarCatalogo]);
 
   // Modos o asignaciones cambiados en otra sesión: se actualizan sin carga y sin tocar el borrador.
   useEventoRealtime('modosAutorizacionRol', () => {

@@ -1,6 +1,7 @@
 import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { esAlcanceSuperAdmin } from '@/app/services/acceso/alcanceUsuarios';
 import {
   FORMULARIO_USUARIO_GLOBAL_VACIO,
@@ -38,7 +39,9 @@ export function useUsuarioGlobalForm({ open, onClose, onSubmit, scope }: Opcione
   const [loadingSaJerarquia, setLoadingSaJerarquia] = useState(false);
   const [loadingGlobJerarquia, setLoadingGlobJerarquia] = useState(false);
 
-  useEffect(() => {
+  // Reinicios e indicadores de carga durante el render (no en los efectos): descartan el borrador al cerrar y
+  // encienden la carga de la rama al abrir sin sesión como SuperAdmin.
+  useAjustarAlCambiar([open, scope, token], () => {
     if (!open) {
       setForm(FORMULARIO_USUARIO_GLOBAL_VACIO);
       setSaJerarquiaAncla('');
@@ -46,22 +49,31 @@ export function useUsuarioGlobalForm({ open, onClose, onSubmit, scope }: Opcione
       return;
     }
     if (!esAlcanceSuperAdmin(scope) || token) return;
-
     setLoadingSaJerarquia(true);
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (!open || !esAlcanceSuperAdmin(scope) || token) return;
+
     getTenantsSuperAdmin(false)
       .then((res) => setSaJerarquiaOpciones(Array.isArray(res?.tenants) ? res.tenants : []))
       .catch(() => setSaJerarquiaOpciones([]))
       .finally(() => setLoadingSaJerarquia(false));
   }, [open, scope, token]);
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, scope, token, saJerarquiaAncla], () => {
     if (!open || !esAlcanceSuperAdmin(scope) || token) return;
-    const ancla = saJerarquiaAncla.trim();
-    if (!ancla) {
+    if (!saJerarquiaAncla.trim()) {
       setGlobalesJerarquia([]);
       return;
     }
     setLoadingGlobJerarquia(true);
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (!open || !esAlcanceSuperAdmin(scope) || token) return;
+    const ancla = saJerarquiaAncla.trim();
+    if (!ancla) return;
     getTenantsGlobalRegistro(false, ancla)
       .then((res) =>
         setGlobalesJerarquia(Array.isArray(res?.tenantsGlobales) ? res.tenantsGlobales : []),

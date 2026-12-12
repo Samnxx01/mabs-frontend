@@ -2,6 +2,7 @@ import React from 'react';
 import { toast } from 'react-toastify';
 import inventarioService, { type ComprobanteEntradaDetalle } from '@/app/services/inventarioService';
 import { subtotalLineaComprobanteEntrada } from '@/app/presentation/pages/admin/utils/ordenCompraLineaCalculo';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { InventarioComprobanteEntradaVistaModalProps } from './inventarioComprobanteEntradaVistaModalTipos';
 
 /**
@@ -41,11 +42,10 @@ export function useInventarioComprobanteEntradaVistaModal(props: InventarioCompr
   }, [recepcionId]);
 
 
+  // Sin comprobante que mostrar: limpia el detalle durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, recepcionId], () => { if (!open || !recepcionId) setDetalle(null); }, { incluirMontaje: true });
   React.useEffect(() => {
-    if (!open || !recepcionId) {
-      setDetalle(null);
-      return;
-    }
+    if (!open || !recepcionId) return;
     let cancelled = false;
     const cargar = async (): Promise<void> => {
       try {

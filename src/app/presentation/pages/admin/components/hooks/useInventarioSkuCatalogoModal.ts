@@ -3,6 +3,7 @@ import productosService, { type BackendProducto, type BackendTipoProducto } from
 import { toast } from 'react-toastify';
 import { generarCodigoBarrasDesdeSkú, getProductoId, inferirFormatoCodigoBarras, normalizarCodigoBarrasAlfanumerico } from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
 import { TIPO_TODOS, InventarioSkuCatalogoModalProps } from './inventarioSkuCatalogoModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de InventarioSkuCatalogoModal. Las llamadas HTTP van por los servicios;
@@ -114,7 +115,8 @@ export function useInventarioSkuCatalogoModal(props: InventarioSkuCatalogoModalP
   };
 
 
-  useEffect(() => {
+  // Al abrir (o cambiar el filtro inicial): reinicia el estado visible durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, initialFiltro], () => {
     if (open) {
       setFiltro(initialFiltro ?? '');
       setTipoFiltro(TIPO_TODOS);
@@ -122,6 +124,10 @@ export function useInventarioSkuCatalogoModal(props: InventarioSkuCatalogoModalP
       setSeleccionados(new Set());
       setConfirmEliminar(null);
       setScannerActivo(false);
+    }
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (open) {
       isScanRef.current = false;
     }
     if (!open) {

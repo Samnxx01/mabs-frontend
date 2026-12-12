@@ -53,6 +53,7 @@ export function useRutaRowModal(route: Route, actions: UiActionDef<Route>[]) {
     if (!actionId || search.get('rutaId') !== resolveRouteApiId(route) || handled.current === location.search) return;
     if (actionId !== 'ruta-auditoria' && !actions.some((item) => item.id === actionId)) return;
     handled.current = location.search;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void open(actionId);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` se recrea en cada render; la bandera `handled` ya evita abrir dos veces la misma acción
   }, [location.search, route, actions]);

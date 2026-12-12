@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getJerarquiaUsuarios, type JerarquiaUsuarioNivelApiRow } from '@/app/services/tenantUsuariosService';
 import {
@@ -15,18 +16,25 @@ type UsuarioFila = JerarquiaUsuarioNivelApiRow & { usuarioPrincipalRol?: boolean
  */
 export function useUsuariosNoPrincipales(tenantSuperAdminId: string, onChange?: (usuarioId: string) => void) {
   const [usuarios, setUsuarios] = useState<UsuarioFila[]>([]);
-  const [cargando, setCargando] = useState(false);
+  // Nace en true si ya hay tenant: el efecto de abajo carga la lista al montar.
+  const [cargando, setCargando] = useState(Boolean(tenantSuperAdminId));
   const [seleccionado, setSeleccionado] = useState('');
   // El usuario de la propia sesión (JWT) no se lista, igual que los principales.
   const { user } = useAuth();
   const correoSesion = String((user as { correo?: unknown } | null)?.correo || '').trim().toLowerCase();
 
+  // Al cambiar el tenant se limpian la selección y la lista durante el render. Sin tenant la lista se vacía y
+  // `cargando` no se toca (igual que antes: queda como estuviera); con tenant se enciende el indicador.
+  useAjustarAlCambiar([tenantSuperAdminId], () => {
+    setSeleccionado('');
+    if (!tenantSuperAdminId) setUsuarios([]);
+    else setCargando(true);
+  });
+
   useEffect(() => {
     let activo = true;
-    setSeleccionado('');
     onChange?.('');
-    if (!tenantSuperAdminId) { setUsuarios([]); return undefined; }
-    setCargando(true);
+    if (!tenantSuperAdminId) return undefined;
     // forceRefresh: la lista general se cachea unos segundos y no debe mostrar como "no principal" a quien se acaba de marcar.
     getJerarquiaUsuarios({ forceRefresh: true })
       .then((res) => {
@@ -37,7 +45,7 @@ export function useUsuariosNoPrincipales(tenantSuperAdminId: string, onChange?: 
       .catch(() => { if (activo) setUsuarios([]); })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onChange (callback del padre) y correoSesion no deben relanzar la carga ni limpiar la selección: el efecto solo reacciona al cambio de tenant
   }, [tenantSuperAdminId]);
 
   const opciones = useMemo(() => opcionesUsuarioNoPrincipal(usuarios), [usuarios]);

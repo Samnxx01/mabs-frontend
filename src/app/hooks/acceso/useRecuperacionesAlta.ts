@@ -49,6 +49,7 @@ export function useRecuperacionesAlta() {
     } finally { if (vigente() && secuencia === lectura.current) setCargando(false); }
   }, [permitido, abierto, estado, cursor, scope, vigente]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- La lectura debe arrancar aquí (una por cambio de ámbito/filtro) y refrescar marca cargando/estadoScope antes de pedir; moverlo cambiaría el orden de las peticiones.
     void refrescar();
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
     const lecturaCierre = lectura; return () => { ++lecturaCierre.current; peticion.current?.abort(); };

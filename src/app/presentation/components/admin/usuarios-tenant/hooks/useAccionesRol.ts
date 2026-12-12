@@ -6,6 +6,7 @@ import {
   type TipoRolAcciones as TipoRol,
 } from '@/app/services/rolesTenantService';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones del editor de acciones de un rol.
@@ -25,11 +26,15 @@ export function useAccionesRol(tipo: TipoRol, rolId: string) {
   const rolRef = useRef('');
   useEffect(() => { rolRef.current = `${tipo}|${rolId}`; }); // refleja la última versión sin escribir el ref durante el render
 
+  // Al abrir (o cambiar de rol) se enciende la carga y se limpia el error durante el render (no en el efecto).
+  useAjustarAlCambiar([open, tipo, rolId], () => {
+    if (open) { setLoading(true); setError(''); }
+  }, { incluirMontaje: true });
+
   useEffect(() => {
     if (!open) return;
     let vigente = true;
     editadoRef.current = false;
-    setLoading(true); setError('');
     obtenerAccionesRol(tipo, rolId).then((res) => {
       if (!vigente) return;
       setCatalogo(res.catalogo); setSeleccion(res.acciones);

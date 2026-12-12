@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 export type TenantAlcance = { tenantId: string; label: string; esActual: boolean };
 
@@ -31,14 +32,18 @@ export function useAlcanceTenantsModal({ open, onClose, onSaved }: Params, fuent
   const [errorCarga, setErrorCarga] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  // Reinicio al (re)cargar: se aplica durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, revision, fuente, capacidad.loading, capacidad.puedeParametrizar], () => {
     if (!open || capacidad.loading || !capacidad.puedeParametrizar) return;
-    let vigente = true;
     setDirty(false);
     setSeleccionados([]);
     setTenants([]);
     setErrorCarga(false);
     setLoading(true);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!open || capacidad.loading || !capacidad.puedeParametrizar) return;
+    let vigente = true;
     fuente.cargar().then((config) => {
       if (vigente) { setTenants(config.tenants); setSeleccionados(config.tenantIds || []); }
     }).catch((error) => {

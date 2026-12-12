@@ -30,6 +30,8 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
   const [selectedTipoDoc, setSelectedTipoDoc] = useState(''), [selectedGenero, setSelectedGenero] = useState('');
   const [selectedNacionalidad, setSelectedNacionalidad] = useState(''), [selectedPrefijo, setSelectedPrefijo] = useState('');
   const [selectedPais, setSelectedPais] = useState('1'), [selectedDepartamento, setSelectedDepartamento] = useState(''), [selectedCiudad, setSelectedCiudad] = useState('');
+  // Al cambiar de propietario (el ámbito se acaba de renovar arriba) se descartan edición y catálogos del anterior durante el render.
+  if (scope !== ambito) { setIsEditing(false); setTiposDocumento([]); setGeneros([]); setNacionalidades([]); setPrefijos([]); setPaises([]); setDepartamentos([]); }
   const nombreRef = useRef<HTMLInputElement>(null), apellidoRef = useRef<HTMLInputElement>(null), documentoRef = useRef<HTMLInputElement>(null);
   const telefonoRef = useRef<HTMLInputElement>(null), fechaNacimientoRef = useRef<HTMLInputElement>(null);
   useEffect(() => { activo.current = true; return () => { activo.current = false; }; }, []);
@@ -38,7 +40,6 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
 
   useEffect(() => {
     let vigente = true;
-    setIsEditing(false); setTiposDocumento([]); setGeneros([]); setNacionalidades([]); setPrefijos([]); setPaises([]); setDepartamentos([]);
     // Catalogos independientes: todos se solicitan al comenzar; un fallo no descarta las otras respuestas utiles.
     const cargar = async () => {
       const resultados = await Promise.allSettled([
@@ -100,6 +101,7 @@ export function usePerfilClienteForm({ profile, profileLoading = false, onProfil
   useEffect(() => {
     if (!actual() || profileLoading || ((isEditing || operacion.current) && marcas.current.form === scope)) return;
     aplicarPerfil();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Repintar el perfil depende de refs de vigencia/operación y de inputs no controlados (refs al DOM, nulos durante el render); la edición inicial sin perfil no se puede decidir durante el render.
     if (!profile && tiposDocumento.length) setIsEditing(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Repintar el perfil solo cuando cambian estos datos; isEditing/aplicarPerfil se excluyen para no borrar lo que el usuario escribe.
   }, [profile, profileLoading, tiposDocumento, scope]);

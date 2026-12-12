@@ -58,6 +58,7 @@ export function useProductoCatalogoConfig(options: { autoLoad?: boolean } = {}) 
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load es también la recarga pública y marca loading al iniciar; la carga automática debe arrancar aquí.
     if (autoLoad) void load();
   }, [autoLoad, load]);
 

@@ -23,6 +23,7 @@ export function useCloudflareGate(captcha: Pick<TurnstileGate, 'ready'>, accion:
 
   useEffect(() => {
     if (!pendiente || !captcha.ready) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Al verificarse el captcha se cierra el modal y se ejecuta la acción pendiente; es una reacción a un cambio externo (captcha.ready) que además dispara un efecto secundario.
     setPendiente(false);
     setAbierto(false);
     void accionRef.current();

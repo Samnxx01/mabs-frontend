@@ -40,6 +40,7 @@ export function useAlcanceReglasProductos({ open, onOpenChange, onSaved }: {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar marca loading y toasts de error al iniciar y solo debe correr al abrir el diálogo; no se puede ajustar en render sin cambiar el momento de la petición.
     if (open) void cargar();
   }, [cargar, open]);
 

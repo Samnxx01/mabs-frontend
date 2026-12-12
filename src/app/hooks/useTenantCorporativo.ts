@@ -92,6 +92,7 @@ export function useTenantCorporativo() {
 
   useEffect(() => {
     if (endpointModal?.id === 'perm-corporativo-guardar-catalogo') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Al abrir el modal del catálogo se invalida la marca de carga y se relee; loadCatalogItems valida refs de vigencia y es también la recarga tras sembrar, no ajustable en render sin leer refs.
       setCatalogItemsLoaded(false);
       void loadCatalogItems();
     }

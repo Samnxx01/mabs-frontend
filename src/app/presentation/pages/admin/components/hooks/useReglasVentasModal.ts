@@ -22,6 +22,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
   const [loading, setLoading] = useState(false);
+  const [errorCarga, setErrorCarga] = useState('');
 
 
   const [saving, setSaving] = useState(false);
@@ -110,6 +111,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
   const loadReglas = useCallback(async (): Promise<void> => {
 
     setLoading(true);
+    setErrorCarga('');
 
     try {
 
@@ -118,6 +120,8 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
       setReglas(data);
 
     } catch (error) {
+      setReglas([]);
+      setErrorCarga(error instanceof Error ? error.message : 'No se pudieron cargar las reglas de venta.');
 
       toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las reglas de venta.');
 
@@ -134,6 +138,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
   useEffect(() => {
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     if (open) void loadReglas();
 
   }, [open, loadReglas]);
@@ -150,7 +155,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, loadingTipos, form, editingCodigo, tiposActivos], () => {
 
     if (!open || loadingTipos || !form || editingCodigo) return;
 
@@ -162,7 +167,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
     setForm((prev) => (prev ? { ...prev, tipo: tiposActivos[0].codigo } : prev));
 
-  }, [open, loadingTipos, form, editingCodigo, tiposActivos]);
+  }, { incluirMontaje: true });
 
 
 
@@ -180,6 +185,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
   const startEdit = (regla: ReglaVenta): void => {
+    if (regla.editable === false) { toast.info('Esta regla es compartida para uso. Su propietario conserva la edicion.'); return; }
 
     setEditingCodigo(regla.codigo);
 
@@ -257,6 +263,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
   const handleDelete = async (regla: ReglaVenta): Promise<void> => {
+    if (regla.editable === false) { toast.info('No puedes eliminar una regla compartida de otro propietario.'); return; }
 
     if (regla.esSistema) {
 
@@ -292,9 +299,9 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     alcance.marcarSucio(true);
     setForm(prev => prev ? { ...prev, ...seleccion } : prev);
   };
-  useEffect(() => {
+  useAjustarAlCambiar([open, editingCodigo, alcance.preferencia], () => {
     if (open && !editingCodigo && alcance.preferencia) setForm(prev => prev ? { ...prev, ...alcance.preferencia } : prev);
-  }, [open, editingCodigo, alcance.preferencia]);
+  }, { incluirMontaje: true });
   /** Persiste solo alcance: no crea reglas incompletas ni exige nombre/tipo del borrador. */
   const { guardarAlcance: guardarSoloAlcance, guardandoAlcance } = useGuardarAlcanceFormulario({
     formulario: 'reglas-ventas', capacidad: alcance, valores: form || {}, tenantOriginal: form?.tenantId,
@@ -316,6 +323,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     handleSave,
     handleDelete,
     reglas,
+    errorCarga,
     loading,
     saving,
     editingCodigo,

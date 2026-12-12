@@ -10,6 +10,7 @@ import {
     type ModeloNegocioContenido,
     type ModeloNegocioItem,
 } from '@/app/services/modeloNegocioService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /** Valor del selector para un contenido que aún no existe. */
 export const NUEVO = '__nuevo__';
@@ -76,11 +77,11 @@ export function useModeloNegocioModal(open: boolean, onChanged?: () => void) {
         }
     }, [aplicarSeleccion]);
 
+    // Al abrir: vuelve al modo formulario durante el render (sin cascada desde el efecto).
+    useAjustarAlCambiar([open, cargar], () => { if (open) setModo('formulario'); }, { incluirMontaje: true });
     useEffect(() => {
-        if (open) {
-            setModo('formulario');
-            void cargar();
-        }
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
+        if (open) void cargar();
     }, [open, cargar]);
 
     useEventoRealtime('modeloNegocio', () => {

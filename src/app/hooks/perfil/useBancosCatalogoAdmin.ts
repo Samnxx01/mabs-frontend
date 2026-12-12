@@ -33,6 +33,7 @@ export function useBancosCatalogoAdmin({ token, scopeKey = '' }: { token?: strin
   // El ámbito y la última versión de la carga se sincronizan antes que el resto de efectos (se declaran primero).
   useEffect(() => { contexto.current = scope; refrescarActual.current = loadBancos; });
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- La lectura por sesión/ámbito debe arrancar aquí y loadBancos marca `loading` tras validar refs de vigencia; ajustarlo en render exigiría leer refs.
     setBancos([]); refrescoPendiente.current = false; void loadBancos();
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
     const lecturaCierre = lectura; return () => { ++lecturaCierre.current; };

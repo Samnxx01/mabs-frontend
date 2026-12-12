@@ -53,8 +53,11 @@ function nombresImportados(archivos, especificador) {
   return [...nombres];
 }
 
-/** @param {string} rutaComponente Ruta del .tsx relativa a la raíz del front. */
-export async function cargarPantalla(rutaComponente) {
+/**
+ * @param {string} rutaComponente Ruta del .tsx relativa a la raíz del front.
+ * @param {{ exportacion?: string }} [opciones] `exportacion`: nombre del componente exportado (por defecto, el `default`).
+ */
+export async function cargarPantalla(rutaComponente, { exportacion = 'default' } = {}) {
   const entrada = path.join(root, rutaComponente);
   const leidos = new Set([entrada]);
   const plugin = {
@@ -95,7 +98,26 @@ export async function cargarPantalla(rutaComponente) {
   });
   const archivo = path.join(outDir, `pantalla-${contador++}.mjs`);
   writeFileSync(archivo, salida.outputFiles[0].text, 'utf8');
-  return (await import(pathToFileURL(archivo).href)).default;
+  return (await import(pathToFileURL(archivo).href))[exportacion];
+}
+
+/**
+ * Cuando una pantalla delega parte de su JSX en componentes hijos (que este arnés sustituye por un texto con su nombre),
+ * devuelve el componente raíz envuelto para que, en cada render, esos hijos se ejecuten de verdad con las props que
+ * recibieron. Así el árbol conserva lo que el usuario ve (la pantalla más sus diálogos) aunque el código esté repartido.
+ * @param {Function} Raiz Componente de la pantalla cargado con `cargarPantalla`.
+ * @param {Record<string, Function>} hijos Componentes reales por el nombre con el que la pantalla los importa.
+ */
+export function conHijosReales(Raiz, hijos) {
+  const expandir = (nodo) => {
+    if (Array.isArray(nodo)) return nodo.map(expandir);
+    if (!nodo || typeof nodo !== 'object' || !nodo.props) return nodo;
+    if (typeof nodo.type === 'string' && hijos[nodo.type]) return expandir(hijos[nodo.type](nodo.props));
+    const props = {};
+    for (const [clave, valor] of Object.entries(nodo.props)) props[clave] = clave === 'modelo' ? valor : expandir(valor);
+    return { ...nodo, props };
+  };
+  return (props) => expandir(Raiz(props));
 }
 
 /** `window` mínimo para los hooks que escuchan eventos del navegador. */

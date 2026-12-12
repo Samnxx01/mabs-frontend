@@ -53,6 +53,7 @@ export function useGestionReferidos() {
     };
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchReferidos es también el refresco en vivo y marca loading/error al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
         void fetchReferidos();
     }, []);
 

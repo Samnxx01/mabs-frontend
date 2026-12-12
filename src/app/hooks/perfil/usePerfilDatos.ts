@@ -35,6 +35,11 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
   const [addressLoading, setAddressLoading] = useState(false), [addressSaving, setAddressSaving] = useState(false);
   const [isEditingAddress, setIsEditingAddress] = useState(false), [vistasMenuUsuario, setVistasMenuUsuario] = useState<string[]>([]);
   const direccionRef = useRef<HTMLInputElement>(null);
+  // Al cambiar el contexto de sesión (el ámbito se acaba de renovar arriba) se descartan los datos del anterior durante el render.
+  if (scope !== ambito) {
+    setClientProfile(undefined); setShippingAddress(null); setVistasMenuUsuario([]); setIsEditingAddress(false); setAddressLoading(false);
+    if (!habilitado) setProfileLoading(false);
+  }
   const actual = () => activo.current && contexto.current === scope;
   // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
   // El ámbito vigente se sincroniza antes que el resto de efectos (se declara primero).
@@ -59,8 +64,8 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
   };
   useEffect(() => {
     let vigente = true;
-    setClientProfile(undefined); setShippingAddress(null); setVistasMenuUsuario([]); setIsEditingAddress(false); setAddressLoading(false);
-    if (!habilitado) { setProfileLoading(false); return; }
+    if (!habilitado) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- La lectura del perfil debe arrancar aquí por contexto de sesión; loadClientProfile marca profileLoading tras validar refs de vigencia (no ajustable en render sin leer refs).
     void loadClientProfile();
     void getSeguridadRutasMisVistasMarco().then((res: { data?: Array<{ path?: string }> } | null) => {
       if (!vigente || !actual()) return;

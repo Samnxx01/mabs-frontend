@@ -16,9 +16,8 @@ export function useKpiGlobalMembresia<KPIGlobalData>() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    /** Lee los indicadores sin marcar el estado previo (nace en loading=true, error=null): seguro desde el efecto de montaje. */
+    const leerDatos = useCallback(async () => {
         try {
             const res = await getMembresiaSeguridadListarMembresiaUsuario();
             if (res?.success && res?.data) {
@@ -33,7 +32,15 @@ export function useKpiGlobalMembresia<KPIGlobalData>() {
         }
     }, []);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    /** Reintento manual: marca la carga, limpia el error y vuelve a leer. */
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        await leerDatos();
+    }, [leerDatos]);
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
+    useEffect(() => { void leerDatos(); }, [leerDatos]);
 
     // Un pago cambió: se actualizan las cifras sin indicador de carga; si falla se conservan las visibles.
     usePagosMembresiaRealtime(async () => {

@@ -20,22 +20,32 @@ export function useFormulariosBloqueados() {
   const [cargando, setCargando] = useState(false);
   const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null);
 
-  const cargar = useCallback(async (silencioso = false, forzar = false): Promise<void> => {
-    if (!silencioso) setCargando(true);
+  /** Lectura silenciosa (sin tocar `cargando`): segura de invocar desde un efecto. */
+  const leerSilencioso = useCallback(async (forzar: boolean): Promise<void> => {
     try {
-      setBloqueos(await formularioBloqueoService.listar(forzar || !silencioso));
+      setBloqueos(await formularioBloqueoService.listar(forzar));
     } catch {
       /* se conserva la última lista */
-    } finally {
-      if (!silencioso) setCargando(false);
     }
   }, []);
+
+  const cargar = useCallback(async (silencioso = false, forzar = false): Promise<void> => {
+    if (silencioso) return leerSilencioso(forzar);
+    setCargando(true);
+    try {
+      await leerSilencioso(true);
+    } finally {
+      setCargando(false);
+    }
+  }, [leerSilencioso]);
 
   // Sin polling: carga al autorizarse/abrir el panel y se refresca cuando el servidor avisa (socket) que cambió un bloqueo.
   useEffect(() => {
     if (!autorizado) return;
-    void cargar(true);
-  }, [autorizado, abierto, cargar]);
+    // Lectura silenciosa en línea (misma que `cargar(true)`): no toca `cargando` y conserva la última lista si falla.
+    void formularioBloqueoService.listar(false).then(setBloqueos).catch(() => { /* se conserva la última lista */ });
+    // `abierto` se mantiene como dependencia: abrir el panel repite la lectura.
+  }, [autorizado, abierto]);
   useFormularioBloqueoRealtime(() => cargar(true, true), autorizado);
 
   /** Abre el panel y recarga la lista. */

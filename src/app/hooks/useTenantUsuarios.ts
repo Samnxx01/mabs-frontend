@@ -77,6 +77,7 @@ export const useTenantUsuarios = () => {
     }, [token, scope]);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Al cambiar de ámbito se invalida la caché externa de jerarquía y se relee; fetchJerarquia valida refs de vigencia y marca loading antes de pedir, no ajustable en render sin leer refs.
         invalidarCacheJerarquiaUsuarios(); setJerarquia(null);
         void fetchJerarquia();
     }, [fetchJerarquia]);

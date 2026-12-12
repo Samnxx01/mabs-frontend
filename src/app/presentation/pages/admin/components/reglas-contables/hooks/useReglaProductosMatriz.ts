@@ -36,6 +36,7 @@ export function useReglaProductosMatriz({ codigo, categorias, selectedIds, onCha
 
   useEffect(() => {
     if (!codigo || (categorias.length === 0 && !permiteSinCategorias)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- el efecto deduplica la consulta con una referencia a la clave previa (prevKey); el reinicio de productos va atado a esa referencia, que no puede escribirse durante el render
       setProductos([]);
       prevKey.current = '';
       return;

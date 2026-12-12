@@ -6,6 +6,7 @@ import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { useDominiosRealtime } from '@/app/realtime/useDominiosRealtime';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { toSlug, resolveId, ContenedorForm, CONTENEDOR_EMPTY, DbForm, DB_EMPTY } from './contenedorParametrizacionTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de ContenedorParametrizacion. Las llamadas HTTP van por los servicios;
@@ -197,9 +198,10 @@ export function useContenedorParametrizacion() {
   }, []);
 
 
+  // Marca la carga inicial durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([consultarDatosIniciales], () => { setCargandoInicial(true); setCargandoVisibles(true); }, { incluirMontaje: true });
   useEffect(() => {
-    setCargandoInicial(true);
-    setCargandoVisibles(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     consultarDatosIniciales()
       .catch(() => toast.error('Error cargando datos iniciales'))
       .finally(() => {

@@ -58,6 +58,7 @@ export function useZonaCriticaMembresia() {
     }, []);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Las cargas iniciales marcan su loading al iniciar y son las mismas que usa el refresco manual; al montar deben arrancar aquí.
         cargarPrecios();
         cargarMonedas();
     }, [cargarPrecios, cargarMonedas]);

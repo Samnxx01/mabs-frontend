@@ -5,6 +5,7 @@ import {
     type DocsModelItem,
 } from '@/app/services/docsModelsService';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /** Mensaje legible a partir de un error desconocido. */
 const mensajeError = (e: unknown): string => (e instanceof Error ? e.message : 'Error inesperado');
@@ -30,9 +31,11 @@ export function useDocsModelDetalle(nombre: string) {
     const docRef = useRef<DocsModelItem | null>(null);
     useEffect(() => { docRef.current = doc; }); // refleja la última versión sin escribir el ref durante el render
 
+    // Al cambiar de modelo se vuelve a encender la carga durante el render (al montar `cargando` ya nace en true).
+    useAjustarAlCambiar([nombre], () => setCargando(true));
+
     useEffect(() => {
         let activo = true;
-        setCargando(true);
         obtenerDocsModel(nombre)
             .then((d) => {
                 if (!activo) return;

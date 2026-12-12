@@ -7,6 +7,7 @@ import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
 import { useGuardarAlcanceFormulario } from '@/app/hooks/useGuardarAlcanceFormulario';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 
 type TenantOption = { value: string; label: string };
 
@@ -52,10 +53,14 @@ export function useAmbitoReglaContableFormSubmodal({ open, onOpenChange, registr
   const [tenantsSel, setTenantsSel] = useState<string[]>([]);
   const { tipos } = useTiposReglaContable({ enabled: open });
 
-  useEffect(() => {
+  // Al abrir (o cambiar de registro): reinicia borrador y selección durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, registro], () => {
     if (!open) return;
     setDraft(registro ? draftDesdeRegistro(registro) : draftInicial);
     setTenantsSel([]);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!open) return;
     if (!registro) {
       // Tenants de la rama del JWT (tenantjerarquiacounters). Sin selección aplica al tenant actual.
       reglasContablesService.listarTenantsAutorizables()
@@ -111,9 +116,9 @@ export function useAmbitoReglaContableFormSubmodal({ open, onOpenChange, registr
     onOpenChange(abierto);
   };
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, esEdicion, capacidadAlcance.preferencia], () => {
     if (open && !esEdicion && capacidadAlcance.preferencia) setTenantsSel(capacidadAlcance.preferencia.tenantIds || []);
-  }, [open, esEdicion, capacidadAlcance.preferencia]);
+  }, { incluirMontaje: true });
   const guardadoAlcance = useGuardarAlcanceFormulario({ formulario: 'ambitos-regla-contable', capacidad: capacidadAlcance,
     valores: { tenantIds: tenantsSel }, bloqueado: submitting || bloqueo.soloLectura });
   return {

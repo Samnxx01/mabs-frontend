@@ -11,6 +11,7 @@ import { TenantSuperAdminInsertForm } from './TenantSuperAdminInsertForm';
 import { TenantSuperAdminEstadoForm } from './TenantSuperAdminEstadoForm';
 import { ENDPOINT_ID_BY_TENANT_COMPONENT } from './gobernanzaTenantFormRegistry';
 import { TENANT_SUPERADMIN_INSERT_ENDPOINT_ID_SET } from '../tenantSuperAdminInsertEndpoints';
+import { GobernanzaFormularioResuelto } from '../GobernanzaFormularioResuelto';
 
 const REGISTRY_BY_ENDPOINT: Record<string, React.ComponentType<GobernanzaTenantFormProps>> = {
   'tenant-actualizar-global': TenantActualizarGlobalForm,
@@ -74,6 +75,5 @@ export function GobernanzaTenantFormByEndpoint({
     REGISTRY_BY_ENDPOINT[endpointId]
     ?? (TENANT_SUPERADMIN_INSERT_ENDPOINT_ID_SET.has(endpointId) ? TenantSuperAdminInsertForm : null);
   const Form = FormByEndpoint ?? resolverTenantFormComponent(formularioComponent) ?? TenantListarLibresForm;
-  // eslint-disable-next-line react-hooks/static-components -- falso positivo: Form sale de registros de módulo fijos (mapa por endpoint/nombre), no se crea en el render.
-  return <Form endpoint={endpoint} embeddedApiForm={embeddedApiForm} {...props} />;
+  return <GobernanzaFormularioResuelto componente={Form} propiedades={{ endpoint, embeddedApiForm, ...props }} />;
 }

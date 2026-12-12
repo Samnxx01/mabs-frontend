@@ -14,10 +14,17 @@ function headers(sesion) {
 }
 
 const source = ts.createSourceFile('api.ts', readFileSync('src/app/services/api.ts', 'utf8'), ts.ScriptTarget.Latest, true);
-const declaration = source.statements.find((statement) => ts.isVariableStatement(statement)
-  && statement.declarationList.declarations.some((item) => item.name.getText(source) === 'buildSafeHeaders'));
-const context = vm.createContext({ TOKEN_CENTINELA: 'cookie', window: { location: { pathname: '/perfil' } }, getVistaConsumidoraActual: () => '/perfil' });
-vm.runInContext(`${compile(declaration.getText(source))}\nglobalThis.build = buildSafeHeaders;`, context);
+const declaracionDe = (nombre) => source.statements.find((statement) => ts.isVariableStatement(statement)
+  && statement.declarationList.declarations.some((item) => item.name.getText(source) === nombre));
+// buildSafeHeaders depende de esNombreEnviable (mismo archivo) y de la cadena de componentes (dependencia externa simulada).
+const declaration = declaracionDe('buildSafeHeaders');
+const context = vm.createContext({
+  TOKEN_CENTINELA: 'cookie',
+  window: { location: { pathname: '/perfil' } },
+  getVistaConsumidoraActual: () => '/perfil',
+  getCadenaComponentes: () => [],
+});
+vm.runInContext(`${compile(declaracionDe('esNombreEnviable').getText(source))}\n${compile(declaration.getText(source))}\nglobalThis.build = buildSafeHeaders;`, context);
 
 test('sesion y referido viajan en cabeceras diferentes', () => {
   const result = headers('token-de-sesion');

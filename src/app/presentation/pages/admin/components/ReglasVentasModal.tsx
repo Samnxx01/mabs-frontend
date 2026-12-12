@@ -26,6 +26,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
     handleSave,
     handleDelete,
     reglas,
+    errorCarga,
     loading,
     saving,
     editingCodigo,
@@ -108,6 +109,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
                 <AlcanceFormularioCampos value={form} opciones={alcance.opciones}
                   tenantPredeterminado={form.tenantId || alcance.tenantId} loading={alcance.loading}
                   error={alcance.error} disabled={saving}
+                  textoGuardarAlcance={editingCodigo ? 'Guardar alcance de esta regla' : 'Guardar alcance para nuevas reglas'}
                   onChange={cambiarAlcance} onGuardarAlcance={guardarSoloAlcance} guardandoAlcance={guardandoAlcance} />
                 <p className="mt-2 text-xs text-muted-foreground">Al editar una regla, guarda su alcance. Sin una regla seleccionada, guarda el alcance predeterminado para nuevas reglas.</p>
               </div>}
@@ -245,8 +247,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
               onClick={() => { void handleSave(); }}
 
               disabled={
-
-                saving
+                guardandoAlcance || saving
 
                 || !form?.nombre.trim()
 
@@ -304,13 +305,17 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                 <TableRow><TableCell colSpan={6}><Precarga variante="seccion" mensaje="Cargando" /></TableCell></TableRow>
 
+              ) : reglas.length === 0 ? (
+                <TableRow><TableCell colSpan={6} role={errorCarga ? 'alert' : 'status'}>
+                  {errorCarga || 'No hay reglas propias o compartidas en el alcance de tu sesion. Guardar el alcance predeterminado no comparte reglas existentes.'}
+                </TableCell></TableRow>
               ) : reglas.map((regla) => (
 
-                <TableRow key={regla.codigo}>
+                <TableRow key={regla.iud || regla._id || `${regla.tenantId}:${regla.codigo}`}>
 
                   <TableCell className="font-mono text-xs">{regla.codigo}</TableCell>
 
-                  <TableCell>{regla.nombre}</TableCell>
+                  <TableCell>{regla.nombre}{regla.editable === false && <span className="block text-xs text-muted-foreground">Compartida ? solo lectura</span>}</TableCell>
 
                   <TableCell>{labelPorCodigo(regla.tipo) || etiquetaTipoReglaVenta(regla.tipo, tipos)}</TableCell>
 
@@ -320,13 +325,13 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                   <TableCell className="text-right">
 
-                    <Button variant="ghost" size="icon" onClick={() => startEdit(regla)}>
+                    <Button variant="ghost" size="icon" disabled={regla.editable === false} onClick={() => startEdit(regla)}>
 
                       <Pencil className="h-4 w-4" />
 
                     </Button>
 
-                    {!regla.esSistema && (
+                    {!regla.esSistema && regla.editable !== false && (
 
                       <Button variant="ghost" size="icon" onClick={() => { void handleDelete(regla); }}>
 

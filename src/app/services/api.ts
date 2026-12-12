@@ -39,6 +39,17 @@ const UMBRAL_PETICION_LENTA_MS = 60_000;
 export type ResponseType = 'raw' | string;
 export type ApiHeaders = Record<string, string>;
 
+/**
+ * Tipo por defecto de la respuesta de piFetch/piFetchPublic: el cuerpo JSON (o Response con esponseType: 'raw',
+ * o 
+ull si no hay cuerpo) cuya forma real depende del endpoint y la fija cada servicio con su propio tipo.
+ * Un servicio que conoce la forma la declara con piFetch<TipoReal>(...); sin genérico se conserva el comportamiento abierto.
+ * Es el ÚNICO ny de la capa HTTP: una interfaz abierta ([clave: string]: unknown) rompe a los cientos de consumidores
+ * que leen campos anidados sin estrechar, así que el ny se concentra aquí en un alias nombrado y documentado.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- única respuesta abierta de la capa HTTP; ver JSDoc del alias
+export type RespuestaApiAbierta = any;
+
 export type ApiOptions = Omit<RequestInit, 'body' | 'headers'> & {
     body?: unknown;
     headers?: ApiHeaders;
@@ -291,9 +302,7 @@ const NULL_BODY_STATUSES = [101, 204, 205, 304];
 const apiFetchDirecto = async (
     endpoint: string,
     options: ApiOptions = {}
-// any intencional: la respuesta es de forma abierta y la consumen cientos de servicios con su propio tipo.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any | Response | null> => {
+): Promise<RespuestaApiAbierta> => {
     const token: string | null = getAuthToken();
     const useAuth: boolean = options.useAuth ?? true;
     const contextoReporte = { proposito: options.proposito, sesionDisponible: haySesion(), ruta: getVistaConsumidoraActual() };
@@ -504,12 +513,10 @@ const getsEnVuelo = new Map<string, Promise<unknown>>();
  * pantalla), solo sale una petición y todos reciben el resultado; cada llamador obtiene su propia copia del JSON
  * para que mutar la respuesta no afecte a los demás. Quedan fuera las peticiones con body, `signal` o `raw`.
  */
-export const apiFetch = (
+export const apiFetch = <T extends RespuestaApiAbierta = RespuestaApiAbierta>(
     endpoint: string,
     options: ApiOptions = {}
-// any intencional: la respuesta es de forma abierta y la consumen cientos de servicios con su propio tipo.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any | Response | null> => {
+): Promise<T> => {
     const metodo = String(options.method ?? 'GET').toUpperCase();
     const compartible = metodo === 'GET' && !options.body && !options.signal && options.responseType !== 'raw';
     if (!compartible) return apiFetchDirecto(endpoint, options);
@@ -525,16 +532,14 @@ export const apiFetch = (
         getsEnVuelo.set(clave, enVuelo);
     }
     return enVuelo.then((data) => (data && typeof data === 'object' && typeof structuredClone === 'function'
-        ? structuredClone(data) : data));
+        ? structuredClone(data) : data)) as Promise<T>;
 };
 
-export const apiFetchPublic = async (
+export const apiFetchPublic = async <T extends RespuestaApiAbierta = RespuestaApiAbierta>(
     endpoint: string,
     options: Omit<ApiOptions, 'useAuth' | 'logoutOn401'> = {}
-// any intencional: la respuesta es de forma abierta y la consumen cientos de servicios con su propio tipo.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any | Response | null> => {
-    return apiFetch(endpoint, {
+): Promise<T> => {
+    return apiFetch<T>(endpoint, {
         ...options,
         useAuth: false,
         logoutOn401: false,

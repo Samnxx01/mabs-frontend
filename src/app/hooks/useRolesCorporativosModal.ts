@@ -56,6 +56,7 @@ export function useRolesCorporativosModal(open: boolean) {
         // Releer el alcance del servidor cada vez que se abre el formulario.
         if (open) {
 
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- Al abrir el formulario se relee el alcance del servidor; cargarRoles valida refs de vigencia/solicitud y marca loading antes de pedir, no ajustable en render sin leer refs.
             void cargarRoles();
             const solicitud = ++solicitudCorporativos.current;
             void listarCorporativosParaRol().then((lista) => {

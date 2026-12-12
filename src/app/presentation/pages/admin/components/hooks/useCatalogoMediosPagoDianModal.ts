@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 const DOMINIO = 'DIAN_MEDIOS_PAGO';
 
@@ -21,9 +22,9 @@ export function useCatalogoMediosPagoDianModal({ open, onActualizado }: { open: 
   const [saving, setSaving] = useState(false);
   const [editandoCodigo, setEditandoCodigo] = useState<string | null>(null);
 
-  const cargar = useCallback(async () => {
+  /** Lee el catálogo; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback(async () => {
     try {
-      setLoading(true);
       setItems(await reglasContablesService.listarCatalogoCodigosAdmin(DOMINIO));
     } catch (error) {
       toast.error(mensajeError(error));
@@ -33,11 +34,18 @@ export function useCatalogoMediosPagoDianModal({ open, onActualizado }: { open: 
     }
   }, []);
 
+  /** Recarga marcando `loading` (tras guardar o desactivar). */
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    await leer();
+  }, [leer]);
+
+  // Al abrir: reinicia el borrador y marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, leer], () => { if (open) { setDraft(inicial); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
-    if (!open) return;
-    setDraft(inicial);
-    void cargar();
-  }, [open, cargar]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
+    if (open) void leer();
+  }, [open, leer]);
 
   const guardar = async () => {
     if (!draft.codigo.trim() || !draft.nombre.trim()) {

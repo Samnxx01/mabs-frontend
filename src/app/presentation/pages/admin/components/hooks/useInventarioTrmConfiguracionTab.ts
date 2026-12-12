@@ -4,6 +4,7 @@ import { getFuenteTrmExterna } from '@/app/services/admin/inventarioTrmConfigura
 import inventarioService, { type InventarioTrmHistorico, type MonedaCopOption } from '@/app/services/inventarioService';
 import { monedaCodigo, monedaId, toMonedaDraft, type MonedaInventarioDraft } from '@/app/presentation/pages/admin/inventario/monedaInventarioDraft';
 import { DolarApiTrmResponse, DolarApiUsdCotizacionResponse, resolverFuenteApi, resolverValorApi, todayInputValue, InventarioTrmConfiguracionTabProps } from './inventarioTrmConfiguracionTabTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de InventarioTrmConfiguracionTab. Las llamadas HTTP van por los servicios;
@@ -61,9 +62,8 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
   );
 
 
-  React.useEffect(() => {
-    setMonedaDraft(monedaConfig);
-  }, [monedaConfig]);
+  // El borrador sigue a la configuración cuando esta cambia (durante el render, sin efecto).
+  useAjustarAlCambiar([monedaConfig], () => setMonedaDraft(monedaConfig));
 
 
   const cargarMonedasCop = React.useCallback(async (): Promise<void> => {
@@ -114,11 +114,13 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
 
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarHistorialTrm();
   }, [cargarHistorialTrm]);
 
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarMonedasCop();
   }, [cargarMonedasCop]);
 

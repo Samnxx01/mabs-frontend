@@ -123,7 +123,7 @@ export function useEstadoCarrito(): CartContextType {
 
   // Carga el carrito del backend al montar para usuario autenticado o invitado.
   useEffect(() => {
-    setLoading(true);
+    // `loading` nace en true y este efecto solo se repite si cambia `applyBackendCart` (estable), así que no hace falta reponerlo.
     carritoService.obtenerOCrear()
       .then(applyBackendCart)
       .catch(() => { /* sin conexión: continuar en modo local */ })

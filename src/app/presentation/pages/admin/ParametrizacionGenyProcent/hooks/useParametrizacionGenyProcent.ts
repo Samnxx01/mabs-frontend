@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { adminEntityId } from '@/app/utils/adminEntityId';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import { useNivelesReferidoRealtime } from '@/app/realtime/useNivelesReferidoRealtime';
 import { useEstadoSocket } from '@/app/realtime/useEstadoSocket';
@@ -113,8 +114,8 @@ export function useParametrizacionGenyProcent(props: Props) {
 
   // ── Data ──────────────────────────────────────────────────────────────────
 
-  const cargarNiveles = useCallback(async () => {
-    setLoading(true);
+  /** Lee los niveles; quien la invoque decide si marca `loading` antes. */
+  const leerNiveles = useCallback(async () => {
     try {
       const qs = new URLSearchParams();
       if (tenantSuperAdminId) qs.set('tenantSuperAdminId', tenantSuperAdminId);
@@ -140,10 +141,18 @@ export function useParametrizacionGenyProcent(props: Props) {
     }
   }, [tenantSuperAdminId, tenantGlobalId]);
 
+  /** Recarga marcando `loading` (socket, intervalo y acciones del usuario). */
+  const cargarNiveles = useCallback(async () => {
+    setLoading(true);
+    await leerNiveles();
+  }, [leerNiveles]);
 
+  // Carga inicial y al cambiar el alcance: marca `loading` durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([leerNiveles], () => setLoading(true), { incluirMontaje: true });
   useEffect(() => {
-    cargarNiveles();
-  }, [cargarNiveles]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
+    void leerNiveles();
+  }, [leerNiveles]);
 
 
   // Tiempo real: otro usuario creó/editó/eliminó niveles (o los personalizó) → se vuelve a consultar con mi JWT.

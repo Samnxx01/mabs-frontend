@@ -14,10 +14,11 @@ type Props = {
   // Todo formulario que muestra alcance debe conectar su guardado independiente.
   onGuardarAlcance: () => void | Promise<void>;
   guardandoAlcance?: boolean;
+  textoGuardarAlcance?: string;
 };
 
 /** Selector reutilizable de propietario y aplicacion. El backend revalida cada opcion al guardar. */
-export default function AlcanceFormularioCampos({ value, onChange, opciones, tenantPredeterminado, loading, error, disabled, onGuardarAlcance, guardandoAlcance }: Props) {
+export default function AlcanceFormularioCampos({ value, onChange, opciones, tenantPredeterminado, loading, error, disabled, onGuardarAlcance, guardandoAlcance, textoGuardarAlcance = 'Guardar alcance' }: Props) {
   const id = useId();
   const { propietario, propietarioDisponible, filas, cambiarPropietario, marcarDestino } =
     useAlcanceFormularioCampos(value, tenantPredeterminado, opciones, onChange);
@@ -41,7 +42,7 @@ export default function AlcanceFormularioCampos({ value, onChange, opciones, ten
       <p className="text-xs text-muted-foreground">El propietario siempre está incluido. Compartir permite usar el registro; la edición conserva sus permisos.</p>
       <div className="flex justify-end">
         <Button type="button" disabled={disabled || loading || guardandoAlcance} onClick={() => void onGuardarAlcance()}>
-          {guardandoAlcance ? 'Guardando alcance...' : 'Guardar alcance'}
+          {guardandoAlcance ? 'Guardando alcance...' : textoGuardarAlcance}
         </Button>
       </div>
     </>}

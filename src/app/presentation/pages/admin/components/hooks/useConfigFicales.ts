@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import inventarioService, { type InventarioConfig, type InventarioLibroFiscalCatalogoHijo, type InventarioLibroFiscalConfig, type MonedaCopOption } from '@/app/services/inventarioService';
 import { type CatalogoTenantModo } from '../InventarioLibroFiscalCatalogoTenantModal';
 import { monedaCodigo, monedaId } from '../../inventario/monedaInventarioDraft';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { DraftLibroFiscal, blankDraft, clampPadding, periodosSugeridosParaCerrar, ConfigFicalesProps } from './configFicalesTipos';
 
 /**
@@ -132,12 +133,14 @@ export function useConfigFicales(props: ConfigFicalesProps) {
 
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarCatalogos();
     void cargarLibros();
   }, [cargarCatalogos, cargarLibros]);
 
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarConfig();
   }, [cargarConfig]);
 
@@ -157,7 +160,8 @@ export function useConfigFicales(props: ConfigFicalesProps) {
   };
 
 
-  React.useEffect(() => {
+  // Reajusta el borrador a las opciones vigentes cuando cambian los catálogos (durante el render, sin efecto).
+  useAjustarAlCambiar([catalogosListos, tiposLibroActivos, periodicidadesActivas, monedasActivas, monedasPorId], () => {
     if (!catalogosListos) return;
     setDraft((prev) => {
       const tipoLibro = tiposLibroActivos.some((row) => row.codigo === prev.tipoLibro)
@@ -173,7 +177,7 @@ export function useConfigFicales(props: ConfigFicalesProps) {
       if (tipoLibro === prev.tipoLibro && periodicidad === prev.periodicidad && selectedMoneda === prev.monedaId) return prev;
       return { ...prev, tipoLibro, periodicidad, monedaId: selectedMoneda, moneda: selectedMonedaCodigo };
     });
-  }, [catalogosListos, tiposLibroActivos, periodicidadesActivas, monedasActivas, monedasPorId]);
+  }, { incluirMontaje: true });
 
 
   const agregarOActualizar = (): void => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { guardarSeoConfig, obtenerSeoConfigAdmin, type SeoConfig } from '@/app/services/seoConfigService';
 import { aTexto, aLista, validarFormularioSeo } from '@/app/utils/seoFormulario';
@@ -20,8 +20,9 @@ export function useParametrizacionSeo(onGuardado?: () => void) {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
-    const cargar = useCallback(async () => {
-        setLoading(true);
+    // La carga solo ocurre al montar y `loading` nace en true, así que vive entera dentro del efecto.
+    useEffect(() => {
+      const cargar = async (): Promise<void> => {
         try {
             const res = await obtenerSeoConfigAdmin();
             const c = res.config;
@@ -39,9 +40,9 @@ export function useParametrizacionSeo(onGuardado?: () => void) {
         } finally {
             setLoading(false);
         }
+      };
+      void cargar();
     }, []);
-
-    useEffect(() => { void cargar(); }, [cargar]);
 
     const guardar = async () => {
         setSaving(true);

@@ -22,21 +22,24 @@ export function useHistorialCalculosNomina() {
   const consultar = async (periodo: string) =>
     listarCalculosNomina({ periodoLiquidacion: periodo || undefined });
 
+  /** Consulta con promesas (los setState quedan en callbacks) y apaga `loading`; quien llama lo enciende. */
+  const cargarConAviso = (): Promise<void> => consultar(filtroPeriodo)
+    .then(setLista)
+    .catch((e: unknown) => {
+      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar el historial');
+    })
+    .finally(() => setLoading(false));
+
   const cargar = async () => {
     setLoading(true);
     periodoAplicadoRef.current = filtroPeriodo;
-    try {
-      setLista(await consultar(filtroPeriodo));
-    } catch (e: unknown) {
-      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar el historial');
-    } finally {
-      setLoading(false);
-    }
+    await cargarConAviso();
   };
 
   useEffect(() => {
-    void cargar();
-    // Solo al montar: cargar cambia en cada render y reenviaría la petición.
+    // `loading` ya nace en true y el periodo aplicado inicial ('') coincide con el filtro inicial.
+    void cargarConAviso();
+    // Solo al montar: cargarConAviso cambia en cada render y reenviaría la petición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -58,6 +58,7 @@ export function useSectorIndustriaEmpresa() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchPerfiles marca loading al iniciar y es la carga inicial al montar (también refresca por tiempo real); la lectura debe arrancar aquí.
     fetchSectorEmpresarial();
     fetchPerfiles();
   }, []);

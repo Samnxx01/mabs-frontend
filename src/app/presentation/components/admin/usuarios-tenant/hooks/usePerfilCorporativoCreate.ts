@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 import { cargarCatalogosPerfilCorporativo, crearPerfilCorporativo } from '@/app/services/perfilCorporativoService';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import {
   PERFIL_CORPORATIVO_VACIO,
   sociedadesUnicas,
@@ -23,29 +24,26 @@ export function usePerfilCorporativoCreate(open: boolean, onClose: () => void) {
   const [direcciones, setDirecciones] = useState<DireccionCatalogo[]>([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
 
+  // Al cerrar se descarta el borrador; al abrir se enciende la carga de catálogos (durante el render, no en el efecto).
+  useAjustarAlCambiar([open], () => {
+    if (!open) setForm(PERFIL_CORPORATIVO_VACIO);
+    else setLoadingCatalogos(true);
+  }, { incluirMontaje: true });
+
   useEffect(() => {
-    if (!open) {
-      setForm(PERFIL_CORPORATIVO_VACIO);
-      return;
-    }
+    if (!open) return;
 
-    const fetchCatalogos = async (): Promise<void> => {
-      try {
-        setLoadingCatalogos(true);
-        const catalogos = await cargarCatalogosPerfilCorporativo();
-
+    cargarCatalogosPerfilCorporativo()
+      .then((catalogos) => {
         setRepresentantes(catalogos.representantes);
         setTiposSociedad(catalogos.tiposSociedad);
         setDirecciones(catalogos.direcciones);
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         console.error('Error cargando catalogos corporativos:', error);
         toast.error('No se pudieron cargar los catálogos del perfil corporativo');
-      } finally {
-        setLoadingCatalogos(false);
-      }
-    };
-
-    void fetchCatalogos();
+      })
+      .finally(() => setLoadingCatalogos(false));
   }, [open]);
 
   const updateField = (field: keyof PerfilCorporativoForm, value: string | boolean) => {

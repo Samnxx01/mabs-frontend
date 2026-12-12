@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import inventarioService, { type InventarioProveedor } from '@/app/services/inventarioService';
 import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /** Dominio del catálogo `catalogosDian` con las responsabilidades fiscales (Lista 48 del RUT). */
 const DOMINIO_RESPONSABILIDADES = 'DIAN_RESPONSABILIDADES';
@@ -62,9 +63,11 @@ export function useProveedorResponsabilidades({ open, onOpenChange, proveedor }:
     }
   }, [proveedorId]);
 
+  // Al abrir (o cambiar de proveedor): desconfirma el RUT durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([cargar, open, proveedorId], () => { if (open && proveedorId) setConfirmadoRut(false); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open || !proveedorId) return;
-    setConfirmadoRut(false);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargar();
   }, [cargar, open, proveedorId]);
 

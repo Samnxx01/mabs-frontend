@@ -3,6 +3,7 @@
  * Verifica si la herencia del tenant autoriza la vista administrativa actual.
  */
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { shouldShowAdminHerenciaSinPermisoAlert } from '@/app/services/routeService';
 
 type Veredicto = { ruta: string; sinPermiso: boolean };
@@ -15,6 +16,9 @@ type Veredicto = { ruta: string; sinPermiso: boolean };
 export function useAvisoHerencia(pathname: string): boolean | null {
   const [veredicto, setVeredicto] = useState<Veredicto | null>(null);
 
+  // Al cambiar de ruta se descarta lo anterior (durante el render): volver atrás también se verifica de nuevo.
+  useAjustarAlCambiar([pathname], () => setVeredicto((previo) => (previo?.ruta === pathname ? previo : null)));
+
   useEffect(() => {
     let activo = true;
     const verificar = async (): Promise<void> => {
@@ -26,8 +30,6 @@ export function useAvisoHerencia(pathname: string): boolean | null {
       }
       if (activo) setVeredicto({ ruta: pathname, sinPermiso });
     };
-    // Al cambiar de ruta se descarta lo anterior: volver atrás también se verifica de nuevo.
-    setVeredicto((previo) => (previo?.ruta === pathname ? previo : null));
     void verificar();
     return () => {
       activo = false;

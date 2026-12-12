@@ -64,6 +64,7 @@ export function useEstadoSistema() {
     }, []);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
         fetchStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- consulta inicial única; fetchStatus cambia con `data` y relanzaría la petición tras cada respuesta
     }, []);

@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import inventarioService, { type ComprobanteEntradaDetalle } from '@/app/services/inventarioService';
 import { descargarReporteKardexCsv, imprimirReporteKardex } from '@/app/presentation/pages/admin/utils/inventarioReporteKardexExport';
 import { resolveCorporateNameFromSession } from '@/lib/print/printDocument';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Carga del comprobante y exportaciones (CSV, Excel histórico e impresión) del reporte kardex.
@@ -14,11 +15,10 @@ export function useInventarioReporteKardexModal({ open, recepcionId, nombreCorpo
   const [exportandoSku, setExportandoSku] = React.useState(false);
   const [detalle, setDetalle] = React.useState<ComprobanteEntradaDetalle | null>(null);
 
+  // Sin comprobante que reportar: limpia el detalle durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, recepcionId], () => { if (!open || !recepcionId) setDetalle(null); }, { incluirMontaje: true });
   React.useEffect(() => {
-    if (!open || !recepcionId) {
-      setDetalle(null);
-      return;
-    }
+    if (!open || !recepcionId) return;
     let cancelled = false;
     const cargar = async (): Promise<void> => {
       try {

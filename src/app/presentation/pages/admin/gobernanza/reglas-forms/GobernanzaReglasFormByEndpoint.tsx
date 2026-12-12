@@ -1,6 +1,8 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { GobernanzaFormularioResuelto } from '../GobernanzaFormularioResuelto';
+
 import {
   resolverReglasFormComponent,
   resolverReglasFormPorEndpoint,
@@ -33,12 +35,9 @@ export function GobernanzaReglasFormByEndpoint({
     ?? ReglasListarTenantForm;
 
   return (
-    // eslint-disable-next-line react-hooks/static-components -- falso positivo: Form sale de registros de módulo fijos (resolvers por endpoint/nombre), no se crea en el render.
-    <Form
-      embeddedApiForm={embeddedApiForm}
-      endpoint={endpoint}
-      formularioComponent={formularioComponent}
-      {...props}
+    <GobernanzaFormularioResuelto
+      componente={Form}
+      propiedades={{ embeddedApiForm, endpoint, formularioComponent, ...props }}
     />
   );
 }

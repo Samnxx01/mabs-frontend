@@ -121,6 +121,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
     if (!open) return;
     if (persistDraft) {
       const saved = readDatosFacturacionInvitado();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restaura el borrador desde almacenamiento al abrir y a la vez fija documentoRestauradoRef, que el efecto siguiente lee en el mismo ciclo; llevarlo al render exigiría escribir ese ref durante el render y cambiaría el orden de la verificación
       if (saved) setDraft((current) => ({ ...current, ...saved }));
     } else {
       const progreso = leerProgresoFacturacion();
@@ -213,6 +214,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
     const longitudValida = numero.length >= validacionDocumento.minLength && numero.length <= validacionDocumento.maxLength;
     const formatoValido = validacionDocumento.soloNumeros ? /^\d+$/.test(numero) : /^[a-zA-Z0-9]+$/.test(numero);
     if (!longitudValida || !formatoValido) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- el reinicio de la verificación depende de documentoRestauradoRef (ref) y del temporizador de búsqueda del mismo efecto; derivarlo en render cambiaría cuándo se consulta el tercero
       setTerceroEncontrado(false);
       setBloqueadoPorPerfilCliente(false);
       setRequiereVerificacion(false);

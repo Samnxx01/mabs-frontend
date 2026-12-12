@@ -8,7 +8,7 @@ import { esDesactivarOEliminarHerencia, ocultaJsonDeResultado } from '@/app/hook
 import type { RunEndpointDeps } from '@/app/hooks/gobernanza/support/ejecucionEndpoint/tiposEjecucion';
 
 /** Respuesta del API: su forma depende del endpoint ejecutado. */
-type RespuestaEndpoint = Awaited<ReturnType<typeof import('@/app/services/api').apiFetch>>;
+type RespuestaEndpoint = import('@/app/services/api').RespuestaApiAbierta;
 
 type DepsPresentacion = Pick<RunEndpointDeps, 'setResult' | 'setReglasPoliticasRuntimeSel' | 'tenantGlobalActor' | 'getDiosReglaTenantsSel' |
     'getFieldValue' | 'aplicarSecurityPlatformDesdeSaDiosRegla' | 'PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS'>;

@@ -98,6 +98,7 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
     } catch { /* se conserva el catálogo que ya se ve */ }
   };
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reinicio por contexto acoplado a refs de vigencia/lecturas (limpiarForm, setDeleteId y loadData las usan); ajustarlo en render exigiría leer/escribir refs y cambiaría el orden de la carga inicial.
     setCuentas([]); setBancosCatalogo([]); setTiposDocumento([]); setTiposCuenta([]); setDeleteId(null); setCargandoCuentas(false); limpiarForm();
     void loadData();
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.

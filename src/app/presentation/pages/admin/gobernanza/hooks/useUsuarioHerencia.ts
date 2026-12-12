@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import { normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 import {
@@ -11,7 +12,7 @@ import {
  * @returns Estado de la consulta, indicador de sincronización y la acción.
  */
 export function useUsuarioHerencia(tenantSuperAdminId: string, usuarioId: string) {
-  const [estado, setEstado] = useState<{ cargando: boolean; total: number | null }>({ cargando: false, total: null });
+  const [estado, setEstado] = useState<{ cargando: boolean; total: number | null }>({ cargando: Boolean(tenantSuperAdminId && usuarioId), total: null });
   const [recarga, setRecarga] = useState(0);
   const [sincronizando, setSincronizando] = useState(false);
 
@@ -28,10 +29,14 @@ export function useUsuarioHerencia(tenantSuperAdminId: string, usuarioId: string
     }
   };
 
+  // Al cambiar el tenant, el usuario o la recarga se reinicia el estado durante el render (cargando solo si hay ambos ids).
+  useAjustarAlCambiar([tenantSuperAdminId, usuarioId, recarga], () => {
+    setEstado({ cargando: Boolean(tenantSuperAdminId && usuarioId), total: null });
+  });
+
   useEffect(() => {
-    if (!tenantSuperAdminId || !usuarioId) { setEstado({ cargando: false, total: null }); return undefined; }
+    if (!tenantSuperAdminId || !usuarioId) return undefined;
     let activo = true;
-    setEstado({ cargando: true, total: null });
     const qs = new URLSearchParams({
       soloActivos: 'true',
       soloMios: 'false',

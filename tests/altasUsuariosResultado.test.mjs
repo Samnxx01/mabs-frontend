@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { cargarTsPuro, montarHookPuro } from './helpers/montarHookPuro.mjs';
-import { getJerarquiaUsuarios, invalidarCacheJerarquiaUsuarios, createUsuarioGlobal, createUsuarioCorporativo, createUsuarioSuperAdmin } from '../src/app/services/tenantUsuariosService.ts';
+await import('./helpers/activarSandboxServicios.mjs');
+const { getJerarquiaUsuarios, invalidarCacheJerarquiaUsuarios, createUsuarioGlobal, createUsuarioCorporativo, createUsuarioSuperAdmin } = await import('../src/app/services/tenantUsuariosService.ts');
 const diferida = () => { let resolve, reject; const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; }); return { promise, resolve, reject }; };
 const resultado = { msg: 'Cuenta creada; correo no enviado.', usuario: { iud: 'usuario' }, correoEnvio: { estado: 'fallido', tipo: 'verificacion' } };
 function notificaciones() {

@@ -6,6 +6,7 @@ import reglasContablesService, { type CatalogoCodigo } from '@/app/services/regl
 import { useBancosColombiaCatalogo } from '@/app/hooks/useBancosColombiaCatalogo';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 type Draft = {
   codigo: string;
@@ -45,7 +46,8 @@ export function useMetodoPagoFormSubmodal({ open, onOpenChange, registro, onGuar
     }
   };
 
-  useEffect(() => {
+  // Al abrir (o cambiar de registro): carga el borrador durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, registro], () => {
     if (!open) return;
     setDraft(
       registro
@@ -60,6 +62,10 @@ export function useMetodoPagoFormSubmodal({ open, onOpenChange, registro, onGuar
           }
         : inicial
     );
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarMediosDian();
   }, [open, registro]);
 

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { resolveRouteId } from '../gestionRutasResolvers';
 import { type Route, type TipoNodoRuta } from '@/app/services/routesService';
 import { getComponentLabel } from '@/app/router/componentRegistry';
 import { RouteTreeNode, RouteTableRow } from '../gestionRutasTipos';
 import type { useGestionRutasContadorJerarquia } from '../useGestionRutasContadorJerarquia';
+import { useAjustarAlCambiar } from '../useAjustarAlCambiar';
 
 /** Índice de jerarquía construido a partir de los contadores de rutas. */
 type CounterRouteIndex = ReturnType<typeof useGestionRutasContadorJerarquia>['counterRouteIndex'];
@@ -78,7 +79,8 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
   // eslint-disable-next-line react-hooks/exhaustive-deps -- resolveTableParentId se recrea en cada render; counterRouteIndex es la entrada real que lo cambia (incluirla en deps recalcularía el árbol siempre)
   }, [routes, counterRouteIndex]);
 
-  useEffect(() => {
+  // Los nodos con hijos nacen expandidos: se ajusta durante el render cuando cambia el árbol (sin cascada desde el efecto).
+  useAjustarAlCambiar([tableTreeNodes], () => {
     setExpandedTableNodes((prev) => {
       const next = { ...prev };
       const walk = (nodes: RouteTreeNode[]): void => {
@@ -92,7 +94,7 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
       walk(tableTreeNodes);
       return next;
     });
-  }, [tableTreeNodes]);
+  }, { incluirMontaje: true });
 
   const tableRows = useMemo(() => {
     const rows: RouteTableRow[] = [];
@@ -161,7 +163,9 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
     setExpandedTableNodes((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
   };
 
-  useEffect(() => {
+  // Con filtros activos se expanden los ancestros de lo que coincide (durante el render, sin cascada desde el efecto).
+  // routeMatchesTypeFilter se recrea en cada render; nodeTypes y counterRouteIndex son sus entradas reales.
+  useAjustarAlCambiar([nameFilter, componentFilter, nodeTypeFilter, tableTreeNodes, nodeTypes, counterRouteIndex], () => {
     const normalizedFilter = String(nameFilter || '').trim().toLowerCase();
     const isNameFiltering = normalizedFilter.length > 0;
     const normalizedComponentFilter = componentFilter.trim().toLowerCase();
@@ -212,8 +216,7 @@ export function useTablaRutas({ routes, nodeTypes, counterRouteIndex, resolveTab
       });
       return next;
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- routeMatchesTypeFilter se recrea en cada render; nodeTypes y counterRouteIndex son sus entradas reales (incluirla relanzaría el efecto en bucle)
-  }, [nameFilter, componentFilter, nodeTypeFilter, tableTreeNodes, nodeTypes, counterRouteIndex]);
+  }, { incluirMontaje: true });
 
   return {
     treeNodes,

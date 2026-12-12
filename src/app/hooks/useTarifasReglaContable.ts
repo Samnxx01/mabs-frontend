@@ -37,6 +37,7 @@ export function useTarifasReglaContable({
   }, [admin, tipoReglaCodigo, enabled]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- recargar es también la recarga pública y marca loading/error al iniciar; depende de filtros/enabled/refreshKey y la lectura debe arrancar aquí.
     void recargar();
   }, [recargar, refreshKey]);
 

@@ -4,6 +4,7 @@
  * Cálculos puros en services/comisiones/nivelesPipelineB; HTTP en dashboardVentaService.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import dashboardVentaService, { type PipelineBOriginConfig } from '@/app/services/dashboardVentaService';
 import type { BackendProducto } from '@/app/services/productosService';
@@ -30,8 +31,8 @@ export function useDashboardVenta() {
         makeLevel({ gen: 2, percent: 3 }),
     ]);
 
-    const loadData = async (): Promise<void> => {
-        setLoading(true);
+    /** Lee productos y configuraciones; no marca `loading` al inicio (nace en true), así que es seguro desde el efecto de montaje. */
+    const leerDatos = async (): Promise<void> => {
         try {
             const [productosResp, configsResp] = await Promise.all([
                 dashboardVentaService.listarProductos(),
@@ -46,8 +47,15 @@ export function useDashboardVenta() {
         }
     };
 
+    /** Recarga completa: marca `loading` y vuelve a leer. */
+    const loadData = async (): Promise<void> => {
+        setLoading(true);
+        await leerDatos();
+    };
+
     useEffect(() => {
-        void loadData();
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
+        void leerDatos();
     }, []);
 
     const configMap = useMemo(() => mapaConfiguraciones(configs), [configs]);
@@ -62,7 +70,8 @@ export function useDashboardVenta() {
         [configMap, selectedProductoId]
     );
 
-    useEffect(() => {
+    // Al cambiar la configuración elegida se reinician la edición y los niveles durante el render.
+    useAjustarAlCambiar([selectedConfig], () => {
         if (!selectedConfig) {
             setEditingConfigId(null);
             return;
@@ -74,7 +83,7 @@ export function useDashboardVenta() {
                 ? selectedConfig.levels.map((level) => makeLevel(level))
                 : [makeLevel({ gen: 1, percent: 10 })]
         );
-    }, [selectedConfig]);
+    });
 
     const productosConfigurados = useMemo(
         () => productos.filter((producto) => producto.iud !== undefined && configMap.has(producto.iud)),

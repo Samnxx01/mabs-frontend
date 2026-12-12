@@ -8,6 +8,7 @@ import { notificarResultadoAlta } from '@/app/services/acceso/resultadoCorreo';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { opcionesGeneros, opcionesNacionalidades, opcionesPrefijos, opcionesTiposDocumento } from '@/app/utils/opcionesCatalogoPersona';
 import { TenantActor, SelectOption, TenantGlobalOption, TenantCorpOption, CatalogoData, PersonaForm, PersonaListItem, EMPTY_FORM, type RespuestaSelectsActor, type FilaTenantListado, type RespuestaListadoTenants, tenantGlobalDeFila } from './gestionPersonasTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de GestionPersonas. Las llamadas HTTP van por los servicios;
@@ -124,6 +125,7 @@ export function useGestionPersonas() {
   }, []);
 
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
   useEffect(() => { void cargarCatalogos(); }, [cargarCatalogos]);
 
   // Catálogos de perfil cambiados por el admin: se releen en silencio sin tocar el formulario en curso.
@@ -173,9 +175,11 @@ export function useGestionPersonas() {
   }, []);
 
 
+  // Sin tenant global elegido no hay corporativos (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([form.tenantGlobal], () => { if (!form.tenantGlobal) setTenantCorps([]); });
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     if (form.tenantGlobal) void cargarCorporativos(form.tenantGlobal);
-    else setTenantCorps([]);
   }, [form.tenantGlobal, cargarCorporativos]);
 
 

@@ -7,6 +7,7 @@ import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenComp
 import { nextDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
 import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
 
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { InventarioComprobanteEntradaParamValues, buildRecepcionItems, ordenCompraTienePendienteRecepcion, ordenCompraEstaConfirmada, tiposCatalogoActivos, resolverTipoDocumentoDefault, numeroRecepcionParaOrden, consecutivoOrdenCompra, InventarioComprobanteEntradaParamModalProps } from './inventarioComprobanteEntradaParamModalTipos';
 
 /**
@@ -79,10 +80,11 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
     && !submitting;
 
 
+  // Al abrir: vacía el catálogo de tipos durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => { if (open) setTiposDoc([]); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setTiposDoc([]);
     inventarioService.listarDocumentosSoporte()
       .then((serverRows) => {
         if (cancelled) return;
@@ -105,7 +107,7 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
   }, [open]);
 
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, values.documentoNumero, tiposDoc], () => {
     if (!open) return;
     // Si el número está vacío, sugiere el consecutivo de RECEPCION_OC
     if (!values.documentoNumero.trim() && tiposDoc.length) {
@@ -118,10 +120,10 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
         }));
       }
     }
-  }, [open, values.documentoNumero, tiposDoc]);
+  }, { incluirMontaje: true });
 
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, values.documentoTipo, tiposDoc, tieneSecuenciaEntrada], () => {
     if (!open || !tiposDoc.length || !tieneSecuenciaEntrada) return;
     if (values.documentoTipo !== TIPO_DOCUMENTO_ENTRADA_FISICA) {
       const { numero } = nextDocNumero(TIPO_DOCUMENTO_ENTRADA_FISICA, tiposDoc);
@@ -131,10 +133,10 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
         documentoNumero: numero || p.documentoNumero,
       }));
     }
-  }, [open, values.documentoTipo, tiposDoc, tieneSecuenciaEntrada]);
+  }, { incluirMontaje: true });
 
 
-  useEffect(() => {
+  useAjustarAlCambiar([open, orden, tipoEntradaConfig], () => {
     if (!open || !orden || !tipoEntradaConfig) return;
     const numeroOrden = numeroRecepcionParaOrden(orden, tipoEntradaConfig);
     if (!numeroOrden) return;
@@ -142,7 +144,7 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
       if (actual.documentoTipo === TIPO_DOCUMENTO_ENTRADA_FISICA && actual.documentoNumero === numeroOrden) return actual;
       return { ...actual, documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA, documentoNumero: numeroOrden };
     });
-  }, [open, orden, tipoEntradaConfig]);
+  }, { incluirMontaje: true });
 
   const elegirTipoDocumento = (codigo: string): void => {
     if (codigo !== TIPO_DOCUMENTO_ENTRADA_FISICA) return;

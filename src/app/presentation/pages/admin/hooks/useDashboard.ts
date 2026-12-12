@@ -15,6 +15,7 @@ import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import { getGovernanceParametrizacionGlobal, getRegistroListarRegistro, putSeguridadPruebasActualizarRegistro, getRegistroAdminUsuariosHistorialCorreo, postRegistroAdminUsuariosEnviarCambioPassword, getRegistroAdminPasswordCaducidadTipos, putRegistroAdminPasswordCaducidadTipos, postRegistroAdminPasswordCaducidadAsignar, deleteRegistroAdminUsuariosDefinitivo, postRegistroAdminUsuariosCerrarSesion, putGovernanceParametrizacionGlobal, putGovernanceParametrizacionGlobal2 } from '@/app/services/admin/dashboardService';
 import { PaletaColores, DashboardUser, DashboardTextConfig, TipoCaducidadPassword, HistorialCorreo, CapacidadCerrarSesiones, CapacidadParametrizarCierreSesiones, DASHBOARD_TEXT_CONFIG_KEY, DEFAULT_DASHBOARD_TEXT_CONFIG, normalizeTenantGlobalInfo, findTenantGlobalById, loadDashboardTextConfig, esSoloConsultaPorPrincipal } from './dashboardTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /** Respuesta del listado de usuarios: filas (en `data` o `usuarios`) y capacidades de cierre de sesiones. */
 interface RespuestaListadoUsuarios {
@@ -286,9 +287,10 @@ export function useDashboard() {
 
   // ── Efectos: usuarios ─────────────────────────────────────────────────────
   // ── Efectos: tenants ──────────────────────────────────────────────────────
+  // Marca la carga de tenants durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([mostrarSeccionMultinivel], () => { if (mostrarSeccionMultinivel) setLoadingTenants(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!mostrarSeccionMultinivel) return;
-    setLoadingTenants(true);
     getJerarquiaUsuarios()
       .then((res) => {
         // Incluye sub-TenantGlobals y los SuperAdmin con corporativo asociado aunque no tengan TG.
@@ -327,9 +329,13 @@ export function useDashboard() {
   }, [mostrarSeccionMultinivel]);
 
 
-  useEffect(() => {
+  // Sin tenant activo se restablece el alcance por defecto; con tenant se marca la carga (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([activeTenantGlobalId, recargaAlcance], () => {
     if (!activeTenantGlobalId) { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); return; }
     setLoadingParametrizacion(true);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!activeTenantGlobalId) return;
     getGovernanceParametrizacionGlobal(activeTenantGlobalId)
       .then((res) => {
         setModoReferir(res?.parametrizacion?.modoReferir ?? 'TODOS');
@@ -406,7 +412,7 @@ export function useDashboard() {
 
   // Cuando presencia informa una conexion/desconexion, vuelve a consultar la
   // fecha persistida por el backend para no dejar una hora anterior en tabla.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadUsuarios se recrea en cada render; la consulta solo debe repetirse al cambiar la firma de presencia
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- loadUsuarios se recrea en cada render y la consulta solo debe repetirse al cambiar la firma de presencia; además es una carga asíncrona compartida (marca la carga al iniciar) y reescribirla cambiaría cuándo se pide
   useEffect(() => { void loadUsuarios(); }, [onlineUsersSignature]);
 
 

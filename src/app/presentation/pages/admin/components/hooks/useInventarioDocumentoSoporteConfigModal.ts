@@ -1,6 +1,7 @@
 // Estado y acciones de la parametrización de documentos soporte.
 import type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
 import { useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { clampSequenceDigits, formatDocNumero } from '@/app/services/inventario/documentoSoporteNumeracion';
 import { toast } from 'react-toastify';
 import inventarioService from '@/app/services/inventarioService';
@@ -41,11 +42,11 @@ export function useInventarioDocumentoSoporteConfigModal({ open, onOpenChange, o
   const [savingConfig, setSavingConfig] = useState(false);
   const [syncingCodigo, setSyncingCodigo] = useState<string | null>(null);
 
+  // Al abrir: reinicia filas y borrador durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => { if (open) { setRows([]); setDraft(blankDraft()); } }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setRows([]);
-    setDraft(blankDraft());
     inventarioService.listarDocumentosSoporte()
       .then((serverRows) => {
         if (cancelled) return;

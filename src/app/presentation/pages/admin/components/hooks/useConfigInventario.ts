@@ -12,6 +12,7 @@ import { FLUJO_COMPRAS_PASOS } from '../../inventario/inventarioComprasMensajes'
 import { useInventarioTarjetasDinamicas } from '../../inventario/useInventarioTarjetasDinamicas';
 import { useMetodosValuacionOpciones } from '../../inventario/useMetodosValuacionOpciones';
 import { type InventarioAutorizacionFocusTarjeta } from '../InventarioFormulariosTenantModal';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { ConfigInventarioGridItem, EditarTarjetaFormState, ConfigInventarioProps } from './configInventarioTipos';
 
 /**
@@ -128,19 +129,27 @@ export function useConfigInventario(props: ConfigInventarioProps) {
 
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void refreshPathsDesdeSeguridad();
   }, [refreshPathsDesdeSeguridad]);
 
 
-  useEffect(() => {
-    setRecepcionAutomaticaLocal(config?.compras?.recepcionAutomatica === true);
-  }, [config?.compras?.recepcionAutomatica]);
+  // Espejo local de la configuración: se sincroniza durante el render cuando cambia el valor de origen.
+  useAjustarAlCambiar(
+    [config?.compras?.recepcionAutomatica],
+    () => setRecepcionAutomaticaLocal(config?.compras?.recepcionAutomatica === true),
+    { incluirMontaje: true },
+  );
 
 
-  useEffect(() => {
-    const lista = config?.compras?.ambitosReglaImpuesto;
-    setAmbitosReglaImpuestoLocal(Array.isArray(lista) ? lista : []);
-  }, [config?.compras?.ambitosReglaImpuesto]);
+  useAjustarAlCambiar(
+    [config?.compras?.ambitosReglaImpuesto],
+    () => {
+      const lista = config?.compras?.ambitosReglaImpuesto;
+      setAmbitosReglaImpuestoLocal(Array.isArray(lista) ? lista : []);
+    },
+    { incluirMontaje: true },
+  );
 
 
   const toggleAmbitoReglaImpuesto = async (codigo: string): Promise<void> => {

@@ -1,4 +1,4 @@
-import { apiFetch } from '@/app/services/api';
+import { apiFetch, type RespuestaApiAbierta } from '@/app/services/api';
 import { CONTENIDO_PUBLICO_EVENT } from '@/app/realtime/contenidoPublicoRealtime';
 
 /** Evento local que se emite cuando el perfil corporativo cambió y la caché fue descartada. */
@@ -8,9 +8,8 @@ const RECURSO_PERFIL = 'perfil-corporativo';
 // Red de seguridad: el servidor avisa por socket cuando cambia, el TTL solo cubre avisos perdidos.
 const CACHE_TTL_MS = 10 * 60_000;
 
-// any intencional: lo consumen hooks de footer, contacto y sobre-nosotros con su propio tipo PerfilData.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PerfilPublicoResponse = { ok?: boolean; perfil?: any } | null;
+// perfil abierto: lo consumen hooks de footer, contacto y sobre-nosotros con su propio tipo PerfilData.
+type PerfilPublicoResponse = { ok?: boolean; perfil?: RespuestaApiAbierta } | null;
 
 let cache: { at: number; data: PerfilPublicoResponse } | null = null;
 let inflight: Promise<PerfilPublicoResponse> | null = null;

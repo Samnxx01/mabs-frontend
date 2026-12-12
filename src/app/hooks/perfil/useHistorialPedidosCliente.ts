@@ -14,8 +14,8 @@ export function useHistorialPedidosCliente() {
   const [loading, setLoading] = useState(true);
   const realtimeConnected = useRealtimeConnectionStatus();
 
-  const cargar = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
-    if (!silencioso) setLoading(true);
+  /** Lee los pedidos sin marcar `loading` al inicio (nace en true): seguro desde el efecto de montaje. */
+  const leer = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
     try {
       const resp = await carritoService.listarMisPedidos({ limit: 100 });
       setPedidos(resp.data || []);
@@ -26,7 +26,14 @@ export function useHistorialPedidosCliente() {
     }
   }, []);
 
-  useEffect(() => { void cargar(); }, [cargar]);
+  /** Recarga mostrando el indicador de carga salvo que sea silenciosa. */
+  const cargar = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
+    if (!silencioso) setLoading(true);
+    await leer({ silencioso });
+  }, [leer]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
+  useEffect(() => { void leer(); }, [leer]);
   usePedidosAprobadosRealtime(async (evento) => {
     const scopes = new Set(evento?.scopes || []);
     if (scopes.has('pedidos') || scopes.has('seguimiento-cliente')) await cargar({ silencioso: true });

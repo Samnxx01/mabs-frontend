@@ -6,6 +6,7 @@ import { resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 import { invalidateSidebarCache } from '@/app/services/routeService';
 import { iniciarGraciaRedireccion } from '@/app/router/redireccionRutasGuard';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de EliminarRuta. Las llamadas HTTP van por los servicios;
@@ -37,8 +38,10 @@ export function useEliminarRuta() {
   const [revision, setRevision] = useState(0);
 
 
+  // Cada recarga marca la carga durante el render (el estado ya nace cargando).
+  useAjustarAlCambiar([revision], () => { setCargando(true); setError(''); });
   useEffect(() => {
-    let activo = true; setCargando(true); setError('');
+    let activo = true;
     getAllRoutes().then((response) => {
       if (!activo) return;
       if (!response.success) throw new Error(response.message);
@@ -48,10 +51,14 @@ export function useEliminarRuta() {
   }, [revision]);
 
 
-  useEffect(() => {
+  // Cada cambio de ruta reinicia la ficha durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([id, revision], () => {
     setRuta(null); setConfirmar(false);
+    if (id) { setLeyendo(true); setError(''); }
+  }, { incluirMontaje: true });
+  useEffect(() => {
     if (!id) return;
-    let activo = true; setLeyendo(true); setError('');
+    let activo = true;
     getRouteById(id).then((response) => {
       if (!activo) return;
       if (!response.success) throw new Error(response.message);

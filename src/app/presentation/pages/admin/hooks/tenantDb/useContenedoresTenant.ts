@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDisponible, type ContenedorParametrizacion } from '@/app/services/tenantDbService';
 import { NOMBRE_CONTENEDOR_MANUAL, buildCorporativoMapKey } from '../tenantDbManagerTipos';
+import { useAjustarAlCambiar } from '../useAjustarAlCambiar';
 
 /**
  * Contenedores por tenant: su carga (visibles y por empresa) y el diálogo de parametrización
@@ -120,11 +121,11 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
     }
   }, []);
 
+  // Sin permiso de superadmin no hay contenedores visibles (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([esSuperAdmin], () => { if (!esSuperAdmin) setContenedoresVisibles([]); }, { incluirMontaje: true });
   useEffect(() => {
-    if (!esSuperAdmin) {
-      setContenedoresVisibles([]);
-      return;
-    }
+    if (!esSuperAdmin) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarContenedoresVisibles();
   }, [esSuperAdmin, cargarContenedoresVisibles]);
 
@@ -178,7 +179,14 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
   }, [dlgParametrizacion, tenantParaParametrizar, cargarContenedoresVisibles, cargarContenedoresTenant]);
 
   // Reacciona a los datos ya cargados (autoseleccionar nombre de contenedor) sin volver a pedirlos.
-  useEffect(() => {
+  useAjustarAlCambiar([
+    dlgParametrizacion,
+    tenantParaParametrizar,
+    nombresExistentesTenant,
+    nombreContenedorSeleccionado,
+    formContenedor.nombre,
+    contenedoresActualesTenant,
+  ], () => {
     if (!dlgParametrizacion || !tenantParaParametrizar) return;
 
     if (nombresExistentesTenant.length === 1 && !formContenedor.nombre.trim()) {
@@ -191,14 +199,7 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
     if (nombresExistentesTenant.length > 1 && !nombresExistentesTenant.includes(nombreContenedorSeleccionado)) {
       setNombreContenedorSeleccionado('');
     }
-  }, [
-    dlgParametrizacion,
-    tenantParaParametrizar,
-    nombresExistentesTenant,
-    nombreContenedorSeleccionado,
-    formContenedor.nombre,
-    contenedoresActualesTenant,
-  ]);
+  }, { incluirMontaje: true });
 
   const handleCrearContenedor = async () => {
     if (!tenantParaParametrizar || !formContenedor.nombre.trim() || !formContenedor.apisDominios.trim()) {

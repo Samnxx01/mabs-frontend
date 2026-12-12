@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { perfilesUsuariosService, type RolEliminacion, type TenantEliminacion } from '@/app/services/perfilesUsuariosService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 export const clave = (rol: Pick<RolEliminacion, 'id' | 'fuente'>) => `${rol.fuente}:${rol.id}`;
 
@@ -21,10 +22,13 @@ export function useParametrizarEliminacion({ open, onChanged }: { open: boolean;
   const tenant = tenants.find((item) => `${item.tipo}:${item.id}` === tenantKey);
   const cambios = roles.some((rol) => rol.habilitado !== seleccionados.has(clave(rol)));
 
+  // Al abrir: reinicia la selección durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => {
+    if (open) { setTenantKey(''); setTenants([]); setRoles([]); setError(''); setCargando(true); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let activo = true;
-    setTenantKey(''); setTenants([]); setRoles([]); setError(''); setCargando(true);
     perfilesUsuariosService.tenantsEliminacion()
       .then((data) => { if (activo) setTenants(data); })
       .catch((err) => { if (activo) setError(err.message || 'No se pudieron consultar los tenants.'); })
@@ -32,10 +36,13 @@ export function useParametrizarEliminacion({ open, onChanged }: { open: boolean;
     return () => { activo = false; };
   }, [open]);
 
+  // Al elegir tenant: reinicia roles y selección durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, tenant], () => {
+    if (open && tenant) { setRoles([]); setSeleccionados(new Set()); setError(''); setCargandoRoles(true); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open || !tenant) return;
     let activo = true;
-    setRoles([]); setSeleccionados(new Set()); setError(''); setCargandoRoles(true);
     perfilesUsuariosService.rolesEliminacion(tenant)
       .then((data) => {
         if (!activo) return;

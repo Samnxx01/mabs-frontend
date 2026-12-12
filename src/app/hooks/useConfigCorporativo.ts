@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import {
   createEmpleadoGlobal,
@@ -237,6 +238,7 @@ export function useConfigCorporativo() {
 
   useEffect(() => {
     if (!form.tenantGlobalId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Las lecturas de empleados/parámetros marcan loadingTable al iniciar y deben dispararse al cambiar el tenant elegido; reordenarlas cambiaría las peticiones.
     void refreshEmpleados(form.tenantGlobalId, form.tenantCorporativoId || undefined);
     void refreshParametrizacionEmpleado(form.tenantCorporativoId || undefined);
   }, [form.tenantGlobalId, form.tenantCorporativoId]);
@@ -248,20 +250,19 @@ export function useConfigCorporativo() {
     if (form.tenantCorporativoId) return;
     const primero = corporativosDisponibles[0];
     if (!primero) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Autoselección del primer corporativo: dispara la lectura de roles y fija la selección a la vez; depende de la lista cargada y no es derivable durante el render sin duplicar la petición.
     void refreshRolesCorporativos(primero.id);
     setForm((prev) => ({ ...prev, tenantCorporativoId: primero.id, rolCorporativoId: '' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo reacciona a la lista de corporativos y al actor; incluir el id elegido reabriría la autoselección al limpiarlo.
   }, [corporativosDisponibles, actor?.tenantCorporativoId]);
 
-  useEffect(() => {
-    if (!form.rolCorporativoId) return;
-    const validRole = rolesCorporativos.some((role) => role.id === form.rolCorporativoId);
-    if (!validRole) {
-      setForm((prev) => ({ ...prev, rolCorporativoId: '' }));
-    }
-  }, [form.rolCorporativoId, rolesCorporativos]);
+  // Un rol elegido que ya no existe en la lista se limpia durante el render (converge: el siguiente render ya no lo tiene).
+  if (form.rolCorporativoId && !rolesCorporativos.some((role) => role.id === form.rolCorporativoId)) {
+    setForm((prev) => ({ ...prev, rolCorporativoId: '' }));
+  }
 
-  useEffect(() => {
+  // Al cambiar los parámetros se normalizan los campos del formulario durante el render (también al montar).
+  useAjustarAlCambiar([parametrosPorTipo], () => {
     setForm((prev) => ({
       ...prev,
       rh: parametrosPorTipo.RH.includes(prev.rh) ? prev.rh : parametrosPorTipo.RH[0] || '',
@@ -272,7 +273,7 @@ export function useConfigCorporativo() {
         ? prev.estadoLaboral
         : parametrosPorTipo.ESTADO_LABORAL[0] || '',
     }));
-  }, [parametrosPorTipo]);
+  }, { incluirMontaje: true });
 
   const handleField = (key: keyof EmpleadoFormState, value: string) => {
     setForm((prev) => {

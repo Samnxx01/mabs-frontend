@@ -1,6 +1,7 @@
 // Consulta del producto escaneado.
 import { useEffect, useState } from 'react';
 import productosService, { type ProductoConStock } from '@/app/services/productosService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /** Busca el producto del código de barras escaneado. @param codigoBarras null o vacío = sin consulta. */
 export function useProductoDetalleEscaneo(codigoBarras: string | null) {
@@ -8,16 +9,15 @@ export function useProductoDetalleEscaneo(codigoBarras: string | null) {
   const [producto, setProducto] = useState<ProductoConStock | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!codigoBarras) {
-      setProducto(null);
-      setError(null);
-      return;
-    }
-    let cancelado = false;
-    setCargando(true);
-    setError(null);
+  // Cada código nuevo reinicia el resultado durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([codigoBarras], () => {
     setProducto(null);
+    setError(null);
+    if (codigoBarras) setCargando(true);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!codigoBarras) return;
+    let cancelado = false;
     productosService.buscarProductoPorCodigoBarras(codigoBarras)
       .then((data) => { if (!cancelado) setProducto(data); })
       .catch((err: Error) => { if (!cancelado) setError(err.message || 'No se encontró el producto'); })

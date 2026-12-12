@@ -38,6 +38,7 @@ export function useProveedores() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarProveedores();
   }, []);
   // Altas y cambios de proveedores hechos en otra sesión: se actualiza la lista sin mostrar la carga.

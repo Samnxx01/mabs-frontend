@@ -12,10 +12,16 @@ export function useAlcanceFormulario(abierto: boolean, formulario?: string) {
   const [revision, setRevision] = useState(0);
   const [dirty, marcarSucio] = useState(false);
   const [preferencia, setPreferencia] = useState<AlcanceFormulario | null>(null);
+  // Al abrir/cerrar, refrescar o cambiar de formulario se reinicia el estado durante el render (también al montar abierto).
+  const [claveCarga, setClaveCarga] = useState<{ abierto: boolean; revision: number; formulario?: string } | null>(null);
+  if (!claveCarga || claveCarga.abierto !== abierto || claveCarga.revision !== revision || claveCarga.formulario !== formulario) {
+    setClaveCarga({ abierto, revision, formulario });
+    if (!abierto) marcarSucio(false);
+    else { setLoading(true); setError(''); setOpciones([]); setTenantId(''); setPuedeParametrizar(false); }
+  }
   useEffect(() => {
-    if (!abierto) { marcarSucio(false); return; }
+    if (!abierto) return;
     let vigente = true;
-    setLoading(true); setError(''); setOpciones([]); setTenantId(''); setPuedeParametrizar(false);
     obtenerOpcionesAlcanceFormulario().then(async data => {
       // Acredita la capacidad antes de leer preferencias: si esa lectura falla, muestra el error sin ocultar el selector.
       if (vigente) { setOpciones(data.tenants); setTenantId(data.tenantId); setPuedeParametrizar(data.puedeParametrizar === true); }

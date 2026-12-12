@@ -7,6 +7,7 @@ import { descuentoMontoLinea } from '@/app/presentation/pages/admin/utils/ordenC
 import { mensajeErrorComprasInventario, mensajeExitoCrearOrden } from '../../inventario/inventarioComprasMensajes';
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { mensajeMotivoSinRegla, LineId, OcLineDraft, newLineId, calcTotalLinea, getProveedorId, InventarioOrdenCompraModalProps } from './inventarioOrdenCompraModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de InventarioOrdenCompraModal. Las llamadas HTTP van por los servicios;
@@ -101,7 +102,8 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
   };
 
 
-  useEffect(() => {
+  // Al abrir (o cambiar la orden en edición): reinicia el formulario durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, bodegasActivas, esEdicion, ordenEdicion, ordenEdicionId], () => {
     if (!open) return;
     setTarifaManualConfirmada(false);
     const b0 = bodegasActivas[0]?.nombre ?? '';
@@ -173,11 +175,11 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
         },
       ]);
     }
-  }, [open, bodegasActivas, esEdicion, ordenEdicion, ordenEdicionId]);
+  }, { incluirMontaje: true });
 
 
   /** Resolver proveedor al editar cuando ya cargó el catálogo (no incluir `proveedores` en el efecto anterior: borraba la selección en «nueva orden» al refrescar la lista). */
-  useEffect(() => {
+  useAjustarAlCambiar([open, esEdicion, ordenEdicion, proveedores], () => {
     if (!open || !esEdicion || !ordenEdicion) return;
     const oc = ordenEdicion;
     const nitOc = String(oc.proveedor?.nit || '').trim().replace(/\s+/g, '');
@@ -188,14 +190,15 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
       }) ||
       proveedores.find((p) => p.nombre === oc.proveedor?.nombre);
     setProveedorId(prov ? getProveedorId(prov) : '');
-  }, [open, esEdicion, ordenEdicion, proveedores]);
+  }, { incluirMontaje: true });
 
 
+  // Al abrir una orden nueva: limpia el consecutivo durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, esEdicion], () => { if (open && !esEdicion) setSiguienteNumeroOrden(''); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open || esEdicion) return;
 
     let activo = true;
-    setSiguienteNumeroOrden('');
 
     inventarioService.obtenerSiguienteNumeroOrdenCompra()
       .then((data) => {

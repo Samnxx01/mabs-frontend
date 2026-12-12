@@ -120,15 +120,15 @@ export function useAdminNavbar(props: AdminNavbarProps) {
   }, [user?.iud, user?._id, user?.correo])
 
 
-  const cargarMenuDinamico = useCallback(async (): Promise<void> => {
-    try {
-      const resolvedItems = await getMenuUsuarioRoutes()
+  // Con promesas (no async/await) para que los setState queden dentro de callbacks y no cuenten como síncronos en el efecto.
+  const cargarMenuDinamico = useCallback((): Promise<void> => getMenuUsuarioRoutes()
+    .then((resolvedItems) => {
       setDynamicMenuItems(Array.isArray(resolvedItems) ? resolvedItems : [])
-    } catch (error) {
+    })
+    .catch((error: unknown) => {
       console.error('Error cargando menu dinamico del avatar:', error)
       setDynamicMenuItems([])
-    }
-  }, [])
+    }), [])
 
 
   useEffect(() => {

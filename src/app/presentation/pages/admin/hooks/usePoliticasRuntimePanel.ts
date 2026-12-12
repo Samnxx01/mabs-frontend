@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { actualizarPoliticaRuntime, actualizarPoliticaRuntimePorId, eliminarPoliticaRuntime, simularPoliticaRuntime, type PoliticaRuntime, type PoliticaRuntimeApisDominio, type PoliticaRuntimeDecision } from '@/app/services/politicasRuntimeService';
 import { NUEVA_POLITICA_VALUE, CATALOGO_POLITICAS, politicaId, parseListaCsv, normalizarIdApiOpcional, normalizarIdsApi, resolverIdCatalogo, sanitizarMetadata, scopeApisDominiosIds, referenciaDePolitica, resolverScopeTipo, TIPO_ACCION, esPoliticaBypassLike } from './politicasRuntimePanelTipos';
@@ -6,6 +6,7 @@ import { useAlcancePoliticaRuntime } from './politicasRuntime/useAlcancePolitica
 import { useCatalogosPoliticasRuntime } from './politicasRuntime/useCatalogosPoliticasRuntime';
 import { useCargaPoliticasRuntime } from './politicasRuntime/useCargaPoliticasRuntime';
 import { useOpcionesDerivadasPoliticaRuntime } from './politicasRuntime/useOpcionesDerivadasPoliticaRuntime';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de PoliticasRuntimePanel. Las llamadas HTTP van por los servicios;
@@ -238,12 +239,12 @@ export function usePoliticasRuntimePanel() {
     setCatalogosOpen(false);
   };
 
-  useEffect(() => {
+  // Al crear una política nueva se aplica el alcance JWT por defecto (durante el render, sin cascada desde el efecto).
+  // Solo reacciona a estas entradas; las funciones auxiliares se recrean en cada render.
+  useAjustarAlCambiar([formOpen, creandoNueva, opcionesRuntime?.contexto?.tenantSuperAdminId], () => {
     if (!formOpen || !creandoNueva) return;
     aplicarScopeJwtPorDefecto();
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formOpen, creandoNueva, opcionesRuntime?.contexto?.tenantSuperAdminId]);
+  }, { incluirMontaje: true });
 
   const cargarMetadataBypass = (politica: PoliticaRuntime) => {
     const meta = (politica.condiciones?.metadata ?? {}) as { motorEvento?: string; alcance?: string };
@@ -267,7 +268,8 @@ export function usePoliticasRuntimePanel() {
     setRecursoFormulario(meta.formularioComponent ? String(meta.formularioComponent) : '');
   };
 
-  useEffect(() => {
+  // Solo sincroniza cuando cambia la política seleccionada (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([politicaSeleccionada?._id, politicaSeleccionada?.codigo, creandoNueva], () => {
     if (creandoNueva || !politicaSeleccionada || codigo === NUEVA_POLITICA_VALUE) return;
     setPoliticaEditId(politicaId(politicaSeleccionada));
     setCodigo(politicaSeleccionada.codigo || codigo);
@@ -281,10 +283,7 @@ export function usePoliticasRuntimePanel() {
     setApisDominiosIds(scopeApisDominiosIds(politicaSeleccionada));
     cargarMetadataAccion(politicaSeleccionada);
     cargarMetadataBypass(politicaSeleccionada);
-
-  // Solo sincroniza cuando cambia la política seleccionada.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [politicaSeleccionada?._id, politicaSeleccionada?.codigo, creandoNueva]);
+  }, { incluirMontaje: true });
 
   const iniciarNuevaPolitica = () => {
     setCreandoNueva(true);

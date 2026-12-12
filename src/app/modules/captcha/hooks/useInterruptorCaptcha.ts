@@ -11,16 +11,17 @@ export function useInterruptorCaptcha() {
   // 403: el usuario no es DIOS raíz y el interruptor no se le muestra.
   const [sinPermiso, setSinPermiso] = useState(false);
 
-  const recargar = useCallback(async () => {
-    try {
-      setEstado(await consultarCaptcha());
+  /** Consulta el estado con promesas, de modo que los setState ocurren dentro de callbacks. */
+  const recargar = useCallback(() => consultarCaptcha()
+    .then((nuevo) => {
+      setEstado(nuevo);
       setError(null);
       setSinPermiso(false);
-    } catch (e) {
+    })
+    .catch((e: unknown) => {
       setSinPermiso((e as { status?: number })?.status === 403);
       setError(e instanceof Error ? e.message : 'No se pudo consultar el captcha.');
-    }
-  }, []);
+    }), []);
 
   useEffect(() => {
     void recargar();

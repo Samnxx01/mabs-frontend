@@ -6,6 +6,7 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { useCart } from '@/app/providers/CartProvider';
 import { User, ShieldCheck, LogOut, Crown, Home, LayoutDashboard, Settings, Landmark, Circle } from 'lucide-react';
 import { useMiniCartConfig } from '@/app/hooks/useMiniCartConfig';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { groupCartItemsByProduct } from '@/app/presentation/components/carrito/cartColorQtyCache';
 import { type CartItem as CartItemType } from '@/types/common';
 import { fetchSplashLogo, invalidateSplashLogoCache, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
@@ -67,52 +68,55 @@ export function useNavbar() {
   });
 
 
-  const loadHeaderLogo = async (forceRefresh = false): Promise<void> => {
-    setLogoLoading(true);
-    try {
-      const useAuthLogo = Boolean(getAuthToken());
-      const logoRes = await fetchSplashLogo(useAuthLogo, { forceRefresh });
-      const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
-      setLogoDims(normalizeLogoDimensiones(logoRes?.logo?.dimensiones));
-      if (nextLogoUrl) {
-        setLogoUrl(nextLogoUrl);
-        setLogoError(false);
-      } else {
+  /** Consulta el logo con promesas (los setState quedan en callbacks); `logoLoading` lo enciende quien llama. */
+  const consultarLogo = (forceRefresh = false): Promise<void> => {
+    const useAuthLogo = Boolean(getAuthToken());
+    return fetchSplashLogo(useAuthLogo, { forceRefresh })
+      .then((logoRes) => {
+        const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
+        setLogoDims(normalizeLogoDimensiones(logoRes?.logo?.dimensiones));
+        if (nextLogoUrl) {
+          setLogoUrl(nextLogoUrl);
+          setLogoError(false);
+        } else {
+          setLogoUrl(null);
+          setLogoError(false);
+        }
+      })
+      .catch((err: unknown) => {
+        console.error('Error al cargar logo del header:', err);
+        setLogoError(true);
         setLogoUrl(null);
-        setLogoError(false);
-      }
-    } catch (err) {
-      console.error('Error al cargar logo del header:', err);
-      setLogoError(true);
-      setLogoUrl(null);
-    } finally {
-      setLogoLoading(false);
-    }
+      })
+      .finally(() => setLogoLoading(false));
   };
 
 
-  useEffect(() => {
-    const fetchHeaderData = async (): Promise<void> => {
-      try {
-        const [dynamicRoutes, usuarioItems] = await Promise.all([
-          getNavbarNavigationRoutes(!!user),
-          user ? getMenuUsuarioRoutes() : Promise.resolve([])
-        ]);
 
+
+  // Al montar y al cambiar de usuario el indicador del logo se enciende durante el render (no en el efecto).
+  useAjustarAlCambiar([user], () => setLogoLoading(true), { incluirMontaje: true });
+
+  useEffect(() => {
+    const fetchHeaderData = (): Promise<void> => Promise.all([
+      getNavbarNavigationRoutes(!!user),
+      user ? getMenuUsuarioRoutes() : Promise.resolve([])
+    ])
+      .then(([dynamicRoutes, usuarioItems]) => {
         setMenuItems(dynamicRoutes.map((route) => ({
           label: route.label,
           path: route.path
         })));
 
         setMenuUsuarioItems(usuarioItems);
-      } catch (err) {
+      })
+      .catch((err: unknown) => {
         console.error('Error en el flujo de header dinamico:', err);
         setMenuItems([]);
-      }
-    };
+      });
 
     // Usa la caché compartida: el servicio la descarta solo cuando el servidor avisa de un cambio.
-    void loadHeaderLogo();
+    void consultarLogo();
     void fetchHeaderData();
   }, [user]);
 
@@ -120,10 +124,14 @@ export function useNavbar() {
   useEffect(() => {
     const onAuthChanged = (): void => {
       invalidateSplashLogoCache();
-      void loadHeaderLogo(true);
+      setLogoLoading(true);
+      void consultarLogo(true);
     };
     // Cambio de logo avisado en vivo (la caché ya se descartó): se vuelve a leer una vez.
-    const onLogoUpdated = (): void => { void loadHeaderLogo(); };
+    const onLogoUpdated = (): void => {
+      setLogoLoading(true);
+      void consultarLogo();
+    };
     window.addEventListener('mabs-auth-changed', onAuthChanged);
     window.addEventListener('mabs-corporate-logo-updated', onLogoUpdated);
     return () => {

@@ -14,6 +14,7 @@ export function useEstadosVentaProducto({ productoId, onActualizado }: { product
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar los estados.'); }
     finally { setLoading(false); }
   }, [productoId]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar es también la recarga tras guardar y por tiempo real y marca loading/error al iniciar; la lectura debe arrancar aquí al cambiar de producto.
   useEffect(() => { void cargar(); }, [cargar]);
   const guardar = async (cambio: Omit<CambioEstadosVenta, 'productoIds'>) => {
     if (guardando || !productoId) return;

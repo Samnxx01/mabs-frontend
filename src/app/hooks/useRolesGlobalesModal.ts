@@ -61,6 +61,7 @@ export function useRolesGlobalesModal(open: boolean) {
         activoRef.current = open;
         // Reutiliza los datos si se cargaron hace menos de 60 s (evita recargar al reabrir el modal).
         if (open) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- Al abrir el modal se decide por refs de TTL y vigencia si se relee el catálogo; no es derivable durante el render sin leer refs.
             setLoading(false);
             if (ultimaCargaRef.current === null || Date.now() - ultimaCargaRef.current >= 60_000) void cargarRoles();
         }

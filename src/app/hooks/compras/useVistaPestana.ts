@@ -3,6 +3,7 @@
  * Un fallo al sincronizar no bloquea la pestaña: el backend sigue siendo quien autoriza.
  */
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { getAuthorizedRoutes } from '@/app/services/routeService';
 import { prepararAccionRuta } from '@/app/services/prepararAccionRutaService';
 import { vistaDePestana, type RutaConComponente } from '@/app/services/compras/vistasConfigDevolucion';
@@ -18,9 +19,11 @@ export interface VistaPestana {
 export function useVistaPestana(componente: string, respaldo?: string): VistaPestana {
   const [estado, setEstado] = useState<VistaPestana>({ listo: false, componente, propia: false, aviso: null });
 
+  // Al cambiar de pestaña/respaldo se reinicia el estado durante el render (en el montaje ya está en su valor inicial).
+  useAjustarAlCambiar([componente, respaldo], () => setEstado({ listo: false, componente, propia: false, aviso: null }));
+
   useEffect(() => {
     let activo = true;
-    setEstado({ listo: false, componente, propia: false, aviso: null });
     const resolver = async (): Promise<void> => {
       const autorizadas = await getAuthorizedRoutes();
       const rutas = [

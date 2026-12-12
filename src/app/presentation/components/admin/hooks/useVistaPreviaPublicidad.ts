@@ -7,6 +7,7 @@ import {
   type PublicidadModal,
 } from '@/app/services/contenidoDestacadoService';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 export interface PublicidadPreviewTarget {
   /** Etiqueta del registro a resolver contra el endpoint público. */
@@ -23,33 +24,46 @@ export function useVistaPreviaPublicidad(open: boolean, target: PublicidadPrevie
   const etiqueta = target?.etiqueta || '';
   const seccionPath = target?.seccionPath || '';
 
+  /** Consulta con promesas (los setState quedan dentro de callbacks); los indicadores los enciende `cargar` o el ajuste de abajo. */
+  const consultar = useCallback((silent: boolean): Promise<void> => {
+    if (!etiqueta && !seccionPath) return Promise.resolve();
+    // Se consulta como visitante anónimo: es lo que verá el público en la página.
+    return obtenerPublicidadModalActiva(
+      etiqueta
+        ? { etiqueta, comoVisitante: true }
+        : { path: seccionPath, seccionPath, comoVisitante: true }
+    )
+      .then(setPublicidad)
+      .catch((err: unknown) => {
+        if (silent) return;
+        setError((err as { message?: string } | null)?.message || 'No se pudo cargar la vista previa');
+        setPublicidad(null);
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
+  }, [etiqueta, seccionPath]);
+
   const cargar = useCallback(async (silent = false) => {
     if (!etiqueta && !seccionPath) return;
     if (!silent) {
       setLoading(true);
       setError('');
     }
+    await consultar(silent);
+  }, [etiqueta, seccionPath, consultar]);
 
-    try {
-      // Se consulta como visitante anónimo: es lo que verá el público en la página.
-      const resultado = await obtenerPublicidadModalActiva(
-        etiqueta
-          ? { etiqueta, comoVisitante: true }
-          : { path: seccionPath, seccionPath, comoVisitante: true }
-      );
-      setPublicidad(resultado);
-    } catch (err) {
-      if (silent) return;
-      setError((err as { message?: string } | null)?.message || 'No se pudo cargar la vista previa');
-      setPublicidad(null);
-    } finally {
-      if (!silent) setLoading(false);
+  // Al abrir (o cambiar el destino) se enciende la carga y se limpia el error durante el render.
+  useAjustarAlCambiar([open, etiqueta, seccionPath], () => {
+    if (open && (etiqueta || seccionPath)) {
+      setLoading(true);
+      setError('');
     }
-  }, [etiqueta, seccionPath]);
+  }, { incluirMontaje: true });
 
   useEffect(() => {
-    if (open) void cargar();
-  }, [open, cargar]);
+    if (open) void consultar(false);
+  }, [open, consultar]);
 
   // Si el contenido cambia mientras la vista previa está abierta, se actualiza sola.
   useContenidoPublicoEnVivo('home-contenido', () => {

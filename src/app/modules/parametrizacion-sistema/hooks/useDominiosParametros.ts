@@ -10,6 +10,7 @@ import {
 } from '@/app/services/dominiosService';
 import { resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useDominiosRealtime } from '@/app/realtime/useDominiosRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { PREFIJO_PARAMETRO, type Dominio, type FormularioDominioDatos } from '../types/parametrizacion.types';
 
 /** Qué se está escribiendo: un registro nuevo (`id` null) o la edición de uno existente. */
@@ -38,20 +39,31 @@ export function useDominiosParametros() {
   const sincronizacion = useSincronizacion(consultarSincronizacionUrls, sincronizarUrls);
   const { recargar: recargarSincronizacion } = sincronizacion;
 
+  /**
+   * Consulta los dominios con promesas (los setState quedan dentro de callbacks) y apaga `cargando`.
+   * Los indicadores se encienden en `recargar` o, al montar, en el ajuste de abajo.
+   */
+  const consultarDominios = useCallback(() => {
+    void recargarSincronizacion(); // async: no lanza de forma síncrona
+    return listarDominios(true)
+      .then((lista) => setDominios(lista as Dominio[]))
+      .catch((e: unknown) => setError(mensajeDe(e)))
+      .finally(() => setCargando(false));
+  }, [recargarSincronizacion]);
+
   const recargar = useCallback(async () => {
     setCargando(true);
     setError(null);
-    try {
-      void recargarSincronizacion();
-      setDominios((await listarDominios(true)) as Dominio[]);
-    } catch (e) {
-      setError(mensajeDe(e));
-    } finally {
-      setCargando(false);
-    }
-  }, [recargarSincronizacion]);
+    await consultarDominios();
+  }, [consultarDominios]);
 
-  useEffect(() => { void recargar(); }, [recargar]);
+  // Al montar (o si cambia la consulta) los indicadores se encienden durante el render, como antes lo hacía `recargar`.
+  useAjustarAlCambiar([consultarDominios], () => {
+    setCargando(true);
+    setError(null);
+  }, { incluirMontaje: true });
+
+  useEffect(() => { void consultarDominios(); }, [consultarDominios]);
   // Cambios en apisdominios (otra sesión o Compass): el backend avisa por socket y se vuelve a consultar.
   useDominiosRealtime(recargar, ['dominios']);
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AUDITORIA_CRUD_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { toast } from 'react-toastify';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import auditoriaCrudService from '@/app/services/auditoriaCrudService';
 import { VACIA, AuditoriaCrudModalProps } from './auditoriaCrudModalTipos';
@@ -20,23 +21,39 @@ export function useAuditoriaCrudModal(props: AuditoriaCrudModalProps) {
 
   const [loading, setLoading] = useState(false);
 
-  const cargar = useCallback(async () => {
-    if (!entidad) return;
-    try {
-      setLoading(true);
-      setData(VACIA);
-      const filtros = { pagina, limite: 10, accion: accion === 'TODAS' ? '' : accion };
-      setData(entidadId
-        ? await auditoriaCrudService.listar(entidad, entidadId, filtros)
-        : await auditoriaCrudService.listarPorFormulario({ ...filtros, entidad }));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo consultar la auditoría.');
-    } finally { setLoading(false); }
+  /** Consulta la página con promesas; `loading` y el vaciado los hace `cargar` o, al abrir, el ajuste de abajo. */
+  const consultar = useCallback((): Promise<void> => {
+    if (!entidad) return Promise.resolve();
+    const filtros = { pagina, limite: 10, accion: accion === 'TODAS' ? '' : accion };
+    return (entidadId
+      ? auditoriaCrudService.listar(entidad, entidadId, filtros)
+      : auditoriaCrudService.listarPorFormulario({ ...filtros, entidad }))
+      .then(setData)
+      .catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo consultar la auditoría.');
+      })
+      .finally(() => setLoading(false));
   }, [accion, entidad, entidadId, pagina]);
 
-  useEffect(() => { if (open) void cargar(); }, [open, cargar]);
+  const cargar = useCallback(async () => {
+    if (!entidad) return;
+    setLoading(true);
+    setData(VACIA);
+    await consultar();
+  }, [entidad, consultar]);
 
-  useEffect(() => { setPagina(1); }, [accion, entidad, entidadId]);
+  // Cambiar filtro o entidad vuelve a la primera página (durante el render, no en un efecto).
+  useAjustarAlCambiar([accion, entidad, entidadId], () => setPagina(1));
+
+  // Al abrir o cambiar la consulta se vacía la tabla y se enciende la carga durante el render.
+  useAjustarAlCambiar([open, consultar], () => {
+    if (open && entidad) {
+      setLoading(true);
+      setData(VACIA);
+    }
+  }, { incluirMontaje: true });
+
+  useEffect(() => { if (open) void consultar(); }, [open, consultar]);
 
   useEffect(() => {
     if (!open) return;

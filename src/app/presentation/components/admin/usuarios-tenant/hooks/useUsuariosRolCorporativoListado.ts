@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { listarUsuariosRolCorporativo, type ListadoUsuariosRolCorporativoResponse } from '@/app/services/tenantUsuariosService';
 import { deactivateUser } from '@/app/services/adminService';
 import { sincronizarLoteAfiliadosAdmin, sincronizarUsuarioAfiliadoAdmin } from '@/app/modules/afiliado-permisos/api/marco.api';
@@ -45,13 +46,17 @@ export function useUsuariosRolCorporativoListado(open: boolean) {
     }
   }, []);
 
-  useEffect(() => {
+  // Al cerrar se limpian búsqueda y selección durante el render (no en el efecto).
+  useAjustarAlCambiar([open], () => {
     if (!open) {
       setBusqueda('');
       setUsuarioDetalleId(null);
       setUsuarioSeleccionadoId(null);
-      return;
     }
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (!open) return;
     // Evita recargar al reabrir el modal.
     if (Date.now() - ultimaCargaRef.current < VIGENCIA_LISTADO_MS) return;
     void cargar();
@@ -75,11 +80,11 @@ export function useUsuariosRolCorporativoListado(open: boolean) {
   );
 
   // Con un único resultado se preselecciona, sin pisar una selección previa.
-  useEffect(() => {
+  useAjustarAlCambiar([open, filtrados], () => {
     if (!open || filtrados.length !== 1) return;
     const unico = resolveEntityPublicId(filtrados[0]);
     setUsuarioSeleccionadoId((prev) => prev ?? unico);
-  }, [open, filtrados]);
+  }, { incluirMontaje: true });
 
   /** Marca o desmarca la fila indicada. */
   const alternarSeleccion = (uid: string): void => {

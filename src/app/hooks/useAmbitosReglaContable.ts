@@ -37,6 +37,7 @@ export function useAmbitosReglaContable({
   }, [admin, enabled]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- recargar es también la recarga pública y marca loading/error al iniciar; depende de enabled/refreshKey y la lectura debe arrancar aquí.
     void recargar();
   }, [recargar, refreshKey]);
 

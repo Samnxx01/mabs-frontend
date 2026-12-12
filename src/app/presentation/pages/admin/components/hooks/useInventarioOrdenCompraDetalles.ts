@@ -5,6 +5,7 @@ import inventarioService, { type EstadoOrdenCompraConfig, type InventarioOrdenCo
 import { getOrdenCompraId } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { resumenOrden } from '@/app/services/inventario/desgloseCompra';
 import { puedeConfirmarOrdenCompra } from '@/app/presentation/pages/admin/utils/estadoOrdenCompraUi';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Detalle de una orden de compra y su confirmación en segundo plano.
@@ -24,22 +25,17 @@ export function useInventarioOrdenCompraDetalles({ open, onOpenChange, ordenProp
   const mostrarConfirmar = Boolean(orden && puedeConfirmarOrdenCompra(orden.estado, estadosOrden));
   const resumen = useMemo(() => resumenOrden(orden?.items ?? []), [orden]);
 
-  React.useEffect(() => {
-    if (!open) {
-      setOrdenLocal(null);
-      return;
-    }
-    if (!ordenProp) {
-      setOrdenLocal(null);
-      return;
-    }
-    const ordenId = getOrdenCompraId(ordenProp);
-    if (!ordenId) {
-      setOrdenLocal(ordenProp);
-      return;
-    }
+  // Al abrir o cambiar la orden: fija la orden local y marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, ordenProp], () => {
+    if (!open || !ordenProp) { setOrdenLocal(null); return; }
+    if (!getOrdenCompraId(ordenProp)) { setOrdenLocal(ordenProp); return; }
     setOrdenLocal(ordenProp);
     setCargandoDetalle(true);
+  }, { incluirMontaje: true });
+  React.useEffect(() => {
+    if (!open || !ordenProp) return;
+    const ordenId = getOrdenCompraId(ordenProp);
+    if (!ordenId) return;
     void inventarioService
       .obtenerOrdenCompra(ordenId)
       .then((detalle) => setOrdenLocal(detalle))

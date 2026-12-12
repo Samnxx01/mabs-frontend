@@ -40,6 +40,7 @@ export function useBloqueoFormulario(recurso: string, registroId: string | null 
   useEffect(() => {
     const id = String(registroId ?? '').trim();
     if (!activo || !id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- El ciclo de vida del bloqueo (adquirir, latidos, socket y liberación) vive en este efecto y su estado inicial depende de recurso/registro/activo y de refs de propiedad; no es derivable durante el render.
       setEstado({ cargando: false, bloqueado: false, perdido: false, bloqueo: null });
       return undefined;
     }

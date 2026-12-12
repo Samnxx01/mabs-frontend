@@ -283,6 +283,7 @@ export function useConfiguracionMembresia() {
     };
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Cargas iniciales de catálogos al montar; cada cargador marca su estado de carga al iniciar y es el mismo que usa el refresco en tiempo real.
         cargarMonedas();
         cargarMembresias();
         cargarOpcionesPago();
@@ -291,6 +292,7 @@ export function useConfiguracionMembresia() {
     }, [cargarMonedas, cargarMembresias, cargarOpcionesPago, cargarTiposProducto, cargarVigencias]);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Carga de opciones de aprobación al montar; el cargador marca su estado de carga al iniciar y es el mismo que usa el refresco manual.
         cargarOpcionesAprobacion();
     }, [cargarOpcionesAprobacion]);
 

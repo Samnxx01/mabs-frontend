@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { upsertGobernanzaModuloTipo } from '../gobernanzaModuloService';
 import type { GobernanzaModuloTipoApi } from '../gobernanzaModuloApiTypes';
 import {
@@ -63,16 +64,15 @@ export function useGobernanzaModuloTipoCrear({
     setSectionNueva('');
   }, [hintCodigo, sectionInicial]);
 
-  useEffect(() => {
-    if (!open) return;
-    aplicarDefaults();
-  }, [open, aplicarDefaults]);
+  // Al abrir (o al cambiar los valores por defecto) se restablece el formulario, durante el render y no en un efecto.
+  useAjustarAlCambiar([open, aplicarDefaults], () => {
+    if (open) aplicarDefaults();
+  }, { incluirMontaje: true });
 
-  useEffect(() => {
-    if (!open || sectionModo === 'nueva') return;
-    if (sections.includes(sectionExistente)) return;
+  // Si la section elegida deja de existir se vuelve a la inicial (la condición deja de cumplirse tras el ajuste).
+  if (open && sectionModo !== 'nueva' && !sections.includes(sectionExistente) && sectionExistente !== sectionInicial) {
     setSectionExistente(sectionInicial);
-  }, [open, sections, sectionInicial, sectionModo, sectionExistente]);
+  }
 
   const guardar = async () => {
     const nombreTrim = nombre.trim();

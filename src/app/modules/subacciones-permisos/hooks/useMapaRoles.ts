@@ -2,15 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { obtenerMapaRoles } from '../api/subacciones.api';
 import type { RolParametrizable } from '../types/subacciones.types';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 export function useMapaRoles(abierto: boolean) {
   const [roles, setRoles] = useState<RolParametrizable[]>([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  // Al abrir se enciende la carga y se limpia el error durante el render (no en el efecto).
+  useAjustarAlCambiar([abierto], () => {
+    if (abierto) { setCargando(true); setError(''); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!abierto) return;
     let vigente = true;
-    setCargando(true); setError('');
     void obtenerMapaRoles().then(data => { if (vigente) setRoles(data); })
       .catch(e => { if (vigente) setError(e instanceof Error ? e.message : 'No se pudo cargar el mapa'); })
       .finally(() => { if (vigente) setCargando(false); });

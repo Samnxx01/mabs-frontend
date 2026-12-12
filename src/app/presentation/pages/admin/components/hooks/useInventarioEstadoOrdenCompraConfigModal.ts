@@ -11,6 +11,7 @@ import {
   relacionesConEstadoActual,
 } from '@/app/services/inventario/estadosOrdenCompraRelacion';
 import { blankDraft, InventarioEstadoOrdenCompraConfigModalProps } from './inventarioEstadoOrdenCompraConfigModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de InventarioEstadoOrdenCompraConfigModal. Las llamadas HTTP van por los servicios;
@@ -40,12 +41,13 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
   const [relacionDraft, setRelacionDraft] = useState<EstadoOrdenCompraConfig>(blankDraft());
 
 
+  // Al abrir (o cambiar de dominio): reinicia filas, borrador y edición durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([dominio, open], () => {
+    if (open) { setRows([]); setDraft(blankDraft()); setEditCodigo(null); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setRows([]);
-    setDraft(blankDraft());
-    setEditCodigo(null);
     Promise.all([
       inventarioService.listarTiposEstado(dominio, { soloActivos: false }),
       dominio === 'INVENTORY_LEDGER' ? inventarioService.listarTiposMovimientoAdmin() : Promise.resolve([]),

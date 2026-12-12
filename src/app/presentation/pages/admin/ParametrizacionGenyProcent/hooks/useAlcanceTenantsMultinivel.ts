@@ -6,6 +6,7 @@ import {
   getTenantsSuperAdmin,
 } from '@/app/services/tenantUsuariosService';
 import { getApi, putApi } from '@/app/services/admin/alcanceTenantsMultinivelDialogService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import {
   agruparTenants,
   alcancePorDefecto,
@@ -35,8 +36,8 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
   const [saving, setSaving] = useState(false);
   const [busqueda, setBusqueda] = useState('');
 
-  const cargar = useCallback(async () => {
-    setLoading(true);
+  /** Lee los tenants al alcance; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback(async () => {
     try {
       const [jerarquia, sas, tgsRegistro] = await Promise.all([
         getJerarquiaUsuarios({ forceRefresh: true }).catch(() => null),
@@ -65,9 +66,18 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
     }
   }, []);
 
+  /** Recarga marcando `loading` (uso desde acciones del usuario). */
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    await leer();
+  }, [leer]);
+
+  // Al abrir: limpia la búsqueda y marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => { if (open) { setBusqueda(''); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
-    if (open) { setBusqueda(''); void cargar(); }
-  }, [open, cargar]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
+    if (open) void leer();
+  }, [open, leer]);
 
   /** El selector de un SA arrastra a sus TG; el de un TG solo cambia su fila. */
   const cambiarAlcance = (fila: FilaTenant, valor: AlcanceMultinivel): void =>

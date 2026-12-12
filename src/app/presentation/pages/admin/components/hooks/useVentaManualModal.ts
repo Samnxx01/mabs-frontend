@@ -10,6 +10,7 @@ import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealti
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { conservarElementos } from '@/app/utils/conservarIgual';
 import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esMetodoEfectivo, filtrarProductosPorTexto, tiposDocumentoDePersona, Props } from './ventaManualModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de VentaManualModal. Las llamadas HTTP van por los servicios;
@@ -66,9 +67,10 @@ export function useVentaManualModal(props: Props) {
   });
 
 
+  // Al abrir: marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => { if (open) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    setLoading(true);
     void Promise.all([
       productosService.listarProductosVentasAdmin(),
       inventarioService.stockActual(),
@@ -133,18 +135,22 @@ export function useVentaManualModal(props: Props) {
     [tiposDocumento, cliente.tipoDocumento],
   );
 
-  useEffect(() => {
-    if (!open || !cliente.tipoDocumento || !cliente.numeroDocumento || !validacionDocumento) {
-      setTerceroEncontrado(false);
-      return;
-    }
+  /** Número de documento listo para consultar el tercero, o null si el formulario aún no lo permite. */
+  const numeroConsultable = (): string | null => {
+    if (!open || !cliente.tipoDocumento || !cliente.numeroDocumento || !validacionDocumento) return null;
     const numero = cliente.numeroDocumento.trim();
     const longitudValida = numero.length >= validacionDocumento.minLength && numero.length <= validacionDocumento.maxLength;
     const formatoValido = validacionDocumento.soloNumeros ? /^\d+$/.test(numero) : /^[a-zA-Z0-9]+$/.test(numero);
-    if (!longitudValida || !formatoValido) {
-      setTerceroEncontrado(false);
-      return;
-    }
+    return longitudValida && formatoValido ? numero : null;
+  };
+
+  // Sin documento consultable no hay tercero encontrado (se ajusta durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([open, cliente.tipoDocumento, cliente.numeroDocumento, validacionDocumento], () => {
+    if (numeroConsultable() === null) setTerceroEncontrado(false);
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    const numero = numeroConsultable();
+    if (numero === null) return;
     let activo = true;
     const timer = window.setTimeout(() => {
       setBuscandoTercero(true);
@@ -168,11 +174,13 @@ export function useVentaManualModal(props: Props) {
         .finally(() => { if (activo) setBuscandoTercero(false); });
     }, 450);
     return () => { activo = false; window.clearTimeout(timer); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- numeroConsultable se recrea en cada render; sus entradas reales son exactamente estas
   }, [open, cliente.tipoDocumento, cliente.numeroDocumento, validacionDocumento]);
 
+  // Al abrir con pipeline B: marca la carga de referidores durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, pipelineB], () => { if (open && pipelineB) setCargandoReferidores(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open || !pipelineB) return;
-    setCargandoReferidores(true);
     void carritoService.listarReferidoresBypassPipelineB()
       .then((resp) => {
         const rows = (resp.data || []) as ReferidorBypass[];
@@ -208,16 +216,20 @@ export function useVentaManualModal(props: Props) {
     );
   }), [productos, stockSku]);
 
-  useEffect(() => {
+  /** Verdadero si las líneas están completas (producto, cantidad y color exigido) para previsualizar impuestos. */
+  const lineasListasParaPreview = (): boolean => {
     const faltaColor = lineas.some((linea) => {
       const producto = productos.find((item) => idProducto(item) === linea.productoId);
       const colores = producto?.productoVentaRelacion?.coloresPermitidos || [];
       return colores.length > 0 && !linea.colorPantone;
     });
-    if (!open || lineas.some((linea) => !linea.productoId || linea.cantidad < 1) || faltaColor) {
-      setPreview(null);
-      return;
-    }
+    return open && !lineas.some((linea) => !linea.productoId || linea.cantidad < 1) && !faltaColor;
+  };
+
+  // Con líneas incompletas se descarta la previsualización (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([open, lineas, productos], () => { if (!lineasListasParaPreview()) setPreview(null); }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!lineasListasParaPreview()) return;
     let activo = true;
     const timer = window.setTimeout(() => {
       setCalculandoImpuestos(true);
@@ -231,6 +243,7 @@ export function useVentaManualModal(props: Props) {
         .finally(() => { if (activo) setCalculandoImpuestos(false); });
     }, 300);
     return () => { activo = false; window.clearTimeout(timer); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- lineasListasParaPreview se recrea en cada render; sus entradas reales son exactamente estas
   }, [open, lineas, productos]);
 
   const cantidadSeleccionadaSku = lineas.reduce((map, linea) => {

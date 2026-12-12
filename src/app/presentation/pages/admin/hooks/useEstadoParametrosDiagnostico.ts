@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { consultarConfiguracionDiagnostico, type ConfiguracionDiagnostico } from '@/app/services/configuracionDiagnosticoService';
 import { useDominiosRealtime } from '@/app/realtime/useDominiosRealtime';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Consulta el estado de parametrización del diagnóstico y lo mantiene al día.
@@ -13,10 +14,11 @@ export function useEstadoParametrosDiagnostico(actualizacion?: number) {
   const [datos, setDatos] = useState<ConfiguracionDiagnostico | null>(null);
   const [error, setError] = useState(false);
 
+  // Al cambiar la sesión o la señal: descarta datos o marca el reinicio (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([user?.correo, actualizacion], () => { if (!user) setDatos(null); else setError(false); });
   useEffect(() => {
     let vigente = true;
-    if (!user) { setDatos(null); return; }
-    setError(false);
+    if (!user) return;
     void consultarConfiguracionDiagnostico().then(data => { if (vigente) setDatos(data); })
       .catch(() => { if (vigente) { setDatos(null); setError(true); } });
     return () => { vigente = false; };

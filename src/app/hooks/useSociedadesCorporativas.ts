@@ -30,6 +30,7 @@ export function useSociedadesCorporativas() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchData es también el refresco por tiempo real y marca loading al iniciar; al montar la lectura debe arrancar aquí.
     void fetchData();
   }, []);
 

@@ -44,27 +44,34 @@ export function useConfiguracionNomina(onConfigChange?: (config: ConfiguracionNo
   const [lista, setLista] = useState<ConfiguracionNomina[]>([]);
   const [form, setForm] = useState<CrearConfiguracionNominaPayload>(EMPTY_CONFIG);
 
-  /** Consulta la lista y publica la activa. */
-  const consultar = async () => {
-    const data = await listarConfiguracionNomina();
+  /** Pinta la lista recibida y publica la activa. */
+  const aplicar = (data: ConfiguracionNomina[]): void => {
     setLista(data);
     onConfigChange?.(configActivaDe(data));
   };
 
+  /** Consulta la lista y publica la activa. */
+  const consultar = async () => {
+    aplicar(await listarConfiguracionNomina());
+  };
+
+  /** Carga con promesas (los setState quedan en callbacks) y apaga `loading`; quien llama lo enciende. */
+  const cargarConAviso = (): Promise<void> => listarConfiguracionNomina()
+    .then(aplicar)
+    .catch((e: unknown) => {
+      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar la configuración');
+    })
+    .finally(() => setLoading(false));
+
   const cargar = async () => {
     setLoading(true);
-    try {
-      await consultar();
-    } catch (e: unknown) {
-      toast.error((e as { message?: string } | null)?.message || 'No se pudo cargar la configuración');
-    } finally {
-      setLoading(false);
-    }
+    await cargarConAviso();
   };
 
   useEffect(() => {
-    void cargar();
-    // Solo al montar: cargar cambia en cada render y reenviaría la petición.
+    // `loading` ya nace en true: al montar solo se pide la lista.
+    void cargarConAviso();
+    // Solo al montar: cargarConAviso cambia en cada render y reenviaría la petición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

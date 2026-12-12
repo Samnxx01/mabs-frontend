@@ -17,6 +17,8 @@ for (const archivo of ['Configuracionmembresia.tsx', 'Gestionmonedas.tsx', 'Zona
             ts.forEachChild(node, child => { if (contieneJsx(child)) contiene = true; });
             return contiene;
         }
+        // Nombres que guardan el resultado de un hook (`const modelo = useX()`): desestructurarlos es solo seleccionar propiedades.
+        const resultadosDeHook = new Set();
         for (const statement of componente.body.statements) {
             if (ts.isReturnStatement(statement)) continue;
             if (ts.isIfStatement(statement)) {
@@ -30,8 +32,13 @@ for (const archivo of ['Configuracionmembresia.tsx', 'Gestionmonedas.tsx', 'Zona
                     assert.ok(contieneJsx(declaration.initializer), 'Los helpers locales de la vista deben renderizar JSX');
                     continue;
                 }
+                if (declaration.initializer && ts.isIdentifier(declaration.initializer) && ts.isObjectBindingPattern(declaration.name)) {
+                    assert.ok(resultadosDeHook.has(declaration.initializer.text), 'Solo se puede desestructurar el resultado de un hook');
+                    continue;
+                }
                 assert.ok(declaration.initializer && ts.isCallExpression(declaration.initializer));
                 assert.match(declaration.initializer.expression.getText(source), /^use[A-Z]/);
+                if (ts.isIdentifier(declaration.name)) resultadosDeHook.add(declaration.name.text);
             }
         }
         const prohibidas = new Set(['useState', 'useEffect', 'useCallback', 'useMemo', 'fetch', 'apiFetch', 'apiFetchPublic']);

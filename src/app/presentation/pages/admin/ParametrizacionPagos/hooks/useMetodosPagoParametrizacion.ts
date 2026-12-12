@@ -27,7 +27,7 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
 
   const [padreDraft, setPadreDraft] = useState<PadreDraft>(PADRE_DRAFT_INICIAL);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [submodalOpen, setSubmodalOpen] = useState(false);
 
@@ -41,9 +41,9 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
 
   const [catalogoBancosOpen, setCatalogoBancosOpen] = useState(false);
 
-  const cargar = useCallback(async (): Promise<void> => {
+  /** Lee métodos y padres; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback(async (): Promise<void> => {
     try {
-      setLoading(true);
       const dataPadres = await metodoPagoService.listarPadres();
       setPadres(dataPadres);
       const padreActual = dataPadres[0];
@@ -56,6 +56,12 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
       setLoading(false);
     }
   }, []);
+
+  /** Recarga marcando `loading` (tiempo real y acciones del usuario). */
+  const cargar = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    await leer();
+  }, [leer]);
 
   useParametrizacionRealtime(['metodos-pago'], () => cargar());
 
@@ -119,9 +125,11 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
   };
 
 
+  // Carga inicial: `loading` ya nace en true.
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
+    void leer();
+  }, [leer]);
 
 
   const handleGuardada = (): void => {

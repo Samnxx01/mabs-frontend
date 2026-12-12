@@ -22,10 +22,14 @@ export function useFotoPerfil({ contextoKey, habilitado }: { contextoKey: string
   useEffect(() => { activo.current = true; return () => { activo.current = false; }; }, []);
   // El ámbito vigente se sincroniza antes que el resto de efectos (se declara primero).
   useEffect(() => { scope.current = contexto; });
+  // El indicador de carga se ajusta durante el render al cambiar cuenta, habilitación o versión (también en el montaje).
+  const [cargaPrevia, setCargaPrevia] = useState<{ contextoKey: string; habilitado: boolean; version: number } | null>(null);
+  if (!cargaPrevia || cargaPrevia.contextoKey !== contextoKey || cargaPrevia.habilitado !== habilitado || cargaPrevia.version !== version) {
+    setCargaPrevia({ contextoKey, habilitado, version }); setImageLoading(habilitado);
+  }
   useEffect(() => {
     let vigente = true;
-    if (!habilitado) { setImageLoading(false); return; }
-    setImageLoading(true);
+    if (!habilitado) return;
     void getProfileImageBlobUrl().then(url => {
       if (!vigente || !actual()) { if (url) URL.revokeObjectURL(url); return; }
       setImagenScope(contexto); setProfileImageBlobUrl(url);

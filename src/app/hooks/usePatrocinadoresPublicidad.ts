@@ -11,10 +11,16 @@ export function usePatrocinadoresPublicidad(value = '') {
   const [version, setVersion] = useState(0);
   const peticion = useRef(0);
 
-  useEffect(() => {
-    const actual = ++peticion.current;
+  // Cada cambio de búsqueda, valor o versión marca la carga y limpia el error durante el render (también al montar).
+  const [claveConsulta, setClaveConsulta] = useState<{ buscar: string; value: string; version: number } | null>(null);
+  if (!claveConsulta || claveConsulta.buscar !== buscar || claveConsulta.value !== value || claveConsulta.version !== version) {
+    setClaveConsulta({ buscar, value, version });
     setCargando(true);
     setError('');
+  }
+
+  useEffect(() => {
+    const actual = ++peticion.current;
     const timer = setTimeout(() => {
       obtenerPatrocinadoresPublicidad({ buscar, seleccionado: value })
         .then(respuesta => { if (actual === peticion.current) { setDatos(respuesta); setValorConsultado(value); } })

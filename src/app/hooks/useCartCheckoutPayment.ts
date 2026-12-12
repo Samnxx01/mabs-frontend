@@ -395,6 +395,7 @@ export function useCartCheckoutPayment(
     if (!debeMonitorear) return undefined;
 
     if (pollCount >= POLL_MAX_INTENTOS) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Al agotar los intentos de sondeo se corta el monitoreo y se avisa con toast; reacciona a un contador de un temporizador externo y no puede ser estado derivado sin cambiar la frecuencia del sondeo.
       setMonitoreandoPago(false);
       toast.info(
         paymentInfo.paymentMethod === 'card'
@@ -434,13 +435,17 @@ export function useCartCheckoutPayment(
   ]);
 
   // Al salir del paso de pago, detener monitoreo y polling.
-  useEffect(() => {
-    if (options?.monitoreoActivo === true) return undefined;
-    setMonitoreandoPago(false);
-    setPagoEnviadoAWompi(false);
-    setPollCount(0);
-    return undefined;
-  }, [options?.monitoreoActivo]);
+  // Se reinicia durante el render al cambiar `monitoreoActivo` (en el montaje los tres valores ya nacen en su estado inicial).
+  const monitoreoActivoActual = options?.monitoreoActivo;
+  const [monitoreoActivoPrevio, setMonitoreoActivoPrevio] = useState(monitoreoActivoActual);
+  if (monitoreoActivoPrevio !== monitoreoActivoActual) {
+    setMonitoreoActivoPrevio(monitoreoActivoActual);
+    if (monitoreoActivoActual !== true) {
+      setMonitoreandoPago(false);
+      setPagoEnviadoAWompi(false);
+      setPollCount(0);
+    }
+  }
 
   /**
    * Reanudar solo si ya existía un pago Wompi enviado (refresh con transactionId en caché).
@@ -451,6 +456,7 @@ export function useCartCheckoutPayment(
 
     const metodoActual = paymentInfo.paymentMethod;
     if (metodoActual === 'pse') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Con PSE se reinicia el monitoreo al llegar al paso de pago; depende del método de pago y del carrito persistido leídos del almacenamiento, no es derivable durante el render.
       setMonitoreandoPago(false);
       setPagoEnviadoAWompi(false);
       setPollCount(0);

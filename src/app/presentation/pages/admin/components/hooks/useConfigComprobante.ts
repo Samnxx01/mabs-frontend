@@ -118,6 +118,7 @@ export function useConfigComprobante(periodo: FiltroPeriodoContable | null = {})
 
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarComprobantes();
   }, [cargarComprobantes]);
 

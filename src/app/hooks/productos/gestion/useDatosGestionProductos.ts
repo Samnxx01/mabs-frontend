@@ -78,6 +78,7 @@ export function useDatosGestionProductos() {
         }
     });
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- loadData es también la recarga pública y por tiempo real y marca loading al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
         void loadData();
     }, []);
     return {

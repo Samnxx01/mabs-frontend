@@ -76,28 +76,38 @@ export function useGobernanzaModulosCatalogo() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!activo.current) return;
+  /** Pide el catálogo; los `setState` ocurren solo después del `await` (no es síncrono dentro de un efecto). */
+  const cargarCatalogo = useCallback((): Promise<void> => {
+    if (!activo.current) return Promise.resolve();
     const token = ++solicitud.current;
     const vigente = () => activo.current && token === solicitud.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchGobernanzaModulosCatalogo();
-      if (!vigente()) return;
-      setModulosApi(Array.isArray(res.modulos) ? res.modulos : []);
-    } catch (err: unknown) {
-      if (!vigente()) return;
-      setModulosApi(null);
-      setError(err instanceof Error ? err.message : 'Error al cargar módulos');
-    } finally {
-      if (vigente()) setLoading(false);
-    }
+    return fetchGobernanzaModulosCatalogo()
+      .then((res) => {
+        if (!vigente()) return;
+        setModulosApi(Array.isArray(res.modulos) ? res.modulos : []);
+      })
+      .catch((err: unknown) => {
+        if (!vigente()) return;
+        setModulosApi(null);
+        setError(err instanceof Error ? err.message : 'Error al cargar módulos');
+      })
+      .finally(() => {
+        if (vigente()) setLoading(false);
+      });
   }, []);
 
+  /** Recarga manual: muestra el indicador de carga y limpia el error antes de pedir de nuevo. */
+  const refresh = useCallback(async () => {
+    if (!activo.current) return;
+    setLoading(true);
+    setError(null);
+    await cargarCatalogo();
+  }, [cargarCatalogo]);
+
+  // La carga inicial no reinicia loading/error: ya nacen en true/null.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void cargarCatalogo();
+  }, [cargarCatalogo]);
 
   const grid = useMemo((): GobernanzaModuloGridItem[] => {
     if (modulosApi?.length) return gridDesdeApi(modulosApi);

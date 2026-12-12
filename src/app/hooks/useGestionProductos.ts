@@ -19,7 +19,7 @@ import { mensajeErrorProducto } from "@/app/services/productos/mensajeErrorProdu
 import productosService, { type BackendCategoria } from "@/app/services/productosService";
 import type { CategoriaImagenTarget, ProductoImagenCardTarget } from "@/app/types/inventarioProductosPresentacion";
 import { swalFire as Swal } from "@/lib/sweetalert";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 type DialogType = 'add' | 'edit' | 'view' | 'delete';
 /**
@@ -71,20 +71,17 @@ export function useGestionProductos() {
         return Number(origen?.precio ?? 0);
     }, [form.productoOrigenId, productosCatalogo]);
     const monedasCatalogoActivas = useMemo(() => monedasCop.filter((moneda) => moneda.estadoMoneda !== false), [monedasCop]);
-    useEffect(() => {
-        if (!openDialog || dialogType === 'view')
-            return;
-        if (form.monedaId)
-            return;
+    // Moneda por defecto (COP) al abrir el formulario sin moneda: se fija durante el render y converge porque `monedaId` queda lleno.
+    if (openDialog && dialogType !== 'view' && !form.monedaId) {
         const cop = monedasCatalogoActivas.find((moneda) => moneda.monedas === 'COP');
-        if (!cop)
-            return;
-        setForm((prev) => ({
-            ...prev,
-            monedaId: monedaCopId(cop),
-            moneda: cop.monedas,
-        }));
-    }, [openDialog, dialogType, form.monedaId, monedasCatalogoActivas]);
+        if (cop) {
+            setForm((prev) => ({
+                ...prev,
+                monedaId: monedaCopId(cop),
+                moneda: cop.monedas,
+            }));
+        }
+    }
     const detalleUnidadMedida = (codigo: string) => productoReglas.detalleUnidadMedida(unidadesMedida, codigo);
     const { reglasMasivasProducto, ...campos } = useCamposFormularioProducto({ form, setForm, productosCatalogo, tiposProducto, reglasContables, reglasVentas });
     const filteredCategorias = useMemo(() => {

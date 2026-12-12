@@ -58,8 +58,10 @@ export function useCatalogosParametrizacionModal(props: Props) {
   }, []);
 
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
   useEffect(() => { if (open) void cargarGrupos(); }, [open, cargarGrupos]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
   useEffect(() => { if (open) void cargarValores(grupo); }, [open, grupo, cargarValores]);
 
 

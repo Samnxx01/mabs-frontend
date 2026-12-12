@@ -35,10 +35,16 @@ export function useAccionesVista(modo: ModoReglasTg) {
     return [...new Set([sinSub, sub ? `${sinSub}/${sub}` : null].filter(Boolean) as string[])];
   }, [pathname, modo]);
 
+  // Al cambiar las rutas a consultar se vuelve a «cargando» durante el render (ajuste de estado, sin setState síncrono en el efecto).
+  const [pathsPrevios, setPathsPrevios] = useState(paths);
+  if (pathsPrevios !== paths) {
+    setPathsPrevios(paths);
+    setEstado({ cargando: true, metodos: null });
+  }
+
   useEffect(() => {
     let activo = true;
     const controller = new AbortController();
-    setEstado({ cargando: true, metodos: null });
     obtenerMetodosVistaTg(paths, controller.signal)
       .then((lista) => {
         if (!activo) return;

@@ -11,15 +11,17 @@
  * - Caché: NO EXISTE (solo comparte GET idénticos en vuelo dentro de apiFetch). Realtime: NO EXISTE.
  */
 import { useEffect, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { normalizeMembresiaPrecioFromApi, type MembresiaPrecioRow } from '@/app/services/admin/parametrizacionMembresiaApi';
 import { getApi } from '@/app/services/admin/membresiaDetalleDialogService';
 
 export function useMembresiaDetalle(id: string | null) {
   const [detalle, setDetalle] = useState<MembresiaPrecioRow | null>(null);
   const [error, setError] = useState('');
+  // Al cambiar de id se descartan detalle y error durante el render (en el montaje ya están vacíos).
+  useAjustarAlCambiar([id], () => { setDetalle(null); setError(''); });
   useEffect(() => {
     let vigente = true;
-    setDetalle(null); setError('');
     if (id) void getApi(id).then(response => {
       if (!vigente) return;
       const row = response?.data && normalizeMembresiaPrecioFromApi(response.data);

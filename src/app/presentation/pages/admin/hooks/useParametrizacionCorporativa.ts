@@ -4,6 +4,7 @@ import { fetchGobernanzaModuloOperativo } from '@/app/presentation/pages/admin/g
 import { GOBERNANZA_TIPO_SECTION_EMPRESAS } from '@/app/presentation/pages/admin/gobernanza/gobernanzaTipoSectionConstants';
 import { buildAccionesHubDesdeConfigsClient } from '@/app/presentation/pages/admin/gobernanza/gobernanzaModuloMenuMappers';
 import { EmpresasTab, buildTabsFromOperativo } from './parametrizacionCorporativaTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de ParametrizacionCorporativa. Las llamadas HTTP van por los servicios;
@@ -104,7 +105,8 @@ export function useParametrizacionCorporativa() {
   };
 
 
-  useEffect(() => {
+  // La pestaña activa sigue a la ruta (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([activeTab, parentRoutePath, pathname, visibleTabs], () => {
     if (!visibleTabs.length || !activeTab) return;
 
     if (parentRoutePath && pathname === parentRoutePath) {
@@ -119,7 +121,7 @@ export function useParametrizacionCorporativa() {
     if (matchedTab && matchedTab.value !== activeTab) {
       setActiveTab(matchedTab.value);
     }
-  }, [activeTab, parentRoutePath, pathname, visibleTabs]);
+  }, { incluirMontaje: true });
 
 
   useEffect(() => {

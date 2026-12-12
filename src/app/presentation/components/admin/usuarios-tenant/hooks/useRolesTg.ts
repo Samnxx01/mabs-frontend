@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { cargarRolesTg, eliminarRolTg, guardarRolTg } from '@/app/services/rolesTenantService';
 import {
   FORMULARIO_ROL_TG_VACIO,
@@ -45,13 +46,14 @@ export function useRolesTg(open: boolean) {
     }
   }, []);
 
-  // Reutiliza los datos recientes al reabrir; al cerrar descarta el borrador.
+  // Al cerrar se descarta el borrador (durante el render, no en el efecto).
+  useAjustarAlCambiar([open], () => {
+    if (!open) setForm(FORMULARIO_ROL_TG_VACIO);
+  }, { incluirMontaje: true });
+
+  // Reutiliza los datos recientes al reabrir.
   useEffect(() => {
-    if (open) {
-      if (Date.now() - ultimaCargaRef.current >= VIGENCIA_CATALOGO_MS) void cargar();
-    } else {
-      setForm(FORMULARIO_ROL_TG_VACIO);
-    }
+    if (open && Date.now() - ultimaCargaRef.current >= VIGENCIA_CATALOGO_MS) void cargar();
   }, [open, cargar]);
 
   /** Carga un rol en el formulario para editarlo. */
