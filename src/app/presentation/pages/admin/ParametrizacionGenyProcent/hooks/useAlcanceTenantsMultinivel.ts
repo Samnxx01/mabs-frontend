@@ -1,3 +1,5 @@
+import { useAlcanceFormulario } from '@/app/hooks/useAlcanceFormulario';
+import { useNivelesReferidoRealtime } from '@/app/realtime/useNivelesReferidoRealtime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -31,6 +33,7 @@ interface Opciones {
  * @returns Estado del diálogo y sus acciones.
  */
 export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opciones) {
+  const capacidad = useAlcanceFormulario(open);
   const [filas, setFilas] = useState<FilaTenant[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -88,7 +91,10 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
   const grupos = useMemo(() => agruparTenants(filas, busqueda), [filas, busqueda]);
   const cambios = useMemo(() => filasConCambios(filas), [filas]);
 
+  useNivelesReferidoRealtime(() => { if (open && !saving && !cambios.length) return leer(); }, ['alcance']);
+
   const guardar = async (): Promise<void> => {
+    if (saving || capacidad.loading || !capacidad.puedeParametrizar || capacidad.error) return;
     setSaving(true);
     const resultados = await Promise.allSettled(cambios.map((f) => putApi(rutaAlcance, f)));
     const fallidos = resultados.filter((r) => r.status === 'rejected').length;
@@ -100,5 +106,5 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
     if (!fallidos) onOpenChange(false);
   };
 
-  return { loading, saving, busqueda, setBusqueda, grupos, cambios, cambiarAlcance, guardar };
+  return { loading: loading || capacidad.loading, puedeParametrizar: capacidad.puedeParametrizar && !capacidad.error, saving, busqueda, setBusqueda, grupos, cambios, cambiarAlcance, guardar };
 }

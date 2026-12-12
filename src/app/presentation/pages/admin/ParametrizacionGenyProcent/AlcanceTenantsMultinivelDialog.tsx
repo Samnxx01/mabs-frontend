@@ -24,7 +24,7 @@ interface Props {
  * su alcance multinivel: solo visualizar, visualizar y editar, o total.
  */
 export default function AlcanceTenantsMultinivelDialog({ open, onOpenChange, onSaved }: Props) {
-    const { loading, saving, busqueda, setBusqueda, grupos, cambios, cambiarAlcance, guardar } =
+    const { loading, puedeParametrizar, saving, busqueda, setBusqueda, grupos, cambios, cambiarAlcance, guardar } =
         useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved });
 
     const renderFila = (fila: FilaTenant, sangria = false) => {
@@ -105,7 +105,7 @@ export default function AlcanceTenantsMultinivelDialog({ open, onOpenChange, onS
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancelar</Button>
-                    <Button onClick={() => void guardar()} disabled={saving || loading || cambios.length === 0}>
+                    <Button onClick={() => void guardar()} disabled={saving || loading || !puedeParametrizar || cambios.length === 0}>
                         {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Guardar{cambios.length ? ` (${cambios.length})` : ''}
                     </Button>

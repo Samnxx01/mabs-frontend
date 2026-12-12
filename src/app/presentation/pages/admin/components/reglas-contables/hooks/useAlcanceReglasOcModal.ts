@@ -86,7 +86,7 @@ export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
         recepcionAutomatica,
         ambitosReglaImpuesto: seleccionados,
         codigoDianImpuesto,
-        // Un solo tenant marcado equivale a no compartir; el backend lo guarda vacío.
+        // La seleccion tambien incluye reglas y catalogos existentes de otros propietarios.
         tenantsCompartidosReglas: tenantsCompartidos,
       });
       toast.success(

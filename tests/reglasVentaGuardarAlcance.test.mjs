@@ -12,8 +12,8 @@ function montar() {
       '../../hooks/useAjustarAlCambiar': cargarTsPuro(new URL('../src/app/presentation/pages/admin/hooks/useAjustarAlCambiar.ts', import.meta.url), { react }),
       '@/app/hooks/useGuardarAlcanceFormulario': cargarTsPuro(new URL('../src/app/hooks/useGuardarAlcanceFormulario.ts', import.meta.url), {
         react,
-        'react-toastify': { toast: { success: msg => avisos.push(msg), error: msg => avisos.push(msg) } },
-        '@/app/services/alcanceFormularioService': { guardarAlcanceGuardado: async (...args) => cambios.push(args) },
+        'react-toastify': { toast: { success: msg => avisos.push(msg), warning: msg => avisos.push(msg), error: msg => avisos.push(msg) } },
+        '@/app/services/alcanceFormularioService': { guardarAlcanceGuardado: async (...args) => { cambios.push(args); return { registrosEncontrados: 3, registrosActualizados: 3 }; } },
       }),
       'react-toastify': { toast: { success: msg => avisos.push(msg), error: msg => avisos.push(msg), info() {} } },
       '@/app/hooks/useTiposReglaVenta': { useTiposReglaVenta: () => ({ tipos: [{ codigo: 'PCT', estado: true }], loading: false, labelPorCodigo() {} }) },

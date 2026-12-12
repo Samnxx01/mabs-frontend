@@ -67,7 +67,7 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
               <p className="text-xs text-muted-foreground">
                 Los usuarios de los tenants marcados ven y aplican el conjunto de reglas de todos ellos
                 en <strong>órdenes de compra, carrito/POS, factura electrónica DIAN</strong> y la matriz
-                de aplicación. Sin marcar (o con uno solo), cada tenant usa únicamente las suyas.
+                de aplicación. DIOS raíz aplica el grupo a reglas, tipos, ámbitos y tarifas existentes de todos los propietarios.
                 Los tenants marcados también pueden crear, editar y eliminar estas reglas y sus catálogos.
               </p>
               <div className={reglasContablesUi.tableWrap}>

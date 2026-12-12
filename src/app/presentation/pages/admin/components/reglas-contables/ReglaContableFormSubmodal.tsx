@@ -279,9 +279,9 @@ export default function ReglaContableFormSubmodal(props: ReglaContableFormSubmod
               </div>
               {capacidadAlcance.error && <p role="alert" className="text-sm text-destructive">{capacidadAlcance.error}</p>}
               <Button type="button" size="sm" disabled={submitting || saving || guardandoAlcance || capacidadAlcance.loading || Boolean(capacidadAlcance.error)} onClick={() => void guardarAlcance()}>
-                {guardandoAlcance ? 'Guardando alcance...' : 'Guardar alcance de mi jerarquía'}
+                {guardandoAlcance ? 'Guardando alcance...' : 'Guardar alcance de existentes y nuevos'}
               </Button>
-              <p className="text-xs text-muted-foreground">Aplica a las reglas existentes de tu jerarquía y a las nuevas, conservando sus propietarios y estados.</p>
+              <p className="text-xs text-muted-foreground">DIOS raíz aplica el alcance a todos los registros existentes de este formulario y a las nuevas altas, conservando propietarios y estados.</p>
               {tenantsSel.length > 0 && (
                 <p className="text-xs text-muted-foreground">{tenantsSel.length} tenant(s) seleccionado(s).</p>
               )}

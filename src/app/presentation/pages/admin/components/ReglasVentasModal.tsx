@@ -109,9 +109,9 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
                 <AlcanceFormularioCampos value={form} opciones={alcance.opciones}
                   tenantPredeterminado={form.tenantId || alcance.tenantId} loading={alcance.loading}
                   error={alcance.error} disabled={saving}
-                  textoGuardarAlcance={editingCodigo ? 'Guardar alcance de esta regla' : 'Guardar alcance de mi jerarquía'}
+                  textoGuardarAlcance={editingCodigo ? 'Guardar alcance de esta regla' : 'Guardar alcance de existentes y nuevos'}
                   onChange={cambiarAlcance} onGuardarAlcance={guardarSoloAlcance} guardandoAlcance={guardandoAlcance} />
-                <p className="mt-2 text-xs text-muted-foreground">Al editar una regla, guarda su alcance. Sin una regla seleccionada, aplica a las reglas existentes de tu jerarquía y a las nuevas; conserva los propietarios actuales.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Al editar una regla, guarda su alcance. Sin una regla seleccionada, DIOS raíz aplica el alcance a todos los registros existentes de este formulario en la base actual, aunque tengan otro propietario, y a las nuevas altas.</p>
               </div>}
 
               <div className="space-y-3">
@@ -307,7 +307,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
               ) : reglas.length === 0 ? (
                 <TableRow><TableCell colSpan={6} role={errorCarga ? 'alert' : 'status'}>
-                  {errorCarga || 'No hay reglas propias o compartidas en el alcance de tu sesion. Guardar el alcance predeterminado no comparte reglas existentes.'}
+                  {errorCarga || 'No se encontraron reglas propias o compartidas para los tenants de tu sesión. DIOS raíz puede aplicar alcance a las reglas existentes de otros propietarios.'}
                 </TableCell></TableRow>
               ) : reglas.map((regla) => (
 

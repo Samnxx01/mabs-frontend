@@ -27,7 +27,15 @@ export function useGuardarAlcanceFormulario({ formulario, capacidad, valores, te
       const resultado = guardarRegistro ? undefined : await guardarAlcanceGuardado(formulario, campos);
       capacidad.marcarSucio(false);
       await onGuardado?.();
-      toast.success(guardarRegistro ? 'Alcance del registro guardado.' : `Alcance guardado para nuevos registros y ${resultado?.registrosEncontrados ?? 0} registros existentes de tu jerarquía.`);
+      if (guardarRegistro) toast.success('Alcance del registro guardado.');
+      else if (!Number.isInteger(resultado?.registrosEncontrados) || Number(resultado?.registrosEncontrados) < 0) {
+        // Un backend anterior no devuelve conteos: no convertir esa ausencia en cero ni confirmar la aplicacion masiva.
+        toast.warning('El alcance se guardó, pero la API no confirmó su aplicación a registros existentes. Verifica que el backend esté actualizado.');
+      } else if (resultado?.registrosEncontrados === 0) {
+        const origen = resultado.diagnostico?.origenDatos;
+        const ubicacion = origen?.baseDatos ? ' en ' + origen.baseDatos + '.' + origen.coleccion : '';
+        toast.warning('Alcance guardado para nuevas altas. No se encontraron registros existentes de este formulario' + ubicacion + '. Revisa la base de datos de la API.');
+      } else toast.success('Alcance guardado para nuevos registros y ' + resultado?.registrosEncontrados + ' registros existentes del formulario.');
     } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudo guardar el alcance.'); }
     finally { enCurso.current = false; setGuardandoAlcance(false); }
   };

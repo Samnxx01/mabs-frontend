@@ -54,7 +54,7 @@ export default function TipoReglaVentaFormSubmodal({
           {alcance.puedeParametrizar && <AlcanceFormularioCampos value={draft} opciones={alcance.opciones}
             tenantPredeterminado={registro?.tenantId || alcance.tenantId} loading={alcance.loading}
             error={alcance.error} disabled={submitting || saving || bloqueo.soloLectura}
-            textoGuardarAlcance={esEdicion ? 'Guardar alcance de este tipo' : 'Guardar alcance de mi jerarquía'}
+            textoGuardarAlcance={esEdicion ? 'Guardar alcance de este tipo' : 'Guardar alcance de existentes y nuevos'}
             onChange={cambiarAlcance} onGuardarAlcance={guardarSoloAlcance} guardandoAlcance={guardandoAlcance} />}
           {!esEdicion ? (
             <div className="space-y-2">

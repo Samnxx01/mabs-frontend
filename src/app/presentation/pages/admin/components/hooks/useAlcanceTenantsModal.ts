@@ -45,7 +45,7 @@ export function useAlcanceTenantsModal({ open, onClose, onSaved }: Params, fuent
     if (!open || capacidad.loading || !capacidad.puedeParametrizar) return;
     let vigente = true;
     fuente.cargar().then((config) => {
-      if (vigente) { setTenants(config.tenants); setSeleccionados(config.tenantIds || []); }
+      if (vigente) { setTenants(config.tenants); setSeleccionados([...new Set([...(config.tenantIds || []), ...config.tenants.filter(tenant => tenant.esActual).map(tenant => tenant.tenantId)])]); }
     }).catch((error) => {
       if (vigente) { setErrorCarga(true); toast.error(error.message || 'No se pudieron cargar los tenants.'); }
     }).finally(() => { if (vigente) setLoading(false); });

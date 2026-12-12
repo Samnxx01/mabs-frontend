@@ -4,13 +4,13 @@ import { montarHookPuro } from './helpers/montarHookPuro.mjs';
 
 const capacidad = { puedeParametrizar: true, loading: false, error: '', tenantId: 'propietario', marcarSucio() {} };
 function montar(extra = {}, persistir = async () => {}) {
-  const llamadas = [], avisos = [];
+  const llamadas = [], avisos = [], advertencias = [];
   const h = montarHookPuro(new URL('../src/app/hooks/useGuardarAlcanceFormulario.ts', import.meta.url),
     'useGuardarAlcanceFormulario', { formulario: 'reglas-ventas', capacidad, valores: { tenantIds: ['destino'], nombre: '', tipo: '' }, ...extra }, {
-      'react-toastify': { toast: { success: mensaje => avisos.push(mensaje), error: mensaje => avisos.push(mensaje) } },
+      'react-toastify': { toast: { success: mensaje => avisos.push(mensaje), warning: mensaje => { advertencias.push(mensaje); avisos.push(mensaje); }, error: mensaje => avisos.push(mensaje) } },
       '@/app/services/alcanceFormularioService': { guardarAlcanceGuardado: async (...args) => { llamadas.push(args); return persistir(...args); } },
     });
-  h.render(); return { ...h, llamadas, avisos };
+  h.render(); return { ...h, llamadas, avisos, advertencias };
 }
 
 test('todos los formularios incorporados guardan alcance sin validar o enviar sus campos de negocio', async () => {
@@ -48,4 +48,19 @@ test('el aviso confirma el numero de registros existentes informado por el servi
   const h = montar({}, async () => ({ registrosEncontrados: 7, registrosActualizados: 5 }));
   await h.render().guardarAlcance();
   assert.ok(h.avisos.some(mensaje => mensaje.includes('7 registros existentes')));
+});
+
+test('respuesta antigua sin conteo no se presenta como cero registros existentes', async () => {
+  const h = montar({}, async () => ({ tenantId: 'propietario', tenantIds: ['destino'] }));
+  await h.render().guardarAlcance();
+  assert.equal(h.advertencias.length, 1); assert.match(h.advertencias[0], /API/);
+  assert.equal(h.avisos.some(mensaje => mensaje.includes('0 registros existentes')), false);
+});
+
+test('cero real se advierte con namespace del servidor, sin confirmar registros compartidos', async () => {
+  const h = montar({}, async () => ({ registrosEncontrados: 0, registrosActualizados: 0,
+    diagnostico: { propietariosEvaluados: ['propietario'], origenDatos: { baseDatos: 'base-prueba', coleccion: 'reglaventas' } } }));
+  await h.render().guardarAlcance();
+  assert.equal(h.advertencias.length, 1); assert.match(h.advertencias[0], /base-prueba.reglaventas/);
+  assert.match(h.advertencias[0], /No se encontraron/);
 });

@@ -31,12 +31,13 @@ export default function AlcanceFormularioCampos({ value, onChange, opciones, ten
         {!propietarioDisponible && <option value={propietario}>{propietario ? 'Propietario fuera de las opciones disponibles' : 'Selecciona un tenant'}</option>}
         {opciones.map(opcion => <option key={opcion.tenantId} value={opcion.tenantId}>{opcion.label}</option>)}
       </select>
+      <p className="break-all text-xs text-muted-foreground">ID del propietario: <code>{propietario}</code></p>
       <p className="text-sm font-medium">Tenants donde aplica</p>
       <div className="max-h-40 space-y-2 overflow-y-auto">
         {filas.map(opcion => <label key={opcion.tenantId} className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={opcion.checked} disabled={opcion.esPropietario}
             onChange={event => marcarDestino(opcion.tenantId, event.target.checked)} />
-          {opcion.label}{opcion.esPropietario ? ' (propietario)' : ''}
+          <span>{opcion.label}{opcion.esPropietario ? ' (propietario)' : ''}<code className="block break-all text-xs text-muted-foreground">{opcion.tenantId}</code></span>
         </label>)}
       </div>
       <p className="text-xs text-muted-foreground">El propietario siempre está incluido. Compartir permite usar el registro; la edición conserva sus permisos.</p>

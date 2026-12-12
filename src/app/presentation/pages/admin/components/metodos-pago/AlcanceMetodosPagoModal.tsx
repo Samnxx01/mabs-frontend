@@ -11,7 +11,7 @@ export default function AlcanceMetodosPagoModal({ open, onClose, onSaved }: Prop
   return <Dialog open={open} onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
     <DialogContent>
       <DialogHeader><DialogTitle>Dar alcance SA / TG</DialogTitle>
-        <DialogDescription>Selecciona los tenants SA y TG de tu jerarquía que pueden usar todos tus metodos de pago y sus catalogos DIAN, incluidos los que crees despues. Sin seleccion, solo los usa el propietario.</DialogDescription>
+        <DialogDescription>DIOS raíz aplica los tenants seleccionados a los métodos de pago y catálogos existentes y futuros, aunque tengan otro propietario. Conserva sus estados y propietarios.</DialogDescription>
       </DialogHeader>
       <div className="max-h-72 overflow-y-auto space-y-3">
         {!loading && !puedeParametrizar && <p className="text-sm">Solo DIOS con tenant raíz puede parametrizar el alcance.</p>}

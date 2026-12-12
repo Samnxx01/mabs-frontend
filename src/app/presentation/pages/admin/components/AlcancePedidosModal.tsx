@@ -12,7 +12,7 @@ export default function AlcancePedidosModal({ open, onClose, onSaved }: Props) {
   return <Dialog open={open} onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
     <DialogContent>
       <DialogHeader><DialogTitle>Dar alcance SA / TG</DialogTitle>
-        <DialogDescription>Selecciona los tenants SA y TG de tu jerarquía que pueden visualizar tus pedidos aprobados y procesos de compra. Comparte solo lectura; sin selección adicional, permanece el alcance propio.</DialogDescription>
+        <DialogDescription>DIOS raíz comparte con los tenants seleccionados la visualización de los pedidos existentes y futuros de todos los propietarios en esta base. Conserva los permisos de modificación.</DialogDescription>
       </DialogHeader>
       <div className="max-h-72 overflow-y-auto space-y-3">
         {!loading && !puedeParametrizar && <p className="text-sm">Solo DIOS con tenant raíz puede parametrizar el alcance.</p>}

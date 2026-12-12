@@ -6,7 +6,7 @@ export interface AlcanceFormulario {
   tenantIds?: string[];
 }
 export interface TenantFormularioOpcion { tenantId: string; label: string; esActual?: boolean }
-export interface AlcanceFormularioGuardado { tenantId: string; tenantIds: string[]; registrosEncontrados?: number; registrosActualizados?: number }
+export interface AlcanceFormularioGuardado { tenantId: string; tenantIds: string[]; registrosEncontrados?: number; registrosActualizados?: number; diagnostico?: { criterio?: string; propietariosEvaluados: string[]; origenDatos?: { baseDatos: string; coleccion: string } } }
 
 /** Preferencias persistidas del formulario, independientes de los campos de negocio. */
 export async function obtenerAlcanceGuardado(formulario: string): Promise<AlcanceFormularioGuardado | null> {
