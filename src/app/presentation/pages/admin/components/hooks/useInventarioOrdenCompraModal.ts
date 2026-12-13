@@ -103,7 +103,8 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
 
 
   // Al abrir (o cambiar la orden en edición): reinicia el formulario durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([open, bodegasActivas, esEdicion, ordenEdicion, ordenEdicionId], () => {
+  // `bodegasActivas` no es dependencia: un refresco por tiempo real borraba lo digitado.
+  useAjustarAlCambiar([open, esEdicion, ordenEdicion, ordenEdicionId], () => {
     if (!open) return;
     setTarifaManualConfirmada(false);
     const b0 = bodegasActivas[0]?.nombre ?? '';
@@ -176,6 +177,14 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
       ]);
     }
   }, { incluirMontaje: true });
+
+
+  // Las bodegas pueden llegar con el formulario ya abierto: solo se completan las líneas que aún no tienen.
+  useAjustarAlCambiar([bodegasActivas], () => {
+    const b0 = bodegasActivas[0]?.nombre;
+    if (!open || !b0) return;
+    setLines((prev) => (prev.some((l) => !l.bodega) ? prev.map((l) => (l.bodega ? l : { ...l, bodega: b0 })) : prev));
+  });
 
 
   /** Resolver proveedor al editar cuando ya cargó el catálogo (no incluir `proveedores` en el efecto anterior: borraba la selección en «nueva orden» al refrescar la lista). */
@@ -264,6 +273,10 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
   };
 
 
+  /** Proveedor elegido ahora mismo: la tarifa pedida para uno anterior que llegue tarde no se aplica. */
+  const proveedorVigente = useRef(proveedorId);
+  useEffect(() => { proveedorVigente.current = proveedorId; }, [proveedorId]);
+
   /**
    * Consulta la tarifa de IVA parametrizada en "Reglas contables" para compras y autocompleta el
    * campo "Imp. %" de la línea (junto con el código de la regla usada, para trazabilidad). Si el
@@ -296,10 +309,12 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
         proveedorId: proveedorResolverId || undefined,
       });
       const { tarifa, codigo, montoFijo, baseCalculo, esGeneral, sinReglas, motivo } = resultadoTarifa;
+      const sigueVigente = proveedorResolverId === proveedorVigente.current;
+      const aplicarALinea: typeof updateLine = (idLinea, patch) => { if (sigueVigente) updateLine(idLinea, patch); };
       if (sinReglas || (esGeneral && !codigo)) {
         // Ninguna regla resuelve. El backend ya no acepta impuesto manual: bloqueará el guardado
         // con este mismo `motivo`, así que se conserva para mostrarlo en la línea.
-        updateLine(lineId, {
+        aplicarALinea(lineId, {
           codigoReglaImpuesto: null,
           baseCalculoImpuesto: null,
           montoFijoImpuesto: 0,
@@ -309,7 +324,7 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
       }
       // Regla activa del alcance: aplica su tarifa (la específica gana; la general es el
       // fallback del ámbito). El backend recalcula igual al guardar.
-      updateLine(lineId, {
+      aplicarALinea(lineId, {
         impuestoPorcentaje: String(tarifa ?? 0),
         codigoReglaImpuesto: codigo ?? null,
         baseCalculoImpuesto: baseCalculo ?? 'SUBTOTAL_COMERCIAL',
@@ -347,6 +362,7 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
 
 
   const cambiarProveedor = (id: string): void => {
+    proveedorVigente.current = id;
     setProveedorId(id);
     // Cambiar de proveedor cambia la regla aplicable: la confirmación anterior ya no vale.
     setTarifaManualConfirmada(false);

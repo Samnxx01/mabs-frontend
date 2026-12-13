@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import productosService, {
@@ -33,26 +34,39 @@ export function useDetalleProducto() {
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
 
+  // Al cambiar de producto se marca la carga en el mismo render (en el montaje `loading` ya nace en true).
+  useAjustarAlCambiar([id], () => { if (id) setLoading(true); });
+
+  // Último id pedido: la recarga en vivo descarta la respuesta si mientras tanto se cambió de producto.
+  const idActual = useRef(id);
+  useEffect(() => { idActual.current = id; }, [id]);
+
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
+    // Si cambia de producto antes de responder, la respuesta (o el error) del anterior se descarta.
+    let vigente = true;
     productosService.obtenerProductoPublico(id)
       .then((data) => {
+        if (!vigente) return;
         setProducto(data);
         setSelectedImage(imagenesProducto(data)[0] || IMAGEN_PRODUCTO_PLACEHOLDER);
         setSelectedColor(coloresProducto(data)[0] ?? null);
       })
       .catch(() => {
+        if (!vigente) return;
         toast.error('No se pudo cargar el producto.');
         navigate('/productos', { replace: true });
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (vigente) setLoading(false); });
+    return () => { vigente = false; };
   }, [id, navigate]);
 
   // Cambio de catálogo (precio, stock, datos): se refresca el producto sin tocar la cantidad, el color ni la imagen elegidos.
   useContenidoPublicoEnVivo('catalogo', () => {
     if (!id) return;
-    void productosService.obtenerProductoPublico(id).then(setProducto).catch(() => undefined);
+    void productosService.obtenerProductoPublico(id)
+      .then((data) => { if (idActual.current === id) setProducto(data); })
+      .catch(() => undefined);
   });
 
   const productoCard = useMemo(() => (producto ? mapProducto(producto) : null), [producto]);

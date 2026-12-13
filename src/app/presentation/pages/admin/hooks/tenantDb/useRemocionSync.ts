@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDbConfig } from '@/app/services/tenantDbService';
 import { resolverConfigId } from './tenantDbCalculos';
@@ -13,7 +13,14 @@ export function useRemocionSync({ cargarConfigs }: { cargarConfigs: () => Promis
 
   const [removerSyncLoading, setRemoverSyncLoading] = useState(false);
 
+  // Clave "conexión:colección" del diálogo abierto y de las eliminaciones en curso.
+  const abiertaRef = useRef('');
+  const enCursoRef = useRef(new Set<string>());
+
   const handleRemoverSync = (config: TenantDbConfig, coleccion: string) => {
+    const clave = `${resolverConfigId(config)}:${coleccion}`;
+    abiertaRef.current = clave;
+    setRemoverSyncLoading(enCursoRef.current.has(clave));
     setRemoverSyncTarget({ config, coleccion });
     setRemoverSyncDropCollection(true);
     setDlgRemoverSync(true);
@@ -22,6 +29,9 @@ export function useRemocionSync({ cargarConfigs }: { cargarConfigs: () => Promis
   const confirmarRemoverSync = async () => {
     if (!removerSyncTarget) return;
     const id = resolverConfigId(removerSyncTarget.config);
+    const clave = `${id}:${removerSyncTarget.coleccion}`;
+    if (enCursoRef.current.has(clave)) return;
+    enCursoRef.current.add(clave);
     setRemoverSyncLoading(true);
     try {
       await tenantDbService.removerSync(id, removerSyncTarget.coleccion, {
@@ -32,13 +42,17 @@ export function useRemocionSync({ cargarConfigs }: { cargarConfigs: () => Promis
           ? 'Sync removida en master; datos borrados en la BD hija (coleccion eliminada o vaciada)'
           : 'Solo se quito la sync en master; los datos siguen en la BD hija'
       );
-      setDlgRemoverSync(false);
-      setRemoverSyncTarget(null);
+      // Una respuesta tardía no cierra la confirmación de otra colección.
+      if (abiertaRef.current === clave) {
+        setDlgRemoverSync(false);
+        setRemoverSyncTarget(null);
+      }
       void cargarConfigs();
     } catch (err: unknown) {
       toast.error((err as Error)?.message ?? 'Error removiendo sync');
     } finally {
-      setRemoverSyncLoading(false);
+      enCursoRef.current.delete(clave);
+      if (abiertaRef.current === clave) setRemoverSyncLoading(false);
     }
   };
 

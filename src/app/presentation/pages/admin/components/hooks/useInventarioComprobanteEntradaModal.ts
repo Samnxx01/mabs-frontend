@@ -50,6 +50,11 @@ export function useInventarioComprobanteEntradaModal({
   // Al abrir (o llegar datos nuevos) se parte de la recepción recibida; las acciones locales la reemplazan después.
   useAjustarAlCambiar([open, data], () => { if (open) setDataLocal(data); }, { incluirMontaje: true });
 
+  /** La acción corre en segundo plano: su resultado no sustituye a otro comprobante abierto entretanto. */
+  const reemplazarSiSigueVisible = (id: string, siguiente: RecepcionOrdenCompraResponse): void => {
+    setDataLocal((visible) => (getRecepcionCompraId(visible?.recepcion) === id ? siguiente : visible));
+  };
+
   const total = useMemo(() => totalRecepcion(dataUi?.recepcion?.items ?? [], orden?.items), [dataUi, orden?.items]);
   const resumen = useMemo(() => resumenRecepcion(dataUi?.recepcion?.items ?? [], orden?.items), [dataUi, orden?.items]);
 
@@ -68,7 +73,7 @@ export function useInventarioComprobanteEntradaModal({
       const confirmed = await inventarioService.confirmarRecepcionOrdenCompra(recepcionId, {
         estado: recepcionAutomatica,
       });
-      setDataLocal(confirmed);
+      reemplazarSiSigueVisible(recepcionId, confirmed);
       onConfirmed?.(confirmed);
       toast.success(
         confirmed?.msg
@@ -99,7 +104,7 @@ export function useInventarioComprobanteEntradaModal({
         justificacionAnulacion.trim(),
       );
       const merged = { ...(dataUi || {}), ...result } as RecepcionOrdenCompraResponse;
-      setDataLocal(merged);
+      reemplazarSiSigueVisible(recepcionId, merged);
       onConfirmed?.(merged);
       setAnulacionOpen(false);
       setJustificacionAnulacion('');

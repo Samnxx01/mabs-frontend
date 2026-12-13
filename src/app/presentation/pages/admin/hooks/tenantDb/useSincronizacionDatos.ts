@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDbConfig, type SyncColeccion, type SyncPreview } from '@/app/services/tenantDbService';
 import { resolverConfigId, resolveSourceConfigIdFromCol, parseSyncFiltro } from './tenantDbCalculos';
@@ -24,6 +24,11 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
 
   const [dlgSyncManual, setDlgSyncManual] = useState(false);
 
+  // Turno del preview: uno pedido para otra colección no puede pintarse en el diálogo actual.
+  const previewRef = useRef(0);
+  // Claves "conexión:colección" con una ejecución en curso.
+  const enCursoRef = useRef(new Set<string>());
+
   const handleAbrirSyncDatos = (config: TenantDbConfig, col: SyncColeccion) => {
     setSyncDataTarget({ config, col });
     setSyncDataForm({
@@ -31,7 +36,9 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
       filtroTexto: col.filtro ? JSON.stringify(col.filtro, null, 2) : '',
       selectedIds: [],
     });
+    previewRef.current += 1;
     setSyncPreview(null);
+    setSyncPreviewLoading(false);
     setDlgSyncDatos(true);
   };
 
@@ -49,6 +56,7 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
     }
 
     const modoActual = modoOverride ?? syncDataForm.modo;
+    const turno = ++previewRef.current;
     setSyncPreviewLoading(true);
     try {
       const filtro = parseSyncFiltro(syncDataForm.filtroTexto);
@@ -59,12 +67,14 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
         filtro,
         selectedIds: modoActual === 'incremental' ? syncDataForm.selectedIds : null,
       });
+      if (turno !== previewRef.current) return;
       setSyncPreview(res.data);
       toast.success('Preview generado');
     } catch (err: unknown) {
+      if (turno !== previewRef.current) return;
       toast.error((err as Error)?.message ?? 'No se pudo generar el preview');
     } finally {
-      setSyncPreviewLoading(false);
+      if (turno === previewRef.current) setSyncPreviewLoading(false);
     }
   };
 
@@ -91,6 +101,11 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
 
     const coleccion = syncDataTarget.col.coleccion;
     const key = `${targetConfigId}:${coleccion}`;
+    if (enCursoRef.current.has(key)) {
+      toast.warning(`"${coleccion}" ya se está sincronizando en esta conexión`);
+      return;
+    }
+    enCursoRef.current.add(key);
 
     // La sincronización de una sola colección ya puede tardar varios segundos (watcher,
     // escritura transaccional) — cerramos el modal y avisamos por toast al terminar, en
@@ -123,7 +138,9 @@ export function useSincronizacionDatos({ cargarConfigs }: { cargarConfigs: () =>
         autoClose: 8000,
       });
     } finally {
-      setSyncManualLoading(null);
+      enCursoRef.current.delete(key);
+      // Si queda otra ejecución en curso, el indicador vuelve a ella.
+      setSyncManualLoading((actual) => (actual === key ? Array.from(enCursoRef.current).pop() ?? null : actual));
     }
   };
 

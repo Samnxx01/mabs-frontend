@@ -108,40 +108,32 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
 
-  const loadReglas = useCallback(async (): Promise<void> => {
-
-    setLoading(true);
-    setErrorCarga('');
-
-    try {
-
-      const data = await reglasVentasService.listarAdmin();
-
-      setReglas(data);
-
-    } catch (error) {
+  /** Lee las reglas; quien la invoque decide si marca la carga antes. */
+  const leerReglas = useCallback((): Promise<void> => reglasVentasService.listarAdmin()
+    .then((data) => { setReglas(data); })
+    .catch((error) => {
       setReglas([]);
       setErrorCarga(error instanceof Error ? error.message : 'No se pudieron cargar las reglas de venta.');
 
       toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las reglas de venta.');
+    })
+    .finally(() => { setLoading(false); }), []);
 
-    } finally {
-
-      setLoading(false);
-
-    }
-
-  }, []);
-
+  /** Recarga marcando la carga (acciones y tiempo real). */
+  const loadReglas = useCallback((): Promise<void> => {
+    setLoading(true);
+    setErrorCarga('');
+    return leerReglas();
+  }, [leerReglas]);
 
 
 
+
+  // Al abrir: marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, leerReglas], () => { if (open) { setLoading(true); setErrorCarga(''); } }, { incluirMontaje: true });
   useEffect(() => {
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    if (open) void loadReglas();
-
-  }, [open, loadReglas]);
+    if (open) void leerReglas();
+  }, [open, leerReglas]);
 
 
 

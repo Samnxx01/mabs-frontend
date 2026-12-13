@@ -38,13 +38,9 @@ export function useMetodoPagoFormSubmodal({ open, onOpenChange, registro, onGuar
   const { bancos: bancosCatalogo } = useBancosColombiaCatalogo();
   const bancosActivos = bancosCatalogo.filter((banco) => banco.estado);
 
-  const cargarMediosDian = async (): Promise<void> => {
-    try {
-      setMediosDian(await reglasContablesService.listarCatalogoCodigos('DIAN_MEDIOS_PAGO'));
-    } catch {
-      setMediosDian([]);
-    }
-  };
+  const cargarMediosDian = (): Promise<void> => reglasContablesService.listarCatalogoCodigos('DIAN_MEDIOS_PAGO')
+    .then((medios) => { setMediosDian(medios); })
+    .catch(() => { setMediosDian([]); });
 
   // Al abrir (o cambiar de registro): carga el borrador durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open, registro], () => {
@@ -65,7 +61,6 @@ export function useMetodoPagoFormSubmodal({ open, onOpenChange, registro, onGuar
   }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarMediosDian();
   }, [open, registro]);
 

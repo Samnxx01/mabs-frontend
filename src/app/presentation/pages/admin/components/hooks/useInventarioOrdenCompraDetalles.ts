@@ -27,20 +27,21 @@ export function useInventarioOrdenCompraDetalles({ open, onOpenChange, ordenProp
 
   // Al abrir o cambiar la orden: fija la orden local y marca la carga durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open, ordenProp], () => {
-    if (!open || !ordenProp) { setOrdenLocal(null); return; }
-    if (!getOrdenCompraId(ordenProp)) { setOrdenLocal(ordenProp); return; }
-    setOrdenLocal(ordenProp);
-    setCargandoDetalle(true);
+    setOrdenLocal(open ? ordenProp : null);
+    setCargandoDetalle(Boolean(open && ordenProp && getOrdenCompraId(ordenProp)));
   }, { incluirMontaje: true });
   React.useEffect(() => {
     if (!open || !ordenProp) return;
     const ordenId = getOrdenCompraId(ordenProp);
     if (!ordenId) return;
+    // Al cambiar de orden, la respuesta de la anterior ya no se aplica.
+    let vigente = true;
     void inventarioService
       .obtenerOrdenCompra(ordenId)
-      .then((detalle) => setOrdenLocal(detalle))
-      .catch(() => setOrdenLocal(ordenProp))
-      .finally(() => setCargandoDetalle(false));
+      .then((detalle) => { if (vigente) setOrdenLocal(detalle); })
+      .catch(() => { if (vigente) setOrdenLocal(ordenProp); })
+      .finally(() => { if (vigente) setCargandoDetalle(false); });
+    return () => { vigente = false; };
   }, [open, ordenProp]);
 
   const confirmarOrden = async (): Promise<void> => {
@@ -72,9 +73,8 @@ export function useInventarioOrdenCompraDetalles({ open, onOpenChange, ordenProp
       };
       // Solo pisa el estado local si el modal sigue mostrando ESTA orden — si mientras
       // tanto se abrió otra, no queremos sobreescribirla con datos de la confirmación vieja.
-      if (getOrdenCompraId(ordenLocal ?? ordenProp) === ordenId) {
-        setOrdenLocal(actualizada);
-      }
+      // Se compara contra el estado actual, no contra el capturado al pulsar el botón.
+      setOrdenLocal((visible) => (getOrdenCompraId(visible) === ordenId ? actualizada : visible));
       onOrdenActualizada?.(actualizada);
       toast.update(toastId, {
         render: `Orden ${numeroOrden} confirmada. Comprobante contable ${data?.comprobanteContable?.numero || ''} generado.`,

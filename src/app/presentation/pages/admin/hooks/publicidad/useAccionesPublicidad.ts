@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type Publicidad, type PublicidadForm } from '@/app/presentation/components/admin/publicidadFormTypes';
 import { abrirAlerta, cerrarAlerta } from '@/app/utils/alertasTransaccion';
 import { renombrarEtiquetaPublicidad, listarEtiquetasPublicidad, getPublicidadImageUrls } from '@/app/services/contenidoDestacadoService';
@@ -13,6 +13,7 @@ type Opciones = {
   setEditandoId: (id: string) => void;
   setImagenesActuales: (urls: string[]) => void;
   setEtiquetaNueva: (nueva: boolean) => void;
+  setPrioridadTocada: (tocada: boolean) => void;
   setFormularioAbierto: (abierto: boolean) => void;
   etiquetasExistentes: string[];
   setEtiquetasServidor: (etiquetas: string[]) => void;
@@ -22,11 +23,17 @@ type Opciones = {
 };
 
 /** Acciones sobre los registros: abrir el formulario, guardar, activar, eliminar y renombrar etiquetas. */
-export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId, setImagenesActuales, setEtiquetaNueva, setFormularioAbierto, etiquetasExistentes, setEtiquetasServidor, setError, setSuccess, fetchData }: Opciones) {
+export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId, setImagenesActuales, setEtiquetaNueva, setPrioridadTocada, setFormularioAbierto, etiquetasExistentes, setEtiquetasServidor, setError, setSuccess, fetchData }: Opciones) {
   const [submitting, setSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState('');
   const [eliminandoId, setEliminandoId] = useState('');
   const [renombrandoEtiqueta, setRenombrandoEtiqueta] = useState(false);
+  // Registros con un borrado o un cambio de estado en curso.
+  const eliminandoRef = useRef(new Set<string>());
+  const actualizandoRef = useRef(new Set<string>());
+  // Registro en edición al momento de responder (no al pulsar el botón).
+  const editandoRef = useRef(editandoId);
+  useEffect(() => { editandoRef.current = editandoId; });
 
   /** Carga un registro existente en el formulario para editarlo. */
   const editarRegistro = (pub: Publicidad): void => {
@@ -51,6 +58,7 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
     setEditandoId('');
     setImagenesActuales([]);
     setEtiquetaNueva(false);
+    setPrioridadTocada(false);
     setForm(emptyForm);
     setFormularioAbierto(true);
   };
@@ -88,7 +96,8 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
 
     try {
       const respuesta = await renombrarEtiquetaPublicidad(actual, destino);
-      setForm((prev) => ({ ...prev, etiqueta: destino }));
+      // Solo si el formulario sigue con la etiqueta renombrada: pudo abrirse otro registro entretanto.
+      setForm((prev) => (prev.etiqueta.trim() === actual ? { ...prev, etiqueta: destino } : prev));
       setEtiquetasServidor(await listarEtiquetasPublicidad());
       const mensaje = respuesta?.msg || 'Etiqueta actualizada.';
       setSuccess(mensaje);
@@ -107,11 +116,13 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
     const id = getPublicidadId(pub);
     if (!id) return;
 
+    if (eliminandoRef.current.has(id)) return;
     const etiqueta = pub.etiqueta || stripHtml(pub.tittle) || 'este registro';
     if (typeof window !== 'undefined' && !window.confirm(`¿Eliminar "${etiqueta}"? Esta accion no se puede deshacer.`)) {
       return;
     }
 
+    eliminandoRef.current.add(id);
     setEliminandoId(id);
     setError('');
     setSuccess('');
@@ -119,7 +130,7 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
 
     try {
       await deleteApi(DELETE_URL, id);
-      if (editandoId === id) cancelarEdicion();
+      if (editandoRef.current === id) cancelarEdicion();
       setSuccess('Publicidad eliminada correctamente.');
       cerrarAlerta(alerta, 'success', 'Publicidad eliminada correctamente.');
       await fetchData();
@@ -128,7 +139,8 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
       setError(mensaje);
       cerrarAlerta(alerta, 'error', mensaje);
     } finally {
-      setEliminandoId('');
+      eliminandoRef.current.delete(id);
+      setEliminandoId((actual) => (actual === id ? Array.from(eliminandoRef.current).pop() ?? '' : actual));
     }
   };
 
@@ -169,8 +181,9 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
 
   const handleToggleEstado = async (pub: Publicidad) => {
     const id = getPublicidadId(pub);
-    if (!id) return;
+    if (!id || actualizandoRef.current.has(id)) return;
 
+    actualizandoRef.current.add(id);
     setUpdatingId(id);
     setError('');
     setSuccess('');
@@ -189,7 +202,8 @@ export function useAccionesPublicidad({ form, setForm, editandoId, setEditandoId
       setError(mensaje);
       cerrarAlerta(alerta, 'error', mensaje);
     } finally {
-      setUpdatingId('');
+      actualizandoRef.current.delete(id);
+      setUpdatingId((actual) => (actual === id ? Array.from(actualizandoRef.current).pop() ?? '' : actual));
     }
   };
 

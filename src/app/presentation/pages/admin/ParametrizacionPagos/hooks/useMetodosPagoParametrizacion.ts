@@ -42,20 +42,18 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
   const [catalogoBancosOpen, setCatalogoBancosOpen] = useState(false);
 
   /** Lee métodos y padres; quien la invoque decide si marca `loading` antes. */
-  const leer = useCallback(async (): Promise<void> => {
-    try {
-      const dataPadres = await metodoPagoService.listarPadres();
+  const leer = useCallback((): Promise<void> => metodoPagoService.listarPadres()
+    .then((dataPadres) => {
       setPadres(dataPadres);
       const padreActual = dataPadres[0];
       setPadreSeleccionado(padreActual || null);
-      setMetodos(await metodoPagoService.listarAdmin());
-    } catch (error) {
+      return metodoPagoService.listarAdmin().then((lista) => { setMetodos(lista); });
+    })
+    .catch((error) => {
       console.error('Error cargando métodos de pago:', error);
       toast.error(errorMessage(error, 'No se pudieron cargar los métodos de pago.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
   /** Recarga marcando `loading` (tiempo real y acciones del usuario). */
   const cargar = useCallback(async (): Promise<void> => {
@@ -127,7 +125,6 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
 
   // Carga inicial: `loading` ya nace en true.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void leer();
   }, [leer]);
 

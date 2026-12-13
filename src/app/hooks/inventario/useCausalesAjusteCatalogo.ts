@@ -22,12 +22,11 @@ export function useCausalesAjusteCatalogo({ open, onCausalesActualizadas }: { op
   const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
 
   /** Lee las causales sin marcar `loading` al inicio: lo marca quien llama (efecto de apertura o `cargar`). */
-  const leer = useCallback(async (): Promise<void> => {
-    try {
-      const [data, tiposMovimiento] = await Promise.all([
-        inventarioService.listarCausalesAjusteAdmin(),
-        inventarioService.listarTiposMovimientoAdmin(),
-      ]);
+  const leer = useCallback((): Promise<void> => Promise.all([
+    inventarioService.listarCausalesAjusteAdmin(),
+    inventarioService.listarTiposMovimientoAdmin(),
+  ])
+    .then(([data, tiposMovimiento]) => {
       const tiposPorId = new Map(
         tiposMovimiento.flatMap((tipo) => {
           const ids = [tipo.iud, tipo._id].map((id) => String(id || '')).filter(Boolean);
@@ -47,13 +46,12 @@ export function useCausalesAjusteCatalogo({ open, onCausalesActualizadas }: { op
           tipoMovimientoRelacionValida: Boolean(tipoMovimiento),
         };
       }));
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error('Error cargando causales de ajuste:', error);
       toastAjusteError(error, 'No se pudieron cargar las causales.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
   /** Vuelve a listar mostrando el estado de carga. */
   const cargar = useCallback(async (): Promise<void> => {
@@ -65,7 +63,6 @@ export function useCausalesAjusteCatalogo({ open, onCausalesActualizadas }: { op
   useAjustarAlCambiar([open], () => { if (open) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
     void leer();
   }, [open, leer]);
 

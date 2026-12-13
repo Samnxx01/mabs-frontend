@@ -35,26 +35,30 @@ export function useGestionReferidos() {
 
     // `silencioso`: actualización en vivo (socket). No muestra el spinner de página completa ni un error si falla:
     // se conservan los datos visibles hasta el siguiente aviso.
-    const fetchReferidos = async (silencioso = false): Promise<void> => {
-        try {
-            if (!silencioso) { setLoading(true); setError(null); }
-            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-            const response = await getReferidoListarSaldoRefere(API_BASE_URL);
+    /** Lee los saldos sin marcar la carga ni limpiar el error previo. */
+    const leerReferidos = (silencioso = false): Promise<void> => getReferidoListarSaldoRefere(import.meta.env.VITE_API_BASE_URL ?? '/api')
+        .then((response) => {
             setData(sanitizeReferidosResponse(response));
             if (silencioso) setError(null);
-        } catch (err) {
+        })
+        .catch((err) => {
             if (silencioso) return;
             const errorMessage = err instanceof Error ? err.message : 'Error al cargar datos de referidos';
             setError(errorMessage);
             toast.error(errorMessage);
-        } finally {
+        })
+        .finally(() => {
             if (!silencioso) setLoading(false);
-        }
+        });
+
+    const fetchReferidos = async (silencioso = false): Promise<void> => {
+        if (!silencioso) { setLoading(true); setError(null); }
+        await leerReferidos(silencioso);
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchReferidos es también el refresco en vivo y marca loading/error al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
-        void fetchReferidos();
+        // Al montar `loading` ya nace en true y `error` en null: solo se lee.
+        void leerReferidos();
     }, []);
 
     // Comisiones y red en tiempo real: cada cambio del servidor actualiza las tarjetas sin recargar la página.

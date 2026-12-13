@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { toast } from 'react-toastify';
 import {
@@ -116,50 +116,52 @@ export function useConfigCorporativo() {
     });
   }, [empleados, search]);
 
-  const refreshEmpleados = async (tenantGlobalId: string, tenantCorporativoId?: string) => {
+  /** Pide los empleados sin marcar la carga de la tabla. */
+  const leerEmpleados = useCallback((tenantGlobalId: string, tenantCorporativoId?: string): Promise<void> => listEmpleadosGlobal({
+    tenantGlobalId,
+    tenantCorporativoId: tenantCorporativoId || undefined,
+  })
+    .then((data) => { setEmpleados(data); })
+    .catch((error: unknown) => {
+      setEmpleados([]);
+      toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar los empleados');
+    })
+    .finally(() => { setLoadingTable(false); }), []);
+
+  const refreshEmpleados = useCallback(async (tenantGlobalId: string, tenantCorporativoId?: string) => {
     if (!tenantGlobalId) {
       setEmpleados([]);
       return;
     }
 
     setLoadingTable(true);
-    try {
-      const data = await listEmpleadosGlobal({
-        tenantGlobalId,
-        tenantCorporativoId: tenantCorporativoId || undefined,
+    await leerEmpleados(tenantGlobalId, tenantCorporativoId);
+  }, [leerEmpleados]);
+
+  const refreshRolesCorporativos = (tenantCorporativoId?: string): Promise<void> =>
+    getRolesCorporativos(tenantCorporativoId ? { tenantCorporativoId } : undefined).then((roles) => {
+      setRolesCorporativos((prev) => {
+        if (!tenantCorporativoId) return roles;
+        const externos = prev.filter((item) => item.tenantCorporativoId !== tenantCorporativoId);
+        return [...externos, ...roles];
       });
-      setEmpleados(data);
-    } catch (error: unknown) {
-      setEmpleados([]);
-      toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar los empleados');
-    } finally {
-      setLoadingTable(false);
-    }
-  };
-
-  const refreshRolesCorporativos = async (tenantCorporativoId?: string) => {
-    const roles = await getRolesCorporativos(tenantCorporativoId ? { tenantCorporativoId } : undefined);
-    setRolesCorporativos((prev) => {
-      if (!tenantCorporativoId) return roles;
-      const externos = prev.filter((item) => item.tenantCorporativoId !== tenantCorporativoId);
-      return [...externos, ...roles];
     });
-  };
 
-  const refreshParametrizacionEmpleado = async (tenantCorporativoId?: string) => {
+  const leerParametrizacion = useCallback((tenantCorporativoId: string): Promise<void> => getParametrizacionEmpleado(tenantCorporativoId)
+    .then((data) => { setParametrosEmpleado(data); })
+    .catch((error: unknown) => {
+      setParametrosEmpleado([]);
+      toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar la parametrizacion de empleados');
+    }), []);
+
+  const refreshParametrizacionEmpleado = useCallback(async (tenantCorporativoId?: string) => {
     if (!tenantCorporativoId) {
       setParametrosEmpleado([]);
       return;
     }
 
-    try {
-      const data = await getParametrizacionEmpleado(tenantCorporativoId);
-      setParametrosEmpleado(data);
-    } catch (error: unknown) {
-      setParametrosEmpleado([]);
-      toast.error((error as { message?: string } | null)?.message || 'No fue posible cargar la parametrizacion de empleados');
-    }
-  };
+    await leerParametrizacion(tenantCorporativoId);
+  }, [leerParametrizacion]);
 
   // Selección vigente, para descartar respuestas en vivo de una selección anterior.
   const seleccionRef = useRef('');
@@ -234,14 +236,19 @@ export function useConfigCorporativo() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshEmpleados, refreshParametrizacionEmpleado]); // Identidades estables: solo corre al montar.
 
+  // Al cambiar el tenant elegido se marca la carga de la tabla durante el render; el efecto solo lee.
+  useAjustarAlCambiar([form.tenantGlobalId, form.tenantCorporativoId], () => {
+    if (!form.tenantGlobalId) return;
+    setLoadingTable(true);
+    if (!form.tenantCorporativoId) setParametrosEmpleado([]);
+  });
   useEffect(() => {
     if (!form.tenantGlobalId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Las lecturas de empleados/parámetros marcan loadingTable al iniciar y deben dispararse al cambiar el tenant elegido; reordenarlas cambiaría las peticiones.
-    void refreshEmpleados(form.tenantGlobalId, form.tenantCorporativoId || undefined);
-    void refreshParametrizacionEmpleado(form.tenantCorporativoId || undefined);
-  }, [form.tenantGlobalId, form.tenantCorporativoId]);
+    void leerEmpleados(form.tenantGlobalId, form.tenantCorporativoId || undefined);
+    if (form.tenantCorporativoId) void leerParametrizacion(form.tenantCorporativoId);
+  }, [form.tenantGlobalId, form.tenantCorporativoId, leerEmpleados, leerParametrizacion]);
 
   // Para SuperAdmin / TenantGlobal: cuando no hay tenantCorporativoId en scope,
   // auto-selecciona el primero disponible al cambiar el tenant global.
@@ -250,8 +257,8 @@ export function useConfigCorporativo() {
     if (form.tenantCorporativoId) return;
     const primero = corporativosDisponibles[0];
     if (!primero) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Autoselección del primer corporativo: dispara la lectura de roles y fija la selección a la vez; depende de la lista cargada y no es derivable durante el render sin duplicar la petición.
     void refreshRolesCorporativos(primero.id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Autoselección del primer corporativo: debe ocurrir después del commit en que el efecto anterior pide los empleados sin corporativo; ajustarlo en el render quitaría esa petición y cambiaría el orden.
     setForm((prev) => ({ ...prev, tenantCorporativoId: primero.id, rolCorporativoId: '' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo reacciona a la lista de corporativos y al actor; incluir el id elegido reabriría la autoselección al limpiarlo.
   }, [corporativosDisponibles, actor?.tenantCorporativoId]);

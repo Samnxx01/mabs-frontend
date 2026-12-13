@@ -177,12 +177,11 @@ export function useContenedorParametrizacion() {
 
 
   // ── Datos maestros: tenants + dominios + contenedores visibles (para la tabla por perfil) ──
-  const consultarDatosIniciales = useCallback(async () => {
-    const [t, d, v] = await Promise.all([
-      contenedorService.listarTenantsDisponibles(),
-      listarDominios(),
-      contenedorService.listarVisibles(),
-    ]);
+  const consultarDatosIniciales = useCallback((): Promise<void> => Promise.all([
+    contenedorService.listarTenantsDisponibles(),
+    listarDominios(),
+    contenedorService.listarVisibles(),
+  ]).then(([t, d, v]) => {
     if (t.ok) {
       const data = t.data ?? [];
       setTodosCorporativos(data);
@@ -195,13 +194,12 @@ export function useContenedorParametrizacion() {
     }
     if (d.success) setDominios(d.data ?? []);
     if (v.ok) setContenedoresVisibles(v.data ?? []);
-  }, []);
+  }), []);
 
 
   // Marca la carga inicial durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([consultarDatosIniciales], () => { setCargandoInicial(true); setCargandoVisibles(true); }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     consultarDatosIniciales()
       .catch(() => toast.error('Error cargando datos iniciales'))
       .finally(() => {

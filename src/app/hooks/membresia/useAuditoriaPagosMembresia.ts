@@ -67,29 +67,31 @@ export function useAuditoriaPagosMembresia(open: boolean) {
   }, [open, borrador, aplicados]);
 
   /** Lee la página actual sin marcar `cargando`/`error` al inicio: lo hace el ajuste en render o `consultar`. */
-  const leer = useCallback(async (silencioso = false) => {
+  const leer = useCallback((silencioso = false): Promise<void> => {
     const consultaId = ++ultimaConsulta.current;
-    try {
-      const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
-      if (aplicados.q.trim()) params.set('q', aplicados.q.trim());
-      if (aplicados.estado) params.set('estado', aplicados.estado);
-      if (aplicados.origen) params.set('origen', aplicados.origen);
-      if (aplicados.desde) params.set('desde', aplicados.desde);
-      if (aplicados.hasta) params.set('hasta', aplicados.hasta);
-      const json = await getApi(params);
-      if (consultaId !== ultimaConsulta.current) return;
-      setData({
-        filas: Array.isArray(json?.filas) ? conDetalleConciliacion<FilaPago>(json.filas) : [],
-        total: Number(json?.total) || 0,
-        porEstado: json?.porEstado || {},
-        porOrigen: json?.porOrigen || {},
+    const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
+    if (aplicados.q.trim()) params.set('q', aplicados.q.trim());
+    if (aplicados.estado) params.set('estado', aplicados.estado);
+    if (aplicados.origen) params.set('origen', aplicados.origen);
+    if (aplicados.desde) params.set('desde', aplicados.desde);
+    if (aplicados.hasta) params.set('hasta', aplicados.hasta);
+    return getApi(params)
+      .then((json) => {
+        if (consultaId !== ultimaConsulta.current) return;
+        setData({
+          filas: Array.isArray(json?.filas) ? conDetalleConciliacion<FilaPago>(json.filas) : [],
+          total: Number(json?.total) || 0,
+          porEstado: json?.porEstado || {},
+          porOrigen: json?.porOrigen || {},
+        });
+      })
+      .catch((err) => {
+        if (consultaId !== ultimaConsulta.current) return;
+        if (!silencioso) setError(err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo cargar la auditoría.');
+      })
+      .finally(() => {
+        if (consultaId === ultimaConsulta.current) setCargando(false);
       });
-    } catch (err) {
-      if (consultaId !== ultimaConsulta.current) return;
-      if (!silencioso) setError(err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo cargar la auditoría.');
-    } finally {
-      if (consultaId === ultimaConsulta.current) setCargando(false);
-    }
   }, [pagina, aplicados]);
 
   /** Consulta marcando primero la carga (si no es silenciosa) y limpiando el error. */
@@ -102,7 +104,6 @@ export function useAuditoriaPagosMembresia(open: boolean) {
   // Al abrir o cambiar página/filtros (cambia `leer`) se marca la carga durante el render; el efecto solo dispara la lectura.
   useAjustarAlCambiar([open, leer], () => { if (open) { setCargando(true); setError(''); } }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
     if (open) void leer();
     return () => { ultimaConsulta.current += 1; };
   }, [open, leer]);

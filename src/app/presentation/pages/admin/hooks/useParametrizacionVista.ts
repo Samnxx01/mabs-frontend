@@ -119,25 +119,24 @@ export function useParametrizacionVista() {
   });
 
   /** Consulta catálogos y branding y los pinta; lanza el error para que decida quien llama. */
-  const consultar = async (): Promise<void> => {
+  const consultar = (): Promise<void> => {
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
-    const [
+    return Promise.all([
+    getPerfilSeguridadTipoDocumentos(API_BASE_URL),
+    getPerfilSeguridadListarTipoGenero(API_BASE_URL),
+    getPerfilSeguridadListarTipoNacionalidad(API_BASE_URL),
+    getPerfilSeguridadListarTipoPrefijo(API_BASE_URL),
+    getSeguridadListarPaisesDepartamentosCiudades(API_BASE_URL),
+    obtenerBrandingPrivado()
+    ]).then(([
       tiposDocResponse,
       generosResponse,
       nacionalidadesResponse,
       prefijosResponse,
       locationResponse,
       brandingResponse
-    ] = await Promise.all([
-      getPerfilSeguridadTipoDocumentos(API_BASE_URL),
-      getPerfilSeguridadListarTipoGenero(API_BASE_URL),
-      getPerfilSeguridadListarTipoNacionalidad(API_BASE_URL),
-      getPerfilSeguridadListarTipoPrefijo(API_BASE_URL),
-      getSeguridadListarPaisesDepartamentosCiudades(API_BASE_URL),
-      obtenerBrandingPrivado()
-    ]);
-
+    ]) => {
     const branding = (brandingResponse || {}) as BrandingConfig;
     const parametrizacionWidget = (branding.widgets as Record<string, unknown> | undefined)
       ?.parametrizacionSistema as Partial<ParametrizacionSistemaConfig> | undefined;
@@ -155,26 +154,21 @@ export function useParametrizacionVista() {
           }
         : null
     });
+    });
   };
 
-  const fetchParametrizacion = async (): Promise<void> => {
-    try {
-      setLoading(true);
-      setError(null);
-      await consultar();
-    } catch (err) {
+  /** Carga inicial; `loading` nace en true. */
+  const cargarInicial = (): Promise<void> => consultar()
+    .catch((err) => {
       const errorMessage = err instanceof Error ? err.message : 'Error al cargar parametrizacion';
       setError(errorMessage);
       toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+    })
+    .finally(() => { setLoading(false); });
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    fetchParametrizacion();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial única; fetchParametrizacion se recrea en cada render
+    void cargarInicial();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial única; cargarInicial se recrea en cada render
   }, []);
 
   /** Recarga en vivo: sin indicador de carga ni avisos; si falla se conserva lo visible. */

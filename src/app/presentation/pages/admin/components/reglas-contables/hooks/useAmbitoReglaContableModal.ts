@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import reglasContablesService, { type AmbitoReglaContable } from '@/app/services/reglasContablesService';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 
 const errorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
@@ -17,23 +18,26 @@ export function useAmbitoReglaContableModal({ open, onAmbitosActualizados }: { o
   const [registroEditar, setRegistroEditar] = useState<AmbitoReglaContable | null>(null);
   const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
 
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const data = await reglasContablesService.listarAmbitosAdmin();
-      setAmbitos(data);
-    } catch (error) {
+  /** Lee los ámbitos; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback((): Promise<void> => reglasContablesService.listarAmbitosAdmin()
+    .then((data) => { setAmbitos(data); })
+    .catch((error) => {
       toast.error(errorMessage(error, 'No se pudieron cargar los ámbitos.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
+  /** Recarga marcando `loading` (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
+
+  // Al abrir: marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, leer], () => { if (open) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [open, cargar]);
+    void leer();
+  }, [open, leer]);
 
   const handleGuardada = (): void => {
     void cargar();

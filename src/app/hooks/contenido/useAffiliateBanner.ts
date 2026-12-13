@@ -46,7 +46,8 @@ export function useAffiliateBanner({
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [contenido, setContenido] = useState<BannerContenido | null>(null);
-  const [imagenFallida, setImagenFallida] = useState(false);
+  // Se recuerda cuál falló: la imagen de un contenido posterior sí se muestra.
+  const [imagenFallida, setImagenFallida] = useState('');
   const [rutaResuelta, setRutaResuelta] = useState<string | null>(null);
 
   // Todo el contenido proviene del registro de Publicidad de tipo BANNER
@@ -166,8 +167,8 @@ export function useAffiliateBanner({
     badge,
     vacio,
     ocultar,
-    hayImagen: Boolean(imagen) && !imagenFallida,
-    marcarImagenFallida: () => setImagenFallida(true),
+    hayImagen: Boolean(imagen) && imagenFallida !== imagen,
+    marcarImagenFallida: () => setImagenFallida(imagen),
     handleCtaClick,
   };
 }

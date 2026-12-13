@@ -19,7 +19,8 @@ interface Mensaje { tipo: MensajeTipo; texto: string }
 export function useGestionMonedas() {
 
     const [monedas, setMonedas] = useState<MonedaRow[]>([]);
-    const [loadingLista, setLoadingLista] = useState(false);
+    // Nace en true porque la primera lectura arranca al montar.
+    const [loadingLista, setLoadingLista] = useState(true);
     const [loadingCrear, setLoadingCrear] = useState(false);
     const [loadingToggle, setLoadingToggle] = useState<string | null>(null);
     const [mensaje, setMensaje] = useState<Mensaje | null>(null);
@@ -31,17 +32,18 @@ export function useGestionMonedas() {
         setTimeout(() => setMensaje(null), 4500);
     };
 
+    /** Lee las monedas sin marcar la carga. */
+    const leerMonedas = useCallback((): Promise<void> => listarMonedasNormalizadas()
+        .then((rows) => { if (rows) setMonedas(rows); })
+        .catch((err: unknown) => {
+            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al listar monedas.');
+        })
+        .finally(() => { setLoadingLista(false); }), []);
+
     const listarMonedas = useCallback(async () => {
         setLoadingLista(true);
-        try {
-            const rows = await listarMonedasNormalizadas();
-            if (rows) setMonedas(rows);
-        } catch (err: unknown) {
-            mostrarMensaje('error', (err as { message?: string } | null)?.message || 'Error al listar monedas.');
-        } finally {
-            setLoadingLista(false);
-        }
-    }, []);
+        await leerMonedas();
+    }, [leerMonedas]);
 
     const crearMonedas = async () => {
         setLoadingCrear(true);
@@ -72,8 +74,7 @@ export function useGestionMonedas() {
         }
     };
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- listarMonedas es también la recarga pública y por tiempo real y marca loading al iniciar; al montar la lectura debe arrancar aquí.
-    useEffect(() => { listarMonedas(); }, [listarMonedas]);
+    useEffect(() => { void leerMonedas(); }, [leerMonedas]);
     // Tiempo real: si las monedas cambian en otra sesión, la lista se actualiza sola.
     useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], listarMonedas);
 

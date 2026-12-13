@@ -40,6 +40,9 @@ interface CargaInventarioOpciones {
  * `loadData` pide en paralelo lo comun de todas las pestañas (cada lectura con tope de 15 s y valor de reserva);
  * proveedores, ordenes y comprobantes se piden al entrar en las pestañas que los usan. Un evento de inventario
  * recarga solo lo que su alcance indica.
+ *
+ * La recarga por evento es `silenciosa`: no activa `loading`, porque la precarga desmonta la pagina y con ella los
+ * modales abiertos y lo digitado. Como los efectos de pestaña no se repiten, pide ella las listas de la pestaña activa.
  */
 export function useCargaInventarioPantalla({ activeTab, loading, setLoading, existencias, movimiento, comprobantes, compras, ajustes, bodegas, configuracion, catalogo, tiposMovimiento, unidades, tiposProducto }: CargaInventarioOpciones) {
     const { stockFiltro, setStockActual, aplicarFiltroStock } = existencias;
@@ -53,7 +56,9 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
     const { setTiposMovimiento } = tiposMovimiento;
     const { setUnidadesMedida, setTiposUnidadMedida } = unidades;
     const { setTiposProducto } = tiposProducto;
-    const loadData = async (): Promise<void> => {
+    const loadData = async ({ silenciosa = false }: { silenciosa?: boolean } = {}): Promise<void> => {
+        const pideCompras = silenciosa && (activeTab === 'orden-compras' || activeTab === 'movimientos');
+        const pideComprobantes = silenciosa && activeTab === 'movimientos';
         const cargarDato = async <T,>(nombre: string, request: Promise<T>, fallback: T): Promise<T> => {
             let timeoutId: ReturnType<typeof setTimeout> | undefined;
             try {
@@ -71,7 +76,8 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
             }
         };
         try {
-            setLoading(true);
+            if (!silenciosa)
+                setLoading(true);
             const [configResp, bodegasResp, stockResp, ajustesResp, productosResp, tiposResp, unidadesResp, tiposUnidadResp, proveedoresResp, ordenesResp, causalesResp, comprobantesEntradaResp, tiposProductoResp] = await Promise.all([
                 cargarDato('config', inventarioService.obtenerConfig(), null),
                 cargarDato('bodegas', inventarioService.listarBodegas(), []),
@@ -81,10 +87,10 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
                 cargarDato('tipos-movimiento', inventarioService.listarTiposMovimientoAdmin(), []),
                 cargarDato('unidades-medida', inventarioService.listarUnidadesMedidaAdmin(), []),
                 cargarDato('tipos-unidad-medida', inventarioService.listarTiposUnidadMedida(), []),
-                Promise.resolve([]),
-                Promise.resolve([]),
+                pideCompras ? cargarDato('proveedores', inventarioService.listarProveedoresCompra(), null) : Promise.resolve(null),
+                pideCompras ? cargarDato('ordenes-compra', inventarioService.listarOrdenesCompraCompletas(), null) : Promise.resolve(null),
                 cargarDato('causales-ajuste', inventarioService.listarCausalesAjuste(), []),
-                Promise.resolve([]),
+                pideComprobantes ? cargarDato('comprobantes-entrada', inventarioService.listarComprobantesEntradaMovimientos(), null) : Promise.resolve(null),
                 cargarDato('tipos-producto', productosService.listarTiposProducto(), []),
             ]);
             setConfig(configResp);
@@ -96,10 +102,14 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
             setTiposProducto(tiposProductoResp);
             setUnidadesMedida(unidadesResp);
             setTiposUnidadMedida(tiposUnidadResp);
-            setProveedoresCompra(proveedoresResp);
-            setOrdenesCompra(ordenesResp);
+            // En la recarga silenciosa, lo que no se pidio (o fallo) conserva lo que ya estaba en pantalla.
+            if (proveedoresResp || !silenciosa)
+                setProveedoresCompra(proveedoresResp || []);
+            if (ordenesResp || !silenciosa)
+                setOrdenesCompra(ordenesResp || []);
             aplicarMotivosDesdeCausales(causalesResp || []);
-            setComprobantesEntradaMov(comprobantesEntradaResp || []);
+            if (comprobantesEntradaResp || !silenciosa)
+                setComprobantesEntradaMov(comprobantesEntradaResp || []);
             setMovimientoForm((prev) => {
                 const kardexEntrada = filtrarTiposMovimientoKardexEntrada(tiposResp);
                 const seleccionValida = kardexEntrada.some((tipo) => idTipoMovimiento(tipo) === String(prev.tipoMovimientoConfigId || '').trim());
@@ -132,7 +142,8 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
             toast.error('No se pudo cargar el módulo de inventario.');
         }
         finally {
-            setLoading(false);
+            if (!silenciosa)
+                setLoading(false);
         }
     };
     useEffect(() => {
@@ -189,7 +200,7 @@ export function useCargaInventarioPantalla({ activeTab, loading, setLoading, exi
     useInventarioRealtime(async (evento) => {
         const scopes = new Set(evento.scopes || []);
         if (scopes.has('configuracion') || scopes.has('catalogos') || scopes.has('devoluciones')) {
-            await loadData();
+            await loadData({ silenciosa: true });
             return;
         }
         const tareas: Promise<unknown>[] = [];

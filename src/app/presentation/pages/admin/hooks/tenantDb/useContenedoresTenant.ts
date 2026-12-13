@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDisponible, type ContenedorParametrizacion } from '@/app/services/tenantDbService';
 import { NOMBRE_CONTENEDOR_MANUAL, buildCorporativoMapKey } from '../tenantDbManagerTipos';
@@ -29,6 +29,9 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
   const [nombreContenedorSeleccionado, setNombreContenedorSeleccionado] = useState<string>(NOMBRE_CONTENEDOR_MANUAL);
 
   const [parametrizacionLoading, setParametrizacionLoading] = useState(false);
+
+  // Cada apertura del diálogo de parametrización: una creación anterior no puede tocar su formulario.
+  const aperturaRef = useRef(0);
 
   const cargarContenedoresTenant = useCallback(async (tenantGlobalId: string, corporativoId?: string) => {
     try {
@@ -107,29 +110,29 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
     }
   }, []);
 
-  const cargarContenedoresVisibles = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
-    try {
-      const res = await tenantDbService.listarContenedoresVisibles();
+  const cargarContenedoresVisibles = useCallback(({ silent = false }: { silent?: boolean } = {}) => tenantDbService
+    .listarContenedoresVisibles()
+    .then((res) => {
       const data = Array.isArray(res?.data) ? res.data : [];
       setContenedoresVisibles(data);
       return data;
-    } catch (err: unknown) {
+    })
+    .catch((err: unknown) => {
       if (!silent) {
         toast.error((err as Error)?.message ?? 'Error cargando contenedores visibles');
       }
       return [];
-    }
-  }, []);
+    }), []);
 
   // Sin permiso de superadmin no hay contenedores visibles (durante el render, sin cascada desde el efecto).
   useAjustarAlCambiar([esSuperAdmin], () => { if (!esSuperAdmin) setContenedoresVisibles([]); }, { incluirMontaje: true });
   useEffect(() => {
     if (!esSuperAdmin) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarContenedoresVisibles();
   }, [esSuperAdmin, cargarContenedoresVisibles]);
 
   const handleAbrirParametrizacion = (tenant: TenantDisponible) => {
+    aperturaRef.current += 1;
     setTenantParaParametrizar(tenant);
     setFormContenedor({ parentContenedorId: '', nombre: '', apisDominios: '', dominioFrontend: '', descripcion: '' });
     setNombreContenedorSeleccionado(NOMBRE_CONTENEDOR_MANUAL);
@@ -207,6 +210,7 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
       return;
     }
 
+    const apertura = aperturaRef.current;
     setParametrizacionLoading(true);
     try {
       await tenantDbService.crearContenedor(tenantParaParametrizar.corporativo?.iud || '', {
@@ -218,8 +222,10 @@ export function useContenedoresTenant({ esSuperAdmin }: { esSuperAdmin: boolean 
       });
 
       toast.success('Contenedor creado exitosamente');
-      setFormContenedor({ parentContenedorId: '', nombre: '', apisDominios: '', dominioFrontend: '', descripcion: '' });
-      setNombreContenedorSeleccionado(NOMBRE_CONTENEDOR_MANUAL);
+      if (apertura === aperturaRef.current) {
+        setFormContenedor({ parentContenedorId: '', nombre: '', apisDominios: '', dominioFrontend: '', descripcion: '' });
+        setNombreContenedorSeleccionado(NOMBRE_CONTENEDOR_MANUAL);
+      }
       const visibles = await cargarContenedoresVisibles({ silent: true });
       if (!Array.isArray(visibles) || visibles.length === 0) {
         void cargarContenedoresTenant(tenantParaParametrizar.iud, tenantParaParametrizar.corporativo?.iud);

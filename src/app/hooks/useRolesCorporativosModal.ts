@@ -21,7 +21,7 @@ interface RolCorporativo {
 /** Coordina lectura y acciones del modal mediante services; no contiene JSX. */
 export function useRolesCorporativosModal(open: boolean) {
     const [roles, setRoles] = useState<RolCorporativo[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(open);
     const [nuevoRol, setNuevoRol] = useState('');
     const [corporativos, setCorporativos] = useState<Awaited<ReturnType<typeof listarCorporativosParaRol>>>([]);
     const [corporativoId, setCorporativoId] = useState('');
@@ -36,28 +36,41 @@ export function useRolesCorporativosModal(open: boolean) {
     const solicitudRoles = useRef(0);
     const solicitudCorporativos = useRef(0);
     const creacionEnCurso = useRef(false);
+    // Al abrir se marca la carga y al cerrar se limpia la edición, durante el render.
+    const [openPrevio, setOpenPrevio] = useState(open);
+    if (openPrevio !== open) {
+        setOpenPrevio(open);
+        if (open) setLoading(true);
+        else { setNuevoRol(''); setEditandoId(null); setConfirmarDesactivarId(null); }
+    }
+
+    /** Pide los roles sin marcar la carga. */
+    const leerRoles = (): Promise<void> => {
+        if (!aperturaActiva.current) return Promise.resolve();
+        const solicitud = ++solicitudRoles.current;
+        return listarRolesCorporativos()
+            .then((lista: RolCorporativo[]) => {
+                if (aperturaActiva.current && solicitud === solicitudRoles.current) setRoles(lista);
+            })
+            .catch(() => {
+                if (aperturaActiva.current && solicitud === solicitudRoles.current) toast.error('Error al cargar roles corporativos');
+            })
+            .finally(() => {
+                if (aperturaActiva.current && solicitud === solicitudRoles.current) setLoading(false);
+            });
+    };
 
     const cargarRoles = async () => {
         if (!aperturaActiva.current) return;
-        const solicitud = ++solicitudRoles.current;
         setLoading(true);
-        try {
-            const lista: RolCorporativo[] = await listarRolesCorporativos();
-            if (aperturaActiva.current && solicitud === solicitudRoles.current) setRoles(lista);
-        } catch {
-            if (aperturaActiva.current && solicitud === solicitudRoles.current) toast.error('Error al cargar roles corporativos');
-        } finally {
-            if (aperturaActiva.current && solicitud === solicitudRoles.current) setLoading(false);
-        }
+        await leerRoles();
     };
 
     useEffect(() => {
         aperturaActiva.current = open;
         // Releer el alcance del servidor cada vez que se abre el formulario.
         if (open) {
-
-            // eslint-disable-next-line react-hooks/set-state-in-effect -- Al abrir el formulario se relee el alcance del servidor; cargarRoles valida refs de vigencia/solicitud y marca loading antes de pedir, no ajustable en render sin leer refs.
-            void cargarRoles();
+            void leerRoles();
             const solicitud = ++solicitudCorporativos.current;
             void listarCorporativosParaRol().then((lista) => {
                 if (!aperturaActiva.current || solicitud !== solicitudCorporativos.current) return;
@@ -66,10 +79,6 @@ export function useRolesCorporativosModal(open: boolean) {
             }).catch((e) => {
                 if (aperturaActiva.current && solicitud === solicitudCorporativos.current) toast.error(e.message);
             });
-        } else {
-            setNuevoRol('');
-            setEditandoId(null);
-            setConfirmarDesactivarId(null);
         }
         // Invalida resultados de la apertura anterior, también al desmontar o en StrictMode.
         const rolesCierre = solicitudRoles, corporativosCierre = solicitudCorporativos; // contadores, no nodos del DOM

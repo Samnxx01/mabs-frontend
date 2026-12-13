@@ -56,22 +56,23 @@ export function useDocumentosCorporativos() {
   const [currentPage, setCurrentPage] = useState(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchDocuments = async () => {
-    setLoading(true);
-    try {
-      const res = await getConfigParametrizacionListarDocumentosCoporativa();
-      setData(res);
-    } catch (err: unknown) {
+  /** Lee los documentos; quien la invoque decide si marca `loading` antes. */
+  const leerDocumentos = (): Promise<void> => getConfigParametrizacionListarDocumentosCoporativa()
+    .then((res) => { setData(res); })
+    .catch((err: unknown) => {
       console.error(err);
       toast.error('Error al cargar la lista de documentos');
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); });
+
+  /** Recarga marcando `loading` (acciones). */
+  const fetchDocuments = (): Promise<void> => {
+    setLoading(true);
+    return leerDocumentos();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    fetchDocuments();
+    void leerDocumentos();
   }, []);
 
   useEventoRealtime('documentosUsuario', () => {

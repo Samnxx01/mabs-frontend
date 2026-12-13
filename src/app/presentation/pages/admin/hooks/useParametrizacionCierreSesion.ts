@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { getApi, putApi } from '@/app/services/admin/parametrizacionCierreSesionDialogService';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 type Rol = { id: string; rol: string; label: string };
 type Alcance = { tipo: 'TENANT_SUPER_ADMIN' | 'TENANT_GLOBAL' | 'TENANT_CORPORATIVO'; tenantId: string; label: string };
@@ -41,25 +42,32 @@ export function useParametrizacionCierreSesion(open: boolean) {
     setSelectedScope(keys.includes(preferred) ? preferred : (keys[0] || ''));
   };
 
-  const cargar = async (preferred = ''): Promise<void> => {
-    setLoading(true);
-    try {
-      aplicar(await consultarParametrizacion(), preferred);
-    } catch (error: unknown) {
+  /** Consulta la parametrización; quien la invoque decide si marca `loading` antes. */
+  const leer = (preferred = ''): Promise<void> => consultarParametrizacion()
+    .then((next) => aplicar(next, preferred))
+    .catch((error: unknown) => {
       setData(null);
       toast.error((error as Error)?.message || 'No fue posible cargar la parametrizacion de sesiones.');
-    } finally { setLoading(false); }
+    })
+    .finally(() => { setLoading(false); });
+
+  const cargar = (preferred = ''): Promise<void> => {
+    setLoading(true);
+    return leer(preferred);
   };
 
+  // Al abrir marca la carga; al cerrar descarta lo leído (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([open], () => {
+    if (open) setLoading(true);
+    else { setData(null); setSelectedScope(''); setSelectedRoles([]); setActivo(true); }
+  }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    if (open) void cargar();
+    if (open) void leer();
     else {
       editadoRef.current = false;
       alcanceCargadoRef.current = '';
-      setData(null); setSelectedScope(''); setSelectedRoles([]); setActivo(true);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo debe reaccionar a abrir/cerrar el modal; `cargar` se recrea en cada render
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo debe reaccionar a abrir/cerrar el modal; `leer` se recrea en cada render
   }, [open]);
 
   const alcance = useMemo(() => data?.alcances.find((row) => claveAlcance(row) === selectedScope) || null, [data, selectedScope]);

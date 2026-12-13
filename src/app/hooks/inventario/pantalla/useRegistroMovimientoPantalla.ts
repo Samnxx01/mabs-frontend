@@ -20,6 +20,19 @@ interface RegistroMovimientoOpciones {
     stock: Pick<StockKardexPantalla, 'setStockActual' | 'setKardex'>;
 }
 
+/**
+ * Relee las listas cuando el movimiento ya quedó registrado. Un fallo aquí no puede informarse como fallo del
+ * registro: invitaría a repetirlo y duplicaría el kardex.
+ */
+async function releerTrasRegistrar(releer: () => Promise<void>): Promise<void> {
+    try {
+        await releer();
+    }
+    catch (error) {
+        console.error('Movimiento registrado; no se pudieron actualizar las listas:', error);
+    }
+}
+
 /** No bloquea el formulario: se reinicia al enviar y el avance se informa en un toast. */
 export function useRegistroMovimientoPantalla({ movimientoForm, setMovimientoForm, tiposMovimientoEntradaActivos, compras, comprobantes, stock: existencias }: RegistroMovimientoOpciones) {
     const { ordenesCompra, setOrdenesCompra } = compras;
@@ -67,14 +80,16 @@ export function useRegistroMovimientoPantalla({ movimientoForm, setMovimientoFor
                 setComprobanteEntradaOpen(true);
                 setReporteKardexRecepcionId(movimientoForm.recepcionCompraId);
                 setReporteKardexOpen(true);
-                const [stock, kardexActualizado, comprobantesActualizados] = await Promise.all([
-                    inventarioService.stockActual(),
-                    inventarioService.listarKardex({ limit: 100 }),
-                    inventarioService.listarComprobantesEntradaMovimientos(),
-                ]);
-                setStockActual(stock);
-                setKardex(kardexActualizado);
-                setComprobantesEntradaMov(comprobantesActualizados);
+                await releerTrasRegistrar(async () => {
+                    const [stock, kardexActualizado, comprobantesActualizados] = await Promise.all([
+                        inventarioService.stockActual(),
+                        inventarioService.listarKardex({ limit: 100 }),
+                        inventarioService.listarComprobantesEntradaMovimientos(),
+                    ]);
+                    setStockActual(stock);
+                    setKardex(kardexActualizado);
+                    setComprobantesEntradaMov(comprobantesActualizados);
+                });
                 const contable = data?.comprobanteContable;
                 toast.update(toastId, {
                     render: contable?.numero
@@ -95,12 +110,14 @@ export function useRegistroMovimientoPantalla({ movimientoForm, setMovimientoFor
                 });
                 setComprobanteEntradaOpen(true);
                 setOrdenesCompra((prev) => prev.map((oc) => (getOrdenCompraId(oc) === getOrdenCompraId(data.orden) ? data.orden : oc)));
-                const [stock, kardexActualizado] = await Promise.all([
-                    inventarioService.stockActual(),
-                    inventarioService.listarKardex({ limit: 100 }),
-                ]);
-                setStockActual(stock);
-                setKardex(kardexActualizado);
+                await releerTrasRegistrar(async () => {
+                    const [stock, kardexActualizado] = await Promise.all([
+                        inventarioService.stockActual(),
+                        inventarioService.listarKardex({ limit: 100 }),
+                    ]);
+                    setStockActual(stock);
+                    setKardex(kardexActualizado);
+                });
                 toast.update(toastId, {
                     render: FLUJO_COMPRAS_PASOS.comprobanteOk(data.orden?.numeroOrden || 'OC', String(data.orden?.estado || 'actualizada'), true),
                     type: 'success',
@@ -129,12 +146,14 @@ export function useRegistroMovimientoPantalla({ movimientoForm, setMovimientoFor
                     autoClose: 6000,
                 });
             }
-            const [stock, comprobantesActualizados] = await Promise.all([
-                inventarioService.stockActual(),
-                inventarioService.listarComprobantesEntradaMovimientos(),
-            ]);
-            setStockActual(stock);
-            setComprobantesEntradaMov(comprobantesActualizados);
+            await releerTrasRegistrar(async () => {
+                const [stock, comprobantesActualizados] = await Promise.all([
+                    inventarioService.stockActual(),
+                    inventarioService.listarComprobantesEntradaMovimientos(),
+                ]);
+                setStockActual(stock);
+                setComprobantesEntradaMov(comprobantesActualizados);
+            });
         }
         catch (error) {
             console.error('Error registrando movimiento:', error);

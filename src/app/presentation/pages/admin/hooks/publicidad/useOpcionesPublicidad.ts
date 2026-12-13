@@ -26,6 +26,8 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
   const [diapoRouteSearch, setDiapoRouteSearch] = useState('');
   const [tenantGlobalSearch, setTenantGlobalSearch] = useState('');
   const [formRouteSearch, setFormRouteSearch] = useState('');
+  /** Sin catálogos cargados no se puede saber qué selección está permitida. */
+  const [opcionesCargadas, setOpcionesCargadas] = useState(false);
 
   const tenantGlobalOptions = useMemo(() => {
     const byId = new Map<string, TenantGlobalOption>();
@@ -105,6 +107,7 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
         setTenantSuperAdmins(autorizacionCtx.tenantSuperAdmins || []);
         setTenantGlobalesAutorizacion(autorizacionCtx.tenantGlobales || []);
         setTenantGlobales(tenantCtx.tenantGlobales);
+        setOpcionesCargadas(true);
       } catch {
         if (!mounted) return;
         setRoutes([]);
@@ -172,7 +175,7 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
   }, [form.tenantSuperAdminId]);
 
   useEffect(() => {
-    if (!form.tenantGlobalId) return;
+    if (!opcionesCargadas || !form.tenantGlobalId) return;
     const tenantStillAllowed = tenantGlobalOptions.some((tenant) => tenant.id === form.tenantGlobalId);
     if (!tenantStillAllowed) {
       setForm((prev) => ({
@@ -181,11 +184,11 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
         tenantCorporativoId: '',
       }));
     }
-  }, [form.tenantGlobalId, tenantGlobalOptions, setForm]);
+  }, [opcionesCargadas, form.tenantGlobalId, tenantGlobalOptions, setForm]);
 
   useEffect(() => {
     const selectedRouteId = form.routeIds[0];
-    if (!selectedRouteId) return;
+    if (!opcionesCargadas || !selectedRouteId) return;
     const routeStillAllowed = currentFormRoutes.some((route) => route.iud === selectedRouteId);
     if (!routeStillAllowed) {
       setForm((prev) => ({
@@ -194,7 +197,7 @@ export function useOpcionesPublicidad(form: PublicidadForm, setForm: React.Dispa
         routePaths: [],
       }));
     }
-  }, [currentFormRoutes, form.routeIds, setForm]);
+  }, [opcionesCargadas, currentFormRoutes, form.routeIds, setForm]);
 
   return {
     tenantGlobalOptions,

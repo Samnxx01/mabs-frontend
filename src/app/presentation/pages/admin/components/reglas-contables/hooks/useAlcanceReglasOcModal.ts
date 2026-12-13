@@ -35,15 +35,14 @@ export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
   const [saving, setSaving] = useState(false);
 
 
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const [config, ambitos, catalogoTributos, tenantsAlcance] = await Promise.all([
-        inventarioService.obtenerConfig(),
-        reglasContablesService.listarAmbitosActivos(),
-        reglasContablesService.listarCatalogoCodigos('DIAN_TRIBUTOS'),
-        reglasContablesService.listarTenantsAlcanceImpuesto(),
-      ]);
+  /** Lee el alcance; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback((): Promise<void> => Promise.all([
+    inventarioService.obtenerConfig(),
+    reglasContablesService.listarAmbitosActivos(),
+    reglasContablesService.listarCatalogoCodigos('DIAN_TRIBUTOS'),
+    reglasContablesService.listarTenantsAlcanceImpuesto(),
+  ])
+    .then(([config, ambitos, catalogoTributos, tenantsAlcance]) => {
       setRecepcionAutomatica(config?.compras?.recepcionAutomatica === true);
       setSeleccionados(
         Array.isArray(config?.compras?.ambitosReglaImpuesto)
@@ -62,20 +61,24 @@ export function useAlcanceReglasOcModal(props: AlcanceReglasOcModalProps) {
           && item?.metadata?.chargeIndicator !== false
       ));
       setCodigoDianImpuesto(String(config?.compras?.codigoDianImpuesto || '01'));
-    } catch (error) {
+    })
+    .catch((error) => {
       toast.error(errorMessage(error, 'No se pudo cargar el alcance de órdenes de compra.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
 
 
   // Al abrir: descarta cambios sin guardar durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([cargar, open], () => { if (open) setDirty(false); }, { incluirMontaje: true });
+  useAjustarAlCambiar([leer, open], () => { if (open) { setDirty(false); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    if (open) void cargar();
-  }, [cargar, open]);
+    if (open) void leer();
+  }, [leer, open]);
 
 
   const guardar = async (): Promise<void> => {

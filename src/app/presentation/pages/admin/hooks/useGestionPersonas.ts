@@ -59,19 +59,18 @@ export function useGestionPersonas() {
 
   // ─── Carga inicial ──────────────────────────────────────────────────────────
 
-  const cargarCatalogos = useCallback(async () => {
-    setLoadingCatalogos(true);
-    try {
-      const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
-      const [docsRes, generosRes, nacRes, prefRes, selectsRes, tgsRes] = await Promise.allSettled([
-        getPerfilSeguridadTipoDocumentos(API),
-        getPerfilSeguridadListarTipoGenero(API),
-        getPerfilSeguridadListarTipoNacionalidad(API),
-        getPerfilSeguridadListarTipoPrefijo(API),
-        getCreacionUsuTenantGlobalSelects(API),
-        getTipoListarGlobalesContextoRoles(API),
-      ]);
-
+  /** Carga inicial de catálogos; `loadingCatalogos` nace en true. */
+  const cargarCatalogos = useCallback((): Promise<void> => {
+    const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
+    return Promise.allSettled([
+      getPerfilSeguridadTipoDocumentos(API),
+      getPerfilSeguridadListarTipoGenero(API),
+      getPerfilSeguridadListarTipoNacionalidad(API),
+      getPerfilSeguridadListarTipoPrefijo(API),
+      getCreacionUsuTenantGlobalSelects(API),
+      getTipoListarGlobalesContextoRoles(API),
+    ])
+      .then(([docsRes, generosRes, nacRes, prefRes, selectsRes, tgsRes]) => {
       // Catálogos básicos
       const tiposDocumento: SelectOption[] = docsRes.status === 'fulfilled' ? opcionesTiposDocumento(docsRes.value) : [];
       const generos: SelectOption[] = generosRes.status === 'fulfilled' ? opcionesGeneros(generosRes.value) : [];
@@ -117,15 +116,14 @@ export function useGestionPersonas() {
           .filter(Boolean) as TenantGlobalOption[];
         setTenantGlobales(opts);
       }
-    } catch (err: unknown) {
-      toast.error((err as Error)?.message || 'Error cargando catálogos');
-    } finally {
-      setLoadingCatalogos(false);
-    }
+      })
+      .catch((err: unknown) => {
+        toast.error((err as Error)?.message || 'Error cargando catálogos');
+      })
+      .finally(() => { setLoadingCatalogos(false); });
   }, []);
 
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
   useEffect(() => { void cargarCatalogos(); }, [cargarCatalogos]);
 
   // Catálogos de perfil cambiados por el admin: se releen en silencio sin tocar el formulario en curso.
@@ -147,12 +145,11 @@ export function useGestionPersonas() {
 
   // ─── Cargar TenantCorporativos al cambiar tenantGlobal ──────────────────────
 
-  const cargarCorporativos = useCallback(async (tenantGlobalId: string) => {
-    if (!tenantGlobalId) { setTenantCorps([]); return; }
-    setLoadingCorps(true);
-    try {
-      const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
-      const res = await getPermisosCreacionAdminTenantCorporativos(API);
+  /** Lee los corporativos del tenant; la carga se marca durante el render al elegirlo. */
+  const cargarCorporativos = useCallback((tenantGlobalId: string): Promise<void> => {
+    const API = import.meta.env.VITE_API_BASE_URL ?? '/api';
+    return getPermisosCreacionAdminTenantCorporativos(API)
+      .then((res) => {
       const rows: FilaTenantListado[] = Array.isArray(res?.data) ? res.data : Array.isArray(res?.items) ? res.items : [];
       const filtrados: TenantCorpOption[] = rows
         .filter((r) => {
@@ -167,18 +164,15 @@ export function useGestionPersonas() {
         })
         .filter(Boolean) as TenantCorpOption[];
       setTenantCorps(filtrados);
-    } catch {
-      setTenantCorps([]);
-    } finally {
-      setLoadingCorps(false);
-    }
+      })
+      .catch(() => { setTenantCorps([]); })
+      .finally(() => { setLoadingCorps(false); });
   }, []);
 
 
-  // Sin tenant global elegido no hay corporativos (durante el render, sin cascada desde el efecto).
-  useAjustarAlCambiar([form.tenantGlobal], () => { if (!form.tenantGlobal) setTenantCorps([]); });
+  // Al cambiar de tenant global (durante el render, sin cascada desde el efecto): sin él no hay corporativos; con él, carga.
+  useAjustarAlCambiar([form.tenantGlobal], () => { if (!form.tenantGlobal) setTenantCorps([]); else setLoadingCorps(true); });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     if (form.tenantGlobal) void cargarCorporativos(form.tenantGlobal);
   }, [form.tenantGlobal, cargarCorporativos]);
 

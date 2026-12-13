@@ -225,21 +225,31 @@ export function useGobernanzaModuloParametrizar({
     [resolverRutaIdDesdeConfig, resolverTipoIdDesdeConfig, setRutaId]
   );
 
+  // Número de la última petición: una respuesta anterior que llegue tarde no pisa la ruta o section actuales.
+  const detalleSeqRef = useRef(0);
+  const tiposSeqRef = useRef(0);
+
   /** Pide el detalle del formulario de la ruta; los reinicios síncronos (cargando/error) se ajustan en el render. */
-  const cargarFormularioDetalle = useCallback((selectedRutaId: string): Promise<void> => fetchGobernanzaModuloFormularioDetalle(selectedRutaId)
-    .then((detalle) => {
-      if (!detalle?.component && !tipoSeleccionado?.formularioComponent) {
-        throw new Error('El formulario no tiene componente asignado en rutaseguridads ni en el tipo.');
-      }
-      setFormularioDetalle(detalle ?? null);
-    })
-    .catch((err: unknown) => {
-      setFormularioDetalle(null);
-      setFormularioError(err instanceof Error ? err.message : 'No se pudo cargar el formulario');
-    })
-    .finally(() => {
-      setCargandoFormulario(false);
-    }), [tipoSeleccionado]);
+  const cargarFormularioDetalle = useCallback((selectedRutaId: string): Promise<void> => {
+    const secuencia = ++detalleSeqRef.current;
+    const vigente = () => secuencia === detalleSeqRef.current;
+    return fetchGobernanzaModuloFormularioDetalle(selectedRutaId)
+      .then((detalle) => {
+        if (!vigente()) return;
+        if (!detalle?.component && !tipoSeleccionado?.formularioComponent) {
+          throw new Error('El formulario no tiene componente asignado en rutaseguridads ni en el tipo.');
+        }
+        setFormularioDetalle(detalle ?? null);
+      })
+      .catch((err: unknown) => {
+        if (!vigente()) return;
+        setFormularioDetalle(null);
+        setFormularioError(err instanceof Error ? err.message : 'No se pudo cargar el formulario');
+      })
+      .finally(() => {
+        if (vigente()) setCargandoFormulario(false);
+      });
+  }, [tipoSeleccionado]);
 
   const cargarAccionesCatalogo = useCallback(async () => {
     setCargandoAccionesCatalogo(true);
@@ -340,6 +350,7 @@ export function useGobernanzaModuloParametrizar({
   useAjustarAlCambiar([open, rutaId, cargarFormularioDetalle, tipoSeleccionado], () => {
     if (!open || !rutaId) {
       setFormularioDetalle(null);
+      setCargandoFormulario(false);
       if (!tipoSeleccionado?.formularioComponent) setFormularioError(null);
       return;
     }
@@ -348,15 +359,22 @@ export function useGobernanzaModuloParametrizar({
   });
 
   useEffect(() => {
-    if (!open || !rutaId) return;
+    if (!open || !rutaId) {
+      detalleSeqRef.current += 1; // lo pedido para la ruta anterior ya no aplica
+      return;
+    }
     void cargarFormularioDetalle(rutaId);
   }, [open, rutaId, cargarFormularioDetalle, tipoSeleccionado]);
 
   /** Pide los tipos de una section; `setTiposLoading(false)` ocurre al terminar. */
-  const cargarTipos = useCallback((sec: string) => fetchGobernanzaModuloTipos(sec)
-    .then((res) => setModuloTipos(Array.isArray(res.tipos) ? res.tipos : []))
-    .catch(() => setModuloTipos([]))
-    .finally(() => setTiposLoading(false)), []);
+  const cargarTipos = useCallback((sec: string) => {
+    const secuencia = ++tiposSeqRef.current;
+    const vigente = () => secuencia === tiposSeqRef.current;
+    return fetchGobernanzaModuloTipos(sec)
+      .then((res) => { if (vigente()) setModuloTipos(Array.isArray(res.tipos) ? res.tipos : []); })
+      .catch(() => { if (vigente()) setModuloTipos([]); })
+      .finally(() => { if (vigente()) setTiposLoading(false); });
+  }, []);
 
   const refrescarTipos = useCallback((sectionOverride?: string) => {
     const sec = canonicalGobernanzaTipoSection(sectionOverride || tipoSectionFiltro);

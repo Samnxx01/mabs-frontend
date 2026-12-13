@@ -8,6 +8,7 @@ import {
 } from '@/app/services/tenantUsuariosService';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
+import { useCierreAltaVigente } from '@/app/hooks/acceso/useCierreAltaVigente';
 
 /** Formulario en blanco del alta directa. */
 const FORMULARIO_INICIAL = {
@@ -37,6 +38,9 @@ export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: Opcio
   const [perfilSelectOpen, setPerfilSelectOpen] = useState(false);
   const perfilSeleccionadoRef = useRef('');
   useEffect(() => { perfilSeleccionadoRef.current = form.perfilSuperAdmin; }); // refleja la última versión sin escribir el ref durante el render
+  // La pantalla recalcula `perfiles` en cada render: se leen por ref para que eso no vuelva a pedir las opciones.
+  const perfilesRef = useRef(perfiles);
+  useEffect(() => { perfilesRef.current = perfiles; });
 
   /** Consulta las opciones con promesas; `loadingOptions` lo enciende `cargarOpciones` o, al abrir, el ajuste de abajo. */
   const consultarOpciones = useCallback(() => obtenerOpcionesRegisUsu()
@@ -53,9 +57,9 @@ export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: Opcio
       setRoles(rolesNuevos);
     })
     .catch(() => {
-      setOptions(perfiles);
+      setOptions(perfilesRef.current);
     })
-    .finally(() => setLoadingOptions(false)), [perfiles]);
+    .finally(() => setLoadingOptions(false)), []);
 
   const cargarOpciones = useCallback(async () => {
     setLoadingOptions(true);
@@ -80,14 +84,17 @@ export function useRegisUsuDirecto({ open, onClose, perfiles, onCreated }: Opcio
     await cargarOpciones();
   });
 
+  const capturarCierre = useCierreAltaVigente({ open, onClose });
   const submit = async (event: FormEvent) => {
+    // Si el diálogo se cierra y se reabre durante el alta, el resultado no cierra la apertura nueva.
+    const cerrarAlConfirmar = capturarCierre();
     event.preventDefault();
     setSaving(true);
     try {
       const mensaje = await crearRegisUsuDirecto(form);
       toast.success(mensaje);
       onCreated?.();
-      onClose();
+      cerrarAlConfirmar();
     } catch (error) {
       toast.error(String((error as Error)?.message || 'No se pudo crear el usuario RegisUsu.'));
     } finally {

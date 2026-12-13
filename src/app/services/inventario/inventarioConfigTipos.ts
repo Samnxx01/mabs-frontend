@@ -206,6 +206,8 @@ export interface DocumentoSoporteTipoConfig {
 export interface InventarioLibroFiscalConfig {
   id: string;
   iud?: string | null;
+  /** Token recibido del servidor para evitar sobrescribir una revisión más reciente. */
+  version?: number;
   codigo: string;
   nombre: string;
   tipoLibro: string;

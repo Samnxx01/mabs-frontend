@@ -331,19 +331,23 @@ export function useDashboard() {
 
   // Sin tenant activo se restablece el alcance por defecto; con tenant se marca la carga (durante el render, sin cascada desde el efecto).
   useAjustarAlCambiar([activeTenantGlobalId, recargaAlcance], () => {
-    if (!activeTenantGlobalId) { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); return; }
+    if (!activeTenantGlobalId) { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); setLoadingParametrizacion(false); return; }
     setLoadingParametrizacion(true);
   }, { incluirMontaje: true });
   useEffect(() => {
     if (!activeTenantGlobalId) return;
+    // Si se elige otro TenantGlobal antes de responder, la respuesta del anterior se descarta.
+    let vigente = true;
     getGovernanceParametrizacionGlobal(activeTenantGlobalId)
       .then((res) => {
+        if (!vigente) return;
         setModoReferir(res?.parametrizacion?.modoReferir ?? 'TODOS');
         setAlcanceMultinivel(res?.parametrizacion?.alcanceMultinivel ?? 'VER');
       })
       // Ante un fallo se asume el alcance más restrictivo.
-      .catch(() => { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); })
-      .finally(() => setLoadingParametrizacion(false));
+      .catch(() => { if (vigente) { setModoReferir('TODOS'); setAlcanceMultinivel('VER'); } })
+      .finally(() => { if (vigente) setLoadingParametrizacion(false); });
+    return () => { vigente = false; };
   }, [activeTenantGlobalId, recargaAlcance]);
 
 
@@ -387,12 +391,10 @@ export function useDashboard() {
     getRegistroListarRegistro().then(aplicarUsuarios).catch(() => { /* se conserva lo visible */ });
   });
 
-  const loadUsuarios = async (): Promise<void> => {
-    setUsuariosLoading(true);
-    try {
-      const res = await getRegistroListarRegistro();
-      aplicarUsuarios(res);
-    } catch {
+  /** Lee el listado; quien la invoque decide si marca `usuariosLoading` antes. */
+  const leerUsuarios = (): Promise<void> => getRegistroListarRegistro()
+    .then(aplicarUsuarios)
+    .catch(() => {
       setCapacidadCerrarSesiones({
         permitido: false,
         alcance: null,
@@ -406,14 +408,20 @@ export function useDashboard() {
         buttonId: USER_MANAGEMENT_ACTION_IDS.MANAGE_SESSION_CLOSURE_POLICY,
       });
       toast.error('Error cargando usuarios');
-    }
-    finally { setUsuariosLoading(false); }
+    })
+    .finally(() => { setUsuariosLoading(false); });
+
+  /** Recarga marcando `usuariosLoading` (acciones). */
+  const loadUsuarios = (): Promise<void> => {
+    setUsuariosLoading(true);
+    return leerUsuarios();
   };
 
   // Cuando presencia informa una conexion/desconexion, vuelve a consultar la
   // fecha persistida por el backend para no dejar una hora anterior en tabla.
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- loadUsuarios se recrea en cada render y la consulta solo debe repetirse al cambiar la firma de presencia; además es una carga asíncrona compartida (marca la carga al iniciar) y reescribirla cambiaría cuándo se pide
-  useEffect(() => { void loadUsuarios(); }, [onlineUsersSignature]);
+  useAjustarAlCambiar([onlineUsersSignature], () => setUsuariosLoading(true), { incluirMontaje: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- leerUsuarios se recrea en cada render y la consulta solo debe repetirse al cambiar la firma de presencia
+  useEffect(() => { void leerUsuarios(); }, [onlineUsersSignature]);
 
 
   const filteredUsuarios = useMemo(() => {

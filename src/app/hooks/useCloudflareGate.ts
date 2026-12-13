@@ -21,13 +21,16 @@ export function useCloudflareGate(captcha: Pick<TurnstileGate, 'ready'>, accion:
     setAbierto(true);
   }, [captcha.ready]);
 
-  useEffect(() => {
-    if (!pendiente || !captcha.ready) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Al verificarse el captcha se cierra el modal y se ejecuta la acción pendiente; es una reacción a un cambio externo (captcha.ready) que además dispara un efecto secundario.
+  // Al verificarse con una acción pendiente se cierra el modal durante el render y el efecto ejecuta la acción una vez.
+  const [verificaciones, setVerificaciones] = useState(0);
+  if (pendiente && captcha.ready) {
     setPendiente(false);
     setAbierto(false);
-    void accionRef.current();
-  }, [pendiente, captcha.ready]);
+    setVerificaciones((n) => n + 1);
+  }
+  useEffect(() => {
+    if (verificaciones) void accionRef.current();
+  }, [verificaciones]);
 
   const onOpenChange = useCallback((value: boolean) => {
     setAbierto(value);

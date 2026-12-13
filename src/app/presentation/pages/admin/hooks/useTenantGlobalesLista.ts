@@ -21,27 +21,30 @@ export function useTenantGlobalesLista() {
   const [actor, setActor] = useState<ActorContext | null>(null);
   const [query, setQuery] = useState('');
 
-  const loadTenantGlobales = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await getTipoListarGlobalesContextoRoles();
+  /** Lee los tenant globales; quien la invoque decide si marca carga y limpia el error antes. */
+  const leer = useCallback((): Promise<void> => getTipoListarGlobalesContextoRoles()
+    .then((res) => {
       setRows(filasUnicasTenantGlobal(pickRows(res)));
       setActor(pickActor(res));
-    } catch (e: unknown) {
+    })
+    .catch((e: unknown) => {
       const msg = e instanceof Error ? e.message : 'No se pudieron cargar los tenant globales';
       setError(msg);
       setRows([]);
       setActor(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Recarga a petición. */
+  const loadTenantGlobales = useCallback((): Promise<void> => {
+    setLoading(true);
+    setError('');
+    return leer();
+  }, [leer]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void loadTenantGlobales();
-  }, [loadTenantGlobales]);
+    void leer();
+  }, [leer]);
 
   const filtered = useMemo(() => filtrarTenantGlobales(rows, query), [rows, query]);
   const sesionListadoPlataforma = esSesionListadoPlataforma(actor);

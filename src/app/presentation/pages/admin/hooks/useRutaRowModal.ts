@@ -13,8 +13,8 @@ export function useRutaRowModal(route: Route, actions: UiActionDef<Route>[]) {
   const handled = useRef('');
   const revision = useRef(0);
   useEffect(() => () => { revision.current++; }, []);
-  const open = async (actionId: string) => {
-    if (actionId === 'ruta-auditoria') { setAuditOpen(true); return; }
+  /** Ejecuta una acción de la fila distinta de la auditoría (que solo abre su modal). */
+  const ejecutarAccion = async (actionId: string) => {
     const action = actions.find((item) => item.id === actionId);
     if (!action || action.isDisabled?.(route)) return;
     if (actionId !== ROUTE_ROW_ACTION_IDS.PREVIEW) { action.onClick(route); return; }
@@ -47,15 +47,29 @@ export function useRutaRowModal(route: Route, actions: UiActionDef<Route>[]) {
       if (current === revision.current) previewing.current = false;
     }
   };
+
+  const open = async (actionId: string) => {
+    if (actionId === 'ruta-auditoria') { setAuditOpen(true); return; }
+    await ejecutarAccion(actionId);
+  };
+  // La auditoría pedida por la URL se abre durante el render, una vez por cada cambio de la consulta atendida.
+  const consultaUrl = new URLSearchParams(location.search);
+  const accionUrl = consultaUrl.get('accionRuta');
+  const atendible = Boolean(accionUrl) && consultaUrl.get('rutaId') === resolveRouteApiId(route)
+    && (accionUrl === 'ruta-auditoria' || actions.some((item) => item.id === accionUrl));
+  const [urlAtendida, setUrlAtendida] = useState('');
+  if (atendible && urlAtendida !== location.search) {
+    setUrlAtendida(location.search);
+    if (accionUrl === 'ruta-auditoria') setAuditOpen(true);
+  }
   useEffect(() => {
     const search = new URLSearchParams(location.search);
     const actionId = search.get('accionRuta');
     if (!actionId || search.get('rutaId') !== resolveRouteApiId(route) || handled.current === location.search) return;
     if (actionId !== 'ruta-auditoria' && !actions.some((item) => item.id === actionId)) return;
     handled.current = location.search;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
-    void open(actionId);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` se recrea en cada render; la bandera `handled` ya evita abrir dos veces la misma acción
+    if (actionId !== 'ruta-auditoria') void ejecutarAccion(actionId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `ejecutarAccion` se recrea en cada render; la bandera `handled` ya evita abrir dos veces la misma acción
   }, [location.search, route, actions]);
   return { open, auditOpen, setAuditOpen };
 }

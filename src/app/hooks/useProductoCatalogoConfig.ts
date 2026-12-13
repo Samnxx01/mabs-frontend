@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import productosService, { type ProductoCatalogoLimites } from '@/app/services/productosService';
 import { cacheMiniCartConfig, mapLimitesToMiniCartConfig } from '@/app/config/miniCartConfig';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 export const DEFAULT_PRODUCTO_CATALOGO_LIMITES: ProductoCatalogoLimites = {
   nombreMax: 120,
@@ -18,22 +19,25 @@ export function useProductoCatalogoConfig(options: { autoLoad?: boolean } = {}) 
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  const load = useCallback(async (): Promise<ProductoCatalogoLimites> => {
-    setLoading(true);
-    try {
-      const data = await productosService.obtenerLimitesCatalogo();
+  /** Lee los límites sin marcar `loading`: lo marcan `load` o el ajuste en render. */
+  const leer = useCallback((): Promise<ProductoCatalogoLimites> => productosService.obtenerLimitesCatalogo()
+    .then((data) => {
       const merged = { ...DEFAULT_PRODUCTO_CATALOGO_LIMITES, ...data };
       setConfig(merged);
       setLoaded(true);
       return merged;
-    } catch {
+    })
+    .catch(() => {
       setConfig(DEFAULT_PRODUCTO_CATALOGO_LIMITES);
       setLoaded(true);
       return DEFAULT_PRODUCTO_CATALOGO_LIMITES;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  const load = useCallback(async (): Promise<ProductoCatalogoLimites> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
 
   const save = useCallback(async (payload?: Partial<ProductoCatalogoLimites>): Promise<ProductoCatalogoLimites> => {
     setSaving(true);
@@ -57,10 +61,11 @@ export function useProductoCatalogoConfig(options: { autoLoad?: boolean } = {}) 
     setConfig(DEFAULT_PRODUCTO_CATALOGO_LIMITES);
   }, []);
 
+  // La carga automática marca `loading` durante el render; el efecto solo lee.
+  useAjustarAlCambiar([autoLoad], () => { if (autoLoad) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load es también la recarga pública y marca loading al iniciar; la carga automática debe arrancar aquí.
-    if (autoLoad) void load();
-  }, [autoLoad, load]);
+    if (autoLoad) void leer();
+  }, [autoLoad, leer]);
 
   return {
     config,

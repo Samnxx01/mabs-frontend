@@ -83,7 +83,7 @@ export function usePublicidadPanel() {
   });
 
   const acciones = useAccionesPublicidad({
-    form, setForm, editandoId, setEditandoId, setImagenesActuales, setEtiquetaNueva, setFormularioAbierto,
+    form, setForm, editandoId, setEditandoId, setImagenesActuales, setEtiquetaNueva, setPrioridadTocada, setFormularioAbierto,
     etiquetasExistentes, setEtiquetasServidor, setError, setSuccess, fetchData,
   });
 

@@ -4,6 +4,7 @@ import reglasContablesService, {
   type ReglaContable,
   type TipoReglaContable,
 } from '@/app/services/reglasContablesService';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 export type UseReglasContablesOptions = {
   /** Solo reglas activas vía GET /api/inventario/config/reglas-contables */
@@ -44,31 +45,44 @@ export function useReglasContables({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Lee sin marcar la carga ni limpiar el error: eso lo hacen `recargar` o el ajuste en render. */
+  const leer = useCallback((): Promise<ReglaContable[]> => {
+    if (!enabled) return Promise.resolve([]);
+    const consulta = activas
+      ? reglasContablesService.listarActivas()
+      : reglasContablesService.listarAdmin();
+    return consulta
+      .then((data) => {
+        const filtradas = filtrarReglas(data, tipo, aplicaEn);
+        setReglas(filtradas);
+        return filtradas;
+      })
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'Error cargando reglas';
+        setError(msg);
+        setReglas([]);
+        return [] as ReglaContable[];
+      })
+      .finally(() => { setLoading(false); });
+  }, [activas, tipo, aplicaEn, enabled]);
+
+  /** Recarga a petición: marca la carga, limpia el error y vuelve a leer. */
   const recargar = useCallback(async (): Promise<ReglaContable[]> => {
     if (!enabled) return [];
     setLoading(true);
     setError(null);
-    try {
-      const data = activas
-        ? await reglasContablesService.listarActivas()
-        : await reglasContablesService.listarAdmin();
-      const filtradas = filtrarReglas(data, tipo, aplicaEn);
-      setReglas(filtradas);
-      return filtradas;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message.replace(/^\[\d+\]\s*/, '') : 'Error cargando reglas';
-      setError(msg);
-      setReglas([]);
-      return [];
-    } finally {
-      setLoading(false);
-    }
-  }, [activas, tipo, aplicaEn, enabled]);
+    return leer();
+  }, [enabled, leer]);
 
+  // Al montar o al cambiar las entradas se marca la carga durante el render; el efecto solo lee.
+  useAjustarAlCambiar([activas, tipo, aplicaEn, enabled, refreshKey], () => {
+    if (!enabled) return;
+    setLoading(true);
+    setError(null);
+  }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- recargar es también la recarga pública y marca loading/error al iniciar; depende de filtros/enabled/refreshKey y la lectura debe arrancar aquí.
-    void recargar();
-  }, [recargar, refreshKey]);
+    void leer();
+  }, [leer, refreshKey]);
 
   const resolverPorCodigo = useCallback(
     (codigo: string) => reglas.find((r) => r.codigo === codigo),

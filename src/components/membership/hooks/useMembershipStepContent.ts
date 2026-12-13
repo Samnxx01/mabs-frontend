@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import carritoService from '@/app/services/carritoService';
 import metodoPagoService, { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
 import type { CambiarCampoFormulario } from './membershipStepTipos';
@@ -43,13 +44,16 @@ export function useMembershipStepContent({
   const [cargandoMetodosPago, setCargandoMetodosPago] = useState(true);
   const [errorMetodosPago, setErrorMetodosPago] = useState('');
 
+  // Se muestra "cargando" y se limpia el error antes de cada consulta (paso, contexto, carrito o sesión).
+  useAjustarAlCambiar([carritoId, contextoPago, step, token], () => {
+    if (step !== 2) return;
+    setCargandoMetodosPago(true);
+    setErrorMetodosPago('');
+  });
+
   useEffect(() => {
     if (step !== 2) return;
     let mounted = true;
-    // Se muestra "cargando" y se limpia el error antes de cada consulta (cambio de contexto o carrito).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- arranca la carga: el estado debe reflejarse antes de la respuesta
-    setCargandoMetodosPago(true);
-    setErrorMetodosPago('');
     const consulta = contextoPago === 'PRODUCTO'
       ? carritoService.listarMetodosPagoProducto(carritoId || '')
       : metodoPagoService.listarPadresReferido(token);

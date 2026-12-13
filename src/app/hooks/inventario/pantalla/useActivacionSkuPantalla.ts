@@ -73,6 +73,7 @@ export function useActivacionSkuPantalla(catalogo: CatalogoSkuPantalla, puedeGes
             setSaving(true);
             await productosService.eliminarProductoAdmin(productoId);
             setProductosSku((prev) => prev.filter((item) => getProductoId(item) !== productoId));
+            setSkusInactivos((prev) => prev.filter((item) => getProductoId(item) !== productoId));
             toast.success('SKU eliminado.');
         }
         catch (error: unknown) {
@@ -124,6 +125,7 @@ export function useActivacionSkuPantalla(catalogo: CatalogoSkuPantalla, puedeGes
             if (exitosos.length > 0) {
                 const eliminadosSet = new Set(exitosos);
                 setProductosSku((prev) => prev.filter((item) => !eliminadosSet.has(getProductoId(item))));
+                setSkusInactivos((prev) => prev.filter((item) => !eliminadosSet.has(getProductoId(item))));
             }
             if (fallidos.length === 0) {
                 toast.success(`${exitosos.length} SKU(s) eliminados.`);

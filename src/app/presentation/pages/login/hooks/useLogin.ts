@@ -44,7 +44,8 @@ export function useLogin() {
 
   const fondoListo = useImagenPrecargada(backgroundUrl);
 
-  const [rememberCredentials, setRememberCredentials] = useState<boolean>(false);
+  // Nace marcado si hay credenciales guardadas; el efecto de abajo rellena el formulario con ellas.
+  const [rememberCredentials, setRememberCredentials] = useState<boolean>(() => Boolean(readSavedLoginCredentials()));
 
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
@@ -67,7 +68,6 @@ export function useLogin() {
       correo: savedCredentials.correo,
       password: '',
     });
-    setRememberCredentials(true);
   }, [form]);
 
 

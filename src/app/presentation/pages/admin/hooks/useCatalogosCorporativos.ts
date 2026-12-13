@@ -10,7 +10,7 @@ import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 export function useCatalogosCorporativos() {
   const [catalogos, setCatalogos] = useState<CatalogoCorporativo[]>([]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [seeding, setSeeding] = useState(false);
 
@@ -29,23 +29,24 @@ export function useCatalogosCorporativos() {
   const [editItem, setEditItem] = useState<CatalogoCorporativo | null>(null);
 
 
-  const cargarCatalogos = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await catalogoCorporativoService.listar();
-      setCatalogos(res?.data ?? []);
-    } catch (error: unknown) {
+  /** Lee los catálogos; quien la invoque decide si marca `loading` antes. */
+  const leerCatalogos = useCallback((): Promise<void> => catalogoCorporativoService.listar()
+    .then((res) => { setCatalogos(res?.data ?? []); })
+    .catch((error: unknown) => {
       toast.error((error as Error)?.message || 'Error cargando catálogos');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargarCatalogos = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leerCatalogos();
+  }, [leerCatalogos]);
 
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarCatalogos();
-  }, [cargarCatalogos]);
+    void leerCatalogos();
+  }, [leerCatalogos]);
 
   // Catálogos cambiados en otra sesión: se actualiza la lista sin indicador de carga; el formulario no se toca.
   useCorporativoRealtime(async () => {

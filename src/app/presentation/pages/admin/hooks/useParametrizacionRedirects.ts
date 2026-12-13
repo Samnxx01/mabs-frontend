@@ -10,6 +10,7 @@ import { getRouteCatalog, type RouteCatalogItem } from '@/app/services/routeServ
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import { adminEntityId } from '@/app/utils/adminEntityId';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import {
   EMPTY_FORM,
   GLOBAL_SCOPE_VALUE,
@@ -52,31 +53,35 @@ export function useParametrizacionRedirects() {
       : undefined,
   });
 
-  const loadData = async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const [brandingData, catalog, jerarquia] = await Promise.all([
-        obtenerBrandingPrivado(getBrandingScopeParams()),
-        getRouteCatalog(),
-        isTenantSuperAdmin ? getJerarquiaUsuarios() : Promise.resolve(null),
-      ]);
-
+  /** Lee branding, rutas y alcances; quien la invoque decide si marca `loading` antes. */
+  const leerDatos = (): Promise<void> => Promise.all([
+    obtenerBrandingPrivado(getBrandingScopeParams()),
+    getRouteCatalog(),
+    isTenantSuperAdmin ? getJerarquiaUsuarios() : Promise.resolve(null),
+  ])
+    .then(([brandingData, catalog, jerarquia]) => {
       setScopeOptions(construirOpcionesScope(jerarquia?.tenantsGlobales || []));
       setBranding(brandingData || {});
       setRouteCatalog(Array.isArray(catalog) ? catalog : []);
       setForm(hidratarFormularioRedirects(brandingData || {}));
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error(error);
       toast.error('No se pudo cargar la parametrizacion de redirects.');
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); });
+
+  /** Recarga marcando `loading` (acciones). */
+  const loadData = (): Promise<void> => {
+    setLoading(true);
+    return leerDatos();
   };
 
+  // Al cambiar el alcance elegido: marca la carga durante el render (`loading` ya nace en true al montar).
+  useAjustarAlCambiar([selectedScopeValue], () => setLoading(true));
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void loadData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- se recarga solo al cambiar el alcance elegido; loadData se recrea en cada render
+    void leerDatos();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- se recarga solo al cambiar el alcance elegido; leerDatos se recrea en cada render
   }, [selectedScopeValue]);
 
   const routePaths = pathsDeCatalogo(routeCatalog);

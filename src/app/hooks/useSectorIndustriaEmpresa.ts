@@ -1,6 +1,6 @@
 /** @module Estado, efectos y feedback de SectorIndustriaEmpresa. Delega reglas y persistencia al servicio de dominio. */
 import { cargarSectorExistente, cargarPerfilesSector, guardarSectorEmpresa, prepararEdicionSector, eliminarSectorEmpresa, permisosSector, type SectorEmpresa } from '@/app/services/admin/sectorIndustriaDominioService';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { toast } from 'react-toastify';
 interface RepresentanteLegal {
@@ -29,39 +29,37 @@ export function useSectorIndustriaEmpresa() {
 
   const [perfiles, setPerfiles] = useState<PerfilEmpresa[]>([]);
   const [sectorExistente, setSectorExistente] = useState<SectorEmpresa | null>(null);
-  const [loading, setLoading] = useState(false);
+  // Nace en true porque los perfiles se leen al montar.
+  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ sector_empresarial: '', numero_empleados: '' });
   const [formLoading, setFormLoading] = useState(false);
   const [editando, setEditando] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // 🔍 CARGAR SECTOR EXISTENTE
-  const fetchSectorEmpresarial = async () => {
-    try {
-      setSectorExistente(await cargarSectorExistente());
-    } catch {
-      setSectorExistente(null);
-    }
-  };
+  const fetchSectorEmpresarial = useCallback((): Promise<void> => cargarSectorExistente()
+    .then((sector) => { setSectorExistente(sector); })
+    .catch(() => { setSectorExistente(null); }), []);
 
   // 🔍 CARGAR PERFILES CORPORATIVOS (Tipos de Sociedad)
-  const fetchPerfiles = async () => {
-    setLoading(true);
-    try {
-      setPerfiles(await cargarPerfilesSector());
-    } catch {
+  const leerPerfiles = useCallback((): Promise<void> => cargarPerfilesSector()
+    .then((lista) => { setPerfiles(lista); })
+    .catch(() => {
       toast.error('Error al cargar información corporativa');
       setPerfiles([]);
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Relee los perfiles mostrando la carga. */
+  const fetchPerfiles = async () => {
+    setLoading(true);
+    await leerPerfiles();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchPerfiles marca loading al iniciar y es la carga inicial al montar (también refresca por tiempo real); la lectura debe arrancar aquí.
-    fetchSectorEmpresarial();
-    fetchPerfiles();
-  }, []);
+    void fetchSectorEmpresarial();
+    void leerPerfiles();
+  }, [fetchSectorEmpresarial, leerPerfiles]);
 
   useCorporativoRealtime(() => fetchSectorEmpresarial(), ['sectores']);
 

@@ -15,16 +15,14 @@ export function useCatalogoTiemposSeguridad({ open, onOpenChange, onSaved }: { o
   const [editando, setEditando] = useState<number | null>(null), [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(false), [saving, setSaving] = useState(false), [error, setError] = useState('');
   /** Lee el catálogo; quien la invoque decide si marca `loading` antes. */
-  const leer = useCallback(async () => {
-    try { const cfg = await seguridadAlertasService.obtener(); setItems(cfg.catalogoTiempos || []); setDirty(false); setCantidad(''); setUnidad(''); setEditando(null); }
-    catch (e) { const msg = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.'; setError(msg); toast.error(msg); }
-    finally { setLoading(false); }
-  }, []);
+  const leer = useCallback((): Promise<void> => seguridadAlertasService.obtener()
+    .then((cfg) => { setItems(cfg.catalogoTiempos || []); setDirty(false); setCantidad(''); setUnidad(''); setEditando(null); })
+    .catch((e) => { const msg = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.'; setError(msg); toast.error(msg); })
+    .finally(() => { setLoading(false); }), []);
   /** Recarga marcando `loading` (tiempo real). */
   const cargar = useCallback(async () => { setLoading(true); setError(''); await leer(); }, [leer]);
   // Al abrir: marca la carga durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open, leer], () => { if (open) { setLoading(true); setError(''); } }, { incluirMontaje: true });
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
   useEffect(() => { if (open) void leer(); }, [open, leer]);
   useParametrizacionRealtime(['seguridad'], cargar, open && !saving, dirty);
   const agregar = () => {

@@ -93,30 +93,54 @@ export function useHerenciaGlobalRegla() {
   const habilitado = catalogo?.tenantGlobal === tenantId && !loadingCatalogo
     && (modo === 'TENANT' || Boolean(usuarioId));
 
+  /** Pide el catálogo del tenant sin marcar la carga; sin tenant solo invalida la petición anterior. */
+  const leerCatalogo = useCallback((id: string): Promise<CatalogoHerenciaGlobal | null> => {
+    if (!activo.current || id !== tenantActual.current) return Promise.resolve(null);
+    const solicitud = ++solicitudCatalogo.current;
+    if (!id) return Promise.resolve(null);
+    const vigente = () => activo.current && solicitud === solicitudCatalogo.current && id === tenantActual.current;
+    return getCatalogo(id)
+      .then((res) => {
+        if (!vigente()) return null;
+        const data = (res?.data ?? null) as CatalogoHerenciaGlobal | null;
+        setCatalogo(data);
+        return data;
+      })
+      .catch((error) => {
+        if (!vigente()) return null;
+        setCatalogo(null);
+        toast.error(mensajeError(error, 'No se pudo cargar la regla global del tenant.'));
+        return null;
+      })
+      .finally(() => { if (vigente()) setLoadingCatalogo(false); });
+  }, []);
+
+  /** Recarga a petición (guardado, eliminación o tiempo real): marca la carga y vuelve a leer. */
   const cargarCatalogo = useCallback(async (id: string): Promise<CatalogoHerenciaGlobal | null> => {
     if (!activo.current || id !== tenantActual.current) return null;
-    const solicitud = ++solicitudCatalogo.current;
-    if (!id) {
-      setCatalogo(null);
-      setLoadingCatalogo(false);
-      return null;
-    }
-    setLoadingCatalogo(true);
-    try {
-      const res = await getCatalogo(id);
-      if (!activo.current || solicitud !== solicitudCatalogo.current || id !== tenantActual.current) return null;
-      const data = (res?.data ?? null) as CatalogoHerenciaGlobal | null;
-      setCatalogo(data);
-      return data;
-    } catch (error) {
-      if (!activo.current || solicitud !== solicitudCatalogo.current || id !== tenantActual.current) return null;
-      setCatalogo(null);
-      toast.error(mensajeError(error, 'No se pudo cargar la regla global del tenant.'));
-      return null;
-    } finally {
-      if (activo.current && solicitud === solicitudCatalogo.current && id === tenantActual.current) setLoadingCatalogo(false);
-    }
-  }, []);
+    if (id) setLoadingCatalogo(true);
+    else { setCatalogo(null); setLoadingCatalogo(false); }
+    return leerCatalogo(id);
+  }, [leerCatalogo]);
+
+  // Al cambiar de tenant se limpia la selección y se marca la carga de su catálogo durante el render.
+  const [tenantPrevio, setTenantPrevio] = useState(tenantId);
+  if (tenantPrevio !== tenantId) {
+    setTenantPrevio(tenantId);
+    setUsuarioId('');
+    aplicarSeleccionDe(null);
+    if (tenantId) setLoadingCatalogo(true);
+    else { setCatalogo(null); setLoadingCatalogo(false); }
+  }
+
+  // Solo al cambiar de modo o al cargar otro tenant se reinicia la selección: un refresco por tiempo real no pisa la edicion.
+  const tenantCatalogoId = catalogo?.tenantGlobal ?? '';
+  const [edicionPrevia, setEdicionPrevia] = useState({ modo, tenantCatalogoId });
+  if (edicionPrevia.modo !== modo || edicionPrevia.tenantCatalogoId !== tenantCatalogoId) {
+    setEdicionPrevia({ modo, tenantCatalogoId });
+    setUsuarioId('');
+    aplicarSeleccionDe(modo === 'TENANT' ? { asignacion: catalogo?.tenantAsignacion ?? null } : null);
+  }
 
   useEffect(() => {
     let vigente = true;
@@ -139,20 +163,8 @@ export function useHerenciaGlobalRegla() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Al cambiar de tenant se limpia la selección y se lee su catálogo; aplicarSeleccionDe y cargarCatalogo validan refs de vigencia y marcan loadingCatalogo antes de pedir, no ajustable en render sin leer refs.
-    setUsuarioId('');
-    aplicarSeleccionDe(null);
-    void cargarCatalogo(tenantId);
-  }, [tenantId, cargarCatalogo, aplicarSeleccionDe]);
-
-  const tenantCatalogoId = catalogo?.tenantGlobal ?? '';
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Al cambiar de modo o de catálogo cargado se reinicia la selección con aplicarSeleccionDe (escribe estado y refs de edición); no ajustable en render sin leer/escribir refs.
-    setUsuarioId('');
-    aplicarSeleccionDe(modo === 'TENANT' ? { asignacion: catalogo?.tenantAsignacion ?? null } : null);
-    // Solo al cambiar de modo o al cargar otro tenant: un refresco por tiempo real no pisa la edicion.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modo, tenantCatalogoId, aplicarSeleccionDe]);
+    void leerCatalogo(tenantId);
+  }, [tenantId, leerCatalogo]);
 
   useCambiosHerenciaGlobal(tenantId, cargarCatalogo);
 

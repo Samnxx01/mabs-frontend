@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
@@ -43,9 +43,12 @@ export function useTenantDbManager() {
   // ── Estado general ──
   const [configs, setConfigs] = useState<TenantDbConfig[]>([]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [connectivityLoadingId, setConnectivityLoadingId] = useState<string | null>(null);
+  // Conexiones con una prueba de conectividad o un cambio de entorno en curso.
+  const probandoRef = useRef(new Set<string>());
+  const marcandoRef = useRef(new Set<string>());
 
   // Diálogo de estado del sync (solo lectura).
   const [dlgEstadoSync, setDlgEstadoSync] = useState(false);
@@ -66,23 +69,25 @@ export function useTenantDbManager() {
   // ── Parametrización de contenedores ──
   const [tenantsDisponibles, setTenantsDisponibles] = useState<TenantDisponible[]>([]);
 
-  const [tenantsLoading, setTenantsLoading] = useState(false);
+  const [tenantsLoading, setTenantsLoading] = useState(true);
 
   const [apisDominios, setApisDominios] = useState<{ iud: string; etiquetas: string; dominio: string }[]>([]);
 
   // ─── Carga ────────────────────────────────────────────────────────────────
 
-  const cargarConfigs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await tenantDbService.listarActivos();
-      setConfigs(res?.data ?? []);
-    } catch (err: unknown) {
+  /** Lee las configuraciones activas; quien la invoque decide si marca `loading` antes. */
+  const leerConfigs = useCallback((): Promise<void> => tenantDbService.listarActivos()
+    .then((res) => { setConfigs(res?.data ?? []); })
+    .catch((err: unknown) => {
       toast.error((err as Error)?.message ?? 'Error cargando configuraciones');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargarConfigs = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leerConfigs();
+  }, [leerConfigs]);
 
   const cargarPool = useCallback(async () => {
     setPoolLoading(true);
@@ -96,26 +101,19 @@ export function useTenantDbManager() {
     }
   }, []);
 
-  const cargarTenantsDisponibles = useCallback(async () => {
-    setTenantsLoading(true);
-    try {
-      const res = await tenantDbService.listarTenantDisponibles();
-      setTenantsDisponibles(res?.data ?? []);
-    } catch (err: unknown) {
+  /** Carga inicial de tenants; `tenantsLoading` nace en true. */
+  const cargarTenantsDisponibles = useCallback((): Promise<void> => tenantDbService.listarTenantDisponibles()
+    .then((res) => { setTenantsDisponibles(res?.data ?? []); })
+    .catch((err: unknown) => {
       toast.error((err as Error)?.message ?? 'Error cargando tenants disponibles');
-    } finally {
-      setTenantsLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setTenantsLoading(false); }), []);
 
-  const cargarApisDominios = useCallback(async () => {
-    try {
-      const res = await tenantDbService.listarApisDominios();
-      setApisDominios(Array.isArray(res?.data) ? res.data : []);
-    } catch (err: unknown) {
+  const cargarApisDominios = useCallback((): Promise<void> => tenantDbService.listarApisDominios()
+    .then((res) => { setApisDominios(Array.isArray(res?.data) ? res.data : []); })
+    .catch((err: unknown) => {
       toast.error((err as Error)?.message ?? 'Error cargando dominios');
-    }
-  }, []);
+    }), []);
 
   const contenedores = useContenedoresTenant({ esSuperAdmin });
   const {
@@ -126,11 +124,10 @@ export function useTenantDbManager() {
   } = contenedores;
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarConfigs();
+    void leerConfigs();
     void cargarTenantsDisponibles();
     void cargarApisDominios();
-  }, [cargarConfigs, cargarTenantsDisponibles, cargarApisDominios]);
+  }, [leerConfigs, cargarTenantsDisponibles, cargarApisDominios]);
 
   /**
    * Cambió una conexión, sincronización o migración en otra sesión: se vuelven a consultar los listados sin
@@ -225,12 +222,17 @@ export function useTenantDbManager() {
       cancelButtonText: 'Cancelar',
     });
     if (!confirmacion.isConfirmed) return;
+    const configId = resolverConfigId(config);
+    if (marcandoRef.current.has(configId)) return;
+    marcandoRef.current.add(configId);
     try {
-      const res = await tenantDbService.marcarEntorno(resolverConfigId(config), aProductiva);
+      const res = await tenantDbService.marcarEntorno(configId, aProductiva);
       toast.success(res.msg);
       await Promise.all([cargarConfigs(), cargarPool()]);
     } catch (err: unknown) {
       toast.error((err as Error)?.message ?? 'No se pudo cambiar el entorno');
+    } finally {
+      marcandoRef.current.delete(configId);
     }
   };
 
@@ -238,6 +240,8 @@ export function useTenantDbManager() {
 
   const handleProbarConectividad = async (config: TenantDbConfig) => {
     const configId = resolverConfigId(config);
+    if (probandoRef.current.has(configId)) return;
+    probandoRef.current.add(configId);
     setConnectivityLoadingId(configId);
     try {
       const res = await tenantDbService.migrarSchemas(configId);
@@ -246,7 +250,9 @@ export function useTenantDbManager() {
     } catch (err: unknown) {
       toast.error((err as Error)?.message ?? 'No se pudo validar la conectividad de la BD');
     } finally {
-      setConnectivityLoadingId(null);
+      probandoRef.current.delete(configId);
+      // Si queda otra prueba en curso, el indicador vuelve a ella.
+      setConnectivityLoadingId((actual) => (actual === configId ? Array.from(probandoRef.current).pop() ?? null : actual));
     }
   };
 

@@ -4,9 +4,18 @@ import { toast } from 'react-toastify';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { conservarElementos } from '@/app/utils/conservarIgual';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { DATOS_FACTURACION_INVITADO_KEY } from '@/app/utils/billingStorageKey';
 import { getCarritoCatalogosFacturacion } from '@/app/services/comun/datosFacturacionInvitadoModalService';
 import { TipoPersonaFacturacion, DatosFacturacionInvitado, FacturacionDraft, INITIAL_DRAFT, FacturacionCatalogos, PROGRESO_FACTURACION_KEY, ProgresoFacturacion, leerProgresoFacturacion, limpiarProgresoFacturacion, esDocumentoEmpresa, readDatosFacturacionInvitado, DatosFacturacionInvitadoModalProps } from './datosFacturacionInvitadoModalTipos';
+
+/** El número cumple la longitud y el formato que pide su tipo de documento. */
+const numeroValido = (
+  numero: string,
+  validacion: NonNullable<FacturacionCatalogos['tiposDocumento'][number]['validacion']>
+): boolean =>
+  numero.length >= validacion.minLength && numero.length <= validacion.maxLength
+  && (validacion.soloNumeros ? /^\d+$/.test(numero) : /^[a-zA-Z0-9]+$/.test(numero));
 
 /**
  * Estado, efectos y acciones de DatosFacturacionInvitadoModal. Las llamadas HTTP van por los servicios;
@@ -117,16 +126,19 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
   };
 
 
-  useEffect(() => {
+  // Documento del último progreso restaurado; un efecto lo pasa al ref antes de la verificación.
+  const [restaurado, setRestaurado] = useState<{ numero: string } | null>(null);
+
+  // Al abrir (o cambiar los datos sugeridos) se restaura el borrador y se marca la carga de catálogos durante el render.
+  useAjustarAlCambiar([open, persistDraft, initialData], () => {
     if (!open) return;
     if (persistDraft) {
       const saved = readDatosFacturacionInvitado();
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- restaura el borrador desde almacenamiento al abrir y a la vez fija documentoRestauradoRef, que el efecto siguiente lee en el mismo ciclo; llevarlo al render exigiría escribir ese ref durante el render y cambiaría el orden de la verificación
       if (saved) setDraft((current) => ({ ...current, ...saved }));
     } else {
       const progreso = leerProgresoFacturacion();
       if (progreso?.draft?.numeroDocumento) {
-        documentoRestauradoRef.current = progreso.draft.numeroDocumento.trim();
+        setRestaurado({ numero: progreso.draft.numeroDocumento.trim() });
         setDraft({ ...INITIAL_DRAFT, ...progreso.draft });
         setRequiereVerificacion(progreso.requiereVerificacion);
         setCorreoEnmascarado(progreso.correoEnmascarado);
@@ -141,6 +153,14 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
     }
     setLoadingCatalogos(true);
     setCatalogosError('');
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (restaurado) documentoRestauradoRef.current = restaurado.numero;
+  }, [restaurado]);
+
+  useEffect(() => {
+    if (!open) return;
     getCarritoCatalogosFacturacion()
       .then((response) => {
         const next = response?.data as FacturacionCatalogos;
@@ -208,19 +228,20 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
   };
 
 
+  // Un documento incompleto o mal formado reinicia la verificación durante el render.
+  useAjustarAlCambiar([draft.numeroDocumento, draft.tipoDocumento, open, validacionDocumento], () => {
+    if (!open || !draft.tipoDocumento || !draft.numeroDocumento || !validacionDocumento) return;
+    if (numeroValido(draft.numeroDocumento.trim(), validacionDocumento)) return;
+    setTerceroEncontrado(false);
+    setBloqueadoPorPerfilCliente(false);
+    setRequiereVerificacion(false);
+    setCodigoEnviado(false);
+  });
+
   useEffect(() => {
     if (!open || !draft.tipoDocumento || !draft.numeroDocumento || !validacionDocumento) return;
     const numero = draft.numeroDocumento.trim();
-    const longitudValida = numero.length >= validacionDocumento.minLength && numero.length <= validacionDocumento.maxLength;
-    const formatoValido = validacionDocumento.soloNumeros ? /^\d+$/.test(numero) : /^[a-zA-Z0-9]+$/.test(numero);
-    if (!longitudValida || !formatoValido) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- el reinicio de la verificación depende de documentoRestauradoRef (ref) y del temporizador de búsqueda del mismo efecto; derivarlo en render cambiaría cuándo se consulta el tercero
-      setTerceroEncontrado(false);
-      setBloqueadoPorPerfilCliente(false);
-      setRequiereVerificacion(false);
-      setCodigoEnviado(false);
-      return;
-    }
+    if (!numeroValido(numero, validacionDocumento)) return;
 
     // Progreso restaurado: conserva el estado de verificación (código enviado / tercero verificado).
     if (documentoRestauradoRef.current === numero) return;

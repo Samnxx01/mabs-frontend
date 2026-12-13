@@ -1,5 +1,6 @@
 // Productos asignables a una regla contable y su selección.
 import { useEffect, useRef, useState } from 'react';
+import { useAjustarAlCambiar } from '../../../hooks/useAjustarAlCambiar';
 import reglasContablesService, {
   type AplicaEnRegla,
   type ProductoEnCategoria,
@@ -34,17 +35,26 @@ export function useReglaProductosMatriz({ codigo, categorias, selectedIds, onCha
   /** El catálogo general de productos puede listarse sin filtrar por categoría. */
   const permiteSinCategorias = catalogo === 'GENERAL' || (!catalogo && ambito === 'COMPRA');
 
+  /** Consulta vigente: vacía cuando no hay nada que pedir. */
+  const claveConsulta = !codigo || (categorias.length === 0 && !permiteSinCategorias)
+    ? ''
+    : `${categoriasKey}::${ambito ?? ''}::${catalogo ?? ''}`;
+
+  // Sin consulta posible se vacía la lista; una consulta nueva marca la carga (durante el render, sin cascada).
+  useAjustarAlCambiar([codigo, categoriasKey, ambito, catalogo, permiteSinCategorias], () => {
+    if (!claveConsulta) setProductos([]);
+  }, { incluirMontaje: true });
+  useAjustarAlCambiar([claveConsulta], () => {
+    if (claveConsulta) setLoading(true);
+  }, { incluirMontaje: true });
+
   useEffect(() => {
-    if (!codigo || (categorias.length === 0 && !permiteSinCategorias)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- el efecto deduplica la consulta con una referencia a la clave previa (prevKey); el reinicio de productos va atado a esa referencia, que no puede escribirse durante el render
-      setProductos([]);
+    if (!claveConsulta) {
       prevKey.current = '';
       return;
     }
-    const key = `${categoriasKey}::${ambito ?? ''}::${catalogo ?? ''}`;
-    if (key === prevKey.current) return;
-    prevKey.current = key;
-    setLoading(true);
+    if (claveConsulta === prevKey.current) return;
+    prevKey.current = claveConsulta;
     reglasContablesService
       .listarProductosPorRegla(codigo, categorias, ambito, catalogo)
       .then((data) => setProductos(data))

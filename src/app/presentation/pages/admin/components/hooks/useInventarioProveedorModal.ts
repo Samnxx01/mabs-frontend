@@ -48,33 +48,34 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
   const [seedingResponsabilidades, setSeedingResponsabilidades] = useState<boolean>(false);
 
 
-  const cargarResponsabilidades = useCallback(async (): Promise<void> => {
-    try {
-      setLoadingResponsabilidades(true);
-      const data = await reglasContablesService.listarCatalogoCodigos('DIAN_RESPONSABILIDADES');
+  /** Lee las responsabilidades DIAN; quien la invoque decide si marca la carga antes. */
+  const leerResponsabilidades = useCallback((): Promise<void> => reglasContablesService.listarCatalogoCodigos('DIAN_RESPONSABILIDADES')
+    .then((data) => {
       setResponsabilidades(
         RESPONSABILIDADES_OFICIALES
           .map((codigo) => data.find((item) => item.codigo.toUpperCase() === codigo))
           .filter((item): item is CatalogoCodigo => Boolean(item))
       );
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error('Error cargando responsabilidades DIAN:', error);
       setResponsabilidades([]);
-    } finally {
-      setLoadingResponsabilidades(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoadingResponsabilidades(false); }), []);
+
+  /** Recarga marcando la carga (tras sembrar el catálogo oficial). */
+  const cargarResponsabilidades = useCallback((): Promise<void> => {
+    setLoadingResponsabilidades(true);
+    return leerResponsabilidades();
+  }, [leerResponsabilidades]);
 
 
-  const refreshTiposProveedor = useCallback(async (): Promise<void> => {
-    try {
-      const tipos = await inventarioService.listarTiposProveedor();
-      setTiposProveedor(tipos);
-    } catch (error) {
+  const refreshTiposProveedor = useCallback((): Promise<void> => inventarioService.listarTiposProveedor()
+    .then((tipos) => { setTiposProveedor(tipos); })
+    .catch((error) => {
       console.error('Error cargando tipos de proveedor:', error);
       toast.error('No se pudo actualizar el catálogo de tipos.');
-    }
-  }, []);
+    }), []);
 
 
   const ciudades = useMemo(() => {
@@ -104,27 +105,27 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
   }, [draft.tipoProveedorId, proveedor, tiposProveedor]);
 
 
-  const cargarCatalogos = async (): Promise<void> => {
-    try {
-      setLoadingCatalogos(true);
-      const [tipos, geo] = await Promise.all([
-        inventarioService.listarTiposProveedor(),
-        getSeguridadListarPaisesDepartamentosCiudades(),
-      ]);
+  /** Lee tipos y geografía; la carga se marca durante el render al abrir. */
+  const leerCatalogos = (): Promise<void> => Promise.all([
+    inventarioService.listarTiposProveedor(),
+    getSeguridadListarPaisesDepartamentosCiudades(),
+  ])
+    .then(([tipos, geo]) => {
       setTiposProveedor(tipos);
       setPaises(geo?.pais ? [geo.pais] : []);
       setDepartamentos((geo?.departamentos || []) as GeoDepartamento[]);
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error('Error cargando catalogos de proveedor:', error);
-    } finally {
-      setLoadingCatalogos(false);
-    }
-  };
+    })
+    .finally(() => { setLoadingCatalogos(false); });
 
 
   // Al abrir (o cambiar de proveedor): carga el borrador durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([cargarResponsabilidades, open, proveedor], () => {
+  useAjustarAlCambiar([leerResponsabilidades, open, proveedor], () => {
     if (!open) return;
+    setLoadingCatalogos(true);
+    setLoadingResponsabilidades(true);
     setDraft(proveedor ? {
       nombre: proveedor.nombre || '', nit: proveedor.nit || '', correo: proveedor.correo || '',
       telefono: proveedor.telefono || '', direccion: proveedor.direccion || '',
@@ -135,9 +136,8 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
   }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarCatalogos();
-    void cargarResponsabilidades();
+    void leerCatalogos();
+    void leerResponsabilidades();
 
     // Las responsabilidades viven en su propia coleccion, no en el documento del
     // proveedor: se piden aparte para que al editar lleguen marcadas las que ya
@@ -162,7 +162,7 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
     return () => {
       vigente = false;
     };
-  }, [cargarResponsabilidades, open, proveedor]);
+  }, [leerResponsabilidades, open, proveedor]);
 
 
   // Al cerrar el modal de tipos: reinicia su edición durante el render (sin cascada desde el efecto).
@@ -175,7 +175,6 @@ export function useInventarioProveedorModal(props: InventarioProveedorModalProps
   }, { incluirMontaje: true });
   useEffect(() => {
     if (!tipoModalOpen) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void refreshTiposProveedor();
   }, [tipoModalOpen, refreshTiposProveedor]);
 

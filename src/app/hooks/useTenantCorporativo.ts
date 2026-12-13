@@ -53,19 +53,25 @@ export function useTenantCorporativo() {
   // Cada incremento repite la consulta de los selects sin indicador de carga (recarga en vivo).
   const [revisionSelects, setRevisionSelects] = useState(0);
 
-  const loadCatalogItems = async (token = apertura.current, silencioso = false) => {
+  /** Pide el catálogo sin invalidar antes la marca de carga. */
+  const leerCatalogItems = (token = apertura.current, silencioso = false): Promise<void> => {
     const solicitud = ++lecturaCatalogo.current;
     const vigente = () => actual(token) && solicitud === lecturaCatalogo.current;
+    return getCorporativoListarCatalogoTenantCorporativo()
+      .then((res) => {
+        if (!vigente()) return;
+        setCatalogItems(Array.isArray(res?.data) ? res.data : []);
+        setCatalogItemsLoaded(true);
+      })
+      .catch(() => {
+        // El fallo no se marca como carga completa; reabrir permite reintentar.
+        if (!silencioso && vigente()) { setCatalogItems([]); setCatalogItemsLoaded(false); }
+      });
+  };
+
+  const loadCatalogItems = async (token = apertura.current, silencioso = false) => {
     if (!silencioso && actual(token)) setCatalogItemsLoaded(false);
-    try {
-      const res = await getCorporativoListarCatalogoTenantCorporativo();
-      if (!vigente()) return;
-      setCatalogItems(Array.isArray(res?.data) ? res.data : []);
-      setCatalogItemsLoaded(true);
-    } catch {
-      // El fallo no se marca como carga completa; reabrir permite reintentar.
-      if (!silencioso && vigente()) { setCatalogItems([]); setCatalogItemsLoaded(false); }
-    }
+    await leerCatalogItems(token, silencioso);
   };
 
   const handleCatalogSeedDefaults = async () => {
@@ -90,13 +96,15 @@ export function useTenantCorporativo() {
     }
   };
 
+  // Al abrir el modal del catálogo se invalida la marca de carga durante el render; el efecto solo relee.
+  const [modalPrevio, setModalPrevio] = useState(endpointModal?.id);
+  if (modalPrevio !== endpointModal?.id) {
+    setModalPrevio(endpointModal?.id);
+    if (endpointModal?.id === 'perm-corporativo-guardar-catalogo') setCatalogItemsLoaded(false);
+  }
   useEffect(() => {
-    if (endpointModal?.id === 'perm-corporativo-guardar-catalogo') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Al abrir el modal del catálogo se invalida la marca de carga y se relee; loadCatalogItems valida refs de vigencia y es también la recarga tras sembrar, no ajustable en render sin leer refs.
-      setCatalogItemsLoaded(false);
-      void loadCatalogItems();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo se recarga al abrir el modal del catálogo; loadCatalogItems se recrea en cada render.
+    if (endpointModal?.id === 'perm-corporativo-guardar-catalogo') void leerCatalogItems();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Solo se recarga al abrir el modal del catálogo; leerCatalogItems se recrea en cada render.
   }, [endpointModal?.id]);
 
   const endpointsFiltered = useMemo(() => {

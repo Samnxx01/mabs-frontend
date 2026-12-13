@@ -1,5 +1,5 @@
 /** @module Existencias y kardex de la pantalla de Inventario: filtro, consulta, refrescos y paginacion. */
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { useListadoPaginado } from "@/app/hooks/useListadoPaginado";
 import * as inventarioCalculos from "@/app/services/inventario/inventarioCalculosService";
@@ -44,12 +44,16 @@ export function useStockKardexPantalla() {
         setStockActual(stock);
         setKardex(kardexActualizado);
     };
-    const buildResumenStockConsulta = (filas: StockActualItem[]) => inventarioCalculos.buildResumenStockConsulta(filas, stockFiltro, bodegaVistaStock);
+    /** Número del último filtro pedido: la respuesta de uno anterior que llegue tarde se descarta. */
+    const turnoFiltro = useRef(0);
+    /** `filtro.bodega` la pasa quien acaba de elegirla: el estado todavía tiene la anterior. */
     const aplicarFiltroStock = async (filtro?: {
         sku?: string;
+        bodega?: string;
     }): Promise<void> => {
         const sku = (filtro?.sku ?? stockFiltro.sku).trim();
-        const bodega = bodegaVistaStock.trim();
+        const bodega = (filtro?.bodega ?? bodegaVistaStock).trim();
+        const miTurno = ++turnoFiltro.current;
         try {
             const [stockFiltrado, kardexData] = await Promise.all([
                 inventarioService.stockActual({
@@ -62,11 +66,13 @@ export function useStockKardexPantalla() {
                     limit: 100,
                 }),
             ]);
+            if (miTurno !== turnoFiltro.current) return;
             setStockActual(stockFiltrado);
-            setStockConsulta(sku ? buildResumenStockConsulta(stockFiltrado) : null);
+            setStockConsulta(sku ? inventarioCalculos.buildResumenStockConsulta(stockFiltrado, stockFiltro, bodega) : null);
             setKardex(kardexData, { sku: sku || undefined, bodega: bodega || undefined });
         }
         catch (error) {
+            if (miTurno !== turnoFiltro.current) return;
             console.error('Error consultando stock:', error);
             toast.error('No se pudo consultar el stock.');
         }
@@ -76,7 +82,7 @@ export function useStockKardexPantalla() {
     };
     const handleBodegaVistaStockChange = (bodega: string): void => {
         setBodegaVistaStock(bodega);
-        void aplicarFiltroStock({ sku: stockFiltro.sku });
+        void aplicarFiltroStock({ sku: stockFiltro.sku, bodega });
     };
     const handleStockSkuChange = useCallback((sku: string): void => {
         setStockFiltro((prev) => (prev.sku === sku ? prev : { ...prev, sku }));

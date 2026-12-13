@@ -83,11 +83,14 @@ export function useUsuarioSuperAdminForm({
       if (!open) {
         setForm(FORMULARIO_USUARIO_SUPERADMIN_VACIO);
         setPublicTenantsError(false);
+        // Una respuesta descartada ya no apaga su indicador.
+        setLoadingPublicTenants(false);
         return;
       }
       if (!puedeListarTenants) {
         setPublicTenants([]);
         setPublicTenantsError(false);
+        setLoadingPublicTenants(false);
         return;
       }
       setLoadingPublicTenants(true);
@@ -99,6 +102,8 @@ export function useUsuarioSuperAdminForm({
   useEffect(() => {
     if (!open || !puedeListarTenants) return;
 
+    // Al cerrar o cambiar de sesión se descarta la respuesta en curso: no debe escribir sobre el formulario nuevo.
+    let vigente = true;
     getTenantsSuperAdmin(
       Boolean(token),
       bajoTenantSuperAdminIdPublico
@@ -106,6 +111,7 @@ export function useUsuarioSuperAdminForm({
         : undefined,
     )
       .then((res) => {
+        if (!vigente) return;
         const tenantsRaw = Array.isArray(res?.tenants) ? res.tenants : [];
         const tenants = filtrarTenantsSuperAdminDestinoRegistro(tenantsRaw, {
           token,
@@ -126,10 +132,12 @@ export function useUsuarioSuperAdminForm({
         }
       })
       .catch(() => {
+        if (!vigente) return;
         setPublicTenants([]);
         setPublicTenantsError(true);
       })
-      .finally(() => setLoadingPublicTenants(false));
+      .finally(() => { if (vigente) setLoadingPublicTenants(false); });
+    return () => { vigente = false; };
   }, [open, token, scope, puedeListarTenants, tenantSuperAdminIdFromJwt, tenantSuperAdminIdFromScope, bajoTenantSuperAdminIdPublico]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {

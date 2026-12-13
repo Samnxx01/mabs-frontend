@@ -29,7 +29,7 @@ export function useConfigFicales(props: ConfigFicalesProps) {
 
   const [periodoLocal, setPeriodoLocal] = React.useState('');
 
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
 
   const [saving, setSaving] = React.useState(false);
 
@@ -87,60 +87,51 @@ export function useConfigFicales(props: ConfigFicalesProps) {
   );
 
 
-  const cargarConfig = React.useCallback(async () => {
-    if (config !== undefined) return;
-    try {
-      const data = await inventarioService.obtenerConfig();
-      setConfigLocal(data);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo cargar la configuracion contable.');
-    }
+  const cargarConfig = React.useCallback((): Promise<void> => {
+    if (config !== undefined) return Promise.resolve();
+    return inventarioService.obtenerConfig()
+      .then((data) => { setConfigLocal(data); })
+      .catch((err) => {
+        toast.error(err instanceof Error ? err.message : 'No se pudo cargar la configuracion contable.');
+      });
   }, [config]);
 
 
-  const cargarCatalogos = React.useCallback(async () => {
-    try {
-      const [tipos, periodicidades, monedas] = await Promise.all([
-        inventarioService.listarTiposLibroFiscalCatalogo(),
-        inventarioService.listarPeriodicidadesLibroFiscalCatalogo(),
-        inventarioService.listarMonedasCop(),
-      ]);
+  const cargarCatalogos = React.useCallback((): Promise<void> => Promise.all([
+    inventarioService.listarTiposLibroFiscalCatalogo(),
+    inventarioService.listarPeriodicidadesLibroFiscalCatalogo(),
+    inventarioService.listarMonedasCop(),
+  ])
+    .then(([tipos, periodicidades, monedas]) => {
       setTiposLibroCatalog(tipos);
       setPeriodicidadesCatalog(periodicidades);
       setMonedasCop(monedas);
-    } catch (err) {
+    })
+    .catch((err) => {
       setTiposLibroCatalog([]);
       setPeriodicidadesCatalog([]);
       setMonedasCop([]);
       toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los catalogos de libros fiscales.');
-    }
-  }, []);
+    }), []);
 
 
-  const cargarLibros = React.useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await inventarioService.listarLibrosFiscales();
-      setRows(data);
-    } catch (err) {
+  /** Lectura inicial de libros; `loading` nace en true. */
+  const cargarLibros = React.useCallback((): Promise<void> => inventarioService.listarLibrosFiscales()
+    .then((data) => { setRows(data); })
+    .catch((err) => {
       setRows([]);
       setError(err instanceof Error ? err.message : 'No se pudieron cargar los libros fiscales.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarCatalogos();
     void cargarLibros();
   }, [cargarCatalogos, cargarLibros]);
 
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarConfig();
   }, [cargarConfig]);
 
@@ -249,7 +240,8 @@ export function useConfigFicales(props: ConfigFicalesProps) {
 
 
   const eliminar = (id: string): void => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
+    // Los libros persistidos conservan identidad e historia; solo se retiran borradores locales.
+    setRows((prev) => prev.flatMap((row) => row.id !== id ? [row] : row.iud ? [{ ...row, activo: false }] : []));
     if (draft.id === id) limpiarDraft();
   };
 
@@ -283,10 +275,6 @@ export function useConfigFicales(props: ConfigFicalesProps) {
     }
     if (!rows.length) {
       toast.error('Agrega al menos un libro fiscal.');
-      return;
-    }
-    if (rows.every((row) => !row.activo)) {
-      toast.error('Debe existir al menos un libro fiscal activo.');
       return;
     }
     setSaving(true);

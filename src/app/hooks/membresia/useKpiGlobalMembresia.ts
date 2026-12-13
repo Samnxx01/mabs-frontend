@@ -17,20 +17,18 @@ export function useKpiGlobalMembresia<KPIGlobalData>() {
     const [error, setError] = useState<string | null>(null);
 
     /** Lee los indicadores sin marcar el estado previo (nace en loading=true, error=null): seguro desde el efecto de montaje. */
-    const leerDatos = useCallback(async () => {
-        try {
-            const res = await getMembresiaSeguridadListarMembresiaUsuario();
+    const leerDatos = useCallback((): Promise<void> => getMembresiaSeguridadListarMembresiaUsuario()
+        .then((res) => {
             if (res?.success && res?.data) {
                 setData(res.data);
             } else {
                 setError('No se pudo obtener la información del dashboard.');
             }
-        } catch (err: unknown) {
+        })
+        .catch((err: unknown) => {
             setError((err as { message?: string } | null)?.message || 'Error al cargar los datos.');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+        })
+        .finally(() => { setLoading(false); }), []);
 
     /** Reintento manual: marca la carga, limpia el error y vuelve a leer. */
     const fetchData = useCallback(async () => {
@@ -39,7 +37,6 @@ export function useKpiGlobalMembresia<KPIGlobalData>() {
         await leerDatos();
     }, [leerDatos]);
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
     useEffect(() => { void leerDatos(); }, [leerDatos]);
 
     // Un pago cambió: se actualizan las cifras sin indicador de carga; si falla se conservan las visibles.

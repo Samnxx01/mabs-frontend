@@ -24,22 +24,23 @@ export function useProveedores() {
   const [proveedorEditar, setProveedorEditar] = useState<InventarioProveedor | null>(null);
   const [proveedorEliminar, setProveedorEliminar] = useState<InventarioProveedor | null>(null);
 
-  const cargarProveedores = async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const data = await inventarioService.listarProveedoresCompra();
-      setProveedores(data);
-    } catch (error) {
+  /** Lee los proveedores; quien la invoque decide si marca `loading` antes. */
+  const leerProveedores = (): Promise<void> => inventarioService.listarProveedoresCompra()
+    .then((data) => { setProveedores(data); })
+    .catch((error) => {
       console.error('Error cargando proveedores:', error);
       toast.error(mensajeErrorProveedor(error, 'No se pudieron cargar los proveedores.'));
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); });
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargarProveedores = (): Promise<void> => {
+    setLoading(true);
+    return leerProveedores();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarProveedores();
+    void leerProveedores();
   }, []);
   // Altas y cambios de proveedores hechos en otra sesión: se actualiza la lista sin mostrar la carga.
   useInventarioRealtime(async (evento) => {

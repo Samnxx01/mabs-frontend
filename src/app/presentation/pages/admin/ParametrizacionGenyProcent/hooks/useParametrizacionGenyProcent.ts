@@ -115,30 +115,32 @@ export function useParametrizacionGenyProcent(props: Props) {
   // ── Data ──────────────────────────────────────────────────────────────────
 
   /** Lee los niveles; quien la invoque decide si marca `loading` antes. */
-  const leerNiveles = useCallback(async () => {
-    try {
-      const qs = new URLSearchParams();
-      if (tenantSuperAdminId) qs.set('tenantSuperAdminId', tenantSuperAdminId);
-      if (tenantGlobalId) qs.set('tenantGlobalId', tenantGlobalId);
-      const res = await getReferidoListarComisiones(qs);
-      const lista: NivelGeneracion[] = Array.isArray(res?.data)
-        ? res.data.map(normalizeNivelGeneracion)
-        : [];
-      setNiveles(lista.sort((a, b) => a.GeneracionLevel - b.GeneracionLevel));
-      setOrigen((res?.alcance as OrigenNiveles) ?? 'GLOBAL');
-      setPropios(res?.propios !== false);
-      setEsDiosRaiz(res?.capacidades?.esDiosRaiz === true);
-      setPuedeAgregarGeneracion(res?.capacidades?.puedeAgregarGeneracion === true);
-      setSaActorId(res?.capacidades?.tenantSuperAdminId ?? null);
-      const tope = res?.capacidades?.maxGeneracion;
-      setMaxGeneracion(tope === null || tope === undefined ? null : Number(tope));
-      setPoliticaNiveles(res?.capacidades?.politicaNiveles ?? null);
-    } catch (err: unknown) {
-      mostrarError((err as Error).message || 'Error al cargar niveles.');
-    } finally {
-      setLoading(false);
-      setUltimaActualizacion(new Date());
-    }
+  const leerNiveles = useCallback((): Promise<void> => {
+    const qs = new URLSearchParams();
+    if (tenantSuperAdminId) qs.set('tenantSuperAdminId', tenantSuperAdminId);
+    if (tenantGlobalId) qs.set('tenantGlobalId', tenantGlobalId);
+    return getReferidoListarComisiones(qs)
+      .then((res) => {
+        const lista: NivelGeneracion[] = Array.isArray(res?.data)
+          ? res.data.map(normalizeNivelGeneracion)
+          : [];
+        setNiveles(lista.sort((a, b) => a.GeneracionLevel - b.GeneracionLevel));
+        setOrigen((res?.alcance as OrigenNiveles) ?? 'GLOBAL');
+        setPropios(res?.propios !== false);
+        setEsDiosRaiz(res?.capacidades?.esDiosRaiz === true);
+        setPuedeAgregarGeneracion(res?.capacidades?.puedeAgregarGeneracion === true);
+        setSaActorId(res?.capacidades?.tenantSuperAdminId ?? null);
+        const tope = res?.capacidades?.maxGeneracion;
+        setMaxGeneracion(tope === null || tope === undefined ? null : Number(tope));
+        setPoliticaNiveles(res?.capacidades?.politicaNiveles ?? null);
+      })
+      .catch((err: unknown) => {
+        mostrarError((err as Error).message || 'Error al cargar niveles.');
+      })
+      .finally(() => {
+        setLoading(false);
+        setUltimaActualizacion(new Date());
+      });
   }, [tenantSuperAdminId, tenantGlobalId]);
 
   /** Recarga marcando `loading` (socket, intervalo y acciones del usuario). */
@@ -150,7 +152,6 @@ export function useParametrizacionGenyProcent(props: Props) {
   // Carga inicial y al cambiar el alcance: marca `loading` durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([leerNiveles], () => setLoading(true), { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void leerNiveles();
   }, [leerNiveles]);
 

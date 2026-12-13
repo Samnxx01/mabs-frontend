@@ -25,22 +25,25 @@ export function useParametrizacionEstadoSistema() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError('');
-    try {
-      const data = await getConfigEstadoSistema();
+  /** Consulta la parametrización; quien la invoque decide si marca carga y limpia el error antes. */
+  const leer = useCallback((): Promise<void> => getConfigEstadoSistema()
+    .then((data) => {
       setConfig(data);
       setFormulario(aFormulario(data));
-    } catch (e) {
+    })
+    .catch((e) => {
       setError(mensaje(e, 'No se pudo consultar la parametrización.'));
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+    })
+    .finally(() => { setCargando(false); }), []);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-  useEffect(() => { void cargar(); }, [cargar]);
+  /** Reintento a petición. */
+  const cargar = useCallback((): Promise<void> => {
+    setCargando(true);
+    setError('');
+    return leer();
+  }, [leer]);
+
+  useEffect(() => { void leer(); }, [leer]);
 
   const cambiar = (campo: keyof TiemposEstadoSistema, valor: string): void =>
     setFormulario((actual) => ({ ...actual, [campo]: valor.replace(/\D/g, '') }));

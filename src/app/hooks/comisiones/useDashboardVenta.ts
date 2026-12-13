@@ -32,20 +32,18 @@ export function useDashboardVenta() {
     ]);
 
     /** Lee productos y configuraciones; no marca `loading` al inicio (nace en true), así que es seguro desde el efecto de montaje. */
-    const leerDatos = async (): Promise<void> => {
-        try {
-            const [productosResp, configsResp] = await Promise.all([
-                dashboardVentaService.listarProductos(),
-                dashboardVentaService.listarConfiguraciones(),
-            ]);
+    const leerDatos = (): Promise<void> => Promise.all([
+        dashboardVentaService.listarProductos(),
+        dashboardVentaService.listarConfiguraciones(),
+    ])
+        .then(([productosResp, configsResp]) => {
             setProductos(productosResp);
             setConfigs(configsResp);
-        } catch (error: unknown) {
+        })
+        .catch((error: unknown) => {
             toast.error((error as { message?: string } | null)?.message || 'No se pudo cargar DashboardVenta.');
-        } finally {
-            setLoading(false);
-        }
-    };
+        })
+        .finally(() => { setLoading(false); });
 
     /** Recarga completa: marca `loading` y vuelve a leer. */
     const loadData = async (): Promise<void> => {
@@ -54,7 +52,6 @@ export function useDashboardVenta() {
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
         void leerDatos();
     }, []);
 

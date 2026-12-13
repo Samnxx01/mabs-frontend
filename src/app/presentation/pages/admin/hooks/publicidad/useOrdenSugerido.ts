@@ -31,5 +31,6 @@ export function useOrdenSugerido({ data, form, setForm, editandoId, prioridadToc
         ? prev
         : { ...prev, prioridad: String(siguientePrioridad) }
     ));
-  }, [editandoId, prioridadTocada, siguientePrioridad, setForm]);
+    // `form.prioridad`: «Nuevo» vacía el formulario y la sugerencia debe volver a aplicarse.
+  }, [editandoId, prioridadTocada, siguientePrioridad, form.prioridad, setForm]);
 }

@@ -58,6 +58,8 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
       setResumenCounters(data.meta.resumenCounters ?? null);
       setJerarquiaEvaluacion(data.meta.jerarquiaEvaluacion ?? null);
     } catch (err: unknown) {
+      // Un fallo no cuenta como carga reciente: reabrir vuelve a intentarlo.
+      ultimaCargaRef.current = 0;
       toast.error(err instanceof Error ? err.message : 'Error al cargar usuarios');
       setSa([]);
       setTg([]);

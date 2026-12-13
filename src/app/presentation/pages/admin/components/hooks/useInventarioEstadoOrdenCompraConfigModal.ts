@@ -41,10 +41,16 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
   const [relacionDraft, setRelacionDraft] = useState<EstadoOrdenCompraConfig>(blankDraft());
 
 
+  /** Las relaciones del tipo se aplican sobre el catálogo: no se piden hasta que este haya llegado. */
+  const [catalogoCargado, setCatalogoCargado] = useState(false);
+
   // Al abrir (o cambiar de dominio): reinicia filas, borrador y edición durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([dominio, open], () => {
+    setCatalogoCargado(false);
     if (open) { setRows([]); setDraft(blankDraft()); setEditCodigo(null); }
   }, { incluirMontaje: true });
+  // Los estados marcados son los del tipo elegido: al cambiarlo no se arrastran (se guardarían en el nuevo).
+  useAjustarAlCambiar([dominio, open, tipoMovimientoId], () => setCodigosRelacionados(new Set()));
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -60,6 +66,7 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
       .then(([data, tipos, causalesData]) => {
         if (!cancelled) {
           setRows(data);
+          setCatalogoCargado(true);
           setTiposMovimiento(tipos);
           setCausales(causalesData);
           setTipoMovimientoId((prev) => prev || String(tipos[0]?._id || tipos[0]?.iud || ''));
@@ -76,7 +83,7 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
 
 
   useEffect(() => {
-    if (!open || dominio !== 'INVENTORY_LEDGER' || !tipoMovimientoId) return;
+    if (!open || dominio !== 'INVENTORY_LEDGER' || !tipoMovimientoId || !catalogoCargado) return;
     let cancelled = false;
     inventarioService.listarEstadosTipoMovimiento(tipoMovimientoId).then((relaciones) => {
       if (cancelled) return;
@@ -100,7 +107,7 @@ export function useInventarioEstadoOrdenCompraConfigModal(props: InventarioEstad
       }));
     }).catch(() => toast.error('No se pudo cargar el flujo del tipo de movimiento.'));
     return () => { cancelled = true; };
-  }, [dominio, open, tipoMovimientoId]);
+  }, [dominio, open, tipoMovimientoId, catalogoCargado]);
 
 
   const codigosActivos = useMemo(

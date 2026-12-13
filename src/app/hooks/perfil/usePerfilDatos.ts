@@ -18,7 +18,8 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
   // El ámbito es un objeto nuevo por contexto de sesión; se renueva durante el render al comparar con la clave previa (sin escribir refs).
   const [ambito, setAmbito] = useState({ key: contextoKey });
   let scope = ambito;
-  if (ambito.key !== contextoKey) { scope = { key: contextoKey }; setAmbito(scope); }
+  const cambioAmbito = ambito.key !== contextoKey;
+  if (cambioAmbito) { scope = { key: contextoKey }; setAmbito(scope); }
   const contexto = useRef(scope), activo = useRef(false);
   // Marcas de propiedad por ámbito: el ref sirve a las funciones asíncronas y el estado espeja la marca para el render.
   const marcas = useRef<Partial<Record<MarcaAlcance, object>>>({});
@@ -30,7 +31,8 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
   const lectura = useRef(0), direccionVersion = useRef(0), guardando = useRef(false), alertaScope = useRef<object | null>(null);
   const [localUser, setLocalUser] = useState<User>(user ?? usuarioVacio);
   const [clientProfile, setClientProfile] = useState<ClientProfile | null | undefined>(undefined);
-  const [profileLoading, setProfileLoading] = useState(false);
+  // Nace según `habilitado` porque la lectura del perfil arranca al montar.
+  const [profileLoading, setProfileLoading] = useState(habilitado);
   const [shippingAddress, setShippingAddress] = useState<ProfileShippingAddress | null>(null);
   const [addressLoading, setAddressLoading] = useState(false), [addressSaving, setAddressSaving] = useState(false);
   const [isEditingAddress, setIsEditingAddress] = useState(false), [vistasMenuUsuario, setVistasMenuUsuario] = useState<string[]>([]);
@@ -38,7 +40,7 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
   // Al cambiar el contexto de sesión (el ámbito se acaba de renovar arriba) se descartan los datos del anterior durante el render.
   if (scope !== ambito) {
     setClientProfile(undefined); setShippingAddress(null); setVistasMenuUsuario([]); setIsEditingAddress(false); setAddressLoading(false);
-    if (!habilitado) setProfileLoading(false);
+    setProfileLoading(habilitado);
   }
   const actual = () => activo.current && contexto.current === scope;
   // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
@@ -48,25 +50,32 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
   // Al cambiar el usuario recibido se reinicia la copia local durante el render (comparación con el valor previo).
   const [userPrevio, setUserPrevio] = useState(user);
   if (userPrevio !== user) { setUserPrevio(user); setLocalUser(user ?? usuarioVacio); }
+  /** Pide el perfil sin marcar la carga. */
+  const leerClientProfile = (): Promise<void> => {
+    if (!actual() || !habilitado) return Promise.resolve();
+    const secuencia = ++lectura.current;
+    return getPerfilSeguridadVisualizandoUsuario()
+      .then((data) => {
+        if (!actual() || secuencia !== lectura.current) return;
+        marcar('perfil');
+        if (data?.ok && data.perfil) {
+          const mapped = mapPerfilClienteFromApi(data.perfil); setClientProfile(mapped); syncClientProfile(mapped);
+        } else setClientProfile(null);
+      })
+      .catch(() => {
+        if (actual() && secuencia === lectura.current) { marcar('perfil'); setClientProfile(null); }
+      })
+      .finally(() => { if (actual() && secuencia === lectura.current) setProfileLoading(false); });
+  };
   const loadClientProfile = async () => {
     if (!actual() || !habilitado) return;
-    const secuencia = ++lectura.current; setProfileLoading(true);
-    try {
-      const data = await getPerfilSeguridadVisualizandoUsuario();
-      if (!actual() || secuencia !== lectura.current) return;
-      marcar('perfil');
-      if (data?.ok && data.perfil) {
-        const mapped = mapPerfilClienteFromApi(data.perfil); setClientProfile(mapped); syncClientProfile(mapped);
-      } else setClientProfile(null);
-    } catch {
-      if (actual() && secuencia === lectura.current) { marcar('perfil'); setClientProfile(null); }
-    } finally { if (actual() && secuencia === lectura.current) setProfileLoading(false); }
+    setProfileLoading(true);
+    await leerClientProfile();
   };
   useEffect(() => {
     let vigente = true;
     if (!habilitado) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- La lectura del perfil debe arrancar aquí por contexto de sesión; loadClientProfile marca profileLoading tras validar refs de vigencia (no ajustable en render sin leer refs).
-    void loadClientProfile();
+    void leerClientProfile();
     void getSeguridadRutasMisVistasMarco().then((res: { data?: Array<{ path?: string }> } | null) => {
       if (!vigente || !actual()) return;
       marcar('vistas');
@@ -74,7 +83,7 @@ export function usePerfilDatos({ user, habilitado, syncClientProfile }: {
     }).catch(() => { if (vigente && actual()) { marcar('vistas'); setVistasMenuUsuario([]); } });
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
     const lecturaCierre = lectura; return () => { vigente = false; ++lecturaCierre.current; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- Se recarga solo al cambiar el contexto de sesión; scope/actual/loadClientProfile se recrean en cada render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Se recarga solo al cambiar el contexto de sesión; scope/actual/leerClientProfile se recrean en cada render.
   }, [contextoKey]);
 
   useEffect(() => {

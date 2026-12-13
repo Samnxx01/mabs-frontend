@@ -24,21 +24,19 @@ export function useDatosGestionProductos() {
     const [reglasVentas, setReglasVentas] = useState<ReglaVenta[]>([]);
     const [monedasCop, setMonedasCop] = useState<MonedaCopOption[]>([]);
     const [stockKardex, setStockKardex] = useState<Record<string, number>>({});
-    /** Recarga todas las listas. Devuelve `false` si la carga fallo. */
-    const loadData = async (): Promise<boolean> => {
-        try {
-            setLoading(true);
-            const [productosResp, productosCatalogoResp, categoriasResp, tiposResp, unidadesResp, stockActualResp, reglasResp, reglasVentasResult, monedasResp] = await Promise.all([
-                productosService.listarProductosVentasAdmin(),
-                productosService.listarProductosAdmin(),
-                productosService.listarCategorias(),
-                productosService.listarTiposProducto(),
-                inventarioService.listarUnidadesMedida(),
-                inventarioService.stockActual(),
-                reglasContablesService.listarActivas({ alcance: 'PRODUCTOS' }),
-                reglasVentasService.listarActivas().then((data) => ({ ok: true as const, data })).catch((error) => ({ ok: false as const, error })),
-                inventarioService.listarMonedasCop().catch(() => [] as MonedaCopOption[]),
-            ]);
+    /** Lee todas las listas sin marcar `loading`. Devuelve `false` si la carga fallo. */
+    const leerDatos = (): Promise<boolean> => Promise.all([
+        productosService.listarProductosVentasAdmin(),
+        productosService.listarProductosAdmin(),
+        productosService.listarCategorias(),
+        productosService.listarTiposProducto(),
+        inventarioService.listarUnidadesMedida(),
+        inventarioService.stockActual(),
+        reglasContablesService.listarActivas({ alcance: 'PRODUCTOS' }),
+        reglasVentasService.listarActivas().then((data) => ({ ok: true as const, data })).catch((error) => ({ ok: false as const, error })),
+        inventarioService.listarMonedasCop().catch(() => [] as MonedaCopOption[]),
+    ])
+        .then(([productosResp, productosCatalogoResp, categoriasResp, tiposResp, unidadesResp, stockActualResp, reglasResp, reglasVentasResult, monedasResp]) => {
             setProductos(productosResp.map(mapProduct));
             setProductosCatalogo(productosCatalogoResp.map(mapProduct));
             // Los tamaños guardados con el formato antiguo (alto/ancho) ya no aplican: categorías y
@@ -58,14 +56,16 @@ export function useDatosGestionProductos() {
             }
             setStockKardex(stockKardexPorSku(stockActualResp));
             return true;
-        }
-        catch (error) {
+        })
+        .catch((error) => {
             toast.error(mensajeErrorProducto(error, 'No se pudieron cargar los productos.'));
             return false;
-        }
-        finally {
-            setLoading(false);
-        }
+        })
+        .finally(() => { setLoading(false); });
+    /** Recarga todas las listas mostrando la carga. */
+    const loadData = async (): Promise<boolean> => {
+        setLoading(true);
+        return leerDatos();
     };
     useInventarioRealtime(async (evento) => {
         const scopes = new Set(evento.scopes || []);
@@ -78,8 +78,8 @@ export function useDatosGestionProductos() {
         }
     });
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- loadData es también la recarga pública y por tiempo real y marca loading al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
-        void loadData();
+        // Al montar `loading` ya nace en true: solo se lee.
+        void leerDatos();
     }, []);
     return {
         loading,

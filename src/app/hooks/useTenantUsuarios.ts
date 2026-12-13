@@ -53,34 +53,50 @@ export const useTenantUsuarios = () => {
     const [errorSincronizarGlobalCanReferir, setErrorSincronizarGlobalCanReferir] = useState<Error | null>(null);
 
     // --- LÓGICA DE CARGA DE JERARQUÍA ---
-    const fetchJerarquia = useCallback(async () => {
-        if (!activo.current || contexto.current !== scope) return;
+    // Al cambiar de ámbito o de token se descarta la jerarquía y se marca la carga durante el render.
+    const [entradas, setEntradas] = useState({ token, scope });
+    if (entradas.token !== token || entradas.scope !== scope) {
+        setEntradas({ token, scope });
+        setJerarquia(null);
+        setLoadingJerarquia(true);
+        setErrorJerarquia(null);
+    }
+
+    /** Pide la jerarquía sin marcar la carga. */
+    const leerJerarquia = useCallback((): Promise<void> => {
+        if (!activo.current || contexto.current !== scope) return Promise.resolve();
         const secuencia = ++lectura.current;
         const vigente = () => activo.current && contexto.current === scope && secuencia === lectura.current;
-        try {
-            setLoadingJerarquia(true);
-            setErrorJerarquia(null);
-            const data = await getJerarquiaUsuarios({ useAuth: Boolean(token), forceRefresh: true });
-            if (vigente()) { setDatosScope(scope); setJerarquia(data); }
-        } catch (err: unknown) {
-            if (!vigente()) return;
-            const errorHttp = err as { status?: number; response?: { status?: number } } | null; // El error de la API puede traer el status directo o en response.
-            const status = errorHttp?.status ?? errorHttp?.response?.status ?? null;
-            if (status === 401) {
-                setJerarquia(null);
-            } else {
-                setErrorJerarquia(err as Error);
-            }
-        } finally {
-            if (vigente()) setLoadingJerarquia(false);
-        }
+        return getJerarquiaUsuarios({ useAuth: Boolean(token), forceRefresh: true })
+            .then((data) => {
+                if (vigente()) { setDatosScope(scope); setJerarquia(data); }
+            })
+            .catch((err: unknown) => {
+                if (!vigente()) return;
+                const errorHttp = err as { status?: number; response?: { status?: number } } | null; // El error de la API puede traer el status directo o en response.
+                const status = errorHttp?.status ?? errorHttp?.response?.status ?? null;
+                if (status === 401) {
+                    setJerarquia(null);
+                } else {
+                    setErrorJerarquia(err as Error);
+                }
+            })
+            .finally(() => {
+                if (vigente()) setLoadingJerarquia(false);
+            });
     }, [token, scope]);
 
+    const fetchJerarquia = useCallback(async () => {
+        if (!activo.current || contexto.current !== scope) return;
+        setLoadingJerarquia(true);
+        setErrorJerarquia(null);
+        await leerJerarquia();
+    }, [scope, leerJerarquia]);
+
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Al cambiar de ámbito se invalida la caché externa de jerarquía y se relee; fetchJerarquia valida refs de vigencia y marca loading antes de pedir, no ajustable en render sin leer refs.
-        invalidarCacheJerarquiaUsuarios(); setJerarquia(null);
-        void fetchJerarquia();
-    }, [fetchJerarquia]);
+        invalidarCacheJerarquiaUsuarios();
+        void leerJerarquia();
+    }, [leerJerarquia]);
 
     useGobernanzaRealtime(async (evento) => {
         const scopes = new Set(evento?.scopes || []);

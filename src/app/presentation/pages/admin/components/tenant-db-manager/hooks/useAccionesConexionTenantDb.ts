@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService } from '@/app/services/tenantDbService';
 import { FORM_VACIO } from '../../../hooks/tenantDbManagerTipos';
@@ -7,6 +8,11 @@ type Params = Pick<TenantDbManagerEstado, 'handleAbrirParametrizacion' | 'setDlg
 
 /** Acciones propias del diálogo de registro de una conexión de base de datos. */
 export function useAccionesConexionTenantDb({ handleAbrirParametrizacion, setDlgConexion, form, setForm, setDialogoConexionModo, setConfigEditando, setDbOptions, setDbLoading, setDbModoNueva, tenantsDisponibles }: Params) {
+  // Última consulta de bases pedida y formulario vigente, para descartar respuestas de otra URI o conexión.
+  const consultaRef = useRef(0);
+  const formRef = useRef(form);
+  useEffect(() => { formRef.current = form; });
+
   /** Al cerrar vuelve al modo de creación con el formulario vacío. */
   const cambiarApertura = (open: boolean): void => {
     setDlgConexion(open);
@@ -32,12 +38,18 @@ export function useAccionesConexionTenantDb({ handleAbrirParametrizacion, setDlg
 
   /** Lista las bases del cluster y propone el nombre del pool si estaba vacío. */
   const consultarBases = async (): Promise<void> => {
+    const turno = ++consultaRef.current;
+    const sigueVigente = (): boolean => turno === consultaRef.current
+      && formRef.current.mongoUri === form.mongoUri
+      && formRef.current.corporativoId === form.corporativoId
+      && formRef.current.configId === form.configId;
     setDbLoading(true);
     try {
       const res = await tenantDbService.listarBasesDatos(
         form.mongoUri.trim(),
         form.corporativoId || undefined
       );
+      if (!sigueVigente()) return;
       const dbs = res.databases ?? [];
       setDbOptions(dbs);
       setDbModoNueva(false);
@@ -50,9 +62,10 @@ export function useAccionesConexionTenantDb({ handleAbrirParametrizacion, setDlg
         toast.success('Usando conexión del pool activo');
       }
     } catch (err: unknown) {
+      if (!sigueVigente()) return;
       toast.error((err as { message?: string } | null | undefined)?.message ?? 'No se pudo conectar al cluster. Verifica la URI.');
     } finally {
-      setDbLoading(false);
+      if (turno === consultaRef.current) setDbLoading(false);
     }
   };
 

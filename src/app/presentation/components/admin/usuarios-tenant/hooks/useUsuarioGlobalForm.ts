@@ -46,6 +46,9 @@ export function useUsuarioGlobalForm({ open, onClose, onSubmit, scope }: Opcione
       setForm(FORMULARIO_USUARIO_GLOBAL_VACIO);
       setSaJerarquiaAncla('');
       setGlobalesJerarquia([]);
+      // Una respuesta descartada ya no apaga su indicador.
+      setLoadingSaJerarquia(false);
+      setLoadingGlobJerarquia(false);
       return;
     }
     if (!esAlcanceSuperAdmin(scope) || token) return;
@@ -55,16 +58,19 @@ export function useUsuarioGlobalForm({ open, onClose, onSubmit, scope }: Opcione
   useEffect(() => {
     if (!open || !esAlcanceSuperAdmin(scope) || token) return;
 
+    let vigente = true;
     getTenantsSuperAdmin(false)
-      .then((res) => setSaJerarquiaOpciones(Array.isArray(res?.tenants) ? res.tenants : []))
-      .catch(() => setSaJerarquiaOpciones([]))
-      .finally(() => setLoadingSaJerarquia(false));
+      .then((res) => { if (vigente) setSaJerarquiaOpciones(Array.isArray(res?.tenants) ? res.tenants : []); })
+      .catch(() => { if (vigente) setSaJerarquiaOpciones([]); })
+      .finally(() => { if (vigente) setLoadingSaJerarquia(false); });
+    return () => { vigente = false; };
   }, [open, scope, token]);
 
   useAjustarAlCambiar([open, scope, token, saJerarquiaAncla], () => {
     if (!open || !esAlcanceSuperAdmin(scope) || token) return;
     if (!saJerarquiaAncla.trim()) {
       setGlobalesJerarquia([]);
+      setLoadingGlobJerarquia(false);
       return;
     }
     setLoadingGlobJerarquia(true);
@@ -74,12 +80,15 @@ export function useUsuarioGlobalForm({ open, onClose, onSubmit, scope }: Opcione
     if (!open || !esAlcanceSuperAdmin(scope) || token) return;
     const ancla = saJerarquiaAncla.trim();
     if (!ancla) return;
+    // Solo la respuesta de la rama elegida: una anterior que llegue tarde no puede pisar la lista.
+    let vigente = true;
     getTenantsGlobalRegistro(false, ancla)
-      .then((res) =>
-        setGlobalesJerarquia(Array.isArray(res?.tenantsGlobales) ? res.tenantsGlobales : []),
-      )
-      .catch(() => setGlobalesJerarquia([]))
-      .finally(() => setLoadingGlobJerarquia(false));
+      .then((res) => {
+        if (vigente) setGlobalesJerarquia(Array.isArray(res?.tenantsGlobales) ? res.tenantsGlobales : []);
+      })
+      .catch(() => { if (vigente) setGlobalesJerarquia([]); })
+      .finally(() => { if (vigente) setLoadingGlobJerarquia(false); });
+    return () => { vigente = false; };
   }, [open, scope, token, saJerarquiaAncla]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {

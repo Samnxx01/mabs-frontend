@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { normalizarIdApi, FormRow, InventarioFormulariosTenantModalProps } from './inventarioFormulariosTenantModalTipos';
 import { useAperturaFormulariosTenant } from './formulariosTenant/useAperturaFormulariosTenant';
 import { useCargaFormulariosTenant } from './formulariosTenant/useCargaFormulariosTenant';
@@ -17,7 +18,13 @@ import { useTarjetaAlcanceFormulariosTenant } from './formulariosTenant/useTarje
  * El orden de las llamadas fija el orden de los efectos (carga, recarga de tarjetas, tarjeta en foco, ruta de contexto).
  */
 export function useInventarioFormulariosTenantModal(props: InventarioFormulariosTenantModalProps) {
-  const { modules = [], onFormulariosAutorizacionApplied, focusModulePath = null, focusTarjeta = null, alcanceTenantSuperAdminId = null } = props;
+  const { modules: modulesRecibidos = [], onFormulariosAutorizacionApplied, focusModulePath = null, focusTarjeta = null, alcanceTenantSuperAdminId = null } = props;
+
+  // El padre arma `modules` en cada render y de su identidad depende la recarga del catalogo, que borra la
+  // seleccion: se conserva la misma lista mientras no cambie su contenido.
+  const claveModules = JSON.stringify(modulesRecibidos.map((m) => [m.tab, m.title, m.description, m.path]));
+  const [modules, setModules] = useState(modulesRecibidos);
+  useAjustarAlCambiar([claveModules], () => setModules(modulesRecibidos));
 
   const { openParametrizacion, openAutorizacion, modalAbierto, setOpenParametrizacion, setOpenAutorizacion } = useAperturaFormulariosTenant(props);
 

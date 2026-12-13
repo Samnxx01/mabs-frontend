@@ -31,29 +31,32 @@ export function useCatalogoCodigosDianModal(open: boolean) {
   const [submitting, setSubmitting] = useState(false);
   const [draft, setDraft] = useState<Draft>(draftInicial);
 
-  const cargar = async (): Promise<void> => {
-    setLoading(true);
-    try {
-      const [tributos, listasDian] = await Promise.all([
-        reglasContablesService.listarCatalogoCodigosAdmin(DOMINIO_TRIBUTOS),
-        reglasContablesService.listarCatalogoCodigos(DOMINIO_LISTAS).catch(() => [] as CatalogoCodigo[]),
-      ]);
+  /** Lee el catálogo; quien la invoque decide si marca `loading` antes. */
+  const leer = (): Promise<void> => Promise.all([
+    reglasContablesService.listarCatalogoCodigosAdmin(DOMINIO_TRIBUTOS),
+    reglasContablesService.listarCatalogoCodigos(DOMINIO_LISTAS).catch(() => [] as CatalogoCodigo[]),
+  ])
+    .then(([tributos, listasDian]) => {
       setItems(tributos);
       setListas(listasDian);
-    } catch (e) {
+    })
+    .catch((e) => {
       toast.error(errMsg(e, 'No se pudo cargar el catálogo de códigos DIAN.'));
       setItems([]);
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); });
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargar = (): Promise<void> => {
+    setLoading(true);
+    return leer();
   };
 
   // Al abrir: reinicia el borrador durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([open], () => { if (open) setDraft(draftInicial); }, { incluirMontaje: true });
+  useAjustarAlCambiar([open], () => { if (open) { setDraft(draftInicial); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
+    void leer();
   }, [open]);
 
   const crear = async (): Promise<void> => {

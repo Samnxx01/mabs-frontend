@@ -16,21 +16,25 @@ export function useCargaPoliticasRuntime() {
   const [catalogoMotorEventosSg, setCatalogoMotorEventosSg] = useState<CatalogoMotorEventoSgItem[]>([]);
   const [catalogoPipelineItems, setCatalogoPipelineItems] = useState<PoliticaBypassPipelineItem[]>([]);
 
-  const cargar = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [catalogo, opciones] = await Promise.all([
-        fetchPoliticasRuntimeCatalogo(),
-        fetchPoliticasRuntimeOpciones(),
-      ]);
+  /** Lee catálogo y opciones; `loading` nace en true. */
+  const leer = useCallback((): Promise<void> => Promise.all([
+    fetchPoliticasRuntimeCatalogo(),
+    fetchPoliticasRuntimeOpciones(),
+  ])
+    .then(([catalogo, opciones]) => {
       setPoliticas(catalogo);
       setOpcionesRuntime(opciones);
-    } catch (e: unknown) {
+    })
+    .catch((e: unknown) => {
       toast.error(e instanceof Error ? e.message : 'No se pudo cargar políticas runtime');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
 
   const cargarMotorEventosSg = useCallback(async () => {
     try {
@@ -61,9 +65,8 @@ export function useCargaPoliticasRuntime() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [cargar]);
+    void leer();
+  }, [leer]);
 
   return {
     politicas, opcionesRuntime, setOpcionesRuntime, loading, catalogoMotorEventosSg, catalogoPipelineItems,

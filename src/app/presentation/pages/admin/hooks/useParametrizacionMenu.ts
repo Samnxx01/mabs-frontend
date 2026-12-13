@@ -295,15 +295,13 @@ export function useParametrizacionMenu() {
    * Consulta el catálogo de rutas, los tags y los formularios.
    * @param silencioso Recarga en vivo: sin indicador de carga ni avisos, conservando los slots editados.
    */
-  const loadCatalog = async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
-    if (!silencioso) setLoading(true);
-    try {
-      const [catalog, menuTagsResponse, formulariosResponse] = await Promise.all([
-        getRouteCatalog(),
-        getRouteMenuTags({ menuTipo: 'USER_DROPDOWN', soloActivos: false }),
-        getSeguridadRutasFormulariosOpciones().catch(() => null),
-      ]);
-
+  /** Lee catálogo, etiquetas y formularios; quien la invoque decide si marca `loading` antes. */
+  const leerCatalogo = ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => Promise.all([
+      getRouteCatalog(),
+      getRouteMenuTags({ menuTipo: 'USER_DROPDOWN', soloActivos: false }),
+      getSeguridadRutasFormulariosOpciones().catch(() => null),
+  ])
+    .then(([catalog, menuTagsResponse, formulariosResponse]) => {
       setRouteCatalog(catalog);
       setMenuTags(Array.isArray(menuTagsResponse?.data) ? menuTagsResponse.data : []);
       window.dispatchEvent(new CustomEvent('user-menu-tags-updated'));
@@ -350,18 +348,21 @@ export function useParametrizacionMenu() {
         })
         .map((r) => ({ route: r, enabled: r.mostrarEnNavbarPublico === true, saving: false }));
       setNavbarItems(nextNavbarItems);
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error(error);
       if (!silencioso) toast.error('No se pudo cargar la parametrizacion del menu.');
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); });
+
+  const loadCatalog = (opciones: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!opciones.silencioso) setLoading(true);
+    return leerCatalogo(opciones);
   };
 
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    loadCatalog();
+    void leerCatalogo();
   }, []);
 
   /** Repite en silencio las consultas de alcance (jerarquía, roles globales y SuperAdmins). */

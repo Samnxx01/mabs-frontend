@@ -11,7 +11,7 @@ import { canonicalGobernanzaTipoSection } from '@/app/services/gobernanza/suppor
 import { resolverSeleccionAccionGobernanza } from '@/app/services/gobernanza/support/gobernanzaSeleccionAccion';
 import type { GobernanzaModuloConfigApi, GobernanzaModuloMenuAccion } from '@/app/types/gobernanza/support/gobernanzaModuloApiTypes';
 import type { EndpointSpec } from '@/app/types/gobernanza/support/parametrosGobernanzaTypes';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 type ResultadoMenuOperativo = Awaited<ReturnType<typeof fetchGobernanzaModuloOperativo>>;
@@ -194,13 +194,22 @@ export function useGobernanzaModuloMenu({ moduloSlug, sectionKey = null, menuPat
             ?? null);
         setSaJerarquiaConCorporativo(Boolean(res.saJerarquiaConCorporativo));
     }, [menuPathNorm]);
+    /** Número de la última carga: al cambiar de ruta, una respuesta anterior que llegue tarde no pisa el menú. */
+    const secuenciaMenu = useRef(0);
     /** Carga el menú; los `setState` ocurren solo al resolver la petición (los reinicios van en `refreshMenu` / el ajuste de render). */
     const cargarMenu = useCallback((): Promise<void> => {
+        const secuencia = ++secuenciaMenu.current;
         if (!enabled || !sectionQuery)
             return Promise.resolve();
+        const vigente = () => secuencia === secuenciaMenu.current;
         return obtenerMenu()
-            .then(aplicarMenu)
+            .then((resultado) => {
+                if (vigente())
+                    aplicarMenu(resultado);
+            })
             .catch((err: unknown) => {
+                if (!vigente())
+                    return;
                 setMenuAcciones(null);
                 setMenuConfigApi(null);
                 setMenuConfigs([]);
@@ -208,7 +217,8 @@ export function useGobernanzaModuloMenu({ moduloSlug, sectionKey = null, menuPat
                 setMenuError(err instanceof Error ? err.message : 'Error al cargar configuración');
             })
             .finally(() => {
-                setMenuLoading(false);
+                if (vigente())
+                    setMenuLoading(false);
             });
     }, [enabled, sectionQuery, obtenerMenu, aplicarMenu]);
     /** Reinicio al deshabilitar / indicador de carga al habilitar. */

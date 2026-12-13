@@ -141,20 +141,22 @@ export function useVentaWompiSecuenciaModal(props: Props) {
   }, []);
 
 
-  const refrescarCatalogoDocumentos = useCallback(async (): Promise<FacturacionSoporteDocumentoCatalogo[]> => {
-    const catalogo = await facturacionSoporteDocumentoService.listarCatalogo();
-    const rows = codigoRestringido ? catalogo.filter(row => row.codigo === codigoRestringido) : catalogo;
-    setCatalogoDocumentos(rows);
-    return rows;
-  }, [codigoRestringido]);
+  const refrescarCatalogoDocumentos = useCallback((): Promise<FacturacionSoporteDocumentoCatalogo[]> => facturacionSoporteDocumentoService
+    .listarCatalogo()
+    .then((catalogo) => {
+      const rows = codigoRestringido ? catalogo.filter(row => row.codigo === codigoRestringido) : catalogo;
+      setCatalogoDocumentos(rows);
+      return rows;
+    }), [codigoRestringido]);
 
 
-  const refrescarTiposEnriquecidos = useCallback(async (): Promise<DocumentoSoporteTipoConfig[]> => {
-    const rows = await billingSecuencialService.listarTiposConfig();
-    const ventaTipos = filtrarTiposSecuenciaVenta(rows).filter(row => !codigoRestringido || row.codigo === codigoRestringido);
-    setTiposEnriquecidos(ventaTipos);
-    return ventaTipos;
-  }, [codigoRestringido]);
+  const refrescarTiposEnriquecidos = useCallback((): Promise<DocumentoSoporteTipoConfig[]> => billingSecuencialService
+    .listarTiposConfig()
+    .then((rows) => {
+      const ventaTipos = filtrarTiposSecuenciaVenta(rows).filter(row => !codigoRestringido || row.codigo === codigoRestringido);
+      setTiposEnriquecidos(ventaTipos);
+      return ventaTipos;
+    }), [codigoRestringido]);
 
 
   const exportarParametrizacion = useCallback((): void => {
@@ -211,13 +213,12 @@ export function useVentaWompiSecuenciaModal(props: Props) {
   }, [tiposEnriquecidos]);
 
 
-  const loadConfig = useCallback(async (codigo?: CodigoReferenciaVenta): Promise<void> => {
-    setLoading(true);
-    try {
-      const [catalogoResult, enriquecidosResult] = await Promise.allSettled([
-        refrescarCatalogoDocumentos(),
-        refrescarTiposEnriquecidos(),
-      ]);
+  /** Lee catálogo y parametrización; quien la invoque decide si marca `loading` antes. */
+  const leerConfig = useCallback((codigo?: CodigoReferenciaVenta): Promise<void> => Promise.allSettled([
+    refrescarCatalogoDocumentos(),
+    refrescarTiposEnriquecidos(),
+  ])
+    .then(([catalogoResult, enriquecidosResult]) => {
 
       const catalogo = catalogoResult.status === 'fulfilled' ? catalogoResult.value : [];
       const enriquecidos = enriquecidosResult.status === 'fulfilled' ? enriquecidosResult.value : [];
@@ -256,13 +257,18 @@ export function useVentaWompiSecuenciaModal(props: Props) {
           tipoSecuencia: padre?.tipoSecuencia || undefined,
           facturacionSoporteDocumentoId: padre?.facturacionSoporteDocumentoId,
         }));
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error('Error cargando secuencia de referencia:', error);
       toast.error('No se pudo cargar la secuencia de referencias de venta.');
-    } finally {
-      setLoading(false);
-    }
-  }, [refrescarCatalogoDocumentos, refrescarTiposEnriquecidos, tipoInicial, normalizarDesdeParametrizacion]);
+    })
+    .finally(() => { setLoading(false); }), [refrescarCatalogoDocumentos, refrescarTiposEnriquecidos, tipoInicial, normalizarDesdeParametrizacion]);
+
+  /** Recarga marcando `loading` (acciones y tiempo real). */
+  const loadConfig = useCallback((codigo?: CodigoReferenciaVenta): Promise<void> => {
+    setLoading(true);
+    return leerConfig(codigo);
+  }, [leerConfig]);
 
 
   useParametrizacionRealtime(['secuencias'], () => loadConfig(codigoSecuencia || tipoInicial), open && !saving);
@@ -276,36 +282,38 @@ export function useVentaWompiSecuenciaModal(props: Props) {
   });
 
 
-  const cargarClasificaciones = useCallback(async (): Promise<void> => {
-    setCargandoClasificaciones(true);
-    try {
-      const rows = await facturacionSoporteDocumentoService.listarClasificacionesEmision('VENTA');
-      setClasificaciones(rows);
-    } catch (error) {
+  /** Lee las clasificaciones; la carga se marca durante el render al abrir. */
+  const leerClasificaciones = useCallback((): Promise<void> => facturacionSoporteDocumentoService
+    .listarClasificacionesEmision('VENTA')
+    .then((rows) => { setClasificaciones(rows); })
+    .catch((error) => {
       console.error('Error cargando clasificaciones de emisión:', error);
       toast.error('No se pudieron cargar las clasificaciones de emisión.');
       setClasificaciones([]);
-    } finally {
-      setCargandoClasificaciones(false);
-    }
-  }, []);
+    })
+    .finally(() => { setCargandoClasificaciones(false); }), []);
 
 
+  // Al abrir: marca las cargas durante el render (sin cascada desde los efectos).
+  useAjustarAlCambiar([open, tipoInicial, leerConfig, leerClasificaciones], () => {
+    if (open) { setLoading(true); setCargandoClasificaciones(true); }
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void loadConfig(tipoInicial);
-    void cargarClasificaciones();
-  }, [open, tipoInicial, loadConfig, cargarClasificaciones]);
+    void leerConfig(tipoInicial);
+    void leerClasificaciones();
+  }, [open, tipoInicial, leerConfig, leerClasificaciones]);
 
 
+  useAjustarAlCambiar([nuevoTipoOpen, leerClasificaciones, refrescarTiposEnriquecidos, refrescarCatalogoDocumentos], () => {
+    if (nuevoTipoOpen) setCargandoClasificaciones(true);
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!nuevoTipoOpen) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarClasificaciones();
+    void leerClasificaciones();
     void refrescarTiposEnriquecidos();
     void refrescarCatalogoDocumentos();
-  }, [nuevoTipoOpen, cargarClasificaciones, refrescarTiposEnriquecidos, refrescarCatalogoDocumentos]);
+  }, [nuevoTipoOpen, leerClasificaciones, refrescarTiposEnriquecidos, refrescarCatalogoDocumentos]);
 
 
   // Al cambiar de formulario se cierra la confirmación de reinicio pendiente.

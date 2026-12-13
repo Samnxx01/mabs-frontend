@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDbConfig, type TenantDbConfigEditable, type TenantDisponible, type ContenedorParametrizacion } from '@/app/services/tenantDbService';
-import { resolveContenedorId, resolveTenantDisponibleByCorporativoId, FormConexion, FORM_VACIO, DialogoConexionModo } from '../tenantDbManagerTipos';
+import { resolveConfigRefId, resolveContenedorId, resolveTenantDisponibleByCorporativoId, FormConexion, FORM_VACIO, DialogoConexionModo } from '../tenantDbManagerTipos';
 import type { useContenedoresTenant } from './useContenedoresTenant';
 
 type Opciones = {
@@ -38,11 +38,15 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
 
   const [dbModoNueva, setDbModoNueva] = useState(false);
 
+  // Cada apertura del diálogo (alta o edición): lo que responda para una anterior no toca el formulario actual.
+  const aperturaRef = useRef(0);
+
   const handleGuardar = async () => {
     if (!form.corporativoId || !form.contenedorId || !form.poolName.trim() || !form.mongoUri || !form.dbName) {
       toast.warning('Completa empresa, contenedor y todos los campos obligatorios');
       return;
     }
+    const apertura = aperturaRef.current;
     setSaving(true);
     try {
       const res = await tenantDbService.guardarConexion({
@@ -57,8 +61,10 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
         backupReplicaDbName: form.parentTenantDbConfigId ? (form.backupReplicaDbName?.trim() || null) : null,
       });
       toast.success(res.msg ?? 'Conexión guardada');
-      setDlgConexion(false);
-      setForm(FORM_VACIO);
+      if (apertura === aperturaRef.current) {
+        setDlgConexion(false);
+        setForm(FORM_VACIO);
+      }
       void cargarConfigs();
     } catch (err: unknown) {
       toast.error((err as Error)?.message ?? 'Error guardando conexión');
@@ -73,6 +79,7 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
   };
 
   const abrirDlgNuevaConexion = () => {
+    aperturaRef.current += 1;
     setDialogoConexionModo('crear');
     setConfigEditando(null);
     setForm(FORM_VACIO);
@@ -93,9 +100,11 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
       return;
     }
 
+    const apertura = ++aperturaRef.current;
     setSaving(true);
     try {
       const res = await tenantDbService.obtenerConfigEditable(configId);
+      if (apertura !== aperturaRef.current) return;
       const editable: TenantDbConfigEditable = res.data;
       const corporativoId = typeof editable.corporativo === 'string'
         ? editable.corporativo
@@ -123,6 +132,7 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
       setDlgConexion(true);
       toast.info(`Conexión temporal cargada para edición: ${editable.poolName || editable.dbName}`);
     } catch (err: unknown) {
+      if (apertura !== aperturaRef.current) return;
       toast.error((err as Error)?.message ?? 'No se pudo cargar la conexión editable');
     } finally {
       setSaving(false);
@@ -138,14 +148,13 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
       void cargarContenedoresVisibles({ silent: true });
     }
     const tenantGlobalId = resolveTenantDisponibleByCorporativoId(tenantsDisponibles, corporativoId)?.iud ?? '';
-    // Siempre recargar al cambiar empresa — limpia caché anterior
+    // Siempre recargar al cambiar empresa: se limpia la caché y la pide el efecto de `form.corporativoId`.
     if (tenantGlobalId) {
       setContenedoresPorTenant(prev => {
         const next = new Map(prev);
         next.delete(tenantGlobalId);
         return next;
       });
-      void cargarContenedoresTenant(tenantGlobalId, corporativoId);
     }
 
     // Pre-cargar poolName y dbName si ya tiene config guardada
@@ -170,9 +179,23 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
     }));
   };
 
+  /** Indica si la conexión cuelga, directa o indirectamente, de la que se está editando. */
+  const desciendeDeLaEditada = (inicio: TenantDbConfig): boolean => {
+    const vistos = new Set<string>();
+    let actual: TenantDbConfig | undefined = inicio;
+    while (form.configId && actual && !vistos.has(actual.iud)) {
+      vistos.add(actual.iud);
+      const padreId = resolveConfigRefId(actual.parentTenantDbConfig);
+      if (padreId === form.configId) return true;
+      actual = configs.find((cfg) => cfg.iud === padreId);
+    }
+    return false;
+  };
+
+  // Ni ella misma ni sus descendientes pueden ser su padre (crearía un ciclo).
   const configsJerarquicasEmpresa = configs.filter((cfg) => {
     const cid = typeof cfg.corporativo === 'string' ? cfg.corporativo : cfg.corporativo?.iud;
-    return cid === form.corporativoId && cfg.iud !== form.configId;
+    return cid === form.corporativoId && cfg.iud !== form.configId && !desciendeDeLaEditada(cfg);
   });
 
   const configsPadreDelContenedor = configsJerarquicasEmpresa.filter((cfg) => {
@@ -188,10 +211,10 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
     || Array.from(contenedoresPorTenant.values()).flat().find((item) => item.iud === form.contenedorId)
     || null;
 
-  useEffect(() => {
+  // Ajuste durante el render (antes un efecto que corría en cada render): cada rama deja de cumplirse tras aplicarse.
+  const normalizarPadre = (): void => {
     if (!form.contenedorId) {
       if (form.parentTenantDbConfigId) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- normaliza el formulario según datos derivados (configsPadreDelContenedor) que cambian de identidad en cada render; como ajuste durante el render entraría en bucle
         setForm((prev) => ({ ...prev, parentTenantDbConfigId: '', backupReplicaDbName: '' }));
       }
       return;
@@ -209,7 +232,8 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
     if (form.parentTenantDbConfigId && !padreSigueSiendoValido) {
       setForm((prev) => ({ ...prev, parentTenantDbConfigId: '', backupReplicaDbName: '' }));
     }
-  }, [form.contenedorId, form.parentTenantDbConfigId, configsPadreDelContenedor]);
+  };
+  normalizarPadre();
 
   useEffect(() => {
     if (!form.corporativoId || tenantsDisponibles.length === 0) return;
@@ -220,7 +244,8 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
     void cargarContenedoresTenant(tenantSeleccionado.iud, tenantSeleccionado.corporativo?.iud);
   }, [form.corporativoId, tenantsDisponibles, cargarContenedoresTenant]);
 
-  useEffect(() => {
+  // Autoselección del contenedor durante el render; se detiene en cuanto el formulario queda coherente.
+  const autoseleccionarContenedor = (): void => {
     if (!form.corporativoId) return;
 
     const tenantSeleccionado = resolveTenantDisponibleByCorporativoId(tenantsDisponibles, form.corporativoId);
@@ -228,8 +253,10 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
 
     const contenedores = contenedoresPorTenant.get(tenantSeleccionado.iud) ?? [];
 
+    // Con vista global, un contenedor de la lista que se está mostrando es una elección válida: no se reemplaza.
+    if (esSuperAdmin && contenedoresVisibles.some((contenedor) => contenedor.iud === form.contenedorId)) return;
+
     if (contenedores.length === 1 && form.contenedorId !== contenedores[0].iud) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- autoselecciona el único contenedor según datos derivados que cambian de identidad en cada render; como ajuste durante el render entraría en bucle
       handleSeleccionarContenedor(contenedores[0]);
       return;
     }
@@ -240,7 +267,8 @@ export function useConexionTenantDb({ configs, tenantsDisponibles, esSuperAdmin,
         setForm((prev) => ({ ...prev, contenedorId: '', urlBase: '' }));
       }
     }
-  }, [form.corporativoId, form.contenedorId, tenantsDisponibles, contenedoresPorTenant]);
+  };
+  autoseleccionarContenedor();
 
   return {
     saving,

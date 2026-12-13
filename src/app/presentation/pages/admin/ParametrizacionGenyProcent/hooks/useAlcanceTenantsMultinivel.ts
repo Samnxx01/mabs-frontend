@@ -40,17 +40,15 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
   const [busqueda, setBusqueda] = useState('');
 
   /** Lee los tenants al alcance; quien la invoque decide si marca `loading` antes. */
-  const leer = useCallback(async () => {
-    try {
-      const [jerarquia, sas, tgsRegistro] = await Promise.all([
-        getJerarquiaUsuarios({ forceRefresh: true }).catch(() => null),
-        getTenantsSuperAdmin(true).catch(() => ({ tenants: [] })),
-        getTenantsGlobalRegistro(true).catch(() => ({ tenantsGlobales: [] })),
-      ]);
-
+  const leer = useCallback((): Promise<void> => Promise.all([
+    getJerarquiaUsuarios({ forceRefresh: true }).catch(() => null),
+    getTenantsSuperAdmin(true).catch(() => ({ tenants: [] })),
+    getTenantsGlobalRegistro(true).catch(() => ({ tenantsGlobales: [] })),
+  ])
+    .then(([jerarquia, sas, tgsRegistro]) => {
       const lista = unirFuentesDeTenants(jerarquia, sas, tgsRegistro);
       // Alcance vigente de cada tenant (una consulta por tenant).
-      await Promise.all(lista.map(async (fila) => {
+      return Promise.all(lista.map(async (fila) => {
         try {
           const r = await getApi(rutaAlcance, fila);
           const valor = (r?.parametrizacion?.alcanceMultinivel as AlcanceMultinivel | undefined)
@@ -60,14 +58,12 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
         } catch {
           fila.sinLectura = true;
         }
-      }));
-      setFilas(lista);
-    } catch (err) {
+      })).then(() => { setFilas(lista); });
+    })
+    .catch((err) => {
       toast.error((err as { message?: string } | null)?.message || 'No se pudieron cargar los tenants.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
   /** Recarga marcando `loading` (uso desde acciones del usuario). */
   const cargar = useCallback(async () => {
@@ -78,7 +74,6 @@ export function useAlcanceTenantsMultinivel({ open, onOpenChange, onSaved }: Opc
   // Al abrir: limpia la búsqueda y marca la carga durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open], () => { if (open) { setBusqueda(''); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     if (open) void leer();
   }, [open, leer]);
 

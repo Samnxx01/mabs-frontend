@@ -1,5 +1,5 @@
 /** @module Carga del catalogo de formularios al abrir el modal y reinicio de la seleccion anterior. */
-import { useCallback, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { toast } from 'react-toastify';
 import inventarioService from '@/app/services/inventarioService';
 import { normalizePathKey } from '../../../inventario/inventarioFormularioPathMatch';
@@ -28,8 +28,12 @@ interface CargaFormulariosOpciones {
 export function useCargaFormulariosTenant({ modules, focusModulePath, focusTarjeta, alcanceTenantSuperAdminId, openParametrizacion, openAutorizacion, modalAbierto, ramas, limpiarFiltros, setRows, setSelectedRutas, setRutaContextoId, setSelectedTarjetaConfigId, setModuloParametrizarPath, setEsDios }: CargaFormulariosOpciones) {
   const { setLoading, setTarjetasConfig, setTenantSuperAdmins, setSaArbolRama, setJerarquiaSaCounters, setSelectedUsuarios, setMeta, setSelectedSaIds, setSeleccionSaId, setTenantGlobales, setUsuarios, setSelectedTenantGlobales } = ramas;
 
+  /** Numero de la ultima carga pedida: la respuesta de una apertura anterior se descarta. */
+  const turno = useRef(0);
+
   /** Carga catalogo de formularios y lista de SA (no pisa la seleccion multiple). */
   const loadCatalogo = useCallback(async () => {
+    const miTurno = ++turno.current;
     setLoading(true);
     try {
       const saTarjeta = normalizarIdApi(
@@ -45,6 +49,7 @@ export function useCargaFormulariosTenant({ modules, focusModulePath, focusTarje
           ? Promise.resolve([])
           : inventarioService.listarTarjetasConfig(saTarjeta || undefined).catch(() => []),
       ]);
+      if (miTurno !== turno.current) return;
       setTarjetasConfig(tarjetasIniciales);
       const formRows: FormRow[] = (data.formularios || []).map((f) => ({
         id: f.id,
@@ -121,10 +126,11 @@ export function useCargaFormulariosTenant({ modules, focusModulePath, focusTarje
         toast.info('Solo el rol DIOS puede persistir formulariosConfig en rutas. Podras revisar datos pero no guardar.');
       }
     } catch (e: unknown) {
+      if (miTurno !== turno.current) return;
       const msg = e instanceof Error ? e.message : 'Error al cargar datos';
       toast.error(msg);
     } finally {
-      setLoading(false);
+      if (miTurno === turno.current) setLoading(false);
     }
   }, [
     focusModulePath,

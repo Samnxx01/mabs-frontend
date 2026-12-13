@@ -33,16 +33,10 @@ export function useInventarioTarjetasDinamicas(
   );
 
   /** Lee las tarjetas sin marcar `loading` al inicio: lo marca quien llama (cambio de alcance o `refreshTarjetas`). */
-  const leerTarjetas = useCallback(async () => {
-    try {
-      const data = await inventarioService.listarTarjetasConfig(tenantSuperAdminId);
-      setTarjetas(data);
-    } catch {
-      setTarjetas([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [tenantSuperAdminId]);
+  const leerTarjetas = useCallback((): Promise<void> => inventarioService.listarTarjetasConfig(tenantSuperAdminId)
+    .then((data) => { setTarjetas(data); })
+    .catch(() => { setTarjetas([]); })
+    .finally(() => { setLoading(false); }), [tenantSuperAdminId]);
 
   const refreshTarjetas = useCallback(async () => {
     setLoading(true);
@@ -52,7 +46,6 @@ export function useInventarioTarjetasDinamicas(
   // Al cambiar el alcance del tenant se vuelve a mostrar la carga durante el render (en el montaje ya nace en true).
   useAjustarAlCambiar([tenantSuperAdminId], () => setLoading(true));
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
     void leerTarjetas();
   }, [leerTarjetas]);
 

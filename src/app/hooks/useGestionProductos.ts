@@ -74,7 +74,8 @@ export function useGestionProductos() {
     // Moneda por defecto (COP) al abrir el formulario sin moneda: se fija durante el render y converge porque `monedaId` queda lleno.
     if (openDialog && dialogType !== 'view' && !form.monedaId) {
         const cop = monedasCatalogoActivas.find((moneda) => moneda.monedas === 'COP');
-        if (cop) {
+        // Sin identificador no se fija nada: `monedaId` seguiría vacío y el ajuste se repetiría en cada render.
+        if (cop && monedaCopId(cop)) {
             setForm((prev) => ({
                 ...prev,
                 monedaId: monedaCopId(cop),

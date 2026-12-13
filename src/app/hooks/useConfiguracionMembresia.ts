@@ -89,16 +89,17 @@ export function useConfiguracionMembresia() {
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [formCrear, setFormCrear] = useState<CrearForm>(INITIAL_CREAR);
 
+    // Las cargas de catálogos nacen en true porque sus lecturas arrancan al montar.
     // Monedas
     const [monedas, setMonedas] = useState<MonedaRow[]>([]);
-    const [loadingMonedas, setLoadingMonedas] = useState(false);
+    const [loadingMonedas, setLoadingMonedas] = useState(true);
     const [tiposPago, setTiposPago] = useState<TipoPagoOption[]>([]);
     const [tiposProducto, setTiposProducto] = useState<BackendTipoProducto[]>([]);
     const [metodosPago, setMetodosPago] = useState<MetodoPagoOption[]>([]);
     const [referidoresAprobacion, setReferidoresAprobacion] = useState<ReferidorAprobacionOption[]>([]);
     const [politicasAprobacion, setPoliticasAprobacion] = useState<PoliticaAprobacionOption[]>([]);
-    const [loadingAprobacion, setLoadingAprobacion] = useState(false);
-    const [loadingOpcionesPago, setLoadingOpcionesPago] = useState(false);
+    const [loadingAprobacion, setLoadingAprobacion] = useState(true);
+    const [loadingOpcionesPago, setLoadingOpcionesPago] = useState(true);
     const [modalTipoPago, setModalTipoPago] = useState(false);
     const [tipoPagoDraft, setTipoPagoDraft] = useState<TipoPagoOption>({ codigo: '', nombre: '', descripcion: '', estado: true, duracionHoras: null });
     const [duracionUnidad, setDuracionUnidad] = useState<'HORAS' | 'DIAS'>('DIAS');
@@ -113,7 +114,7 @@ export function useConfiguracionMembresia() {
 
     // Tabla de membresías
     const [membresias, setMembresias] = useState<MembresiaPrecioRow[]>([]);
-    const [loadingMembresias, setLoadingMembresias] = useState(false);
+    const [loadingMembresias, setLoadingMembresias] = useState(true);
 
     // Modal de edición
     const solicitudEdicion = useRef(0);
@@ -134,49 +135,47 @@ export function useConfiguracionMembresia() {
         setTimeout(() => setErrorMsg(null), 5000);
     };
 
+    // Cada `leerX` consulta sin marcar la carga (la usa el montaje); `cargarX` la marca y vuelve a leer.
+    const leerMonedas = useCallback((): Promise<void> => listarMonedasMembresia()
+        .then((rows) => { if (rows) setMonedas(rows); })
+        .catch(() => { /* no bloqueante */ })
+        .finally(() => { setLoadingMonedas(false); }), []);
+
     const cargarMonedas = useCallback(async () => {
         setLoadingMonedas(true);
-        try {
-            const rows = await listarMonedasMembresia();
-            if (rows) setMonedas(rows);
-        } catch { /* no bloqueante */ }
-        finally { setLoadingMonedas(false); }
-    }, []);
+        await leerMonedas();
+    }, [leerMonedas]);
+
+    const leerMembresias = useCallback((): Promise<void> => listarConfiguracionesMembresia()
+        .then((filas) => { setMembresias(filas); })
+        .catch(() => { /* no bloqueante */ })
+        .finally(() => { setLoadingMembresias(false); }), []);
 
     const cargarMembresias = useCallback(async () => {
         setLoadingMembresias(true);
-        try {
-            setMembresias(await listarConfiguracionesMembresia());
-        } catch { /* no bloqueante */ }
-        finally { setLoadingMembresias(false); }
-    }, []);
+        await leerMembresias();
+    }, [leerMembresias]);
+
+    const leerOpcionesPago = useCallback((): Promise<void> => cargarOpcionesPagoMembresia()
+        .then((res) => {
+            setTiposPago(res.tiposPago);
+            setMetodosPago(res.metodosPago);
+        })
+        .catch(() => { setTiposPago([]); })
+        .finally(() => { setLoadingOpcionesPago(false); }), []);
 
     const cargarOpcionesPago = useCallback(async () => {
         setLoadingOpcionesPago(true);
-        try {
-            const res = await cargarOpcionesPagoMembresia();
-            setTiposPago(res.tiposPago);
-            setMetodosPago(res.metodosPago);
-        } catch {
-            setTiposPago([]);
-        } finally {
-            setLoadingOpcionesPago(false);
-        }
-    }, []);
+        await leerOpcionesPago();
+    }, [leerOpcionesPago]);
 
-    const cargarTiposProducto = useCallback(async () => {
-        try {
-            setTiposProducto(await listarTiposProductoMembresia());
-        } catch {
-            setTiposProducto([]);
-        }
-    }, []);
+    const cargarTiposProducto = useCallback((): Promise<void> => listarTiposProductoMembresia()
+        .then((tipos) => { setTiposProducto(tipos); })
+        .catch(() => { setTiposProducto([]); }), []);
 
-    const cargarVigencias = useCallback(async () => {
-        try {
-            setVigencias(await listarVigenciasMembresia());
-        } catch { setVigencias([]); }
-    }, []);
+    const cargarVigencias = useCallback((): Promise<void> => listarVigenciasMembresia()
+        .then((filas) => { setVigencias(filas); })
+        .catch(() => { setVigencias([]); }), []);
 
     const VIGENCIA_VACIA = { nombre: '', tipo: 'CON_LIMITE' as 'CON_LIMITE' | 'SIN_LIMITE', valor: '24', unidad: 'HORAS' as 'MINUTOS' | 'HORAS' | 'DIAS' };
 
@@ -224,20 +223,17 @@ export function useConfiguracionMembresia() {
         }
     };
 
-    const cargarOpcionesAprobacion = useCallback(async () => {
-        setLoadingAprobacion(true);
-        try {
-            const { referidores, politicas } = await cargarAprobacionMembresia();
+    const leerOpcionesAprobacion = useCallback((): Promise<void> => cargarAprobacionMembresia()
+        .then(({ referidores, politicas }) => {
             setReferidoresAprobacion(referidores);
             setPoliticasAprobacion(politicas);
-        } catch (error: unknown) {
+        })
+        .catch((error: unknown) => {
             setReferidoresAprobacion([]);
             setPoliticasAprobacion([]);
             mostrarError((error as { message?: string } | null)?.message || 'No se pudieron validar el referidor y sus políticas.');
-        } finally {
-            setLoadingAprobacion(false);
-        }
-    }, []);
+        })
+        .finally(() => { setLoadingAprobacion(false); }), []);
 
     const guardarTipoPago = async () => {
         setGuardandoTipoPago(true);
@@ -283,18 +279,16 @@ export function useConfiguracionMembresia() {
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Cargas iniciales de catálogos al montar; cada cargador marca su estado de carga al iniciar y es el mismo que usa el refresco en tiempo real.
-        cargarMonedas();
-        cargarMembresias();
-        cargarOpcionesPago();
-        cargarTiposProducto();
-        cargarVigencias();
-    }, [cargarMonedas, cargarMembresias, cargarOpcionesPago, cargarTiposProducto, cargarVigencias]);
+        void leerMonedas();
+        void leerMembresias();
+        void leerOpcionesPago();
+        void cargarTiposProducto();
+        void cargarVigencias();
+    }, [leerMonedas, leerMembresias, leerOpcionesPago, cargarTiposProducto, cargarVigencias]);
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Carga de opciones de aprobación al montar; el cargador marca su estado de carga al iniciar y es el mismo que usa el refresco manual.
-        cargarOpcionesAprobacion();
-    }, [cargarOpcionesAprobacion]);
+        void leerOpcionesAprobacion();
+    }, [leerOpcionesAprobacion]);
 
     // Tiempo real: tipos de pago, vigencias, métodos de pago, monedas, tipos de producto, reglas contables y la lista de
     // parametrizaciones se vuelven a consultar cuando cambian (en esta u otra sesión); el formulario en edición no se toca.

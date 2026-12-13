@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import inventarioService, { type LedgerByInvoiceResponse } from '@/app/services/inventarioService';
 
@@ -14,25 +14,31 @@ export function useConciliacionLedger() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LedgerByInvoiceResponse | null>(null);
 
+  /** Número de la última consulta: la respuesta de una anterior que llegue tarde se descarta. */
+  const turno = useRef(0);
+
   const consultar = async (): Promise<void> => {
     const id = invoiceId.trim();
     if (!id) {
       toast.error('Ingresa un ID de factura, orden de compra o factura DIAN.');
       return;
     }
+    const miTurno = ++turno.current;
     try {
       setLoading(true);
       const data = await inventarioService.obtenerLedgerPorInvoice(id);
+      if (miTurno !== turno.current) return;
       setResult(data);
       if (!data?.movements?.length) {
         toast.info('No se encontraron movimientos asociados al ID consultado.');
       }
     } catch (error) {
+      if (miTurno !== turno.current) return;
       console.error('Error consultando conciliacion:', error);
       toast.error(error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo consultar la conciliacion.');
       setResult(null);
     } finally {
-      setLoading(false);
+      if (miTurno === turno.current) setLoading(false);
     }
   };
 

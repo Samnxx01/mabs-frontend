@@ -53,23 +53,25 @@ export function useParametrizacionSeguridadAlertas() {
   }, []);
 
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    try {
-      aplicar(await seguridadAlertasService.obtener());
-    } catch (error) {
+  /** Lee la parametrización; quien la invoque decide si marca la carga antes. */
+  const leer = useCallback((): Promise<void> => seguridadAlertasService.obtener()
+    .then((leida) => { aplicar(leida); })
+    .catch((error) => {
       setErrorCarga((error as Error)?.message || 'No se pudo cargar la parametrizacion.');
       toast.error((error as Error)?.message || 'No se pudo cargar la parametrización de seguridad.');
-    } finally {
-      setCargando(false);
-    }
-  }, [aplicar]);
+    })
+    .finally(() => { setCargando(false); }), [aplicar]);
+
+  /** Recarga marcando la carga (tiempo real y reintento). */
+  const cargar = useCallback((): Promise<void> => {
+    setCargando(true);
+    return leer();
+  }, [leer]);
 
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [cargar]);
+    void leer();
+  }, [leer]);
 
 
   useParametrizacionRealtime(['seguridad'], cargar, !guardando, dirty);

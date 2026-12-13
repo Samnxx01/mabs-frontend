@@ -17,6 +17,9 @@ export function useInventarioReporteKardexModal({ open, recepcionId, nombreCorpo
 
   // Sin comprobante que reportar: limpia el detalle durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open, recepcionId], () => { if (!open || !recepcionId) setDetalle(null); }, { incluirMontaje: true });
+  // `onOpenChange` cambia en cada render del padre: se lee desde un ref para no repetir la petición por eso.
+  const onOpenChangeRef = React.useRef(onOpenChange);
+  React.useEffect(() => { onOpenChangeRef.current = onOpenChange; });
   React.useEffect(() => {
     if (!open || !recepcionId) return;
     let cancelled = false;
@@ -28,7 +31,7 @@ export function useInventarioReporteKardexModal({ open, recepcionId, nombreCorpo
       } catch (error) {
         console.error('Error cargando reporte kardex:', error);
         toast.error('No se pudo cargar el reporte de kardex.');
-        if (!cancelled) onOpenChange(false);
+        if (!cancelled) onOpenChangeRef.current(false);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -37,7 +40,7 @@ export function useInventarioReporteKardexModal({ open, recepcionId, nombreCorpo
     return () => {
       cancelled = true;
     };
-  }, [open, recepcionId, onOpenChange]);
+  }, [open, recepcionId]);
 
   const lineas = detalle?.reporteKardex ?? [];
   const tieneReporte = lineas.length > 0;

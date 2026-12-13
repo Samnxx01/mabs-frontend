@@ -33,41 +33,45 @@ export function useDesactivarPerfilCorporativo() {
   const [loadingRepresentantes, setLoadingRepresentantes] = useState(true);
   const [representantes, setRepresentantes] = useState<RepresentanteItem[]>([]);
 
-  const cargarPerfiles = async (): Promise<void> => {
-    setLoading(true);
-    try {
-      const res = await getConfigParametrizacionListarPerfil();
+  /** Lee los perfiles; quien la invoque decide si marca `loading` antes. */
+  const leerPerfiles = (): Promise<void> => getConfigParametrizacionListarPerfil()
+    .then((res) => {
       const perfilesActivos = Array.isArray(res?.perfiles) ? res.perfiles : [];
       setPerfiles(perfilesActivos);
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error('Error cargando perfiles corporativos:', error);
       toast.error('No se pudieron cargar los perfiles corporativos');
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); });
+
+  /** Recarga marcando `loading` (acciones y tiempo real). */
+  const cargarPerfiles = (): Promise<void> => {
+    setLoading(true);
+    return leerPerfiles();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    cargarPerfiles();
+    void leerPerfiles();
   }, []);
 
-  const cargarRepresentantes = async (): Promise<void> => {
-    setLoadingRepresentantes(true);
-    try {
-      const res = await getConfigListarRepresenteEmpresarial();
-      setRepresentantes(Array.isArray(res?.representantes) ? res.representantes : []);
-    } catch (error) {
+  /** Lee los representantes; quien la invoque decide si marca la carga antes. */
+  const leerRepresentantes = (): Promise<void> => getConfigListarRepresenteEmpresarial()
+    .then((res) => { setRepresentantes(Array.isArray(res?.representantes) ? res.representantes : []); })
+    .catch((error) => {
       console.error('Error cargando representantes:', error);
       toast.error('No se pudieron cargar los representantes');
-    } finally {
-      setLoadingRepresentantes(false);
-    }
+    })
+    .finally(() => { setLoadingRepresentantes(false); });
+
+  /** Recarga marcando la carga (acciones y tiempo real). */
+  const cargarRepresentantes = (): Promise<void> => {
+    setLoadingRepresentantes(true);
+    return leerRepresentantes();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    cargarRepresentantes();
+    void leerRepresentantes();
   }, []);
 
   // Tiempo real: el servidor avisa (scopes 'perfil' / 'representantes') cuando cambian; solo se vuelve a consultar.

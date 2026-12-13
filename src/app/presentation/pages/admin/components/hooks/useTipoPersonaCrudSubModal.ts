@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import tipoPersonaService, { type TipoPersonaAdmin } from '@/app/services/tipoPersonaService';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
 import { Draft, vacio, idTipoPersona, aSeleccion, Props } from './tipoPersonaCrudSubModalTipos';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de TipoPersonaCrudSubModal. Las llamadas HTTP van por los servicios;
@@ -33,25 +34,30 @@ export function useTipoPersonaCrudSubModal(props: Props) {
   const [draft, setDraft] = useState<Draft>(vacio);
 
 
-  const cargar = useCallback(async (): Promise<void> => {
-    setLoading(true);
-    try {
-      const response = await tipoPersonaService.listarAdmin({ q: q.trim(), estado, limit: 100 });
+  /** Lee la lista con los filtros vigentes; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback((): Promise<void> => tipoPersonaService.listarAdmin({ q: q.trim(), estado, limit: 100 })
+    .then((response) => {
       setRows(response.data || []);
       setTotal(response.total || 0);
-    } catch (error) {
+    })
+    .catch((error) => {
       toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tipos de persona.');
-    } finally {
-      setLoading(false);
-    }
-  }, [q, estado]);
+    })
+    .finally(() => { setLoading(false); }), [q, estado]);
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
 
 
+  // Al abrir o cambiar de filtro: marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, leer], () => { if (open) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [open, cargar]);
+    void leer();
+  }, [open, leer]);
 
 
   const abrirCrear = (): void => {

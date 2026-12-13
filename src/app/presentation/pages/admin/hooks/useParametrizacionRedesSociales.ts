@@ -31,19 +31,14 @@ export function useParametrizacionRedesSociales(onGuardado?: () => void) {
         setRedes(delServidor);
     }, []);
 
-    const cargar = useCallback(async () => {
-        setLoading(true);
-        try {
-            const res = await obtenerRedesSocialesPublico();
-            aplicar(completarRedes(res?.redes));
-        } catch (e) {
+    /** Carga inicial; `loading` nace en true. */
+    const cargar = useCallback((): Promise<void> => obtenerRedesSocialesPublico()
+        .then((res) => { aplicar(completarRedes(res?.redes)); })
+        .catch((e) => {
             toast.error(mensajeError(e, 'No se pudieron cargar las redes sociales.'));
-        } finally {
-            setLoading(false);
-        }
-    }, [aplicar]);
+        })
+        .finally(() => { setLoading(false); }), [aplicar]);
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     useEffect(() => { void cargar(); }, [cargar]);
 
     useEventoRealtime('redesSociales', () => {

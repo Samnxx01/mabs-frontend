@@ -6,16 +6,28 @@ import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRea
 /** Estado/orquestacion del editor individual y de todas las imagenes del producto. */
 export function useEstadosVentaProducto({ productoId, onActualizado }: { productoId: string; onActualizado: () => Promise<unknown> }) {
   const [datos, setDatos] = useState<EstadosVentaProducto>({ relaciones: [], imagenes: [] });
-  const [loading, setLoading] = useState(false), [guardando, setGuardando] = useState(false), [error, setError] = useState('');
+  const [loading, setLoading] = useState(() => Boolean(productoId)), [guardando, setGuardando] = useState(false), [error, setError] = useState('');
+  // Al cambiar de producto se marca la carga y se limpia el error durante el render (al montar ya nacen así).
+  const [productoPrevio, setProductoPrevio] = useState(productoId);
+  if (productoPrevio !== productoId) {
+    setProductoPrevio(productoId);
+    if (productoId) { setLoading(true); setError(''); }
+  }
+  /** Lee los estados sin marcar la carga: lo hacen `cargar` o el ajuste en render. */
+  const leer = useCallback((): Promise<void> => {
+    if (!productoId) return Promise.resolve();
+    return consultarEstadosVentaProducto(productoId)
+      .then((respuesta) => { setDatos(respuesta); })
+      .catch((e) => { setError(e instanceof Error ? e.message : 'No se pudieron cargar los estados.'); })
+      .finally(() => { setLoading(false); });
+  }, [productoId]);
+  /** Recarga tras guardar o por tiempo real. */
   const cargar = useCallback(async () => {
     if (!productoId) return;
     setLoading(true); setError('');
-    try { setDatos(await consultarEstadosVentaProducto(productoId)); }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar los estados.'); }
-    finally { setLoading(false); }
-  }, [productoId]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar es también la recarga tras guardar y por tiempo real y marca loading/error al iniciar; la lectura debe arrancar aquí al cambiar de producto.
-  useEffect(() => { void cargar(); }, [cargar]);
+    await leer();
+  }, [productoId, leer]);
+  useEffect(() => { void leer(); }, [leer]);
   const guardar = async (cambio: Omit<CambioEstadosVenta, 'productoIds'>) => {
     if (guardando || !productoId) return;
     setGuardando(true); setError('');

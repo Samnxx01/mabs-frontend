@@ -40,6 +40,8 @@ export function useRolesTg(open: boolean) {
       setRoles(rolesGlobales as RolGlobalTg[]);
       setTenantsSuperAdmin(tenantSuperAdmins as TenantSuperAdminPadre[]);
     } catch (e) {
+      // Un fallo no cuenta como carga reciente: reabrir vuelve a intentarlo.
+      ultimaCargaRef.current = 0;
       toast.error(e instanceof Error ? e.message : 'No se pudieron cargar los roles TG');
     } finally {
       setLoading(false);

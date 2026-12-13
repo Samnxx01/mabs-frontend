@@ -29,6 +29,8 @@ export function usePerfilCorporativo() {
   const [loadingPerfilesScope, setLoadingPerfilesScope] = useState(false);
 
   const [loadingPerfilDetalle, setLoadingPerfilDetalle] = useState(false);
+  /** Id cuyo detalle falló: no se vuelve a pedir solo (antes se reintentaba sin fin contra el servidor). */
+  const [detalleFallido, setDetalleFallido] = useState<string | null>(null);
 
   const [perfilesScopeOpciones, setPerfilesScopeOpciones] = useState<PerfilCorporativoScopeOpcion[]>([]);
 
@@ -73,22 +75,20 @@ export function usePerfilCorporativo() {
   }, []);
 
 
-  const fetchCatalogos = async () => {
-    try {
-      const [repsRes, socRes, dirRes] = await Promise.all([
-        getConfigListarRepresenteEmpresarial(),
-        getConfiguracionListarUsuarioSociedades(),
-        getConfigParametrizacionDireccionCoporativa(),
-      ]);
-
+  const fetchCatalogos = (): Promise<void> => Promise.all([
+    getConfigListarRepresenteEmpresarial(),
+    getConfiguracionListarUsuarioSociedades(),
+    getConfigParametrizacionDireccionCoporativa(),
+  ])
+    .then(([repsRes, socRes, dirRes]) => {
       setRepresentantes(repsRes?.representantes || []);
       setTiposSociedad(Array.isArray(socRes?.sociedades) ? socRes.sociedades : []);
       setDirecciones(dirRes?.direcciones || []);
-    } catch (err) {
+    })
+    .catch((err) => {
       console.error('Error cargando catalogos:', err);
       toast.error('Error al cargar catalogos');
-    }
-  };
+    });
 
 
   const fetchPerfilLegacy = useCallback(async (): Promise<Record<string, unknown> | null> => {
@@ -107,146 +107,137 @@ export function usePerfilCorporativo() {
   }, [aplicarPerfilAlEstado]);
 
 
-  const fetchPerfil = useCallback(async () => {
-    setLoading(true);
-    setLoadingPerfilesScope(true);
+  /** Lee el perfil del alcance; quien la invoque decide si marca las cargas antes. */
+  const leerPerfil = useCallback((): Promise<void> => {
+    const scope = resolvePerfilCorporativoScopeJwt(user);
+    return fetchPerfilesCorporativosScopeOpciones(scope)
+      .then(async (respuestaScope) => {
+        const { perfilPreferidoId } = respuestaScope;
+        let { opciones, selectorEditable, modo } = respuestaScope;
 
-    try {
-      const scope = resolvePerfilCorporativoScopeJwt(user);
-      const respuestaScope = await fetchPerfilesCorporativosScopeOpciones(scope);
-      const { perfilPreferidoId } = respuestaScope;
-      let { opciones, selectorEditable, modo } = respuestaScope;
-
-      if (!opciones.length) {
-        const todas = await colectarTodasOpcionesPerfilCorporativo();
-        if (todas.length) {
-          opciones = todas;
-          modo = scope.tenantCorporativoId ? 'tenant_corporativo' : 'catalogo_completo';
-          selectorEditable = !scope.tenantCorporativoId && todas.length > 1;
+        if (!opciones.length) {
+          const todas = await colectarTodasOpcionesPerfilCorporativo();
+          if (todas.length) {
+            opciones = todas;
+            modo = scope.tenantCorporativoId ? 'tenant_corporativo' : 'catalogo_completo';
+            selectorEditable = !scope.tenantCorporativoId && todas.length > 1;
+          }
         }
-      }
 
-      if (modo === 'legacy' || opciones.length === 0) {
-        const legacyPerfil = await fetchPerfilLegacy();
-        if (legacyPerfil?._id) {
-          const opLegacy = opcionDesdePerfil(legacyPerfil);
-          setPerfilesScopeOpciones([opLegacy]);
-          setScopeModo('catalogo_completo');
-          setSelectorPerfilEditable(false);
+        if (modo === 'legacy' || opciones.length === 0) {
+          const legacyPerfil = await fetchPerfilLegacy();
+          if (legacyPerfil?._id) {
+            const opLegacy = opcionDesdePerfil(legacyPerfil);
+            setPerfilesScopeOpciones([opLegacy]);
+            setScopeModo('catalogo_completo');
+            setSelectorPerfilEditable(false);
+            setModoRegistroNuevo(false);
+          } else {
+            setPerfilesScopeOpciones(opciones);
+            setScopeModo(modo);
+            setSelectorPerfilEditable(selectorEditable);
+            setModoRegistroNuevo(true);
+            setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
+          }
+          return;
+        }
+
+        setScopeModo(modo);
+        setSelectorPerfilEditable(selectorEditable);
+        const perfilesCompletos = await fetchPerfilesCorporativosCompletos();
+        const idsScope = new Set(opciones.map((o) => o.id));
+        const perfilesFiltrados =
+          modo === 'catalogo_completo'
+            ? perfilesCompletos
+            : perfilesCompletos.filter((p) => idsScope.has(resolvePerfilCorporativoApiId(p)));
+
+        const perfilesPorId = new Map(
+          perfilesFiltrados.map((p) => [resolvePerfilCorporativoApiId(p), p])
+        );
+        setPerfilesScopeOpciones(opciones.map((opcion) => ({
+          ...opcion,
+          publicar: perfilesPorId.get(opcion.id)?.publicar === true,
+        })));
+
+        setPerfilesEnScopeCache(perfilesFiltrados);
+
+        const preferido =
+          (selectedPerfilRef.current && idsScope.has(selectedPerfilRef.current)
+            ? selectedPerfilRef.current
+            : null)
+          || (perfilPreferidoId && idsScope.has(perfilPreferidoId) ? perfilPreferidoId : null)
+          || (modo === 'tenant_corporativo' || opciones.length === 1 ? opciones[0]?.id : null)
+          || null;
+
+        if (!preferido && modo === 'catalogo_completo' && opciones.length > 1) {
+          setPerfil(null);
+          setPerfilId(null);
+          selectedPerfilRef.current = null;
+          setModoRegistroNuevo(true);
+          setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
+          return;
+        }
+
+        const perfilSeleccionado = preferido
+          ? perfilesFiltrados.find((p) => perfilCorporativoCoincideId(p, preferido))
+          : undefined;
+
+        if (perfilSeleccionado) {
+          aplicarPerfilAlEstado(perfilSeleccionado);
           setModoRegistroNuevo(false);
+        } else if (preferido) {
+          const detalle = await fetchPerfilCorporativoDetallePorId(preferido, perfilesFiltrados);
+          if (detalle) {
+            setPerfilesEnScopeCache((prev) => {
+              const exists = prev.some((p) => perfilCorporativoCoincideId(p, preferido));
+              return exists ? prev : [...prev, detalle];
+            });
+            aplicarPerfilAlEstado(detalle);
+            setModoRegistroNuevo(false);
+          } else {
+            setSelectedPerfilScopeId(preferido);
+            selectedPerfilRef.current = preferido;
+            setPerfilId(preferido);
+            setModoRegistroNuevo(false);
+          }
         } else {
-          setPerfilesScopeOpciones(opciones);
-          setScopeModo(modo);
-          setSelectorPerfilEditable(selectorEditable);
+          setPerfil(null);
+          setPerfilId(null);
+          selectedPerfilRef.current = null;
           setModoRegistroNuevo(true);
           setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
         }
-        return;
-      }
-
-      setScopeModo(modo);
-      setSelectorPerfilEditable(selectorEditable);
-      const perfilesCompletos = await fetchPerfilesCorporativosCompletos();
-      const idsScope = new Set(opciones.map((o) => o.id));
-      const perfilesFiltrados =
-        modo === 'catalogo_completo'
-          ? perfilesCompletos
-          : perfilesCompletos.filter((p) => idsScope.has(resolvePerfilCorporativoApiId(p)));
-
-      const perfilesPorId = new Map(
-        perfilesFiltrados.map((p) => [resolvePerfilCorporativoApiId(p), p])
-      );
-      setPerfilesScopeOpciones(opciones.map((opcion) => ({
-        ...opcion,
-        publicar: perfilesPorId.get(opcion.id)?.publicar === true,
-      })));
-
-      setPerfilesEnScopeCache(perfilesFiltrados);
-
-      const preferido =
-        (selectedPerfilRef.current && idsScope.has(selectedPerfilRef.current)
-          ? selectedPerfilRef.current
-          : null)
-        || (perfilPreferidoId && idsScope.has(perfilPreferidoId) ? perfilPreferidoId : null)
-        || (modo === 'tenant_corporativo' || opciones.length === 1 ? opciones[0]?.id : null)
-        || null;
-
-      if (!preferido && modo === 'catalogo_completo' && opciones.length > 1) {
-        setPerfil(null);
-        setPerfilId(null);
-        selectedPerfilRef.current = null;
-        setModoRegistroNuevo(true);
-        setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-        return;
-      }
-
-      const perfilSeleccionado = preferido
-        ? perfilesFiltrados.find((p) => perfilCorporativoCoincideId(p, preferido))
-        : undefined;
-
-      if (perfilSeleccionado) {
-        aplicarPerfilAlEstado(perfilSeleccionado);
-        setModoRegistroNuevo(false);
-      } else if (preferido) {
-        const detalle = await fetchPerfilCorporativoDetallePorId(preferido, perfilesFiltrados);
-        if (detalle) {
-          setPerfilesEnScopeCache((prev) => {
-            const exists = prev.some((p) => perfilCorporativoCoincideId(p, preferido));
-            return exists ? prev : [...prev, detalle];
-          });
-          aplicarPerfilAlEstado(detalle);
-          setModoRegistroNuevo(false);
+      })
+      .catch((err: unknown) => {
+        console.error('Error cargando perfil:', err);
+        const message = err instanceof Error ? err.message : '';
+        if (message.includes('no encontrado') || message.includes('404')) {
+          setPerfil(null);
+          setPerfilId(null);
+          setModoRegistroNuevo(true);
+          setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
         } else {
-          setSelectedPerfilScopeId(preferido);
-          selectedPerfilRef.current = preferido;
-          setPerfilId(preferido);
-          setModoRegistroNuevo(false);
+          toast.error('Error al cargar el perfil');
         }
-      } else {
-        setPerfil(null);
-        setPerfilId(null);
-        selectedPerfilRef.current = null;
-        setModoRegistroNuevo(true);
-        setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-      }
-    } catch (err: unknown) {
-      console.error('Error cargando perfil:', err);
-      const message = err instanceof Error ? err.message : '';
-      if (message.includes('no encontrado') || message.includes('404')) {
-        setPerfil(null);
-        setPerfilId(null);
-        setModoRegistroNuevo(true);
-        setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-      } else {
-        toast.error('Error al cargar el perfil');
-      }
-    } finally {
-      setLoading(false);
-      setLoadingPerfilesScope(false);
-    }
+      })
+      .finally(() => {
+        setLoading(false);
+        setLoadingPerfilesScope(false);
+      });
   }, [user, aplicarPerfilAlEstado, fetchPerfilLegacy]);
 
 
-  const handleCambioPerfilScope = async (id: string, contexto: 'vista' | 'edicion' = 'vista') => {
-    if (id === PERFIL_CORPORATIVO_NUEVO_ID) {
-      selectedPerfilRef.current = null;
-      setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-      setPerfil(null);
-      setPerfilId(null);
-      setModoRegistroNuevo(true);
-      setForm(initialFormState);
-      if (contexto === 'edicion') {
-        setIsUpdateModalOpen(false);
-      }
-      return;
-    }
+  /** Recarga marcando las cargas (acciones y tiempo real). */
+  const fetchPerfil = useCallback((): Promise<void> => {
+    setLoading(true);
+    setLoadingPerfilesScope(true);
+    return leerPerfil();
+  }, [leerPerfil]);
 
-    selectedPerfilRef.current = id;
-    setSelectedPerfilScopeId(id);
-    setModoRegistroNuevo(false);
-    setLoadingPerfilDetalle(true);
-    try {
-      const detalle = await fetchPerfilCorporativoDetallePorId(id, perfilesEnScopeCache);
+
+  /** Lee el detalle del perfil elegido; quien la invoque marca antes `loadingPerfilDetalle`. */
+  const leerDetallePerfil = (id: string): Promise<void> => fetchPerfilCorporativoDetallePorId(id, perfilesEnScopeCache)
+    .then((detalle) => {
       if (detalle) {
         setPerfilesEnScopeCache((prev) => {
           const exists = prev.some((p) => perfilCorporativoCoincideId(p, id));
@@ -259,17 +250,39 @@ export function usePerfilCorporativo() {
       toast.error('No se pudo cargar el perfil seleccionado');
       setModoRegistroNuevo(true);
       setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-    } catch (err: unknown) {
+    })
+    .catch((err: unknown) => {
       console.error('Error cargando perfil del scope:', err);
+      setDetalleFallido(id);
       toast.error('Error al cargar el perfil seleccionado');
-    } finally {
-      setLoadingPerfilDetalle(false);
+    })
+    .finally(() => { setLoadingPerfilDetalle(false); });
+
+
+  const handleCambioPerfilScope = (id: string, contexto: 'vista' | 'edicion' = 'vista'): Promise<void> => {
+    setDetalleFallido(null); // una elección del usuario siempre puede volver a pedirse
+    if (id === PERFIL_CORPORATIVO_NUEVO_ID) {
+      selectedPerfilRef.current = null;
+      setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
+      setPerfil(null);
+      setPerfilId(null);
+      setModoRegistroNuevo(true);
+      setForm(initialFormState);
+      if (contexto === 'edicion') {
+        setIsUpdateModalOpen(false);
+      }
+      return Promise.resolve();
     }
+
+    selectedPerfilRef.current = id;
+    setSelectedPerfilScopeId(id);
+    setModoRegistroNuevo(false);
+    setLoadingPerfilDetalle(true);
+    return leerDetallePerfil(id);
   };
 
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void fetchCatalogos();
   }, []);
 
@@ -288,10 +301,22 @@ export function usePerfilCorporativo() {
   }, { incluirMontaje: true });
 
 
+  // Las cargas del perfil se marcan durante el render, con las mismas entradas que cada efecto.
+  useAjustarAlCambiar([
+    user,
+    user?.auth?.tenantScope?.tenantCorporativoId,
+    user?.auth?.tenantScope?.tenantGlobalId,
+    user?.auth?.tenantScope?.tenantSuperAdminId,
+  ], () => {
+    if (user) { setLoading(true); setLoadingPerfilesScope(true); setDetalleFallido(null); }
+  }, { incluirMontaje: true });
+  useAjustarAlCambiar([isUpdateModalOpen], () => {
+    if (isUpdateModalOpen && user) { setLoading(true); setLoadingPerfilesScope(true); setDetalleFallido(null); }
+  });
+
   useEffect(() => {
     if (!user) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void fetchPerfil();
+    void leerPerfil();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recargar solo al cambiar scope JWT
   }, [
     user,
@@ -303,19 +328,26 @@ export function usePerfilCorporativo() {
 
   useEffect(() => {
     if (!isUpdateModalOpen || !user) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void fetchPerfil();
+    void leerPerfil();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isUpdateModalOpen]);
 
 
-  useEffect(() => {
+  /** Detalle que hay que pedir porque el select quedó con un id sin perfil; cada petición es un objeto nuevo. */
+  const [detallePedido, setDetallePedido] = useState<{ id: string } | null>(null);
+  useAjustarAlCambiar([selectedPerfilScopeId, perfil, loading, loadingPerfilDetalle], () => {
     const id = selectedPerfilScopeId;
-    if (!id || id === PERFIL_CORPORATIVO_NUEVO_ID || perfil || loading || loadingPerfilDetalle) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void handleCambioPerfilScope(id, 'vista');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cargar detalle si el select quedó con id sin perfil
-  }, [selectedPerfilScopeId, perfil, loading, loadingPerfilDetalle]);
+    if (!id || id === PERFIL_CORPORATIVO_NUEVO_ID || id === detalleFallido || perfil || loading || loadingPerfilDetalle) return;
+    setModoRegistroNuevo(false);
+    setLoadingPerfilDetalle(true);
+    setDetallePedido({ id });
+  });
+  useEffect(() => {
+    if (!detallePedido) return;
+    selectedPerfilRef.current = detallePedido.id;
+    void leerDetallePerfil(detallePedido.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una petición por cada detalle pedido
+  }, [detallePedido]);
 
 
   const handleCreateSubmit = async (e: React.FormEvent) => {

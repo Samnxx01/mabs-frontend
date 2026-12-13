@@ -1,3 +1,4 @@
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { pageModules as _pageModules } from './pageModules';
 import { Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
 import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
@@ -244,11 +245,11 @@ function HybridLayout(): ReactElement {
 function RootRedirect({ user }: { user: unknown }): ReactElement {
     const [targetPath, setTargetPath] = useState<string | null>(user ? null : getGovernedPublicHomePath());
 
+    // Al cerrar sesión se vuelve al inicio público en el mismo render.
+    useAjustarAlCambiar([user], () => { if (!user) setTargetPath(getGovernedPublicHomePath()); });
+
     useEffect(() => {
-        if (!user) {
-            setTargetPath(getGovernedPublicHomePath());
-            return;
-        }
+        if (!user) return;
 
         let active = true;
         const resolveTarget = async (): Promise<void> => {

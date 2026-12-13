@@ -1,3 +1,4 @@
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -54,17 +55,22 @@ export function useRecuperarContrasenaToken() {
   // setValue de react-hook-form es estable entre renders.
   const { setValue } = form;
 
-  useEffect(() => {
+  // Sin token no hay nada que validar; con token nuevo se vuelve a marcar la validación.
+  useAjustarAlCambiar([tokenUrl], () => {
     if (!tokenUrl) {
       setValidandoToken(false);
       setTokenValido(false);
-      return;
+    } else {
+      setValidandoToken(true);
+      setErrorApi(null);
     }
+  }, { incluirMontaje: true });
+
+  useEffect(() => {
+    if (!tokenUrl) return;
 
     let cancelado = false;
     const validar = async () => {
-      setValidandoToken(true);
-      setErrorApi(null);
       try {
         const data = await getRecuperacionSeguridadPasswordValidar(tokenUrl) ?? {};
         const payload = data?.data ?? data?.usuario ?? data?.user ?? data;

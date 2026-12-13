@@ -9,35 +9,44 @@ export function useBancosCatalogoAdmin({ token, scopeKey = '' }: { token?: strin
   // El ámbito es un objeto nuevo por sesión/ámbito; se renueva durante el render al comparar con el valor previo (sin escribir refs).
   const [ambito, setAmbito] = useState({ token, scopeKey });
   let scope = ambito;
-  if (ambito.token !== token || ambito.scopeKey !== scopeKey) { scope = { token, scopeKey }; setAmbito(scope); }
+  const cambioAmbito = ambito.token !== token || ambito.scopeKey !== scopeKey;
+  if (cambioAmbito) { scope = { token, scopeKey }; setAmbito(scope); }
   const contexto = useRef(scope), activo = useRef(false), [cargado, setCargado] = useState<object | null>(null);
   const lectura = useRef(0), operacion = useRef(false), refrescoPendiente = useRef(false);
   const [bancos, setBancos] = useState<ColombiaBankCatalogItem[]>([]);
   const [loading, setLoading] = useState(true), [syncing, setSyncing] = useState(false);
+  // Al cambiar de sesión/ámbito se vacía la lista y se marca la carga durante el render.
+  if (cambioAmbito) { setBancos([]); setLoading(true); }
   const actual = () => activo.current && contexto.current === scope;
   // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
   useEffect(() => { activo.current = true; const lecturaCierre = lectura; return () => { activo.current = false; ++lecturaCierre.current; }; }, []);
+  /** Pide el catálogo sin marcar la carga. */
+  const leerBancos = (): Promise<void> => {
+    if (!actual()) return Promise.resolve();
+    const tokenLectura = ++lectura.current;
+    const vigente = () => actual() && tokenLectura === lectura.current;
+    return getPerfilSeguridadListarBancosColombia()
+      .then((res) => {
+        if (!vigente()) return;
+        if (res?.ok) { setCargado(scope); setBancos(Array.isArray(res.bancos) ? res.bancos : []); }
+        else toast.error(res?.msg || 'No se pudo cargar el catálogo de bancos');
+      })
+      .catch(() => { if (vigente()) toast.error('Error cargando el catálogo de bancos'); })
+      .finally(() => { if (vigente()) setLoading(false); });
+  };
   const loadBancos = async () => {
     if (!actual()) return;
-    const tokenLectura = ++lectura.current; setLoading(true);
-    const vigente = () => actual() && tokenLectura === lectura.current;
-    try {
-      const res = await getPerfilSeguridadListarBancosColombia();
-      if (!vigente()) return;
-      if (res?.ok) { setCargado(scope); setBancos(Array.isArray(res.bancos) ? res.bancos : []); }
-      else toast.error(res?.msg || 'No se pudo cargar el catálogo de bancos');
-    } catch { if (vigente()) toast.error('Error cargando el catálogo de bancos'); }
-    finally { if (vigente()) setLoading(false); }
+    setLoading(true);
+    await leerBancos();
   };
   const refrescarActual = useRef(loadBancos);
   // El ámbito y la última versión de la carga se sincronizan antes que el resto de efectos (se declaran primero).
   useEffect(() => { contexto.current = scope; refrescarActual.current = loadBancos; });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- La lectura por sesión/ámbito debe arrancar aquí y loadBancos marca `loading` tras validar refs de vigencia; ajustarlo en render exigiría leer refs.
-    setBancos([]); refrescoPendiente.current = false; void loadBancos();
+    refrescoPendiente.current = false; void leerBancos();
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
     const lecturaCierre = lectura; return () => { ++lecturaCierre.current; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- Se recarga solo al cambiar sesión/ámbito; loadBancos se recrea en cada render y repetiría la petición.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Se recarga solo al cambiar sesión/ámbito; leerBancos se recrea en cada render y repetiría la petición.
   }, [token, scopeKey]);
   useBancosRealtime('colombia', async () => {
     if (operacion.current) { refrescoPendiente.current = true; return; }

@@ -21,7 +21,8 @@ export function useZonaCriticaMembresia() {
 
     // Precios de membresía
     const [precios, setPrecios] = useState<MembresiaPrecioRow[]>([]);
-    const [loadingPrecios, setLoadingPrecios] = useState(false);
+    // Las cargas nacen en true porque las lecturas arrancan al montar.
+    const [loadingPrecios, setLoadingPrecios] = useState(true);
     const [idDesactivar, setIdDesactivar] = useState('');
     const [idEliminar, setIdEliminar] = useState('');
     const [loadingDesactivar, setLoadingDesactivar] = useState(false);
@@ -29,7 +30,7 @@ export function useZonaCriticaMembresia() {
 
     // Monedas
     const [monedas, setMonedas] = useState<MonedaRow[]>([]);
-    const [loadingMonedas, setLoadingMonedas] = useState(false);
+    const [loadingMonedas, setLoadingMonedas] = useState(true);
     const [idMonedaEliminar, setIdMonedaEliminar] = useState('');
     const [loadingEliminarMoneda, setLoadingEliminarMoneda] = useState(false);
 
@@ -40,28 +41,30 @@ export function useZonaCriticaMembresia() {
         setTimeout(() => setMensaje(null), 5000);
     };
 
+    const leerPrecios = useCallback((): Promise<void> => listarConfiguracionesMembresia()
+        .then((filas) => { setPrecios(filas); })
+        .catch(() => { /* silencioso */ })
+        .finally(() => { setLoadingPrecios(false); }), []);
+
+    const leerMonedas = useCallback((): Promise<void> => listarMonedasNormalizadas()
+        .then((rows) => { if (rows) setMonedas(rows); })
+        .catch(() => { /* silencioso */ })
+        .finally(() => { setLoadingMonedas(false); }), []);
+
     const cargarPrecios = useCallback(async () => {
         setLoadingPrecios(true);
-        try {
-            setPrecios(await listarConfiguracionesMembresia());
-        } catch { /* silencioso */ }
-        finally { setLoadingPrecios(false); }
-    }, []);
+        await leerPrecios();
+    }, [leerPrecios]);
 
     const cargarMonedas = useCallback(async () => {
         setLoadingMonedas(true);
-        try {
-            const rows = await listarMonedasNormalizadas();
-            if (rows) setMonedas(rows);
-        } catch { /* silencioso */ }
-        finally { setLoadingMonedas(false); }
-    }, []);
+        await leerMonedas();
+    }, [leerMonedas]);
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Las cargas iniciales marcan su loading al iniciar y son las mismas que usa el refresco manual; al montar deben arrancar aquí.
-        cargarPrecios();
-        cargarMonedas();
-    }, [cargarPrecios, cargarMonedas]);
+        void leerPrecios();
+        void leerMonedas();
+    }, [leerPrecios, leerMonedas]);
 
     const handleDesactivar = async () => {
         if (!idDesactivar) return;

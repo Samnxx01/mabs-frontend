@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 import { useListadoModalPost } from './useListadoModalPost';
 import {
@@ -31,6 +31,14 @@ export function useModalInicio() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formData, setFormData] = useState<FormularioPublicidad>(FORMULARIO_PUBLICIDAD_VACIO);
 
+  // Cada apertura o cierre del diálogo, y cada archivo elegido: lo que termine tarde no toca lo actual.
+  const aperturaRef = useRef(0);
+  const lecturaRef = useRef(0);
+  const nuevaApertura = (): void => {
+    aperturaRef.current += 1;
+    lecturaRef.current += 1;
+  };
+
   // Listado paginado en el servidor; recargar conserva la página.
   const listado = useListadoModalPost<PublicidadCruda>(getParametrizableListarPostPaginado, {
     tamano: 10,
@@ -46,6 +54,7 @@ export function useModalInicio() {
   }, [listado.filas]);
 
   const handleAdd = (): void => {
+    nuevaApertura();
     setFormData(FORMULARIO_PUBLICIDAD_VACIO);
     setSelectedPublicidad(null);
     setDialogType('add');
@@ -54,6 +63,7 @@ export function useModalInicio() {
 
   /** Abre el diálogo con los datos de la publicidad, para editar o solo ver. */
   const abrirCon = (publicidad: Publicidad, modo: ModoPublicidad): void => {
+    nuevaApertura();
     setFormData(formularioDesdePublicidad(publicidad));
     setSelectedPublicidad(publicidad);
     setDialogType(modo);
@@ -83,8 +93,10 @@ export function useModalInicio() {
       return;
     }
 
+    const lectura = ++lecturaRef.current;
     const reader = new FileReader();
     reader.onload = (event: ProgressEvent<FileReader>): void => {
+      if (lectura !== lecturaRef.current) return;
       setFormData((prev) => ({
         ...prev,
         file,
@@ -107,6 +119,7 @@ export function useModalInicio() {
       return;
     }
 
+    const apertura = aperturaRef.current;
     setIsSubmitting(true);
 
     try {
@@ -120,17 +133,19 @@ export function useModalInicio() {
         toast.success('Publicidad creada exitosamente');
       }
 
-      setOpenDialog(false);
+      if (apertura === aperturaRef.current) setOpenDialog(false);
       loadPublicidades();
     } catch (error) {
       console.error('Error al guardar publicidad:', error);
       toast.error((error as { message?: string }).message || 'Error al guardar la publicidad');
     } finally {
+      // Siempre: mientras haya un guardado en vuelo, «Guardar» sigue bloqueado y no se duplica el alta.
       setIsSubmitting(false);
     }
   };
 
   const handleClose = (): void => {
+    nuevaApertura();
     setOpenDialog(false);
     setFormData(FORMULARIO_PUBLICIDAD_VACIO);
     setSelectedPublicidad(null);

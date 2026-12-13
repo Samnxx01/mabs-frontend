@@ -27,11 +27,11 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
 
   const [historialTrm, setHistorialTrm] = React.useState<InventarioTrmHistorico[]>([]);
 
-  const [historialLoading, setHistorialLoading] = React.useState(false);
+  const [historialLoading, setHistorialLoading] = React.useState(true);
 
   const [monedasCop, setMonedasCop] = React.useState<MonedaCopOption[]>([]);
 
-  const [monedasLoading, setMonedasLoading] = React.useState(false);
+  const [monedasLoading, setMonedasLoading] = React.useState(true);
 
   const [sincronizandoMonedas, setSincronizandoMonedas] = React.useState(false);
 
@@ -66,17 +66,13 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
   useAjustarAlCambiar([monedaConfig], () => setMonedaDraft(monedaConfig));
 
 
-  const cargarMonedasCop = React.useCallback(async (): Promise<void> => {
-    setMonedasLoading(true);
-    try {
-      const rows = await inventarioService.listarMonedasCop();
-      setMonedasCop(rows);
-    } catch (error) {
+  /** Lectura inicial de monedas; `monedasLoading` nace en true. */
+  const cargarMonedasCop = React.useCallback((): Promise<void> => inventarioService.listarMonedasCop()
+    .then((rows) => { setMonedasCop(rows); })
+    .catch((error) => {
       toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las monedas');
-    } finally {
-      setMonedasLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setMonedasLoading(false); }), []);
 
 
   const sincronizarMonedasInventory = React.useCallback(async (): Promise<void> => {
@@ -93,10 +89,9 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
   }, []);
 
 
-  const cargarHistorialTrm = React.useCallback(async (): Promise<void> => {
-    setHistorialLoading(true);
-    try {
-      const rows = await inventarioService.listarTrmHistorico();
+  /** Lee el historial TRM; quien la invoque decide si marca la carga antes. */
+  const leerHistorialTrm = React.useCallback((): Promise<void> => inventarioService.listarTrmHistorico()
+    .then((rows) => {
       setHistorialTrm(rows);
       const activa = rows.find((row) => row.estado === 'ACTIVA') || rows[0];
       if (activa) {
@@ -105,22 +100,25 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
         setFuente(activa.fuente || 'MANUAL');
         setSincronizacionActiva(activa.sincronizacionAutomatica === true);
       }
-    } catch (error) {
+    })
+    .catch((error) => {
       toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial TRM');
-    } finally {
-      setHistorialLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setHistorialLoading(false); }), []);
+
+  /** Recarga marcando la carga (acciones). */
+  const cargarHistorialTrm = React.useCallback((): Promise<void> => {
+    setHistorialLoading(true);
+    return leerHistorialTrm();
+  }, [leerHistorialTrm]);
 
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarHistorialTrm();
-  }, [cargarHistorialTrm]);
+    void leerHistorialTrm();
+  }, [leerHistorialTrm]);
 
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
     void cargarMonedasCop();
   }, [cargarMonedasCop]);
 

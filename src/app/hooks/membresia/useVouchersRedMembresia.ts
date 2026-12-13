@@ -17,16 +17,12 @@ export function useVouchersRedMembresia<RespuestaRed>() {
   const [error, setError] = useState('');
 
   /** Lee la red sin marcar el estado previo (nace en loading=true, error=''): seguro desde el efecto de montaje. */
-  const leer = useCallback(async () => {
-    try {
-      const response = await getMembresiaSeguridadFacturasMiRed();
-      setData(response?.data || null);
-    } catch (err: unknown) {
+  const leer = useCallback((): Promise<void> => getMembresiaSeguridadFacturasMiRed()
+    .then((response) => { setData(response?.data || null); })
+    .catch((err: unknown) => {
       setError((err as { message?: string } | null)?.message || 'No fue posible consultar los vouchers de tu red.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
   /** Vuelve a consultar marcando la carga y limpiando el error. */
   const cargar = useCallback(async () => {
@@ -36,7 +32,6 @@ export function useVouchersRedMembresia<RespuestaRed>() {
   }, [leer]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
     void leer();
   }, [leer]);
   // Sin polling: se vuelve a consultar cuando el servidor avisa (socket) de un cambio en comisiones/red del usuario.

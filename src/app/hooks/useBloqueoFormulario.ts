@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import { getSocket } from '@/app/socket/socketService';
 import formularioBloqueoService, {
   FORMULARIO_BLOQUEO_EVENTO,
@@ -37,17 +38,18 @@ export function useBloqueoFormulario(recurso: string, registroId: string | null 
   const [intento, setIntento] = useState(0);
   const reintentar = useCallback(() => setIntento((n) => n + 1), []);
 
+  // Al montar y al cambiar de formulario (o reintentar) el estado se reinicia durante el render; el efecto lleva el ciclo de vida.
+  useAjustarAlCambiar([recurso, registroId, activo, intento], () => {
+    const consultando = activo && Boolean(String(registroId ?? '').trim());
+    setEstado({ cargando: consultando, bloqueado: false, perdido: false, bloqueo: null });
+  }, { incluirMontaje: true });
+
   useEffect(() => {
     const id = String(registroId ?? '').trim();
-    if (!activo || !id) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- El ciclo de vida del bloqueo (adquirir, latidos, socket y liberación) vive en este efecto y su estado inicial depende de recurso/registro/activo y de refs de propiedad; no es derivable durante el render.
-      setEstado({ cargando: false, bloqueado: false, perdido: false, bloqueo: null });
-      return undefined;
-    }
+    if (!activo || !id) return undefined;
 
     let vivo = true;
     propioRef.current = false;
-    setEstado({ cargando: true, bloqueado: false, perdido: false, bloqueo: null });
 
     const intentarTomar = async (): Promise<void> => {
       try {

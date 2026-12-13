@@ -16,12 +16,14 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
   // El ámbito es un objeto nuevo por contexto; se renueva durante el render al comparar con la clave previa (sin escribir refs).
   const [ambito, setAmbito] = useState(() => ({ key: claveContexto }));
   let scope = ambito;
-  if (ambito.key !== claveContexto) { scope = { key: claveContexto }; setAmbito(scope); }
+  const cambioAmbito = ambito.key !== claveContexto;
+  if (cambioAmbito) { scope = { key: claveContexto }; setAmbito(scope); }
   const contexto = useRef(scope), activo = useRef(false), operacion = useRef(false), borrador = useRef(0);
   const lecturaInicial = useRef(0), lecturaCuentas = useRef(0), lecturaBancos = useRef(0);
   // Marcas de propiedad por ámbito: el ref sirve a las funciones asíncronas y el estado espeja la marca para el render.
   const marcas = useRef<Partial<Record<MarcaAlcance, object>>>({});
-  const [marcasVisibles, setMarcasVisibles] = useState<Partial<Record<MarcaAlcance, object>>>({});
+  // El borrador vacío nace (y renace con cada ámbito) como propio del ámbito vigente.
+  const [marcasVisibles, setMarcasVisibles] = useState<Partial<Record<MarcaAlcance, object>>>(() => ({ form: scope }));
   const marcar = (campo: MarcaAlcance) => {
     marcas.current[campo] = scope;
     setMarcasVisibles(previo => previo[campo] === scope ? previo : { ...previo, [campo]: scope });
@@ -30,8 +32,14 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
   const [bancosCatalogo, setBancosCatalogo] = useState<WompiBankCatalogItem[]>([]), [cuentas, setCuentas] = useState<BankAccount[]>([]);
   const [cargandoInicial, setCargandoInicial] = useState(true), [cargandoCuentas, setCargandoCuentas] = useState(false), [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null), [deleteId, cambiarDeleteId] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false), [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [showForm, setShowForm] = useState(false), [form, setForm] = useState<FormState>(() => ({ ...EMPTY_FORM, es_principal: true }));
   const deleteActual = useRef(deleteId);
+  // Al cambiar de contexto se descartan datos y borrador del anterior durante el render; el efecto solo toca refs y lee.
+  if (cambioAmbito) {
+    setMarcasVisibles(previo => ({ ...previo, form: scope }));
+    setCuentas([]); setBancosCatalogo([]); setTiposDocumento([]); setTiposCuenta([]); cambiarDeleteId(null); setCargandoCuentas(false);
+    setForm({ ...EMPTY_FORM, es_principal: true }); setEditingId(null); setShowForm(false); setCargandoInicial(true);
+  }
   // Sincroniza el ámbito vigente antes que el resto de efectos de este hook (se declara primero).
   useEffect(() => { contexto.current = scope; });
   useEffect(() => { deleteActual.current = deleteId; }, [deleteId]);
@@ -47,23 +55,24 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
     setForm({ ...EMPTY_FORM, es_principal: marcas.current.cuentas !== scope || cuentas.length === 0 });
     setEditingId(null); setShowForm(false);
   };
-  const loadData = async () => {
-    if (!actual()) return;
+  /** Carga inicial del contexto; `cargandoInicial` ya está marcado (montaje o cambio de ámbito). */
+  const loadData = (): Promise<void> => {
+    if (!actual()) return Promise.resolve();
     const inicial = ++lecturaInicial.current, bancos = ++lecturaBancos.current, cuentasToken = ++lecturaCuentas.current;
-    setCargandoInicial(true);
-    try {
-      const [tiposDocRes, tiposCuentaRes, bancosRes, cuentasRes] = await Promise.all([
-        getPerfilSeguridadTipoDocumentos(API_BASE_URL), getPerfilSeguridadListarTipoCuentaBancaria(API_BASE_URL),
-        getPerfilSeguridadListarBancosWompi(API_BASE_URL), getPerfilSeguridadCuentaBancaria(API_BASE_URL),
-      ]);
-      if (!actual() || inicial !== lecturaInicial.current) return;
-      marcar('catalogos');
-      if (tiposDocRes?.ok) setTiposDocumento(tiposDocRes.tipos || []);
-      if (tiposCuentaRes?.ok) setTiposCuenta(tiposCuentaRes.tipos || []);
-      if (bancosRes?.ok && bancos === lecturaBancos.current) { marcar('bancos'); setBancosCatalogo(bancosRes.bancos || []); }
-      if (cuentasRes?.ok && cuentasToken === lecturaCuentas.current) { marcar('cuentas'); setCuentas(cuentasRes.cuentas || []); }
-    } catch { if (actual() && inicial === lecturaInicial.current) toast.error('No se pudo cargar la configuración bancaria'); }
-    finally { if (actual() && inicial === lecturaInicial.current) setCargandoInicial(false); }
+    return Promise.all([
+      getPerfilSeguridadTipoDocumentos(API_BASE_URL), getPerfilSeguridadListarTipoCuentaBancaria(API_BASE_URL),
+      getPerfilSeguridadListarBancosWompi(API_BASE_URL), getPerfilSeguridadCuentaBancaria(API_BASE_URL),
+    ])
+      .then(([tiposDocRes, tiposCuentaRes, bancosRes, cuentasRes]) => {
+        if (!actual() || inicial !== lecturaInicial.current) return;
+        marcar('catalogos');
+        if (tiposDocRes?.ok) setTiposDocumento(tiposDocRes.tipos || []);
+        if (tiposCuentaRes?.ok) setTiposCuenta(tiposCuentaRes.tipos || []);
+        if (bancosRes?.ok && bancos === lecturaBancos.current) { marcar('bancos'); setBancosCatalogo(bancosRes.bancos || []); }
+        if (cuentasRes?.ok && cuentasToken === lecturaCuentas.current) { marcar('cuentas'); setCuentas(cuentasRes.cuentas || []); }
+      })
+      .catch(() => { if (actual() && inicial === lecturaInicial.current) toast.error('No se pudo cargar la configuración bancaria'); })
+      .finally(() => { if (actual() && inicial === lecturaInicial.current) setCargandoInicial(false); });
   };
   const refrescarCuentas = async () => {
     const lectura = ++lecturaCuentas.current; setCargandoCuentas(true);
@@ -98,12 +107,12 @@ export function useCuentaBancariaForm({ token, scopeKey = '' }: CuentaBancariaFo
     } catch { /* se conserva el catálogo que ya se ve */ }
   };
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reinicio por contexto acoplado a refs de vigencia/lecturas (limpiarForm, setDeleteId y loadData las usan); ajustarlo en render exigiría leer/escribir refs y cambiaría el orden de la carga inicial.
-    setCuentas([]); setBancosCatalogo([]); setTiposDocumento([]); setTiposCuenta([]); setDeleteId(null); setCargandoCuentas(false); limpiarForm();
+    // La parte en refs del reinicio por contexto (borrador, propiedad del formulario y selección a borrar).
+    ++borrador.current; marcas.current.form = scope; deleteActual.current = null;
     void loadData();
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
     const lecturaInicialCierre = lecturaInicial; const lecturaCuentasCierre = lecturaCuentas; const lecturaBancosCierre = lecturaBancos; return () => { ++lecturaInicialCierre.current; ++lecturaCuentasCierre.current; ++lecturaBancosCierre.current; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- Reinicia y carga solo al cambiar el contexto; loadData/limpiarForm se recrean en cada render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Reinicia y carga solo al cambiar el contexto; loadData y scope se recrean o derivan en cada render.
   }, [claveContexto]);
   useBancosRealtime('wompi', async () => {
     if (!actual()) return;

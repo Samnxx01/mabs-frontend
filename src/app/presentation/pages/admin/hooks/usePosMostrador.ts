@@ -78,22 +78,26 @@ export function usePosMostrador() {
   }, []);
 
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    try {
-      const [cs, t] = await Promise.all([posService.listarCajas(), posService.miTurno()]);
+  /** Lee cajas y turno; quien la invoque decide si marca `cargando` antes. */
+  const leer = useCallback((): Promise<void> => Promise.all([posService.listarCajas(), posService.miTurno()])
+    .then(([cs, t]) => {
       setCajas(cs);
       setTurno(t);
-    } catch (e) {
+    })
+    .catch((e) => {
       toast.error(errMsg(e, 'No se pudo cargar el POS'));
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+    })
+    .finally(() => { setCargando(false); }), []);
 
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
-  useEffect(() => { void cargar(); }, [cargar]);
+  /** Recarga marcando `cargando` (tiempo real y cierre de turno). */
+  const cargar = useCallback((): Promise<void> => {
+    setCargando(true);
+    return leer();
+  }, [leer]);
+
+
+  useEffect(() => { void leer(); }, [leer]);
   // Tiempo real: ventas/turnos del tenant publican el scope 'pos' (INVENTARIO_INVALIDADO); solo se vuelve a consultar.
   useInventarioRealtime((evento) => {
     if (evento?.scopes?.includes('pos')) return cargar();

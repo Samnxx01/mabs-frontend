@@ -23,16 +23,13 @@ export function useCatalogoMediosPagoDianModal({ open, onActualizado }: { open: 
   const [editandoCodigo, setEditandoCodigo] = useState<string | null>(null);
 
   /** Lee el catálogo; quien la invoque decide si marca `loading` antes. */
-  const leer = useCallback(async () => {
-    try {
-      setItems(await reglasContablesService.listarCatalogoCodigosAdmin(DOMINIO));
-    } catch (error) {
+  const leer = useCallback((): Promise<void> => reglasContablesService.listarCatalogoCodigosAdmin(DOMINIO)
+    .then((lista) => { setItems(lista); })
+    .catch((error) => {
       toast.error(mensajeError(error));
       setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
   /** Recarga marcando `loading` (tras guardar o desactivar). */
   const cargar = useCallback(async () => {
@@ -43,7 +40,6 @@ export function useCatalogoMediosPagoDianModal({ open, onActualizado }: { open: 
   // Al abrir: reinicia el borrador y marca la carga durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open, leer], () => { if (open) { setDraft(inicial); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     if (open) void leer();
   }, [open, leer]);
 

@@ -19,17 +19,13 @@ export function useTiposAjusteCatalogo({ open, onTiposActualizados }: { open: bo
   const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
 
   /** Lee los tipos sin marcar `loading` al inicio: lo marca quien llama (efecto de apertura o `cargar`). */
-  const leer = useCallback(async (): Promise<void> => {
-    try {
-      const data = await inventarioService.listarTiposAjusteAdmin();
-      setTipos(data);
-    } catch (error) {
+  const leer = useCallback((): Promise<void> => inventarioService.listarTiposAjusteAdmin()
+    .then((data) => { setTipos(data); })
+    .catch((error) => {
       console.error('Error cargando tipos de ajuste:', error);
       toastAjusteError(error, 'No se pudieron cargar los tipos de ajuste.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
   /** Vuelve a listar mostrando el estado de carga. */
   const cargar = useCallback(async (): Promise<void> => {
@@ -41,7 +37,6 @@ export function useTiposAjusteCatalogo({ open, onTiposActualizados }: { open: bo
   useAjustarAlCambiar([open], () => { if (open) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
     void leer();
   }, [open, leer]);
 

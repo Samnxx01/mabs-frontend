@@ -80,8 +80,13 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
     && !submitting;
 
 
-  // Al abrir: vacía el catálogo de tipos durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([open], () => { if (open) setTiposDoc([]); }, { incluirMontaje: true });
+  // Al abrir: vacía el catálogo de tipos y lo digitado durante el render (sin cascada desde el efecto). El padre
+  // también cierra el diálogo sin pasar por `cambiarApertura` (al abrir la vista previa).
+  useAjustarAlCambiar([open], () => {
+    if (!open) return;
+    setTiposDoc([]);
+    setValues({ ordenId: '', documentoTipo: TIPO_DOCUMENTO_ENTRADA_FISICA, documentoNumero: '' });
+  }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -219,8 +224,12 @@ export function useInventarioComprobanteEntradaParamModal(props: InventarioCompr
       });
       const numeroAsignado = String(data?.recepcion?.numeroRecepcion || numeroFinal).trim();
       setValues((actual) => ({ ...actual, documentoNumero: numeroAsignado }));
-      const serverRows = await inventarioService.listarDocumentosSoporte();
-      setTiposDoc(tiposCatalogoActivos(serverRows));
+      // El borrador ya existe: si falla la relectura de secuencias no se anuncia que el registro falló.
+      try {
+        setTiposDoc(tiposCatalogoActivos(await inventarioService.listarDocumentosSoporte()));
+      } catch (error) {
+        console.error('Error refrescando secuencias:', error);
+      }
       toast.info(
         `Borrador ${numeroAsignado} creado. Confirme el comprobante para ocupar la secuencia.`,
         { autoClose: 10000 },

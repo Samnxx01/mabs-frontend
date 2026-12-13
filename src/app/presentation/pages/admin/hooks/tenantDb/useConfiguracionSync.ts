@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { tenantDbService, type TenantDbConfig, type SyncPreview } from '@/app/services/tenantDbService';
 import { resolveConfigRefId } from '../tenantDbManagerTipos';
@@ -35,6 +35,13 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
   const [syncCollectionsLoading, setSyncCollectionsLoading] = useState(false);
 
   const [syncCollectionBusqueda, setSyncCollectionBusqueda] = useState('');
+
+  // Turno de la consulta de colecciones: solo la última puede escribir la lista.
+  const consultaRef = useRef(0);
+  // Cambia cuando el diálogo se cierra o cambia de destino, origen o modo.
+  const sesionRef = useRef(0);
+  // Conexiones destino con una configuración en curso.
+  const configurandoRef = useRef(new Set<string>());
 
   const syncAutoSourceCandidates = useMemo(() => tenantSeleccionado
     ? (() => {
@@ -94,22 +101,28 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
     setDlgSync(true);
   };
 
-  const cargarColeccionesSync = useCallback(async (targetConfigId: string, sourceConfigId: string) => {
-    if (!targetConfigId || !sourceConfigId) {
-      setSyncCollections([]);
-      return;
-    }
-    setSyncCollectionsLoading(true);
-    try {
-      const res = await tenantDbService.listarColeccionesSyncDisponibles(targetConfigId, sourceConfigId);
-      setSyncCollections(Array.isArray(res.data) ? res.data : []);
-    } catch (err: unknown) {
-      setSyncCollections([]);
-      toast.error((err as Error)?.message ?? 'No se pudieron cargar las colecciones del padre');
-    } finally {
-      setSyncCollectionsLoading(false);
-    }
+  /** Lee las colecciones del origen; quien la invoque decide si marca la carga antes. */
+  const leerColeccionesSync = useCallback((targetConfigId: string, sourceConfigId: string): Promise<void> => {
+    if (!targetConfigId || !sourceConfigId) return Promise.resolve();
+    const turno = ++consultaRef.current;
+    return tenantDbService.listarColeccionesSyncDisponibles(targetConfigId, sourceConfigId)
+      .then((res) => {
+        if (turno === consultaRef.current) setSyncCollections(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch((err: unknown) => {
+        if (turno !== consultaRef.current) return;
+        setSyncCollections([]);
+        toast.error((err as Error)?.message ?? 'No se pudieron cargar las colecciones del padre');
+      })
+      .finally(() => { if (turno === consultaRef.current) setSyncCollectionsLoading(false); });
   }, []);
+
+  /** Recarga marcando la carga (acciones); sin origen o destino vacía la lista. */
+  const cargarColeccionesSync = useCallback((targetConfigId: string, sourceConfigId: string): Promise<void> => {
+    if (!targetConfigId || !sourceConfigId) setSyncCollections([]);
+    else setSyncCollectionsLoading(true);
+    return leerColeccionesSync(targetConfigId, sourceConfigId);
+  }, [leerColeccionesSync]);
 
   const handleGuardarSync = async () => {
     if (!tenantSeleccionado || !syncForm.sourceConfigId || !syncForm.coleccion) {
@@ -137,7 +150,7 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
     }
   };
 
-  const handleGuardarSyncConfig = async () => {
+  const guardarSyncConfig = async () => {
     if (!tenantSeleccionado || !syncForm.sourceConfigId) {
       toast.warning('Selecciona la conexion padre');
       return;
@@ -150,12 +163,18 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
     // Fase de resolución (rápida, una sola petición): sí se espera con el modal abierto,
     // para poder avisar si no hay nada que configurar antes de cerrarlo.
     setSyncSaving(true);
+    const sesion = sesionRef.current;
     try {
       if (syncForm.modo === 'full') {
         let disponibles = syncCollections;
         if (!disponibles.length) {
           const res = await tenantDbService.listarColeccionesSyncDisponibles(targetConfigId, syncForm.sourceConfigId);
           disponibles = Array.isArray(res.data) ? res.data : [];
+          // Cancelar o cambiar el diálogo durante la espera detiene todo antes de escribir nada.
+          if (sesion !== sesionRef.current) {
+            toast.info('No se configuró la sincronización: el diálogo se cerró o cambió');
+            return;
+          }
           setSyncCollections(disponibles);
         }
         // Full = "traer lo nuevo del padre": valida contra lo ya guardado y NO reprocesa
@@ -233,11 +252,40 @@ export function useConfiguracionSync({ configs, cargarConfigs, setSyncPreview }:
     void cargarConfigs();
   };
 
+  /** Configura y ejecuta el sync; no admite una segunda corrida sobre la misma conexión mientras dura la primera. */
+  const handleGuardarSyncConfig = async () => {
+    const destino = tenantSeleccionado ? resolverConfigId(tenantSeleccionado) : '';
+    if (configurandoRef.current.has(destino)) {
+      toast.warning('Ya hay una configuración de sincronización en curso para esta conexión');
+      return;
+    }
+    if (destino) configurandoRef.current.add(destino);
+    try {
+      await guardarSyncConfig();
+    } finally {
+      configurandoRef.current.delete(destino);
+    }
+  };
+
   useEffect(() => {
+    if (!dlgSync) return undefined;
+    // El contador no es un nodo del DOM: se invalida al limpiar el efecto.
+    const sesion = sesionRef;
+    return () => { sesion.current += 1; };
+  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncForm.modo]);
+
+  // Al cambiar el origen del diálogo: vacía la lista anterior y marca la carga durante el render.
+  useAjustarAlCambiar([dlgSync, tenantSeleccionado, syncForm.sourceConfigId], () => {
     if (!dlgSync || !tenantSeleccionado) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarColeccionesSync(resolverConfigId(tenantSeleccionado), syncForm.sourceConfigId);
-  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, cargarColeccionesSync]);
+    setSyncCollections([]);
+    setSyncCollectionsLoading(Boolean(resolverConfigId(tenantSeleccionado) && syncForm.sourceConfigId));
+  }, { incluirMontaje: true });
+  useEffect(() => {
+    if (!dlgSync || !tenantSeleccionado) return undefined;
+    void leerColeccionesSync(resolverConfigId(tenantSeleccionado), syncForm.sourceConfigId);
+    const consulta = consultaRef;
+    return () => { consulta.current += 1; };
+  }, [dlgSync, tenantSeleccionado, syncForm.sourceConfigId, leerColeccionesSync]);
 
   // Origen único: se autoselecciona durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([dlgSync, tenantSeleccionado, syncForm.sourceConfigId, syncAutoSourceCandidates], () => {

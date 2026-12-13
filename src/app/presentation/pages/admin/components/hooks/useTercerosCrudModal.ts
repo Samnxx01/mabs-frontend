@@ -48,12 +48,9 @@ export function useTercerosCrudModal(props: Props) {
   const [confirmarDesactivar, setConfirmarDesactivar] = useState<TerceroAdmin | null>(null);
 
 
-  const cargarTiposPersona = useCallback(async (): Promise<void> => {
-    try {
-      const tipos = await tipoPersonaService.listarActivos();
-      setTiposPersona(tipos);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tipos de persona.'); }
-  }, []);
+  const cargarTiposPersona = useCallback((): Promise<void> => tipoPersonaService.listarActivos()
+    .then((tipos) => { setTiposPersona(tipos); })
+    .catch((error) => { toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tipos de persona.'); }), []);
 
 
   // Listado paginado en el servidor. La búsqueda se aplica con Enter o el botón (como antes); cambiar estado o tipo la aplica
@@ -92,7 +89,6 @@ export function useTercerosCrudModal(props: Props) {
 
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
     void cargarTiposPersona();
     void getCarritoCatalogosFacturacion()
       .then((response) => setCatalogos(response.data as Catalogos))

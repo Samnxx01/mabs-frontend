@@ -8,13 +8,20 @@ import Dashboard from '@/app/presentation/pages/admin/DashboardPipelineBComision
 import ComisionArbolProductoModal from '@/app/presentation/pages/admin/components/ComisionArbolProductoModal';
 import { RecuperacionAltasPanel } from '@/app/presentation/components/admin/usuarios-tenant/RecuperacionAltasPanel';
 
-const audit = (window as any).__audit = { renders: [] as object[], errores: [] as string[] };
+interface Auditoria { renders: object[]; errores: string[]; guardados?: number; abrir?: () => void; cerrar?: () => void; actor?: (actor: string) => void }
+const ventana = window as Window & { __audit?: Auditoria; __auditActor?: string };
+const audit: Auditoria = ventana.__audit = { renders: [], errores: [] };
+/** Publica el actor y los mandos que el guion del navegador usa desde fuera de React. */
+function publicarMandos(actor: string, mandos: Pick<Auditoria, 'abrir' | 'cerrar' | 'actor'>): void {
+  ventana.__auditActor = actor;
+  Object.assign(audit, mandos);
+}
 window.addEventListener('error', event => audit.errores.push(event.message));
 window.addEventListener('unhandledrejection', event => audit.errores.push(String(event.reason)));
 function Escenario() {
   const [open, setOpen] = useState(false), [actor, setActor] = useState('actor-a');
-  (window as any).__auditActor = actor;
-  audit.abrir = () => setOpen(true); audit.cerrar = () => setOpen(false); audit.actor = setActor;
+  // Durante el render, como antes: el primer fetch del árbol ya necesita el actor.
+  publicarMandos(actor, { abrir: () => setOpen(true), cerrar: () => setOpen(false), actor: setActor });
   const value = { token: 'fixture', user: { _id: actor, rol: 'DIOS', auth: { tenantScope: { tenantSuperAdminId: 'raiz-simulada' } } } };
   return <Contexto.Provider value={value}>
     <main className="p-4 space-y-5"><h1>Auditoría aislada de comisiones</h1>

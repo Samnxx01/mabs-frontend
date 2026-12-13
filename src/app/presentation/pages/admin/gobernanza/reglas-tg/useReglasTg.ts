@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from '@/app/services/politicasRuntimeService';
@@ -64,8 +64,14 @@ export function useReglasTg(modo: ModoReglasTg) {
     return () => { activo = false; };
   }, [necesitaCatalogo]);
 
+  // Tenant elegido en el último render confirmado (declarado antes del efecto que pide las reglas).
+  const tenantVigenteRef = useRef(tenantId);
+  useEffect(() => { tenantVigenteRef.current = tenantId; }, [tenantId]);
+
   /** Lee las reglas del tenant y las vuelca en el estado (los `setState` ocurren al resolver la petición). */
   const aplicarReglasDe = useCallback((tg: string, conservar = ''): Promise<void> => listarReglasTg(tg).then((filas) => {
+    // Una respuesta de otro tenant no puede pintar sus reglas bajo el elegido ahora.
+    if (tg !== tenantVigenteRef.current) return;
     setReglas(filas);
     setReglaId((prev) => {
       const objetivo = conservar || prev;

@@ -14,35 +14,47 @@ export function useListadoPublicidad(setError: (mensaje: string) => void) {
   // (una sola) para cuando termine, en vez de lanzar una petición pesada por cada evento recibido.
   const lecturaEnCursoRef = useRef(false);
   const recargaPendienteRef = useRef(false);
-  const fetchData = useCallback(async function leerListado(silent = false): Promise<void> {
+  // Turnos pedido y aplicado: una respuesta anterior a la que ya se ve se descarta.
+  const pedidaRef = useRef(0);
+  const aplicadaRef = useRef(0);
+  /** Hace la lectura; quien la invoque decide antes si marca carga y limpia el error. */
+  const leer = useCallback(function leerListado(silent: boolean): Promise<void> {
+    lecturaEnCursoRef.current = true;
+    const turno = ++pedidaRef.current;
+    return getApi(LIST_URL)
+      .then((res) => {
+        if (turno < aplicadaRef.current) return;
+        aplicadaRef.current = turno;
+        setData(res?.publicidades || res?.publicidad || []);
+      })
+      .catch((err) => {
+        if (!silent && turno > aplicadaRef.current) setError((err as Error).message || 'Error al cargar datos');
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+        lecturaEnCursoRef.current = false;
+        if (recargaPendienteRef.current) {
+          recargaPendienteRef.current = false;
+          void leerListado(true);
+        }
+      });
+  }, [setError]);
+
+  const fetchData = useCallback((silent = false): Promise<void> => {
     if (silent && lecturaEnCursoRef.current) {
       recargaPendienteRef.current = true;
-      return;
+      return Promise.resolve();
     }
-    lecturaEnCursoRef.current = true;
     if (!silent) {
       setLoading(true);
       setError('');
     }
-    try {
-      const res = await getApi(LIST_URL);
-      setData(res?.publicidades || res?.publicidad || []);
-    } catch (err) {
-      if (!silent) setError((err as Error).message || 'Error al cargar datos');
-    } finally {
-      if (!silent) setLoading(false);
-      lecturaEnCursoRef.current = false;
-      if (recargaPendienteRef.current) {
-        recargaPendienteRef.current = false;
-        void leerListado(true);
-      }
-    }
-  }, [setError]);
+    return leer(silent);
+  }, [leer, setError]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void fetchData();
-  }, [fetchData]);
+    void leer(false);
+  }, [leer]);
 
   // El listado del admin también se mantiene al día cuando otra sesión guarda, activa o elimina.
   useContenidoPublicoEnVivo('home-contenido', () => { void fetchData(true); });

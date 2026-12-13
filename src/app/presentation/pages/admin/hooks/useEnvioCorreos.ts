@@ -29,7 +29,7 @@ export function useEnvioCorreos() {
 
   const [paletas, setPaletas] = useState<EmailPaleta[]>([]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [saving, setSaving] = useState(false);
 
@@ -62,26 +62,29 @@ export function useEnvioCorreos() {
 
 
   // Cargar lista
-  const cargar = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await listarPaletas();
+  /** Lee las paletas; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback((): Promise<void> => listarPaletas()
+    .then((res) => {
       const nuevasPaletas = (res.paletas ?? []).map(paleta => ({
         ...paleta,
         colores: { ...paleta.colores },
       }));
       setPaletas(nuevasPaletas);
       setRefreshKey(prev => prev + 1);
-    } catch (err: unknown) {
+    })
+    .catch((err: unknown) => {
       toast.error((err as Error).message ?? 'Error al cargar paletas');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  /** Recarga marcando `loading` (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
 
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { void leer(); }, [leer]);
 
 
   // Paletas o vigencia cambiadas en otra sesión: se actualizan sin indicador de carga. El formulario de

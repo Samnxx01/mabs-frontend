@@ -5,6 +5,7 @@ import {
   type CronSyncHijosSettings,
 } from '@/app/services/tenantDbService';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { useAjustarAlCambiar } from '../hooks/useAjustarAlCambiar';
 
 const DEFAULT_FORM: CronSyncHijosSettings = {
   limiteOperacionSegundos: 30,
@@ -52,44 +53,51 @@ export function useCronSyncHijos(esSuperAdmin: boolean) {
   const [form, setForm] = useState<CronSyncHijosSettings>(DEFAULT_FORM);
   // Último formulario recibido del servidor: sirve para saber si hay cambios sin guardar.
   const guardadoRef = useRef<CronSyncHijosSettings>(DEFAULT_FORM);
+  // Sin una lectura correcta no se guarda: se sobrescribiría la configuración real con los valores por defecto.
+  const leidoRef = useRef(false);
+  // Cambia con cada guardado o lectura aplicada: una lectura en vivo anterior ya no sirve.
+  const versionRef = useRef(0);
 
   /** Pinta lo que devolvió el servidor y lo toma como referencia sin cambios. */
   const aplicar = (datos: CronSyncHijosSettings) => {
+    versionRef.current += 1;
     guardadoRef.current = datos;
     setForm(datos);
   };
 
-  const cargar = useCallback(async () => {
-    if (!esSuperAdmin) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await tenantDbService.obtenerCronSyncHijosSettings();
-      aplicar(mapApiToForm(res.data));
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'No se pudo cargar la configuración';
-      toast.error(msg);
-      aplicar(DEFAULT_FORM);
-    } finally {
-      setLoading(false);
-    }
+  /** Lee la configuración; quien la invoque decide si marca `loading` antes. */
+  const leer = useCallback((): Promise<void> => {
+    if (!esSuperAdmin) return Promise.resolve();
+    return tenantDbService.obtenerCronSyncHijosSettings()
+      .then((res) => {
+        leidoRef.current = true;
+        aplicar(mapApiToForm(res.data));
+      })
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'No se pudo cargar la configuración';
+        toast.error(msg);
+        aplicar(DEFAULT_FORM);
+      })
+      .finally(() => { setLoading(false); });
   }, [esSuperAdmin]);
 
+  // Marca la carga durante el render; sin permiso no hay consulta ni indicador.
+  useAjustarAlCambiar([esSuperAdmin], () => setLoading(esSuperAdmin), { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [cargar]);
+    void leer();
+  }, [leer]);
 
   // Se cambió la programación en otra sesión: se actualiza solo si aquí no hay cambios pendientes.
   useEventoRealtime('tenantDb', () => {
     if (!esSuperAdmin) return;
+    const version = versionRef.current;
     tenantDbService.obtenerCronSyncHijosSettings()
       .then((res) => {
+        if (version !== versionRef.current) return;
         const nuevo = mapApiToForm(res.data);
         setForm((actual) => {
           if (JSON.stringify(actual) !== JSON.stringify(guardadoRef.current)) return actual;
+          leidoRef.current = true;
           guardadoRef.current = nuevo;
           return nuevo;
         });
@@ -99,6 +107,10 @@ export function useCronSyncHijos(esSuperAdmin: boolean) {
 
   const guardar = async () => {
     if (!esSuperAdmin) return;
+    if (!leidoRef.current) {
+      toast.warning('No se pudo leer la configuración actual; recarga la pestaña antes de guardar.');
+      return;
+    }
     const limites = [
       [form.limiteOperacionSegundos, 1, 300],
       [form.limiteCorridaMinutos, 1, 120],

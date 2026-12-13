@@ -22,15 +22,21 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
   // El ámbito es un objeto nuevo por rol; se renueva durante el render al comparar con el valor previo (sin escribir refs).
   const [ambito, setAmbito] = useState({ rol });
   let scope = ambito;
-  if (ambito.rol !== rol) { scope = { rol }; setAmbito(scope); }
+  const cambioAmbito = ambito.rol !== rol;
+  if (cambioAmbito) { scope = { rol }; setAmbito(scope); }
   const contexto = useRef(scope);
   const captchaActual = useRef(captcha);
   // El ámbito vigente y el último captcha se guardan en un efecto declarado antes que el resto.
   useEffect(() => { contexto.current = scope; captchaActual.current = captcha; });
   const peticiones = useRef(new Map<string, Promise<{ disponible: boolean }>>());
   const redireccion = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [checkingEmail, setCheckingEmail] = useState(false), [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  // `enCurso` espeja a `operacion` para el render; tras un alta confirmada el botón sigue bloqueado en ese ámbito.
+  const [enCurso, setEnCurso] = useState(false), [registradoEn, setRegistradoEn] = useState<object | null>(null);
+  const isSubmitting = enCurso || registradoEn === scope;
   const [dialogOpen, setDialogOpen] = useState(false), [dialogMessage, setDialogMessage] = useState('');
+  // Al cambiar de rol se descartan los avisos del formulario anterior durante el render.
+  if (cambioAmbito) { setCheckingEmail(false); setDialogOpen(false); setDialogMessage(''); }
   const actual = () => activo.current && contexto.current === scope;
   const correoActual = () => form.getValues('email').trim().toLowerCase();
   useEffect(() => {
@@ -39,10 +45,7 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
     return () => { activo.current = false; ++lecturaVigente.current; clearTimeout(redirecciones.current); };
   }, []);
   useEffect(() => {
-    ++lectura.current; registrado.current = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- El reinicio por ámbito combina escrituras de refs con el valor de `operacion.current` (un ref, ilegible durante el render); no se puede ajustar en el render sin leer refs.
-    setCheckingEmail(false);
-    setIsSubmitting(operacion.current); setDialogOpen(false); setDialogMessage(''); clearTimeout(redireccion.current);
+    ++lectura.current; registrado.current = false; clearTimeout(redireccion.current);
   }, [scope]);
 
   const invalidarCorreo = () => {
@@ -88,7 +91,7 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
     if (!actual() || operacion.current || registrado.current) return;
     if (!captchaActual.current.ready) { toast.warning('Completa la verificación de seguridad.'); return; }
     // Ref sincrona: dos handlers disparados antes del siguiente render no pueden crear dos solicitudes.
-    operacion.current = true; setIsSubmitting(true); setDialogOpen(false);
+    operacion.current = true; setEnCurso(true); setDialogOpen(false);
     const correo = data.email.trim().toLowerCase();
     let postIniciado = false;
     let tokenConsumido = '';
@@ -99,7 +102,7 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
       tokenConsumido = captchaActual.current.token;
       const result = await registerClient({ email: correo, password: data.password, rol, turnstileToken: tokenConsumido });
       if (!actual()) return;
-      registrado.current = true;
+      registrado.current = true; setRegistradoEn(scope);
       ++lectura.current; setCheckingEmail(false);
       // La cuenta confirmada no se vuelve a crear aunque el transporte de correo haya fallado.
       if (result.correoVerificacionEnviado === false) toast.warning(result.msg || 'Tu cuenta fue creada. Contacta soporte para verificarla.');
@@ -119,7 +122,7 @@ export function useRegistroSolicitud({ form, captcha, rol, navigate }: Parametro
       }
     } finally {
       operacion.current = false;
-      if (activo.current && !registrado.current) setIsSubmitting(false);
+      if (activo.current) setEnCurso(false);
     }
   };
   return {

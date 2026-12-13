@@ -22,38 +22,46 @@ export function useRecuperacionesAlta() {
   // El ámbito es un objeto nuevo por clave; se renueva durante el render al comparar con la clave previa (sin escribir refs).
   const [ambito, setAmbito] = useState({ key });
   let scope = ambito;
-  if (ambito.key !== key) { scope = { key }; setAmbito(scope); }
+  const cambioAmbito = ambito.key !== key;
+  if (cambioAmbito) { scope = { key }; setAmbito(scope); }
   const contexto = useRef(scope), activo = useRef(false), lectura = useRef(0);
   const peticion = useRef<AbortController | null>(null), bloqueo = useRef<{ scope: object; promesa: Promise<void> } | null>(null);
   // Marcas de propiedad por ámbito (último dato recibido, último estado visible y bloqueo vigente): se leen en el render, por eso son estado.
   const [ultimaLectura, setUltimaLectura] = useState<object | null>(null);
   const [estadoScope, setEstadoScope] = useState<object | null>(null);
   const [bloqueoScope, setBloqueoScope] = useState<object | null>(null);
+  // Cada ámbito nuevo (actor, apertura, filtro o página) se marca en carga durante el render; el efecto solo lee.
+  if (cambioAmbito && permitido && abierto) { setEstadoScope(scope); setCargando(true); setError(''); }
   // El ámbito vigente se sincroniza antes que el resto de efectos (se declara primero).
   useEffect(() => { contexto.current = scope; });
   useEffect(() => { activo.current = true; return () => { activo.current = false; peticion.current?.abort(); }; }, []);
   const vigente = useCallback(() => activo.current && contexto.current === scope, [scope]);
-  /** Una respuesta antigua no puede restaurar tareas de otro actor, filtro o apertura. */
+  /** Pide la página sin marcar la carga. Una respuesta antigua no puede restaurar tareas de otro actor, filtro o apertura. */
   // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Falso positivo: el compilador infiere los setters (estables) como dependencias; listarlos haría inestable el callback y repetiría la lectura.
-  const refrescar = useCallback(async () => {
-    if (!permitido || !abierto || !vigente()) return;
+  const leer = useCallback((): Promise<void> => {
+    if (!permitido || !abierto || !vigente()) return Promise.resolve();
     const secuencia = ++lectura.current;
     peticion.current?.abort();
     const controller = new AbortController(); peticion.current = controller;
-    setEstadoScope(scope); setCargando(true); setError('');
-    try {
-      const datos = await listarRecuperacionesAlta(estado, controller.signal, cursor);
-      if (vigente() && secuencia === lectura.current) { setUltimaLectura(scope); setPagina(datos); }
-    } catch (err) {
-      if (vigente() && secuencia === lectura.current && !controller.signal.aborted) setError(err instanceof Error ? err.message : 'No se pudo consultar la recuperacion.');
-    } finally { if (vigente() && secuencia === lectura.current) setCargando(false); }
+    return listarRecuperacionesAlta(estado, controller.signal, cursor)
+      .then((datos) => { if (vigente() && secuencia === lectura.current) { setUltimaLectura(scope); setPagina(datos); } })
+      .catch((err) => {
+        if (vigente() && secuencia === lectura.current && !controller.signal.aborted) setError(err instanceof Error ? err.message : 'No se pudo consultar la recuperacion.');
+      })
+      .finally(() => { if (vigente() && secuencia === lectura.current) setCargando(false); });
   }, [permitido, abierto, estado, cursor, scope, vigente]);
+  /** Refresco a petición: marca la carga del ámbito vigente y vuelve a leer. */
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Falso positivo: los setters de estado son estables y no hace falta declararlos como dependencias.
+  const refrescar = useCallback(async () => {
+    if (!permitido || !abierto || !vigente()) return;
+    setEstadoScope(scope); setCargando(true); setError('');
+    await leer();
+  }, [permitido, abierto, scope, vigente, leer]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- La lectura debe arrancar aquí (una por cambio de ámbito/filtro) y refrescar marca cargando/estadoScope antes de pedir; moverlo cambiaría el orden de las peticiones.
-    void refrescar();
+    void leer();
     // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
     const lecturaCierre = lectura; return () => { ++lecturaCierre.current; peticion.current?.abort(); };
-  }, [refrescar]);
+  }, [leer]);
   useEffect(() => {
     if (!permitido || !abierto) return;
     // El polling acotado recupera avisos perdidos entre nodos aunque no exista un adaptador distribuido de sockets.

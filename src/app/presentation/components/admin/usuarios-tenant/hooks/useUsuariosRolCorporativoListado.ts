@@ -39,6 +39,8 @@ export function useUsuariosRolCorporativoListado(open: boolean) {
     try {
       setData(await listarUsuariosRolCorporativo());
     } catch (err: unknown) {
+      // Un fallo no cuenta como carga reciente: reabrir vuelve a intentarlo.
+      ultimaCargaRef.current = 0;
       toast.error(err instanceof Error ? err.message : 'Error al cargar usuarios');
       setData(null);
     } finally {

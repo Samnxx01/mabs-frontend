@@ -5,6 +5,7 @@ import { dominioAFormulario } from '../components/dominios/dominioFormulario';
 import { getGlobalesJerarquiaRolesParametrizacionSecuencia, getTipoAccesoGlobalesJerarquiaRoles, getTipoAccesoGlobalesJerarquiaRoles2, getAccesoGlobalesJerarquiaRolesParametrizacion, getAccesoGlobalesJerarquiaRolesParametrizacion2, putAccesoGlobalesJerarquiaRolesParametrizacion, putTipoAccesoGlobalesJerarquiaRoles, deleteTipoAccesoGlobalesJerarquiaRoles, deleteAccesoGlobalesJerarquiaRolesEliminar, deleteGlobalesJerarquiaRolesParametrizacionDesactivar, deleteGlobalesJerarquiaRolesParametrizacionEliminar, getGlobalesJerarquiaRolesParametrizacionReintentos, putGlobalesJerarquiaRolesParametrizacionReintentos, getTipoAccesoGlobalesJerarquiaRoles3, postTipoAccesoGlobalesJerarquiaRoles, getAccesoGlobalesJerarquiaRolesParametrizacion3, postAccesoGlobalesJerarquiaRolesParametrizacion, getTipoAccesoGlobalesJerarquiaRoles4, getApi, getAccesoGlobalesJerarquiaRolesParametrizacion4, getAccesoGlobalesJerarquiaRolesParametrizacion5, patchSeguridadDominio, getApi2 } from '@/app/services/admin/parametrizacionCatologTenantService';
 import { EndpointSection, EndpointSpec, NvlGlobalItem, NvlModalState, NvlListEditState, NvlSequenceState, EMPTY_NVL_MODAL, EMPTY_NVL_LIST_EDIT, ENDPOINT_VACIO, parseMaybeJson } from '../parametrizacionCatologTenantDatos';
 import { useCatalogoTenant } from './useCatalogoTenant';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /** Respuesta de un endpoint ejecutado desde el catálogo: la forma varía por endpoint, por eso `data` es abierto. */
 interface RespuestaEndpoint extends Record<string, unknown> {
@@ -179,30 +180,29 @@ export function useParametrizacionCatologTenant() {
   };
 
 
-  const fetchNvlSequenceState = async (eid?: string): Promise<NvlSequenceState> => {
-    const response = await getGlobalesJerarquiaRolesParametrizacionSecuencia();
-    const data = response?.data ?? response;
-    const normalized: NvlSequenceState = {
-      key: String(data?.key || 'generacionglobalnvlrolesconfigs'),
-      current: Number(data?.current || 0),
-      next: Number(data?.next || 1),
-      exists: Boolean(data?.exists),
-      retryLimit: Number(data?.retryLimit || 2),
-      totalRegistros: Number(data?.totalRegistros || 0),
-      registros: Array.isArray(data?.registros) ? data.registros : [],
-    };
-    setNvlSequenceState(normalized);
-    if (eid) {
-      syncNvlSequenceToForm(normalized, eid);
-    }
-    return normalized;
-  };
+  const fetchNvlSequenceState = (eid?: string): Promise<NvlSequenceState> => getGlobalesJerarquiaRolesParametrizacionSecuencia()
+    .then((response) => {
+      const data = response?.data ?? response;
+      const normalized: NvlSequenceState = {
+        key: String(data?.key || 'generacionglobalnvlrolesconfigs'),
+        current: Number(data?.current || 0),
+        next: Number(data?.next || 1),
+        exists: Boolean(data?.exists),
+        retryLimit: Number(data?.retryLimit || 2),
+        totalRegistros: Number(data?.totalRegistros || 0),
+        registros: Array.isArray(data?.registros) ? data.registros : [],
+      };
+      setNvlSequenceState(normalized);
+      if (eid) {
+        syncNvlSequenceToForm(normalized, eid);
+      }
+      return normalized;
+    });
 
 
-  const fetchNvlGlobalList = async (): Promise<NvlGlobalItem[]> => {
-    setNvlGlobalListLoading(true);
-    try {
-      const response = await getTipoAccesoGlobalesJerarquiaRoles();
+  /** Lee la lista global; quien la invoque decide si marca la carga antes. */
+  const leerNvlGlobalList = (): Promise<NvlGlobalItem[]> => getTipoAccesoGlobalesJerarquiaRoles()
+    .then((response) => {
       const rows = Array.isArray(response?.data)
         ? response.data
         : Array.isArray(response)
@@ -210,9 +210,14 @@ export function useParametrizacionCatologTenant() {
           : [];
       setNvlGlobalListData(rows);
       return rows;
-    } finally {
-      setNvlGlobalListLoading(false);
-    }
+    })
+    .finally(() => { setNvlGlobalListLoading(false); });
+
+
+  /** Recarga marcando la carga (acciones). */
+  const fetchNvlGlobalList = (): Promise<NvlGlobalItem[]> => {
+    setNvlGlobalListLoading(true);
+    return leerNvlGlobalList();
   };
 
 
@@ -465,17 +470,18 @@ export function useParametrizacionCatologTenant() {
   };
 
 
+  // La precarga marca la carga durante el render, con las mismas entradas que el efecto.
+  useAjustarAlCambiar([formId, precargaNvl], () => { if (precargaNvl) setNvlGlobalListLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
     if (!precargaNvl) return;
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void fetchNvlGlobalList().catch((error) => {
+    void leerNvlGlobalList().catch((error) => {
       console.error(error);
     });
     void fetchNvlSequenceState(formId).catch((error) => {
       console.error(error);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se precarga al cambiar el formulario o la bandera; fetchNvlGlobalList/fetchNvlSequenceState se recrean en cada render y repetirían las peticiones
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se precarga al cambiar el formulario o la bandera; leerNvlGlobalList/fetchNvlSequenceState se recrean en cada render y repetirían las peticiones
   }, [formId, precargaNvl]);
 
 

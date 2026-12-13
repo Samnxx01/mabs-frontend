@@ -2,7 +2,7 @@
 import { generarCodigoBarrasDesdeSkú, normalizarCodigoBarrasAlfanumerico } from '@/app/presentation/pages/admin/inventario/inventarioBarcodeUtils';
 import productosService, { type ProductoPrecioHistorialItem } from '@/app/services/productosService';
 import type { SkuForm } from '@/app/types/inventarioProductosPresentacion';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { calcularDisponibleVenta } from '@/app/services/inventario/disponibleVenta';
 import { toast } from 'react-toastify';
 
@@ -19,18 +19,22 @@ export function useInventarioSkuModal({ mode, productoId, form, codigosBarrasExi
   const update = (field: keyof SkuForm, value: string): void => {
     onFormChange({ ...form, [field]: value });
   };
+  /** Número de la última consulta: el historial de otro SKU que llegue tarde se descarta. */
+  const turnoHistorial = useRef(0);
   const abrirHistorial = async (): Promise<void> => {
     if (!productoId) return;
+    const miTurno = ++turnoHistorial.current;
     setHistorialOpen(true);
     setHistorialLoading(true);
     try {
       const resp = await productosService.obtenerHistorialPrecioProducto(productoId);
-      setHistorial(resp.data);
+      if (miTurno === turnoHistorial.current) setHistorial(resp.data);
     } catch (error) {
+      if (miTurno !== turnoHistorial.current) return;
       toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial de precio.');
       setHistorial([]);
     } finally {
-      setHistorialLoading(false);
+      if (miTurno === turnoHistorial.current) setHistorialLoading(false);
     }
   };
   const codigoExcluido = normalizarCodigoBarrasAlfanumerico(excluirCodigoBarras);

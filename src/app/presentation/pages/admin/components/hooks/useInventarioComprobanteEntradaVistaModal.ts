@@ -31,9 +31,20 @@ export function useInventarioComprobanteEntradaVistaModal(props: InventarioCompr
   const [regenerando, setRegenerando] = React.useState(false);
 
 
+  // `onOpenChange` cambia en cada render del padre: se lee desde un ref para que no vuelva a pedir el comprobante
+  // (borraría las cantidades que se estén editando). `recepcionVisible` es el comprobante que se está mostrando.
+  const onOpenChangeRef = React.useRef(onOpenChange);
+  const recepcionVisible = React.useRef(recepcionId);
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+    recepcionVisible.current = recepcionId;
+  });
+
+  /** Relee tras una acción; si entretanto se abrió otro comprobante, la respuesta se descarta. */
   const cargarDetalle = React.useCallback(async (): Promise<void> => {
     if (!recepcionId) return;
     const data = await inventarioService.obtenerDetalleComprobanteEntrada(recepcionId);
+    if (recepcionVisible.current !== recepcionId) return;
     setDetalle(data);
     setCantidades(Object.fromEntries(data.items.map((item) => [
       item.lineaKey || `${item.sku}-${item.bodega}`,
@@ -62,7 +73,7 @@ export function useInventarioComprobanteEntradaVistaModal(props: InventarioCompr
       } catch (error) {
         console.error('Error cargando comprobante:', error);
         toast.error('No se pudo cargar el comprobante de entrada.');
-        if (!cancelled) onOpenChange(false);
+        if (!cancelled) onOpenChangeRef.current(false);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -71,7 +82,7 @@ export function useInventarioComprobanteEntradaVistaModal(props: InventarioCompr
     return () => {
       cancelled = true;
     };
-  }, [open, recepcionId, onOpenChange]);
+  }, [open, recepcionId]);
 
 
   const desgloseEditado = React.useMemo(() => (detalle?.items || []).map((item) => {

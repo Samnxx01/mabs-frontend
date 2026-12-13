@@ -11,25 +11,27 @@ export function useMiniCartConfig() {
   const [config, setConfig] = useState<MiniCartConfig>(() => getBootstrapMiniCartConfig());
   const [loading, setLoading] = useState(true);
 
-  const reload = useCallback(async (): Promise<MiniCartConfig> => {
-    setLoading(true);
-    try {
-      const next = await fetchMiniCartConfig();
+  /** Lee la configuración sin marcar `loading` (al montar ya nace en true). */
+  const leer = useCallback((): Promise<MiniCartConfig> => fetchMiniCartConfig()
+    .then((next) => {
       setConfig(next);
       return next;
-    } catch {
+    })
+    .catch(() => {
       const fallback = getBootstrapMiniCartConfig();
       setConfig(fallback);
       return fallback;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  const reload = useCallback(async (): Promise<MiniCartConfig> => {
+    setLoading(true);
+    return leer();
+  }, [leer]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reload también es la recarga pública y marca loading al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
-    void reload();
-  }, [reload]);
+    void leer();
+  }, [leer]);
 
   // Límites cambiados por el admin: se releen sin indicador de carga y se conservan los actuales si falla.
   useContenidoPublicoEnVivo('catalogo', () => {

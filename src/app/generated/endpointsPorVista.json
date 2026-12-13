@@ -7,6 +7,16 @@
         "path": "/api/configuracion/listar/coporativo/perfil/publico"
       }
     ],
+    "AlcanceTenantsMultinivelDialog": [
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      }
+    ],
     "ArbolReferidosVouchers": [
       {
         "method": "GET",
@@ -249,6 +259,10 @@
         "path": "/api/productos/admin/eliminar/:id"
       },
       {
+        "method": "PUT",
+        "path": "/api/productos/admin/estados-venta"
+      },
+      {
         "method": "POST",
         "path": "/api/productos/admin/ventas/:id/media"
       },
@@ -415,6 +429,10 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
       },
       {
         "method": "GET",
@@ -1017,6 +1035,14 @@
       {
         "method": "PUT",
         "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
       },
       {
         "method": "GET",
@@ -1698,6 +1724,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
@@ -1905,6 +1943,10 @@
         "path": "/api/productos/admin/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/productos/admin/:id/estados-venta"
+      },
+      {
         "method": "PUT",
         "path": "/api/productos/admin/afecta-inventario/masivo"
       },
@@ -1935,6 +1977,10 @@
       {
         "method": "DELETE",
         "path": "/api/productos/admin/eliminar/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/estados-venta"
       },
       {
         "method": "POST",
@@ -2191,6 +2237,116 @@
       {
         "method": "POST",
         "path": "/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario"
+      }
+    ],
+    "GobernanzaDiffPadreDialog": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/configs"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/operativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/corporativo/inicializar/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/global"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/globales/delta"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/api/contexto"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/vistas/contexto/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/diff-padre"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/jerarquia/usuarios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "GobernanzaFormFieldsInner": [
@@ -5354,6 +5510,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -5570,18 +5738,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -5771,14 +5927,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -5952,6 +6100,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -6168,18 +6328,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -6369,14 +6517,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -6550,6 +6690,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -6766,18 +6918,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -6967,14 +7107,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -7148,6 +7280,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -7364,18 +7508,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -7565,14 +7697,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -7746,6 +7870,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -7962,18 +8098,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -8163,14 +8287,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -8344,6 +8460,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -8560,18 +8688,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -8761,14 +8877,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -8942,6 +9050,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -9158,18 +9278,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -9359,14 +9467,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -9540,6 +9640,18 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/ajustes"
       },
       {
@@ -9756,18 +9868,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "POST",
-        "path": "/api/inventario/config/comprobantes-contables"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/comprobantes-contables/siguiente-numero"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/config/documentos-soporte"
       },
       {
@@ -9957,14 +10057,6 @@
       {
         "method": "POST",
         "path": "/api/inventario/config/trm/historico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/inventario/config/visor-contable"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/inventario/config/visor-contable"
       },
       {
         "method": "GET",
@@ -10356,6 +10448,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/config/catalogo-codigos"
       },
       {
@@ -10623,6 +10723,10 @@
         "path": "/api/seguridad/claves-sistema/:id/estado"
       },
       {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
+      },
+      {
         "method": "GET",
         "path": "/api/seguridad/claves-sistema/sincronizacion"
       },
@@ -10826,6 +10930,14 @@
       }
     ],
     "ParametrizacionGenyProcent": [
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
+      },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud"
@@ -11077,6 +11189,10 @@
       {
         "method": "PATCH",
         "path": "/api/seguridad/claves-sistema/:id/estado"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
       },
       {
         "method": "GET",
@@ -11359,6 +11475,116 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "ParametrosGobernanzaCtx": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/configs"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/operativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/corporativo/inicializar/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/global"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/globales/delta"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/api/contexto"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/vistas/contexto/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/diff-padre"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/jerarquia/usuarios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo"
       },
       {
         "method": "GET",
@@ -11729,6 +11955,14 @@
       {
         "method": "PATCH",
         "path": "/api/catalogos/tipos-persona/admin/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
       },
       {
         "method": "GET",
@@ -13793,6 +14027,10 @@
         "path": "/api/productos/admin/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/productos/admin/:id/estados-venta"
+      },
+      {
         "method": "PUT",
         "path": "/api/productos/admin/afecta-inventario/masivo"
       },
@@ -13815,6 +14053,10 @@
       {
         "method": "DELETE",
         "path": "/api/productos/admin/eliminar/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/estados-venta"
       },
       {
         "method": "POST",
@@ -13867,6 +14109,16 @@
       {
         "method": "PUT",
         "path": "/api/productos/tipos/:id"
+      }
+    ],
+    "ProductoEstadosVentaPanel": [
+      {
+        "method": "GET",
+        "path": "/api/productos/admin/:id/estados-venta"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/estados-venta"
       }
     ],
     "Productos": [
@@ -13967,6 +14219,18 @@
       {
         "method": "POST",
         "path": "/api/comisiones-pipeline-b/reencolar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
       },
       {
         "method": "GET",
@@ -14177,6 +14441,10 @@
         "path": "/api/productos/admin/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/productos/admin/:id/estados-venta"
+      },
+      {
         "method": "PUT",
         "path": "/api/productos/admin/afecta-inventario/masivo"
       },
@@ -14207,6 +14475,10 @@
       {
         "method": "DELETE",
         "path": "/api/productos/admin/eliminar/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/estados-venta"
       },
       {
         "method": "POST",
@@ -15041,6 +15313,18 @@
       {
         "method": "POST",
         "path": "/api/bloqueos-formulario/renovar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
       },
       {
         "method": "GET",
@@ -18103,10 +18387,6 @@
         "path": "/api/tenant-db/config/id/:id/migrar"
       },
       {
-        "method": "PUT",
-        "path": "/api/tenant-db/config/id/:id/url-base"
-      },
-      {
         "method": "GET",
         "path": "/api/tenant-db/contenedores-visibles"
       },
@@ -20747,6 +21027,10 @@
         "path": "/api/seguridad/claves-sistema/:id/estado"
       },
       {
+        "method": "PATCH",
+        "path": "/api/seguridad/claves-sistema/estado"
+      },
+      {
         "method": "GET",
         "path": "/api/seguridad/claves-sistema/sincronizacion"
       },
@@ -20905,6 +21189,116 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/facturas/mi-red"
+      }
+    ],
+    "construirContextoGobernanza": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/configs"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/operativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/corporativo/inicializar/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/global"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/globales/delta"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/api/contexto"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/vistas/contexto/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/diff-padre"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/jerarquia/usuarios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "generadorenlaceReferidos": [
@@ -22211,6 +22605,20 @@
         "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
+    "jerarquiaRuta": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/jerarquia/counter/sincronizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo/migrar"
+      }
+    ],
     "parametrizacionCorporativaTipos": [
       {
         "method": "GET",
@@ -22393,10 +22801,78 @@
         "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
       }
     ],
+    "tiposRuta": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/jerarquia/counter/sincronizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo/migrar"
+      }
+    ],
+    "useAccionesPedidoCheckout": [
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/abandonar-pago-declinado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/cancelar-pedido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/reabrir-checkout"
+      }
+    ],
+    "useAccionesPublicidad": [
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/etiquetas"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/configuration/contenido/etiquetas/renombrar"
+      }
+    ],
+    "useAccionesRuta": [
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/inactivo/sistema/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/modificar/estados/:id"
+      }
+    ],
     "useAccionesVista": [
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/mis-acciones"
+      }
+    ],
+    "useAlcancePoliticaRuntime": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/opciones"
+      }
+    ],
+    "useAlcanceTenantsMultinivel": [
+      {
+        "method": "GET",
+        "path": "/api/formularios/:id/alcance"
+      },
+      {
+        "method": "GET",
+        "path": "/api/formularios/tenants"
       }
     ],
     "useAuditoriaCorreoActivacionDialog": [
@@ -22423,6 +22899,24 @@
         "path": "/api/inventario/auditorias/crud/catalogo-formularios"
       }
     ],
+    "useCargaPoliticasRuntime": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/catalogo-pipeline"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/opciones"
+      }
+    ],
     "useCatalogoAdmin": [
       {
         "method": "POST",
@@ -22435,6 +22929,16 @@
       {
         "method": "PUT",
         "path": "/api/catalogo-tenant/:id/:id"
+      }
+    ],
+    "useCatalogoProductos": [
+      {
+        "method": "GET",
+        "path": "/api/productos/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/categorias"
       }
     ],
     "useCatalogoTenant": [
@@ -22459,6 +22963,70 @@
       {
         "method": "GET",
         "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
+      }
+    ],
+    "useCatalogosPoliticasRuntime": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/catalogo-pipeline"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/catalogo-pipeline/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/catalogo-pipeline/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politica-bypass/motor-evento"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politica-bypass/motor-evento/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politicas-runtime/catalogo-item"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politicas-runtime/catalogo-item/:id/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/politicas-runtime/catalogo/motor-eventos/:id"
+      }
+    ],
+    "useCatalogosRutas": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarTiposRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/opciones"
       }
     ],
     "useCheckout": [
@@ -22519,6 +23087,36 @@
         "path": "/api/terceros/mi-contexto-facturacion"
       }
     ],
+    "useConexionTenantDb": [
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/config"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config/id/:id/editable"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores-visibles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/contenedores/corporativo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/corporativo/:id/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/tenant/:id/preview"
+      }
+    ],
     "useConfigWebhookBrevoPanel": [
       {
         "method": "GET",
@@ -22533,7 +23131,41 @@
         "path": "/api/membresia/seguridad/parametrizacion/webhook-brevo/regenerar-token"
       }
     ],
+    "useConfiguracionDiagnostico": [
+      {
+        "method": "GET",
+        "path": "/api/health/configuracion-dominios"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/health/configuracion-dominios"
+      }
+    ],
+    "useConfiguracionSync": [
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/coleccion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/sync/id/:id/colecciones-disponibles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/ejecutar"
+      }
+    ],
+    "useContacto": [
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/coporativo/perfil/publico"
+      }
+    ],
     "useContenedorParametrizacion": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
       {
         "method": "GET",
         "path": "/api/tenant-db/config"
@@ -22549,6 +23181,10 @@
       {
         "method": "POST",
         "path": "/api/tenant-db/config/id/:id/migrar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores-visibles"
       },
       {
         "method": "DELETE",
@@ -22573,6 +23209,32 @@
       {
         "method": "POST",
         "path": "/api/tenant-db/listar-bases"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/tenants-disponibles"
+      }
+    ],
+    "useContenedoresTenant": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores-visibles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/contenedores/corporativo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/corporativo/:id/preview"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/contenedores/tenant/:id/preview"
       }
     ],
     "useCrearRuta": [
@@ -22595,6 +23257,16 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/tipos-nodo"
+      }
+    ],
+    "useCronSyncHijos": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/cron-sync-hijos/settings"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/tenant-db/cron-sync-hijos/settings"
       }
     ],
     "useDashboard": [
@@ -22663,6 +23335,114 @@
       {
         "method": "POST",
         "path": "/api/comisiones-pipeline-b/reencolar"
+      }
+    ],
+    "useDerivadosTiposNodo": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/catalogo-codigo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/catalogo-codigo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/catalogo-codigo/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/seguridad/rutas/tipos-nodo/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/rutas/tipos-nodo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
+      }
+    ],
+    "useDesactivarPerfilCorporativo": [
+      {
+        "method": "GET",
+        "path": "/api/config/listar/represente/empresarial"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/config/parametrizacion/desactivar/perfil/coporativa/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listarPerfil"
+      }
+    ],
+    "useDesactivarRepresentante": [
+      {
+        "method": "DELETE",
+        "path": "/api/config/parametrizacion/desactivar/repre/coporativa/:id"
+      }
+    ],
+    "useDestinosSubidaJerarquia": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/config"
+      }
+    ],
+    "useDetalleProducto": [
+      {
+        "method": "GET",
+        "path": "/api/productos/detalle/:id"
+      }
+    ],
+    "useDocsModels": [
+      {
+        "method": "GET",
+        "path": "/api/docs-models"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/campos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/docs-models/modulos"
+      },
+      {
+        "method": "POST",
+        "path": "/api/docs-models/sincronizar"
+      }
+    ],
+    "useDocumentosCorporativos": [
+      {
+        "method": "POST",
+        "path": "/api/config/parametrizacion/guardar/cerficados/coporativa"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/documentos/coporativa"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/documentos/coporativa/:id"
+      }
+    ],
+    "useEditarCatalogo": [
+      {
+        "method": "PUT",
+        "path": "/api/config/permisos/corporativo/modificar/catalogo/tenant/corporativo/:id"
       }
     ],
     "useEditarRuta": [
@@ -22741,6 +23521,68 @@
       {
         "method": "GET",
         "path": "/api/email-paleta/vigencia"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/email-paleta/vigencia"
+      }
+    ],
+    "useEstadoParametrosDiagnostico": [
+      {
+        "method": "GET",
+        "path": "/api/health/configuracion-dominios"
+      }
+    ],
+    "useEstadoSistema": [
+      {
+        "method": "GET",
+        "path": "/api/health"
+      },
+      {
+        "method": "GET",
+        "path": "/api/health/dian-ping"
+      }
+    ],
+    "useFacturacionCheckout": [
+      {
+        "method": "GET",
+        "path": "/api/carrito"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/facturacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/:id/reabrir-checkout"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/resolve/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/session/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/terceros/mi-contexto-facturacion"
+      }
+    ],
+    "useGeneradorEnlaceVentas": [
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution"
+      }
+    ],
+    "useGenerarEnlaceReferido": [
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution"
       }
     ],
     "useGestionRutas": [
@@ -22919,6 +23761,44 @@
         "path": "/api/seguridad/pruebas/actualizar/registro/:id"
       }
     ],
+    "useGestionUsuarios": [
+      {
+        "method": "POST",
+        "path": "/api/admin/registro"
+      },
+      {
+        "method": "POST",
+        "path": "/api/registro/client"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/listarRegistro"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/seguridad/pruebas/actualizar/registro/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/usuarios/inactivousuario/:id"
+      }
+    ],
+    "useHerenciaSelectionBuilder": [
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales"
+      }
+    ],
+    "useHidratacionPagoCheckout": [
+      {
+        "method": "GET",
+        "path": "/api/carrito"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/:id"
+      }
+    ],
     "useHome": [
       {
         "method": "GET",
@@ -22937,6 +23817,26 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/importar-json/capacidad"
+      }
+    ],
+    "useInactivarUsuario": [
+      {
+        "method": "DELETE",
+        "path": "/api/usuarios/inactivousuario/:id"
+      }
+    ],
+    "useJerarquiaModalRuta": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/jerarquia/counter/sincronizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo/migrar"
       }
     ],
     "useLogin": [
@@ -23111,6 +24011,56 @@
         "path": "/api/inventario/config/metodo-valuacion/opciones"
       }
     ],
+    "useModalInicio": [
+      {
+        "method": "PUT",
+        "path": "/api/parametrizable/actualizar/contenido/post/:id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/parametrizable/eliminar/contenido/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/parametrizable/guardar/contenido/post"
+      },
+      {
+        "method": "GET",
+        "path": "/api/parametrizable/listar/todas/post"
+      }
+    ],
+    "useNovedadesSync": [
+      {
+        "method": "GET",
+        "path": "/api/tenant-db/sync/id/:id/novedades/revisar"
+      }
+    ],
+    "useOpcionesPublicidad": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/formularios-autorizacion/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "usePaletaRutasPage": [
       {
         "method": "PUT",
@@ -23223,6 +24173,16 @@
         "path": "/api/seguridad/dominio/:id"
       }
     ],
+    "useParametrizacionCierreSesion": [
+      {
+        "method": "GET",
+        "path": "/api/registro/admin/usuarios/cierre-sesion/parametrizacion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/registro/admin/usuarios/cierre-sesion/parametrizacion"
+      }
+    ],
     "useParametrizacionDiseno": [
       {
         "method": "GET",
@@ -23327,6 +24287,34 @@
         "path": "/api/seguridad/rutas/modificar/:id"
       }
     ],
+    "useParametrizacionRedesSociales": [
+      {
+        "method": "PUT",
+        "path": "/api/redes-sociales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/redes-sociales/publica"
+      }
+    ],
+    "useParametrizacionRedirects": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/config/parametrizacion/widget/branding"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "useParametrizacionSeguridadAlertas": [
       {
         "method": "GET",
@@ -23335,6 +24323,122 @@
       {
         "method": "PUT",
         "path": "/api/seguridad/config-limitadores-alertas"
+      }
+    ],
+    "useParametrizacionVista": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding"
+      }
+    ],
+    "useParametrosGobernanzaVista": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/configs"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/operativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/gobernanza/modulos/parametrizacion-ui"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/widget/branding/acciones/publico"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/corporativo/inicializar/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/corporativos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/global"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/globales/delta"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/api/contexto"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/vistas/contexto/roles"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/aplicar-diff-padre"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/counters-globales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/sincronizar/jerarquia/diff-padre"
+      },
+      {
+        "method": "GET",
+        "path": "/api/registro/jerarquia/usuarios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/listar/dominios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/politicas-runtime/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "usePedidosAprobadosCarrito": [
@@ -23541,6 +24645,44 @@
         "path": "/api/pos/ventas"
       }
     ],
+    "usePostsParametrizables": [
+      {
+        "method": "POST",
+        "path": "/api/parametrizable/guardar/contenido/post"
+      },
+      {
+        "method": "GET",
+        "path": "/api/parametrizable/listar/todas/post"
+      }
+    ],
+    "useProductosPantalla": [
+      {
+        "method": "GET",
+        "path": "/api/productos/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/categorias"
+      }
+    ],
+    "useProveedores": [
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/proveedores"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/proveedores"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/inventario/compras/proveedores/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/proveedores/:id"
+      }
+    ],
     "usePublicidadPanel": [
       {
         "method": "GET",
@@ -23585,6 +24727,24 @@
         "path": "/api/seguridad/config-estado-sistema"
       }
     ],
+    "useRecuperarContrasena": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/recuperacion/seguridad/password/todos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/captcha/publico"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/configuracion-publica"
+      }
+    ],
     "useRecuperarContrasenaToken": [
       {
         "method": "GET",
@@ -23597,6 +24757,12 @@
       {
         "method": "GET",
         "path": "/api/recuperacion/seguridad/password/validar"
+      }
+    ],
+    "useRedesSocialesResumen": [
+      {
+        "method": "GET",
+        "path": "/api/redes-sociales/publica"
       }
     ],
     "useReglasContablesParametrizacion": [
@@ -23655,6 +24821,12 @@
         "path": "/api/seguridad/politicas-runtime/catalogo"
       }
     ],
+    "useRemocionSync": [
+      {
+        "method": "DELETE",
+        "path": "/api/tenant-db/sync/id/:id/coleccion/:id"
+      }
+    ],
     "useRepresentanteEmpresarial": [
       {
         "method": "GET",
@@ -23685,6 +24857,22 @@
         "path": "/api/perfil/seguridad/tipo/documentos"
       }
     ],
+    "useRetornoPagoCheckout": [
+      {
+        "method": "GET",
+        "path": "/api/carrito/0/pago/estado"
+      }
+    ],
+    "useRutaDinamica": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "useRutaRowModal": [
       {
         "method": "GET",
@@ -23699,6 +24887,80 @@
       {
         "method": "GET",
         "path": "/api/tenant-db/cron-sync-hijos/seguimiento"
+      }
+    ],
+    "useSincronizacionDatos": [
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/ejecutar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/preview"
+      }
+    ],
+    "useSincronizacionMasiva": [
+      {
+        "method": "POST",
+        "path": "/api/tenant-db/sync/id/:id/ejecutar"
+      }
+    ],
+    "useSobreNosotros": [
+      {
+        "method": "GET",
+        "path": "/api/config/parametrizacion/listar/logos/coporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/coporativo/perfil/publico"
+      }
+    ],
+    "useTablaRutas": [
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/jerarquia/counter/sincronizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/jerarquia/opciones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/seguridad/rutas/tipos-nodo/migrar"
+      }
+    ],
+    "useTenantCorporativoEnVivo": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/selects"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/corporativo/inicializar/catalogo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/nvl/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/nvl/global"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/roles/tenant/corporativo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/corporativo/listar/tenant"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuracion/listar/coporativo/perfil/publico"
       }
     ],
     "useTenantDbManager": [
@@ -23729,10 +24991,6 @@
       {
         "method": "POST",
         "path": "/api/tenant-db/config/id/:id/migrar"
-      },
-      {
-        "method": "PUT",
-        "path": "/api/tenant-db/config/id/:id/url-base"
       },
       {
         "method": "GET",
@@ -23785,6 +25043,28 @@
       {
         "method": "GET",
         "path": "/api/tenant-db/tenants-disponibles"
+      }
+    ],
+    "useTenantGlobalesLista": [
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/tipo/listar/globales/contexto/roles"
+      }
+    ],
+    "useTerceroCheckoutEnVivo": [
+      {
+        "method": "GET",
+        "path": "/api/terceros/mi-contexto-facturacion"
+      }
+    ],
+    "useUsuarioHerencia": [
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/global"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario"
       }
     ],
     "useUsuariosTenant": [

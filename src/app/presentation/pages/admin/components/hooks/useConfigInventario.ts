@@ -109,11 +109,11 @@ export function useConfigInventario(props: ConfigInventarioProps) {
   const { tarjetas: tarjetasDinamicas, refreshTarjetas } = useInventarioTarjetasDinamicas(user);
 
 
-  const refreshPathsDesdeSeguridad = useCallback(async () => {
-    try {
-      const data = await inventarioService.obtenerFormulariosAutorizacionOpciones(undefined, {
-        soloCatalogo: true,
-      });
+  const leerPathsDesdeSeguridad = useCallback((): Promise<void> => inventarioService
+    .obtenerFormulariosAutorizacionOpciones(undefined, {
+      soloCatalogo: true,
+    })
+    .then((data) => {
       const forms = data.formularios ?? [];
       const next: Partial<Record<InventarioTabValue, string>> = {};
       for (const m of modulosGrid) {
@@ -121,17 +121,23 @@ export function useConfigInventario(props: ConfigInventarioProps) {
         if (resolved) next[m.tab] = resolved;
       }
       setPathsDesdeSeguridad(next);
-      await refreshTarjetas();
-    } catch {
+    }), [modulosGrid]);
+
+
+  /** Tras una acción: rutas del menú y luego las tarjetas, que pudieron cambiar. */
+  const refreshPathsDesdeSeguridad = useCallback((): Promise<void> => leerPathsDesdeSeguridad()
+    .then(() => refreshTarjetas())
+    .catch(() => {
       setPathsDesdeSeguridad({});
-    }
-  }, [modulosGrid, refreshTarjetas]);
+    }), [leerPathsDesdeSeguridad, refreshTarjetas]);
 
 
+  // Al montar solo las rutas: `useInventarioTarjetasDinamicas` ya pide las tarjetas por su cuenta.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
-    void refreshPathsDesdeSeguridad();
-  }, [refreshPathsDesdeSeguridad]);
+    void leerPathsDesdeSeguridad().catch(() => {
+      setPathsDesdeSeguridad({});
+    });
+  }, [leerPathsDesdeSeguridad]);
 
 
   // Espejo local de la configuración: se sincroniza durante el render cuando cambia el valor de origen.

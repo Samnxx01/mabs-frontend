@@ -5,9 +5,13 @@ import { generarCodigoBarrasDesdeSkú, getProductoId, normalizarCodigoBarrasAlfa
 import productosService, { type BackendProducto } from "@/app/services/productosService";
 import type { CatalogoSkuPantalla } from "./useCatalogoSkuPantalla";
 
-/** Reflejan el cambio en la lista local sin volver a pedirla. */
+/** Reflejan el cambio en las listas locales (activos e inactivos) sin volver a pedirlas. */
 export function useCodigosBarrasSkuPantalla(catalogo: CatalogoSkuPantalla, puedeGestionarSku: boolean, setSaving: Dispatch<SetStateAction<boolean>>) {
-    const { skuOptions, setProductosSku, setCodigosRegistrados } = catalogo;
+    const { skuOptions, setProductosSku, setSkusInactivos, setCodigosRegistrados } = catalogo;
+    const actualizarFilas = (cambiar: (item: BackendProducto) => BackendProducto): void => {
+        setProductosSku((prev) => prev.map(cambiar));
+        setSkusInactivos((prev) => prev.map(cambiar));
+    };
     const eliminarCodigoBarrasCatalogo = async (productos: BackendProducto[]): Promise<void> => {
         if (!puedeGestionarSku) {
             toast.error('Tu scope no permite eliminar codigos de barras.');
@@ -26,7 +30,7 @@ export function useCodigosBarrasSkuPantalla(catalogo: CatalogoSkuPantalla, puede
         const nFallidos = resultados.filter((r) => r.status === 'rejected').length;
         if (exitosos.length > 0) {
             const eliminadosSet = new Set(exitosos);
-            setProductosSku((prev) => prev.map((item) => eliminadosSet.has(getProductoId(item)) ? { ...item, codigoBarras: undefined } : item));
+            actualizarFilas((item) => eliminadosSet.has(getProductoId(item)) ? { ...item, codigoBarras: undefined } : item);
             setCodigosRegistrados((prev) => {
                 const next = new Set(prev);
                 eliminadosSet.forEach((id) => next.delete(id));
@@ -55,7 +59,7 @@ export function useCodigosBarrasSkuPantalla(catalogo: CatalogoSkuPantalla, puede
             setSaving(true);
             const codigoBarras = generarCodigoBarrasDesdeSkú(producto.sku || '', codigosBarrasEnUso());
             const actualizado = await productosService.actualizarProductoAdmin(productoId, { codigoBarras });
-            setProductosSku((prev) => prev.map((item) => (getProductoId(item) === productoId ? { ...item, ...actualizado } : item)));
+            actualizarFilas((item) => (getProductoId(item) === productoId ? { ...item, ...actualizado } : item));
             setCodigosRegistrados((prev) => new Set([...prev, productoId]));
             toast.success('Codigo de barras generado.');
         }
@@ -122,10 +126,10 @@ export function useCodigosBarrasSkuPantalla(catalogo: CatalogoSkuPantalla, puede
             .map((r) => r.value);
         if (exitosos.length > 0) {
             const mapa = new Map(exitosos.map(({ productoId, actualizado }) => [productoId, actualizado]));
-            setProductosSku((prev) => prev.map((item) => {
+            actualizarFilas((item) => {
                 const id = getProductoId(item);
                 return mapa.has(id) ? { ...item, ...mapa.get(id)! } : item;
-            }));
+            });
             setCodigosRegistrados((prev) => new Set([...prev, ...exitosos.map((e) => e.productoId)]));
         }
         const fallidos = tareas.length - exitosos.length;

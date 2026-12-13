@@ -12,22 +12,20 @@ export function useBancosColombiaCatalogo(): {
   const [bancos, setBancos] = useState<ColombiaBankCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
 
+  /** Lee el catálogo sin marcar `loading` (al montar ya nace en true). */
+  const leer = useCallback((): Promise<void> => apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, { method: 'GET' })
+    .then((res) => { if (res?.ok) setBancos(Array.isArray(res.bancos) ? res.bancos : []); })
+    .catch((error) => { console.error('Error cargando catálogo de bancos de Colombia:', error); })
+    .finally(() => { setLoading(false); }), []);
+
   const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const res = await apiFetch(`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, { method: 'GET' });
-      if (res?.ok) setBancos(Array.isArray(res.bancos) ? res.bancos : []);
-    } catch (error) {
-      console.error('Error cargando catálogo de bancos de Colombia:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    setLoading(true);
+    await leer();
+  }, [leer]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar es también la recarga pública (recargar) y marca loading al iniciar; al montar loading ya nace en true y la lectura debe arrancar aquí.
-    void cargar();
-  }, [cargar]);
+    void leer();
+  }, [leer]);
 
   return { bancos, loading, recargar: cargar };
 }

@@ -150,9 +150,11 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
   }, []);
 
 
+  // Solo se piden las listas que el padre no entrega. Una lista vacía del padre no cuenta: él mismo la pide al entrar
+  // en la pestaña y se duplicaba la petición.
+  const needOrdenes = props.ordenesCompra === undefined;
+  const needProv = props.proveedoresCompra === undefined;
   useEffect(() => {
-    const needOrdenes = ordenesCompra.length === 0;
-    const needProv = proveedoresCompra.length === 0;
     if (!needOrdenes && !needProv) return;
 
     let cancelled = false;
@@ -177,7 +179,7 @@ export function useInventarioOrdenComprasTab(props: InventarioOrdenComprasTabPro
     return () => {
       cancelled = true;
     };
-  }, [ordenesCompra.length, proveedoresCompra.length]);
+  }, [needOrdenes, needProv]);
 
 
   /** Actualiza optimistamente una orden en el estado local y del padre. */

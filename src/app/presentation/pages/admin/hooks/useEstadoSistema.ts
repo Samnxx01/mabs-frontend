@@ -28,14 +28,10 @@ export function useEstadoSistema() {
         saveHealthCache(result);
     }, []);
 
-    const fetchStatus = useCallback(async (manual = false) => {
-        if (manual) setRefreshing(true);
-        else if (!data) setLoading(true);
-
-        setError(null);
-        try {
-            aplicar(await getHealthStatus());
-        } catch {
+    /** Consulta el estado; quien la invoque decide antes qué indicadores marca. */
+    const leer = useCallback((): Promise<void> => getHealthStatus()
+        .then(aplicar)
+        .catch(() => {
             const cached = loadHealthCache();
             if (cached) {
                 setData(cached.data);
@@ -44,11 +40,19 @@ export function useEstadoSistema() {
             } else {
                 setError('No se pudo conectar al servidor. Verifica tu conexión.');
             }
-        } finally {
+        })
+        .finally(() => {
             setLoading(false);
             setRefreshing(false);
-        }
-    }, [data, aplicar]);
+        }), [aplicar]);
+
+    const fetchStatus = useCallback((manual = false): Promise<void> => {
+        if (manual) setRefreshing(true);
+        else if (!data) setLoading(true);
+
+        setError(null);
+        return leer();
+    }, [data, leer]);
 
     const handleDianPing = useCallback(async () => {
         setPinging(true);
@@ -64,10 +68,9 @@ export function useEstadoSistema() {
     }, []);
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-        fetchStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- consulta inicial única; fetchStatus cambia con `data` y relanzaría la petición tras cada respuesta
-    }, []);
+        // Consulta inicial única: `loading` nace en true y `leer` es estable.
+        void leer();
+    }, [leer]);
 
     const refrescoSegundos = data?.refrescoSegundos || REFRESCO_INICIAL_S;
     useEffect(() => {

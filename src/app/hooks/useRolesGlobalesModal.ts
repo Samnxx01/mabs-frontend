@@ -37,6 +37,13 @@ export function useRolesGlobalesModal(open: boolean) {
     const solicitudRef = useRef(0);
     const activoRef = useRef(false);
     const creacionEnCurso = useRef(false);
+    // Al abrir se apaga un indicador que hubiera quedado de la apertura anterior; al cerrar se limpia el borrador.
+    const [openPrevio, setOpenPrevio] = useState(open);
+    if (openPrevio !== open) {
+        setOpenPrevio(open);
+        if (open) setLoading(false);
+        else { setNuevoRol(''); setRolParaEliminar(null); }
+    }
     const cargarRoles = async () => {
         if (!activoRef.current) return;
         const solicitud = ++solicitudRef.current;
@@ -57,15 +64,16 @@ export function useRolesGlobalesModal(open: boolean) {
         }
     };
 
+    /** Relee tras un cambio. Con el diálogo ya cerrado no se pide, pero la caché queda vencida. */
+    const recargarTrasCambio = () => {
+        ultimaCargaRef.current = null;
+        return cargarRoles();
+    };
+
     useEffect(() => {
         activoRef.current = open;
         // Reutiliza los datos si se cargaron hace menos de 60 s (evita recargar al reabrir el modal).
-        if (open) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect -- Al abrir el modal se decide por refs de TTL y vigencia si se relee el catálogo; no es derivable durante el render sin leer refs.
-            setLoading(false);
-            if (ultimaCargaRef.current === null || Date.now() - ultimaCargaRef.current >= 60_000) void cargarRoles();
-        }
-        else { setNuevoRol(''); setRolParaEliminar(null); }
+        if (open && (ultimaCargaRef.current === null || Date.now() - ultimaCargaRef.current >= 60_000)) void cargarRoles();
         // El contador del ref se invalida al limpiar el efecto; no es un nodo del DOM.
         const solicitudRefCierre = solicitudRef; return () => { activoRef.current = false; ++solicitudRefCierre.current; };
     }, [open]);
@@ -89,7 +97,7 @@ export function useRolesGlobalesModal(open: boolean) {
             if (esBootstrapDios) toast.dismiss(BOOTSTRAP_DIOS_TOAST_ID);
             toast.success(`Rol "${nombre}" creado`);
             setNuevoRol('');
-            await cargarRoles();
+            await recargarTrasCambio();
         } catch (err: unknown) {
             if (esBootstrapDios) toast.dismiss(BOOTSTRAP_DIOS_TOAST_ID);
             toast.error(String((err as Error)?.message || 'Error al crear rol'));
@@ -110,7 +118,7 @@ export function useRolesGlobalesModal(open: boolean) {
             await renombrarRolAdmin(id, nombre);
             toast.success(`Rol renombrado a "${nombre}"`);
             setEditandoId(null);
-            await cargarRoles();
+            await recargarTrasCambio();
         } catch (err: unknown) {
             toast.error((err as { message?: string } | null)?.message || 'Error al actualizar rol');
         } finally {
@@ -125,7 +133,7 @@ export function useRolesGlobalesModal(open: boolean) {
         try {
             await reactivarRolAdmin(id);
             toast.success(`Rol "${rol.nombreRol}" reactivado`);
-            await cargarRoles();
+            await recargarTrasCambio();
         } catch (err: unknown) {
             toast.error((err as { message?: string } | null)?.message || 'Error al reactivar rol');
         } finally {
@@ -140,7 +148,7 @@ export function useRolesGlobalesModal(open: boolean) {
             await desactivarRolAdmin(rolParaEliminar);
             toast.success(`Rol "${rolParaEliminar.nombreRol}" desactivado`);
             setRolParaEliminar(null);
-            await cargarRoles();
+            await recargarTrasCambio();
         } catch (err: unknown) {
             toast.error((err as { message?: string } | null)?.message || 'Error al desactivar rol');
         } finally {
@@ -155,7 +163,7 @@ export function useRolesGlobalesModal(open: boolean) {
             await eliminarRolAdminDefinitivo(rolParaEliminar);
             toast.success(`Rol "${rolParaEliminar.nombreRol}" eliminado definitivamente`);
             setRolParaEliminar(null);
-            await cargarRoles();
+            await recargarTrasCambio();
         } catch (err: unknown) {
             toast.error((err as { message?: string } | null)?.message || 'Error al eliminar rol');
         } finally {

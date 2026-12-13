@@ -8,6 +8,7 @@ import productosService, { type BackendCategoria, getCategoriaId } from '../../.
 import { esErrorProductoRequiereColor } from '@/app/utils/productColorUtils';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { PRODUCTS_PER_PAGE } from './homeTipos';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de Home. Las llamadas HTTP van por los servicios;
@@ -107,15 +108,22 @@ export function useHome() {
   };
 
 
-  // Si la categoría elegida deja de existir (el admin la desactivó), se vuelve a "Todas".
-  useEffect(() => {
+  // Si la categoría elegida deja de existir (el admin la desactivó), se vuelve a "Todas" durante el render
+  // y el efecto pide de nuevo los productos.
+  const [reinicios, setReinicios] = useState(0);
+  useAjustarAlCambiar([categorias], () => {
     if (categoriaSeleccionada === 'todas' || categorias.length === 0) return;
     const sigueVisible = categorias.some((cat, index) =>
       Number(cat.nivel) === 1 && getCategoriaId(cat, index) === categoriaSeleccionada);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacciona a datos del servidor (la categoría elegida dejó de existir): reinicia la selección y vuelve a pedir productos; no es estado derivable del render
-    if (!sigueVisible) handleSelectCategoria('todas');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categorias]);
+    if (sigueVisible) return;
+    setCategoriaSeleccionada('todas');
+    setLoadingProductos(true);
+    setPage(0);
+    setReinicios((n) => n + 1);
+  });
+  useEffect(() => {
+    if (reinicios) void consultarProductos();
+  }, [reinicios, consultarProductos]);
 
 
   const handleAddToCart = async (product: ComponentProduct): Promise<void> => {

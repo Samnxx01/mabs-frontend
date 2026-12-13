@@ -33,12 +33,20 @@ export function useSincronizacionMasiva({ cargarConfigs }: { cargarConfigs: () =
   const [syncMasivoRunning, setSyncMasivoRunning] = useState(false);
 
   const syncMasivoCancelRef = useRef(false);
+  // Conexión de la corrida en curso ('' si no hay ninguna).
+  const corriendoRef = useRef('');
 
   const syncMasivoItemsFiltrados = syncMasivoBusqueda.trim()
     ? syncMasivoItems.filter((item) => item.coleccion.toLowerCase().includes(syncMasivoBusqueda.trim().toLowerCase()))
     : syncMasivoItems;
 
   const abrirDlgSyncMasivo = (config: TenantDbConfig) => {
+    // Con una corrida en curso no se reemplazan sus filas ni se anula una cancelación pedida.
+    if (corriendoRef.current) {
+      if (corriendoRef.current === resolverConfigId(config)) setDlgSyncMasivo(true);
+      else toast.warning('Hay una sincronización masiva en curso en otra conexión; espera a que termine o cancélala');
+      return;
+    }
     // Filtra nombres vacíos y duplicados: hay configs legacy con entradas corruptas en
     // coleccionesSync (ver el bug de coleccionesSync:null ya corregido en backend) que
     // podían dejar más de una entrada con el mismo nombre de colección.
@@ -79,7 +87,7 @@ export function useSincronizacionMasiva({ cargarConfigs }: { cargarConfigs: () =
   // `coleccionesElegidas` permite ejecutar solo un subconjunto (p. ej. únicamente las visibles con el filtro).
   // `confirmado` omite el aviso de colecciones ocultas porque el usuario ya decidió en el diálogo.
   const iniciarSyncMasivo = async (opciones: { coleccionesElegidas?: Set<string>; confirmado?: boolean } = {}) => {
-    if (!syncMasivoTarget || syncMasivoRunning) return;
+    if (!syncMasivoTarget || syncMasivoRunning || corriendoRef.current) return;
     const aEjecutar = opciones.coleccionesElegidas ?? syncMasivoSeleccionadas;
     if (aEjecutar.size === 0) {
       toast.warning('Selecciona al menos una colección para sincronizar');
@@ -99,6 +107,7 @@ export function useSincronizacionMasiva({ cargarConfigs }: { cargarConfigs: () =
     const id = resolverConfigId(syncMasivoTarget);
     const total = aEjecutar.size;
     syncMasivoCancelRef.current = false;
+    corriendoRef.current = id;
     setSyncMasivoRunning(true);
 
     const toastId = toast.loading(`Sincronizando: 0/${total} colecciones`);
@@ -153,6 +162,7 @@ export function useSincronizacionMasiva({ cargarConfigs }: { cargarConfigs: () =
       autoClose: 6000,
     });
 
+    corriendoRef.current = '';
     setSyncMasivoRunning(false);
     void cargarConfigs();
   };
@@ -161,6 +171,7 @@ export function useSincronizacionMasiva({ cargarConfigs }: { cargarConfigs: () =
     syncMasivoCancelRef.current = true;
   };
 
+  // Si el modal se reabre para la conexión en curso, se muestra su progreso tal cual.
   // Cerrar el modal NO cancela el proceso: solo lo oculta. La sincronización sigue
   // corriendo en segundo plano (el estado vive en el componente, no en el modal) y el
   // usuario puede seguir usando el resto de la pantalla mientras tanto.

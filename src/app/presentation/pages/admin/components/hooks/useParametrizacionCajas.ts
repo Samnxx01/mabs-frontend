@@ -20,21 +20,18 @@ export function useParametrizacionCajas() {
   const [motivo, setMotivo] = React.useState('');
   const [guardando, setGuardando] = React.useState(false);
 
-  const cargar = React.useCallback(async () => {
-    try {
-      const [cat, ops, lista] = await Promise.all([servicio.catalogo(), servicio.opciones(), servicio.listar()]);
+  const cargar = React.useCallback((): Promise<void> => Promise.all([servicio.catalogo(), servicio.opciones(), servicio.listar()])
+    .then(([cat, ops, lista]) => {
       setCatalogo(cat);
       setOpciones(ops);
       setPoliticas(lista);
       setError('');
-    } catch (err) {
+    })
+    .catch((err) => {
       setError(mensajeError(err, 'No se pudo cargar la parametrización de cajas.'));
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+    })
+    .finally(() => { setCargando(false); }), []);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
   React.useEffect(() => { void cargar(); }, [cargar]);
   useInventarioRealtime((evento) => { if (evento?.scopes?.includes('cajas')) return cargar(); });
 

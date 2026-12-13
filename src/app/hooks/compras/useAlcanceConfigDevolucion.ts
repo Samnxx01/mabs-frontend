@@ -15,18 +15,14 @@ export function useAlcanceConfigDevolucion() {
   const [vinculando, setVinculando] = useState<string | null>(null);
 
   /** Lee el listado sin marcar `cargando` al inicio (nace en true): seguro desde el efecto de montaje. */
-  const leer = useCallback(async () => {
-    try {
-      const respuesta = await getAllRoutes();
+  const leer = useCallback((): Promise<void> => getAllRoutes()
+    .then((respuesta) => {
       if (!respuesta.success && !respuesta.data?.length) throw new Error(respuesta.message || 'No se pudo cargar el listado de rutas.');
       setRutas(aplanarRutas((respuesta.data ?? []) as unknown as RutaConComponente[]) as unknown as Route[]);
       setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar las rutas.');
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+    })
+    .catch((e) => { setError(e instanceof Error ? e.message : 'No se pudieron cargar las rutas.'); })
+    .finally(() => { setCargando(false); }), []);
 
   /** Vuelve a leer el listado mostrando el estado de carga. */
   const recargar = useCallback(async () => {
@@ -34,7 +30,6 @@ export function useAlcanceConfigDevolucion() {
     await leer();
   }, [leer]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
   useEffect(() => { void leer(); }, [leer]);
 
   /** Vincula las APIs del componente a su ruta; lanza con el motivo si falla o si el auto-vínculo está apagado. */

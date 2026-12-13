@@ -31,6 +31,12 @@ export function useListadoPaginado<T>(
     useEffect(() => { falloRef.current = alFallar; }); // Última versión, guardada en un efecto y no durante el render.
     // La próxima consulta es una recarga en vivo: sin indicador de carga ni avisos.
     const silenciosaRef = useRef(false);
+    // Inactivo: la lista queda vacía. Se ajusta durante el render (converge: ya vacía no vuelve a escribir).
+    if (!activo && (filas.length > 0 || total !== 0 || cargando)) {
+        setFilas([]);
+        setTotal(0);
+        setCargando(false);
+    }
 
     useEffect(() => {
         const cambioFiltro = claveAnterior.current !== clave;
@@ -40,13 +46,7 @@ export function useListadoPaginado<T>(
             return undefined;
         }
         claveAnterior.current = clave;
-        if (!activo) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect -- Máquina de estados de consulta paginada con espera, modo silencioso y reinicio de página gobernados por refs; no es derivable durante el render.
-            setFilas([]);
-            setTotal(0);
-            setCargando(false);
-            return undefined;
-        }
+        if (!activo) return undefined;
         let cancelado = false;
         const enSilencio = silenciosaRef.current;
         silenciosaRef.current = false;

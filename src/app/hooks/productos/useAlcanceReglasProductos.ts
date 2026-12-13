@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 
 import inventarioService from '@/app/services/inventarioService';
 import reglasContablesService, { type AmbitoReglaContable } from '@/app/services/reglasContablesService';
+import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 
 const mensajeError = (error: unknown): string =>
   error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : 'No se pudo guardar el alcance.';
@@ -23,26 +24,22 @@ export function useAlcanceReglasProductos({ open, onOpenChange, onSaved }: {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const cargar = useCallback(async (): Promise<void> => {
-    try {
-      setLoading(true);
-      const [config, ambitos] = await Promise.all([
-        inventarioService.obtenerConfig(),
-        reglasContablesService.listarAmbitosActivos(),
-      ]);
+  /** Lee configuración y ámbitos; `loading` lo marca el ajuste en render al abrir. */
+  const leer = useCallback((): Promise<void> => Promise.all([
+    inventarioService.obtenerConfig(),
+    reglasContablesService.listarAmbitosActivos(),
+  ])
+    .then(([config, ambitos]) => {
       setCatalogo(ambitos);
       setSeleccionados(config?.productos?.ambitosReglaContable ?? []);
-    } catch (error) {
-      toast.error(mensajeError(error));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch((error) => { toast.error(mensajeError(error)); })
+    .finally(() => { setLoading(false); }), []);
 
+  useAjustarAlCambiar([open], () => { if (open) setLoading(true); }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar marca loading y toasts de error al iniciar y solo debe correr al abrir el diálogo; no se puede ajustar en render sin cambiar el momento de la petición.
-    if (open) void cargar();
-  }, [cargar, open]);
+    if (open) void leer();
+  }, [leer, open]);
 
   const marcar = (codigo: string, checked: boolean): void => setSeleccionados((prev) => checked
     ? [...new Set([...prev, codigo])]

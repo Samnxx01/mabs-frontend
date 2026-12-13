@@ -1,6 +1,6 @@
 /** @module Estado, efectos y feedback de SociedadesCorporativas. Delega reglas y persistencia al servicio de dominio. */
 import { cargarSociedadesCorporativas, prepararEdicionSociedad, guardarSociedadCorporativa, identificarBajaSociedad, eliminarSociedadCorporativa, etiquetaTipoSociedad, type SociedadUsuario, type TipoSociedadCatalogo } from '@/app/services/admin/sociedadesCorporativasDominioService';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { toast } from 'react-toastify';
 const emptyForm = { nombre_sociedad: '', tipo_sociedad: '' };
@@ -15,24 +15,26 @@ export function useSociedadesCorporativas() {
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState('');
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const data = await cargarSociedadesCorporativas();
+  /** Lee sociedades y tipos sin marcar la carga (al montar ya nace en true). */
+  const leerDatos = useCallback((): Promise<void> => cargarSociedadesCorporativas()
+    .then((data) => {
       setTiposSociedad(data.tiposSociedad);
       setSociedades(data.sociedades);
-    } catch (err: unknown) {
+    })
+    .catch((err: unknown) => {
       setSociedades([]);
       toast.error((err as { message?: string } | null)?.message || 'Error al cargar las sociedades');
-    } finally {
-      setLoading(false);
-    }
+    })
+    .finally(() => { setLoading(false); }), []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    await leerDatos();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchData es también el refresco por tiempo real y marca loading al iniciar; al montar la lectura debe arrancar aquí.
-    void fetchData();
-  }, []);
+    void leerDatos();
+  }, [leerDatos]);
 
   useCorporativoRealtime(() => fetchData(), ['sociedades']);
 

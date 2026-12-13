@@ -246,20 +246,25 @@ export function useMembershipPayment() {
   };
 
 
+  // Sin pago pendiente (o con los intentos agotados) el sondeo se apaga durante el render; el registro y el
+  // aviso de tiempo agotado van en el efecto, una sola vez por cada paso de activo a detenido.
+  const [sondeoDetenido, setSondeoDetenido] = useState<{ intentos: number } | null>(null);
+  if (pollingActive && (!resultado || resultado.estado !== 'pendiente' || pollCount >= maxPolls)) {
+    setPollingActive(false);
+    setSondeoDetenido({ intentos: pollCount });
+  }
+  useEffect(() => {
+    if (!sondeoDetenido) return;
+    console.log('Polling detenido:', { pollCount: sondeoDetenido.intentos, maxPolls });
+    if (sondeoDetenido.intentos >= maxPolls) {
+      toast.info('La verificación está tardando más de lo esperado. Te notificaremos por correo cuando se complete.');
+    }
+  }, [sondeoDetenido]);
+
+
   // Polling mejorado para pagos pendientes
   useEffect(() => {
-    if (!resultado || resultado.estado !== 'pendiente' || !pollingActive || pollCount >= maxPolls) {
-      if (pollingActive) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- detener el sondeo va junto al registro y al aviso de tiempo agotado, que deben ocurrir una sola vez al pasar de activo a detenido; no se puede derivar en el render
-        setPollingActive(false);
-        console.log('Polling detenido:', { pollCount, maxPolls });
-        // Si se detuvo por timeout, mostrar mensaje
-        if (pollCount >= maxPolls) {
-          toast.info('La verificación está tardando más de lo esperado. Te notificaremos por correo cuando se complete.');
-        }
-      }
-      return;
-    }
+    if (!resultado || resultado.estado !== 'pendiente' || !pollingActive || pollCount >= maxPolls) return;
 
     const interval = getPollInterval(pollCount);
     console.log(`Próxima consulta en ${interval/1000}s (intento ${pollCount + 1}/${maxPolls})`);

@@ -29,29 +29,42 @@ export function useDashboardPipelineBComision() {
   const bloqueo = useRef<Promise<void> | null>(null);
 
   /** Latest request: estado y page=1 cambian juntos, sin cargar la pagina anterior para el nuevo filtro. */
-  const loadDashboard = useCallback(async (options?: { sincronizar?: boolean; silencioso?: boolean }): Promise<void> => {
-    if (!vigente() || consultaVigente.current !== consulta) return;
+  /** Hace la lectura de la consulta vigente; quien la invoque decide antes si marca `loading`. */
+  const leerDashboard = useCallback((options?: { sincronizar?: boolean; silencioso?: boolean }): Promise<void> => {
+    if (!vigente() || consultaVigente.current !== consulta) return Promise.resolve();
     const secuencia = ++lectura.current;
     const actual = () => vigente() && consultaVigente.current === consulta && lectura.current === secuencia;
-    if (!options?.silencioso) setLoading(true);
-    try {
-      const data = await pipelineBComisionService.obtenerDashboard({ page, limit: 15, estado, sincronizar: options?.sincronizar === true });
-      if (!actual()) return;
-      setResultado({ consulta, datos: data });
-      const sync = options?.sincronizar ? data.sincronizacionPipelineB : null;
-      if (sync?.ok === false) toast.error(sync.pipelineA?.msg ? `${sync.msg || 'Error al sincronizar.'} (${sync.pipelineA.msg})` : sync.msg || 'Error al sincronizar comisiones.');
-      else if (sync?.sincronizadas || sync?.pipelineA?.sincronizadas) toast.success((sync.msg || 'Sincronizacion completada.') + (sync.pipelineA?.sincronizadas ? ` | ${sync.pipelineA.sincronizadas} calculos de comision` : ''));
-      else if (sync?.pipelineA?.omitidas) toast.warning(sync.pipelineA.msg || 'No se crearon calculos de comision. Revisa la configuracion y el detalle del resultado.');
-    } catch (error: unknown) {
-      if (!actual() || options?.silencioso) return;
-      toast.error((error as Error)?.message || 'No se pudo cargar el dashboard de comisiones.'); setResultado({ consulta, datos: null });
-    } finally { if (actual()) setLoading(false); }
+    return pipelineBComisionService.obtenerDashboard({ page, limit: 15, estado, sincronizar: options?.sincronizar === true })
+      .then((data) => {
+        if (!actual()) return;
+        setResultado({ consulta, datos: data });
+        const sync = options?.sincronizar ? data.sincronizacionPipelineB : null;
+        if (sync?.ok === false) toast.error(sync.pipelineA?.msg ? `${sync.msg || 'Error al sincronizar.'} (${sync.pipelineA.msg})` : sync.msg || 'Error al sincronizar comisiones.');
+        else if (sync?.sincronizadas || sync?.pipelineA?.sincronizadas) toast.success((sync.msg || 'Sincronizacion completada.') + (sync.pipelineA?.sincronizadas ? ` | ${sync.pipelineA.sincronizadas} calculos de comision` : ''));
+        else if (sync?.pipelineA?.omitidas) toast.warning(sync.pipelineA.msg || 'No se crearon calculos de comision. Revisa la configuracion y el detalle del resultado.');
+      })
+      .catch((error: unknown) => {
+        if (!actual() || options?.silencioso) return;
+        toast.error((error as Error)?.message || 'No se pudo cargar el dashboard de comisiones.'); setResultado({ consulta, datos: null });
+      })
+      .finally(() => { if (actual()) setLoading(false); });
   }, [consulta, estado, page, vigente]);
+  const loadDashboard = useCallback((options?: { sincronizar?: boolean; silencioso?: boolean }): Promise<void> => {
+    if (!vigente() || consultaVigente.current !== consulta) return Promise.resolve();
+    if (!options?.silencioso) setLoading(true);
+    return leerDashboard(options);
+  }, [consulta, leerDashboard, vigente]);
   /** Última versión de la carga, para que un comando en vuelo recargue con la consulta actual. */
   const cargarActual = useRef(loadDashboard);
   useEffect(() => { cargarActual.current = loadDashboard; });
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- intencional: al limpiar se invalida la lectura en vuelo incrementando el contador actual (no es un nodo DOM); además es una carga asíncrona compartida con acciones y tiempo real y reescribirla cambiaría cuándo se pide
-  useEffect(() => { void loadDashboard(); return () => { ++lectura.current; }; }, [loadDashboard]);
+  // Una consulta nueva marca la carga durante el render (patrón en línea; `loading` ya nace en true al montar).
+  const [consultaMarcada, setConsultaMarcada] = useState(consulta);
+  if (consultaMarcada !== consulta) {
+    setConsultaMarcada(consulta);
+    setLoading(true);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: al limpiar se invalida la lectura en vuelo incrementando el contador actual (no es un nodo DOM)
+  useEffect(() => { void leerDashboard(); return () => { ++lectura.current; }; }, [leerDashboard]);
   useComisionesRealtime(() => loadDashboard({ silencioso: true }));
 
   /** Un comando en vuelo, tambien entre aprobacion y reencolado. Un GET fallido nunca repite el comando. */

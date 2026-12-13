@@ -22,20 +22,20 @@ export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { t
   // Solo la primera carga reemplaza el árbol por el spinner. Las siguientes (botón Actualizar o aviso en vivo)
   // refrescan los datos en su sitio: no se pierden los nodos abiertos/cerrados ni se vuelve a mostrar «Consultando…».
   /** Lee el árbol sin marcar el estado previo (cargando/actualizando/error): seguro desde el efecto de montaje, donde ya nace en su valor inicial. */
-  const leer = useCallback(async (silencioso = false) => {
-    try {
-      const response = await getMembresiaSeguridadReferidosMiRed();
+  const leer = useCallback((silencioso = false): Promise<void> => getMembresiaSeguridadReferidosMiRed()
+    .then((response) => {
       setData(response?.data || null);
       tieneDatos.current = true;
       setError('');
-    } catch (err: unknown) {
+    })
+    .catch((err: unknown) => {
       // Un fallo en una actualización en vivo no debe tapar los datos que ya se están viendo.
       if (!silencioso) setError((err as { message?: string } | null)?.message || 'No fue posible consultar tu árbol de referidos.');
-    } finally {
+    })
+    .finally(() => {
       setCargando(false);
       setActualizando(false);
-    }
-  }, []);
+    }), []);
 
   /** Consulta el árbol marcando primero el estado visible (spinner la primera vez, «actualizando» después). */
   const cargar = useCallback(async (silencioso = false) => {
@@ -45,7 +45,6 @@ export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { t
     await leer(silencioso);
   }, [leer]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Falso positivo del analizador: la función invocada no escribe estado antes de su primer await (el estado previo lo marca el ajuste en render o el estado inicial); la lectura debe arrancar aquí.
   useEffect(() => { void leer(); }, [leer]);
 
   // Comisiones y red en tiempo real: cada cambio del servidor actualiza el árbol sin recargar la página.

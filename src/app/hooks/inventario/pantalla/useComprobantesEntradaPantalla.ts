@@ -54,8 +54,13 @@ export function useComprobantesEntradaPantalla() {
             // subproceso aparte: se registra con el botón "Registrar en kardex" del formulario
             // de movimiento (endpoint /kardex, no este /confirmar).
             const data = await inventarioService.confirmarRecepcionOrdenCompra(id);
-            const comprobantesActualizados = await inventarioService.listarComprobantesEntradaMovimientos();
-            setComprobantesEntradaMov(comprobantesActualizados);
+            // Ya quedó confirmado: si falla la relectura de la lista no se anuncia que la confirmación falló.
+            try {
+                setComprobantesEntradaMov(await inventarioService.listarComprobantesEntradaMovimientos());
+            }
+            catch (error) {
+                console.error('Comprobante confirmado; no se pudo actualizar la lista:', error);
+            }
             const numeroConfirmado = data?.recepcion?.numeroRecepcion || numeroLegible;
             const contable = data?.comprobanteContable;
             toast.update(toastId, {

@@ -46,7 +46,7 @@ export function usePaletaRutasPage() {
 
   const [imagenesFondo, setImagenesFondo] = useState<ImagenFondo[]>([]);
 
-  const [imagenesLoading, setImagenesLoading] = useState(false);
+  const [imagenesLoading, setImagenesLoading] = useState(true);
 
   const [imagenAEliminar, setImagenAEliminar] = useState<ImagenFondo | null>(null);
 
@@ -120,22 +120,24 @@ export function usePaletaRutasPage() {
   }, []);
 
 
-  const cargarImagenesFondo = async (): Promise<void> => {
-    setImagenesLoading(true);
-    try {
-      setImagenesFondo(await listarImagenesFondo());
-    } catch (error) {
+  /** Lee las imágenes de fondo; quien la invoque decide si marca la carga antes. */
+  const leerImagenesFondo = (): Promise<void> => listarImagenesFondo()
+    .then((imagenes) => { setImagenesFondo(imagenes); })
+    .catch((error) => {
       console.error(error);
       toast.error('No se pudo listar las imagenes de fondo.');
-    } finally {
-      setImagenesLoading(false);
-    }
+    })
+    .finally(() => { setImagenesLoading(false); });
+
+  /** Recarga marcando la carga (acciones). */
+  const cargarImagenesFondo = (): Promise<void> => {
+    setImagenesLoading(true);
+    return leerImagenesFondo();
   };
 
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarImagenesFondo();
+    void leerImagenesFondo();
   }, []);
 
 
@@ -222,22 +224,22 @@ export function usePaletaRutasPage() {
   };
 
 
-  const cargarLogo = async (): Promise<void> => {
+  /** Lee el logo vigente; quien la invoque decide si reinicia `logoFetchDone` antes. */
+  const leerLogo = (): Promise<void> => {
+    const tieneToken = typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
+    return fetchSplashLogo(tieneToken, { forceRefresh: true })
+      .then((res) => { setLogoUrl(resolveSplashLogoUrl(res?.logo)); })
+      .catch(() => { setLogoUrl(null); })
+      .finally(() => { setLogoFetchDone(true); });
+  };
+
+  const cargarLogo = (): Promise<void> => {
     setLogoFetchDone(false);
-    try {
-      const tieneToken = typeof window !== 'undefined' && Boolean(String(getAuthToken() || '').trim());
-      const res = await fetchSplashLogo(tieneToken, { forceRefresh: true });
-      setLogoUrl(resolveSplashLogoUrl(res?.logo));
-    } catch {
-      setLogoUrl(null);
-    } finally {
-      setLogoFetchDone(true);
-    }
+    return leerLogo();
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarLogo();
+    void leerLogo();
   }, []);
 
 

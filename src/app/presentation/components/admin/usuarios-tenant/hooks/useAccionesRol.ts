@@ -38,7 +38,11 @@ export function useAccionesRol(tipo: TipoRol, rolId: string) {
     obtenerAccionesRol(tipo, rolId).then((res) => {
       if (!vigente) return;
       setCatalogo(res.catalogo); setSeleccion(res.acciones);
-    }).catch((err: Error) => { if (vigente) setError(err.message); })
+    }).catch((err: Error) => {
+      if (!vigente) return;
+      // Sin lectura no se deja la selección anterior (podía tener marcas descartadas) lista para guardar.
+      setCatalogo([]); setSeleccion([]); setError(err.message);
+    })
       .finally(() => { if (vigente) setLoading(false); });
     return () => { vigente = false; };
   }, [open, tipo, rolId]);

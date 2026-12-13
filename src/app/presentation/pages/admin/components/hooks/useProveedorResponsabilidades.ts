@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import inventarioService, { type InventarioProveedor } from '@/app/services/inventarioService';
 import reglasContablesService, { type CatalogoCodigo } from '@/app/services/reglasContablesService';
@@ -44,32 +44,44 @@ export function useProveedorResponsabilidades({ open, onOpenChange, proveedor }:
 
   const proveedorId = String(proveedor?._id || (proveedor as { iud?: string } | null)?.iud || '');
 
-  const cargar = useCallback(async (): Promise<void> => {
-    if (!proveedorId) return;
-    setLoading(true);
-    try {
-      const [codigos, asignadas] = await Promise.all([
-        reglasContablesService.listarCatalogoCodigos(DOMINIO_RESPONSABILIDADES),
-        inventarioService.listarResponsabilidadesProveedor(proveedorId),
-      ]);
-      setCatalogo(codigos);
-      setSeleccion(asignadas.map((a) => a.responsabilidadCodigo));
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron cargar las responsabilidades fiscales.'));
-      setCatalogo([]);
-      setSeleccion([]);
-    } finally {
-      setLoading(false);
-    }
+  /** Número de la última lectura pedida: la respuesta de otro proveedor que llegue tarde se descarta. */
+  const turno = useRef(0);
+
+  /** Lee catálogo y asignadas; quien la invoque decide si marca la carga antes. */
+  const leer = useCallback((): Promise<void> => {
+    if (!proveedorId) return Promise.resolve();
+    const miTurno = ++turno.current;
+    return Promise.all([
+      reglasContablesService.listarCatalogoCodigos(DOMINIO_RESPONSABILIDADES),
+      inventarioService.listarResponsabilidadesProveedor(proveedorId),
+    ])
+      .then(([codigos, asignadas]) => {
+        if (miTurno !== turno.current) return;
+        setCatalogo(codigos);
+        setSeleccion(asignadas.map((a) => a.responsabilidadCodigo));
+      })
+      .catch((e) => {
+        if (miTurno !== turno.current) return;
+        toast.error(errMsg(e, 'No se pudieron cargar las responsabilidades fiscales.'));
+        setCatalogo([]);
+        setSeleccion([]);
+      })
+      .finally(() => { if (miTurno === turno.current) setLoading(false); });
   }, [proveedorId]);
 
+  /** Recarga marcando la carga (tras sembrar el catálogo). */
+  const cargar = useCallback((): Promise<void> => {
+    if (!proveedorId) return Promise.resolve();
+    setLoading(true);
+    return leer();
+  }, [proveedorId, leer]);
+
   // Al abrir (o cambiar de proveedor): desconfirma el RUT durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([cargar, open, proveedorId], () => { if (open && proveedorId) setConfirmadoRut(false); }, { incluirMontaje: true });
+  useAjustarAlCambiar([leer, open, proveedorId], () => { if (open && proveedorId) { setConfirmadoRut(false); setLoading(true); } }, { incluirMontaje: true });
   useEffect(() => {
     if (!open || !proveedorId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [cargar, open, proveedorId]);
+    void leer();
+  }, [leer, open, proveedorId]);
 
   const catalogoOficial = useMemo(
     () => RESPONSABILIDADES_OFICIALES

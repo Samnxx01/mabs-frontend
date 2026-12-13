@@ -11,7 +11,7 @@
  * - useImportarXmlNota: validarDocumentoRecibido (dianConfigService) e importarXmlNota por acción. useNotaAjuste: crearNotaAjuste por acción.
  * Limpieza: useConsultaCache libera la clave al desmontar; el prefetch y las acciones en curso no se cancelan.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   crearNotaAjuste, ejecutarAccionNota, importarXmlNota, listarNotas, obtenerDetalleNota, obtenerResumenFactura,
   type CrearNotaAjusteInput, type DetalleNota, type NotaFiltros, type PaginaNotas, type ResultadoImportacion, type ResumenFactura,
@@ -100,7 +100,11 @@ export function useImportarXmlNota(onImportada?: (resultado: ResultadoImportacio
   const [validando, setValidando] = useState(false);
   const [registrando, setRegistrando] = useState(false);
 
+  /** Sube con cada cambio del formulario: la validación de una versión anterior que llegue tarde se descarta. */
+  const revision = useRef(0);
+
   const cambiar = useCallback(<K extends keyof ImportarXmlForm>(campo: K, valor: ImportarXmlForm[K]) => {
+    revision.current += 1;
     setForm((f) => ({ ...f, [campo]: valor }));
     // Cualquier cambio invalida la validación previa: lo validado debe ser lo que se registra.
     setValidacion(null);
@@ -110,6 +114,7 @@ export function useImportarXmlNota(onImportada?: (resultado: ResultadoImportacio
   const cargarArchivo = useCallback(async (archivo: File | null): Promise<void> => {
     if (!archivo) return;
     const xml = await archivo.text();
+    revision.current += 1;
     setForm((f) => ({ ...f, xml, nombreArchivo: archivo.name }));
     setValidacion(null); setResultado(null); setError(null);
   }, []);
@@ -117,9 +122,11 @@ export function useImportarXmlNota(onImportada?: (resultado: ResultadoImportacio
   const validar = useCallback(async (): Promise<void> => {
     if (!form.xml.trim() || !form.proveedorNit.trim()) { setError(new ErrorCompras('Cargue el XML e indique el NIT del proveedor.')); return; }
     setValidando(true); setError(null);
+    const validada = revision.current;
     try {
-      setValidacion(await validarDocumentoRecibido({ xml: form.xml, tipoEsperado: form.tipoEsperado, proveedorNit: form.proveedorNit.replace(/\D/g, '') }));
-    } catch (e) { setError(traducirErrorCompras(e)); } finally { setValidando(false); }
+      const respuesta = await validarDocumentoRecibido({ xml: form.xml, tipoEsperado: form.tipoEsperado, proveedorNit: form.proveedorNit.replace(/\D/g, '') });
+      if (validada === revision.current) setValidacion(respuesta);
+    } catch (e) { if (validada === revision.current) setError(traducirErrorCompras(e)); } finally { setValidando(false); }
   }, [form]);
 
   const registrar = useCallback(async (): Promise<void> => {
@@ -135,7 +142,7 @@ export function useImportarXmlNota(onImportada?: (resultado: ResultadoImportacio
     } catch (e) { setError(traducirErrorCompras(e)); } finally { setRegistrando(false); }
   }, [form, onImportada]);
 
-  const reiniciar = useCallback(() => { setForm(FORM_IMPORTAR_VACIO); setValidacion(null); setResultado(null); setError(null); }, []);
+  const reiniciar = useCallback(() => { revision.current += 1; setForm(FORM_IMPORTAR_VACIO); setValidacion(null); setResultado(null); setError(null); }, []);
   return { form, cambiar, cargarArchivo, validacion, resultado, error, validando, registrando, validar, registrar, reiniciar };
 }
 

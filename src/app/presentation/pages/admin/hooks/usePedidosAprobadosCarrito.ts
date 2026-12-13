@@ -8,6 +8,7 @@ import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectio
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { reenviarTransmisionDian } from '@/app/services/dianService';
 import { EstadoPedidoForm, ESTADO_FORM_VACIO } from './pedidosAprobadosCarritoTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de PedidosAprobadosCarrito. Las llamadas HTTP van por los servicios;
@@ -99,7 +100,7 @@ export function usePedidosAprobadosCarrito() {
 
   const [estadosOpen, setEstadosOpen] = useState(false);
 
-  const [estadosLoading, setEstadosLoading] = useState(false);
+  const [estadosLoading, setEstadosLoading] = useState(true);
 
   const [estadoSaving, setEstadoSaving] = useState(false);
 
@@ -110,19 +111,24 @@ export function usePedidosAprobadosCarrito() {
   const realtimeConnected = useRealtimeConnectionStatus();
 
 
-  const cargarProcesos = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
-    if (!silencioso) setProcesosLoading(true);
-    try {
-      const resp = await carritoService.listarProcesosEnCurso({ minutos: 30, limit: 100 });
+  /** Lee los carritos en curso; quien la invoque decide si marca la carga antes. */
+  const leerProcesos = useCallback(({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => carritoService
+    .listarProcesosEnCurso({ minutos: 30, limit: 100 })
+    .then((resp) => {
       setProcesos(resp.data);
       setProcesosResumen(resp.resumen);
-    } catch (error) {
+    })
+    .catch((error) => {
       if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los carritos en curso.');
       setProcesos([]);
-    } finally {
-      if (!silencioso) setProcesosLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { if (!silencioso) setProcesosLoading(false); }), []);
+
+
+  const cargarProcesos = useCallback((opciones: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!opciones.silencioso) setProcesosLoading(true);
+    return leerProcesos(opciones);
+  }, [leerProcesos]);
 
 
   const cargarVentasReferencias = async (
@@ -225,17 +231,20 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  const cargarEstadosPedido = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
-    if (!silencioso) setEstadosLoading(true);
-    try {
-      const resp = await carritoService.listarEstadosPedido(true);
-      setEstadosPedido(resp.data.sort((a, b) => a.orden - b.orden));
-    } catch (error) {
+  /** Lee el catálogo de estados; quien la invoque decide si marca la carga antes. */
+  const leerEstadosPedido = useCallback(({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => carritoService
+    .listarEstadosPedido(true)
+    .then((resp) => { setEstadosPedido(resp.data.sort((a, b) => a.orden - b.orden)); })
+    .catch((error) => {
       if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los estados del pedido.');
-    } finally {
-      if (!silencioso) setEstadosLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { if (!silencioso) setEstadosLoading(false); }), []);
+
+
+  const cargarEstadosPedido = useCallback((opciones: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!opciones.silencioso) setEstadosLoading(true);
+    return leerEstadosPedido(opciones);
+  }, [leerEstadosPedido]);
 
 
   const guardarEstadoCatalogo = async (): Promise<void> => {
@@ -257,40 +266,48 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  const cargar = useCallback(async (
-    q = qAplicada,
-    { silencioso = false }: { silencioso?: boolean } = {},
-  ): Promise<void> => {
+  /** Lee la página vigente de pedidos; quien la invoque decide si marca `loading` antes. */
+  const leerPedidos = useCallback((q = qAplicada): Promise<void> => {
     const requestId = ++pedidosRequestId.current;
-    if (!silencioso) setLoading(true);
-    try {
-      const resp = await carritoService.listarPedidosAprobados({ limit: tamanoPagina, skip: (pagina - 1) * tamanoPagina, q: q || undefined });
-      if (requestId !== pedidosRequestId.current) return;
-      const ultimaPagina = Math.max(1, Math.ceil(resp.total / tamanoPagina));
-      if (pagina > ultimaPagina) {
+    return carritoService.listarPedidosAprobados({ limit: tamanoPagina, skip: (pagina - 1) * tamanoPagina, q: q || undefined })
+      .then((resp) => {
+        if (requestId !== pedidosRequestId.current) return;
+        const ultimaPagina = Math.max(1, Math.ceil(resp.total / tamanoPagina));
+        if (pagina > ultimaPagina) {
+          setTotal(resp.total);
+          setPagina(ultimaPagina);
+          setExpandidos(new Set());
+          return;
+        }
+        setPedidos(resp.data);
         setTotal(resp.total);
-        setPagina(ultimaPagina);
-        setExpandidos(new Set());
-        return;
-      }
-      setPedidos(resp.data);
-      setTotal(resp.total);
-      setTotalVentasAprobadas(resp.totalVentasAprobadas);
-      setTotalVentasSinImpuestos(resp.totalVentasSinImpuestos);
-      setTotalImpuestosVentas(resp.totalImpuestosVentas);
-      setComisionWompi(resp.comisionWompiEstimada);
-      setMonedaVentas(resp.moneda);
-    } catch (err) {
-      if (requestId !== pedidosRequestId.current) return;
-      toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
-      setPedidos([]);
-      setTotal(0);
-      setTotalVentasAprobadas(0);
-      setComisionWompi({ comisionBase: 0, ivaComision: 0, descuentoTotal: 0, netoEstimado: 0 });
-    } finally {
-      if (requestId === pedidosRequestId.current) setLoading(false);
-    }
+        setTotalVentasAprobadas(resp.totalVentasAprobadas);
+        setTotalVentasSinImpuestos(resp.totalVentasSinImpuestos);
+        setTotalImpuestosVentas(resp.totalImpuestosVentas);
+        setComisionWompi(resp.comisionWompiEstimada);
+        setMonedaVentas(resp.moneda);
+      })
+      .catch((err) => {
+        if (requestId !== pedidosRequestId.current) return;
+        toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
+        setPedidos([]);
+        setTotal(0);
+        setTotalVentasAprobadas(0);
+        setComisionWompi({ comisionBase: 0, ivaComision: 0, descuentoTotal: 0, netoEstimado: 0 });
+      })
+      .finally(() => {
+        if (requestId === pedidosRequestId.current) setLoading(false);
+      });
   }, [pagina, tamanoPagina, qAplicada]);
+
+
+  const cargar = useCallback((
+    q = qAplicada,
+    opciones: { silencioso?: boolean } = {},
+  ): Promise<void> => {
+    if (!opciones.silencioso) setLoading(true);
+    return leerPedidos(q);
+  }, [qAplicada, leerPedidos]);
 
 
   const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
@@ -308,14 +325,14 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-  useEffect(() => { void cargar(); }, [cargar]);
+  // Al cambiar de página, tamaño o búsqueda: marca la carga durante el render (`loading` ya nace en true).
+  useAjustarAlCambiar([leerPedidos], () => setLoading(true));
+  useEffect(() => { void leerPedidos(); }, [leerPedidos]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargarProcesos();
-    void cargarEstadosPedido();
-  }, [cargarProcesos, cargarEstadosPedido]);
+    void leerProcesos();
+    void leerEstadosPedido();
+  }, [leerProcesos, leerEstadosPedido]);
 
 
   useParametrizacionRealtime(['alcance-pedidos'], () => Promise.all([cargar(qAplicada, { silencioso: true }), cargarProcesos({ silencioso: true })]));

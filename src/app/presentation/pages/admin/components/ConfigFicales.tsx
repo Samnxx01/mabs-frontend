@@ -295,6 +295,8 @@ export default function ConfigFicales(props: ConfigFicalesProps): React.ReactEle
                     <TableCell className="min-w-64">
                       <div className="font-medium text-foreground">{row.nombre}</div>
                       <div className="text-xs text-muted-foreground">{row.codigo} - {row.anioFiscal}</div>
+                      {/* La revisión permite reconocer el guardado vigente al editar desde varias sesiones. */}
+                      {row.version ? <div className="text-xs text-muted-foreground">Versión {row.version}</div> : null}
                     </TableCell>
                     <TableCell>{row.tipoLibro}</TableCell>
                     <TableCell>{row.periodicidad}</TableCell>
@@ -316,9 +318,15 @@ export default function ConfigFicales(props: ConfigFicalesProps): React.ReactEle
                         <Button type="button" variant="outline" size="sm" onClick={() => abrirFormatos(row)}>
                           Formatos
                         </Button>
-                        <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => eliminar(row.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {row.iud ? (
+                          <Button type="button" variant="outline" size="sm" disabled={!row.activo} onClick={() => eliminar(row.id)}>
+                            Desactivar
+                          </Button>
+                        ) : (
+                          <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Eliminar borrador" onClick={() => eliminar(row.id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

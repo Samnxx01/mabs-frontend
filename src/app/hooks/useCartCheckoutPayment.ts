@@ -383,6 +383,22 @@ export function useCartCheckoutPayment(
   const metodoSoportaPollingEnPagina =
     paymentInfo.paymentMethod === 'nequi' || paymentInfo.paymentMethod === 'card' || paymentInfo.paymentMethod === 'qr';
 
+  // Al agotar los intentos de sondeo se corta el monitoreo durante el render; el aviso lo da el efecto de abajo.
+  const [avisoAgotado, setAvisoAgotado] = useState<{ metodo?: string } | null>(null);
+  if (Boolean(carritoId) && metodoSoportaPollingEnPagina && !pagoRechazado && pagoEnviadoAWompi && monitoreandoPago
+    && pollCount >= POLL_MAX_INTENTOS) {
+    setMonitoreandoPago(false);
+    setAvisoAgotado({ metodo: paymentInfo.paymentMethod });
+  }
+  useEffect(() => {
+    if (!avisoAgotado) return;
+    toast.info(
+      avisoAgotado.metodo === 'card'
+        ? 'La verificación tardó demasiado. Usa «Verificar pago con tarjeta» o revisa tu correo.'
+        : 'La verificación tardó demasiado. Usa «Ya aprobé en Nequi» o revisa tu correo.',
+    );
+  }, [avisoAgotado]);
+
   // Polling prolongado (Nequi / tarjeta API). PSE se valida solo al volver de Wompi.
   useEffect(() => {
     const debeMonitorear =
@@ -392,18 +408,7 @@ export function useCartCheckoutPayment(
       pagoEnviadoAWompi &&
       monitoreandoPago;
 
-    if (!debeMonitorear) return undefined;
-
-    if (pollCount >= POLL_MAX_INTENTOS) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Al agotar los intentos de sondeo se corta el monitoreo y se avisa con toast; reacciona a un contador de un temporizador externo y no puede ser estado derivado sin cambiar la frecuencia del sondeo.
-      setMonitoreandoPago(false);
-      toast.info(
-        paymentInfo.paymentMethod === 'card'
-          ? 'La verificación tardó demasiado. Usa «Verificar pago con tarjeta» o revisa tu correo.'
-          : 'La verificación tardó demasiado. Usa «Ya aprobé en Nequi» o revisa tu correo.',
-      );
-      return undefined;
-    }
+    if (!debeMonitorear || pollCount >= POLL_MAX_INTENTOS) return undefined;
 
     const timer = setTimeout(async () => {
       if (!carritoId) return;
@@ -422,8 +427,7 @@ export function useCartCheckoutPayment(
     }, pollCount === 0 ? 1500 : POLL_INTERVALO_MS);
 
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- paymentMethod solo elige el texto del aviso; ya está cubierto por metodoSoportaPollingEnPagina y reiniciar el temporizador cambiaría la frecuencia del sondeo.
-  }, [
+    }, [
     carritoId,
     pagoEnviadoAWompi,
     monitoreandoPago,
@@ -456,7 +460,7 @@ export function useCartCheckoutPayment(
 
     const metodoActual = paymentInfo.paymentMethod;
     if (metodoActual === 'pse') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Con PSE se reinicia el monitoreo al llegar al paso de pago; depende del método de pago y del carrito persistido leídos del almacenamiento, no es derivable durante el render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- El reinicio/reanudación depende del carrito y la transacción leídos de sessionStorage al ejecutarse el efecto (la lectura borra valores inválidos y otros efectos del checkout los escriben); en el render se leerían antes de tiempo y con efectos secundarios.
       setMonitoreandoPago(false);
       setPagoEnviadoAWompi(false);
       setPollCount(0);

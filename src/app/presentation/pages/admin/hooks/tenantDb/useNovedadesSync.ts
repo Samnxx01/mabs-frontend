@@ -40,7 +40,7 @@ export function useNovedadesSync() {
     } catch (error: unknown) {
       toast.error((error as Error)?.message ?? 'No se pudieron revisar las novedades');
     } finally {
-      setNovedadesLoadingId(null);
+      setNovedadesLoadingId((actual) => (actual === configId ? null : actual));
     }
   };
 

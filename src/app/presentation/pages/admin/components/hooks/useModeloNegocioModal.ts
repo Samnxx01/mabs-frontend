@@ -63,26 +63,29 @@ export function useModeloNegocioModal(open: boolean, onChanged?: () => void) {
     }, []);
 
     /** GET: carga las versiones existentes y selecciona `idPreferido` (o la activa / la primera). */
-    const cargar = useCallback(async (idPreferido?: string) => {
-        setLoading(true);
-        try {
-            const res = await listarModeloNegocio();
+    /** Lee los contenidos; quien la invoque decide si marca `loading` antes. */
+    const leer = useCallback((idPreferido?: string): Promise<void> => listarModeloNegocio()
+        .then((res) => {
             const lista = Array.isArray(res?.items) ? res.items : [];
             setItems(lista);
             aplicarSeleccion(lista, idPreferido ?? lista.find((i) => i.activo)?.iud ?? lista[0]?.iud ?? NUEVO);
-        } catch (e) {
+        })
+        .catch((e) => {
             toast.error(mensajeError(e, 'No se pudieron cargar los contenidos.'));
-        } finally {
-            setLoading(false);
-        }
-    }, [aplicarSeleccion]);
+        })
+        .finally(() => { setLoading(false); }), [aplicarSeleccion]);
+
+    /** Recarga marcando `loading` (acciones). */
+    const cargar = useCallback((idPreferido?: string): Promise<void> => {
+        setLoading(true);
+        return leer(idPreferido);
+    }, [leer]);
 
     // Al abrir: vuelve al modo formulario durante el render (sin cascada desde el efecto).
-    useAjustarAlCambiar([open, cargar], () => { if (open) setModo('formulario'); }, { incluirMontaje: true });
+    useAjustarAlCambiar([open, leer], () => { if (open) { setModo('formulario'); setLoading(true); } }, { incluirMontaje: true });
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-        if (open) void cargar();
-    }, [open, cargar]);
+        if (open) void leer();
+    }, [open, leer]);
 
     useEventoRealtime('modeloNegocio', () => {
         // Con una acción propia en curso no hace falta: al terminar ya se recarga.

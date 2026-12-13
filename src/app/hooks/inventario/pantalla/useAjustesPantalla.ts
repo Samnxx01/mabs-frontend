@@ -63,12 +63,18 @@ export function useAjustesPantalla({ setSaving, setStockActual, setComprobantesE
                 : await inventarioService.rechazarAjuste(ajusteId, 'Rechazado desde panel de inventario');
             setAjustes((prev) => prev.map((item) => (getAjusteInventarioId(item) === ajusteId ? resultado.data : item)));
             void refreshAjustes();
-            const [stock, comprobantesActualizados] = await Promise.all([
-                inventarioService.stockActual(),
-                inventarioService.listarComprobantesEntradaMovimientos(),
-            ]);
-            setStockActual(stock);
-            setComprobantesEntradaMov(comprobantesActualizados);
+            // El ajuste ya cambió de estado: si falla la relectura no se anuncia que la acción falló.
+            try {
+                const [stock, comprobantesActualizados] = await Promise.all([
+                    inventarioService.stockActual(),
+                    inventarioService.listarComprobantesEntradaMovimientos(),
+                ]);
+                setStockActual(stock);
+                setComprobantesEntradaMov(comprobantesActualizados);
+            }
+            catch (error) {
+                console.error('Ajuste actualizado; no se pudieron actualizar las listas:', error);
+            }
             toast.success(resultado.msg
                 || (accion === 'aprobar' ? 'Ajuste aprobado y movimiento registrado en kardex.' : 'Ajuste rechazado correctamente.'));
         }

@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import catalogoValorService, { type CatalogoValor } from '@/app/services/catalogoValorService';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { Draft, DRAFT_VACIO, errMsg, idDe, Props } from './catalogosParametrizacionModalTipos';
 
 /**
@@ -34,35 +35,45 @@ export function useCatalogosParametrizacionModal(props: Props) {
   const [nuevoGrupo, setNuevoGrupo] = useState('');
 
 
-  const cargarGrupos = useCallback(async () => {
-    try {
-      const lista = await catalogoValorService.listarGrupos();
+  const cargarGrupos = useCallback((): Promise<void> => catalogoValorService.listarGrupos()
+    .then((lista) => {
       setGrupos(lista);
       setGrupo((actual) => actual || lista[0] || '');
-    } catch (e) {
+    })
+    .catch((e) => {
       toast.error(errMsg(e, 'No se pudieron cargar los catálogos.'));
-    }
+    }), []);
+
+
+  /** Lee los valores de un grupo; quien la invoque decide si marca `loading` antes. */
+  const leerValores = useCallback((g: string): Promise<void> => {
+    if (!g) return Promise.resolve();
+    return catalogoValorService.listarAdmin(g)
+      .then((lista) => { setValores(lista); })
+      .catch((e) => {
+        toast.error(errMsg(e, 'No se pudieron cargar los valores.'));
+      })
+      .finally(() => { setLoading(false); });
   }, []);
 
 
-  const cargarValores = useCallback(async (g: string) => {
-    if (!g) { setValores([]); return; }
-    try {
-      setLoading(true);
-      setValores(await catalogoValorService.listarAdmin(g));
-    } catch (e) {
-      toast.error(errMsg(e, 'No se pudieron cargar los valores.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  /** Recarga marcando `loading` (acciones y tiempo real); sin grupo vacía la lista. */
+  const cargarValores = useCallback((g: string): Promise<void> => {
+    if (!g) setValores([]);
+    else setLoading(true);
+    return leerValores(g);
+  }, [leerValores]);
 
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona: la función escribe el estado al resolver la petición y el análisis estático la trata como síncrona; no hay reinicio síncrono que mover al render
   useEffect(() => { if (open) void cargarGrupos(); }, [open, cargarGrupos]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-  useEffect(() => { if (open) void cargarValores(grupo); }, [open, grupo, cargarValores]);
+  // Al abrir o cambiar de grupo: marca la carga (o vacía la lista sin grupo) durante el render.
+  useAjustarAlCambiar([open, grupo], () => {
+    if (!open) return;
+    if (grupo) setLoading(true);
+    else setValores([]);
+  }, { incluirMontaje: true });
+  useEffect(() => { if (open) void leerValores(grupo); }, [open, grupo, leerValores]);
 
 
   // Tiempo real: cualquier cambio de catálogos (de este u otro usuario) refresca la lista.

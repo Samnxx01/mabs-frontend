@@ -8,6 +8,7 @@ import { invalidateSplashLogoCache } from '@/app/services/splashLogoService';
 import { LOGO_DIMENSION_MAX, LOGO_DIMENSION_MIN, normalizeLogoDimensiones, type LogoBreakpointDims, type LogoDimensiones, type LogoNavbarTipo } from '@/app/utils/logoDimensiones';
 import { getConfigParametrizacionListarLogosCoporativa, getParametrizacionListarTenantglobalLogosDestino, getConfigParametrizacionListarLogosCoporativa2, putConfigParametrizacionActivarLogosCoporativa, deleteConfigParametrizacionEliminarLogosCoporativa, deleteConfigParametrizacionEliminarLogosCoporativa2, putConfigParametrizacionDesactivarLogosCoporativa, putConfigParametrizacionDesactivarLogosCoporativa2, putConfigParametrizacionPublicoLogosCoporativa, putConfigParametrizacionDimensionesLogosCoporativa, postConfigParametrizacionGuardarLogosCoporativa } from '@/app/services/admin/logosCorporativosService';
 import { DIMENSION_FIELDS, BREAKPOINT_FIELDS, ITEMS_PER_PAGE, TenantOption, getReadableErrorMessage, getLogoId, notifyCorporateLogoUpdated, type LogoRegistro, type LogosRespuesta, type LogoSeleccionado } from './logosCorporativosTipos';
+import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 
 /**
  * Estado, efectos y acciones de LogosCorporativos. Las llamadas HTTP van por los servicios;
@@ -81,25 +82,30 @@ export function useLogosCorporativos() {
     ? `?perfilCorporativoId=${encodeURIComponent(selectedPerfilCorporativoId)}`
     : '');
 
-  const fetchLogos = async () => {
-    setLoading(true);
+  /** Lee los logos del destino; quien la invoque decide si marca `loading` antes. */
+  const leerLogos = (): Promise<void> => {
     lecturaLogos.current += 1;
-    try {
-      const query = consultaDestino();
-      const res = await getConfigParametrizacionListarLogosCoporativa(query);
-      setData(res);
-    } catch (err: unknown) {
-      console.error('Error cargando logos:', err);
-      toast.error(getReadableErrorMessage(err, 'No pudimos cargar los logos. Intenta nuevamente.'));
-    } finally {
-      setLoading(false);
-    }
+    const query = consultaDestino();
+    return getConfigParametrizacionListarLogosCoporativa(query)
+      .then((res) => { setData(res); })
+      .catch((err: unknown) => {
+        console.error('Error cargando logos:', err);
+        toast.error(getReadableErrorMessage(err, 'No pudimos cargar los logos. Intenta nuevamente.'));
+      })
+      .finally(() => { setLoading(false); });
+  };
+
+  /** Recarga marcando `loading` (acciones). */
+  const fetchLogos = (): Promise<void> => {
+    setLoading(true);
+    return leerLogos();
   };
 
 
+  // Al cambiar el destino: marca la carga durante el render (`loading` ya nace en true al montar).
+  useAjustarAlCambiar([selectedPerfilCorporativoId, isTenantSuperAdmin], () => setLoading(true));
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    fetchLogos();
+    void leerLogos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPerfilCorporativoId, isTenantSuperAdmin]);
 

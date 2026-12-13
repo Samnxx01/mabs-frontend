@@ -32,27 +32,29 @@ export function usePerfilesUsuariosModal(props: Props) {
   const [form, setForm] = useState<Record<string, string>>({});
 
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    try {
-      setDatos(await perfilesUsuariosService.listar());
-    } catch (error) {
+  /** Lee los perfiles; quien la invoque decide si marca la carga antes. */
+  const leer = useCallback((): Promise<void> => perfilesUsuariosService.listar()
+    .then((perfiles) => { setDatos(perfiles); })
+    .catch((error) => {
       toast.error((error as Error)?.message || 'No se pudieron cargar los perfiles.');
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+    })
+    .finally(() => { setCargando(false); }), []);
+
+  /** Recarga marcando la carga (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setCargando(true);
+    return leer();
+  }, [leer]);
 
 
   // Al abrir: reinicia edición, confirmación y búsqueda durante el render (sin cascada desde el efecto).
   useAjustarAlCambiar([open], () => {
-    if (open) { setEditando(null); setConfirmacion(null); setBusqueda(''); }
+    if (open) { setEditando(null); setConfirmacion(null); setBusqueda(''); setCargando(true); }
   }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    void cargar();
-  }, [open, cargar]);
+    void leer();
+  }, [open, leer]);
 
 
   const filas = useMemo(() => {

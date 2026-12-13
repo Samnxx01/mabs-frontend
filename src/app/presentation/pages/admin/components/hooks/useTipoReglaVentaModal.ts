@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import reglasVentasService, { type TipoReglaVentaCatalogo } from '@/app/services/reglasVentasService';
+import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
@@ -17,22 +18,26 @@ export function useTipoReglaVentaModal({ open, onTiposActualizados }: { open: bo
   const [registroEditar, setRegistroEditar] = useState<TipoReglaVentaCatalogo | null>(null);
   const [eliminando, setEliminando] = useState<string | null>(null);
 
-  const cargar = useCallback(async () => {
-    try {
-      setLoading(true); setErrorCarga('');
-      setTipos(await reglasVentasService.listarTiposAdmin());
-    } catch (e) {
+  /** Lee los tipos; quien la invoque decide si marca la carga antes. */
+  const leer = useCallback((): Promise<void> => reglasVentasService.listarTiposAdmin()
+    .then((lista) => { setTipos(lista); })
+    .catch((e) => {
       setTipos([]); setErrorCarga(errMsg(e, 'No se pudieron cargar los tipos.'));
       toast.error(errMsg(e, 'No se pudieron cargar los tipos.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => { setLoading(false); }), []);
 
+  /** Recarga marcando la carga (acciones). */
+  const cargar = useCallback((): Promise<void> => {
+    setLoading(true); setErrorCarga('');
+    return leer();
+  }, [leer]);
+
+  // Al abrir: marca la carga durante el render (sin cascada desde el efecto).
+  useAjustarAlCambiar([open, leer], () => { if (open) { setLoading(true); setErrorCarga(''); } }, { incluirMontaje: true });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona compartida con acciones y tiempo real: marca la carga al iniciar y escribe el resultado al resolver; el efecto solo dispara la petición (reescribirlo cambiaría cuándo se pide)
-    if (open) void cargar();
-  }, [open, cargar]);
+    if (open) void leer();
+  }, [open, leer]);
 
   const recargar = (): void => {
     void cargar();

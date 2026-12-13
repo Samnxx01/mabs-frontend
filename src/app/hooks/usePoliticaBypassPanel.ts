@@ -34,59 +34,64 @@ export function usePoliticaBypassPanel() {
   }), [filterTenantSA, filterTenantGlobal, filterUsuario, filterApisDominios]);
   const filtrosActuales = useRef(filtrosQuery);
   useEffect(() => { filtrosActuales.current = filtrosQuery; }); // Última versión, guardada en un efecto y no durante el render.
+  // Al montar y al cambiar un filtro se marca la carga y se limpia el error durante el render; los efectos solo leen.
+  const claveFiltros = JSON.stringify([filterTenantSA, filterTenantGlobal, filterUsuario, filterApisDominios]);
+  const [clavePrevia, setClavePrevia] = useState<string | null>(null);
+  if (clavePrevia !== claveFiltros) { setClavePrevia(claveFiltros); setLoadingFiltros(true); setLoading(true); setError(null); }
 
-  const cargarFiltros = useCallback(async (query: PoliticaBypassFiltrosQuery = {}) => {
-    if (!activo.current) return null;
+  const leerFiltros = useCallback((query: PoliticaBypassFiltrosQuery = {}): Promise<PoliticaBypassFiltrosOpciones | null> => {
+    if (!activo.current) return Promise.resolve(null);
     const solicitud = ++solicitudFiltros.current;
-    setLoadingFiltros(true);
-    try {
-      const filtros = await fetchPoliticaBypassFiltrosOpciones(query);
-      if (!activo.current || solicitud !== solicitudFiltros.current) return null;
-      setFiltrosOpciones(filtros);
-      return filtros;
-    } catch {
-      return null;
-    } finally {
-      if (activo.current && solicitud === solicitudFiltros.current) setLoadingFiltros(false);
-    }
+    return fetchPoliticaBypassFiltrosOpciones(query)
+      .then((filtros) => {
+        if (!activo.current || solicitud !== solicitudFiltros.current) return null;
+        setFiltrosOpciones(filtros);
+        return filtros;
+      })
+      .catch(() => null)
+      .finally(() => { if (activo.current && solicitud === solicitudFiltros.current) setLoadingFiltros(false); });
   }, []);
 
-  const cargar = useCallback(async (silencioso = false) => {
+  /** Lee catálogo y sesión sin marcar la carga ni limpiar el error. */
+  const leer = useCallback((silencioso = false): Promise<void> => {
     // Un guardado iniciado en otro scope no puede recargar su catálogo sobre el filtro actual.
-    if (!activo.current || filtrosActuales.current !== filtrosQuery) return;
+    if (!activo.current || filtrosActuales.current !== filtrosQuery) return Promise.resolve();
     const solicitud = ++solicitudCatalogo.current;
-    if (!silencioso) setLoading(true);
-    setError(null);
-    try {
-      const [cat, ses] = await Promise.all([
-        fetchPoliticaBypassCatalogo(filtrosQuery),
-        fetchPoliticaBypassSesion(),
-      ]);
-      if (!activo.current || solicitud !== solicitudCatalogo.current || filtrosActuales.current !== filtrosQuery) return;
-      setCatalogo(cat);
-      setSesion(ses);
-      // Leer la selección actual con el setter evita acoplar la carga a cada cambio de pestaña.
-      setDominioActivo(actual => cat.dominios?.length && !cat.dominios.some(d => d.dominio === actual)
-        ? cat.dominios[0].dominio : actual);
-    } catch (e: unknown) {
-      // Un refresco en vivo que falla conserva lo que ya se ve.
-      if (silencioso || !activo.current || solicitud !== solicitudCatalogo.current || filtrosActuales.current !== filtrosQuery) return;
-      const msg = e instanceof Error ? e.message : 'No se pudo cargar políticas de bypass';
-      setError(msg);
-    } finally {
-      if (activo.current && solicitud === solicitudCatalogo.current) setLoading(false);
-    }
+    return Promise.all([
+      fetchPoliticaBypassCatalogo(filtrosQuery),
+      fetchPoliticaBypassSesion(),
+    ])
+      .then(([cat, ses]) => {
+        if (!activo.current || solicitud !== solicitudCatalogo.current || filtrosActuales.current !== filtrosQuery) return;
+        setCatalogo(cat);
+        setSesion(ses);
+        // Leer la selección actual con el setter evita acoplar la carga a cada cambio de pestaña.
+        setDominioActivo(actual => cat.dominios?.length && !cat.dominios.some(d => d.dominio === actual)
+          ? cat.dominios[0].dominio : actual);
+      })
+      .catch((e: unknown) => {
+        // Un refresco en vivo que falla conserva lo que ya se ve.
+        if (silencioso || !activo.current || solicitud !== solicitudCatalogo.current || filtrosActuales.current !== filtrosQuery) return;
+        const msg = e instanceof Error ? e.message : 'No se pudo cargar políticas de bypass';
+        setError(msg);
+      })
+      .finally(() => { if (activo.current && solicitud === solicitudCatalogo.current) setLoading(false); });
   }, [filtrosQuery]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargarFiltros valida refs de vigencia/solicitud y marca loadingFiltros antes de pedir; no es ajustable en render sin leer refs.
-    void cargarFiltros(filtrosQuery);
-  }, [cargarFiltros, filtrosQuery, filterTenantSA, filterTenantGlobal, filterUsuario]);
+  const cargar = useCallback(async (silencioso = false) => {
+    if (!activo.current || filtrosActuales.current !== filtrosQuery) return;
+    if (!silencioso) setLoading(true);
+    setError(null);
+    await leer(silencioso);
+  }, [filtrosQuery, leer]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar valida refs de vigencia/solicitud y marca loading antes de pedir; es también el refresco en vivo y no es ajustable en render sin leer refs.
-    void cargar();
-  }, [cargar]);
+    void leerFiltros(filtrosQuery);
+  }, [leerFiltros, filtrosQuery, filterTenantSA, filterTenantGlobal, filterUsuario]);
+
+  useEffect(() => {
+    void leer();
+  }, [leer]);
 
   useGobernanzaRealtime(() => cargar(true));
 

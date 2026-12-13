@@ -49,24 +49,25 @@ export function useMembershipDashboard(user: ReturnType<typeof useAuth>['user'],
         )
     );
 
-    /** Consulta los referidos; solo usa setters de estado y servicios, por eso su referencia es estable. */
-    const fetchReferidos = useCallback(async (): Promise<void> => {
-        try {
-            setLoadingReferidos(true);
-            const response = await getReferidoListarMiMembresia();
-            setReferidosData(sanitizeReferidosResponse(response));
-        } catch (err) {
+    /** Lee los referidos sin marcar la carga; solo usa setters y servicios, por eso su referencia es estable. */
+    const leerReferidos = useCallback((): Promise<void> => getReferidoListarMiMembresia()
+        .then((response) => { setReferidosData(sanitizeReferidosResponse(response)); })
+        .catch((err) => {
             console.error('Error al cargar datos de referidos:', err);
             toast.error('Error al cargar datos de referidos');
-        } finally {
-            setLoadingReferidos(false);
-        }
-    }, []);
+        })
+        .finally(() => { setLoadingReferidos(false); }), []);
 
+    /** Recarga a petición (o por tiempo real): marca la carga y vuelve a leer. */
+    const fetchReferidos = useCallback(async (): Promise<void> => {
+        setLoadingReferidos(true);
+        await leerReferidos();
+    }, [leerReferidos]);
+
+    // En el montaje `loadingReferidos` ya nace en true.
     useEffect(() => {
-        fetchReferidos();
-    }, [fetchReferidos]);
-
+        void leerReferidos();
+    }, [leerReferidos]);
 
     // Tiempo real: comisiones/red del usuario (scope 'referidos'); solo se vuelve a consultar.
     useComisionesRealtime((evento) => {
