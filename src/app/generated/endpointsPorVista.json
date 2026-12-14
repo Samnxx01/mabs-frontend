@@ -10,6 +10,18 @@
     "ArbolReferidosVouchers": [
       {
         "method": "GET",
+        "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/referidos/conciliacion-comisiones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/referidos/conciliacion-comisiones"
+      },
+      {
+        "method": "GET",
         "path": "/api/membresia/seguridad/referidos/mi-red"
       }
     ],
@@ -1908,6 +1920,18 @@
       }
     ],
     "GestionReferidos": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/referidos/conciliacion-comisiones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/referidos/conciliacion-comisiones"
+      },
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/referidos/mi-red"
@@ -11221,6 +11245,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/referidos/conciliacion-comisiones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/referidos/conciliacion-comisiones"
       },
       {
         "method": "GET",

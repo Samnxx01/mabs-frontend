@@ -12,7 +12,7 @@ function RelacionReferidosContenido() {
             <div className="rounded-lg border border-border p-4 text-sm" aria-live="polite">
                 <p className="font-semibold">Tu padre referidor directo</p>
                 {cargando ? <p>Cargando referidor…</p> : error ? <p>{error}</p> : datos?.referidor ? (
-                    <p>{datos.referidor.nombre} · {datos.referidor.correo}</p>
+                    <p>{datos.referidor.nombre !== datos.referidor.correo && `${datos.referidor.nombre} · `}{datos.referidor.correo}</p>
                 ) : <p>No tienes un referidor registrado.</p>}
             </div>
             <p className="text-sm text-muted-foreground">
@@ -20,7 +20,7 @@ function RelacionReferidosContenido() {
                 las personas que él invita aparecen debajo de él. Las comisiones se distribuyen
                 según los niveles configurados y no cambian el padre directo de cada persona.
             </p>
-            <ArbolReferidosVouchers />
+            <ArbolReferidosVouchers desdePerfil />
         </div>
     );
 }

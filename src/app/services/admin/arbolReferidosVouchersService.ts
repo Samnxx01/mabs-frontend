@@ -12,5 +12,10 @@ import { apiFetch } from '@/app/services/api';
  * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: NO EXISTE.
  * Usado por: membresia/useArbolReferidosVouchers
  */
-export const getMembresiaSeguridadReferidosMiRed = () =>
-    apiFetch('/api/membresia/seguridad/referidos/mi-red', { method: 'GET' });
+export const getMembresiaSeguridadReferidosMiRed = async (desdePerfil = false) => {
+    if (desdePerfil) {
+        const response = await apiFetch('/api/membresia/seguridad/mi-membresia?incluirRed=true', { method: 'GET' });
+        return { ...response, data: response?.data?.redReferidos };
+    }
+    return apiFetch('/api/membresia/seguridad/referidos/mi-red', { method: 'GET' });
+};

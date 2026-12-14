@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
 import { getMembresiaSeguridadReferidosMiRed } from '@/app/services/admin/arbolReferidosVouchersService';
 
-export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { totalReferidos?: number } }>() {
+export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { totalReferidos?: number } }>(desdePerfil = false) {
   const [data, setData] = useState<RespuestaArbol | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -26,7 +26,7 @@ export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { t
     if (enSitio) setActualizando(true); else setCargando(true);
     if (!silencioso) setError('');
     try {
-      const response = await getMembresiaSeguridadReferidosMiRed();
+      const response = await getMembresiaSeguridadReferidosMiRed(desdePerfil);
       setData(response?.data || null);
       tieneDatos.current = true;
       setError('');
@@ -37,7 +37,7 @@ export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { t
       setCargando(false);
       setActualizando(false);
     }
-  }, []);
+  }, [desdePerfil]);
 
   useEffect(() => { void cargar(); }, [cargar]);
 

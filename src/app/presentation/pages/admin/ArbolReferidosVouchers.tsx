@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useArbolReferidosVouchers } from '@/app/hooks/membresia/useArbolReferidosVouchers';
+import ConciliacionComisionesModal from './components/ConciliacionComisionesModal';
 
 interface Voucher {
   _id?: string;
@@ -15,6 +16,7 @@ interface Voucher {
   motivo?: string;
   fecha?: string;
   commissionLevel?: { NombreLevel?: string; GeneracionLevel?: number } | string | null;
+  usuarioId?: { correo?: string; nombre_cliente?: string; nombre?: string } | string;
 }
 
 interface NodoReferido {
@@ -65,7 +67,8 @@ function NodoArbol({ nodo, padre }: { nodo: NodoReferido; padre?: string }) {
               `Referidor directo: ${nodo.padreReferidor?.correo || nodo.padreReferidor?.nombre || padre || 'No disponible'}`}
           </p>
         </div>
-        <Badge variant="outline">Nivel {nodo.nivel}</Badge>
+        <Badge variant="outline">Profundidad de red {nodo.nivel}</Badge>
+        <Badge variant="secondary">Comprador · Nivel 0</Badge>
         <Badge variant="secondary">{vouchers.length} voucher(s)</Badge>
       </button>
 
@@ -84,6 +87,10 @@ function NodoArbol({ nodo, padre }: { nodo: NodoReferido; padre?: string }) {
                     </Badge>
                     <span className="text-xs text-muted-foreground">
                       {voucher.motivo || 'referido'} · {fecha(voucher.fecha)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Beneficiario: {typeof voucher.usuarioId === 'object' ? voucher.usuarioId.correo || voucher.usuarioId.nombre_cliente || voucher.usuarioId.nombre : 'No disponible'}
+                      {' · '}Nivel de comisión {typeof voucher.commissionLevel === 'object' && voucher.commissionLevel ? voucher.commissionLevel.GeneracionLevel ?? 'sin confirmar' : 'sin confirmar'}
                     </span>
                   </div>
                   <span className="text-sm font-semibold">{dinero(Number(voucher.montoGanado || 0))}</span>
@@ -110,8 +117,8 @@ function NodoArbol({ nodo, padre }: { nodo: NodoReferido; padre?: string }) {
  * - Peticiones: una al montar.
  * - Recarga y cache: boton y aviso de comisiones en tiempo real; cache NO EXISTE.
  */
-export default function ArbolReferidosVouchers() {
-  const { data, cargando, error, actualizando, cargar, totalNodos } = useArbolReferidosVouchers<RespuestaArbol>();
+export default function ArbolReferidosVouchers({ desdePerfil = false }: { desdePerfil?: boolean }) {
+  const { data, cargando, error, actualizando, cargar, totalNodos } = useArbolReferidosVouchers<RespuestaArbol>(desdePerfil);
 
   return (
     <Card className="border border-border shadow-sm">
@@ -124,9 +131,12 @@ export default function ArbolReferidosVouchers() {
             Tus referidos directos y todos los niveles de su subárbol.
           </p>
         </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        {!desdePerfil && <ConciliacionComisionesModal onProcesado={() => cargar(true)} />}
         <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={cargando || actualizando}>
           <RefreshCcw className={`mr-1.5 h-3.5 w-3.5 ${cargando || actualizando ? 'animate-spin' : ''}`} /> Actualizar
         </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {cargando && (
