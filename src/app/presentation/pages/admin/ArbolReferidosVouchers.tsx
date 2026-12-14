@@ -20,6 +20,8 @@ interface Voucher {
 interface NodoReferido {
   usuario: { id: string; nombre?: string | null; apellido?: string | null; correo?: string | null };
   nivel: number;
+  padreReferidor?: { id: string; nombre?: string | null; correo?: string | null } | null;
+  origenHistorico?: boolean;
   vouchersHistoricos: Voucher[];
   referidos: NodoReferido[];
 }
@@ -39,7 +41,7 @@ const dinero = (valor: number) =>
 const fecha = (valor?: string) =>
   valor ? new Date(valor).toLocaleString('es-CO') : 'Sin fecha';
 
-function NodoArbol({ nodo }: { nodo: NodoReferido }) {
+function NodoArbol({ nodo, padre }: { nodo: NodoReferido; padre?: string }) {
   const [abierto, setAbierto] = useState(true);
   const nombre = [nodo.usuario.nombre, nodo.usuario.apellido].filter(Boolean).join(' ') || 'Referido';
   const vouchers = nodo.vouchersHistoricos || [];
@@ -58,6 +60,10 @@ function NodoArbol({ nodo }: { nodo: NodoReferido }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{nombre}</p>
           <p className="truncate text-xs text-muted-foreground">{nodo.usuario.correo || 'Correo no disponible'}</p>
+          <p className="text-xs text-muted-foreground">
+            {nodo.origenHistorico ? 'Registro histórico de comisión; padre directo sin confirmar' :
+              `Referidor directo: ${nodo.padreReferidor?.correo || nodo.padreReferidor?.nombre || padre || 'No disponible'}`}
+          </p>
         </div>
         <Badge variant="outline">Nivel {nodo.nivel}</Badge>
         <Badge variant="secondary">{vouchers.length} voucher(s)</Badge>
@@ -90,7 +96,7 @@ function NodoArbol({ nodo }: { nodo: NodoReferido }) {
               Este referido todavía no tiene vouchers.
             </p>
           )}
-          {nodo.referidos.map((hijo) => <NodoArbol key={hijo.usuario.id} nodo={hijo} />)}
+          {nodo.referidos.map((hijo) => <NodoArbol key={hijo.usuario.id} nodo={hijo} padre={nodo.usuario.correo || nombre} />)}
         </div>
       )}
     </div>

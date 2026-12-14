@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import GeneradorEnlaceVentas from '@/app/presentation/pages/admin/generadorenlaceVentas';
 import GeneradorEnlaceReferidos from '@/app/presentation/pages/admin/generadorenlaceReferidos';
+import RelacionReferidosModal from './RelacionReferidosModal';
 
 export type GeneradorEnlaceTipo = 'ventas' | 'referidos';
 
@@ -45,6 +46,8 @@ export default function GeneradorEnlaceSeccion({ tipo }: { tipo: GeneradorEnlace
         <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
                 <h2 className="text-lg md:text-xl font-semibold text-foreground">{info.titulo}</h2>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                {tipo === 'referidos' && <RelacionReferidosModal />}
                 <Button
                     type="button"
                     variant="outline"
@@ -55,6 +58,7 @@ export default function GeneradorEnlaceSeccion({ tipo }: { tipo: GeneradorEnlace
                 >
                     <CircleHelp className="h-4 w-4" /> Ayuda
                 </Button>
+                </div>
             </div>
 
             {tipo === 'ventas' ? <GeneradorEnlaceVentas embebido /> : <GeneradorEnlaceReferidos embebido />}

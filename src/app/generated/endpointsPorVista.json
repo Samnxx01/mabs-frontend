@@ -892,6 +892,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/configuration/contenido/destacado/lista"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/tipos/activos"
+      },
+      {
+        "method": "GET",
         "path": "/api/governance/parametrizacion/global/:id"
       },
       {
@@ -905,6 +913,10 @@
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
       },
       {
         "method": "GET",
@@ -927,12 +939,20 @@
         "path": "/api/modelo-negocio/:id/activar"
       },
       {
+        "method": "POST",
+        "path": "/api/modelo-negocio/banner/imagen"
+      },
+      {
         "method": "PUT",
         "path": "/api/redes-sociales"
       },
       {
         "method": "GET",
         "path": "/api/redes-sociales/publica"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/session/:id"
       },
       {
         "method": "POST",
@@ -953,6 +973,10 @@
       {
         "method": "POST",
         "path": "/api/referido/comisiones/personalizar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution/padre-defecto"
       },
       {
         "method": "GET",
@@ -1458,6 +1482,18 @@
     "GestionModeloNegocio": [
       {
         "method": "GET",
+        "path": "/api/configuration/contenido/destacado/lista"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/tipos/activos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
         "path": "/api/modelo-negocio"
       },
       {
@@ -1475,6 +1511,18 @@
       {
         "method": "PATCH",
         "path": "/api/modelo-negocio/:id/activar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/modelo-negocio/banner/imagen"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/session/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution/padre-defecto"
       }
     ],
     "GestionProductos": [
@@ -9768,7 +9816,27 @@
     "ModeloNegocio": [
       {
         "method": "GET",
+        "path": "/api/configuration/contenido/destacado/lista"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/tipos/activos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
         "path": "/api/modelo-negocio/publica"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/session/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution/padre-defecto"
       }
     ],
     "NominaColombia": [
@@ -10276,6 +10344,18 @@
     "ParametrizacionModeloNegocio": [
       {
         "method": "GET",
+        "path": "/api/configuration/contenido/destacado/lista"
+      },
+      {
+        "method": "GET",
+        "path": "/api/configuration/contenido/tipos/activos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
+      },
+      {
+        "method": "GET",
         "path": "/api/modelo-negocio"
       },
       {
@@ -10293,6 +10373,18 @@
       {
         "method": "PATCH",
         "path": "/api/modelo-negocio/:id/activar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/modelo-negocio/banner/imagen"
+      },
+      {
+        "method": "GET",
+        "path": "/api/referido/attribution/session/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/referido/enlace/attribution/padre-defecto"
       }
     ],
     "ParametrizacionRedesSociales": [
@@ -11129,6 +11221,10 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/referidos/mi-red"
       },
       {
         "method": "PUT",
@@ -22181,6 +22277,12 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/preview/:id"
+      }
+    ],
+    "useSubirImagenBanner": [
+      {
+        "method": "POST",
+        "path": "/api/modelo-negocio/banner/imagen"
       }
     ],
     "useTenantDbManager": [
