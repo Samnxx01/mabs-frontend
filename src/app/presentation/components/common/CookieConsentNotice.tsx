@@ -1,12 +1,13 @@
 import { Button } from '@/components/ui/button';
 import { useAvisoCookies } from '@/app/hooks/sesion/useAvisoCookies';
 
-export default function CookieConsentNotice(): React.ReactElement {
-  const { consent, editing, setEditing, storageError, choose } = useAvisoCookies();
+export default function CookieConsentNotice(): React.ReactElement | null {
+  const { consent, editing, setEditing, storageError, choose, textoBoton } = useAvisoCookies();
 
+  if (consent && !editing && !textoBoton) return null;
   if (consent && !editing) return (
     <div className="fixed bottom-3 left-3 z-[10000] max-w-xs">
-      <Button type="button" variant="outline" size="sm" className="bg-background shadow-md" onClick={() => setEditing(true)}>Información de cookies</Button>
+      <Button type="button" variant="outline" size="sm" className="bg-background shadow-md" onClick={() => setEditing(true)}>{textoBoton}</Button>
       {storageError && <p role="status" className="mt-1 rounded border bg-background p-2 text-xs">Tu confirmación se conservará mientras esta página esté abierta. El navegador bloquea su almacenamiento.</p>}
     </div>
   );
@@ -18,7 +19,7 @@ export default function CookieConsentNotice(): React.ReactElement {
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
         <li><strong>Necesarias, siempre activas:</strong> mantener tu sesión, proteger tus solicitudes, conservar el carrito y continuar compras y procesos de referidos. También guardamos preferencias de la interfaz en el navegador.</li>
         <li><strong>Monitoreo con New Relic:</strong> cuando está habilitado, enviamos información de navegación, tiempos de carga, solicitudes y errores técnicos para detectar fallos y mejorar el servicio. Según la configuración, puede incluir trazas y reproducción de la sesión con el texto enmascarado.</li>
-        <li><strong>Confirmación de lectura:</strong> la recordamos en este navegador durante 180 días. Puedes consultar este aviso desde «Información de cookies». La confirmación cierra el aviso y mantiene todas las funciones configuradas activas.</li>
+        <li><strong>Confirmación de lectura:</strong> la recordamos en este navegador durante 180 días. {textoBoton && <>Puedes consultar este aviso desde «{textoBoton}». </>}La confirmación cierra el aviso y mantiene todas las funciones configuradas activas.</li>
       </ul>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
         {consent && <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cerrar</Button>}

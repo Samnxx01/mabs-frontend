@@ -161,7 +161,7 @@ export default function CatalogosParametrizacionModal(props: Props): React.React
             </div>
             <div className="space-y-1">
               <Label htmlFor="cat-orden">Orden</Label>
-              <Input
+              <Input readOnly aria-description="Orden asignado automáticamente al guardar"
                 id="cat-orden"
                 type="number"
                 min={0}

@@ -102,7 +102,7 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
             </div>
             <div className="space-y-2">
               <Label>Orden</Label>
-              <Input
+              <Input readOnly aria-description="Orden asignado automáticamente al guardar"
                 type="number"
                 min="0"
                 value={String(draft.orden ?? 0)}

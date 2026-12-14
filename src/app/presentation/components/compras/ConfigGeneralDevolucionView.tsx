@@ -17,6 +17,7 @@ interface Props {
   validacion: ValidacionFlujo | null;
   onGuardar: (v: Partial<ConfigGeneralDevolucion>) => Promise<boolean>;
   onSembrar: () => void;
+  onNormalizarOrden: () => void;
   onValidar: () => void;
 }
 
@@ -36,6 +37,7 @@ function Editor({ config, ...p }: Props & { config: ConfigGeneralDevolucion }): 
       <div className="flex flex-wrap gap-2">
         <Button disabled={p.guardando} onClick={() => void guardar()}>{p.guardando ? 'Guardando…' : 'Guardar configuración'}</Button>
         <Button variant="outline" disabled={p.guardando} onClick={p.onSembrar}>Ejecutar semilla</Button>
+        <Button variant="outline" disabled={p.guardando} onClick={p.onNormalizarOrden}>Actualizar órdenes existentes</Button>
         <Button variant="outline" onClick={p.onValidar}>Validar flujo</Button>
       </div>
       <BannerError mensaje={p.error} />

@@ -85,7 +85,7 @@ export default function VisorContableConfigVista({ modal }: { modal: ReturnType<
                   onCheckedChange={(visible) => modal.cambiarTotal(total.codigo, { visible })} />
                 <Input className="flex-1" maxLength={60} value={total.etiqueta} disabled={saving} aria-label={`Etiqueta de ${total.codigo}`}
                   onChange={(e) => modal.cambiarTotal(total.codigo, { etiqueta: e.target.value })} />
-                <Input className="w-20" type="number" min={1} max={99} value={total.orden} disabled={saving} aria-label={`Orden de ${total.etiqueta}`}
+                <Input readOnly aria-description="Orden asignado automáticamente al guardar" className="w-20" type="number" min={1} max={99} value={total.orden} disabled={saving} aria-label={`Orden de ${total.etiqueta}`}
                   onChange={(e) => modal.cambiarTotal(total.codigo, { orden: Number(e.target.value) })} />
               </div>
             ))}

@@ -239,7 +239,7 @@ export function PoliticasItemForm({ estado }: { estado: PoliticasRuntimePanelEst
                 </span>
               ) : null}
             </Label>
-            <Input
+            <Input readOnly aria-description="Orden asignado automáticamente al guardar"
               type="number"
               min={1}
               value={itemDraft.orden == null ? '' : String(itemDraft.orden)}

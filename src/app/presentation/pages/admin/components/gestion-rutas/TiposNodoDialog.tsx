@@ -69,7 +69,7 @@ export function TiposNodoDialog({ resolveNodeTypeId, normalizeNodeTypeCode, next
             <Input
               type="number"
               value={editingNodeTypeId ? String(editingNodeTypeOrder) : String(nextNodeTypeOrder)}
-              readOnly={!editingNodeTypeId}
+              readOnly
               className={!editingNodeTypeId ? 'bg-muted' : ''}
               onChange={(e) => { if (editingNodeTypeId) setEditingNodeTypeOrder(Number(e.target.value)); }}
             />

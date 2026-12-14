@@ -19,6 +19,7 @@ import { useCallback, useState } from 'react';
 import {
   cambiarActivoCatalogo, enriquecerTransiciones, ejecutarSemilla, guardarCatalogo, guardarConfigGeneral, listarCatalogo,
   obtenerConfigGeneral, validarFlujo, listarOpcionesProveedores,
+  normalizarOrdenCatalogos,
   type ConfigGeneralDevolucion, type FilaCatalogo, type RecursoCatalogo, type ValidacionFlujo,
 } from '@/app/services/compras/catalogosDevolucionService';
 import { cambiarActivoConcepto, guardarConcepto, listarConceptos } from '@/app/services/compras/notaCompraService';
@@ -137,6 +138,14 @@ export function useConfigGeneralDevolucion() {
   const [error, setError] = useState<ErrorCompras | null>(null);
   const [mensaje, setMensaje] = useState('');
   const [validacion, setValidacion] = useState<ValidacionFlujo | null>(null);
+  const normalizarOrden = useCallback(async (): Promise<void> => {
+    setGuardando(true); setError(null); setMensaje('');
+    try {
+      await normalizarOrdenCatalogos();
+      comprasCacheStore.invalidar(CLAVES_COMPRAS.catalogos);
+      setMensaje('Órdenes existentes actualizados en todos los catálogos. Las nuevas entradas reciben su consecutivo automáticamente.');
+    } catch (e) { setError(traducirErrorCompras(e)); } finally { setGuardando(false); }
+  }, []);
 
   const guardar = useCallback(async (valores: Partial<ConfigGeneralDevolucion>): Promise<boolean> => {
     setGuardando(true); setError(null); setMensaje('');
@@ -153,7 +162,7 @@ export function useConfigGeneralDevolucion() {
     try {
       await ejecutarSemilla();
       comprasCacheStore.invalidar(CLAVES_COMPRAS.catalogos);
-      setMensaje('Semilla ejecutada: se crearon los catálogos que faltaban.');
+      setMensaje('Semilla ejecutada: órdenes existentes actualizados y catálogos faltantes creados.');
     } catch (e) { setError(traducirErrorCompras(e)); } finally { setGuardando(false); }
   }, []);
 
@@ -162,5 +171,5 @@ export function useConfigGeneralDevolucion() {
     try { setValidacion(await validarFlujo()); } catch (e) { setError(traducirErrorCompras(e)); }
   }, []);
 
-  return { config: consulta.data, cargando: consulta.cargando, errorCarga: consulta.error, guardando, error, mensaje, validacion, guardar, sembrar, validar };
+  return { config: consulta.data, cargando: consulta.cargando, errorCarga: consulta.error, guardando, error, mensaje, validacion, guardar, sembrar, validar, normalizarOrden };
 }

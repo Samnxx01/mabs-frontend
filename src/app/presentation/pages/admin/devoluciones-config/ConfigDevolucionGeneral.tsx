@@ -9,7 +9,7 @@ export default function ConfigDevolucionGeneral(): React.ReactElement {
   return (
     <ConfigGeneralDevolucionView
       config={g.config} cargando={g.cargando} guardando={g.guardando} error={(g.error ?? g.errorCarga)?.message} mensaje={g.mensaje}
-      validacion={g.validacion} onGuardar={g.guardar} onSembrar={() => void g.sembrar()} onValidar={() => void g.validar()}
+      validacion={g.validacion} onGuardar={g.guardar} onSembrar={() => void g.sembrar()} onValidar={() => void g.validar()} onNormalizarOrden={() => void g.normalizarOrden()}
     />
   );
 }

@@ -67,7 +67,6 @@ export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> =
       { nombre: 'codigo', etiqueta: 'Código', tipo: 'texto', requerido: true },
       { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
       { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'texto' },
-      { nombre: 'orden', etiqueta: 'Orden', tipo: 'numero' },
       { nombre: 'esEstadoInicial', etiqueta: 'Es estado inicial', tipo: 'booleano' },
     ],
   },
@@ -93,7 +92,6 @@ export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> =
       { nombre: 'requiereEvidencia', etiqueta: 'Requiere evidencia', tipo: 'booleano' },
       { nombre: 'requiereObservacion', etiqueta: 'Requiere observación', tipo: 'booleano' },
       { nombre: 'afectaCalificacionProveedor', etiqueta: 'Afecta calificación del proveedor', tipo: 'booleano' },
-      { nombre: 'orden', etiqueta: 'Orden', tipo: 'numero' },
     ],
   },
   tipos: {
@@ -107,7 +105,6 @@ export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> =
       { nombre: 'requiereNotaCredito', etiqueta: 'Requiere nota crédito', tipo: 'booleano' },
       { nombre: 'permiteParcial', etiqueta: 'Permite devolución parcial', tipo: 'booleano' },
       { nombre: 'requiereRma', etiqueta: 'Requiere RMA', tipo: 'booleano' },
-      { nombre: 'orden', etiqueta: 'Orden', tipo: 'numero' },
     ],
   },
   'reglas-aprobacion': {
@@ -136,6 +133,16 @@ export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> =
 };
 
 /** Orden en que se muestran las pestañas de configuración. */
+// Todos los listados del menú muestran el consecutivo asignado por el servidor.
+Object.values(CATALOGOS_DEVOLUCION).forEach((d) => {
+  if (!d.columnas.some((c) => c.campo === 'orden')) d.columnas.unshift({ campo: 'orden', etiqueta: 'Orden' });
+});
+
+/** Repara históricos de todos los catálogos, sin crear entradas de semilla. */
+export async function normalizarOrdenCatalogos(): Promise<void> {
+  await apiFetch(`${BASE}/orden/normalizar`, { method: 'POST', body: {}, modulo: MODULO });
+}
+
 export const ORDEN_CATALOGOS: RecursoCatalogo[] = ['estados', 'transiciones', 'motivos', 'tipos', 'reglas-aprobacion', 'politicas'];
 
 /** Fila genérica de catálogo ya normalizada. `id` es el id público (`iud`); `datos` conserva el DTO. */
@@ -233,6 +240,8 @@ export function enriquecerTransiciones(transiciones: FilaCatalogo[], estados: Fi
 export async function guardarCatalogo(recurso: RecursoCatalogo, id: string | null, valores: Record<string, unknown>): Promise<FilaCatalogo> {
   try {
     const payload: Record<string, unknown> = { ...valores };
+    // El orden se asigna en el servidor; nunca reenviar el de una fila editada.
+    delete payload.orden;
     CATALOGOS_DEVOLUCION[recurso].campos.forEach((c) => {
       // Un selector sin elegir viaja como null: una cadena vacía no es un id válido.
       if ((c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') && !valores[c.nombre]) payload[c.nombre] = null;

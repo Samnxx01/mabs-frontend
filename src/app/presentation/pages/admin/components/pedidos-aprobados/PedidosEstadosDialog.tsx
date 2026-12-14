@@ -64,7 +64,7 @@ export function PedidosEstadosDialog({ guardarEstadoCatalogo, estadosPedido, est
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-medium" htmlFor="pedido-estado-orden">Orden</label>
-                  <Input id="pedido-estado-orden" type="number" min={0} value={estadoForm.orden} onChange={(e) => setEstadoForm((prev) => ({ ...prev, orden: Number(e.target.value) }))} />
+                  <Input readOnly aria-description="Orden asignado automáticamente al guardar" id="pedido-estado-orden" type="number" min={0} value={estadoForm.orden} onChange={(e) => setEstadoForm((prev) => ({ ...prev, orden: Number(e.target.value) }))} />
                 </div>
               </div>
               <div className="space-y-1">

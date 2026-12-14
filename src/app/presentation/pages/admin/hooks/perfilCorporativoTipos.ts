@@ -9,6 +9,7 @@ export type PerfilFormState = {
     titulo: string;
     descripcion: string;
     textoDerechosAutor: string;
+    textoInformacionCookies: string;
     represeLegaEmpresa: string;
     nit_ruc_rtn: string;
     tipo_sociedad: string;
@@ -70,6 +71,7 @@ export const initialFormState: PerfilFormState = {
     titulo: '',
     descripcion: '',
     textoDerechosAutor: '',
+    textoInformacionCookies: '',
     represeLegaEmpresa: '',
     nit_ruc_rtn: '',
     tipo_sociedad: '',
@@ -105,6 +107,7 @@ export function perfilToUpdateForm(perfil: Record<string, unknown>): PerfilFormS
         titulo: texto(perfil.titulo),
         descripcion: texto(perfil.descripcion),
         textoDerechosAutor: texto(perfil.textoDerechosAutor),
+        textoInformacionCookies: texto(perfil.textoInformacionCookies),
         represeLegaEmpresa: resolveApiEntityId(perfil.represeLegaEmpresa),
         nit_ruc_rtn: texto(perfil.nit_ruc_rtn),
         tipo_sociedad: resolveApiEntityId(perfil.tipo_sociedad),

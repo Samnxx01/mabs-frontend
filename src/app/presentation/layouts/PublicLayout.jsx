@@ -1,4 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
+import CookieConsentNotice from '@/app/presentation/components/common/CookieConsentNotice';
 import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from '@/app/presentation/components/navbar/Navbar'
@@ -33,6 +34,8 @@ export default function PublicLayout() {
             <Footer />
             <WhatsAppFlotante />
             <WelcomeModal />
+            {/* El aviso pertenece a las vistas públicas, incluso con sesión iniciada. */}
+            <CookieConsentNotice />
         </div>
     )
 }

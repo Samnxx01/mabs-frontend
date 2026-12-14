@@ -107,7 +107,7 @@ export default function TipoReglaVentaFormSubmodal({
           </div>
           <div className="space-y-2">
             <Label htmlFor="trv-orden">Orden</Label>
-            <Input
+            <Input readOnly aria-description="Orden asignado automáticamente al guardar"
               id="trv-orden"
               type="number"
               min={0}

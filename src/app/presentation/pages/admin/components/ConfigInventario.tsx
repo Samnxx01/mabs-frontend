@@ -390,7 +390,7 @@ export default function ConfigInventario(props: ConfigInventarioProps): React.Re
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="tarjeta-orden">Orden en rejilla</Label>
-                  <Input
+                  <Input readOnly aria-description="Orden asignado automáticamente al guardar"
                     id="tarjeta-orden"
                     type="number"
                     min={0}

@@ -45,7 +45,7 @@ export function cambiosRuta(form: RutaForm, original: RutaForm): UpdateRouteDto 
     const value = form[campo].trim();
     if (value !== original[campo].trim()) result[campo] = campo === 'icon' ? value || null : value;
   }
-  for (const campo of ['order', 'estadoRuta', 'mostrarEnNavbarPublico', 'mostrarEnSidebar', 'mostrarEnMenuUsuario'] as const) {
+  for (const campo of ['estadoRuta', 'mostrarEnNavbarPublico', 'mostrarEnSidebar', 'mostrarEnMenuUsuario'] as const) {
     if (form[campo] !== original[campo]) result[campo] = form[campo];
   }
   for (const campo of ['tipoNodoId', 'padreId', 'heredaDeRuta'] as const) {

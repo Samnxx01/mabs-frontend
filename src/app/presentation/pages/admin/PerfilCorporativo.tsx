@@ -254,6 +254,11 @@ const FormularioEmpresa = ({
             <div className="space-y-2 md:col-span-2">
                 <label className="text-sm font-semibold">Texto de derechos de autor del pie de página</label>
                 <Input maxLength={120} value={data.textoDerechosAutor} onChange={(e) => updateField('textoDerechosAutor', e.target.value)} placeholder={data.razon_social || 'Razón social de la empresa'} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold">Texto del botón de información de cookies (solo vistas públicas)</label>
+                <Input maxLength={120} value={data.textoInformacionCookies} onChange={(e) => updateField('textoInformacionCookies', e.target.value)} />
+                <p className="text-xs text-muted-foreground">Sin texto configurado no se muestra el botón. La etiqueta inicial se carga mediante semilla.</p>
                 <p className="text-xs text-muted-foreground">Se muestra después del año actual en el pie de página. Si se deja vacío, se usa la razón social.</p>
             </div>
 

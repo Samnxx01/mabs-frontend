@@ -1,6 +1,5 @@
 import { BrowserRouter } from 'react-router-dom';
 import AttributionLifecycle from './app/hooks/useAttributionLifecycle';
-import CookieConsentNotice from './app/presentation/components/common/CookieConsentNotice';
 import LayoutRoutes from './app/router/LayoutRoutes';
 import { AuthProvider } from './app/providers/AuthProvider';
 import CartProvider from './app/providers/CartProvider';
@@ -51,7 +50,6 @@ function App(): React.ReactElement {
       />
       <Toaster position="top-right" richColors closeButton />
       <ReporteErrorModal />
-      <CookieConsentNotice />
     </AuthProvider>
   );
 }
