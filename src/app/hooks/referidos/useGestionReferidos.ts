@@ -23,7 +23,7 @@ import {
 } from '@/app/services/referidos/cadenaReferidos';
 
 /** Carga los saldos de referidos (con actualización en vivo) y abre el recibo de una comisión. */
-export function useGestionReferidos() {
+export function useGestionReferidos(cargarSaldos = true) {
     const [loading, setLoading] = useState<boolean>(true);
     const [data, setData] = useState<ReferidosResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -34,8 +34,9 @@ export function useGestionReferidos() {
     const [referralChain, setReferralChain] = useState<ReferralChainNode[]>([]);
 
     useEffect(() => {
-        fetchReferidos();
-    }, []);
+        if (cargarSaldos) void fetchReferidos();
+        else setLoading(false);
+    }, [cargarSaldos]);
 
     // `silencioso`: actualización en vivo (socket). No muestra el spinner de página completa ni un error si falla:
     // se conservan los datos visibles hasta el siguiente aviso.
@@ -57,7 +58,7 @@ export function useGestionReferidos() {
     };
 
     // Comisiones y red en tiempo real: cada cambio del servidor actualiza las tarjetas sin recargar la página.
-    useComisionesRealtime(() => fetchReferidos(true));
+    useComisionesRealtime(() => { if (cargarSaldos) void fetchReferidos(true); });
 
     const fetchUserDetails = async (userId: string): Promise<{ user: UserDetail | null; fullCache: Map<string, UserDetail> }> => {
         if (usersCache.has(userId)) {

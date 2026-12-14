@@ -1,0 +1,35 @@
+export interface Voucher {
+  _id?: string;
+  iud?: string;
+  montoGanado?: number;
+  porcentaje?: number;
+  status?: 'pendiente' | 'pagado';
+  motivo?: string;
+  fecha?: string;
+  commissionLevel?: { NombreLevel?: string; GeneracionLevel?: number; porcentaje?: number } | string | null;
+  usuarioId?: { correo?: string; nombre_cliente?: string; nombre?: string } | string;
+}
+
+export interface NodoReferido {
+  usuario: { id: string; nombre?: string | null; apellido?: string | null; correo?: string | null };
+  nivel: number;
+  padreReferidor?: { id: string; nombre?: string | null; correo?: string | null } | null;
+  origenHistorico?: boolean;
+  comisionesCompra?: ResumenComisionesRed;
+  comisionesRama?: ResumenComisionesRed;
+  ganadoComoReferidor?: number;
+  vouchersHistoricos: Voucher[];
+  referidos: NodoReferido[];
+}
+
+export interface ResumenComisionesRed {
+  totalReferidos?: number; totalVouchers?: number;
+  totalGenerado?: number; totalPendiente?: number; totalPagado?: number; totalPropio?: number;
+  beneficiarios?: Array<{ usuarioId: string; correo?: string | null; totalGenerado: number; totalPendiente: number; totalPagado: number }>;
+}
+export interface RespuestaArbol {
+  referidor?: { nombre: string; correo: string } | null;
+  resumen: ResumenComisionesRed;
+  arbol: NodoReferido[];
+}
+

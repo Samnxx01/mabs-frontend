@@ -12,8 +12,8 @@ import { CHECKOUT_PAYMENT_PATH } from '@/app/services/checkoutNavigation';
 import { beginCheckoutLoginFlow } from '@/app/services/checkoutLoginFlowService';
 import { useCartCheckoutPayment } from '@/app/hooks/useCartCheckoutPayment';
 import { useCloudflareGate } from '@/app/hooks/useCloudflareGate';
-import { type ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
-import { type DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import { type ResultadoPago } from '@/app/types/resultadoPago';
+import { type DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 import { clearCachesTrasCompraAprobada, clearCheckoutFacturacionHandoff, clearDatosFacturacionInvitado, clearWompiRetornoContext, isCheckoutDeclinadoActivo, limpiarSesionCarritoObsoleto, persistWompiRetornoContext, persistCarritoIdPago, readCheckoutFacturacionHandoff, readCarritoIdPagoPersistido, readWompiRetornoContext } from '@/app/utils/checkoutSessionCache';
 import { syncCartSessionWithAttribution } from '@/app/utils/cartSessionAttribution';
 import { hydrateGeneradorEnlaceVentasAttribution } from '@/app/services/generadorEnlaceVentasFlow';
@@ -866,10 +866,36 @@ export function useCheckout() {
   }, [location.search]);
 
 
+  const confirmarDatosFacturacion = async (datos: DatosFacturacionInvitado): Promise<void> => {
+    const datosSeleccionados: DatosFacturacionInvitado = {
+      ...datos,
+      esTerceroAlterno: facturarATerceroAlterno,
+    };
+    if (!modalSoloSeleccion) {
+      setBillingGuestOpen(false);
+      await continuarConDatosFacturacion(datosSeleccionados);
+      return;
+    }
+
+    setPreparing(true);
+    try {
+      const carritoId = await resolverCarritoIdParaCheckout();
+      if (!carritoId) throw new Error('No se encontró el carrito.');
+      const carrito = await carritoService.guardarDatosFacturacion(carritoId, datosSeleccionados);
+      setDatosFacturacionSesion(carrito.datosFacturacion || datosSeleccionados);
+      setBillingGuestOpen(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.');
+    } finally {
+      setPreparing(false);
+    }
+  };
+
   const retornoPago = extraerParamsRetornoWompi(location.search);
 
   return {
     navigate,
+    confirmarDatosFacturacion,
     cambiarCantidadLinea,
     datosFacturacion,
     totalFinal,

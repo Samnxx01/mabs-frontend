@@ -21,6 +21,7 @@ export interface EmailPaleta {
   activa: boolean;
   colores: PaletaColores;
   tiposAsignados: TipoCorreo[];
+  contenidoPlantillas?: Partial<Record<TipoCorreo, ContenidoCorreo>>;
   fechaCreacion: string;
   fechaActualizacion?: string;
 }
@@ -66,11 +67,11 @@ export const listarPaletas = async (): Promise<{ ok: boolean; paletas: EmailPale
   const result = await apiFetch('/api/email-paleta', { method: 'GET' });
   return { ...result, paletas: (result.paletas || []).map(normalizarPaleta) };
 };
-export const crearPaleta = async (data: { nombre: string; colores: PaletaColores; tiposAsignados?: TipoCorreo[] }): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
+export const crearPaleta = async (data: { nombre: string; colores: PaletaColores; tiposAsignados?: TipoCorreo[]; contenidoPlantillas?: Partial<Record<TipoCorreo, ContenidoCorreo>> }): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
   const result = await apiFetch('/api/email-paleta', { method: 'POST', body: data });
   return { ...result, paleta: normalizarPaleta(result.paleta) };
 };
-export const actualizarPaleta = async (id: string, data: { nombre?: string; colores?: Partial<PaletaColores>; tiposAsignados?: TipoCorreo[] }): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
+export const actualizarPaleta = async (id: string, data: { nombre?: string; colores?: Partial<PaletaColores>; tiposAsignados?: TipoCorreo[]; contenidoPlantillas?: Partial<Record<TipoCorreo, ContenidoCorreo>> }): Promise<{ ok: boolean; paleta: EmailPaleta }> => {
   const result = await apiFetch('/api/email-paleta/' + idEnUrl(id), { method: 'PUT', body: data });
   return { ...result, paleta: normalizarPaleta(result.paleta) };
 };
@@ -88,6 +89,7 @@ export const eliminarPaleta = (id: string): Promise<{ ok: boolean; msg: string }
 export type TipoCorreo =
   | 'activacion-membresia'
   | 'verificacion-cuenta'
+  | 'verificacion-membresia'
   | 'recuperar-contrasena'
   | 'cambio-contrasena'
   | 'referido-vencimiento'
@@ -97,6 +99,7 @@ export type TipoCorreo =
 export const TIPOS_CORREO: { value: TipoCorreo; label: string }[] = [
   { value: 'activacion-membresia', label: 'Activacion de membresia' },
   { value: 'verificacion-cuenta', label: 'Verificacion de cuenta' },
+  { value: 'verificacion-membresia', label: 'Verificación de membresía' },
   { value: 'recuperar-contrasena', label: 'Recuperar contrasena' },
   { value: 'cambio-contrasena', label: 'Cambio de contrasena' },
   { value: 'referido-vencimiento', label: 'Referido por vencer' },
@@ -114,6 +117,17 @@ export interface CampoContenido {
 }
 
 export const CAMPOS_CONTENIDO: Record<TipoCorreo, CampoContenido[]> = {
+  'verificacion-membresia': [
+    { key: 'asunto', label: 'Asunto del envío real', placeholder: 'Verifica tu correo en MABS' },
+    { key: 'enlaceActivacion', label: 'Enlace de ejemplo (el real se genera por usuario)', placeholder: 'https://…/api/verificar/token' },
+    { key: 'heroTitle', label: 'Título', placeholder: 'Verifica tu cuenta en MABS' },
+    { key: 'heroSub', label: 'Subtítulo', placeholder: 'Verifica tu correo para poder ingresar.' },
+    { key: 'bodyText', label: 'Mensaje', placeholder: 'Confirma que este correo te pertenece para poder ingresar a tu cuenta.', type: 'textarea' },
+    { key: 'ctaText', label: 'Texto del botón', placeholder: 'Verificar cuenta' },
+    { key: 'step1', label: 'Paso 1', placeholder: 'Pulsa el botón para verificar tu correo.' },
+    { key: 'step2', label: 'Paso 2', placeholder: 'Espera la confirmación de cuenta verificada.' },
+    { key: 'step3', label: 'Paso 3', placeholder: 'Inicia sesión y completa tu registro.' },
+  ],
   'activacion-membresia': [
     { key: 'contrasenaTemporal', label: 'Contrasena temporal (ejemplo)', placeholder: 'Ab3$xR7m' },
   ],

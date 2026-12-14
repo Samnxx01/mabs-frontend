@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { DEFAULT_COLORS, EmailPaleta, PaletaColores, TipoCorreo, ContenidoCorreo, activarPaleta, actualizarPaleta, asignarTiposPaleta, crearPaleta, eliminarPaleta, listarPaletas, previewEmail } from '@/app/services/emailPaletaService';
-import { aplicarPaletaEnApp } from '@/app/utils/ColorUtils';
-import { getEmailPaletaVigencia } from '@/app/services/admin/envioCorreosService';
+import { getEmailPaletaVigencia, putEmailPaletaVigencia } from '@/app/services/admin/envioCorreosService';
 import { isValidHex, EMPTY_FORM } from './envioCorreosTipos';
+const CONTENIDO_VACIO: ContenidoCorreo = {};
 
 /**
  * Estado, efectos y acciones de EnvioCorreos. Las llamadas HTTP van por los servicios;
@@ -38,7 +38,11 @@ export function useEnvioCorreos() {
 
   const [loadingPreview, setLoadingPreview] = useState(false);
 
-  const [contenido, setContenido] = useState<ContenidoCorreo>({});
+  const [contenidos, setContenidos] = useState<Partial<Record<TipoCorreo, ContenidoCorreo>>>({});
+  const contenido = contenidos[tipoPreview] || CONTENIDO_VACIO;
+  const setContenido = (valor: React.SetStateAction<ContenidoCorreo>) => setContenidos(prev => ({ ...prev,
+    [tipoPreview]: typeof valor === 'function' ? valor(prev[tipoPreview] || CONTENIDO_VACIO) : valor,
+  }));
 
   const [highlightedKey, setHighlightedKey] = useState<keyof PaletaColores | null>(null);
 
@@ -163,6 +167,7 @@ export function useEnvioCorreos() {
 
   // Manejadores de lista
   const handleEdit = (paleta: EmailPaleta) => {
+    setContenidos(paleta.contenidoPlantillas || {});
     setEditingId(paleta._id);
     const colores = Object.fromEntries(Object.keys(DEFAULT_COLORS).map(key => [key, String(paleta.colores?.[key as keyof PaletaColores] || '')])) as unknown as PaletaColores;
     setForm({ nombre: paleta.nombre, colores, tiposAsignados: paleta.tiposAsignados ?? [] });
@@ -172,6 +177,7 @@ export function useEnvioCorreos() {
 
 
   const handleCancel = () => {
+    setContenidos({});
     setEditingId(null);
     setForm({ ...EMPTY_FORM, tiposAsignados: [] });
     setHexDraft({});
@@ -188,6 +194,7 @@ export function useEnvioCorreos() {
           nombre: form.nombre,
           colores: form.colores,
           tiposAsignados: form.tiposAsignados,
+          contenidoPlantillas: contenidos,
         });
         toast.success('Paleta actualizada');
       } else {
@@ -195,6 +202,7 @@ export function useEnvioCorreos() {
           nombre: form.nombre,
           colores: form.colores,
           tiposAsignados: form.tiposAsignados,
+          contenidoPlantillas: contenidos,
         });
         toast.success('Paleta creada');
       }
@@ -237,24 +245,18 @@ export function useEnvioCorreos() {
 
   // Jerarquía efectiva para el tipo de correo en preview
   const paletaEfectivaParaPreview = (() => {
-    const porTipo = paletas.find(p => (p.tiposAsignados ?? []).includes(tipoPreview));
-    if (porTipo) return { paleta: porTipo, nivel: 'tipo' as const };
     const activa = paletas.find(p => p.activa);
     if (activa) return { paleta: activa, nivel: 'global' as const };
     return { paleta: null, nivel: 'default' as const };
   })();
 
 
-  // Activar paleta — aplica colores en la app inmediatamente
+  // Activar una paleta de correo solo cambia la selección de las plantillas.
   const handleActivar = async (paleta: EmailPaleta) => {
     try {
       await activarPaleta(paleta._id);
 
-      // Aplicar los colores en la app React al instante,
-      // sin necesidad de recargar la página
-      aplicarPaletaEnApp(paleta.colores);
-
-      toast.success(`Paleta "${paleta.nombre}" activada — colores aplicados`);
+      toast.success(`Paleta "${paleta.nombre}" activada para las plantillas de correo`);
       await cargar();
     } catch (err: any) {
       toast.error(err.message ?? 'Error al activar');
@@ -274,7 +276,19 @@ export function useEnvioCorreos() {
     }
   };
 
+  const guardarVigencia = async () => {
+    const minutos = Number(vigenciaMinutos);
+    if (!Number.isSafeInteger(minutos) || minutos < 1 || minutos > 525600) { toast.error('Ingresa una duración válida en minutos.'); return; }
+    setGuardandoVigencia(true);
+    try {
+      await putEmailPaletaVigencia(minutos);
+      toast.success('Vigencia real guardada para los tokens nuevos.');
+      actualizarPreview(form.colores, tipoPreview, contenido);
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo guardar la vigencia.'); }
+    finally { setGuardandoVigencia(false); }
+  };
   return {
+    guardarVigencia,
     highlightTimer,
     colorRowRefs,
     actualizarPreview,

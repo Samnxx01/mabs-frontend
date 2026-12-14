@@ -1,5 +1,5 @@
 import { appendPublicAttributionToInternalPath } from '@/app/services/publicAttributionParams';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 
 /** Ruta canónica del wizard de pago (gobernanza / menú público). */
 export const CHECKOUT_PAYMENT_PATH = '/public/render/finalizar-compra';

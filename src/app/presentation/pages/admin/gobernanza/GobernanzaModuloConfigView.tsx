@@ -1,7 +1,8 @@
+import { contarAlcancesParametrizados } from '@/app/services/gobernanza/support/gobernanzaModuloAlcance';
+import { useGobernanzaModuloConfigView, resolveParametrizarSlug, resolveParametrizarMenuPath, puedeAutorizarModuloConfig, tituloAutorizarModulo, puedeEliminarModuloConfig, tituloEliminarModulo, normalizarIdFiltro } from '@/app/hooks/gobernanza/useGobernanzaModuloConfigView';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import React from 'react';
+
 import {
   Building2,
   Filter,
@@ -11,8 +12,7 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
-import { useAuth } from '@/app/providers/AuthProvider';
-import { esRolPrincipalSesionDios } from '@/app/utils/esDios';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { useGobernanzaModulosCatalogo, type GobernanzaModuloGridItem } from './useGobernanzaModulosCatalogo';
+
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import {
   GOBERNANZA_INVENTARIO_CARD,
@@ -38,33 +38,10 @@ import {
   GOBERNANZA_INVENTARIO_BTN_HEADER,
   GOBERNANZA_INVENTARIO_BTN_CARD,
 } from './gobernanzaInventarioLayout';
-import {
-  upsertGobernanzaModulo,
-  desactivarGobernanzaModulo,
-  sembrarGobernanzaModulosCatalogo,
-  sincronizarGobernanzaApiConsumo,
-  fetchGobernanzaModuloFiltrosOpciones,
-  fetchGobernanzaModuloConfigs,
-} from './gobernanzaModuloService';
-import {
-  buildGobernanzaModuloAutorizacionPayload,
-} from './gobernanzaModuloSeedPayload';
-import { accionesCatalogDesdeConfig } from './gobernanzaModuloParametrizarOpciones';
+
 import { GobernanzaModuloParametrizarButton } from './GobernanzaModuloParametrizarButton';
-import { getGobernanzaModuloCatalogoLocal, normalizeGobernanzaModuloSlug } from './gobernanzaModulosCatalog';
+
 import { METHOD_STYLE } from './parametrosGobernanzaSectionUi';
-import type {
-  GobernanzaFiltroTenantGlobalOpcion,
-  GobernanzaFiltroTenantSuperAdminOpcion,
-  GobernanzaFiltroUsuarioOpcion,
-  GobernanzaModuloConfigApi,
-  GobernanzaModuloFiltrosVistaApi,
-} from './gobernanzaModuloApiTypes';
-import {
-  contarAlcancesParametrizados,
-  tieneAlcancesParametrizados,
-} from './gobernanzaModuloAlcance';
-import { isOpaqueDocumentId, normalizePublicIdForApi } from '@/app/utils/entityPublicId';
 
 export type GobernanzaModuloConfigViewProps = {
   className?: string;
@@ -73,343 +50,54 @@ export type GobernanzaModuloConfigViewProps = {
 // Same component identity for direct imports, backend routes and the lazy loader.
 export default GobernanzaModuloConfigView;
 
-function resolveParametrizarSlug(item: Pick<GobernanzaModuloGridItem, 'slug' | 'section'>): string {
-  const normalized = normalizeGobernanzaModuloSlug(item.slug);
-  const local = getGobernanzaModuloCatalogoLocal(normalized);
-  return local?.slug ?? item.section ?? normalized;
-}
-
-function resolveParametrizarMenuPath(item: Pick<GobernanzaModuloGridItem, 'menuPath' | 'path'>): string | null {
-  return item.menuPath?.trim() || item.path?.trim() || null;
-}
-
-function puedeAutorizarModuloConfig(item: GobernanzaModuloGridItem): boolean {
-  return Boolean(item.registradoEnBd && item.rutaId);
-}
-
-function tituloAutorizarModulo(item: GobernanzaModuloGridItem): string {
-  if (!item.registradoEnBd || !item.rutaId) {
-    return item.registradoEnBd
-      ? 'Actualiza el menú antes de autorizar.'
-      : 'Publica el menú con «Parametrizar menú» antes de autorizar.';
-  }
-  if (!tieneAlcancesParametrizados(item.filtrosVista)) {
-    return 'Asigna alcance de visualización (tenant SA, TG o usuarios).';
-  }
-  return 'Actualizar alcance de visualización sobre el módulo publicado';
-}
-
 /** Solo módulos persistidos en gobernanzaModuloConfigs pueden desactivarse. */
-function puedeEliminarModuloConfig(item: GobernanzaModuloGridItem): boolean {
-  return Boolean(item.moduloId || item.registradoEnBd);
-}
-
-function tituloEliminarModulo(item: GobernanzaModuloGridItem): string {
-  if (puedeEliminarModuloConfig(item)) {
-    return 'Desactivar registro en gobernanzaModuloConfigs';
-  }
-  return 'Módulo solo en catálogo local. Publica con Parametrizar menú o Importar catálogo.';
-}
-
-function normalizarIdFiltro(id: string | null | undefined): string {
-  const norm = normalizePublicIdForApi(id);
-  return isOpaqueDocumentId(norm) ? norm : '';
-}
-
-function toCheckedMap(ids: string[]): Record<string, boolean> {
-  const m: Record<string, boolean> = {};
-  for (const id of ids) {
-    const norm = normalizarIdFiltro(id);
-    if (norm) m[norm] = true;
-  }
-  return m;
-}
-
-function idsFromChecked(map: Record<string, boolean>): string[] {
-  return Object.entries(map)
-    .filter(([, v]) => v)
-    .map(([k]) => k);
-}
-
-function mergeTenantGlobales(
-  listas: GobernanzaFiltroTenantGlobalOpcion[][]
-): GobernanzaFiltroTenantGlobalOpcion[] {
-  const seen = new Set<string>();
-  const out: GobernanzaFiltroTenantGlobalOpcion[] = [];
-  for (const lista of listas) {
-    for (const t of lista) {
-      if (!t.iud || seen.has(t.iud)) continue;
-      seen.add(t.iud);
-      out.push(t);
-    }
-  }
-  return out.sort((a, b) => a.label.localeCompare(b.label));
-}
-
-function mergeUsuarios(listas: GobernanzaFiltroUsuarioOpcion[][]): GobernanzaFiltroUsuarioOpcion[] {
-  const seen = new Set<string>();
-  const out: GobernanzaFiltroUsuarioOpcion[] = [];
-  for (const lista of listas) {
-    for (const u of lista) {
-      if (!u.iud || seen.has(u.iud)) continue;
-      seen.add(u.iud);
-      out.push(u);
-    }
-  }
-  return out.sort((a, b) => a.nombre.localeCompare(b.nombre));
-}
 
 /**
  * Rejilla tipo ConfigInventario: módulos de gobernanza desde gobernanzaModuloConfigs + rutasSeguridad.
  */
 export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfigViewProps): React.ReactElement {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const esDios = esRolPrincipalSesionDios(user);
-
-  const { grid, loading, modulosDesdeApi, refresh } = useGobernanzaModulosCatalogo();
-  const parametrizarSectionSlug = useMemo(
-    () => (grid[0] ? resolveParametrizarSlug(grid[0]) : 'permisos'),
-    [grid]
-  );
-  const [busySlug, setBusySlug] = useState<string | null>(null);
-  const [sembrando, setSembrando] = useState(false);
-  const [sincronizando, setSincronizando] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogSlug, setDialogSlug] = useState('tenant');
-  const [dialogConfig, setDialogConfig] = useState<GobernanzaModuloConfigApi | null>(null);
-  const [cargandoDialogConfig, setCargandoDialogConfig] = useState(false);
-  const [dialogConfigError, setDialogConfigError] = useState<string | null>(null);
-
-  const accionesCatalogoPublicadas = useMemo(
-    () => accionesCatalogDesdeConfig(dialogConfig),
-    [dialogConfig]
-  );
-
-  const [filtrosLoading, setFiltrosLoading] = useState(false);
-  const [tenantSuperAdmins, setTenantSuperAdmins] = useState<GobernanzaFiltroTenantSuperAdminOpcion[]>([]);
-  const [tenantGlobales, setTenantGlobales] = useState<GobernanzaFiltroTenantGlobalOpcion[]>([]);
-  const [usuarios, setUsuarios] = useState<GobernanzaFiltroUsuarioOpcion[]>([]);
-  const [selectedSaIds, setSelectedSaIds] = useState<Record<string, boolean>>({});
-  const [selectedTgIds, setSelectedTgIds] = useState<Record<string, boolean>>({});
-  const [selectedUsuarioIds, setSelectedUsuarioIds] = useState<Record<string, boolean>>({});
-  const [needleUsuario, setNeedleUsuario] = useState('');
-
-  const refreshRamasFiltros = useCallback(async (saIds: string[]) => {
-    const valid = [
-      ...new Set(
-        saIds.map((id) => normalizarIdFiltro(id)).filter(Boolean),
-      ),
-    ];
-    if (!valid.length) {
-      setTenantGlobales([]);
-      setUsuarios([]);
-      return;
-    }
-    setFiltrosLoading(true);
-    try {
-      const responses = await Promise.all(
-        valid.map((id) => fetchGobernanzaModuloFiltrosOpciones(id)),
-      );
-      setTenantGlobales(mergeTenantGlobales(responses.map((r) => r?.tenantGlobales ?? [])));
-      const mergedUsuarios = mergeUsuarios(responses.map((r) => r?.usuarios ?? []));
-      setUsuarios(mergedUsuarios);
-      if (mergedUsuarios.length === 0) {
-        const diag = responses[responses.length - 1]?.meta?.diagnosticoRamaUsuarios;
-        toast.info(
-          `Sin usuarios en rama para el SA seleccionado${diag?.documentosRegisCandidatos != null ? ` · candidatos Regis: ${diag.documentosRegisCandidatos}` : ''}.`,
-        );
-      }
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar filtros');
-    } finally {
-      setFiltrosLoading(false);
-    }
-  }, []);
-
-  const loadFiltrosCatalogo = useCallback(async () => {
-    setFiltrosLoading(true);
-    try {
-      const data = await fetchGobernanzaModuloFiltrosOpciones();
-      setTenantSuperAdmins(data?.tenantSuperAdmins ?? []);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar tenantSuperAdmin');
-    } finally {
-      setFiltrosLoading(false);
-    }
-  }, []);
-
-  const saIdsMarcados = useMemo(() => idsFromChecked(selectedSaIds), [selectedSaIds]);
-
-  useEffect(() => {
-    if (!dialogOpen) return;
-    if (!saIdsMarcados.length) return;
-    void refreshRamasFiltros(saIdsMarcados);
-  }, [dialogOpen, saIdsMarcados.join(','), refreshRamasFiltros]);
-
-  const usuariosFiltrados = useMemo(() => {
-    const n = needleUsuario.trim().toLowerCase();
-    if (!n) return usuarios;
-    return usuarios.filter((u) => `${u.nombre} ${u.correo}`.toLowerCase().includes(n));
-  }, [usuarios, needleUsuario]);
-
-  const toggleSa = (id: string, checked: boolean) => {
-    const norm = normalizarIdFiltro(id);
-    if (!norm) return;
-    setSelectedSaIds((prev) => {
-      const next = { ...prev, [norm]: checked };
-      if (!checked) delete next[norm];
-      return next;
-    });
-  };
-
-  const abrirAutorizar = (item: GobernanzaModuloGridItem) => {
-    if (!puedeAutorizarModuloConfig(item)) {
-      toast.warning('Publica el menú con «Parametrizar menú» antes de autorizar.');
-      return;
-    }
-    const fv: GobernanzaModuloFiltrosVistaApi = item.filtrosVista ?? {
-      tenantSuperAdminIds: [],
-      tenantGlobalIds: [],
-      usuarioIds: [],
-    };
-    setDialogSlug(item.slug);
-    setDialogConfig(null);
-    setDialogConfigError(null);
-    setSelectedSaIds(toCheckedMap(fv.tenantSuperAdminIds));
-    setSelectedTgIds(toCheckedMap(fv.tenantGlobalIds));
-    setSelectedUsuarioIds(toCheckedMap(fv.usuarioIds));
-    setDialogOpen(true);
-    setCargandoDialogConfig(true);
-    void loadFiltrosCatalogo().then(() => {
-      if (fv.tenantSuperAdminIds.length) void refreshRamasFiltros(fv.tenantSuperAdminIds);
-    });
-    void fetchGobernanzaModuloConfigs(item.section)
-      .then(({ configs }) => {
-        const cfg =
-          configs.find((c) => c.slug === item.slug)
-          ?? configs.find((c) => String(c.rutaId || '') === String(item.rutaId || ''))
-          ?? null;
-        if (!cfg?.rutaId) {
-          setDialogConfigError('No se encontró el módulo en gobernanzaModuloConfigs.');
-          return;
-        }
-        setDialogConfig(cfg);
-      })
-      .catch((err: unknown) => {
-        setDialogConfigError(err instanceof Error ? err.message : 'Error al cargar catálogo');
-      })
-      .finally(() => {
-        setCargandoDialogConfig(false);
-      });
-  };
-
-  const guardarAutorizacion = async () => {
-    if (!dialogConfig) {
-      toast.error(dialogConfigError || 'El módulo no está publicado en gobernanzaModuloConfigs.');
-      return;
-    }
-    const filtrosVista: GobernanzaModuloFiltrosVistaApi = {
-      tenantSuperAdminIds: idsFromChecked(selectedSaIds),
-      tenantGlobalIds: idsFromChecked(selectedTgIds),
-      usuarioIds: idsFromChecked(selectedUsuarioIds),
-    };
-    if (!tieneAlcancesParametrizados(filtrosVista)) {
-      toast.warning(
-        'Parametriza al menos un alcance (tenant SA, tenant global o usuario) antes de autorizar.'
-      );
-      return;
-    }
-    const body = buildGobernanzaModuloAutorizacionPayload(dialogConfig, filtrosVista);
-    if (!body) {
-      toast.error('El módulo no tiene formulario ni acciones publicadas. Use «Parametrizar menú».');
-      return;
-    }
-    const nombre = String(dialogConfig.nombre || dialogConfig.label || dialogSlug).trim();
-    setBusySlug(dialogSlug);
-    try {
-      await upsertGobernanzaModulo(body);
-      toast.success(`Alcance de «${nombre}» guardado en gobernanzaModuloConfigs.`);
-      setDialogOpen(false);
-      await refresh();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al guardar autorización');
-    } finally {
-      setBusySlug(null);
-    }
-  };
-
-  const sembrarCatalogo = async () => {
-    setSembrando(true);
-    try {
-      const data = await sembrarGobernanzaModulosCatalogo();
-      const n = data?.totalSembrados ?? 0;
-      const omit = data?.omitidos?.length ?? 0;
-      if (n > 0) toast.success(`Catálogo sembrado: ${n} módulo(s).`);
-      if (omit > 0) {
-        toast.warning(`${omit} módulo(s) sin ruta en rutasSeguridad.`);
-      }
-      if (!n && !omit) toast.info('No hubo cambios al sembrar.');
-      await refresh();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al sembrar catálogo');
-    } finally {
-      setSembrando(false);
-    }
-  };
-
-  const sincronizarApis = async () => {
-    setSincronizando(true);
-    try {
-      const data = await sincronizarGobernanzaApiConsumo();
-      const partes = [
-        `${data.sincronizadas} API(s) vinculada(s)`,
-        data.creadas > 0 ? `${data.creadas} nueva(s)` : null,
-        data.actualizadas > 0 ? `${data.actualizadas} actualizada(s)` : null,
-      ].filter(Boolean);
-      toast.success(partes.join(' · '));
-      if (data.omitidasSinPath > 0) {
-        toast.warning(`${data.omitidasSinPath} acción(es) sin path API en el módulo.`);
-      }
-      if (data.configsSinRuta > 0) {
-        toast.warning(`${data.configsSinRuta} módulo(s) sin rutaId en rutaseguridads.`);
-      }
-      if (data.conflictos?.length) {
-        toast.warning(
-          `${data.conflictos.length} conflicto(s): mismo path+method con otro formulario.`
-        );
-      }
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al sincronizar APIs');
-    } finally {
-      setSincronizando(false);
-    }
-  };
-
-  const eliminarModulo = async (item: GobernanzaModuloGridItem) => {
-    if (!puedeEliminarModuloConfig(item)) {
-      toast.warning('Este módulo aún no está publicado en gobernanzaModuloConfigs.');
-      return;
-    }
-    setBusySlug(item.slug);
-    try {
-      await desactivarGobernanzaModulo(item.slug);
-      toast.success(`Módulo «${item.slug}» desactivado.`);
-      await refresh();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al eliminar');
-    } finally {
-      setBusySlug(null);
-    }
-  };
-
-  const alcancesSeleccionados = useMemo(
-    () =>
-      idsFromChecked(selectedSaIds).length
-      + idsFromChecked(selectedTgIds).length
-      + idsFromChecked(selectedUsuarioIds).length,
-    [selectedSaIds, selectedTgIds, selectedUsuarioIds]
-  );
+  const {
+    navigate,
+    esDios,
+    grid,
+    loading,
+    modulosDesdeApi,
+    refresh,
+    parametrizarSectionSlug,
+    busySlug,
+    sembrando,
+    sincronizando,
+    dialogOpen,
+    setDialogOpen,
+    dialogSlug,
+    dialogConfig,
+    setDialogConfig,
+    cargandoDialogConfig,
+    dialogConfigError,
+    setDialogConfigError,
+    accionesCatalogoPublicadas,
+    filtrosLoading,
+    tenantSuperAdmins,
+    tenantGlobales,
+    usuarios,
+    selectedSaIds,
+    selectedTgIds,
+    setSelectedTgIds,
+    selectedUsuarioIds,
+    setSelectedUsuarioIds,
+    needleUsuario,
+    setNeedleUsuario,
+    loadFiltrosCatalogo,
+    saIdsMarcados,
+    usuariosFiltrados,
+    toggleSa,
+    abrirAutorizar,
+    guardarAutorizacion,
+    sembrarCatalogo,
+    sincronizarApis,
+    eliminarModulo,
+    alcancesSeleccionados,
+  } = useGobernanzaModuloConfigView();
 
   return (
     <div className={className ?? 'space-y-4'}>

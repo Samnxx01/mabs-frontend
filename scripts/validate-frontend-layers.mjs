@@ -9,6 +9,7 @@
 //   node scripts/validate-frontend-layers.mjs                    -> valida (exit 1 si hay violaciones nuevas)
 //   node scripts/validate-frontend-layers.mjs --update-baseline  -> regenera el baseline con el estado actual
 import fs from 'node:fs/promises';
+import { analizarModulo } from './frontend-layer-analysis.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,12 +19,8 @@ const baselinePath = path.join(root, 'scripts', 'frontend-layers-baseline.json')
 
 const MAX_LINES = 800;
 const MAX_USESTATE = 8;
-const HTTP_IMPORT = /import\s+(?:type\s+)?\{[^}]*\b(axiosClient|apiFetch|apiFetchPublic)\b[^}]*\}\s*from|from\s+['"]axios['"]/;
-// fetch global o uso directo de apiFetch/apiFetchPublic/axiosClient (aunque falte el import)
-const HTTP_FETCH = /(^|[^.\w])fetch\s*\(|\b(apiFetch|apiFetchPublic|axiosClient)\s*[.(]/m;
 
 // Import (valor o tipo) desde la capa de presentación, por alias o ruta relativa.
-const IMPORTA_PRESENTATION = /from\s+['"](?:@\/app\/presentation|(?:\.\.?\/)+presentation)\b/;
 
 const toPosix = (p) => p.split(path.sep).join('/');
 
@@ -49,9 +46,12 @@ async function walkCapasBajas(dir) {
 }
 
 const dependenciaInversa = [];
-for (const capa of ['services', 'hooks']) {
+for (const capa of ['services', 'hooks', 'types', 'utils']) {
   for (const file of await walkCapasBajas(path.join(srcRoot, 'app', capa))) {
-    if (IMPORTA_PRESENTATION.test(await fs.readFile(file, 'utf8'))) dependenciaInversa.push(toPosix(path.relative(srcRoot, file)));
+    if (analizarModulo(await fs.readFile(file, 'utf8'), file).dependencias.some(({ destino }) => {
+      const resolved = destino.startsWith('@/') ? path.resolve(srcRoot, destino.slice(2)) : path.resolve(path.dirname(file), destino);
+      return resolved.startsWith(path.join(srcRoot, 'app', 'presentation') + path.sep);
+    })) dependenciaInversa.push(toPosix(path.relative(srcRoot, file)));
   }
 }
 dependenciaInversa.sort();
@@ -60,11 +60,8 @@ const medido = {};
 for (const file of await walk(srcRoot)) {
   const source = await fs.readFile(file, 'utf8');
   const rel = toPosix(path.relative(srcRoot, file));
-  medido[rel] = {
-    lineas: source.split('\n').length,
-    useState: (source.match(/\buseState\s*[<(]/g) || []).length,
-    httpDirecto: HTTP_IMPORT.test(source) || HTTP_FETCH.test(source),
-  };
+  const analysis = analizarModulo(source, file);
+  medido[rel] = { lineas: analysis.lineas, useState: analysis.estados, httpDirecto: analysis.http.length > 0 };
 }
 
 if (process.argv.includes('--update-baseline')) {
@@ -87,6 +84,16 @@ try {
 }
 
 const fallos = [];
+// Límite absoluto para todos los módulos, incluidos hooks, contratos y servicios.
+// HTTP también se controla en hooks/helpers .ts que permanezcan en presentación.
+for (const file of await walkCapasBajas(srcRoot)) {
+  const rel = toPosix(path.relative(srcRoot, file));
+  const analysis = analizarModulo(await fs.readFile(file, 'utf8'), file);
+  if (analysis.lineas > 2000) fallos.push(`SIZE ${rel}: ${analysis.lineas} líneas (máximo absoluto 2000)`);
+  if (rel.startsWith('app/presentation/') && file.endsWith('.ts') && analysis.http.length) {
+    fallos.push(`HTTP ${rel}: transporte directo en presentación (líneas ${analysis.http.join(', ')})`);
+  }
+}
 const mejoras = [];
 const inversaCongelada = new Set(baseline.dependenciaInversa || []);
 for (const rel of dependenciaInversa) {

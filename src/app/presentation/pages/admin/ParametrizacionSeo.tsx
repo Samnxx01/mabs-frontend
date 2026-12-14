@@ -1,28 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 import { Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { guardarSeoConfig, obtenerSeoConfigAdmin, type SeoConfig } from '@/app/services/seoConfigService';
-
-const mensajeError = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
-
-const aTexto = (rutas: string[]) => rutas.join('\n');
-const aLista = (texto: string) => texto.split(/[\n,]/).map((r) => r.trim()).filter(Boolean);
-
-const MAX_TITULO = 70;
-const MAX_DESCRIPCION = 200;
-const MAX_RUTAS = 50;
-const RUTA_VALIDA = /^\/[^\s<>"']{0,199}$/;
-const CODIGO_VALIDO = /^[A-Za-z0-9_-]{0,200}$/;
-
-const dominioValido = (valor: string): boolean => {
-    if (!valor.trim()) return true;
-    try { return ['http:', 'https:'].includes(new URL(valor.trim()).protocol); } catch { return false; }
-};
+import { useParametrizacionSeo } from '@/app/hooks/admin/useParametrizacionSeo';
+import { MAX_TITULO, MAX_DESCRIPCION, MAX_RUTAS } from '@/app/utils/seoFormulario';
 
 /** Contador de caracteres: verde dentro del rango ideal, ámbar si Google lo cortaría o queda corto, rojo en el límite. */
 function Contador({ largo, max, idealMin, idealMax }: { largo: number; max: number; idealMin: number; idealMax: number }) {
@@ -52,76 +35,32 @@ interface ParametrizacionSeoProps {
 
 /** Parametriza SEO: dominio, verificación de buscadores, rutas del sitemap y rutas bloqueadas. */
 export default function ParametrizacionSeo({ onGuardado }: ParametrizacionSeoProps) {
-    const [siteUrl, setSiteUrl] = useState('');
-    const [titulo, setTitulo] = useState('');
-    const [descripcion, setDescripcion] = useState('');
-    const [google, setGoogle] = useState('');
-    const [bing, setBing] = useState('');
-    const [publicas, setPublicas] = useState('');
-    const [bloqueadas, setBloqueadas] = useState('');
-    const [indexable, setIndexable] = useState(true);
-    const [efectiva, setEfectiva] = useState<SeoConfig | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-
-    const cargar = useCallback(async () => {
-        setLoading(true);
-        try {
-            const res = await obtenerSeoConfigAdmin();
-            const c = res.config;
-            setSiteUrl(c.siteUrl);
-            setTitulo(c.seoTitle ?? '');
-            setDescripcion(c.seoDescription ?? '');
-            setGoogle(c.googleVerification);
-            setBing(c.bingVerification);
-            setPublicas(aTexto(c.publicPaths));
-            setBloqueadas(aTexto(c.disallowPaths));
-            setIndexable(c.indexable);
-            setEfectiva(res.efectiva ?? null);
-        } catch (e) {
-            toast.error(mensajeError(e, 'No se pudo cargar la configuración SEO.'));
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => { void cargar(); }, [cargar]);
-
-    const guardar = async () => {
-        setSaving(true);
-        try {
-            const res = await guardarSeoConfig({
-                siteUrl,
-                seoTitle: titulo,
-                seoDescription: descripcion,
-                googleVerification: google,
-                bingVerification: bing,
-                publicPaths: aLista(publicas),
-                disallowPaths: aLista(bloqueadas),
-                indexable,
-            });
-            toast.success(res?.msg || 'Configuración SEO guardada.');
-            onGuardado?.();
-        } catch (e) {
-            toast.error(mensajeError(e, 'No se pudo guardar la configuración SEO.'));
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const listaPublicas = aLista(publicas);
-    const listaBloqueadas = aLista(bloqueadas);
-    const rutasMalas = [...listaPublicas, ...listaBloqueadas].filter((r) => !RUTA_VALIDA.test(r));
-    const errores: string[] = [];
-    if (!dominioValido(siteUrl)) errores.push('El dominio debe iniciar con http:// o https://.');
-    if (!CODIGO_VALIDO.test(google.trim())) errores.push('El código de Google solo admite letras, números, guion y guion bajo (sin "google-site-verification=").');
-    if (!CODIGO_VALIDO.test(bing.trim())) errores.push('El código de Bing solo admite letras, números, guion y guion bajo.');
-    if (titulo.length > MAX_TITULO) errores.push(`El título supera ${MAX_TITULO} caracteres.`);
-    if (descripcion.length > MAX_DESCRIPCION) errores.push(`La meta descripción supera ${MAX_DESCRIPCION} caracteres.`);
-    if (listaPublicas.length > MAX_RUTAS) errores.push(`Máximo ${MAX_RUTAS} páginas en el sitemap.`);
-    if (listaBloqueadas.length > MAX_RUTAS) errores.push(`Máximo ${MAX_RUTAS} rutas bloqueadas.`);
-    if (rutasMalas.length) errores.push(`Rutas no válidas (deben iniciar con "/" y no tener espacios): ${rutasMalas.slice(0, 3).join(', ')}`);
-    const descripcionTruncada = /[,;:]$/.test(descripcion.trim());
+    const {
+      siteUrl,
+      setSiteUrl,
+      titulo,
+      setTitulo,
+      descripcion,
+      setDescripcion,
+      google,
+      setGoogle,
+      bing,
+      setBing,
+      publicas,
+      setPublicas,
+      bloqueadas,
+      setBloqueadas,
+      indexable,
+      setIndexable,
+      efectiva,
+      loading,
+      saving,
+      guardar,
+      listaPublicas,
+      listaBloqueadas,
+      errores,
+      descripcionTruncada,
+    } = useParametrizacionSeo(onGuardado);
 
     if (loading) {
         return <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin" /></div>;

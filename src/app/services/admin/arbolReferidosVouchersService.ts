@@ -15,7 +15,8 @@ import { apiFetch } from '@/app/services/api';
 export const getMembresiaSeguridadReferidosMiRed = async (desdePerfil = false) => {
     if (desdePerfil) {
         const response = await apiFetch('/api/membresia/seguridad/mi-membresia?incluirRed=true', { method: 'GET' });
-        return { ...response, data: response?.data?.redReferidos };
+        const red = response?.data?.redReferidos;
+        return { ...response, data: red ? { ...red, referidor: response?.data?.referidor } : null };
     }
     return apiFetch('/api/membresia/seguridad/referidos/mi-red', { method: 'GET' });
 };

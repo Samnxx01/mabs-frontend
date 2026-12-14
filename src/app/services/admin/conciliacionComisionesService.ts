@@ -5,6 +5,8 @@ export interface DistribucionConciliacion {
 }
 export interface FilaConciliacion {
     referencia: string; correo?: string; moneda?: string; accion: string; detalle: string; distribucion?: DistribucionConciliacion[];
+    flujo?: Array<{ paso: string; estado: string }>;
+    procesable?: boolean;
 }
 export const revisarConciliacionComisiones = async (): Promise<{ filas: FilaConciliacion[]; hayMas?: boolean }> => {
     const respuesta = await apiFetch('/api/membresia/seguridad/referidos/conciliacion-comisiones', { method: 'GET' });

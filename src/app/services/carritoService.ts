@@ -1,6 +1,6 @@
 import { apiFetch, axiosClient } from './api';
 import type { MetodoPagoPadre } from './metodoPagoService';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 import {
   CART_SESSION_KEY,
   isGuestSessionIdMisusedAsCarritoId,

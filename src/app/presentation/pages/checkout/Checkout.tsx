@@ -1,17 +1,14 @@
 import CheckoutDesglosePrecio from '@/app/presentation/components/checkout/CheckoutDesglosePrecio';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from 'react';
-import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Check, Truck, Loader2, CreditCard, ArrowLeft, UserRound, Minus, Plus } from 'lucide-react';
 import { type CartItem } from '@/types/common';
-import carritoService from '../../../services/carritoService';
 import MembershipStepContent from '@/components/membership/MembershipStepContent';
 import CloudflareVerificacionModal, { CloudflareEstadoBadge } from '@/app/presentation/components/common/CloudflareVerificacionModal';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import { type DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 import { clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
 import CheckoutConfirmacionDetalle from '@/app/presentation/components/checkout/CheckoutConfirmacionDetalle';
 import CheckoutCarritoVacio from '@/app/presentation/components/checkout/CheckoutCarritoVacio';
@@ -49,6 +46,7 @@ const CustomStepper = ({ activeStep }: StepperProps): React.ReactElement => (
 export default function Checkout(): React.ReactElement {
   const {
     navigate,
+    confirmarDatosFacturacion,
     cambiarCantidadLinea,
     datosFacturacion,
     totalFinal,
@@ -63,15 +61,12 @@ export default function Checkout(): React.ReactElement {
     salirTrasPagoDeclinado,
     cancelarPedidoActivo,
     reintentarPagoDeclinado,
-    resolverCarritoIdParaCheckout,
-    continuarConDatosFacturacion,
     solicitarTerceroParaPago,
     seleccionarTerceroAlterno,
     retornoPago,
     activeStep,
     setActiveStep,
     preparing,
-    setPreparing,
     billingGuestOpen,
     setBillingGuestOpen,
     datosTerceroSugeridos,
@@ -80,7 +75,6 @@ export default function Checkout(): React.ReactElement {
     modalSoloSeleccion,
     setModalSoloSeleccion,
     datosFacturacionSesion,
-    setDatosFacturacionSesion,
     pagoPreparado,
     cancelandoPedido,
     carritoIdPago,
@@ -123,30 +117,7 @@ export default function Checkout(): React.ReactElement {
         }}
         persistDraft={false}
         initialData={facturarATerceroAlterno ? null : datosTerceroSugeridos}
-        onContinue={async (datos) => {
-          const datosSeleccionados: DatosFacturacionInvitado = {
-            ...datos,
-            esTerceroAlterno: facturarATerceroAlterno,
-          };
-          if (!modalSoloSeleccion) {
-            setBillingGuestOpen(false);
-            await continuarConDatosFacturacion(datosSeleccionados);
-            return;
-          }
-
-          setPreparing(true);
-          try {
-            const carritoId = await resolverCarritoIdParaCheckout();
-            if (!carritoId) throw new Error('No se encontró el carrito.');
-            const carrito = await carritoService.guardarDatosFacturacion(carritoId, datosSeleccionados);
-            setDatosFacturacionSesion(carrito.datosFacturacion || datosSeleccionados);
-            setBillingGuestOpen(false);
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.');
-          } finally {
-            setPreparing(false);
-          }
-        }}
+        onContinue={confirmarDatosFacturacion}
       />
 
       <h1 className="text-3xl font-bold mb-8 text-center">Finalizar Compra</h1>

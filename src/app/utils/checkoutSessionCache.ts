@@ -1,5 +1,5 @@
 import { DATOS_FACTURACION_INVITADO_KEY } from './billingStorageKey';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 import { clearCheckoutConfirmacion } from '@/app/types/checkoutConfirmacion';
 import { isGuestSessionIdMisusedAsCarritoId } from '@/app/utils/cartSessionAttribution';
 

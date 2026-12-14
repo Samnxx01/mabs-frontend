@@ -1,4 +1,4 @@
-import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
+import type { ResultadoPago } from '@/app/types/resultadoPago';
 
 export type EstadoPagoUi = ResultadoPago['estado'];
 

@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
 import { axiosClient } from '@/app/services/api';
 import { tokenizarTarjetaWompi } from '@/app/services/wompiTokenizacionService';
-import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
+import type { ResultadoPago } from '@/app/types/resultadoPago';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
 import { getAuthToken, TOKEN_CENTINELA } from '@/app/services/sesionService';
 import { persistMembershipPaymentReturn } from '@/app/utils/membershipPaymentReturn';

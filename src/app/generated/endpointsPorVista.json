@@ -13868,39 +13868,11 @@
     "ReglasActualizarGlobalForm": [
       {
         "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/politicas-runtime/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
     "ReglasActualizarSaForm": [
@@ -14500,39 +14472,11 @@
     "ReglasCrearGlobalForm": [
       {
         "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/politicas-runtime/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
     "ReglasDesactivadasDiosModal": [
@@ -14552,39 +14496,11 @@
     "ReglasDesactivarGlobalForm": [
       {
         "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/politicas-runtime/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
     "ReglasEliminarDiosForm": [
@@ -14832,39 +14748,11 @@
     "ReglasEliminarGlobalForm": [
       {
         "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/politicas-runtime/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
     "ReglasListarDiosForm": [
@@ -16162,39 +16050,11 @@
     "ReglasTgPanel": [
       {
         "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "GET",
         "path": "/api/inventario/auditorias/crud"
       },
       {
         "method": "GET",
         "path": "/api/inventario/auditorias/crud/:id/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/politicas-runtime/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
     "RepresentanteEmpresarial": [
@@ -20130,18 +19990,6 @@
       },
       {
         "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
       },
       {
@@ -20161,20 +20009,12 @@
         "path": "/api/config/tenant/tipo/desactivar/dios/reglas/jerarquia/roles/:id/:id"
       },
       {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
         "method": "GET",
         "path": "/api/config/tenant/tipo/dios/sa/scope/jerarquia"
       },
       {
         "method": "DELETE",
         "path": "/api/config/tenant/tipo/eliminar/dios/reglas/jerarquia/roles/:id/:id"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
       },
       {
         "method": "GET",
@@ -20327,10 +20167,6 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
       }
     ],
     "gobernanzaReglasFormRoute": [
@@ -20939,34 +20775,6 @@
         "path": "/api/seguridad/rutas/tipos-nodo/codigos/perfiles-corporativos"
       }
     ],
-    "reglasTgApi": [
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      }
-    ],
-    "useAccionesVista": [
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/mis-acciones"
-      }
-    ],
     "useAuditoriaCorreoActivacionDialog": [
       {
         "method": "GET",
@@ -21314,6 +21122,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/email-paleta/vigencia"
+      },
+      {
+        "method": "PUT",
         "path": "/api/email-paleta/vigencia"
       }
     ],
@@ -22247,32 +22059,6 @@
       {
         "method": "GET",
         "path": "/api/inventario/config/reglas-contables/tipos/admin"
-      }
-    ],
-    "useReglasTg": [
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/listar/reglas"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/tenant/global/reglas/tenants"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/desactivar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "DELETE",
-        "path": "/api/config/tenant/tipo/eliminar/globales/reglas/jerarquia"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/politicas-runtime/catalogo"
       }
     ],
     "useRepresentanteEmpresarial": [

@@ -1,10 +1,5 @@
+import { useCambiarContrasenaProvisional } from '@/app/hooks/sesion/useCambiarContrasenaProvisional';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { toast } from 'react-toastify';
-import { leerUsuarioGuardado, prepararCambioProvisional } from '@/app/services/sesion/activacionCuenta';
 
 // Shadcn UI components
 import { Button } from '@/components/ui/button';
@@ -21,100 +16,11 @@ import { Input } from '@/components/ui/input';
 
 // Lucide icons
 import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
-import { getAuthToken } from '@/app/services/sesionService';
-import { patchApi, patchTercerosCuentaClienteActivarPassword } from '@/app/services/acceso/cambiarContrasenaProvisionalService';
-
-interface ChangePasswordFormData {
-    password: string;
-    confirmarPassword: string;
-}
-
-const changePasswordSchema = z.object({
-    password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
-    confirmarPassword: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
-}).refine((data) => data.password === data.confirmarPassword, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirmarPassword"],
-});
 
 export default function CambiarContrasenaProvisional(): React.ReactElement {
-    const navigate = useNavigate();
-    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-    const [showPassword, setShowPassword] = useState<boolean>(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
-
-    const form = useForm<ChangePasswordFormData>({
-        resolver: zodResolver(changePasswordSchema),
-        defaultValues: {
-            password: '',
-            confirmarPassword: '',
-        }
-    });
-
-    const onValidSubmit = async (data: ChangePasswordFormData): Promise<void> => {
-        setIsSubmitting(true);
-
-        try {
-            const token = getAuthToken();
-            if (!token) {
-                throw new Error('No se encontró el token de autenticación');
-            }
-
-            const { esProvisionalReferido, endpoint, body } = prepararCambioProvisional(leerUsuarioGuardado(), token, data.password);
-
-            const response = await patchApi(endpoint, body);
-
-            if (response) {
-                toast.success('Contraseña actualizada exitosamente');
-
-                const comisionesCreadas = Number(response?.comisiones?.created || 0);
-                if (!esProvisionalReferido) {
-                    if (comisionesCreadas > 0) {
-                        toast.info(`Comisiones Pipeline B procesadas (${comisionesCreadas} registro(s)).`);
-                    } else if (response?.comisiones?.processed > 0) {
-                        toast.warning(
-                            response?.comisiones?.detalle?.[0]?.msg
-                            || 'La venta quedó registrada pero las comisiones Pipeline B no se materializaron. Usa Reencolar en el dashboard.',
-                        );
-                    }
-                }
-
-                setTimeout(() => {
-                    navigate('/perfil');
-                }, 1000);
-            }
-        } catch (error) {
-            console.error('Error al cambiar contraseña:', error);
-            const errorMessage = error instanceof Error ? error.message : 'Error al actualizar la contraseña';
-            toast.error(errorMessage);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    /** Activa la cuenta conservando la contraseña actual: mismo flujo (provisional=false, Pipeline A y comisiones). */
-    const onMantenerPassword = async (): Promise<void> => {
-        setIsSubmitting(true);
-        try {
-            const response = await patchTercerosCuentaClienteActivarPassword();
-            if (response) {
-                toast.success('Cuenta activada. Conservaste tu contraseña actual.');
-                const creadas = Number(response?.comisiones?.created || 0);
-                if (creadas > 0) toast.info(`Comisiones Pipeline B procesadas (${creadas} registro(s)).`);
-                setTimeout(() => navigate('/perfil'), 1000);
-            }
-        } catch (error) {
-            console.error('Error al activar la cuenta sin cambiar contraseña:', error);
-            toast.error(error instanceof Error ? error.message : 'No se pudo activar la cuenta');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const onFormInvalid = (): void => {
-        toast.warning('Por favor, completa todos los campos correctamente');
-    };
-
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const { form, isSubmitting, onValidSubmit, onMantenerPassword, onFormInvalid } = useCambiarContrasenaProvisional();
     return (
         <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-background via-muted/20 to-background p-4 sm:p-6">
             <Card className="w-full max-w-md shadow-2xl border-border bg-card">

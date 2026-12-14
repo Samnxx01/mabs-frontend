@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchPublic } from './api';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 
 export type TerceroFacturacion = DatosFacturacionInvitado & { iud?: string };
 

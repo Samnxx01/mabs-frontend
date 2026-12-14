@@ -1,7 +1,7 @@
 import type { CartItem } from '@/types/common';
 import type { CheckoutConfirmacionPedido } from '@/app/types/checkoutConfirmacion';
-import type { DatosFacturacionInvitado } from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import type { ResultadoPago } from '@/app/presentation/pages/membresia/MembershipPayment';
+import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
+import type { ResultadoPago } from '@/app/types/resultadoPago';
 import carritoService, {
   type BackendCart,
   type BackendCartItem,

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useMembresiaPerfil } from '@/app/hooks/membresia/useMembresiaPerfil';
-import ArbolReferidosVouchers from '@/app/presentation/pages/admin/ArbolReferidosVouchers';
+import { useArbolReferidosVouchers } from '@/app/hooks/membresia/useArbolReferidosVouchers';
+import type { RespuestaArbol } from '@/app/services/referidos/redComisionesTipos';
+import { ArbolReferidosVista } from '@/app/presentation/components/referidos/ArbolReferidosComisiones';
 
 function RelacionReferidosContenido() {
-    const { datos, cargando, error } = useMembresiaPerfil();
+    const estado = useArbolReferidosVouchers<RespuestaArbol>(true);
+    const { data: datos, cargando, error } = estado;
     return (
         <div className="space-y-4">
             <div className="rounded-lg border border-border p-4 text-sm" aria-live="polite">
@@ -20,7 +22,7 @@ function RelacionReferidosContenido() {
                 las personas que él invita aparecen debajo de él. Las comisiones se distribuyen
                 según los niveles configurados y no cambian el padre directo de cada persona.
             </p>
-            <ArbolReferidosVouchers desdePerfil />
+            <ArbolReferidosVista estado={estado} desdePerfil />
         </div>
     );
 }

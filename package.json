@@ -9,7 +9,8 @@
     "validate:layers": "node scripts/validate-frontend-layers.mjs",
     "validate:layers:baseline": "node scripts/validate-frontend-layers.mjs --update-baseline",
     "package:server": "node scripts/package-frontend-server.mjs",
-    "start": "serve -s dist -l 8080"
+    "start": "serve -s dist -l 8080",
+    "audit:layers": "node scripts/auditar-frontend-capas.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
