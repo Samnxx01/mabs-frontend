@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -20,7 +19,7 @@ function modulo(source, stubs = {}, globals = {}) {
   return exports;
 }
 
-const original = execFileSync('git', ['show', 'HEAD:src/app/presentation/pages/recuperar-contrasena/RecuperarContrasena.tsx'], { encoding: 'utf8' });
+const original = readFileSync('tests/fixtures/RecuperarContrasenaAnterior.txt', 'utf8');
 const cuerpoOriginal = original.slice(original.indexOf('    const captcha ='), original.indexOf('    if (enviado)'));
 const schema = modulo(readFileSync('src/app/types/acceso/recuperarContrasenaFormulario.ts', 'utf8'));
 const schemaAnterior = modulo(original.slice(original.indexOf('const schema ='), original.indexOf('export default function')).replace('const schema =', 'export const schema =').replace('type FormData =', 'export type FormData ='), {}, { z: require('zod').z });

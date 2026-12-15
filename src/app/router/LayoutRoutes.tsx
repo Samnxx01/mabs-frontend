@@ -1,10 +1,12 @@
-import { pageModules as _pageModules } from './pageModules';
+import { componentMap } from './componentMap';
+import DynamicPageErrorBoundary from './DynamicPageErrorBoundary';
+import { useDestinoInicial } from './hooks/useDestinoInicial';
 import { Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
-import { Component, useState, useEffect, useRef, ReactElement, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
+import { useEffect, useRef, ReactElement, lazy, Suspense } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import MarcadorConsumoVista from './MarcadorConsumoVista';
 import { registeredComponentRoute } from './registeredComponentRoute';
-import { getPrivateHomeRoute, normalizeAdminRouteComponent, readCachedPrivateHomeRoute } from '@/app/services/routeService';
+import { normalizeAdminRouteComponent } from '@/app/services/routeService';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 import { persistHybridSpaPath } from '@/app/services/api';
@@ -13,9 +15,8 @@ import PublicLayout from '@/app/presentation/layouts/PublicLayout';
 import AuthLayout from '@/app/presentation/layouts/AuthLayout';
 import LoadingScreen from '@/app/presentation/components/common/LoadingScreen';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { reportarErrorFrontend } from '@/app/observability/newRelicBrowser';
 import { useLayoutRoutes } from './hooks/useLayoutRoutes';
-import { ComponentMapType, RouteConfig, flattenRouteConfigs } from './hooks/layoutRoutesTipos';
+import type { RouteConfig } from './hooks/layoutRoutesTipos';
 
 const AdminLayout = lazy(() => import('@/app/presentation/layouts/AdminLayout'));
 
@@ -50,182 +51,6 @@ const EstadoSistema = lazy(() => import('@/app/presentation/pages/admin/EstadoSi
 const AuditoriaCrudPage = lazy(() => import('@/app/presentation/pages/admin/AuditoriaCrudPage'));
 
 
-const buildComponentMap = (): ComponentMapType => {
-    const map: ComponentMapType = {};
-
-    // 1. Registro automático por nombre de archivo con lazy loading
-    for (const [filePath, mod] of Object.entries(_pageModules)) {
-        const match = filePath.match(/\/([^/]+)\.tsx$/);
-        if (match?.[1]) {
-            const baseName = match[1];
-            map[baseName] = lazy(() =>
-                mod().then((m: Record<string, React.ComponentType<any> | undefined>) => {
-                    const Comp = m.default ?? m[baseName];
-                    if (!Comp) {
-                        console.warn(
-                            `[componentMap] "${baseName}" no tiene default ni export nombrado — ${filePath}`,
-                        );
-                        const Fallback = (): ReactElement => (
-                            <div className="p-4 text-sm text-destructive">
-                                Componente no disponible: {baseName}
-                            </div>
-                        );
-                        return { default: Fallback };
-                    }
-                    return { default: Comp };
-                }),
-            );
-        }
-    }
-
-    // 2. Aliases: nombres alternativos usados en la BD de rutas
-    //    Solo agregar cuando el nombre en BD difiere del nombre del archivo.
-    const aliases: Record<string, string> = {
-        // Typos históricos en BD
-        ParametrizacionCatalogTenant:  'ParametrizacionCatologTenant',
-        TenantCorportativo:            'TenantCorporativo',
-        tenantCorportativo:            'TenantCorporativo',
-        tenantCorporativo:             'TenantCorporativo',
-        parametrizacionMenu:           'ParametrizacionMenu',
-        RouteUserMenuSettings:         'ParametrizacionMenu',
-        TenantGobernanzaCentroModal:   'TenantGobernanzaCentroPage',
-        envioCorreos:                  'EnvioCorreos',
-        // Alias semántico
-        ConfiguracionPerfil:           'Perfil',
-        // Dashboard: el archivo se llama Dashboard pero la BD puede enviar DashboardAdmin
-        DashboardAdmin:                'Dashboard',
-        // Suite/Módulo "Usuarios" y "Administracion" usan GestionUsuarios como componente base
-        Usuarios:                      'GestionUsuarios',
-        Administracion:                'GestionUsuarios',
-        // Productos: wrappers explícitos para público/privado
-        ProductosAdmin:                'ProductosPrivado',
-        ProductosPrivate:              'ProductosPrivado',
-        ProductosPrivados:             'ProductosPrivado',
-        GestionProductosAdmin:         'ProductosPrivado',
-        PedidosAprobados:              'PedidosAprobadosCarrito',
-        PedidosAprobadosCarrito:       'PedidosAprobadosCarrito',
-        GestionPedidosAprobados:       'PedidosAprobadosCarrito',
-        PedidosCarrito:                'PedidosAprobadosCarrito',
-        ProductosPublic:               'ProductosPublico',
-        ProductosPublicos:             'ProductosPublico',
-        CatalogoProductos:             'ProductosPublico',
-        InventarioAdmin:               'Inventario',
-        GestionInventario:             'Inventario',
-        KardexInventario:              'Inventario',
-        InventarioKardex:              'Inventario',
-        // Gobernanza: shell interno; la ruta debe usar ParametrosGobernanza o default de GobernanzaModuloDinamico
-        GobernanzaModuloPorRuta:       'ParametrosGobernanza',
-        TenantGlobal:                'TenantGlobal',
-        TenantGlobalOperaciones:     'TenantGlobal',
-        MarcoPermisosAfiliado:         'MarcoPermisosAfiliadoParametrizacion',
-        TechoPermisosAfiliado:         'MarcoPermisosAfiliadoParametrizacion',
-        ParametrizacionMarcoAfiliado:  'MarcoPermisosAfiliadoParametrizacion',
-        // Rutas de usuarios/gobernanza en BD sin .tsx homónimo
-        UsuariosGobernanza:            'GestionUsuarios',
-        UsuariosGobernanzaPerfilCliente: 'Perfil',
-        UsuariosGobernanzaAdministracionTenant: 'GestionUsuarios',
-        // Nómina Colombia
-        Nomina:                        'NominaColombia',
-        CalculoNomina:                 'NominaColombia',
-        NominaColombiaAdmin:           'NominaColombia',
-        LiquidacionNomina:             'NominaColombia',
-        // Referidos: dashboard-de-referidos en BD puede apuntar a GestionReferidos.tsx
-        DashboardReferidos:            'GestionReferidos',
-        ReferidosPanel:                'GestionReferidos',
-        ArbolReferidos:                'GestionReferidos',
-        // Terceros: la BD puede referenciar el nombre corto del módulo
-        Terceros:                      'TercerosCrudModalPage',
-        GestionTerceros:               'TercerosCrudModalPage',
-    };
-
-    for (const [alias, target] of Object.entries(aliases)) {
-        if (map[target] && !map[alias]) {
-            map[alias] = map[target];
-        }
-    }
-
-    // Compatibilidad dirigida: algunas rutas viejas en BD siguen apuntando
-    // a RouteUserMenuSettings aunque la pantalla real ahora es ParametrizacionMenu.
-    if (map.ParametrizacionMenu) {
-        map.RouteUserMenuSettings = map.ParametrizacionMenu;
-    }
-
-    // Rutas en BD que apuntan al archivo del modal: sin props el Dialog queda cerrado (pantalla vacía).
-    const modalRouteOverrides: Record<string, string> = {
-        UsuarioSuperAdminModal: 'UsuarioSuperAdminModalPage',
-        UsuarioGlobalModal: 'UsuarioGlobalModalPage',
-        TercerosCrudModal: 'TercerosCrudModalPage',
-    };
-    for (const [routeName, pageName] of Object.entries(modalRouteOverrides)) {
-        if (map[pageName]) {
-            map[routeName] = map[pageName];
-        }
-    }
-
-    // Los componentes *Tab de Inventario requieren props del contenedor Inventario.
-    // Las rutas dinamicas no suministran props, por lo que deben montar paginas wrapper.
-    const inventoryRouteOverrides: Record<string, string> = {
-        InventarioAjustesTab: 'InventarioAjustesPage',
-        InventarioBodegasTab: 'InventarioBodegasPage',
-        InventarioTrmConfiguracionTab: 'InventarioTrmPage',
-        InventarioMovimientosTab: 'InventarioMovimientosPage',
-        InventarioOrdenComprasTab: 'InventarioOrdenComprasPage',
-        InventarioConciliacionTab: 'InventarioConciliacionPage',
-    };
-    for (const [routeName, pageName] of Object.entries(inventoryRouteOverrides)) {
-        if (map[pageName]) {
-            map[routeName] = map[pageName];
-        }
-    }
-
-    return map;
-};
-
-
-class DynamicPageErrorBoundary extends Component<
-    { children: ReactNode; routePath: string; componentName: string },
-    { error: Error | null }
-> {
-    state: { error: Error | null } = { error: null };
-
-    static getDerivedStateFromError(error: Error): { error: Error } {
-        return { error };
-    }
-
-    componentDidCatch(error: Error, info: ErrorInfo): void {
-        reportarErrorFrontend(error, {
-            errorBoundary: 'DynamicPageErrorBoundary',
-            reactErrorType: 'dynamic-route-render',
-            routePath: this.props.routePath,
-            componentName: this.props.componentName || 'sin-componente',
-            browserPathname: window.location.pathname,
-            browserUrl: window.location.href,
-            reactComponentStack: info.componentStack || 'no-disponible',
-        });
-        console.error('[MABS][ROUTER][ERROR-RENDER] Pagina dinamica fallo', {
-            routePath: this.props.routePath,
-            componentName: this.props.componentName,
-            message: error.message,
-            stack: error.stack,
-            componentStack: info.componentStack,
-        });
-    }
-
-    render(): ReactNode {
-        if (!this.state.error) return this.props.children;
-        return (
-            <div className="m-6 rounded-lg border border-destructive bg-destructive/10 p-6 text-destructive">
-                <h2 className="text-lg font-semibold">Error renderizando la pagina</h2>
-                <p className="mt-2 text-sm">{this.state.error.message}</p>
-                <p className="mt-2 text-xs">Componente: {this.props.componentName || 'sin componente'}</p>
-            </div>
-        );
-    }
-}
-
-// —— Types ———————————————————————————————————————————————————————————————————————
-
-
 function HybridLayout(): ReactElement {
     const { isAuthenticated, loading } = useAuth();
     const location = useLocation();
@@ -242,29 +67,7 @@ function HybridLayout(): ReactElement {
 
 
 function RootRedirect({ user }: { user: any }): ReactElement {
-    const [targetPath, setTargetPath] = useState<string | null>(user ? null : getGovernedPublicHomePath());
-
-    useEffect(() => {
-        if (!user) {
-            setTargetPath(getGovernedPublicHomePath());
-            return;
-        }
-
-        let active = true;
-        const resolveTarget = async (): Promise<void> => {
-            try {
-                const nextPath = await getPrivateHomeRoute();
-                if (!active) return;
-                setTargetPath(nextPath?.trim() || readCachedPrivateHomeRoute() || getGovernedPublicHomePath());
-            } catch {
-                if (!active) return;
-                setTargetPath(readCachedPrivateHomeRoute() || getGovernedPublicHomePath());
-            }
-        };
-
-        void resolveTarget();
-        return () => { active = false; };
-    }, [user]);
+    const targetPath = useDestinoInicial(user);
 
     if (!targetPath) {
         return <LoadingScreen />;
@@ -302,9 +105,6 @@ function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactE
 }
 
 // —— Layout routes ————————————————————————————————————————————————————————————————
-
-
-const componentMap = buildComponentMap();
 
 
 export default function LayoutRoutes(): ReactElement {
@@ -345,14 +145,6 @@ export default function LayoutRoutes(): ReactElement {
     ...hybridStorefrontRoutes,
   ], 'DetalleProducto');
   const hybridAdminShellRoutes = authorizedRoutes.hybridAdminShellRoutes ?? [];
-  const adminRoutesFlat = flattenRouteConfigs(authorizedRoutes.adminRoutes ?? []);
-  const menuTagRoutesFlat = flattenRouteConfigs(menuTagRoutes);
-  const currentAdminPath = location.pathname.replace(/\/+$/, '') || '/';
-  [...adminRoutesFlat, ...menuTagRoutesFlat].some((route) => {
-    const routePath = route.path.replace(/\/+$/, '') || '/';
-    return routePath === currentAdminPath;
-  });
-
   const renderFallbackElement = (route: RouteConfig): ReactElement => (
     <DynamicRouteFallback routePath={route.path} componentName={route.component} />
   );

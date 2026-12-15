@@ -6,7 +6,6 @@ import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { registrarRedireccion, reportarRedireccionPrevia } from '@/app/router/redireccionDiagnostico';
 import { iniciarGraciaRedireccion, redireccionRutasSuprimida, REVERIFICACION_TRAS_GRACIA_MS } from '@/app/router/redireccionRutasGuard';
 import { resolveCurrentRouteMenuTags } from '@/app/services/routesService';
-import { useLoading } from '@/app/providers/LoadingProvider';
 import { toast } from 'react-toastify';
 import { consumirAvisoRedireccion } from '@/app/services/avisoRedireccion';
 import { RouteConfig, AuthorizedRoutes, flattenRouteConfigs, normalizarRutaComparable, rutaCoincideConAutorizadas, RouteLoadError, MAX_REINTENTOS_CARGA_FALLIDA, REINTENTO_CARGA_FALLIDA_MS } from './layoutRoutesTipos';
@@ -23,8 +22,6 @@ export function useLayoutRoutes() {
   const [routeLoadError, setRouteLoadError] = useState<RouteLoadError | null>(null);
 
   const { user, isAuthenticated } = useAuth();
-
-  const { showLoading, hideLoading } = useLoading();
 
   const location = useLocation();
 
@@ -53,13 +50,6 @@ export function useLayoutRoutes() {
     const aviso = consumirAvisoRedireccion();
     if (aviso) toast.warning(aviso, { toastId: 'aviso-redireccion-sesion' });
   }, []);
-
-
-  useEffect(() => {
-    showLoading();
-    const timer = setTimeout(() => hideLoading(), 500);
-    return () => clearTimeout(timer);
-  }, [location.pathname, showLoading, hideLoading]);
 
 
   useEffect(() => {

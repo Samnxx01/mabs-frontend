@@ -57,6 +57,12 @@ export const resolveSplashLogoUrl = (logo?: SplashLogoPayload | null): string | 
 const isValidSplashLogoResponse = (data: SplashLogoResponse | null | undefined): boolean =>
   Boolean(data?.ok && data?.logo && resolveSplashLogoUrl(data.logo));
 
+/** Logo ya consultado y vigente, sin pedir nada: permite pintarlo desde el primer render. */
+export const peekSplashLogoUrl = (useAuth = false): string | null => {
+  const cached = memoryCache.get(resolveMode(useAuth));
+  return cached && Date.now() - cached.at < CACHE_TTL_MS ? resolveSplashLogoUrl(cached.data?.logo) : null;
+};
+
 export const fetchSplashLogo = async (
   useAuth = false,
   options: { forceRefresh?: boolean } = {}

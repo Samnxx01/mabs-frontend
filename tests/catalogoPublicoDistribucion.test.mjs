@@ -28,7 +28,8 @@ function red(url) {
   if (parsed.pathname === '/api/productos/categorias') return { data: categorias };
   assert.equal(parsed.pathname, '/api/productos/catalogo');
   const id = parsed.searchParams.get('categoria');
-  const data = !id ? productos : id === padre ? productos.slice(0, 2) : id === hija ? productos.slice(1, 3) : productos.slice(3, 4);
+  // El servidor devuelve para la categoría padre también lo de sus subcategorías.
+  const data = !id ? productos : id === padre ? productos.slice(0, 4) : id === hija ? productos.slice(1, 3) : productos.slice(3, 4);
   return { data };
 }
 
@@ -81,16 +82,24 @@ test('distribuir conserva búsqueda con tildes, orden, URL y reinicio de página
   });
 });
 
-test('distribuir conserva padre más hijas, deduplicación, orden y peticiones actuales', async () => {
-  await equivalentes(async (m) => {
-    await m.asentar();
-    const badge = m.buscar((n) => n.type === 'Badge' && n.props.children === 'cuidado')[0];
-    assert.ok(badge); badge.props.onClick(); await m.asentar();
-    assert.deepEqual(m.cards().map((n) => n.props.product.id), ['producto-0', 'producto-1', 'producto-2', 'producto-3']);
-    const urls = m.llamadas.map((c) => c.args[0]);
-    for (const id of [padre, hija, hermana]) assert.ok(urls.includes(`/api/productos/catalogo?categoria=${id}`));
-    return m.snapshot();
-  });
+test('la categoría padre muestra lo mismo que antes pidiendo una sola vez', async () => {
+  const ejecutar = async (Componente) => {
+    const m = montarCatalogo(Componente, { red });
+    try {
+      await m.asentar();
+      const previas = m.llamadas.length;
+      const badge = m.buscar((n) => n.type === 'Badge' && n.props.children === 'cuidado')[0];
+      assert.ok(badge); badge.props.onClick(); await m.asentar();
+      return {
+        visibles: m.cards().map((n) => n.props.product.id),
+        pedidas: m.llamadas.slice(previas).map((c) => c.args[0]),
+      };
+    } finally { m.desmontar(); }
+  };
+  const url = (id) => `/api/productos/catalogo?categoria=${id}`;
+  const visibles = ['producto-0', 'producto-1', 'producto-2', 'producto-3'];
+  assert.deepEqual(await ejecutar(Anterior), { visibles, pedidas: [url(padre), url(hija), url(hermana)] });
+  assert.deepEqual(await ejecutar(Actual), { visibles, pedidas: [url(padre)] });
 });
 
 test('distribuir conserva agregado al carrito y navegación por color requerido', async () => {

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } fr
 import { toast } from 'react-toastify';
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import productosService, { type BackendCategoria } from '@/app/services/productosService';
-import { categoriasDeConsulta } from '@/app/services/catalogoProductosVista';
 import type { Product } from '@/types/components';
 
 interface CargaCatalogo {
@@ -28,16 +27,14 @@ export function useCargaCatalogoPublico({ categorias, setCategorias, setProducto
 
   /** Turno de la última consulta: la respuesta de una categoría anterior que llegue tarde se descarta. */
   const turno = useRef(0);
-  const ultimaConsulta = useRef<{ clave: string; sinCategorias: boolean } | null>(null);
+  const ultimaConsulta = useRef<{ categoria: string | undefined; sinCategorias: boolean } | null>(null);
 
+  // El servidor incluye las subcategorías de la categoría padre: basta una petición.
   const cargarProductos = useCallback(async (categoriaId?: string) => {
     const propio = ++turno.current;
     setLoading(true);
     try {
-      const ids = categoriasDeConsulta(categorias, categoriaId);
-      const data = ids.length
-        ? await productosService.listarParaCatalogoCategorias(ids)
-        : await productosService.listarParaCatalogo(categoriaId, { soloDestacados: false });
+      const data = await productosService.listarParaCatalogo(categoriaId, { soloDestacados: false });
       if (propio === turno.current) setProductos(data);
     } catch {
       if (propio !== turno.current) return;
@@ -46,16 +43,15 @@ export function useCargaCatalogoPublico({ categorias, setCategorias, setProducto
     } finally {
       if (propio === turno.current) setLoading(false);
     }
-  }, [categorias]);
+  }, []);
 
+  // `categorias` es dependencia a propósito: un aviso de catálogo las renueva y los productos se vuelven a pedir.
   useEffect(() => {
-    const ids = categoriasDeConsulta(categorias, categoriaActivaId);
-    const clave = JSON.stringify(ids.length ? ids : [categoriaActivaId ?? null]);
-    // La llegada inicial de las categorías no siempre cambia la consulta: si es la misma, no se repite.
-    const repetida = Boolean(categorias.length && ultimaConsulta.current?.sinCategorias && ultimaConsulta.current.clave === clave);
-    ultimaConsulta.current = { clave, sinCategorias: !categorias.length };
+    // La llegada inicial de las categorías no cambia la consulta: no se repite.
+    const repetida = Boolean(categorias.length && ultimaConsulta.current?.sinCategorias && ultimaConsulta.current.categoria === categoriaActivaId);
+    ultimaConsulta.current = { categoria: categoriaActivaId, sinCategorias: !categorias.length };
     if (repetida) return;
     cargarProductos(categoriaActivaId);
     setPage(1);
-  }, [categoriaActivaId, cargarProductos]);
+  }, [categoriaActivaId, categorias, cargarProductos]);
 }
