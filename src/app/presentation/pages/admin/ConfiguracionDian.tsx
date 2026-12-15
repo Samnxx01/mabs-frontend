@@ -44,7 +44,7 @@ function ContenidoConfiguracionDian(): React.ReactElement {
             <Suspense fallback={<SkeletonFilas filas={8} />}>
               <ConfigDianFormView
                 form={d.form} alertas={d.alertas} guardando={d.guardando || d.leyendoCertificado} sucio={d.sucio} cambioRemoto={d.cambioRemoto}
-                leyendoCertificado={d.leyendoCertificado} archivoSeleccionado={d.archivoSeleccionado} onCargarCertificado={(f) => void d.cargarCertificado(f)} onCancelarCertificado={d.cancelarCertificado}
+                leyendoCertificado={d.leyendoCertificado} archivoSeleccionado={d.archivoSeleccionado} onCargarCertificado={(f) => void d.cargarCertificado(f)} onCancelarCertificado={d.cancelarCertificado} certificadoServidor={entorno.entorno?.certificado ?? null}
                 error={d.error?.message} detallesError={(d.error?.errores ?? []).map((e) => e.mensaje).filter((m) => !d.error?.message.includes(m))}
                 exito={d.exito} resultadoNumero={d.resultadoNumero} onEditar={d.editar} onAgregarResolucion={d.agregarResolucion}
                 onQuitarResolucion={d.quitarResolucion} onEditarResolucion={d.editarResolucion} onProbarNumero={(t, n) => void d.probarNumero(t, n)}

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { listarTrazabilidadTenant, listarTrazabilidadPorFactura, listarTrazabilidadPorCufe, reenviarTransmisionDian, eventosReintentables, type DianTrazabilidadEvento } from '@/app/services/dianService';
+import { descargarArchivoTrazabilidad, listarTrazabilidadTenant, listarTrazabilidadPorFactura, listarTrazabilidadPorCufe, reenviarTransmisionDian, eventosReintentables, type DianTrazabilidadEvento } from '@/app/services/dianService';
 import { ModoBusquedaTrazabilidad } from '../../../DianConsultaPartes';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { notificarError } from '@/app/hooks/compras/useToastError';
@@ -9,13 +9,17 @@ import { notificarError } from '@/app/hooks/compras/useToastError';
 interface BusquedaAplicada {
   modo: ModoBusquedaTrazabilidad;
   valor: string;
+  pagina: number;
+  tamano: number;
 }
 
 /** Consulta la trazabilidad según el tipo de búsqueda. */
-const consultarTrazabilidad = ({ modo, valor }: BusquedaAplicada) => {
-  if (modo === 'factura') return listarTrazabilidadPorFactura(valor);
-  if (modo === 'cufe') return listarTrazabilidadPorCufe(valor);
-  return listarTrazabilidadTenant(valor !== 'TODOS' ? { tipoEvento: valor } : {});
+const consultarTrazabilidad = ({ modo, valor, pagina, tamano }: BusquedaAplicada) => {
+  // Una fila adicional permite saber si hay siguiente sin contar toda la colecci?n.
+  const paginacion = { limit: tamano + 1, skip: (pagina - 1) * tamano };
+  if (modo === 'factura') return listarTrazabilidadPorFactura(valor, paginacion);
+  if (modo === 'cufe') return listarTrazabilidadPorCufe(valor, paginacion);
+  return listarTrazabilidadTenant({ ...paginacion, ...(valor !== 'TODOS' ? { tipoEvento: valor } : {}) });
 };
 
 /**
@@ -23,6 +27,10 @@ const consultarTrazabilidad = ({ modo, valor }: BusquedaAplicada) => {
  * el componente solo pinta con lo que devuelve este hook.
  */
 export function useTabTrazabilidad() {
+  const [descargandoId, setDescargandoId] = useState<string | null>(null);
+  const [pagina, setPagina] = useState(1);
+  const [tamano, setTamano] = useState(10);
+  const [cambiandoPagina, setCambiandoPagina] = useState(false);
   const [modo, setModo] = useState<ModoBusquedaTrazabilidad>('factura');
 
   const [electronicInvoiceId, setElectronicInvoiceId] = useState('');
@@ -68,6 +76,8 @@ export function useTabTrazabilidad() {
     }
     const busqueda: BusquedaAplicada = {
       modo,
+      pagina: 1,
+      tamano,
       valor: modo === 'factura' ? electronicInvoiceId.trim() : modo === 'cufe' ? cufe.trim() : tipoEventoFiltro,
     };
     aplicadaRef.current = busqueda;
@@ -75,6 +85,7 @@ export function useTabTrazabilidad() {
     try {
       const res = await consultarTrazabilidad(busqueda);
       setEventos(res.data);
+      setPagina(1);
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Error consultando la trazabilidad');
     } finally {
@@ -96,6 +107,25 @@ export function useTabTrazabilidad() {
       .catch(() => { /* se conserva la tabla visible */ });
   });
 
+
+  /** Cambia de página manteniendo los filtros de la b?squeda aplicada. */
+  const cambiarPagina = async (nuevaPagina: number, nuevoTamano = tamano) => {
+    if (!aplicadaRef.current || cambiandoPagina) return;
+    const busqueda = { ...aplicadaRef.current, pagina: nuevaPagina, tamano: nuevoTamano };
+    aplicadaRef.current = busqueda;
+    setCambiandoPagina(true);
+    try {
+      const res = await consultarTrazabilidad(busqueda);
+      if (aplicadaRef.current !== busqueda) return;
+      setEventos(res.data);
+      setPagina(nuevaPagina);
+      setTamano(nuevoTamano);
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error cambiando de página');
+    } finally {
+      setCambiandoPagina(false);
+    }
+  };
 
   const handleReenviar = async () => {
     if (!electronicInvoiceId.trim()) {
@@ -137,7 +167,29 @@ export function useTabTrazabilidad() {
     }
   };
 
+  /** Usa el transporte autenticado y libera la URL temporal al iniciar la descarga. */
+  const descargarArchivo = async (evento: DianTrazabilidadEvento, formato: 'xml' | 'zip') => {
+    setDescargandoId(evento.iud);
+    try {
+      const blob = await descargarArchivoTrazabilidad(evento.iud, formato);
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = (evento.invoiceNumber || 'factura').replace(/[^a-zA-Z0-9_-]/g, '_') + '.' + formato;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error descargando archivo');
+    } finally {
+      setDescargandoId(null);
+    }
+  };
+
   return {
+    descargarArchivo,
+    descargandoId,
     handleBuscar,
     handleReintentar,
     reintentables,
@@ -151,8 +203,12 @@ export function useTabTrazabilidad() {
     setCufe,
     tipoEventoFiltro,
     setTipoEventoFiltro,
-    loading,
-    eventos,
+    loading: loading || cambiandoPagina,
+    pagina,
+    tamano,
+    cambiarPagina,
+    hayMas: (eventos?.length ?? 0) > tamano,
+    eventos: eventos?.slice(0, tamano) ?? null,
     error,
     reenviando,
     reenvioMsg,

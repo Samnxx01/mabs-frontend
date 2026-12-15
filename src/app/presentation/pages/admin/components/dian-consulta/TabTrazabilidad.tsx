@@ -13,6 +13,8 @@ import { useTabTrazabilidad } from './hooks/useTabTrazabilidad';
 export function TabTrazabilidad() {
   const {
     handleBuscar,
+    descargarArchivo,
+    descargandoId,
     handleReenviar,
     handleReintentar,
     reintentables,
@@ -27,6 +29,10 @@ export function TabTrazabilidad() {
     setTipoEventoFiltro,
     loading,
     eventos,
+    pagina,
+    tamano,
+    cambiarPagina,
+    hayMas,
     error,
     reenviando,
     reenvioMsg,
@@ -94,7 +100,7 @@ export function TabTrazabilidad() {
     {
       field: 'actions',
       headerName: '',
-      minWidth: 200,
+      minWidth: 300,
       align: 'center' as const,
       render: (row: DianTrazabilidadEvento) => (
         <div className="flex items-center justify-center gap-1">
@@ -114,6 +120,13 @@ export function TabTrazabilidad() {
           <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setEventoSeleccionado(row)}>
             Ver detalle
           </Button>
+          {row.archivosDisponibles ? (['xml', 'zip'] as const).map((formato) => (
+            <Button key={formato} variant="outline" size="sm" className="h-7 px-2 text-xs"
+              disabled={descargandoId !== null} onClick={() => void descargarArchivo(row, formato)}
+              title={`Descargar ${formato.toUpperCase()} de este intento`}>
+              {descargandoId === row.iud ? <Loader2 className="h-3 w-3 animate-spin" /> : formato.toUpperCase()}
+            </Button>
+          )) : <span className="text-xs text-muted-foreground" title="Este evento no conserva los archivos del intento">Sin archivos</span>}
         </div>
       ),
     },
@@ -212,11 +225,20 @@ export function TabTrazabilidad() {
         <div className="space-y-3">
           <Separator />
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Historial ({eventos.length})</span>
+            <span className="text-sm font-medium">Historial de eventos</span>
           </div>
           <DataTable
             data={eventos.map((e) => ({ ...e, id: e.iud }))}
             columns={columnas}
+            loading={loading}
+            pagination={{
+              page: pagina,
+              pageSize: tamano,
+              hayMas,
+              pageSizeOptions: [10, 25, 50],
+              onPageChange: (page) => { void cambiarPagina(page); },
+              onPageSizeChange: (size) => { void cambiarPagina(1, size); },
+            }}
             minWidth="820px"
           />
         </div>

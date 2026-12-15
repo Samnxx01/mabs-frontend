@@ -90,6 +90,7 @@ export interface DianTrazabilidadEvento {
   zipKey?: string | null;
   mensaje?: string | null;
   rawResponse?: unknown;
+  archivosDisponibles?: boolean;
   origen: 'AUTOMATIC' | 'MANUAL' | 'API';
   usuarioId?: string | null;
   createdAt: string;
@@ -233,8 +234,9 @@ export const listarTrazabilidadTenant = async (
 /** GET /api/dian/trazabilidad/factura/:electronicInvoiceId — historial de una factura */
 export const listarTrazabilidadPorFactura = async (
   electronicInvoiceId: string,
+  paginacion = { limit: 100, skip: 0 },
 ): Promise<DianTrazabilidadListResponse> => {
-  return apiFetch(`/api/dian/trazabilidad/factura/${encodeURIComponent(electronicInvoiceId.trim())}`, {
+  return apiFetch(`/api/dian/trazabilidad/factura/${encodeURIComponent(electronicInvoiceId.trim())}?limit=${paginacion.limit}&skip=${paginacion.skip}`, {
     method: 'GET',
   });
 };
@@ -242,8 +244,9 @@ export const listarTrazabilidadPorFactura = async (
 /** GET /api/dian/trazabilidad/cufe/:cufe — historial de eventos por CUFE */
 export const listarTrazabilidadPorCufe = async (
   cufe: string,
+  paginacion = { limit: 100, skip: 0 },
 ): Promise<DianTrazabilidadListResponse> => {
-  return apiFetch(`/api/dian/trazabilidad/cufe/${encodeURIComponent(cufe.trim())}`, {
+  return apiFetch(`/api/dian/trazabilidad/cufe/${encodeURIComponent(cufe.trim())}?limit=${paginacion.limit}&skip=${paginacion.skip}`, {
     method: 'GET',
   });
 };
@@ -340,6 +343,13 @@ export const aEntornoDian = (data: Partial<EntornoDian> | null | undefined): Ent
   };
 };
 
+/** Texto de una línea con lo que el servidor lee del certificado (para la pantalla; no incluye secretos). */
+export const resumenCertificadoDian = (c: CertificadoDian): string => {
+  if (!c.disponible) return `no disponible (${c.motivo})`;
+  const llave = `${c.algoritmo.toUpperCase()}${c.bitsLlave ? ` ${c.bitsLlave}` : ''}`;
+  return `${c.sujeto} · emitido por ${c.emisor}${c.autofirmado ? ' (AUTOFIRMADO)' : ''} · llave ${llave} · ${c.desde} a ${c.hasta} · SHA-1 ${c.huellaSha1}`;
+};
+
 /** Normaliza los metadatos del certificado; sin datos válidos queda como no disponible. */
 const aCertificadoDian = (c: unknown): CertificadoDian => {
   const o = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
@@ -391,3 +401,9 @@ export const eventosReintentables = (eventos: readonly DianTrazabilidadEvento[])
   }
   return ids;
 };
+
+/** Descarga autenticada de los bytes conservados para un intento concreto. */
+export async function descargarArchivoTrazabilidad(eventoId: string, formato: 'xml' | 'zip'): Promise<Blob> {
+  const response = await apiFetch<Response>(`/api/dian/trazabilidad/evento/${encodeURIComponent(eventoId)}/archivo/${formato}`, { method: 'GET', responseType: 'raw' });
+  return response.blob();
+}

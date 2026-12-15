@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MODOS_NUMERACION_DIAN, TIPOS_DOCUMENTO_DIAN, type AlertaResolucion, type ModoNumeracionDian, type ConfigDianForm, type ResolucionForm, type ResultadoNumero, type TipoDocumentoDian } from '@/app/services/compras/dianConfigService';
 import { BannerError, BannerInfo, CampoCheck, CampoInput, CampoSelect, ListaMensajes } from './CompraUi';
+import { resumenCertificadoDian, type CertificadoDian } from '@/app/services/dianService';
 import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
 
 interface Props {
@@ -32,6 +33,8 @@ interface Props {
   archivoSeleccionado: string;
   onCargarCertificado: (file?: File) => void;
   onCancelarCertificado: () => void;
+  /** Lo que el servidor lee del certificado guardado (emisor, autofirmado, llave, vigencia, huella). */
+  certificadoServidor?: CertificadoDian | null;
 }
 
 function FilaResolucion({ r, i, p }: { r: ResolucionForm; i: number; p: Props }): React.ReactElement {
@@ -108,6 +111,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
           <label className="space-y-2 text-sm"><span>Archivo del certificado (.p12 o .pfx)</span><input key={p.archivoSeleccionado || 'certificado'} aria-label="Archivo del certificado .p12" type="file" accept=".p12,.pfx,application/x-pkcs12" disabled={p.guardando || p.leyendoCertificado} onChange={(e) => p.onCargarCertificado(e.target.files?.[0])} /><span className="block text-xs text-muted-foreground">{p.archivoSeleccionado}</span></label>
           {p.archivoSeleccionado ? <Button type="button" variant="outline" disabled={p.guardando || p.leyendoCertificado} onClick={p.onCancelarCertificado}>Cancelar reemplazo del certificado</Button> : null}
           {p.leyendoCertificado ? <p role="status">Leyendo certificado…</p> : null}
+          {p.certificadoServidor ? <p className="text-xs text-muted-foreground md:col-span-3">Certificado leído por el servidor: {resumenCertificadoDian(p.certificadoServidor)}</p> : null}
         </CardContent>
       </Card>
 

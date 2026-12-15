@@ -2,7 +2,7 @@
  * Indicador del ambiente DIAN al que apunta realmente la transmisión (host de la URL parametrizada en apisdominios).
  * Sin lógica: recibe todo de `useEntornoDian`. Se muestra en Configuración DIAN y en el Consultor DIAN.
  */
-import type { EntornoDian } from '@/app/services/dianService';
+import { resumenCertificadoDian, type EntornoDian } from '@/app/services/dianService';
 
 const ETIQUETA_AMBIENTE: Record<EntornoDian['efectivo']['ambiente'], string> = {
   HABILITACION: 'Habilitación (pruebas)',
@@ -40,9 +40,7 @@ export default function EntornoDianIndicador({ entorno, error, cargando, avisos 
         URL tomada de {ORIGEN[origen]}. Ambiente en la Configuración DIAN del tenant: {entorno.configurado.ambiente || 'sin definir'}.
       </p>
       <p className="text-xs text-muted-foreground">
-        {entorno.certificado.disponible
-          ? `Certificado: ${entorno.certificado.sujeto} · emitido por ${entorno.certificado.emisor}${entorno.certificado.autofirmado ? ' (AUTOFIRMADO)' : ''} · ${entorno.certificado.algoritmo.toUpperCase()}${entorno.certificado.bitsLlave ? ` ${entorno.certificado.bitsLlave}` : ''} · ${entorno.certificado.desde} a ${entorno.certificado.hasta} · SHA-1 ${entorno.certificado.huellaSha1}`
-          : `Certificado: no disponible (${entorno.certificado.motivo}).`}
+        Certificado: {resumenCertificadoDian(entorno.certificado)}
       </p>
       {avisos.map((aviso) => <p key={aviso} className="mt-1 text-xs font-medium text-amber-700">⚠ {aviso}</p>)}
     </div>
