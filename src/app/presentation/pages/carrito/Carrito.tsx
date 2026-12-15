@@ -1,18 +1,17 @@
-import { useManejadoresCarrito } from '@/app/hooks/carrito/useManejadoresCarrito';
+import { useCarritoPantalla } from '@/app/hooks/carrito/useCarritoPantalla';
 import { itemsConDescuento, totalGrupoCarrito } from '@/app/services/carrito/totalesCarrito';
 import {
   alertaDeLineas,
   hayLineaSinDisponibilidad,
   maximoCantidadLinea,
-  montosVisiblesCarrito,
 } from '@/app/services/carrito/resumenCarrito';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useCart } from '../../../providers/CartProvider';
-import { useCheckoutCarrito } from '@/app/hooks/carrito/useCheckoutCarrito';
-import { useAuth } from '../../../providers/AuthProvider';
+
+
+
+
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,7 +23,7 @@ import { formatCOP } from '@/lib/utils';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
 
 import CartItemVariantQuantities from '@/app/presentation/components/carrito/CartItemVariantQuantities';
-import { groupCartItemsByProduct } from '@/app/presentation/components/carrito/cartColorQtyCache';
+
 import { Loader2, Trash2, ArrowLeft, Info, Tag, X, AlertTriangle } from 'lucide-react';
 import type { CartItem } from '../../../../types/common';
 
@@ -37,47 +36,7 @@ interface CartProductGroupProps {
 }
 
 export default function Carrito(): React.ReactElement {
-  const {
-    cartItems,
-    removeFromCart,
-    updateVariantQuantity,
-    addColorVariant,
-    getAvailableColors,
-    cartSummary,
-    descuentoAplicado,
-    totalDescuentoCodigo,
-    totalImpuestos,
-    detalleImpuestos,
-    backendCartId,
-    ensureBackendCart,
-    totalBackend,
-    alertas,
-    loading,
-    aplicarDescuento,
-    removerDescuento,
-  } = useCart();
-
-  const { user } = useAuth();
-  const navigate = useNavigate();
-
-  const {
-    billingGuestOpen,
-    setBillingGuestOpen,
-    datosSugeridos,
-    handleProceedToCheckout,
-    guardarFacturacionInvitado,
-  } = useCheckoutCarrito({ user, backendCartId, ensureBackendCart, navigate });
-
-  const {
-    codigoInput, setCodigoInput, applyingCode, removingProductId,
-    handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo,
-  } = useManejadoresCarrito({ removeFromCart, updateVariantQuantity, addColorVariant, aplicarDescuento, removerDescuento });
-
-  const { subtotal, totalFinal, impuestos } = montosVisiblesCarrito(cartSummary, totalBackend, totalImpuestos);
-
-  const cartGroups = groupCartItemsByProduct(cartItems);
-
-  // ── Item component ────────────────────────────────────────────────────────
+  const { cartItems, getAvailableColors, descuentoAplicado, totalDescuentoCodigo, detalleImpuestos, alertas, loading, navigate, billingGuestOpen, setBillingGuestOpen, datosSugeridos, handleProceedToCheckout, guardarFacturacionInvitado, codigoInput, setCodigoInput, applyingCode, removingProductId, handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo, subtotal, totalFinal, impuestos, cartGroups } = useCarritoPantalla();
 
   const CartProductGroupRow = ({ lines, name, image, removing, onRemove }: CartProductGroupProps): React.ReactElement => {
     const groupTotal = totalGrupoCarrito(lines);

@@ -1,9 +1,8 @@
-import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
+import { useProductosPantalla } from '@/app/hooks/productos/publico/useProductosPantalla';
+import { OPCIONES_ORDEN_CATALOGO as sortOptions } from '@/app/services/catalogoProductosVista';
+
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { useCart } from '../../../providers/CartProvider';
+import React from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -14,36 +13,8 @@ import { Input } from '@/components/ui/input';
 import ProductCard from '../../components/common/ProductCard';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 
-import type { Product as ComponentProduct } from '../../../../types/components';
-import type { Product as CommonProduct } from '../../../../types/common';
-import productosService, {
-  type BackendCategoria,
-  getCategoriaId,
-  getCategoriaPadreId,
-  resolverCategoriaDesdeQuery,
-} from '../../../services/productosService';
+import { getCategoriaId } from '@/app/services/productosService';
 import CategoryCard from '../../components/common/CategoryCard';
-import { esErrorProductoRequiereColor } from '@/app/utils/productColorUtils';
-
-const normalizarBusqueda = (texto: string): string => texto
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .toLocaleLowerCase('es')
-  .replace(/[^\p{L}\p{N}]+/gu, ' ')
-  .trim();
-
-interface SortOption {
-  value: string;
-  label: string;
-}
-
-const sortOptions: SortOption[] = [
-  { value: 'default', label: 'Relevancia' },
-  { value: 'price-asc', label: 'Menor precio' },
-  { value: 'price-desc', label: 'Mayor precio' },
-  { value: 'name-asc', label: 'A-Z (Nombre)' },
-  { value: 'name-desc', label: 'Z-A (Nombre)' },
-];
 
 function ProductCardSkeleton(): React.ReactElement {
   return (
@@ -56,168 +27,26 @@ function ProductCardSkeleton(): React.ReactElement {
 }
 
 export default function Productos(): React.ReactElement {
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { addToCart } = useCart();
-
-  const [categorias, setCategorias] = useState<BackendCategoria[]>([]);
-  const [productos, setProductos] = useState<ComponentProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<string>('default');
-  const [page, setPage] = useState<number>(1);
-
-  const productsPerPage = 12;
-  const categoriaQuery = searchParams.get('categoria');
-  const busqueda = searchParams.get('q') || '';
-
-  const categoriaActivaId = useMemo(
-    () => resolverCategoriaDesdeQuery(categoriaQuery, categorias),
-    [categoriaQuery, categorias]
-  );
-
-  const categoriaActiva = useMemo(
-    () => categorias.find((c) => getCategoriaId(c) === categoriaActivaId),
-    [categorias, categoriaActivaId]
-  );
-
-  const categoriasPadre = useMemo(
-    () => categorias.filter((categoria) => Number(categoria.nivel) === 1),
-    [categorias]
-  );
-
-  const subcategoriasActivas = useMemo(() => {
-    if (!categoriaActivaId) return [];
-    const padreId = getCategoriaPadreId(categoriaActiva || {} as BackendCategoria)
-      || categoriaActivaId;
-    return categorias.filter((categoria) => getCategoriaPadreId(categoria) === padreId);
-  }, [categorias, categoriaActiva, categoriaActivaId]);
-
-  const cargarCategorias = useCallback(() => {
-    productosService
-      .listarCategorias()
-      .then((data) => setCategorias(data.filter((c) => c.estado !== false)))
-      .catch(() => toast.error('No se pudieron cargar las categorías'));
-  }, []);
-
-  useEffect(() => { cargarCategorias(); }, [cargarCategorias]);
-  // El admin cambió el catálogo: al recargar las categorías cambia `cargarProductos` y se vuelven a pedir los productos.
-  useContenidoPublicoEnVivo('catalogo', cargarCategorias);
-
-  const cargarProductos = useCallback(async (categoriaId?: string) => {
-    setLoading(true);
-    try {
-      const categoria = categorias.find((item) => getCategoriaId(item) === categoriaId);
-      const esPadre = Boolean(categoriaId && categoria && Number(categoria.nivel) === 1);
-      const ids = esPadre
-        ? [
-            categoriaId!,
-            ...categorias
-              .filter((item) => getCategoriaPadreId(item) === categoriaId)
-              .map((item) => getCategoriaId(item)),
-          ]
-        : [];
-      const data = esPadre
-        ? await productosService.listarParaCatalogoCategorias(ids)
-        : await productosService.listarParaCatalogo(categoriaId, { soloDestacados: false });
-      setProductos(data);
-    } catch {
-      toast.error('Error cargando productos');
-      setProductos([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [categorias]);
-
-  useEffect(() => {
-    cargarProductos(categoriaActivaId);
-    setPage(1);
-  }, [categoriaActivaId, cargarProductos]);
-
-  const filteredAndSortedProducts = useMemo(() => {
-    const palabras = normalizarBusqueda(busqueda).split(/\s+/).filter(Boolean);
-    const list = productos.filter((producto) => {
-      const texto = normalizarBusqueda(`${producto.name} ${producto.description || ''}`);
-      return palabras.every((palabra) => texto.includes(palabra));
-    });
-    switch (sortBy) {
-      case 'price-asc':
-        list.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-desc':
-        list.sort((a, b) => b.price - a.price);
-        break;
-      case 'name-asc':
-        list.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'name-desc':
-        list.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-      default:
-        break;
-    }
-    return list;
-  }, [productos, sortBy, busqueda]);
-
-  const currentProducts = useMemo(() => {
-    const startIndex = (page - 1) * productsPerPage;
-    return filteredAndSortedProducts.slice(startIndex, startIndex + productsPerPage);
-  }, [page, filteredAndSortedProducts]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredAndSortedProducts.length / productsPerPage));
-
-  const handleCategoryChange = (categoriaId: string | null): void => {
-    const params = new URLSearchParams(searchParams);
-    if (categoriaId) params.set('categoria', categoriaId);
-    else params.delete('categoria');
-    setSearchParams(params);
-    setPage(1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSearchChange = (value: string): void => {
-    const params = new URLSearchParams(searchParams);
-    if (value) params.set('q', value);
-    else params.delete('q');
-    setSearchParams(params, { replace: true });
-    setPage(1);
-  };
-
-  const handleSortChange = (value: string): void => {
-    setSortBy(value);
-    setPage(1);
-  };
-
-  const handlePageChange = (newPage: number): void => {
-    setPage(newPage);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleAddToCart = async (product: ComponentProduct): Promise<void> => {
-    const cartProduct: CommonProduct = {
-      id: product.id,
-      name: product.name,
-      description: product.description || '',
-      price: product.price,
-      image: product.image,
-      category: product.category || '',
-      stock: 100,
-      available: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    try {
-      await addToCart(cartProduct, 1);
-      toast.success(`${product.name} agregado al carrito`, { autoClose: 1500 });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Error agregando al carrito';
-      if (esErrorProductoRequiereColor(message)) {
-        toast.info(message, { autoClose: 3000 });
-        navigate(`/producto/${product.id}`);
-        return;
-      }
-      toast.error(message);
-    }
-  };
+  const {
+    busqueda,
+    loading,
+    categoriaActiva,
+    categoriaActivaId,
+    categoriasPadre,
+    subcategoriasActivas,
+    filteredAndSortedProducts,
+    currentProducts,
+    productsPerPage,
+    totalPages,
+    page,
+    sortBy,
+    handleCategoryChange,
+    handleSearchChange,
+    handleSortChange,
+    handlePageChange,
+    handleAddToCart,
+    irAlInicio,
+  } = useProductosPantalla();
 
   const descripcionCategoria = String(categoriaActiva?.descripcion || '').trim();
   const tituloCategoria = categoriaActiva?.nombre
@@ -366,7 +195,7 @@ export default function Productos(): React.ReactElement {
             <Button variant="outline" className="mt-4" onClick={() => handleCategoryChange(null)}>
               {busqueda.trim() ? 'Buscar en todas las categorías' : 'Ver todos los productos'}
             </Button>
-            <Button variant="link" className="mt-2 block mx-auto" onClick={() => navigate('/')}>
+            <Button variant="link" className="mt-2 block mx-auto" onClick={irAlInicio}>
               Volver al inicio
             </Button>
           </div>

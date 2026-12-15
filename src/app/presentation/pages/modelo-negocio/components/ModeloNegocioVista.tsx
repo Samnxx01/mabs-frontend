@@ -1,7 +1,9 @@
+import { resolverBannerFinal } from '@/app/services/contenido-publico/modeloNegocioVista';
+export { BANNER_RESPALDO, POSICION_BOTON, resolverBannerFinal } from '@/app/services/contenido-publico/modeloNegocioVista';
 import { Fragment } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { urlImagenBanner, type ModeloNegocioBanner, type ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
+import { type ModeloNegocioContenido } from '@/app/services/modeloNegocioService';
 import VideoYoutube from './VideoYoutube';
 import AffiliateBanner from '@/app/presentation/components/affiliate/AffiliateBanner';
 
@@ -12,32 +14,6 @@ const renderTextoEnriquecido = (texto: string) =>
             ? <strong key={i} className="text-foreground">{parte}</strong>
             : <Fragment key={i}>{parte}</Fragment>,
     );
-
-/** Lo que muestra el banner en cada campo que la parametrización deje vacío. */
-export const BANNER_RESPALDO: ModeloNegocioBanner = {
-    badge: 'Programa de Afiliados',
-    titulo: 'Transforma tu Pasión en Ganancias',
-    descripcion: '¿Te encanta el maquillaje y sueñas con tener tu propio negocio? Únete a nuestro programa de afiliados y obtén comisiones atractivas, capacitación constante y acceso a productos de éxito.',
-    textoBoton: 'Quiero Unirme',
-    imagen: '/assets/images/banner.jpg',
-};
-
-/** Posición predeterminada del botón sobre la imagen: abajo al centro. */
-export const POSICION_BOTON = { botonX: 50, botonY: 95 };
-
-/** Completa los campos vacíos del banner; lo usan la página pública y la vista previa del admin. */
-export const resolverBannerFinal = (banner?: ModeloNegocioBanner) => ({
-    badge: banner?.badge || BANNER_RESPALDO.badge,
-    titulo: banner?.titulo || BANNER_RESPALDO.titulo,
-    descripcion: banner?.descripcion || BANNER_RESPALDO.descripcion,
-    textoBoton: banner?.textoBoton || BANNER_RESPALDO.textoBoton,
-    imagen: urlImagenBanner(banner?.imagen || BANNER_RESPALDO.imagen),
-    imagenModo: banner?.imagenModo,
-    ajusteImagen: banner?.ajusteImagen,
-    sobreImagen: banner?.sobreImagen,
-    botonX: banner?.botonX ?? POSICION_BOTON.botonX,
-    botonY: banner?.botonY ?? POSICION_BOTON.botonY,
-});
 
 /** Render puro del contenido de /modelo-negocio; lo usan la página pública y el previsualizador del admin. */
 export default function ModeloNegocioVista({ contenido, compacto = false }: { contenido: ModeloNegocioContenido; compacto?: boolean }) {

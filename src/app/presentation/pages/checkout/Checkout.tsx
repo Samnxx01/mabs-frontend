@@ -9,7 +9,7 @@ import { type CartItem } from '@/types/common';
 import MembershipStepContent from '@/components/membership/MembershipStepContent';
 import CloudflareVerificacionModal, { CloudflareEstadoBadge } from '@/app/presentation/components/common/CloudflareVerificacionModal';
 import DatosFacturacionInvitadoModal from '@/app/presentation/components/carrito/DatosFacturacionInvitadoModal';
-import { clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
+
 import CheckoutConfirmacionDetalle from '@/app/presentation/components/checkout/CheckoutConfirmacionDetalle';
 import CheckoutCarritoVacio from '@/app/presentation/components/checkout/CheckoutCarritoVacio';
 import { useCheckout } from './hooks/useCheckout';
@@ -45,6 +45,7 @@ const CustomStepper = ({ activeStep }: StepperProps): React.ReactElement => (
 
 export default function Checkout(): React.ReactElement {
   const {
+    cambiarAperturaFacturacion, volverAlCarrito, volverAlPasoAnterior, seguirComprando,
     navigate,
     confirmarDatosFacturacion,
     cambiarCantidadLinea,
@@ -57,7 +58,6 @@ export default function Checkout(): React.ReactElement {
     subtotalSinIvaDirecto,
     nombreTercero,
     cloudflareGate,
-    pagoRechazadoRef,
     salirTrasPagoDeclinado,
     cancelarPedidoActivo,
     reintentarPagoDeclinado,
@@ -65,16 +65,10 @@ export default function Checkout(): React.ReactElement {
     seleccionarTerceroAlterno,
     retornoPago,
     activeStep,
-    setActiveStep,
     preparing,
     billingGuestOpen,
-    setBillingGuestOpen,
     datosTerceroSugeridos,
     facturarATerceroAlterno,
-    setFacturarATerceroAlterno,
-    modalSoloSeleccion,
-    setModalSoloSeleccion,
-    datosFacturacionSesion,
     pagoPreparado,
     cancelandoPedido,
     carritoIdPago,
@@ -108,13 +102,7 @@ export default function Checkout(): React.ReactElement {
     <div className="container min-w-0 max-w-4xl max-h-[100dvh] overflow-y-auto overscroll-y-contain sm:max-h-none sm:overflow-visible mx-auto py-8 px-4">
       <DatosFacturacionInvitadoModal
         open={billingGuestOpen}
-        onOpenChange={(open) => {
-          setBillingGuestOpen(open);
-          if (!open && modalSoloSeleccion && !datosFacturacionSesion?.esTerceroAlterno) {
-            setFacturarATerceroAlterno(false);
-            setModalSoloSeleccion(false);
-          }
-        }}
+        onOpenChange={cambiarAperturaFacturacion}
         persistDraft={false}
         initialData={facturarATerceroAlterno ? null : datosTerceroSugeridos}
         onContinue={confirmarDatosFacturacion}
@@ -249,14 +237,7 @@ export default function Checkout(): React.ReactElement {
                 <Button
                   variant="outline"
                   className="flex-1 h-12"
-                  onClick={() => {
-                    void (async () => {
-                      if (pagoRechazadoRef.current) {
-                        await salirTrasPagoDeclinado();
-                      }
-                      navigate('/carrito');
-                    })();
-                  }}
+                  onClick={volverAlCarrito}
                 >
                   Volver al carrito
                 </Button>
@@ -445,13 +426,7 @@ export default function Checkout(): React.ReactElement {
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-between mt-8 pt-4 border-t">
                 <Button
                   variant="ghost"
-                  onClick={() => {
-                    if (pagoRechazado) {
-                      void salirTrasPagoDeclinado();
-                      return;
-                    }
-                    setActiveStep(0);
-                  }}
+                  onClick={volverAlPasoAnterior}
                   disabled={paying || cancelandoPedido}
                 >
                   <ArrowLeft className="w-4 h-4 mr-1" /> Anterior
@@ -505,10 +480,7 @@ export default function Checkout(): React.ReactElement {
             <CardContent className="p-6 sm:p-10 flex justify-center">
               <CheckoutConfirmacionDetalle
                 pedido={pedidoConfirmado}
-                onSeguirComprando={() => {
-                  clearCheckoutSessionCompleta();
-                  navigate('/productos');
-                }}
+                onSeguirComprando={seguirComprando}
               />
             </CardContent>
           </Card>

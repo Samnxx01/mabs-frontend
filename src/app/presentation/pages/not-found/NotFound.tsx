@@ -1,9 +1,9 @@
-import { useNavigate } from 'react-router-dom';
+import { useNotFoundPublico } from '@/app/hooks/contenido-publico/useNotFoundPublico';
 import { Button } from '@/components/ui/button';
-import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
+
 
 export default function NotFound(): React.ReactElement {
-    const navigate = useNavigate();
+    const { irAlInicio } = useNotFoundPublico();
 
     return (
         <div className="fixed inset-0 flex flex-col items-center justify-center bg-background gap-6 px-6 text-center">
@@ -14,7 +14,7 @@ export default function NotFound(): React.ReactElement {
                     La ruta que intentas acceder no existe o fue movida.
                 </p>
             </div>
-            <Button onClick={() => navigate(getGovernedPublicHomePath(), { replace: true })}>
+            <Button onClick={irAlInicio}>
                 Ir al inicio
             </Button>
         </div>

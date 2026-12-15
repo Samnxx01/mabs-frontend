@@ -1,68 +1,14 @@
+import { useRecuperarContrasena } from '@/app/hooks/acceso/useRecuperarContrasena';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import { useEffect, useState } from 'react';
-import { fetchSplashLogo, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
-import { useTurnstile } from '@/app/hooks/useTurnstile';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { postRecuperacionSeguridadPasswordTodos } from '@/app/services/acceso/recuperarContrasenaService';
-
-const schema = z.object({
-    correo: z.string().email('Ingresa un correo electrónico válido'),
-});
-
-type FormData = z.infer<typeof schema>;
 
 export default function RecuperarContrasena() {
-    const captcha = useTurnstile('password-recovery');
-    const [enviado, setEnviado] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [errorApi, setErrorApi] = useState<string | null>(null);
-    const [correoEnviado, setCorreoEnviado] = useState('');
-    const [logoUrl, setLogoUrl] = useState<string | null>(null);
-
-    useEffect(() => {
-        let cancelado = false;
-        (async () => {
-            try {
-                const logoRes = await fetchSplashLogo(false);
-                const nextLogoUrl = resolveSplashLogoUrl(logoRes?.logo);
-                if (!cancelado && nextLogoUrl) setLogoUrl(nextLogoUrl);
-            } catch (error) {
-                console.warn('No se pudo cargar el logo publico para recuperar contraseña:', error);
-                if (!cancelado) setLogoUrl(null);
-            }
-        })();
-        return () => { cancelado = true; };
-    }, []);
-
-    const form = useForm<FormData>({
-        resolver: zodResolver(schema),
-        defaultValues: { correo: '' },
-    });
-
-    const onSubmit = async ({ correo }: FormData) => {
-        if (!captcha.ready) { setErrorApi('Completa la verificación de seguridad.'); return; }
-        setLoading(true);
-        setErrorApi(null);
-        try {
-            await postRecuperacionSeguridadPasswordTodos(correo, captcha);
-            setCorreoEnviado(correo);
-            setEnviado(true);
-        } catch (err: any) {
-            // El backend devuelve { msg: '...' } en errores
-            setErrorApi(err.message || 'No pudimos enviar el correo. Intenta nuevamente.');
-        } finally {
-            captcha.reset();
-            setLoading(false);
-        }
-    };
+    const { captcha, enviado, setEnviado, loading, errorApi, setErrorApi, correoEnviado, logoUrl, setLogoUrl, form, onSubmit } = useRecuperarContrasena();
 
     if (enviado) {
         return (

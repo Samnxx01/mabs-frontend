@@ -2,46 +2,16 @@ import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica'
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useProductCard } from '@/app/hooks/productos/publico/useProductCard';
+
 import type { ProductCardProps } from '@/types/components';
 import { formatCOP } from '@/lib/utils';
-import { useImagenCardGlobal } from '@/app/hooks/useImagenCardGlobal';
-import { getImagenCardStyle, resolveImagenCard } from '@/app/utils/imagenCard';
+
+import { getImagenCardStyle } from '@/app/utils/imagenCard';
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps): React.ReactElement {
-    // Eliminamos useTheme, isHovered, isSwatchHovered, y el manejo manual de onMouseEnter/onMouseLeave 
-    // en el componente principal, usando clases CSS de Tailwind group/group-hover.
+  const { isSwatchHovered, setIsSwatchHovered, imagenCard, handleProductClick, handleAddToCart, handleQuickView, handleImageError } = useProductCard({ product, onAddToCart });
 
-    // Mantenemos el estado de hover para el swatch si es necesario, pero simplificamos la lógica visual.
-    const [isSwatchHovered, setIsSwatchHovered] = useState<boolean>(false);
-    const navigate = useNavigate();
-    // Tamaño de imagen: override del producto o, si no tiene, el global del catálogo.
-    const imagenCardGlobal = useImagenCardGlobal();
-    const imagenCard = resolveImagenCard(product.imagenCard, imagenCardGlobal);
-
-    const handleProductClick = (): void => {
-        navigate(`/producto/${product.id}`);
-    };
-
-    const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>): void => {
-        e.stopPropagation();
-        if (typeof onAddToCart === 'function') {
-            onAddToCart(product);
-        }
-    };
-
-    const handleQuickView = (e: React.MouseEvent<HTMLButtonElement>): void => {
-        e.stopPropagation();
-        console.log('Quick view:', product.id);
-        navigate(`/producto/${product.id}`);
-    };
-
-    const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>): void => {
-        const target = e.target as HTMLImageElement;
-        target.onerror = null;
-        target.src = "https://placehold.co/400x320/f3f4f6/a3a3a3?text=IMG";
-    };
 
     return (
         // Reemplaza Card de MUI. Usamos 'group' para habilitar efectos de hover en cascada.

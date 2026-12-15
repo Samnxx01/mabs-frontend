@@ -11,7 +11,7 @@ const leer = (nombre, dirFuentes) => readFileSync(path.join(dirFuentes || carpet
 const REALES = {
   AuthProvider: /services\/sesion\/(usuarioSesionStorage|eventosSesion|perfilClienteSesion)|hooks\/sesion\//,
   BrandingProvider: /services\/branding\/|hooks\/branding\/|services\/sesion\/eventosSesion/,
-  Carrito: /services\/carrito\/|hooks\/carrito\/(useCheckoutCarrito|useManejadoresCarrito)/,
+  Carrito: /services\/carrito\/|hooks\/carrito\/(useCarritoPantalla|useCheckoutCarrito|useManejadoresCarrito)/,
   CartProvider: /services\/carrito\/|hooks\/carrito\/|components\/carrito\/(cartColorQtyCache|CartItemColores)/,
 };
 

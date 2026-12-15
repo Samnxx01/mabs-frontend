@@ -1,6 +1,7 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import { useState } from 'react';
-import { GalleryPost, FileType } from '@/types/posts';
+import { usePostCard } from '@/app/hooks/contenido-publico/usePostCard';
+import { formatDatePost as formatDate } from '@/app/services/contenido-publico/postVista';
+import { GalleryPost } from '@/types/posts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Heart, MessageCircle, Share2, Calendar } from 'lucide-react';
@@ -14,44 +15,9 @@ interface PostCardProps {
  * Componente de tarjeta de post estilo redes sociales
  */
 export default function PostCard({ post }: PostCardProps) {
-    // Las publicaciones aún no traen contadores del backend: se parte de 0 (el «me gusta» es solo de esta vista).
-    const [likes, setLikes] = useState(0);
-    const [liked, setLiked] = useState(false);
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
+    const { likes, liked, currentImageIndex, setCurrentImageIndex, handleLike, imageFiles, videoFiles } = usePostCard(post);
 
-    const handleLike = () => {
-        if (liked) {
-            setLikes(likes - 1);
-        } else {
-            setLikes(likes + 1);
-        }
-        setLiked(!liked);
-    };
-
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-
-        if (diffInHours < 1) {
-            return 'Hace unos minutos';
-        } else if (diffInHours < 24) {
-            return `Hace ${diffInHours} hora${diffInHours > 1 ? 's' : ''}`;
-        } else if (diffInHours < 48) {
-            return 'Hace 1 día';
-        } else {
-            return date.toLocaleDateString('es-ES', { 
-                day: 'numeric', 
-                month: 'long', 
-                year: 'numeric' 
-            });
-        }
-    };
-
-    const imageFiles = post.files.filter(f => f.type === FileType.IMAGE);
-    const videoFiles = post.files.filter(f => f.type === FileType.VIDEO);
-
-    return (
+return (
         <Card className="shadow-md hover:shadow-lg transition-shadow">
             {/* Header del post */}
             <CardHeader className="pb-3">

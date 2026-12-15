@@ -1,56 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Sparkles, ArrowRight, Mail, KeyRound, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getGovernedAccountActivationPath } from '@/app/services/governedNavigation';
-import { fetchPerfilCorporativoPublico } from '@/app/services/perfilCorporativoPublicoService';
-
-const resolveRedirectPath = (params: URLSearchParams): string => {
-    const requestedPath = String(
-        params.get('redirect') || params.get('returnTo') || ''
-    ).trim();
-
-    return requestedPath.startsWith('/')
-        && !requestedPath.startsWith('//')
-        && !requestedPath.includes('\\')
-        ? requestedPath
-        : '';
-};
+import { useActivacionCuenta } from '@/app/hooks/acceso/useActivacionCuenta';
 
 export default function ActivacionCuenta() {
-    const [params] = useSearchParams();
-    const navigate = useNavigate();
-    const [visible, setVisible] = useState(false);
-    const [razonSocialPublica, setRazonSocialPublica] = useState('');
-    const [correoCorporativoPublico, setCorreoCorporativoPublico] = useState('');
-
-    const nombre = params.get('nombre') ?? '';
-    const error = params.get('error'); // 'token-invalido' | 'ya-verificado' | 'servidor' | null
-    const redirectPath = resolveRedirectPath(params) || getGovernedAccountActivationPath();
-    const redirectLabel = String(params.get('redirectLabel') || '').trim();
-
-    useEffect(() => {
-        const t = setTimeout(() => setVisible(true), 8000);
-        return () => clearTimeout(t);
-    }, []);
-
-    useEffect(() => {
-        let active = true;
-        void fetchPerfilCorporativoPublico()
-            .then((response) => {
-                if (!active) return;
-                setRazonSocialPublica(String(response?.perfil?.razon_social || '').trim());
-                setCorreoCorporativoPublico(
-                    String(response?.perfil?.direccion_empresa_relacion?.correo_empresa || '').trim(),
-                );
-            })
-            .catch(() => {
-                if (active) setRazonSocialPublica('');
-            });
-        return () => {
-            active = false;
-        };
-    }, []);
+    const { navigate, visible, razonSocialPublica, correoCorporativoPublico, nombre, error, redirectPath, redirectLabel } = useActivacionCuenta();
 
     const tituloBienvenida = razonSocialPublica
         ? nombre

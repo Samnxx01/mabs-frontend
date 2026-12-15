@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useCartQuantityInput } from '@/app/hooks/carrito/useCartQuantityInput';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,28 +24,7 @@ export default function CartQuantityInput({
   disabled = false,
   className,
 }: CartQuantityInputProps): React.ReactElement {
-  const [draft, setDraft] = useState(String(value));
-
-  useEffect(() => {
-    setDraft(String(value));
-  }, [value]);
-
-  const normalize = (raw: string): number => {
-    const parsed = Number.parseInt(String(raw).trim(), 10);
-    let next = Number.isFinite(parsed) ? parsed : min;
-    next = Math.max(min, next);
-    if (max != null) next = Math.min(max, next);
-    return next;
-  };
-
-  const commitDraft = (): void => {
-    const next = normalize(draft);
-    onChange(next);
-    setDraft(String(next));
-  };
-
-  const canDecrease = !disabled && value > min;
-  const canIncrease = !disabled && (max == null || value < max);
+  const { draft, setDraft, commitDraft, canDecrease, canIncrease, disminuir, aumentar } = useCartQuantityInput({ value, onChange, min, max, disabled });
 
   const buttonSize = size === 'sm' ? 'h-6 w-6' : 'h-10 w-10';
   const iconSize = size === 'sm' ? 'h-3 w-3' : 'h-4 w-4';
@@ -58,7 +38,7 @@ export default function CartQuantityInput({
         size="icon"
         className={cn(buttonSize, 'rounded-none')}
         disabled={!canDecrease}
-        onClick={() => onChange(Math.max(min, value - 1))}
+        onClick={disminuir}
       >
         <Minus className={iconSize} />
       </Button>
@@ -90,7 +70,7 @@ export default function CartQuantityInput({
         size="icon"
         className={cn(buttonSize, 'rounded-none')}
         disabled={!canIncrease}
-        onClick={() => onChange(max != null ? Math.min(max, value + 1) : value + 1)}
+        onClick={aumentar}
       >
         <Plus className={iconSize} />
       </Button>

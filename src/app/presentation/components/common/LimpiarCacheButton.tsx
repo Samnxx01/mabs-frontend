@@ -1,38 +1,22 @@
-import React, { useState } from 'react';
-import { Eraser } from 'lucide-react';
-import { toast } from 'react-toastify';
-import { Button } from '@/components/ui/button';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { limpiarNavegador } from '@/app/services/sesion/limpiarNavegador';
+import { useLimpiarCacheButton } from "@/app/hooks/publicas/useLimpiarCacheButton";
+import React from "react";
+import { Eraser } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+
 
 /**
  * Limpieza completa del navegador (sesión, cookies, storage, caché y service workers). Antes de ejecutar
  * muestra el detalle del proceso y pide confirmación.
  */
 const LimpiarCacheButton: React.FC = () => {
-    const [abierto, setAbierto] = useState(false);
-    const [limpiando, setLimpiando] = useState(false);
+  const {
+    abierto,
+    setAbierto,
+    limpiando,
+    handleLimpiar,
+  } = useLimpiarCacheButton();
 
-    const handleLimpiar = async () => {
-        if (limpiando) return;
-        setLimpiando(true);
-        try {
-            await limpiarNavegador();
-            toast.success('Caché, cookies y sesión limpiadas. Recargando...');
-            setTimeout(() => { window.location.href = '/'; }, 600);
-        } catch {
-            toast.error('No se pudo completar la limpieza de sesión. Revisa la conexión e intenta de nuevo.');
-            setLimpiando(false);
-        }
-    };
 
     return (
         <>
@@ -80,5 +64,6 @@ const LimpiarCacheButton: React.FC = () => {
         </>
     );
 };
+
 
 export default LimpiarCacheButton;

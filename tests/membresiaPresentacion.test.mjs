@@ -17,6 +17,7 @@ for (const archivo of ['Configuracionmembresia.tsx', 'Gestionmonedas.tsx', 'Zona
             ts.forEachChild(node, child => { if (contieneJsx(child)) contiene = true; });
             return contiene;
         }
+        const modelosDeHook = new Set();
         for (const statement of componente.body.statements) {
             if (ts.isReturnStatement(statement)) continue;
             if (ts.isIfStatement(statement)) {
@@ -26,12 +27,17 @@ for (const archivo of ['Configuracionmembresia.tsx', 'Gestionmonedas.tsx', 'Zona
             }
             assert.ok(ts.isVariableStatement(statement), 'La orquestación debe vivir fuera de la vista');
             for (const declaration of statement.declarationList.declarations) {
+                if (ts.isObjectBindingPattern(declaration.name) && declaration.initializer && ts.isIdentifier(declaration.initializer)) {
+                    assert.ok(modelosDeHook.has(declaration.initializer.text), 'Solo se permite desestructurar modelos producidos por hooks');
+                    continue;
+                }
                 if (declaration.initializer && ts.isArrowFunction(declaration.initializer)) {
                     assert.ok(contieneJsx(declaration.initializer), 'Los helpers locales de la vista deben renderizar JSX');
                     continue;
                 }
                 assert.ok(declaration.initializer && ts.isCallExpression(declaration.initializer));
                 assert.match(declaration.initializer.expression.getText(source), /^use[A-Z]/);
+                if (ts.isIdentifier(declaration.name)) modelosDeHook.add(declaration.name.text);
             }
         }
         const prohibidas = new Set(['useState', 'useEffect', 'useCallback', 'useMemo', 'fetch', 'apiFetch', 'apiFetchPublic']);

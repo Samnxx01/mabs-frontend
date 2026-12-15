@@ -24081,64 +24081,6 @@
         "path": "/api/config/permisos/corporativo/listar/catalogo/tenant/corporativo"
       }
     ],
-    "useCheckout": [
-      {
-        "method": "GET",
-        "path": "/api/carrito"
-      },
-      {
-        "method": "GET",
-        "path": "/api/carrito/:id"
-      },
-      {
-        "method": "POST",
-        "path": "/api/carrito/:id/abandonar-pago-declinado"
-      },
-      {
-        "method": "POST",
-        "path": "/api/carrito/:id/cancelar-pedido"
-      },
-      {
-        "method": "POST",
-        "path": "/api/carrito/:id/checkout"
-      },
-      {
-        "method": "POST",
-        "path": "/api/carrito/:id/facturacion"
-      },
-      {
-        "method": "POST",
-        "path": "/api/carrito/:id/pago/wompi"
-      },
-      {
-        "method": "POST",
-        "path": "/api/carrito/:id/reabrir-checkout"
-      },
-      {
-        "method": "GET",
-        "path": "/api/carrito/0/pago/estado"
-      },
-      {
-        "method": "GET",
-        "path": "/api/referido/attribution/resolve/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/referido/attribution/session/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/captcha/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/configuracion-publica"
-      },
-      {
-        "method": "GET",
-        "path": "/api/terceros/mi-contexto-facturacion"
-      }
-    ],
     "useConfigWebhookBrevoPanel": [
       {
         "method": "GET",
@@ -24549,16 +24491,6 @@
         "path": "/api/seguridad/pruebas/actualizar/registro/:id"
       }
     ],
-    "useHome": [
-      {
-        "method": "GET",
-        "path": "/api/productos/catalogo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/productos/categorias"
-      }
-    ],
     "useImportarRutasJson": [
       {
         "method": "POST",
@@ -24567,44 +24499,6 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/importar-json/capacidad"
-      }
-    ],
-    "useLogin": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/listar/logos/coporativo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/permisos/listar/usu/tenant/libres"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/captcha/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/configuracion-publica"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/admin"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "useLogosCorporativos": [
@@ -24643,70 +24537,6 @@
       {
         "method": "PUT",
         "path": "/api/config/parametrizacion/publico/logos/coporativa/:id"
-      }
-    ],
-    "useMembershipDashboard": [
-      {
-        "method": "GET",
-        "path": "/api/referido/listarMiMembresia"
-      },
-      {
-        "method": "POST",
-        "path": "/api/referido/membresias/:id/enviar-renovacion"
-      }
-    ],
-    "useMembershipPayment": [
-      {
-        "method": "GET",
-        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/membresia-pago/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/permisos/listar/usu/tenant/libres"
-      },
-      {
-        "method": "POST",
-        "path": "/api/membresia/seguridad/cancelar/enlace-pago"
-      },
-      {
-        "method": "GET",
-        "path": "/api/membresia/seguridad/consultar/estado/:id"
-      },
-      {
-        "method": "POST",
-        "path": "/api/membresia/seguridad/crear/crearmembresia/:id"
-      },
-      {
-        "method": "POST",
-        "path": "/api/membresia/seguridad/crear/mi-membresia/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/membresia/seguridad/listar/parametrizacion/membresia/referido"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/captcha/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/configuracion-publica"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/admin"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "useMetodosPagoParametrizacion": [
@@ -25213,46 +25043,6 @@
       {
         "method": "GET",
         "path": "/api/seguridad/config-estado-sistema"
-      }
-    ],
-    "useRecuperarContrasenaToken": [
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/listar/logos/coporativo"
-      },
-      {
-        "method": "POST",
-        "path": "/api/recuperacion/seguridad/cambio/password/todos"
-      },
-      {
-        "method": "GET",
-        "path": "/api/recuperacion/seguridad/password/validar"
-      }
-    ],
-    "useRegistro": [
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/listar/logos/coporativo"
-      },
-      {
-        "method": "GET",
-        "path": "/api/config/parametrizacion/widget/branding/publico"
-      },
-      {
-        "method": "POST",
-        "path": "/api/registro/client"
-      },
-      {
-        "method": "GET",
-        "path": "/api/registro/correo-disponible"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/captcha/publico"
-      },
-      {
-        "method": "GET",
-        "path": "/api/seguridad/configuracion-publica"
       }
     ],
     "useReglasContablesParametrizacion": [

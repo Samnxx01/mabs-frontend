@@ -1,10 +1,11 @@
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
+import { useDescargarComprobantePedido } from '@/app/hooks/checkout/useDescargarComprobantePedido';
+
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Check, Download, Loader2, ShoppingCart } from 'lucide-react';
-import { descargarComprobantePedidoPdfAlmacenado } from '@/app/utils/checkoutComprobantePdf';
+
 import CartItemColores from '@/app/presentation/components/carrito/CartItemColores';
 import type { CheckoutConfirmacionPedido } from '@/app/types/checkoutConfirmacion';
 
@@ -66,19 +67,7 @@ export default function CheckoutConfirmacionDetalle({
   pedido,
   onSeguirComprando,
 }: Props): React.ReactElement {
-  const [descargandoPdf, setDescargandoPdf] = useState(false);
-
-  const handleDescargarPdf = async (): Promise<void> => {
-    setDescargandoPdf(true);
-    try {
-      await descargarComprobantePedidoPdfAlmacenado(pedido);
-      toast.success('Comprobante PDF descargado (documento almacenado de forma permanente).');
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo generar el PDF');
-    } finally {
-      setDescargandoPdf(false);
-    }
-  };
+  const { descargandoPdf, handleDescargarPdf } = useDescargarComprobantePedido(pedido);
 
   return (
     <div className="w-full max-w-2xl text-left">

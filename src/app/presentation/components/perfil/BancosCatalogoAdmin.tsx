@@ -1,80 +1,35 @@
-import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
-import { Database, RefreshCcw } from 'lucide-react';
+import { useBancosCatalogoAdmin } from "@/app/hooks/publicas/useBancosCatalogoAdmin";
+import Precarga from "@/app/presentation/components/common/Precarga";
+import React from "react";
+import { Database, RefreshCcw } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-import type { ColombiaBankCatalogItem } from '@/types/common';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getPerfilSeguridadListarBancosColombia, postPerfilSeguridadSincronizacionBancosColombia } from '@/app/services/perfil/bancosCatalogoAdminService';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 const TIPO_ENTIDAD_LABELS: Record<string, string> = {
     '1': 'Banco',
     '4': 'Compañía de financiamiento',
 };
 
+
 const tipoEntidadLabel = (tipoEntidad: string | null): string =>
     tipoEntidad ? (TIPO_ENTIDAD_LABELS[tipoEntidad] || `Tipo ${tipoEntidad}`) : 'Solo en Wompi';
+
 
 interface BancosCatalogoAdminProps {
     token?: string;
 }
 
+
 export default function BancosCatalogoAdmin({ token }: BancosCatalogoAdminProps): React.ReactElement {
-    const [bancos, setBancos] = useState<ColombiaBankCatalogItem[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [syncing, setSyncing] = useState(false);
+  const {
+    bancos,
+    loading,
+    syncing,
+    handleSync,
+  } = useBancosCatalogoAdmin(token);
 
-    const loadBancos = async () => {
-        try {
-            setLoading(true);
-            const res = await getPerfilSeguridadListarBancosColombia(API_BASE_URL);
-
-            if (res?.ok) {
-                setBancos(Array.isArray(res.bancos) ? res.bancos : []);
-                return;
-            }
-
-            toast.error(res?.msg || 'No se pudo cargar el catálogo de bancos');
-        } catch (error) {
-            console.error('Error cargando catalogo de bancos:', error);
-            toast.error('Error cargando el catálogo de bancos');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSync = async () => {
-        try {
-            setSyncing(true);
-            const res = await postPerfilSeguridadSincronizacionBancosColombia(API_BASE_URL);
-
-            if (!res?.ok) {
-                toast.error(res?.msg || 'No se pudo sincronizar el catálogo');
-                return;
-            }
-
-            // La sincronización oficial es válida aunque Wompi falle (sin credenciales o sin respuesta): se avisa del motivo.
-            if (res?.wompi && res.wompi.sincronizado === false) {
-                toast.warning(`Catálogo oficial actualizado. IDs de Wompi sin sincronizar: ${res.wompi.msg || 'sin detalle'}`);
-            } else {
-                toast.success(res?.msg || 'Catálogo de bancos sincronizado');
-            }
-            setBancos(Array.isArray(res.bancos) ? res.bancos : []);
-        } catch (error) {
-            console.error('Error sincronizando catalogo de bancos:', error);
-            toast.error('Error sincronizando el catálogo de bancos');
-        } finally {
-            setSyncing(false);
-        }
-    };
-
-    useEffect(() => {
-        loadBancos();
-    }, [token]);
 
     return (
         <Card className="shadow-sm border-border bg-card">

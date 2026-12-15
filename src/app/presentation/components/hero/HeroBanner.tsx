@@ -1,155 +1,23 @@
+import { useHeroBanner } from '@/app/hooks/contenido-publico/useHeroBanner';
 import ImagenDinamica from '@/app/presentation/components/common/ImagenDinamica';
-import React, { useState, useEffect } from "react";
-import { useContenidoPublicoEnVivo } from "@/app/realtime/contenidoPublicoRealtime";
-import { useLocation, useNavigate } from "react-router-dom";
+import React from 'react';
+
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroBannerProps } from '@/types/components';
-import {
-    getPublicidadImageUrls,
-    getDiapositivaImageUrl,
-    obtenerPublicidadesActivas,
-    type PublicidadModal,
-} from '@/app/services/contenidoDestacadoService';
-import { richTextToPlain } from '@/app/utils/sanitizeRichText';
 
-interface Slide {
-    id: string;
-    /** Texto alternativo accesible; no se muestra sobre la imagen. */
-    titlePlain: string;
-    image: string;
-    ajusteImagen: 'COVER' | 'CONTAIN';
-    cta: string;
-    ctaLink: string;
-}
+
 
 /**
  * Cada contenido activo aporta sus imágenes al carrusel: una diapositiva por
  * imagen (hasta 4), con imagen completa y boton opcional parametrizado.
  */
-const toSlides = (publicidad: PublicidadModal, index: number): Slide[] => {
-    const base = {
-        ajusteImagen: publicidad.ajusteImagen === 'CONTAIN' ? 'CONTAIN' as const : 'COVER' as const,
-        titlePlain: richTextToPlain(publicidad.tittle),
-        cta: richTextToPlain(publicidad.buttonText),
-        ctaLink: String(publicidad.buttonLink || '').trim(),
-    };
-    const baseId = String(publicidad.iud || publicidad._id || index);
-    // Diapositivas parametrizadas: cada una trae su propio contenido.
-    const diapositivas = (publicidad.diapositivas || [])
-        .slice()
-        .sort((a, b) => Number(a.orden ?? 0) - Number(b.orden ?? 0));
-    if (diapositivas.length) {
-        return diapositivas.map((diapo, posicion) => ({
-            id: `${baseId}-d${posicion}`,
-            ajusteImagen: base.ajusteImagen,
-            titlePlain: richTextToPlain(diapo.tittle) || base.titlePlain,
-            cta: richTextToPlain(diapo.buttonText),
-            // Cada diapositiva conserva su propio destino, sin heredar el del registro.
-            ctaLink: String(diapo.buttonLink || '').trim(),
-            image: getDiapositivaImageUrl(diapo) || '',
-        }));
-    }
-    // Sin diapositivas: cada imagen de la galería es una diapositiva.
-    const imagenes = getPublicidadImageUrls(publicidad);
-    if (!imagenes.length) return [{ ...base, id: baseId, image: '' }];
-
-    return imagenes.map((image, posicion) => ({
-        ...base,
-        id: `${baseId}-${posicion}`,
-        image,
-    }));
-};
 
 export default function HeroBanner({
     onCtaClick,
     previewPath,
 }: HeroBannerProps & { previewPath?: string } = {}): React.ReactElement | null {
-    const [activeSlide, setActiveSlide] = useState<number>(0);
-    const [slides, setSlides] = useState<Slide[]>([]);
-    const navigate = useNavigate();
-    const location = useLocation();
-    // `previewPath` permite al admin previsualizar la ruta del home sin salir de su pantalla.
-    const rutaConsulta = previewPath || location.pathname;
-    // Se incrementa cuando el admin guarda cambios: dispara una nueva consulta silenciosa.
-    const [versionContenido, setVersionContenido] = useState(0);
-    useContenidoPublicoEnVivo('home-contenido', () => setVersionContenido((v) => v + 1));
-
-    // Las diapositivas son los contenidos activos con presentacion CARRUSEL
-    // asociados a esta ruta: nada va quemado en el componente.
-    useEffect(() => {
-        let activo = true;
-
-        const cargarSlides = async (): Promise<void> => {
-            const consultar = (comoVisitante: boolean, conRuta: boolean) => obtenerPublicidadesActivas({
-                path: rutaConsulta,
-                // Sin `seccionPath` se resuelven los carruseles que no tienen
-                // ruta asignada; al ser de tipo CARRUSEL su lugar es este banner.
-                ...(conRuta ? { seccionPath: rutaConsulta } : {}),
-                presentacion: 'CARRUSEL',
-                comoVisitante,
-            });
-
-            // Primero el carrusel propio de la ruta; si no hay, el que no tiene ruta.
-            const intentar = async (comoVisitante: boolean): Promise<PublicidadModal[]> => {
-                const porRuta = await consultar(comoVisitante, true);
-                return porRuta.length ? porRuta : consultar(comoVisitante, false);
-            };
-
-            let publicidades: PublicidadModal[] = [];
-            try {
-                publicidades = await intentar(false);
-            } catch (error) {
-                console.error('No se pudo cargar el carrusel con la sesion activa:', error);
-            }
-
-            if (!publicidades.length) {
-                try {
-                    publicidades = await intentar(true);
-                } catch (error) {
-                    console.error('No se pudo cargar el carrusel:', error);
-                }
-            }
-
-            if (!activo) return;
-            setSlides(publicidades.flatMap(toSlides).filter((slide) => Boolean(slide.image)));
-            setActiveSlide(0);
-        };
-
-        void cargarSlides();
-
-        return () => {
-            activo = false;
-        };
-    }, [rutaConsulta, versionContenido]);
-
-    const nextSlide = (): void => {
-        setActiveSlide((prev) => (slides.length ? (prev + 1) % slides.length : 0));
-    };
-
-    const prevSlide = (): void => {
-        setActiveSlide((prev) => (slides.length ? (prev - 1 + slides.length) % slides.length : 0));
-    };
-
-    const handleCtaClick = (slide: Slide): void => {
-        if (slide.ctaLink) {
-            if (/^https?:\/\//i.test(slide.ctaLink)) {
-                window.location.assign(slide.ctaLink);
-                return;
-            }
-            navigate(slide.ctaLink);
-            return;
-        }
-
-        if (onCtaClick) onCtaClick();
-    };
-
-    useEffect(() => {
-        if (slides.length < 2) return;
-        const interval = setInterval(nextSlide, 5000);
-        return () => clearInterval(interval);
-    }, [activeSlide, slides.length]);
-
+    const { activeSlide, setActiveSlide, slides, nextSlide, prevSlide, handleCtaClick } = useHeroBanner({ onCtaClick, previewPath });
     // Sin contenidos activos el carrusel no se muestra.
     if (!slides.length) return null;
 

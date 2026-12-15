@@ -1,4 +1,2 @@
-
-
-/** Tipos, constantes y utilidades de Home, separados del componente y de su hook. */
-export const PRODUCTS_PER_PAGE = 4;
+// Compatibilidad: implementación fuera de presentación.
+export { PRODUCTS_PER_PAGE } from '@/app/config/homeCatalogo';

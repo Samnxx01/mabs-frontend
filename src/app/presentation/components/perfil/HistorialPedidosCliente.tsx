@@ -1,16 +1,12 @@
-import Precarga from '@/app/presentation/components/common/Precarga';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
-import { Calendar, Check, Clock3, Package, Radio, Truck } from 'lucide-react';
-import carritoService from '@/app/services/carritoService';
-import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
-import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
-import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { useHistorialPedidosCliente, MiPedido } from "@/app/hooks/publicas/useHistorialPedidosCliente";
+import Precarga from "@/app/presentation/components/common/Precarga";
+import React from "react";
+import { Calendar, Check, Clock3, Package, Radio, Truck } from "lucide-react";
+import { formatearFechaHoraColombia } from "@/app/utils/fechaColombia";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
-type MiPedido = Awaited<ReturnType<typeof carritoService.listarMisPedidos>>['data'][number];
 
 const formatMoneda = (value: number, moneda: string): string => new Intl.NumberFormat('es-CO', {
   style: 'currency',
@@ -18,9 +14,11 @@ const formatMoneda = (value: number, moneda: string): string => new Intl.NumberF
   minimumFractionDigits: 0,
 }).format(value || 0);
 
+
 const formatFecha = (value?: string | null): string => value
   ? formatearFechaHoraColombia(value)
   : 'Sin fecha';
+
 
 function PedidoCard({ pedido }: { pedido: MiPedido }): React.ReactElement {
   const seguimiento = pedido.seguimiento;
@@ -104,31 +102,17 @@ function PedidoCard({ pedido }: { pedido: MiPedido }): React.ReactElement {
   );
 }
 
+
 export default function HistorialPedidosCliente(): React.ReactElement {
-  const [pedidos, setPedidos] = useState<MiPedido[]>([]);
-  const [loading, setLoading] = useState(true);
-  const realtimeConnected = useRealtimeConnectionStatus();
+  const {
+    pedidos,
+    loading,
+    realtimeConnected,
+    cargar,
+    pedidosActivos,
+    pedidosFinalizados,
+  } = useHistorialPedidosCliente();
 
-  const cargar = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
-    if (!silencioso) setLoading(true);
-    try {
-      const resp = await carritoService.listarMisPedidos({ limit: 100 });
-      setPedidos(resp.data || []);
-    } catch (error) {
-      if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar tus pedidos.');
-    } finally {
-      if (!silencioso) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void cargar(); }, [cargar]);
-  usePedidosAprobadosRealtime(async (evento) => {
-    const scopes = new Set(evento?.scopes || []);
-    if (scopes.has('pedidos') || scopes.has('seguimiento-cliente')) await cargar({ silencioso: true });
-  });
-
-  const pedidosActivos = useMemo(() => pedidos.filter((pedido) => pedido.seguimiento?.activo), [pedidos]);
-  const pedidosFinalizados = useMemo(() => pedidos.filter((pedido) => !pedido.seguimiento?.activo), [pedidos]);
 
   return (
     <Card className="border-border bg-card shadow-sm">

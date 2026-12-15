@@ -1,7 +1,2 @@
-
-
-/** Tipos, constantes y utilidades de Navbar, separados del componente y de su hook. */
-export interface MenuItem {
-    label: string;
-    path: string;
-}
+// Fachada de compatibilidad: la implementación vive fuera de presentación.
+export type { MenuItem } from "@/app/types/publicas/navbar";
