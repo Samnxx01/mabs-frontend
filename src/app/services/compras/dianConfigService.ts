@@ -36,10 +36,21 @@ export interface ResolucionForm {
   claveTecnica: string;
   claveTecnicaConfigurada: boolean;
   secuenciaCodigo: string;
+  /** CONSECUTIVO: el número DIAN es el de la secuencia; DESDE_RANGO: rangoDesde + consecutivo - 1. */
+  modoNumeracion: ModoNumeracionDian;
   alertaPorcentajeRango: number | string;
   alertaDiasVencimiento: number | string;
   activa: boolean;
 }
+
+/** Cómo se arma el número DIAN de la factura desde el consecutivo de la secuencia. */
+export type ModoNumeracionDian = 'CONSECUTIVO' | 'DESDE_RANGO';
+
+/** Opciones del selector «Modo de numeración». */
+export const MODOS_NUMERACION_DIAN: ReadonlyArray<{ valor: ModoNumeracionDian; etiqueta: string }> = [
+  { valor: 'CONSECUTIVO', etiqueta: 'Consecutivo de la secuencia (1, 2, 3…)' },
+  { valor: 'DESDE_RANGO', etiqueta: 'Desde el inicio del rango (rango desde + consecutivo − 1)' },
+];
 
 /** Modelo del formulario de configuración (listo para pintar y para enviar). */
 export interface ConfigDianForm {
@@ -101,7 +112,7 @@ export interface ConfigDianCargada {
 /** Crea una resolución vacía para agregar en el formulario. */
 export const crearResolucionVacia = (): ResolucionForm => ({
   tipoDocumento: 'NOTA_CREDITO', numeroResolucion: '', fechaResolucion: '', prefijo: '', rangoDesde: '', rangoHasta: '',
-  vigenciaDesde: '', vigenciaHasta: '', claveTecnica: '', claveTecnicaConfigurada: false, secuenciaCodigo: '',
+  vigenciaDesde: '', vigenciaHasta: '', claveTecnica: '', claveTecnicaConfigurada: false, secuenciaCodigo: '', modoNumeracion: 'CONSECUTIVO',
   alertaPorcentajeRango: 90, alertaDiasVencimiento: 30, activa: true,
 });
 
@@ -129,6 +140,7 @@ export interface ResolucionDto {
   claveTecnica?: unknown;
   claveTecnicaConfigurada?: unknown;
   secuenciaCodigo?: unknown;
+  modoNumeracion?: unknown;
   alertaPorcentajeRango?: number | string;
   alertaDiasVencimiento?: number | string;
   activa?: unknown;
@@ -180,7 +192,7 @@ export const mapearConfigAForm = (d: ConfigDianDto | null | undefined): ConfigDi
       prefijo: String(r.prefijo ?? ''), rangoDesde: r.rangoDesde ?? '', rangoHasta: r.rangoHasta ?? '',
       vigenciaDesde: aInputFecha(r.vigenciaDesde), vigenciaHasta: aInputFecha(r.vigenciaHasta),
       claveTecnica: String(r.claveTecnica ?? ''), claveTecnicaConfigurada: Boolean(r.claveTecnicaConfigurada),
-      secuenciaCodigo: String(r.secuenciaCodigo ?? ''), alertaPorcentajeRango: r.alertaPorcentajeRango ?? 90,
+      secuenciaCodigo: String(r.secuenciaCodigo ?? ''), modoNumeracion: r.modoNumeracion === 'DESDE_RANGO' ? 'DESDE_RANGO' : 'CONSECUTIVO', alertaPorcentajeRango: r.alertaPorcentajeRango ?? 90,
       alertaDiasVencimiento: r.alertaDiasVencimiento ?? 30, activa: r.activa !== false,
     })),
     recepcion: {
@@ -205,7 +217,7 @@ export const prepararPayloadConfig = (f: ConfigDianForm): Record<string, unknown
   resoluciones: f.resoluciones.map((r) => ({
     tipoDocumento: r.tipoDocumento, numeroResolucion: r.numeroResolucion, fechaResolucion: r.fechaResolucion || null, prefijo: r.prefijo,
     rangoDesde: aNumero(r.rangoDesde), rangoHasta: aNumero(r.rangoHasta), vigenciaDesde: r.vigenciaDesde, vigenciaHasta: r.vigenciaHasta,
-    claveTecnica: r.claveTecnica, secuenciaCodigo: r.secuenciaCodigo || null,
+    claveTecnica: r.claveTecnica, secuenciaCodigo: r.secuenciaCodigo || null, modoNumeracion: r.modoNumeracion,
     alertaPorcentajeRango: aNumero(r.alertaPorcentajeRango), alertaDiasVencimiento: aNumero(r.alertaDiasVencimiento), activa: r.activa,
   })),
   recepcion: { ...f.recepcion, toleranciaValores: aNumero(f.recepcion.toleranciaValores) ?? 0, diasMaximosAntiguedadDocumento: aNumero(f.recepcion.diasMaximosAntiguedadDocumento) },

@@ -127,6 +127,20 @@ export interface DianReenvioResponse {
 
 // ── Llamadas API ──────────────────────────────────────────────────────────────
 
+/**
+ * Quita espacios, saltos de línea y caracteres invisibles de un CUFE pegado (p. ej. un salto de línea que el navegador
+ * convierte en espacio). Un espacio interno hacía que el CUFE «tuviera» 96 caracteres pero el backend lo rechazara.
+ */
+export const normalizarCufe = (texto: string): string => texto.replace(/[\s\u00A0\u00AD\u200B-\u200F\u2060\uFEFF]/g, '');
+
+/** Explica por qué un CUFE no es válido (96 caracteres hexadecimales) o devuelve null si lo es. */
+export const motivoCufeInvalido = (cufe: string): string | null => {
+  const raro = Array.from(cufe).find((c) => !/[0-9a-fA-F]/.test(c));
+  if (raro) return `El CUFE contiene un carácter no hexadecimal («${raro}», U+${raro.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')}). Solo se admiten 0-9 y a-f.`;
+  if (cufe.length !== 96) return `El CUFE debe tener exactamente 96 caracteres hexadecimales (tiene ${cufe.length}).`;
+  return null;
+};
+
 /** GET /api/dian/consultar/:cufe — consulta una factura por su CUFE (GetStatus) */
 export const consultarCufe = async (cufe: string): Promise<DianConsultaCufeResponse> => {
   return apiFetch(`/api/dian/consultar/${encodeURIComponent(cufe.trim())}`, {
@@ -142,20 +156,63 @@ export const consultarDesdeXml = async (xml: string): Promise<DianConsultaXmlRes
   });
 };
 
-/** POST /api/dian/test/enviar — genera XML, firma, envía al set de pruebas DIAN */
+/** Tiempo máximo de espera de un envío a la DIAN (el proxy del frontend corta a los 65 s; aquí se avisa antes). */
+export const PLAZO_ENVIO_PRUEBA_MS = 60_000;
+
+/** Campos que el backend exige para generar, firmar y enviar la factura de prueba. */
+const CAMPOS_ENVIO_PRUEBA = ['numFac', 'fecFac', 'horFac', 'valFac', 'valTot', 'ofe', 'adq', 'lineas'] as const;
+
+/**
+ * Interpreta el JSON escrito en la pestaña «Enviar prueba» y valida lo mínimo que el backend exige, para explicar el
+ * problema antes de gastar una petición. Devuelve el payload o el motivo por el que no sirve.
+ */
+export const interpretarPayloadPrueba = (texto: string): { payload: DianEnvioPruebaPayload } | { error: string } => {
+  let valor: unknown;
+  try {
+    valor = JSON.parse(texto);
+  } catch (e) {
+    const detalle = e instanceof Error ? ` (${e.message})` : '';
+    return { error: `El JSON del payload no es válido${detalle}. Corrígelo antes de enviar.` };
+  }
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) {
+    return { error: 'El payload debe ser un objeto JSON con los datos de la factura.' };
+  }
+  const objeto = valor as Record<string, unknown>;
+  const faltantes = CAMPOS_ENVIO_PRUEBA.filter((campo) => objeto[campo] == null || objeto[campo] === '');
+  if (faltantes.length) return { error: `Faltan campos obligatorios en el payload: ${faltantes.join(', ')}.` };
+  if (!Array.isArray(objeto.lineas) || objeto.lineas.length === 0) {
+    return { error: 'El payload debe incluir al menos una línea en «lineas».' };
+  }
+  return { payload: objeto as unknown as DianEnvioPruebaPayload };
+};
+
+/** Resume en una frase el resultado de un envío: lo que dijo la DIAN y, si no hay respuesta, el error. */
+export const resumenEnvioPrueba = (respuesta: DianEnvioResponse): string => {
+  const d = respuesta.data;
+  if (d?.ok) return d.statusDescription || 'La DIAN recibió la factura de prueba.';
+  return d?.error || d?.statusDescription || 'La DIAN no aceptó el envío de la factura de prueba.';
+};
+
+/** POST /api/dian/test/enviar — genera XML, firma, envía al set de pruebas DIAN (admite cancelar con `signal`). */
 export const enviarFacturaPrueba = async (
   payload: DianEnvioPruebaPayload,
+  { signal }: { signal?: AbortSignal } = {},
 ): Promise<DianEnvioResponse> => {
   return apiFetch('/api/dian/test/enviar', {
     method: 'POST',
     body: payload,
+    signal,
   });
 };
 
 /** GET /api/dian/test/estado/:zipKey — consulta estado del ZIP enviado */
-export const consultarEstadoZip = async (zipKey: string): Promise<DianZipEstadoResponse> => {
+export const consultarEstadoZip = async (
+  zipKey: string,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<DianZipEstadoResponse> => {
   return apiFetch(`/api/dian/test/estado/${encodeURIComponent(zipKey.trim())}`, {
     method: 'GET',
+    signal,
   });
 };
 

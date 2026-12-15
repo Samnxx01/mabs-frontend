@@ -1,6 +1,6 @@
 // Estado y acciones de la pestaña "Consultar CUFE".
 import { useState } from 'react';
-import { consultarCufe, type DianConsultaCufeResponse } from '@/app/services/dianService';
+import { consultarCufe, motivoCufeInvalido, normalizarCufe, type DianConsultaCufeResponse } from '@/app/services/dianService';
 
 /** Consulta del estado DIAN por CUFE, escrito o escaneado desde el QR. */
 export function useTabConsultarCufe() {
@@ -11,15 +11,16 @@ export function useTabConsultarCufe() {
   const [scannerAbierto, setScannerAbierto] = useState(false);
 
   const handleConsultar = async () => {
-    if (cufe.trim().length !== 96) {
-      setError('El CUFE debe tener exactamente 96 caracteres hexadecimales.');
+    const motivo = motivoCufeInvalido(cufe);
+    if (motivo) {
+      setError(motivo);
       return;
     }
     setLoading(true);
     setError(null);
     setResultado(null);
     try {
-      const res = await consultarCufe(cufe.trim());
+      const res = await consultarCufe(cufe);
       setResultado(res);
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Error al consultar DIAN');
@@ -30,14 +31,17 @@ export function useTabConsultarCufe() {
 
   const handleCufeEscaneado = (cufeDetectado: string) => {
     setScannerAbierto(false);
-    setCufe(cufeDetectado);
+    setCufe(normalizarCufe(cufeDetectado));
     setError(null);
     setResultado(null);
   };
 
+  /** Cada cambio (escrito o pegado) se guarda sin espacios ni caracteres invisibles. */
+  const cambiarCufe = (valor: string) => setCufe(normalizarCufe(valor));
+
   return {
     cufe,
-    setCufe,
+    cambiarCufe,
     loading,
     resultado,
     error,

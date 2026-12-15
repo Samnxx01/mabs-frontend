@@ -10,7 +10,7 @@ import { useTabConsultarCufe } from './hooks/useTabConsultarCufe';
 export function TabConsultarCufe() {
   const {
     cufe,
-    setCufe,
+    cambiarCufe,
     loading,
     resultado,
     error,
@@ -35,10 +35,9 @@ export function TabConsultarCufe() {
           <Input
             id="cufe-input"
             value={cufe}
-            onChange={e => setCufe(e.target.value)}
+            onChange={e => cambiarCufe(e.target.value)}
             placeholder="a3f2b1c4d5e6... (96 caracteres)"
             className="font-mono text-xs"
-            maxLength={96}
           />
           <Button
             variant="outline"

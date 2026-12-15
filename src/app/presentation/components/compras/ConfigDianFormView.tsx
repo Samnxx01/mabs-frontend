@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TIPOS_DOCUMENTO_DIAN, type AlertaResolucion, type ConfigDianForm, type ResolucionForm, type ResultadoNumero, type TipoDocumentoDian } from '@/app/services/compras/dianConfigService';
+import { MODOS_NUMERACION_DIAN, TIPOS_DOCUMENTO_DIAN, type AlertaResolucion, type ModoNumeracionDian, type ConfigDianForm, type ResolucionForm, type ResultadoNumero, type TipoDocumentoDian } from '@/app/services/compras/dianConfigService';
 import { BannerError, BannerInfo, CampoCheck, CampoInput, CampoSelect, ListaMensajes } from './CompraUi';
 import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
 
@@ -49,6 +49,8 @@ function FilaResolucion({ r, i, p }: { r: ResolucionForm; i: number; p: Props })
         <CampoInput etiqueta="Vigente desde" tipo="date" valor={r.vigenciaDesde} onCambio={(v) => e({ vigenciaDesde: v })} />
         <CampoInput etiqueta="Vigente hasta" tipo="date" valor={r.vigenciaHasta} onCambio={(v) => e({ vigenciaHasta: v })} />
         <CampoInput etiqueta="Clave técnica" tipo="password" valor={r.claveTecnica} onCambio={(v) => e({ claveTecnica: v })} ayuda={r.claveTecnicaConfigurada ? 'Configurada: déjela como está para conservarla.' : undefined} />
+        <CampoInput etiqueta="Código de secuencia" valor={r.secuenciaCodigo} onCambio={(v) => e({ secuenciaCodigo: v.toUpperCase() })} ayuda="Secuencia de venta (p. ej. INVOICES_ELECTRONIC) de la que sale el consecutivo." />
+        <CampoSelect etiqueta="Modo de numeración" valor={r.modoNumeracion} opciones={MODOS_NUMERACION_DIAN.map((m) => ({ valor: m.valor, etiqueta: m.etiqueta }))} onCambio={(v) => e({ modoNumeracion: v as ModoNumeracionDian })} />
         <CampoInput etiqueta="Alerta por rango (%)" tipo="number" valor={r.alertaPorcentajeRango} onCambio={(v) => e({ alertaPorcentajeRango: v })} />
         <CampoInput etiqueta="Alerta por vencimiento (días)" tipo="number" valor={r.alertaDiasVencimiento} onCambio={(v) => e({ alertaDiasVencimiento: v })} />
         <CampoCheck etiqueta="Activa" valor={r.activa} onCambio={(v) => e({ activa: v })} />
