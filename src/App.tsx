@@ -1,5 +1,6 @@
 import { BrowserRouter } from 'react-router-dom';
 import AttributionLifecycle from './app/hooks/useAttributionLifecycle';
+import { useConservarCampos } from './app/hooks/useConservarCampos';
 import LayoutRoutes from './app/router/LayoutRoutes';
 import { AuthProvider } from './app/providers/AuthProvider';
 import CartProvider from './app/providers/CartProvider';
@@ -17,6 +18,7 @@ import ReporteErrorModal from './app/presentation/components/common/ReporteError
 import SincronizadorEndpointsVista from './app/presentation/components/common/SincronizadorEndpointsVista';
 
 function App(): React.ReactElement {
+  useConservarCampos();
   return (
     <AuthProvider>
       <CorporateFavicon />

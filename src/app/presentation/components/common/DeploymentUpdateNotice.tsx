@@ -21,7 +21,7 @@ export default function DeploymentUpdateNotice(): React.ReactElement | null {
           <div>
             <p className="font-semibold">Hay una nueva actualización disponible</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Termina y guarda lo que estés haciendo. Después recarga la aplicación para usar la nueva versión.
+              Al recargar se conserva lo que escribiste, salvo contraseñas, claves y archivos, que tendrás que volver a ingresar. Guarda lo importante antes de recargar.
             </p>
           </div>
         </div>
