@@ -69,7 +69,7 @@ export function SubaccionesFormularioCard({ titulo, descripcion, apis, guardando
                   {api.motivo ? ` · Motivo: ${api.motivo}` : ''}
                 </p>
                 {api.relaciones ? <div className="space-y-1 text-xs">
-                  <p>Techo: {api.relaciones.techo.replaceAll('_', ' ')}</p>
+                  <p>Techo: {api.relaciones.techo.replace(/_/g, ' ')}</p>
                   {api.relaciones.herencias.length ? api.relaciones.herencias.map(h => <p key={h.origen + h.id} className="break-all">{h.origen}: {h.id}{h.usuarioId ? ' ? Usuario: ' + h.usuarioId : ' ? Tenant'}</p>) : <p>Sin herencia relacionada para esta vista y accion.</p>}
                 </div> : null}
               </div>

@@ -15,6 +15,7 @@ export interface RouteConfig {
 
 
 export interface AuthorizedRoutes {
+    privateStandaloneRoutes?: RouteConfig[];
     publicRoutes?: RouteConfig[];
     adminRoutes?: RouteConfig[];
     authRoutes?: RouteConfig[];

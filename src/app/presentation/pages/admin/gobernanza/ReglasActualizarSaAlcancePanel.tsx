@@ -75,9 +75,7 @@ function resolveSaMetaLabel(
 export function ReglasActualizarSaAlcancePanel({
   actorTsaJwt = '',
   actorTgJwt = '',
-  actorTcJwt = '',
-  saJerarquiaConCorporativo = false,
-  jerarquiaSaCounters = [],
+  actorTcJwt = '',  jerarquiaSaCounters = [],
   tenantSuperAdminsJerarquiaCounters = [],
   saOptions = [],
   selectedSaId,

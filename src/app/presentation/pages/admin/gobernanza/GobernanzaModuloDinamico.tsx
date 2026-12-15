@@ -53,6 +53,7 @@ function GobernanzaModuloOperational({
   hideSubmenuHeader = false,
   hideParametrizarMenu = false,
 }: Required<Pick<GobernanzaModuloDinamicoProps, 'menuState' | 'renderForm' | 'getCapabilities'>> & {
+  menuState: NonNullable<GobernanzaModuloDinamicoProps['menuState']>;
   getAuditoria?: GobernanzaModuloDinamicoProps['getAuditoria'];
   paginaComponent?: string;
   menuLayout?: GobernanzaModuloMenuLayout;

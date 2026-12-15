@@ -101,7 +101,7 @@ export function useTenantDbManager() {
 
   const [dlgEstadoSync, setDlgEstadoSync] = useState(false);
 
-  const [estadoSyncConfig, setEstadoSyncConfig] = useState<TenantDbConfig | null>(null);
+  const [estadoSyncConfig, ] = useState<TenantDbConfig | null>(null);
 
   const [dlgRemoverSync, setDlgRemoverSync] = useState(false);
 

@@ -1,0 +1,96 @@
+# Inventario de capas frontend
+
+Archivos analizados: 1571. Mayores de 2000 líneas: 0. HTTP en presentación: 0. Dependencias inversas: 0.
+
+El tamaño y el número de estados son señales para revisión manual; no prueban por sí solos una infracción de SOLID. Se incluyen hooks locales dentro de presentación. Este análisis sintáctico no certifica equivalencia funcional ni detecta todos los efectos indirectos.
+
+| Archivo | Líneas | Estados | Líneas HTTP | Dependencias hacia presentación |
+|---|---:|---:|---|---|
+| `app/hooks/admin/useHerenciaGlobalRegla.ts` | 187 | 12 |  |  |
+| `app/hooks/admin/useParametrizacionSeo.ts` | 94 | 11 |  |  |
+| `app/hooks/admin/usePoliticaBypassPanel.ts` | 173 | 13 |  |  |
+| `app/hooks/admin/useRolGlobalEditModal.ts` | 198 | 10 |  |  |
+| `app/hooks/admin/useRolesCorporativosModal.ts` | 119 | 11 |  |  |
+| `app/hooks/admin/useRolesGlobalesModal.ts` | 162 | 9 |  |  |
+| `app/hooks/admin/useTenantCorporativo.ts` | 256 | 10 |  |  |
+| `app/hooks/carrito/useEstadoCarrito.ts` | 421 | 10 |  |  |
+| `app/hooks/compras/useDevolucionesCompra.ts` | 163 | 11 |  |  |
+| `app/hooks/compras/useNotasCompra.ts` | 168 | 12 |  |  |
+| `app/hooks/gobernanza/support/useGobernanzaModuloMenu.ts` | 472 | 9 |  |  |
+| `app/hooks/gobernanza/useGobernanzaModuloConfigView.ts` | 410 | 16 |  |  |
+| `app/hooks/gobernanza/useGobernanzaModuloParametrizar.ts` | 914 | 21 |  |  |
+| `app/hooks/gobernanza/useReglasDesactivadasDios.ts` | 110 | 11 |  |  |
+| `app/hooks/gobernanza/useReglasEliminarDios.ts` | 208 | 15 |  |  |
+| `app/hooks/gobernanza/useReglasListarDios.ts` | 92 | 9 |  |  |
+| `app/hooks/gobernanza/useReglasTg.ts` | 167 | 12 |  |  |
+| `app/hooks/gobernanza/useTenantGobernanzaCentro.ts` | 222 | 13 |  |  |
+| `app/hooks/perfil/usePerfil.ts` | 305 | 17 |  |  |
+| `app/hooks/useConfigCorporativo.ts` | 513 | 22 |  |  |
+| `app/hooks/useConfiguracionMembresia.ts` | 474 | 32 |  |  |
+| `app/hooks/useDireccionCorporativa.ts` | 174 | 13 |  |  |
+| `app/hooks/useGestionProductos.ts` | 1079 | 54 |  |  |
+| `app/hooks/useInventario.ts` | 1981 | 64 |  |  |
+| `app/hooks/useParametrosGobernanza.ts` | 1460 | 76 |  |  |
+| `app/hooks/useTenantUsuarios.ts` | 185 | 13 |  |  |
+| `app/hooks/useZonaCriticaMembresia.ts` | 124 | 11 |  |  |
+| `app/modules/afiliado-permisos/hooks/useMarcoPermisosParametrizacion.ts` | 408 | 16 |  |  |
+| `app/modules/claves-sistema/hooks/useClavesSistema.ts` | 130 | 10 |  |  |
+| `app/modules/subacciones-permisos/hooks/useSubaccionesPermisos.ts` | 207 | 9 |  |  |
+| `app/presentation/components/admin/usuarios-tenant/hooks/useUsuariosTenantJerarquiaListadoModal.ts` | 154 | 10 |  |  |
+| `app/presentation/components/carrito/hooks/useDatosFacturacionInvitadoModal.ts` | 326 | 14 |  |  |
+| `app/presentation/components/navbar/hooks/useNavbar.ts` | 352 | 9 |  |  |
+| `app/presentation/components/nomina/hooks/useCalculoNominaForm.ts` | 171 | 13 |  |  |
+| `app/presentation/components/perfil/hooks/useCuentaBancariaForm.ts` | 232 | 10 |  |  |
+| `app/presentation/components/perfil/hooks/usePerfilClienteForm.ts` | 327 | 18 |  |  |
+| `app/presentation/pages/admin/ParametrizacionContable/hooks/useReglasContablesParametrizacion.ts` | 437 | 26 |  |  |
+| `app/presentation/pages/admin/ParametrizacionGenyProcent/hooks/useParametrizacionGenyProcent.ts` | 442 | 28 |  |  |
+| `app/presentation/pages/admin/ParametrizacionMembresia/hooks/useAuditoriaCorreoActivacionDialog.ts` | 170 | 13 |  |  |
+| `app/presentation/pages/admin/ParametrizacionMembresia/hooks/useConfigWebhookBrevoPanel.ts` | 138 | 13 |  |  |
+| `app/presentation/pages/admin/ParametrizacionPagos/hooks/useMetodosPagoParametrizacion.ts` | 189 | 16 |  |  |
+| `app/presentation/pages/admin/components/dian-consulta/hooks/useTabTrazabilidad.ts` | 106 | 10 |  |  |
+| `app/presentation/pages/admin/components/hooks/useCatalogosParametrizacionModal.ts` | 150 | 9 |  |  |
+| `app/presentation/pages/admin/components/hooks/useConfigComprobante.ts` | 172 | 11 |  |  |
+| `app/presentation/pages/admin/components/hooks/useConfigFicales.ts` | 369 | 13 |  |  |
+| `app/presentation/pages/admin/components/hooks/useConfigInventario.ts` | 417 | 15 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioComprobanteEntradaVistaModal.ts` | 209 | 9 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioEstadoOrdenCompraConfigModal.ts` | 241 | 10 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioFormulariosTenantModal.ts` | 1131 | 26 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioOrdenCompraModal.ts` | 590 | 10 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioOrdenComprasTab.ts` | 385 | 18 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioProveedorModal.ts` | 338 | 14 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioSkuCatalogoModal.ts` | 434 | 22 |  |  |
+| `app/presentation/pages/admin/components/hooks/useInventarioTrmConfiguracionTab.ts` | 267 | 15 |  |  |
+| `app/presentation/pages/admin/components/hooks/usePerfilesUsuariosModal.ts` | 140 | 10 |  |  |
+| `app/presentation/pages/admin/components/hooks/useTercerosCrudModal.ts` | 190 | 12 |  |  |
+| `app/presentation/pages/admin/components/hooks/useTipoPersonaCrudSubModal.ts` | 139 | 9 |  |  |
+| `app/presentation/pages/admin/components/hooks/useVentaManualModal.ts` | 368 | 25 |  |  |
+| `app/presentation/pages/admin/components/hooks/useVentaWompiSecuenciaModal.ts` | 763 | 19 |  |  |
+| `app/presentation/pages/admin/components/reglas-contables/hooks/useAlcanceReglasOcModal.ts` | 112 | 9 |  |  |
+| `app/presentation/pages/admin/components/reglas-contables/hooks/useReglaContableFormSubmodal.ts` | 203 | 13 |  |  |
+| `app/presentation/pages/admin/hooks/useAuditoriaCrudPage.ts` | 81 | 9 |  |  |
+| `app/presentation/pages/admin/hooks/useContenedorParametrizacion.ts` | 654 | 41 |  |  |
+| `app/presentation/pages/admin/hooks/useCrearRuta.ts` | 98 | 10 |  |  |
+| `app/presentation/pages/admin/hooks/useDashboard.ts` | 777 | 48 |  |  |
+| `app/presentation/pages/admin/hooks/useEditarRuta.ts` | 188 | 16 |  |  |
+| `app/presentation/pages/admin/hooks/useEliminarRuta.ts` | 103 | 10 |  |  |
+| `app/presentation/pages/admin/hooks/useEnvioCorreos.ts` | 331 | 14 |  |  |
+| `app/presentation/pages/admin/hooks/useGestionPersonas.ts` | 286 | 11 |  |  |
+| `app/presentation/pages/admin/hooks/useGestionRutas.ts` | 1754 | 25 |  |  |
+| `app/presentation/pages/admin/hooks/useGestionRutasTiposNodo.ts` | 308 | 18 |  |  |
+| `app/presentation/pages/admin/hooks/useLogosCorporativos.ts` | 504 | 16 |  |  |
+| `app/presentation/pages/admin/hooks/usePaletaRutasPage.ts` | 396 | 24 |  |  |
+| `app/presentation/pages/admin/hooks/useParametrizacionCatologTenant.ts` | 797 | 28 |  |  |
+| `app/presentation/pages/admin/hooks/useParametrizacionDiseno.ts` | 285 | 9 |  |  |
+| `app/presentation/pages/admin/hooks/useParametrizacionMenu.ts` | 631 | 18 |  |  |
+| `app/presentation/pages/admin/hooks/useParametrizacionSeguridadAlertas.ts` | 162 | 15 |  |  |
+| `app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito.ts` | 526 | 44 |  |  |
+| `app/presentation/pages/admin/hooks/usePerfilCorporativo.ts` | 415 | 19 |  |  |
+| `app/presentation/pages/admin/hooks/usePoliticasRuntimePanel.ts` | 1490 | 43 |  |  |
+| `app/presentation/pages/admin/hooks/usePosMostrador.ts` | 216 | 15 |  |  |
+| `app/presentation/pages/admin/hooks/usePublicidadPanel.ts` | 810 | 31 |  |  |
+| `app/presentation/pages/admin/hooks/useRepresentanteEmpresarial.ts` | 261 | 14 |  |  |
+| `app/presentation/pages/admin/hooks/useTenantDbManager.ts` | 1489 | 56 |  |  |
+| `app/presentation/pages/admin/hooks/useUsuariosTenant.ts` | 430 | 30 |  |  |
+| `app/presentation/pages/checkout/hooks/useCheckout.ts` | 955 | 13 |  |  |
+| `app/presentation/pages/membresia/hooks/useMembershipPayment.ts` | 560 | 14 |  |  |
+| `app/presentation/pages/recuperar-contrasena/hooks/useRecuperarContrasenaToken.ts` | 135 | 9 |  |  |

@@ -158,7 +158,7 @@ export default function PostsParametrizables() {
                     <label className="block font-semibold mb-1">Imagen o video *</label>
                     <input type="file" accept="image/*,video/*" onChange={handleFileChange} />
                     <VistaPreviaMedia label="Archivo del post">
-                      {(form.file || form.filePreview) ? <ArchivoVistaPrevia file={form.file} url={form.filePreview} /> : null}
+                      {(form.file || form.filePreview) ? <ArchivoVistaPrevia file={form.file} url={form.filePreview ?? undefined} /> : null}
                     </VistaPreviaMedia>
                   </div>
                   <DialogFooter className="pt-2">

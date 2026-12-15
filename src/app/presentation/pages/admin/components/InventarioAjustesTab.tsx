@@ -123,7 +123,7 @@ export default function InventarioAjustesTab({
         <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <InventarioTipoAjusteSelect
             value={ajusteForm.tipoAjusteCodigo}
-            onChange={handleTipoChange}
+            onChange={(codigo, tipo) => handleTipoChange(codigo, tipo?.direccion)}
             disabled={saving}
             refreshKey={tiposAjusteRefreshKey}
           />

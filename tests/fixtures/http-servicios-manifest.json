@@ -99,7 +99,7 @@
  {
   "service": "src/app/services/perfil/cuentaBancariaFormService.ts",
   "component": "src/app/presentation/components/perfil/CuentaBancariaForm.tsx",
-  "fn": "getPerfilSeguridadListarBancosWompi",
+  "fn": "getPerfilSeguridadListarBancosCatalogo",
   "callee": "apiFetch",
   "params": [
    {
@@ -107,7 +107,7 @@
     "type": "string"
    }
   ],
-  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/bancos-wompi`, { method: 'GET' }"
+  "originalArgs": "`${API_BASE_URL}/perfil/seguridad/listar/bancos-colombia`, { method: 'GET' }"
  },
  {
   "service": "src/app/services/perfil/cuentaBancariaFormService.ts",

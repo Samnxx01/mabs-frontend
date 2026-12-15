@@ -1,3 +1,4 @@
+import type { VentaManualPreview, ReferidorBypass } from '@/app/types/ventaManual';
 import { apiFetch, axiosClient } from './api';
 import type { MetodoPagoPadre } from './metodoPagoService';
 import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
@@ -37,7 +38,7 @@ export const CARRITO_AJUSTADO_POR_REGLAS = 'CARRITO_AJUSTADO_POR_REGLAS';
 /** Evento de ventana: el CartProvider lo escucha para recargar el carrito ya ajustado. */
 export const CARRITO_AJUSTADO_EVENT = 'carrito-ajustado-por-reglas';
 
-const cartFetch = (endpoint: string, options: Parameters<typeof apiFetch>[1]) => {
+const cartFetch = (endpoint: string, options: NonNullable<Parameters<typeof apiFetch>[1]>) => {
   const hasToken = Boolean(getAuthToken());
   return apiFetch(endpoint, {
     ...options,
@@ -424,6 +425,7 @@ const carritoService = {
     options?: { transactionId?: string; reference?: string },
   ): Promise<{
     ok?: boolean;
+    mensajePago?: string;
     reference?: string;
     ventaReferencia?: string | null;
     facturaId?: string | null;
@@ -648,11 +650,11 @@ const carritoService = {
     return { total: Number(resp.total || 0), data: (resp.data || []) as VentaReferenciaAdmin[] };
   },
 
-  async previsualizarVentaManual(items: Array<Record<string, unknown>>): Promise<{ data: Record<string, any> }> {
+  async previsualizarVentaManual(items: Array<Record<string, unknown>>): Promise<{ data: VentaManualPreview }> {
     return apiFetch('/api/carrito/admin/venta-manual/previsualizar', { method: 'POST', body: { items } });
   },
 
-  async listarReferidoresBypassPipelineB(): Promise<{ data: Array<Record<string, any>> }> {
+  async listarReferidoresBypassPipelineB(): Promise<{ data: ReferidorBypass[] }> {
     return apiFetch('/api/carrito/admin/venta-manual/referidores', { method: 'GET' });
   },
 

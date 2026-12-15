@@ -161,7 +161,7 @@ export function expandTenantGlobalDescendants(tenants: TenantGlobalJerarquiaRow[
  * Filtrado de tenant globales para sesión SuperAdmin según rama del SA efectivo
  * (tenantjerarquiacounters: ancla + descendientes por tenantSuperAdmin).
  */
-export function filtrarTenantGlobalesPorJerarquiaSuperAdmin(tenantGlobales: TenantGlobalJerarquiaRow[], actorTenantSuper: string, _saJerarquiaTieneCorporativoEnCounters?: boolean): TenantGlobalJerarquiaRow[] {
+export function filtrarTenantGlobalesPorJerarquiaSuperAdmin<T extends TenantGlobalJerarquiaRow>(tenantGlobales: T[], actorTenantSuper: string, _saJerarquiaTieneCorporativoEnCounters?: boolean): T[] {
     const sa = String(actorTenantSuper || '').trim();
     if (!sa) {
         return tenantGlobales;

@@ -110,7 +110,7 @@ export default function Productos(): React.ReactElement {
       const esPadre = Boolean(categoriaId && categoria && Number(categoria.nivel) === 1);
       const ids = esPadre
         ? [
-            categoriaId,
+            categoriaId!,
             ...categorias
               .filter((item) => getCategoriaPadreId(item) === categoriaId)
               .map((item) => getCategoriaId(item)),

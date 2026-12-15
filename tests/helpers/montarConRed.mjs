@@ -54,9 +54,10 @@ function nombresImportados(archivos, especificador) {
 }
 
 /** @param {string} rutaComponente Ruta del .tsx relativa a la raíz del front. */
-export async function cargarPantalla(rutaComponente) {
+export async function cargarPantalla(rutaComponente, { componentesReales = [] } = {}) {
   const entrada = path.join(root, rutaComponente);
-  const leidos = new Set([entrada]);
+  const reales = new Set(componentesReales.map((p) => path.join(root, p)));
+  const leidos = new Set([entrada, ...reales]);
   const plugin = {
     name: 'pantalla-simulada',
     setup(b) {
@@ -71,12 +72,15 @@ export async function cargarPantalla(rutaComponente) {
         if (/(^@\/app\/services\/|^\.\.?\/(.*\/)?)api$/.test(p)) return { path: p, namespace: 'sim-api' };
         const base = p.startsWith('@/') ? path.join(srcDir, p.slice(2)) : p.startsWith('.') ? path.resolve(args.resolveDir, p) : null;
         const archivo = base && resolverArchivo(base);
+        if (archivo && reales.has(archivo)) return { path: archivo };
         // El catálogo de acciones gobernadas es de presentación (iconos): va simulado como los componentes.
         if (archivo && archivo.endsWith('.ts') && !/[\\/](components[\\/]ui|presentation[\\/]actions)[\\/]/.test(archivo)) return { path: archivo };
         return { path: p, namespace: 'sim-stub' };
       });
       b.onLoad({ filter: /.*/, namespace: 'sim-react' }, () => ({ contents: bloque('MOCK_REACT'), loader: 'js' }));
-      b.onLoad({ filter: /.*/, namespace: 'sim-jsx' }, () => ({ contents: bloque('MOCK_JSX'), loader: 'js' }));
+      b.onLoad({ filter: /.*/, namespace: 'sim-jsx' }, () => ({ contents: componentesReales.length
+        ? bloque('MOCK_JSX').replace('(type, props, key) => ({ type, props: props || {}, key })', `(type, props, key) => typeof type === "function" && ${JSON.stringify(componentesReales.map((p) => path.basename(p, '.tsx')))}.includes(type.name) ? type(props || {}) : ({ type, props: props || {}, key })`)
+        : bloque('MOCK_JSX'), loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'sim-toast' }, () => ({ contents: bloque('MOCK_TOAST'), loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'sim-api' }, () => ({ contents: MOCK_API, loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'sim-swal' }, () => ({ contents: MOCK_SWAL, loader: 'js' }));

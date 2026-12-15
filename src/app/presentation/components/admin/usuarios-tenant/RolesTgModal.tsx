@@ -17,7 +17,7 @@ type RolGlobal = { iud?: string; _id?: string; codigo: string; nombre: string; d
 type TenantSuperAdminPadre = { id: string; tenantSuperAdminId: string; codigoJerarquia?: string | null; rolId?: string | null; rolNombre?: string | null; corporativoNombre?: string | null };
 type Form = { id: string; codigo: string; nombre: string; descripcion: string; rolPadre: string; asignable: boolean; estado: boolean };
 const EMPTY: Form = { id: '', codigo: '', nombre: '', descripcion: '', rolPadre: '', asignable: true, estado: true };
-const idOf = (value: unknown): string => resolveEntityPublicId(value) || '';
+const idOf = (value: unknown): string => resolveEntityPublicId(value as Parameters<typeof resolveEntityPublicId>[0]) || '';
 
 export function RolesTgModal({ open, onClose }: { open: boolean; onClose: () => void }): React.ReactElement {
   const [roles, setRoles] = useState<RolGlobal[]>([]);

@@ -160,7 +160,7 @@ export function useMarcoPermisosParametrizacion() {
 
       if (accionesLista.length === 0) {
         toast.warn(
-          accRes?.message ||
+          ('message' in accRes ? accRes.message : undefined) ||
             'No se cargaron acciones HTTP. Verifique la colección acciones en BD o Gestión de rutas.'
         );
       }

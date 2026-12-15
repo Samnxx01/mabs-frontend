@@ -37,6 +37,7 @@ export interface ProfileShippingAddress {
 }
 
 export interface ProfileShippingAddressResponse extends ApiResponse {
+    msg?: string;
     ok: boolean;
     direccion: ProfileShippingAddress;
     requiereDireccion: boolean;

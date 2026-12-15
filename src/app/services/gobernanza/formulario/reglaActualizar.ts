@@ -64,7 +64,7 @@ export function estadoReglaActualizar({
   const reglaCargadaDoc = reglaCargadaId ? ruleCatalog[reglaCargadaId] : null;
   const docReglaSa = reglaCargadaDoc
     || (reglaPorSa ? ruleCatalog[reglaPorSa.id] : null);
-  const esReglaDiosSaSinTg = Boolean(
+  void Boolean(
     !soloLecturaActualizarGlobales
     && docReglaSa?.securityPlatform === true
     && reglaSinTenantGlobalMaterializado(docReglaSa),

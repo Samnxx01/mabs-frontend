@@ -62,7 +62,7 @@ export default function MetodoPagoFormSubmodal({
   const [submitting, setSubmitting] = useState(false);
   const [mediosDian, setMediosDian] = useState<CatalogoCodigo[]>([]);
   const { bancos: bancosCatalogo } = useBancosColombiaCatalogo();
-  const bancosActivos = bancosCatalogo.filter((banco) => banco.estado);
+  const bancosActivos = bancosCatalogo.filter((banco): banco is typeof banco & { sfcId: string } => banco.estado && typeof banco.sfcId === 'string');
 
   const cargarMediosDian = async (): Promise<void> => {
     try {

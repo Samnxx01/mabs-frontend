@@ -17,10 +17,10 @@ import { encodePublicIdForPath, normalizePublicIdForApi } from '@/app/utils/enti
 const CORPORATIVO_ROLES_PATH = `${AFILIADO_PERMISOS_PATHS.configBase}/permisos/corporativo/listar/roles/tenant/corporativo`;
 
 async function listarRolesDesdeCorporativo(): Promise<RolMarcoParametrizable[]> {
-  const res = await apiFetch<{ ok?: boolean; data?: Array<Record<string, unknown>> }>(
+  const res = await (apiFetch(
     CORPORATIVO_ROLES_PATH,
     { method: 'GET', useAuth: true }
-  );
+  ) as Promise<{ ok?: boolean; data?: Array<Record<string, unknown>> }>);
   return (res?.data ?? [])
     .map((r) => mapRolCorporativoAMarco(r))
     .filter((r) => r._id);
@@ -36,10 +36,10 @@ function normalizeRolesMarco(
 
 export const getRolesMarcoParametrizables = async (): Promise<RolesMarcoResponse> => {
   try {
-    const res = await apiFetch<RolesMarcoResponse>(AFILIADO_PERMISOS_PATHS.marcoRoles, {
+    const res = await (apiFetch(AFILIADO_PERMISOS_PATHS.marcoRoles, {
       method: 'GET',
       useAuth: true,
-    });
+    }) as Promise<RolesMarcoResponse>);
     const roles = normalizeRolesMarco(res?.roles);
     return { ...res, roles, total: roles.length };
   } catch (err: unknown) {
@@ -47,10 +47,10 @@ export const getRolesMarcoParametrizables = async (): Promise<RolesMarcoResponse
     if (!msg.includes('[404]')) throw err;
 
     try {
-      const activo = await apiFetch<MarcoActivoResponse & { roles?: RolMarcoParametrizable[] }>(
+      const activo = await (apiFetch(
         AFILIADO_PERMISOS_PATHS.marcoActivo(false, null, true),
         { method: 'GET', useAuth: true }
-      );
+      ) as Promise<MarcoActivoResponse & { roles?: RolMarcoParametrizable[] }>);
       if (activo?.roles?.length) {
         const roles = normalizeRolesMarco(activo.roles);
         return {
@@ -78,13 +78,13 @@ export const getMarcoAfiliadoActivo = async (
   rolCorporativoId?: string | null,
   bootstrap = true
 ): Promise<MarcoActivoResponse> => {
-  const res = await apiFetch<MarcoActivoResponse>(
+  const res = await (apiFetch(
     AFILIADO_PERMISOS_PATHS.marcoActivo(bootstrap, normalizePublicIdForApi(rolCorporativoId) || null),
     {
       method: 'GET',
       useAuth: true,
     }
-  );
+  ) as Promise<MarcoActivoResponse>);
   return {
     ...res,
     marco: normalizeMarcoPermisosAfiliado(res?.marco ?? null),

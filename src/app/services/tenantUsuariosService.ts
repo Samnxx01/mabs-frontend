@@ -301,6 +301,14 @@ export interface CreateUsuarioGlobalData {
     canReferir?: boolean;
 }
 
+export interface CreateUsuarioCorporativoData extends Omit<CreateUsuarioGlobalData, 'tenantGlobalId'> {
+    tenantCorporativoId?: string;
+    tieneEstudios: boolean;
+    tipoContrato: string;
+    cargo?: string;
+    estudios?: string;
+}
+
 export interface CreateUsuarioSuperAdminData {
     tenantSuperAdminId?: string;
     correo: string;
@@ -384,7 +392,7 @@ export function sortTenantsSuperAdminOptions(
 /** Solo `auth.tenantScope.tenantSuperAdminId` del JWT (no fallback a rol.tenantSuperAdmin). */
 export function resolverTenantSuperAdminIdDesdeJwtScope(
     token: string | null | undefined,
-    user?: { auth?: { tenantScope?: { tenantSuperAdminId?: string } } } | null,
+    user?: { auth?: { tenantScope?: { tenantSuperAdminId?: string | null } } } | null,
 ): string {
     const fromUser = String(user?.auth?.tenantScope?.tenantSuperAdminId || '').trim();
     if (fromUser) return fromUser;

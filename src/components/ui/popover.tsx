@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "radix-ui"
+import { Slot } from "@radix-ui/react-slot"
 
 import { cn } from "@/lib/utils"
 
@@ -65,10 +66,12 @@ function PopoverTitle({ className, ...props }: React.ComponentProps<"h2">) {
 
 function PopoverDescription({
     className,
+    asChild = false,
     ...props
-}: React.ComponentProps<"p">) {
+}: React.ComponentProps<"p"> & { asChild?: boolean }) {
+    const Component = asChild ? Slot : "p"
     return (
-        <p
+        <Component
             data-slot="popover-description"
             className={cn("text-muted-foreground", className)}
             {...props}

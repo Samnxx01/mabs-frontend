@@ -1,2 +1,2 @@
 // Compatibilidad: implementaci?n compartida en la capa de hooks.
-export * from '@/app/hooks/gobernanza/useGobernanzaModuloTiposSections';
+export { useGobernanzaModuloTiposSections } from '@/app/hooks/gobernanza/useGobernanzaModuloTiposSections';

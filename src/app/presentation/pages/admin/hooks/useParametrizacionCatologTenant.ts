@@ -36,7 +36,7 @@ export function useParametrizacionCatologTenant() {
 
   const [nvlGlobales, setNvlGlobales] = useState<NvlGlobalItem[]>([]);
 
-  const [nvlParamConfigs, setNvlParamConfigs] = useState<NvlGlobalItem[]>([]);
+  const [, setNvlParamConfigs] = useState<NvlGlobalItem[]>([]);
 
   const [nvlSequenceModalOpen, setNvlSequenceModalOpen] = useState(false);
 

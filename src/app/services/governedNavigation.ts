@@ -79,7 +79,7 @@ const isAllowedByGovernance = (path: string, allowedPaths: string[]): boolean =>
 };
 
 const isDisallowedRootForAction = (
-  action: GovernedNavigationAction,
+  _action: GovernedNavigationAction,
   path: string
 ): boolean => {
   if (path !== '/') return false;

@@ -176,7 +176,7 @@ export default function DashboardVenta(): React.ReactElement {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {productos.map((producto) => (
-                                                    <SelectItem key={producto.iud} value={producto.iud}>
+                                                    <SelectItem key={producto.iud} value={producto.iud ?? ''}>
                                                         {producto.nombre}
                                                     </SelectItem>
                                                 ))}
@@ -382,12 +382,12 @@ export default function DashboardVenta(): React.ReactElement {
                         </CardHeader>
                         <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                             {productos.map((producto) => {
-                                const configurado = configMap.has(producto.iud);
+                                const configurado = typeof producto.iud === 'string' && configMap.has(producto.iud);
                                 return (
                                     <button
                                         key={producto.iud}
                                         type="button"
-                                        onClick={() => onSelectProducto(producto.iud)}
+                                        onClick={() => onSelectProducto(producto.iud ?? '')}
                                         className={`rounded-3xl border p-5 text-left transition ${selectedProductoId === producto.iud
                                             ? 'border-primary bg-primary/5 shadow-md'
                                             : 'border-slate-200 bg-card hover:border-slate-300 hover:shadow-sm'

@@ -39,7 +39,7 @@ const inicial: Draft = {
 const errMsg = (e: unknown, f: string) => (e instanceof Error ? e.message.replace(/^\[\d+\]\s*/, '') : f);
 
 export default function TarifaReglaContableFormSubmodal({
-  open, onOpenChange, saving = false, registro = null, onGuardada, tiposRefreshKey = 0, ambitosRefreshKey = 0,
+  open, onOpenChange, saving = false, registro = null, onGuardada, ambitosRefreshKey = 0,
 }: Props): React.ReactElement {
   const esEdicion = Boolean(registro?.codigo);
   // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.

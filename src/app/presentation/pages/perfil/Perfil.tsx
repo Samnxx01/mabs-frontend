@@ -129,7 +129,7 @@ export default function Perfil(): React.ReactElement {
                                 <AvatarImage
                                     key={previewImage || profileImageBlobUrl}
                                     src={previewImage || profileImageBlobUrl || ""}
-                                    alt={localUser.nombre}
+                                    alt={localUser.nombre ?? undefined}
                                     onError={(e) => {
                                         (e.target as HTMLImageElement).src =
                                             "https://placehold.co/120x120/E8E8E8/5C5C5C?text=U";

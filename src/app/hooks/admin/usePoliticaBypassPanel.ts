@@ -20,7 +20,7 @@ function isPoliticaBypassAlcanceItem(
   return Boolean(item && String(item.alcance || '').trim());
 }
 
-function filterAlcances(
+export function filterAlcances(
   items: (PoliticaBypassAlcanceItem | null | undefined)[] | null | undefined
 ): PoliticaBypassAlcanceItem[] {
   return (items ?? []).filter(isPoliticaBypassAlcanceItem);

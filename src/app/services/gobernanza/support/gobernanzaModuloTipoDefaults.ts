@@ -2,7 +2,6 @@ import { GOBERNANZA_MODULOS_CATALOGO } from '@/app/config/gobernanza/support/gob
 import { GOBERNANZA_TIPO_SECTION_EMPRESAS, GOBERNANZA_TIPO_SECTION_REGLAS_TG, GOBERNANZA_TIPO_SECTION_TENANT_GLOBAL, GOBERNANZA_TIPO_SECTION_TENANT_SUPER_ADMIN, } from '@/app/config/gobernanza/support/gobernanzaTipoSectionConstants';
 import { GOBERNANZA_PERMISOS_FORM_COMPONENTS } from '@/app/config/gobernanza/support/permisos-forms/gobernanzaPermisosFormRegistry';
 import { GOBERNANZA_REGLAS_FORM_COMPONENTS } from '@/app/config/gobernanza/support/reglas-forms/gobernanzaReglasFormRegistry';
-import type { EndpointSection } from '@/app/types/gobernanza/support/parametrosGobernanzaTypes';
 export const GOBERNANZA_MODULO_SECTION_NUEVA = '__nueva__';
 const SECTION_SLUG_REGEX = /^[a-z][a-z0-9-]{1,39}$/;
 /** Sections conocidas del catálogo local (fallback si la BD está vacía). */
@@ -22,7 +21,7 @@ export function canonicalGobernanzaTipoSection(section?: string | null): string 
     return GOBERNANZA_TIPO_SECTION_ALIASES[raw] || raw;
 }
 /** Hub / contenedor → section en gobernanzaModuloTipos (no confundir con section de gobernanzaModuloConfigs). */
-export const HUB_COMPONENT_SECTION: Record<string, EndpointSection | 'gobernanza'> = {
+export const HUB_COMPONENT_SECTION: Record<string, string> = {
     PermisosGlobal: 'permisos',
     ReglasTenant: 'reglas',
     ReglasTenantGlobal: GOBERNANZA_TIPO_SECTION_REGLAS_TG,
@@ -45,7 +44,7 @@ export const HUB_COMPONENT_FORMULARIO: Record<string, string> = {
     PermisosGlobal: 'GobernanzaPermisosFormByEndpoint',
     TenantGlobal: 'GobernanzaTenantFormByEndpoint',
 };
-export function sectionDesdeComponente(component?: string | null): EndpointSection | 'gobernanza' | '' {
+export function sectionDesdeComponente(component?: string | null): string {
     const key = String(component || '').trim();
     if (HUB_COMPONENT_SECTION[key])
         return HUB_COMPONENT_SECTION[key];
@@ -54,7 +53,7 @@ export function sectionDesdeComponente(component?: string | null): EndpointSecti
     return '';
 }
 export function defaultsTipoDesdeComponente(component?: string | null): {
-    section: EndpointSection | '';
+    section: string;
     codigo: string;
     formularioComponent: string;
 } {

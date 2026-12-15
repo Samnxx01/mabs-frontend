@@ -4,13 +4,7 @@ import { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
 /** Tipos, constantes y utilidades de VentaManualModal, separados del componente y de su hook. */
 export type Linea = { productoId: string; cantidad: number; colorPantone?: string };
 
-export type ImpuestoLinea = {
-  productoId: string; baseImponible: number; aplicaImpuesto: boolean;
-  detalleImpuestos: Array<{ codigo?: string; nombre?: string; tarifa?: number; valor: number }>;
-  totalImpuestos: number; totalConImpuestos: number;
-};
-
-export type ReferidorBypass = { id: string; nombre: string; correo: string; rol?: string; politica: { codigo: string; decision: string } };
+export type { ImpuestoLinea, ReferidorBypass } from '@/app/types/ventaManual';
 
 export type CiudadCatalogo = { ciudadId: string; nombre: string };
 

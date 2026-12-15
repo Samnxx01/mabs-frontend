@@ -157,7 +157,7 @@ function mapConsultaAResultado(
 
 async function resolverEstadoFinalPago(
   carritoId: string,
-  data: Record<string, unknown>,
+  data: Record<string, unknown> & { transaccion?: { id?: string } },
 ): Promise<{
   wompiStatus: string;
   referencia: string;
@@ -706,9 +706,7 @@ export function useCartCheckoutPayment(
       }
       if (estado === 'pendiente') {
         if (
-          paymentInfo.paymentMethod === 'nequi'
-          || paymentInfo.paymentMethod === 'card'
-          || paymentInfo.paymentMethod === 'qr'
+          ['nequi', 'card', 'qr'].includes(paymentInfo.paymentMethod)
         ) {
           setMonitoreandoPago(true);
           setPollCount(0);

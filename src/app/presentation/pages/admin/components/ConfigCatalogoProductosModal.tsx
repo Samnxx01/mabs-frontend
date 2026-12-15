@@ -70,7 +70,7 @@ export default function ConfigCatalogoProductosModal({
           value={config}
           onChange={patch}
           onSave={handleSave}
-          onReload={load}
+          onReload={async () => { await load(); }}
           loading={loading}
           saving={saving}
         />

@@ -47,9 +47,7 @@ function FieldCard({
 }
 
 export function GobernanzaModuloParametrizarFields({
-  state,
-  moduloSlug,
-  hideTipoSelector = false,
+  state,  hideTipoSelector = false,
 }: GobernanzaModuloParametrizarFieldsProps): React.ReactElement {
   const {
     label,

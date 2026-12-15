@@ -141,7 +141,8 @@ export function PoliticasItemForm({ estado }: { estado: PoliticasRuntimePanelEst
     const esCodigo = itemDraft.categoria === 'CODIGO';
     const esEfecto = itemDraft.categoria === 'EFECTO';
     const esReferencia = itemDraft.categoria === 'REFERENCIA';
-    const esSemanticaMotor = itemDraft.categoria === 'SEMANTICA_MOTOR';
+    // SEMANTICA_MOTOR ya se renderiz? en la rama anterior.
+    const esSemanticaMotor = false;
     const tituloCategoria = labelCategoriaCatalogo(itemDraft.categoria);
     const placeholderValor = esEfecto
       ? 'EJ: ALLOW_SOLO_LECTURA'
@@ -227,7 +228,7 @@ export function PoliticasItemForm({ estado }: { estado: PoliticasRuntimePanelEst
               </SelectContent>
             </Select>
           </div>
-          {itemDraft.categoria !== 'SEMANTICA_MOTOR' ? (
+          {!esSemanticaMotor ? (
             <div className="space-y-1">
               <Label className="text-xs">
                 Orden

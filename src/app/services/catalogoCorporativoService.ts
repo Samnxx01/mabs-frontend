@@ -51,7 +51,7 @@ export const catalogoCorporativoService = {
         });
     },
 
-    actualizar: async (id: string, payload: Partial<CrearCatalogoPayload>): Promise<{ ok: boolean; data: CatalogoCorporativo }> => {
+    actualizar: async (id: string, payload: Partial<CrearCatalogoPayload>): Promise<{ ok: boolean; msg?: string; data: CatalogoCorporativo }> => {
         return apiFetch(`${BASE}/modificar/catalogo/tenant/corporativo/${id}`, {
             method: 'PUT',
             body: payload,

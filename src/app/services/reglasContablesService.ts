@@ -74,6 +74,12 @@ export interface TenantAlcanceImpuesto {
 }
 
 export interface CatalogoCodigo {
+  auditoriaResumen?: {
+    ultimaAccion?: string;
+    usuarioCorreo?: string;
+    usuarioId?: { correo?: string; email?: string };
+    fecha?: string;
+  };
   iud?: string;
   _id?: string;
   dominio: string;

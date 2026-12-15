@@ -269,8 +269,8 @@ export function useInventarioOrdenCompraModal(props: InventarioOrdenCompraModalP
    */
   const aplicarTarifaImpuestoAutomatica = async (
     lineId: LineId,
-    sku: string,
-    productoId?: string,
+    _sku: string,
+    _productoId?: string,
     proveedorResolverId: string = proveedorId
   ): Promise<{ ok: boolean; tarifa: number; codigo: string | null; motivo: string | null }> => {
     if (!proveedorResolverId) {

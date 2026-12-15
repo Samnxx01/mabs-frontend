@@ -5,7 +5,9 @@ import { endpointIdDesdeComponente } from './permisos-forms/gobernanzaPermisosFo
 import { endpointIdDesdeComponenteReglas } from './reglas-forms/gobernanzaReglasFormRegistry';
 import { endpointIdDesdeComponenteTenant } from './tenant-forms/gobernanzaTenantFormRegistry';
 
-export type GobernanzaFormularioPorRutaProps = {
+import type { GobernanzaPermisosFormProps } from '@/app/services/gobernanza/support/permisos-forms/types';
+
+export type GobernanzaFormularioPorRutaProps = GobernanzaPermisosFormProps & {
   /** Sección gobernanza (default permisos). */
   section?: 'tenant' | 'permisos' | 'corporativo' | 'reglas';
   moduloSlug?: string;

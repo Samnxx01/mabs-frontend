@@ -1242,7 +1242,7 @@ const inventarioService = {
       numeroRemision?: string;
       numeroFacturaElectronico?: string;
       justificacion: string;
-      proveedor: { nombre: string; nit: string };
+      proveedor: { id?: string; nombre: string; nit: string };
       items: OrdenCompraItemLinea[];
     }
   ): Promise<InventarioOrdenCompra> {
@@ -1638,7 +1638,7 @@ const inventarioService = {
     nombre: string;
     direccion: TipoAjuste;
     descripcion?: string;
-    tipoMovimientoId: string;
+    tipoMovimientoId?: string;
     estado?: boolean;
   }): Promise<InventarioApiResult<InventarioTipoAjuste>> {
     const resp = await apiFetch('/api/inventario/ajustes/tipos', { method: 'POST', body: payload }) as ApiResponsePayload<InventarioTipoAjuste>;
@@ -1715,6 +1715,7 @@ const inventarioService = {
    * La usan: hooks/inventario/useCausalAjusteForm
    */
   async crearCausalAjuste(payload: {
+    tipoMovimientoId?: string;
     codigo?: string;
     nombre: string;
     descripcion?: string;
@@ -1734,6 +1735,7 @@ const inventarioService = {
   async actualizarCausalAjuste(
     codigo: string,
     payload: {
+      tipoMovimientoId?: string;
       nombre?: string;
       descripcion?: string;
       estado?: boolean;

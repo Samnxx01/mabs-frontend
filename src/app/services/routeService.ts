@@ -90,6 +90,7 @@ interface RouteTreeResponse {
 }
 
 interface HerenciaVista {
+    id?: string;
     _id?: string;
     iud?: string;
     path?: string;
@@ -225,7 +226,7 @@ const fetchHerenciaAdminPermitida = async (): Promise<HerenciaAdminPermitida> =>
                 if (vista.estadoRuta === false) return;
 
                 const layoutRaw = String(
-                    vista.layout?._id ? vista.layout : vista.layout || ''
+                    vista.layout || ''
                 ).trim();
                 if (layoutRaw && !isAdminLayout(layoutRaw)) return;
 
@@ -291,7 +292,9 @@ export interface RouteCatalogItem {
         descripcion?: string;
         order?: number;
     } | null;
-    accessType?: Array<{ _id: string; accessType: string; layout?: string }>;
+    accessType?: Array<string | { _id: string; accessType: string; layout?: string }>;
+    accionesPublicas?: string[];
+    accionesPrivadas?: string[];
     mostrarEnNavbarPublico?: boolean;
     mostrarEnSidebar?: boolean;
     mostrarEnMenuUsuario?: boolean;
@@ -498,6 +501,7 @@ const readTenantScopeAndRolFromStoredUser = (): {
         tenantSuperAdminId?: string;
     };
     rol: string;
+    esAfiliadoCliente?: boolean;
 } => {
     try {
         const raw = localStorage.getItem('user');
@@ -1526,7 +1530,6 @@ export const getAdminSidebarRoutes = async (): Promise<AdminNavItem[]> => {
         if (!result?.success || !Array.isArray(result?.data)) return [];
 
         const adminSource = result.data.filter((r) => r.estadoRuta && isAdminLayout(r.layout));
-        const hasHerenciaAdmin = herencia.idsPermitidos.size > 0 || herencia.pathsPermitidos.size > 0;
         const aplicarHerencia = await debeAplicarFiltroHerenciaSuperAdmin(actorTipo, herencia.tieneAsignacion);
         const isSuperadmin = actorTipo === 'SUPERADMIN';
         const filtrarPorHerencia = aplicarHerencia;
@@ -1591,7 +1594,6 @@ export const getAdminSidebarFallbackTree = async (actorTipo: AdminActorTipo): Pr
             r.mostrarEnSidebar !== false
         );
 
-        const hasHerenciaAdmin = herencia.idsPermitidos.size > 0 || herencia.pathsPermitidos.size > 0;
         const aplicarHerencia = await debeAplicarFiltroHerenciaSuperAdmin(effectiveActorTipo, herencia.tieneAsignacion);
         const isSuperAdminEff = effectiveActorTipo === 'SUPERADMIN';
         const filtrarPorHerencia = aplicarHerencia;

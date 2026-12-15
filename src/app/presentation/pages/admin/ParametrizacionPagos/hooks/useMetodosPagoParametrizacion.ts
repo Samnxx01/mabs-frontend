@@ -39,7 +39,7 @@ export function useMetodosPagoParametrizacion(props: MetodosPagoParametrizacionP
 
   const [listadoCatalogosOpen, setListadoCatalogosOpen] = useState(false);
 
-  const [eliminandoCodigo, setEliminandoCodigo] = useState<string | null>(null);
+  const [, setEliminandoCodigo] = useState<string | null>(null);
 
   const [catalogoDianOpen, setCatalogoDianOpen] = useState(false);
 

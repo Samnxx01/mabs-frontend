@@ -9,7 +9,11 @@ import { cargarPantalla, prepararVentana, serializarArbol } from './helpers/mont
 
 prepararVentana();
 const raiz = 'src/app/presentation/pages/admin';
-const Pantalla = await cargarPantalla(`${raiz}/GestionProductos.tsx`);
+const Pantalla = await cargarPantalla(`${raiz}/GestionProductos.tsx`, { componentesReales: [
+  `${raiz}/productos/GestionProductosListado.tsx`,
+  `${raiz}/productos/GestionProductoDialogo.tsx`,
+  `${raiz}/productos/GestionProductosCatalogosDialogos.tsx`,
+] });
 const ImagenCategoria = await cargarPantalla(`${raiz}/components/CategoriaImagenModal.tsx`);
 const ImagenProducto = await cargarPantalla(`${raiz}/components/ProductoImagenCardModal.tsx`);
 const Alcance = await cargarPantalla(`${raiz}/components/reglas-contables/AlcanceReglasProductosModal.tsx`);
@@ -267,4 +271,44 @@ test('botones de la barra: cada uno abre su diálogo', async () => {
   await m.asentar();
   const abiertos = m.buscar((n) => n.props.open === true && typeof n.props.onOpenChange === 'function' && n.type !== 'Dialog');
   assert.equal(abiertos.length, 5);
+});
+
+test('caso de catálogo: crea el padre antes de sus subcategorías y conserva la relación', async () => {
+  const creadas = [];
+  const m = montar(Pantalla, {}, { red: (url, opciones) => {
+    if (url === '/api/productos/categorias' && opciones.method === 'POST') {
+      creadas.push(opciones.body);
+      return { data: { ...opciones.body, _id: `nueva-${creadas.length}`, nivel: creadas.length === 1 ? 1 : 2, estado: true } };
+    }
+    return red(url, opciones);
+  } });
+  await m.asentar();
+  m.buscar((n) => n.type === 'GovernedButton' && n.props.children === 'Crear Categoría Padre')[0].props.onClick();
+  await m.asentar();
+  m.uno('Input', (p) => p.id === 'categoria-nombre').onChange({ target: { value: 'Padre nuevo' } });
+  await m.asentar();
+  m.boton('Agregar').onClick();
+  await m.asentar();
+  m.uno('Input', (p) => p.placeholder === 'Nombre de subcategoría 1').onChange({ target: { value: '  Hija nueva  ' } });
+  await m.asentar();
+  m.boton('Crear Categoría Padre').onClick();
+  await m.asentar();
+  assert.deepEqual(creadas, [
+    { nombre: 'Padre nuevo', descripcion: '', padre: null },
+    { nombre: 'Hija nueva', descripcion: '', padre: 'nueva-1' },
+  ]);
+  assert.ok(m.toasts.some((t) => t.tipo === 'success' && t.mensaje.includes('1 subcategoría')));
+  m.desmontar();
+});
+
+test('caso de edición: un formulario vacío no escribe ni cierra el diálogo', async () => {
+  const m = await nuevaPantalla();
+  m.buscar((n) => n.type === 'GovernedButton' && String(n.props.children).includes('Agregar Producto'))[0].props.onClick();
+  await m.asentar();
+  m.boton('Agregar Producto').onClick();
+  await m.asentar();
+  assert.equal(m.llamadas.filter((l) => l.args[1]?.method === 'POST').length, 0);
+  assert.ok(m.toasts.some((t) => t.tipo === 'error'));
+  assert.equal(m.uno('Input', (p) => p.id === 'precio').disabled, false);
+  m.desmontar();
 });

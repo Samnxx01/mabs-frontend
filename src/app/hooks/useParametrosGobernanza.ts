@@ -1,46 +1,43 @@
+import { crearSeleccionReglasGobernanza } from '@/app/hooks/gobernanza/crearSeleccionReglasGobernanza';
 import { crearSincronizacionGobernanza } from '@/app/hooks/gobernanza/crearSincronizacionGobernanza';
+import { useGobernanzaCatalogoCorporativo } from '@/app/hooks/gobernanza/useGobernanzaCatalogoCorporativo';
+import { useGobernanzaHerenciasEstado } from '@/app/hooks/gobernanza/useGobernanzaHerenciasEstado';
+import { useGobernanzaNavegacion } from '@/app/hooks/gobernanza/useGobernanzaNavegacion';
+import { useGobernanzaRecursosEstado } from '@/app/hooks/gobernanza/useGobernanzaRecursosEstado';
+import { useGobernanzaSincronizacionEstado } from '@/app/hooks/gobernanza/useGobernanzaSincronizacionEstado';
 import { crearContextoDiferido } from '@/app/utils/contextoDiferido';
 /** @module Estado y coordinacion de gobernanza. Los selectores de dominio viven en services/gobernanza. */
-import { GOBERNANZA_MODULO_PERMISOS, GOBERNANZA_MODULO_POLITICA_BYPASS, GOBERNANZA_MODULO_POLITICAS_RUNTIME, GOBERNANZA_MODULO_REGLAS, GOBERNANZA_MODULO_TENANT, gobernanzaModuloOperativoStub, type GobernanzaModuloConfig } from "@/app/config/gobernanza/support/gobernanzaModuloConfig";
-import { getGobernanzaModuloCatalogoLocal } from "@/app/config/gobernanza/support/gobernanzaModulosCatalog";
 import { crearCargaGobernanza } from "@/app/hooks/gobernanza/crearCargaGobernanza";
 import { crearFormulariosGobernanza } from "@/app/hooks/gobernanza/crearFormulariosGobernanza";
 import { crearHerenciasGobernanza } from "@/app/hooks/gobernanza/crearHerenciasGobernanza";
 import { runEndpointLogic } from "@/app/hooks/gobernanza/support/runEndpointLogic";
 import { useGobernanzaParametrizacionUi } from "@/app/hooks/gobernanza/support/useGobernanzaParametrizacionUi";
-import { useParametrosGobernanzaModuloMenu } from "@/app/hooks/gobernanza/support/useParametrosGobernanzaModuloMenu";
-import { useGobernanzaCargaInicialEffect, useGobernanzaCargaSelectsInlineEffect, useGobernanzaCatalogoCorporativoEffect, useGobernanzaCatalogoRefEffect, useGobernanzaContextoTenantEndpointEffect, useGobernanzaCorporativoAutomaticoEffect, useGobernanzaEndpointInicialEffect, useGobernanzaJerarquiaRecursosEffect, useGobernanzaNivelAutomaticoEffect, useGobernanzaPrefillActualizarTenantEffect, useGobernanzaPrefillTenantPropioEffect, useGobernanzaRefrescarHerenciasTrasCargaEffect, useGobernanzaSeccionBloqueadaEffect, useGobernanzaSeccionReglasEffect, useGobernanzaTargetActualizarEffect, useGobernanzaVistasPadreEffect } from "@/app/hooks/gobernanza/useGobernanzaCargaEffects";
-import { useGobernanzaActualizarHerenciaAdminEffect, useGobernanzaCatalogoPermisoUsuarioEffect, useGobernanzaPrecargaHerenciaAdminEffect, useGobernanzaPrecargaPermisoUsuarioEffect, useGobernanzaPrefillFormularioInlineEffect, useGobernanzaPrefillReglaDiosEffect, useGobernanzaRestaurarHerenciaAdminEffect, useGobernanzaScopePermisoUsuarioEffect, useGobernanzaSeleccionHerenciaUsuarioEffect, useGobernanzaSincronizarHerenciaAdminEffect, useGobernanzaVisibilidadHerenciaAdminEffect } from "@/app/hooks/gobernanza/useGobernanzaHerenciasEffects";
-import { useGobernanzaAccionesDiosInicialesEffect, useGobernanzaActualizarReglasPorSaEffect, useGobernanzaFiltroTenantReglasEffect, useGobernanzaHerenciaReglaCrearEffect, useGobernanzaPoliticasRuntimeEffect, useGobernanzaPrefillReglasTenantEffect, useGobernanzaPreseleccionReglaEndpointEffect, useGobernanzaRecorteCatalogoReglasEffect, useGobernanzaRecursosDiosInicialesEffect, useGobernanzaReglaPadreCrearEffect, useGobernanzaScopeActualizarReglasEffect, useGobernanzaSeleccionAccionesCrearEffect, useGobernanzaSeleccionVistasCrearEffect, useGobernanzaSuiteSeleccionadaEffect } from "@/app/hooks/gobernanza/useGobernanzaReglasEffects";
+import { useGobernanzaCargaInicialEffect,useGobernanzaCargaSelectsInlineEffect,useGobernanzaCatalogoCorporativoEffect,useGobernanzaCatalogoRefEffect,useGobernanzaContextoTenantEndpointEffect,useGobernanzaCorporativoAutomaticoEffect,useGobernanzaEndpointInicialEffect,useGobernanzaJerarquiaRecursosEffect,useGobernanzaNivelAutomaticoEffect,useGobernanzaPrefillActualizarTenantEffect,useGobernanzaPrefillTenantPropioEffect,useGobernanzaRefrescarHerenciasTrasCargaEffect,useGobernanzaSeccionBloqueadaEffect,useGobernanzaSeccionReglasEffect,useGobernanzaTargetActualizarEffect,useGobernanzaVistasPadreEffect } from "@/app/hooks/gobernanza/useGobernanzaCargaEffects";
+import { useGobernanzaActualizarHerenciaAdminEffect,useGobernanzaCatalogoPermisoUsuarioEffect,useGobernanzaPrecargaHerenciaAdminEffect,useGobernanzaPrecargaPermisoUsuarioEffect,useGobernanzaPrefillFormularioInlineEffect,useGobernanzaPrefillReglaDiosEffect,useGobernanzaRestaurarHerenciaAdminEffect,useGobernanzaScopePermisoUsuarioEffect,useGobernanzaSeleccionHerenciaUsuarioEffect,useGobernanzaSincronizarHerenciaAdminEffect,useGobernanzaVisibilidadHerenciaAdminEffect } from "@/app/hooks/gobernanza/useGobernanzaHerenciasEffects";
+import { useGobernanzaAccionesDiosInicialesEffect,useGobernanzaActualizarReglasPorSaEffect,useGobernanzaFiltroTenantReglasEffect,useGobernanzaHerenciaReglaCrearEffect,useGobernanzaPoliticasRuntimeEffect,useGobernanzaPrefillReglasTenantEffect,useGobernanzaPreseleccionReglaEndpointEffect,useGobernanzaRecorteCatalogoReglasEffect,useGobernanzaRecursosDiosInicialesEffect,useGobernanzaReglaPadreCrearEffect,useGobernanzaScopeActualizarReglasEffect,useGobernanzaSeleccionAccionesCrearEffect,useGobernanzaSeleccionVistasCrearEffect,useGobernanzaSuiteSeleccionadaEffect } from "@/app/hooks/gobernanza/useGobernanzaReglasEffects";
 import { useGobernanzaRealtime } from "@/app/realtime/useGobernanzaRealtime";
 import { useRealtimeConnectionStatus } from "@/app/realtime/useRealtimeConnectionStatus";
 import { conGuardiaRedireccion } from "@/app/router/redireccionRutasGuard";
-import { getCorporativoListarCatalogoTenantCorporativo, getPermisosCreacionAdminTenantGlobal, postConfigPermisosCorporativoInicializarCatalogo } from "@/app/services/admin/parametrosGobernanzaService";
+import { getPermisosCreacionAdminTenantGlobal } from "@/app/services/admin/parametrosGobernanzaService";
 import { crearSelectoresPermisosGobernanza } from "@/app/services/gobernanza/selectoresPermisosGobernanzaService";
 import { crearSelectoresReglasGobernanza } from "@/app/services/gobernanza/selectoresReglasGobernanzaService";
-import { resolverSaJerarquiaPosicion, resolverSaJerarquiaTieneCorporativoEnCounters, resolverSecurityPlatformDesdeTenantSa, type SaPosicionJerarquia } from "@/app/services/gobernanza/support/diosReglaAyudaHelpers";
+import { resolverSaJerarquiaPosicion,resolverSaJerarquiaTieneCorporativoEnCounters,resolverSecurityPlatformDesdeTenantSa,type SaPosicionJerarquia } from "@/app/services/gobernanza/support/diosReglaAyudaHelpers";
 import { diosReglaExecuteButtonClassName } from "@/app/services/gobernanza/support/diosReglaButtonStyles";
-import { type DiosRecursoRow, type DiosRecursoSuiteJerarquia } from "@/app/services/gobernanza/support/diosReglaRecursosJerarquia";
-import { esRutaHubGobernanzaPermisos, esRutaHubGobernanzaReglas, esRutaHubGobernanzaTenant, esRutaHubGobernanzaTenantGlobal, GOBERNANZA_TIPO_SECTION_PERMISOS_SA, GOBERNANZA_TIPO_SECTION_REGLAS_SA, GOBERNANZA_TIPO_SECTION_TENANT_GLOBAL, GOBERNANZA_TIPO_SECTION_TENANT_SUPER_ADMIN, normalizarGobernanzaMenuPath, resolverGobernanzaEndpointId } from "@/app/services/gobernanza/support/gobernanzaActionIds";
-import { type GobernanzaCapabilityContext } from "@/app/services/gobernanza/support/gobernanzaEndpointCapabilities";
-import { ENDPOINTS_BY_ID } from "@/app/services/gobernanza/support/gobernanzaEndpointCatalog";
+import { esRutaHubGobernanzaPermisos,esRutaHubGobernanzaReglas,esRutaHubGobernanzaTenant,esRutaHubGobernanzaTenantGlobal,GOBERNANZA_TIPO_SECTION_PERMISOS_SA,GOBERNANZA_TIPO_SECTION_REGLAS_SA,GOBERNANZA_TIPO_SECTION_TENANT_GLOBAL,GOBERNANZA_TIPO_SECTION_TENANT_SUPER_ADMIN } from "@/app/services/gobernanza/support/gobernanzaActionIds";
 import { gobernanzaEntityId } from "@/app/services/gobernanza/support/gobernanzaEntityId";
-import { validarGobernanzaModuloInline } from "@/app/services/gobernanza/support/gobernanzaModuloFormularioGuard";
-import { endpointSpecOperativoDesdeCatalogo } from "@/app/services/gobernanza/support/gobernanzaModuloMenuMappers";
-import { resolveReglaLegacyId, resolveReglaPublicId } from "@/app/services/gobernanza/support/gobernanzaReglaEntityId";
+import { resolveReglaLegacyId,resolveReglaPublicId } from "@/app/services/gobernanza/support/gobernanzaReglaEntityId";
 import { TENANT_SUPERADMIN_SCOPE_PREFIX } from "@/app/services/gobernanza/support/parametrosGobernanzaConstants";
 import { ENDPOINTS } from "@/app/services/gobernanza/support/parametrosGobernanzaEndpoints";
-import { fetchReglasTenantCached, invalidarReglasCache, invalidarSelectsGobernanzaCache, type HydrateBundle } from "@/app/services/gobernanza/support/parametrosGobernanzaHydrate";
-import { computeRuleCatalogPermisosDigest, findReglaPlataformaPorSuperAdmin, idsPermisoRefsCoinciden, isTenantSuperAdminScopeOption, normalizePermisoRefId, pickArray, toMongoIdQueryParam, type Accion, type CatalogSelection, type ContextOption, type GenericSelectOption, type HeredaGlobalOption, type HeredaScope, type NodoRuta, type PermisoItem, type ReglaOption, type SaJerarquiaMeta, type TenantCorporativoOption, type TenantGlobal, type Vista } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
-import { buildDominioPorSaMapFromSaMetas, findReglaTenantNoPlataformaPorSuperAdmin, normalizarTenantsSaMismoDominio, resolveDominioTenatPorSa } from "@/app/services/gobernanza/support/parametrosGobernanzaRuleCatalog";
+import { fetchReglasTenantCached,invalidarReglasCache,invalidarSelectsGobernanzaCache,type HydrateBundle } from "@/app/services/gobernanza/support/parametrosGobernanzaHydrate";
+import { computeRuleCatalogPermisosDigest,findReglaPlataformaPorSuperAdmin,isTenantSuperAdminScopeOption,pickArray,toMongoIdQueryParam,type Accion,type CatalogSelection,type ContextOption,type GenericSelectOption,type HeredaGlobalOption,type HeredaScope,type PermisoItem,type ReglaOption,type SaJerarquiaMeta,type TenantCorporativoOption,type TenantGlobal,type Vista } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
+import { buildDominioPorSaMapFromSaMetas,findReglaTenantNoPlataformaPorSuperAdmin,resolveDominioTenatPorSa } from "@/app/services/gobernanza/support/parametrosGobernanzaRuleCatalog";
 import { computePermisosCatalog } from "@/app/services/gobernanza/support/permisosCatalogLogic";
-import { resolverCadenaAscSa, type SaJerarquiaCounterIndice } from "@/app/services/gobernanza/support/saJerarquiaCounterFilter";
-import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from "@/app/services/politicasRuntimeService";
-import { type JerarquiaResponse } from "@/app/services/tenantUsuariosService";
-import { loadAllCardDesigns, persistAllCardDesigns, type GobernanzaCardDesign } from "@/app/types/gobernanza/support/gobernanzaCardDesignTypes";
-import type { EndpointSection, EndpointSpec, ParametrosGobernanzaProps, RunEndpointOpts } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { resolverCadenaAscSa,type SaJerarquiaCounterIndice } from "@/app/services/gobernanza/support/saJerarquiaCounterFilter";
+import { fetchPoliticasRuntimeCatalogo,type PoliticaRuntime } from "@/app/services/politicasRuntimeService";
+import { loadAllCardDesigns,persistAllCardDesigns,type GobernanzaCardDesign } from "@/app/types/gobernanza/support/gobernanzaCardDesignTypes";
+import type { EndpointSection,EndpointSpec,ParametrosGobernanzaProps,RunEndpointOpts } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
+import { useCallback,useMemo,useRef,useState } from "react";
+import { useLocation,useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenant', lockedSection = null, allowedEndpointIds, initialEndpointId = null, syncRouteWithEndpoint = false, onRouteEndpointClear, cardDesignQueryParam = 'diseno', enableCardDesignEditor = true, inlineModuloConfig: inlineModuloConfigProp = null, inlineModuloSlug, shellVariant = 'full', menuPath: menuPathProp, preferredActionId: preferredActionIdProp = null, operacionesHub = false, tipoSection: tipoSectionProp = null, singleFormInline = false, }: ParametrosGobernanzaProps) {
     const { sets: parametrizacionUiSets } = useGobernanzaParametrizacionUi();
@@ -119,28 +116,7 @@ export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenan
     const [tenantGlobales, setTenantGlobales] = useState<TenantGlobal[]>([]);
     const [tenantSuperAdminsJerarquiaCounters, setTenantSuperAdminsJerarquiaCounters] = useState<SaJerarquiaMeta[]>([]);
     const [jerarquiaSaCounters, setJerarquiaSaCounters] = useState<SaJerarquiaCounterIndice[]>([]);
-    const [diffPadreData, setDiffPadreData] = useState<{
-        faltanEnHijo: {
-            id: string;
-            codigo: string | null;
-            dominio: string | null;
-            tipo: string | null;
-            efecto: string | null;
-            activo: boolean;
-        }[];
-        totalFaltantes: number;
-        codigoPadre: string;
-        faltanVistas: {
-            id: string;
-            name: string | null;
-            path: string | null;
-        }[];
-        totalVistasHijoLeFaltan: number;
-    } | null>(null);
-    const [showDiffPadreModal, setShowDiffPadreModal] = useState(false);
-    const [diffPoliticasSel, setDiffPoliticasSel] = useState<Set<string>>(new Set());
-    const [diffVistasSel, setDiffVistasSel] = useState<Set<string>>(new Set());
-    const [aplicandoDiffPadre, setAplicandoDiffPadre] = useState(false);
+    const { diffPadreData, setDiffPadreData, showDiffPadreModal, setShowDiffPadreModal, diffPoliticasSel, setDiffPoliticasSel, diffVistasSel, setDiffVistasSel, aplicandoDiffPadre, setAplicandoDiffPadre } = useGobernanzaSincronizacionEstado();
     const [vistas, setVistas] = useState<Vista[]>([]);
     const [acciones, setAcciones] = useState<Accion[]>([]);
     const [reglas, setReglas] = useState<ReglaOption[]>([]);
@@ -186,46 +162,8 @@ export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenan
     const [, setTenantGlobalSelectsDebug] = useState<string>('');
     const [tenantCorpLoadingByEndpoint, setTenantCorpLoadingByEndpoint] = useState<Record<string, boolean>>({});
     const [tenantCorpErrorByEndpoint, setTenantCorpErrorByEndpoint] = useState<Record<string, string>>({});
-    const [herenciasUsuario, setHerenciasUsuario] = useState<any[]>([]);
-    const [herenciasExistentesPorTG, setHerenciasExistentesPorTG] = useState<Record<string, any[]>>({});
-    const [herenciasPorUsuario, setHerenciasPorUsuario] = useState<Record<string, any[]>>({});
-    const [loadingHerenciasPorUsuario, setLoadingHerenciasPorUsuario] = useState<Record<string, boolean>>({});
-    const [herenciaAsociadaOptionsByEndpoint, setHerenciaAsociadaOptionsByEndpoint] = useState<Record<string, GenericSelectOption[]>>({});
-    const [herenciaAsociadaDataByEndpoint, setHerenciaAsociadaDataByEndpoint] = useState<Record<string, Record<string, any>>>({});
-    const [vistasDesactivarSeleccion, setVistasDesactivarSeleccion] = useState<Record<string, string[]>>({});
-    const [syncInfoByEndpoint, setSyncInfoByEndpoint] = useState<Record<string, any>>({});
-    const [syncRunningByEndpoint, setSyncRunningByEndpoint] = useState<Record<string, boolean>>({});
-    const [herenciaDetalle, setHerenciaDetalle] = useState<any | null>(null);
-    const [reglasHerenciaSyncReport, setReglasHerenciaSyncReport] = useState<{
-        lineas: string[];
-        cambios: any[];
-        reglaSeleccionada?: {
-            id: string;
-            nombre: string;
-            fuente: string;
-            vistasAntes: number;
-            accionesAntes: number;
-            vistasDespues: number;
-            accionesDespues: number;
-        };
-        nuevasParametrizables?: any[];
-    } | null>(null);
-    const [reglasHerenciaSyncBusy, setReglasHerenciaSyncBusy] = useState(false);
-    const [crearReglasJerarquiaSyncing, setCrearReglasJerarquiaSyncing] = useState(false);
-    const [rutasJerarquia, setRutasJerarquia] = useState<NodoRuta[]>([]);
-    const [diosRecursosJerarquiaTree, setDiosRecursosJerarquiaTree] = useState<DiosRecursoSuiteJerarquia[]>([]);
-    const [diosRecursosJerarquiaFlat, setDiosRecursosJerarquiaFlat] = useState<DiosRecursoRow[]>([]);
-    const [diosRecursosJerarquiaLoading, setDiosRecursosJerarquiaLoading] = useState(false);
-    const [diosRecursosByFormId, setDiosRecursosByFormId] = useState<Record<string, DiosRecursoRow>>({});
-    const [suiteSelByEndpoint, setSuiteSelByEndpoint] = useState<Record<string, string>>({});
-    const [expandedModulos, setExpandedModulos] = useState<Set<string>>(new Set());
-    const [usuariosDestinoSel, setUsuariosDestinoSel] = useState<Record<string, string[]>>({});
-    const [usuariosDisponibles, setUsuariosDisponibles] = useState<Record<string, {
-        id: string;
-        label: string;
-    }[]>>({});
-    const [loadingUsuarios, setLoadingUsuarios] = useState<Record<string, boolean>>({});
-    const jerarquiaUsuariosRef = useRef<JerarquiaResponse | null>(null);
+    const { herenciasUsuario, setHerenciasUsuario, herenciasExistentesPorTG, setHerenciasExistentesPorTG, herenciasPorUsuario, setHerenciasPorUsuario, loadingHerenciasPorUsuario, setLoadingHerenciasPorUsuario, herenciaAsociadaOptionsByEndpoint, setHerenciaAsociadaOptionsByEndpoint, herenciaAsociadaDataByEndpoint, setHerenciaAsociadaDataByEndpoint, vistasDesactivarSeleccion, setVistasDesactivarSeleccion, syncInfoByEndpoint, setSyncInfoByEndpoint, syncRunningByEndpoint, setSyncRunningByEndpoint, herenciaDetalle, setHerenciaDetalle, reglasHerenciaSyncReport, setReglasHerenciaSyncReport, reglasHerenciaSyncBusy, setReglasHerenciaSyncBusy, crearReglasJerarquiaSyncing, setCrearReglasJerarquiaSyncing } = useGobernanzaHerenciasEstado();
+    const { rutasJerarquia, setRutasJerarquia, diosRecursosJerarquiaTree, setDiosRecursosJerarquiaTree, diosRecursosJerarquiaFlat, setDiosRecursosJerarquiaFlat, diosRecursosJerarquiaLoading, setDiosRecursosJerarquiaLoading, diosRecursosByFormId, setDiosRecursosByFormId, suiteSelByEndpoint, setSuiteSelByEndpoint, expandedModulos, setExpandedModulos, usuariosDestinoSel, setUsuariosDestinoSel, usuariosDisponibles, setUsuariosDisponibles, loadingUsuarios, setLoadingUsuarios, jerarquiaUsuariosRef } = useGobernanzaRecursosEstado();
     const hydrateLoadingPrevRef = useRef<boolean | null>(null);
     const hydrateSessionRef = useRef<{
         promise: Promise<void> | null;
@@ -244,49 +182,7 @@ export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenan
     });
     const hydrateBundlesLoadedRef = useRef<Set<HydrateBundle>>(new Set());
     const hydrateDeferredRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const [catalogSeedRunning, setCatalogSeedRunning] = useState(false);
-    const [catalogItems, setCatalogItems] = useState<{
-        iud: string;
-        tipo_comprador: string;
-        sigla: string;
-        esDefault: boolean;
-    }[]>([]);
-    const [catalogItemsLoaded, setCatalogItemsLoaded] = useState(false);
-    const [deltaByEndpoint, setDeltaByEndpoint] = useState<Record<string, any>>({});
-    const [loadingDeltaByEndpoint, setLoadingDeltaByEndpoint] = useState<Record<string, boolean>>({});
-    const [tenantFilterByEndpoint, setTenantFilterByEndpoint] = useState<Record<string, string>>({});
-    const [saFilterByEndpoint, setSaFilterByEndpoint] = useState<Record<string, string>>({});
-    const loadCatalogItems = async () => {
-        try {
-            const res = await getCorporativoListarCatalogoTenantCorporativo();
-            setCatalogItems(Array.isArray(res?.data) ? res.data : []);
-        }
-        catch {
-            // ignore
-        }
-        finally {
-            setCatalogItemsLoaded(true);
-        }
-    };
-    const handleCatalogSeedDefaults = async () => {
-        setCatalogSeedRunning(true);
-        try {
-            const res = await postConfigPermisosCorporativoInicializarCatalogo();
-            if (res?.sembrados?.length) {
-                toast.success(`${res.sembrados.length} catálogo(s) por defecto creados`);
-            }
-            else {
-                toast.info(res?.msg || 'Los catálogos por defecto ya existen');
-            }
-            await loadCatalogItems();
-        }
-        catch (err: any) {
-            toast.error(err?.message || 'Error al inicializar');
-        }
-        finally {
-            setCatalogSeedRunning(false);
-        }
-    };
+    const { catalogSeedRunning, catalogItems, catalogItemsLoaded, setCatalogItemsLoaded, deltaByEndpoint, setDeltaByEndpoint, loadingDeltaByEndpoint, setLoadingDeltaByEndpoint, tenantFilterByEndpoint, setTenantFilterByEndpoint, saFilterByEndpoint, setSaFilterByEndpoint, loadCatalogItems, handleCatalogSeedDefaults } = useGobernanzaCatalogoCorporativo();
     const tenantPrimaryForms = useMemo(() => {
         if (mode === 'superAdminRules') {
             return { rules: null, superAdmin: null, tenantGlobal: null };
@@ -371,212 +267,7 @@ export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenan
         return undefined;
     })();
     const diosReglaDiosExecuteButtonClassName = diosReglaExecuteButtonClassName(scopeJwtSaAlcanceJerarquiaValidado, esJwtSoloTenantSuperAdmin);
-    const allowedSet = useMemo(() => (allowedEndpointIds ? new Set(allowedEndpointIds) : null), [allowedEndpointIds]);
-    const availableEndpoints = useMemo(() => {
-        // allowedEndpointIds overrides everything: muestra exactamente esos IDs sin filtros de ocultación
-        if (allowedSet)
-            return ENDPOINTS.filter((e) => allowedSet.has(e.id));
-        return mode === 'rules'
-            ? ENDPOINTS.filter((endpoint) => RULES_ENDPOINT_IDS.has(endpoint.id))
-            : mode === 'superAdminRules'
-                ? ENDPOINTS.filter((endpoint) => SUPERADMIN_RULES_ENDPOINT_IDS.has(endpoint.id))
-                : mode === 'superAdmin'
-                    ? ENDPOINTS.filter((endpoint) => endpoint.actor === 'tenantSuperAdmin' && !RULES_ENDPOINT_IDS.has(endpoint.id) && !HIDDEN_ENDPOINT_IDS.has(endpoint.id))
-                    : ENDPOINTS.filter((endpoint) => !RULES_ENDPOINT_IDS.has(endpoint.id) && !HIDDEN_ENDPOINT_IDS.has(endpoint.id));
-    }, [mode, allowedSet, parametrizacionUiSets]);
-    const sectionCounts = useMemo(() => availableEndpoints.reduce((acc, endpoint) => {
-        acc[endpoint.section] += 1;
-        return acc;
-    }, { tenant: 0, permisos: 0, corporativo: 0, reglas: 0 } as Record<EndpointSection, number>), [availableEndpoints]);
-    const endpointsBySection = useMemo(() => {
-        const esSA = Boolean(String(tenantGlobalActor?.tenantSuperAdminId || '').trim());
-        const esTG = Boolean(String(tenantGlobalActor?.tenantGlobalId || '').trim()) && !esSA;
-        const esCorp = Boolean(String(tenantGlobalActor?.tenantCorporativoId || '').trim()) && !esSA && !esTG;
-        return availableEndpoints.filter((e) => e.section === activeSection && (!e.primary || !!allowedEndpointIds))
-            .filter((e) => {
-            // El GET «Listar tenantSuperAdmin (rama JWT)» vive en la pagina TenantSuperAdmin, no en el panel full
-            if (e.id === 'tenant-listar-libres-superadmin' && mode === 'full')
-                return false;
-            if (activeSection === 'tenant' && (e.id === 'tenant-listar-libres-superadmin' || e.id === 'tenant-listar-libres-tenantglobal')) {
-                return true;
-            }
-            if (e.actor === 'tenantSuperAdmin' && !esSA)
-                return false;
-            // Misma regla que endpointDisponibleParaScope (TG): visible para SA o TG, no solo corporativo.
-            if (e.actor === 'tenantGlobal' && !esTG && !esSA)
-                return false;
-            // parametrizacion: solo SA y TG pueden asignar, no corporativo
-            if (e.id === 'perm-usuario-tenant-global' && esCorp)
-                return false;
-            return true;
-        })
-            .filter((e) => {
-            const q = endpointSearch.trim().toLowerCase();
-            if (!q)
-                return true;
-            return (e.title.toLowerCase().includes(q) ||
-                e.path.toLowerCase().includes(q) ||
-                e.description.toLowerCase().includes(q) ||
-                e.method.toLowerCase().includes(q));
-        });
-    }, [activeSection, endpointSearch, tenantGlobalActor, availableEndpoints, mode]);
-    const endpointNavItems = useMemo(() => {
-        const seen = new Set<string>();
-        const out: EndpointSpec[] = [];
-        for (const p of visibleTenantPrimaryForms) {
-            if (!seen.has(p.id)) {
-                seen.add(p.id);
-                out.push(p);
-            }
-        }
-        for (const e of endpointsBySection) {
-            if (!seen.has(e.id)) {
-                seen.add(e.id);
-                out.push(e);
-            }
-        }
-        return out;
-    }, [visibleTenantPrimaryForms, endpointsBySection]);
-    const designRouteId = (searchParams.get(cardDesignQueryParam) ?? '').trim();
-    const designRouteEndpoint = useMemo(() => (designRouteId ? ENDPOINTS.find((e) => e.id === designRouteId) ?? null : null), [designRouteId]);
-    const gobernanzaCapabilityContext = useMemo<GobernanzaCapabilityContext>(() => ({
-        mode,
-        tenantSuperAdminId: tenantGlobalActor?.tenantSuperAdminId,
-        tenantGlobalId: tenantGlobalActor?.tenantGlobalId,
-        tenantCorporativoId: tenantGlobalActor?.tenantCorporativoId,
-        saJerarquiaConCorporativo,
-        saJerarquiaTieneCorporativoEnCounters: saJerarquiaTieneCorporativoEnCountersEfectivo,
-        parametrizacionUi: parametrizacionUiSets,
-    }), [mode, tenantGlobalActor, saJerarquiaConCorporativo, saJerarquiaTieneCorporativoEnCountersEfectivo, parametrizacionUiSets]);
-    const inlineModuloResolved = useMemo((): GobernanzaModuloConfig | null => {
-        if (inlineModuloConfigProp)
-            return inlineModuloConfigProp;
-        if (inlineModuloSlug) {
-            const local = getGobernanzaModuloCatalogoLocal(inlineModuloSlug);
-            return gobernanzaModuloOperativoStub(inlineModuloSlug, local
-                ? { section: local.section, label: local.label, description: local.description }
-                : undefined);
-        }
-        if (mode === 'full' && !allowedEndpointIds && !lockedSection && !isRulesMode && activeSection === 'tenant') {
-            return gobernanzaModuloOperativoStub(GOBERNANZA_MODULO_TENANT.slug, {
-                section: GOBERNANZA_MODULO_TENANT.section,
-                label: GOBERNANZA_MODULO_TENANT.label,
-                description: GOBERNANZA_MODULO_TENANT.description,
-                submenuTitle: GOBERNANZA_MODULO_TENANT.submenuTitle,
-                submenuHint: GOBERNANZA_MODULO_TENANT.submenuHint,
-            });
-        }
-        if (mode === 'full' && !allowedEndpointIds && !isRulesMode && activeSection === 'permisos') {
-            return gobernanzaModuloOperativoStub(GOBERNANZA_MODULO_PERMISOS.slug, {
-                section: GOBERNANZA_MODULO_PERMISOS.section,
-                label: GOBERNANZA_MODULO_PERMISOS.label,
-                description: GOBERNANZA_MODULO_PERMISOS.description,
-                submenuTitle: GOBERNANZA_MODULO_PERMISOS.submenuTitle,
-                submenuHint: GOBERNANZA_MODULO_PERMISOS.submenuHint,
-            });
-        }
-        if (mode === 'full' && !allowedEndpointIds && activeSection === 'reglas') {
-            return gobernanzaModuloOperativoStub(GOBERNANZA_MODULO_REGLAS.slug, {
-                section: GOBERNANZA_MODULO_REGLAS.section,
-                label: GOBERNANZA_MODULO_REGLAS.label,
-                description: GOBERNANZA_MODULO_REGLAS.description,
-                submenuTitle: GOBERNANZA_MODULO_REGLAS.submenuTitle,
-                submenuHint: GOBERNANZA_MODULO_REGLAS.submenuHint,
-            });
-        }
-        return null;
-    }, [inlineModuloConfigProp, inlineModuloSlug, mode, allowedEndpointIds, lockedSection, isRulesMode, activeSection]);
-    const useModuloInlineFlow = Boolean(inlineModuloResolved && activeSection === inlineModuloResolved.section);
-    const esModuloPoliticaBypass = inlineModuloSlug === GOBERNANZA_MODULO_POLITICA_BYPASS.slug
-        || inlineModuloResolved?.slug === GOBERNANZA_MODULO_POLITICA_BYPASS.slug;
-    const esModuloPoliticasRuntime = inlineModuloSlug === GOBERNANZA_MODULO_POLITICAS_RUNTIME.slug
-        || inlineModuloResolved?.slug === GOBERNANZA_MODULO_POLITICAS_RUNTIME.slug;
-    const esModuloPoliticaEspecial = esModuloPoliticaBypass || esModuloPoliticasRuntime;
-    const inlineModuloMenu = useParametrosGobernanzaModuloMenu({
-        moduloSlug: inlineModuloResolved?.slug,
-        menuPath: resolvedMenuPath,
-        preferredActionId,
-        operacionesHub: effectiveOperacionesHub,
-        tipoSection: effectiveTipoSection || null,
-        enabled: Boolean(inlineModuloSlug) || useModuloInlineFlow,
-        syncDefaultAction: !effectiveOperacionesHub && !resolvedMenuPath,
-        allowedEndpointIds,
-    });
-    const resolveAccionMenuDesdeEndpointTab = useCallback((endpoint: EndpointSpec) => {
-        const tabId = String(endpoint?.id || '').trim();
-        if (!tabId)
-            return inlineModuloMenu.activeAccionMenu;
-        return (inlineModuloMenu.menuAcciones?.find((a) => a.id === tabId)
-            ?? inlineModuloMenu.menuAcciones?.find((a) => a.configSlug === tabId)
-            ?? inlineModuloMenu.menuAcciones?.find((a) => resolverGobernanzaEndpointId({
-                endpointId: a.endpointId,
-                id: a.id,
-                formularioComponent: a.formularioComponent,
-                menuPath: a.menuPath,
-            }) === tabId)
-            ?? null);
-    }, [inlineModuloMenu.menuAcciones, inlineModuloMenu.activeAccionMenu]);
-    const resolveEndpointInlineDesdeMenu = useCallback((endpoint: EndpointSpec): EndpointSpec => {
-        if (!useModuloInlineFlow)
-            return endpoint;
-        const accion = resolveAccionMenuDesdeEndpointTab(endpoint);
-        const catalogId = resolverGobernanzaEndpointId({
-            endpointId: accion?.endpointId,
-            formularioComponent: accion?.formularioComponent ?? inlineModuloMenu.config.formularioComponent,
-            menuPath: accion?.menuPath,
-            id: endpoint.id,
-        });
-        const base = catalogId && ENDPOINTS_BY_ID[catalogId]
-            ? ENDPOINTS_BY_ID[catalogId]
-            : ENDPOINTS_BY_ID[endpoint.id]
-                ? ENDPOINTS_BY_ID[endpoint.id]
-                : null;
-        if (!base)
-            return endpoint;
-        return endpointSpecOperativoDesdeCatalogo(base, {
-            id: catalogId || base.id,
-            title: String(accion?.shortLabel || accion?.title || base.title).trim(),
-            description: String(accion?.description || base.description).trim(),
-        });
-    }, [useModuloInlineFlow, resolveAccionMenuDesdeEndpointTab, inlineModuloMenu.config.formularioComponent]);
-    const esFormularioHojaPublicado = useMemo(() => {
-        if (effectiveOperacionesHub || !resolvedMenuPath)
-            return false;
-        const pathKey = normalizarGobernanzaMenuPath(resolvedMenuPath).toLowerCase();
-        return (inlineModuloMenu.menuConfigs ?? []).some((cfg) => {
-            const cfgPath = normalizarGobernanzaMenuPath(cfg.menuPath || cfg.frontPath || cfg.rutaPath)?.toLowerCase();
-            return cfgPath && cfgPath === pathKey;
-        });
-    }, [effectiveOperacionesHub, resolvedMenuPath, inlineModuloMenu.menuConfigs]);
-    const inlineModuloValidacion = useMemo(() => {
-        if (!useModuloInlineFlow || !inlineModuloResolved)
-            return null;
-        const accion = inlineModuloMenu.activeAccionMenu;
-        return validarGobernanzaModuloInline({
-            config: {
-                ...inlineModuloMenu.config,
-                formularioComponent: accion?.formularioComponent ?? inlineModuloMenu.config.formularioComponent,
-                menuPath: accion?.menuPath ?? inlineModuloMenu.config.menuPath,
-                rutaId: accion?.rutaId ?? inlineModuloMenu.config.rutaId,
-            },
-            activeEndpoint: inlineModuloMenu.activeEndpoint,
-            menuEndpointIds: inlineModuloMenu.endpoints.map((e) => e.id),
-            menuDesdeApi: inlineModuloMenu.menuDesdeApi,
-            menuLoading: inlineModuloMenu.menuLoading,
-            paginaComponent: 'ParametrosGobernanza',
-            accionMenu: accion,
-            operacionesHub: effectiveOperacionesHub,
-        });
-    }, [useModuloInlineFlow, inlineModuloResolved, inlineModuloMenu, effectiveOperacionesHub]);
-    const inlineModuloEndpointIds = useMemo(() => new Set(inlineModuloMenu.endpoints.map((e) => e.id)), [inlineModuloMenu.endpoints]);
-    const clearDesignRoute = useCallback(() => {
-        setSearchParams((prev) => {
-            const next = new URLSearchParams(prev);
-            next.delete(cardDesignQueryParam);
-            return next;
-        }, { replace: true });
-    }, [cardDesignQueryParam, setSearchParams]);
-    const lastOpenedRouteEndpointRef = useRef<string | undefined>(undefined);
+    const { availableEndpoints, sectionCounts, endpointsBySection, endpointNavItems, designRouteEndpoint, gobernanzaCapabilityContext, inlineModuloResolved, useModuloInlineFlow, esModuloPoliticaBypass, esModuloPoliticasRuntime, esModuloPoliticaEspecial, inlineModuloMenu, resolveAccionMenuDesdeEndpointTab, resolveEndpointInlineDesdeMenu, esFormularioHojaPublicado, inlineModuloValidacion, inlineModuloEndpointIds, clearDesignRoute, lastOpenedRouteEndpointRef } = useGobernanzaNavegacion({ preferredActionId, allowedEndpointIds, mode, RULES_ENDPOINT_IDS, SUPERADMIN_RULES_ENDPOINT_IDS, HIDDEN_ENDPOINT_IDS, parametrizacionUiSets, tenantGlobalActor, activeSection, endpointSearch, visibleTenantPrimaryForms, searchParams, cardDesignQueryParam, saJerarquiaTieneCorporativoEnCountersEfectivo, saJerarquiaConCorporativo, inlineModuloConfigProp, inlineModuloSlug, lockedSection, isRulesMode, resolvedMenuPath, effectiveOperacionesHub, effectiveTipoSection, setSearchParams });
     const sincronizarReglasPermUsuarioTenantGlobal = conGuardiaRedireccion(async () => {
         const endpointId = 'perm-usuario-tenant-global';
         const tgSel = String(getFieldValue(endpointId, 'tenantGlobalScope') || '').trim();
@@ -698,130 +389,7 @@ export function useParametrosGobernanza({ mode = 'full', initialSection = 'tenan
         singleFormInline,
         availableEndpoints,
     ]);
-    const setCatalogSelectionFor = (endpointId: string, next: CatalogSelection) => {
-        setCatalogSelection((prev) => ({
-            ...prev,
-            [endpointId]: {
-                vistas: next.vistas.map((id) => normalizePermisoRefId(id)).filter(Boolean),
-                acciones: next.acciones.map((id) => normalizePermisoRefId(id)).filter(Boolean),
-            },
-        }));
-    };
-    const seleccionarReglaJerarquiaPorSaActualizar = (endpointId: string, saId: string, catalogOverride?: Record<string, any>): void => {
-        if (endpointId !== 'tenant-actualizar-global-reglas')
-            return;
-        if (actualizarReglasGlobalesSoloLectura())
-            return;
-        const match = findReglaJerarquiaPorSa(saId, catalogOverride);
-        if (!match?.id)
-            return;
-        setFieldValue(endpointId, 'x-regla-id', match.id);
-        applyRuleToForm(endpointId, match.id, catalogOverride);
-    };
-    const seleccionarReglaParametrizadaPorTenantActualizar = (endpointId: string, tenantId: string, catalogOverride?: Record<string, any>): void => {
-        if (endpointId !== 'tenant-actualizar-global-reglas')
-            return;
-        const tg = String(tenantId || '').trim();
-        if (!tg || isTenantSuperAdminScopeOption(tg))
-            return;
-        const saSel = String(saFilterByEndpoint[endpointId] || tenantGlobalActor?.tenantSuperAdminId || '').trim();
-        const match = findReglaViewPorTenantGlobal(tg, saSel, catalogOverride);
-        if (!match?.id)
-            return;
-        setFieldValue(endpointId, 'x-regla-id', match.id);
-        applyRuleToForm(endpointId, match.id, catalogOverride);
-    };
-    const ensureReglaSeleccionadaParaVista = (endpointId: string): void => {
-        if (endpointId !== 'tenant-actualizar-global-reglas' &&
-            endpointId !== 'tenant-desactivar-global-reglas' &&
-            endpointId !== 'tenant-eliminar-global-reglas')
-            return;
-        const tenantFiltro = endpointId === 'tenant-actualizar-global-reglas'
-            ? resolveTenantGlobalParaReglasEndpoint(endpointId)
-            : '';
-        if (endpointId === 'tenant-actualizar-global-reglas') {
-            if (!tenantFiltro)
-                return;
-            const currentRuleId = getFieldValue(endpointId, 'x-regla-id').trim();
-            if (currentRuleId) {
-                const rule = ruleCatalog[currentRuleId];
-                const tid = resolveTenantGlobalIdFromRule(rule);
-                if (tid && normTenantIdReglas(tid) === normTenantIdReglas(tenantFiltro))
-                    return;
-            }
-            seleccionarReglaParametrizadaPorTenantActualizar(endpointId, tenantFiltro);
-            return;
-        }
-        if (getFieldValue(endpointId, 'x-regla-id').trim())
-            return;
-        const firstRule = getReglasFiltradasPorTenant(endpointId)[0];
-        if (!firstRule?.id)
-            return;
-        setFieldValue(endpointId, 'x-regla-id', firstRule.id);
-    };
-    const toggleCatalogItem = (endpointId: string, key: 'vistas' | 'acciones', id: string, checked: boolean) => {
-        if (consultaReglasGlobalesRamaCorporativo(endpointId))
-            return;
-        if (checked && endpointId === 'perm-usuario-tenant-global') {
-            const rule = resolveReglaTechoPermUsuario(endpointId);
-            if (rule) {
-                const getId = (value: unknown): string => String((value as {
-                    _id?: string;
-                    iud?: string;
-                })?._id || (value as {
-                    iud?: string;
-                })?.iud || value || '').trim();
-                const techoSet = new Set((key === 'vistas'
-                    ? (Array.isArray(rule?.recurso) ? rule.recurso : [])
-                    : (Array.isArray(rule?.accionesUsu) ? rule.accionesUsu : [])).map((item) => getId(item)).filter(Boolean));
-                if (!techoSet.has(id))
-                    return;
-            }
-        }
-        if (checked && key === 'vistas') {
-            ensureReglaSeleccionadaParaVista(endpointId);
-        }
-        const current = getCatalogSelection(endpointId);
-        // Quitar borra también el id guardado con otro formato (ObjectId vs iud): el check los da por iguales.
-        const restantes = current[key].filter((sid) => sid !== id && !idsPermisoRefsCoinciden(sid, id));
-        setCatalogSelectionFor(endpointId, { ...current, [key]: checked ? [...restantes, id] : restantes });
-    };
-    const setBulkAllFor = (endpointId: string, enabled: boolean) => {
-        setBulkAllMode((prev) => ({ ...prev, [endpointId]: enabled }));
-    };
-    const toggleReglaPoliticaRuntime = (endpointId: string, politicaId: string, checked: boolean) => {
-        setReglasPoliticasRuntimeSel((prev) => {
-            // Quitar borra también el id guardado con otro formato (el check los da por iguales al mostrarlos).
-            const actuales = (prev[endpointId] ?? []).filter((sid) => sid !== politicaId && !idsPermisoRefsCoinciden(sid, politicaId));
-            return { ...prev, [endpointId]: checked ? [...actuales, politicaId] : actuales };
-        });
-    };
-    const setDiosReglaTenantsSelFor = (endpointId: string, tenantIds: string[]) => {
-        const { tenants: normalized, reducido, dominioComun } = normalizarTenantsSaMismoDominio(tenantIds, dominioPorSaMap);
-        if (reducido) {
-            toast.warning('Solo puedes elegir varios tenants SuperAdmin si comparten el mismo dominio. Se dejó el último seleccionado.');
-        }
-        setDiosReglaTenantsSel((prev) => ({ ...prev, [endpointId]: normalized }));
-        setFieldValue(endpointId, 'tenantSuperAdmin', normalized[0] || '');
-        if (dominioComun) {
-            setFieldValue(endpointId, 'dominioTenatGlobales', dominioComun);
-        }
-        setDiosReglaUsuariosPorTenantSel((prev) => {
-            const current = prev[endpointId] ?? {};
-            const next: Record<string, string[]> = {};
-            for (const id of normalized) {
-                if (current[id]?.length)
-                    next[id] = current[id];
-            }
-            return { ...prev, [endpointId]: next };
-        });
-    };
-    const setDiosReglaUsuariosPorTenantFor = (endpointId: string, saId: string, userIds: string[]) => {
-        setDiosReglaUsuariosPorTenantSel((prev) => ({
-            ...prev,
-            [endpointId]: { ...(prev[endpointId] ?? {}), [saId]: userIds },
-        }));
-    };
+    const { setCatalogSelectionFor, seleccionarReglaJerarquiaPorSaActualizar, seleccionarReglaParametrizadaPorTenantActualizar, ensureReglaSeleccionadaParaVista, toggleCatalogItem, setBulkAllFor, toggleReglaPoliticaRuntime, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor } = crearSeleccionReglasGobernanza(crearContextoDiferido({ setCatalogSelection: () => setCatalogSelection, actualizarReglasGlobalesSoloLectura: () => actualizarReglasGlobalesSoloLectura, findReglaJerarquiaPorSa: () => findReglaJerarquiaPorSa, setFieldValue: () => setFieldValue, applyRuleToForm: () => applyRuleToForm, saFilterByEndpoint: () => saFilterByEndpoint, tenantGlobalActor: () => tenantGlobalActor, findReglaViewPorTenantGlobal: () => findReglaViewPorTenantGlobal, resolveTenantGlobalParaReglasEndpoint: () => resolveTenantGlobalParaReglasEndpoint, getFieldValue: () => getFieldValue, ruleCatalog: () => ruleCatalog, resolveTenantGlobalIdFromRule: () => resolveTenantGlobalIdFromRule, normTenantIdReglas: () => normTenantIdReglas, getReglasFiltradasPorTenant: () => getReglasFiltradasPorTenant, consultaReglasGlobalesRamaCorporativo: () => consultaReglasGlobalesRamaCorporativo, resolveReglaTechoPermUsuario: () => resolveReglaTechoPermUsuario, getCatalogSelection: () => getCatalogSelection, setBulkAllMode: () => setBulkAllMode, setReglasPoliticasRuntimeSel: () => setReglasPoliticasRuntimeSel, dominioPorSaMap: () => dominioPorSaMap, setDiosReglaTenantsSel: () => setDiosReglaTenantsSel, setDiosReglaUsuariosPorTenantSel: () => setDiosReglaUsuariosPorTenantSel }));
     const { validarAlcanceDiosRegla, actorEsTenantSuperAdmin, actorEsTenantGlobalScope, actorEsTenantCorporativoScope, getSelectedRuleCatalogKey, getExtraVistaIdsReglaPlantillaCrear, getCatalogoVistaIdsRelacionadas, getTenantGlobalOptionsForPermUsuario, getHeredaOptionsPermitidasPorTenantGlobal, getHerenciasUsuariosSeleccionadosParaPermUsuario, getHerenciaGlobalOpcionesParaTG, getCorporativosDelTG, getCorporativoByHerencia, endpointExcluyeUsuariosSuperAdminEnTenantGlobal, collectUsuariosListaParaTenantGlobal, resolveReglaTechoPermUsuario, recortarSeleccionAlTechoRegla, resolverReglaParametrizadaParaTenantGlobal, getTenantCorporativoOptions, resolveActiveReglasEndpointId, resolveSaJerarquiaMetasVisibles, getTenantGlobalOptions, getTenantGlobalesOpcionesPorSaActualizar, getPermisosCatalog, resolverVistaDesdeRutasSeguridad, getPermisos, getAccionesPorVistaDesdeRegla } = crearSelectoresPermisosGobernanza(crearContextoDiferido({ buildDiosReglaSaMetasMap: () => buildDiosReglaSaMetasMap, tenantGlobalActor: () => tenantGlobalActor, getDiosReglaTenantsSel: () => getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel: () => getDiosReglaUsuariosPorTenantSel, getFieldValue: () => getFieldValue, ruleCatalog: () => ruleCatalog, buildCatalogSelectionFromReglaGlobal: () => buildCatalogSelectionFromReglaGlobal, endpointEsReglasGlobalesTenant: () => endpointEsReglasGlobalesTenant, resolveTenantGlobalParaReglasEndpoint: () => resolveTenantGlobalParaReglasEndpoint, vistas: () => vistas, rutasJerarquia: () => rutasJerarquia, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS: () => PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, getCatalogSelection: () => getCatalogSelection, tenantGlobales: () => tenantGlobales, herenciasUsuario: () => herenciasUsuario, herenciasExistentesPorTG: () => herenciasExistentesPorTG, heredaGlobalOptions: () => heredaGlobalOptions, heredaGlobalScopeById: () => heredaGlobalScopeById, usuariosDestinoSel: () => usuariosDestinoSel, tenantCorporativos: () => tenantCorporativos, resolveSaIdsEquivalentes: () => resolveSaIdsEquivalentes, endpointModal: () => endpointModal, useModuloInlineFlow: () => useModuloInlineFlow, inlineModuloMenu: () => inlineModuloMenu, preferredActionId: () => preferredActionId, initialEndpointId: () => initialEndpointId, tenantSuperAdminsJerarquiaCounters: () => tenantSuperAdminsJerarquiaCounters, saFilterByEndpoint: () => saFilterByEndpoint, jerarquiaSaCounters: () => jerarquiaSaCounters, jerarquiaUsuariosRef: () => jerarquiaUsuariosRef, tenantGlobalSelects: () => tenantGlobalSelects, ENDPOINT_IDS_OPCIONES_TG_JERARQUIA_SUPERADMIN: () => ENDPOINT_IDS_OPCIONES_TG_JERARQUIA_SUPERADMIN, ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA: () => ENDPOINT_IDS_SELECT_MULTI_SA_JERARQUIA, tenantGlobalesOpcionesDesdeReglasPorSa: () => tenantGlobalesOpcionesDesdeReglasPorSa, saJerarquiaConCorporativo: () => saJerarquiaConCorporativo, getPermisosCatalogBase: () => getPermisosCatalogBase, saJerarquiaPosicion: () => saJerarquiaPosicion, permisoData: () => permisoData }));
     const applySuiteCatalogSelection = (endpointId: string, suiteId: string) => {
         setSuiteSelByEndpoint((prev) => ({ ...prev, [endpointId]: suiteId }));

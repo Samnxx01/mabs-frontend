@@ -244,7 +244,7 @@ export function useEnvioCorreos() {
 
 
   // Jerarquía efectiva para el tipo de correo en preview
-  const paletaEfectivaParaPreview = (() => {
+  const paletaEfectivaParaPreview: { paleta: EmailPaleta | null; nivel: 'tipo' | 'global' | 'default' } = (() => {
     const activa = paletas.find(p => p.activa);
     if (activa) return { paleta: activa, nivel: 'global' as const };
     return { paleta: null, nivel: 'default' as const };

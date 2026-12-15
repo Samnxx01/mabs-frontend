@@ -1,2 +1,3 @@
 // Compatibilidad: implementaci?n compartida fuera de presentaci?n.
-export * from '@/app/hooks/gobernanza/useGobernanzaModuloParametrizar';
+export { useGobernanzaModuloParametrizar } from '@/app/hooks/gobernanza/useGobernanzaModuloParametrizar';
+export type { UseGobernanzaModuloParametrizarOptions } from '@/app/hooks/gobernanza/useGobernanzaModuloParametrizar';

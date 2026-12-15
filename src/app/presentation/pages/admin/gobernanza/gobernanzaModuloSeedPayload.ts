@@ -1,2 +1,3 @@
 // Compatibilidad: implementaci?n compartida fuera de presentaci?n.
-export * from '@/app/services/gobernanza/support/gobernanzaModuloSeedPayload';
+export { accionesUpsertDesdeFormulario, previewAccionesMenuDesdeFormulario, buildAccionesSeleccionInicial, filtrarAccionesFormularioSeleccionadas, accionesCatalogoModuloPorSlug, buildAccionesSeleccionDesdeModuloConfig, accionesUpsertDesdeEndpointIds, accionesUpsertDesdeCatalogo, previewAccionesMenuDesdeCatalogoDinamico, previewAccionesMenuDesdeCatalogo, buildGobernanzaModuloUpsertPayload, buildGobernanzaModuloAutorizacionPayload, buildGobernanzaModulosBulkSeed } from '@/app/services/gobernanza/support/gobernanzaModuloSeedPayload';
+export type { GobernanzaModuloRutaBinding, GobernanzaModuloFiltrosVistaPayload, GobernanzaModuloUpsertCampos } from '@/app/services/gobernanza/support/gobernanzaModuloSeedPayload';

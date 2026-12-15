@@ -6,7 +6,7 @@ import path from 'node:path';
 import { cargarProveedor } from './trazaProveedor.mjs';
 
 const carpeta = path.join(process.cwd(), 'src', 'app', 'presentation', 'pages', 'admin', 'gobernanza');
-const REALES = /services\/gobernanza\/|utils\/(esDios|entityPublicId)|hooks\/gobernanza\/formulario\/|pages\/admin\/gobernanza\/(parametrosGobernanzaPureHelpers|gobernanzaEntityId|diosReglaRecursosJerarquia|diosReglaAyudaHelpers|tenantGlobalSelectHelpers|tenantSuperAdminInsertEndpoints)\./;
+const REALES = /services\/gobernanza\/|utils\/(esDios|entityPublicId)|hooks\/gobernanza\/formulario\/|pages\/admin\/gobernanza\/(renderCampoDiosPermisos|renderCampoTenant|renderCampoNivelRegla|parametrosGobernanzaPureHelpers|gobernanzaEntityId|diosReglaRecursosJerarquia|diosReglaAyudaHelpers|tenantGlobalSelectHelpers|tenantSuperAdminInsertEndpoints)\./;
 
 export const cargarFormulario = (rutaFuente = path.join(carpeta, 'GobernanzaFormFieldsInner.tsx')) =>
   cargarProveedor(readFileSync(rutaFuente, 'utf8'), carpeta, { reales: REALES, exportar: 'GobernanzaFormFieldsInner' });

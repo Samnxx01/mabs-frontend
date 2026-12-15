@@ -3,7 +3,7 @@ import { lazy } from 'react';
 
 // Páginas lazy por nombre de archivo. Excluye `**/components/**`: son subcomponentes (p. ej. pestañas)
 // que no deben registrarse como ruta; si se montan solos, no reciben props ni `loadData` del padre.
-const modules = import.meta.glob(
+const modules = import.meta.glob<{ default: React.ComponentType }>(
   ['../presentation/pages/**/*.tsx', '!../presentation/pages/**/components/**'],
   { eager: false },
 );

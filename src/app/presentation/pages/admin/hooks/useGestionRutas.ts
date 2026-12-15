@@ -266,7 +266,6 @@ export function useGestionRutas() {
   const selectedTypeOrder = Number(selectedTypeDoc?.order ?? 0);
   const suiteOrder = Number(suiteType?.order ?? 1);
 
-  const formularioOrder = Number(formularioType?.order ?? 3);
   const isModuloType = selectedTypeOrder === Number(moduloType?.order ?? 2);
   const isFormularioType = selectedTypeOrder === Number(formularioType?.order ?? 3);
   const isSubFormularioType = selectedTypeOrder === Number(subFormularioType?.order ?? 4);
@@ -663,7 +662,6 @@ export function useGestionRutas() {
   const inferSuiteIdFromPath = (path: string): string => {
     const norm = normalizePath(path);
     if (!norm) return '';
-    const suiteOrderValue = Number(suiteType?.order ?? 1);
     const candidates = routes
       .filter((r) => isSuiteTypeRoute(r))
       .filter((r) => {
@@ -885,7 +883,7 @@ export function useGestionRutas() {
     [counterJerarquiaSuites]
   );
 
-  const filteredSuiteOptions = useMemo(
+  useMemo(
     () => suiteOptionsFromCounter.filter((route) =>
       matchesNodeOptionSearch(route, parentSelectSearch, getSuiteLabel(route))
     ),
@@ -1528,7 +1526,7 @@ export function useGestionRutas() {
   const canNavigateList = toolbarPolicy == null || toolbarPolicy.canList !== false;
 
   const tenantToolbarDraft = useMemo((): GestionRutasToolbarDraft => {
-    const mode = String(toolbarPolicy?.mode || '').trim() as GestionRutasToolbarMode;
+    const mode = String(toolbarPolicy?.mode || '').trim() as GestionRutasToolbarMode | 'sin-acceso';
     const policyIds = Array.isArray(toolbarPolicy?.actionIds)
       ? toolbarPolicy.actionIds.map((id) => String(id || '').trim()).filter(Boolean) as ActionId[]
       : [];
@@ -1556,7 +1554,6 @@ export function useGestionRutas() {
   }, [routesActorTipo, toolbarPolicy, toolbarPresetOptions]);
 
   const effectiveToolbarDraft = toolbarDraft ?? tenantToolbarDraft;
-  const toolbarMode = effectiveToolbarDraft.mode;
   const toolbarParametrizedIds = effectiveToolbarDraft.actionIds;
 
   const {

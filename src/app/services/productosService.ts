@@ -251,10 +251,10 @@ export function getProductoVentaRelacionId(producto: BackendProducto | null | un
   const direct = resolveId(producto?.productoVentaRelacionId);
   if (direct) return direct;
 
-  const relacion = producto?.productoVentaRelacion;
+  const relacion: unknown = producto?.productoVentaRelacion;
   if (!relacion) return '';
   if (typeof relacion === 'string') return relacion.trim();
-  return resolveId(relacion.iud ?? relacion._id ?? relacion.id);
+  return resolveId(relacion);
 }
 
 export function getProductoDescripcionCompleta(p: BackendProducto): string {

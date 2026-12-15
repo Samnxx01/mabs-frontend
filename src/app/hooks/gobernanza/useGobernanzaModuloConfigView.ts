@@ -25,7 +25,6 @@ import type {
   GobernanzaModuloFiltrosVistaApi,
 } from '@/app/types/gobernanza/support/gobernanzaModuloApiTypes';
 import {
-  contarAlcancesParametrizados,
   tieneAlcancesParametrizados,
 } from '@/app/services/gobernanza/support/gobernanzaModuloAlcance';
 import { isOpaqueDocumentId, normalizePublicIdForApi } from '@/app/utils/entityPublicId';

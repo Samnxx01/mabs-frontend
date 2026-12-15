@@ -162,7 +162,7 @@ export interface UserEditModalProps {
     open: boolean;
     onClose: () => void;
     onSave: (userData: Partial<User>) => void;
-    user: User;
+    user: Pick<import('./common').User, '_id' | 'iud' | 'correo' | 'rol' | 'estado'>;
 }
 
 export interface DataTableProps {

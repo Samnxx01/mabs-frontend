@@ -1,3 +1,4 @@
+import { toast } from 'react-toastify';
 import { contarAlcancesParametrizados } from '@/app/services/gobernanza/support/gobernanzaModuloAlcance';
 import { useGobernanzaModuloConfigView, resolveParametrizarSlug, resolveParametrizarMenuPath, puedeAutorizarModuloConfig, tituloAutorizarModulo, puedeEliminarModuloConfig, tituloEliminarModulo, normalizarIdFiltro } from '@/app/hooks/gobernanza/useGobernanzaModuloConfigView';
 import Precarga from '@/app/presentation/components/common/Precarga';
@@ -78,9 +79,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
     accionesCatalogoPublicadas,
     filtrosLoading,
     tenantSuperAdmins,
-    tenantGlobales,
-    usuarios,
-    selectedSaIds,
+    tenantGlobales,    selectedSaIds,
     selectedTgIds,
     setSelectedTgIds,
     selectedUsuarioIds,
@@ -332,7 +331,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
                       <ul className="space-y-1.5">
                         {accionesCatalogoPublicadas.map((a) => {
                           const method = String(a.method || 'GET').toUpperCase();
-                          const style = METHOD_STYLE[method] ?? METHOD_STYLE.GET;
+                          const style = (METHOD_STYLE as Record<string, string | undefined>)[method] ?? METHOD_STYLE.GET;
                           return (
                             <li key={a.accionId} className="flex items-center gap-2">
                               <span

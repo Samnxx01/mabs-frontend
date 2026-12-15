@@ -117,10 +117,6 @@ export function useInventarioMovimientosTab(props: InventarioMovimientosTabProps
     ? lineasOrdenCompra.filter((line) => line.pendiente > 0)
     : lineasOrdenCompra;
 
-  const totalOrdenadoSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + Number(line.item.cantidadOrdenada || 0), 0);
-
-  const totalRecibidoSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + Number((line.item as { cantidadRecibida?: number }).cantidadRecibida || 0), 0);
-
   const totalPendienteSeleccionado = lineasOrdenCompra.reduce((acc, line) => acc + line.pendiente, 0);
 
   const ordenConfirmada = Boolean(

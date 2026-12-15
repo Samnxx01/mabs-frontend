@@ -24,7 +24,7 @@ export interface Route {
   component: string;
   layout: string;
   icon: string | null;
-  allowedRoles: Array<{ _id: string }>;
+  allowedRoles: Array<{ _id?: string; iud?: string }>;
   estadoRuta: boolean;
   mostrarEnNavbarPublico?: boolean;
   mostrarEnSidebar?: boolean;
@@ -33,7 +33,7 @@ export interface Route {
   menuUsuarioLabel?: string | null;
   menuUsuarioOrder?: number;
   tipoNodo?: string | null;
-  tipoNodoId?: string | null;
+  tipoNodoId?: string | { _id?: string; codigo?: string; nombre?: string; descripcion?: string; order?: number } | null;
   padreId?: string | null | { _id?: string; iud?: string; name?: string };
   heredaDeRuta?: string | null | { _id?: string; iud?: string; name?: string };
   formulariosConfig?: {
@@ -45,9 +45,9 @@ export interface Route {
     soloDios: boolean;
   };
   order: number;
-  fechaCreacionUsu: string;
-  createdAt: string;
-  updatedAt: string;
+  fechaCreacionUsu?: string;
+  createdAt?: string;
+  updatedAt?: string;
   permitidoPorHerencia?: boolean;
   cumpleJerarquiaHerencia?: boolean;
   puedeEditar?: boolean;

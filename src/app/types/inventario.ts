@@ -905,7 +905,7 @@ export interface LedgerByInvoiceResponse {
   invoiceId: string;
   tenantId: string;
   documento: Record<string, unknown> | null;
-  documentoTipo: 'FACTURA_PROVEEDOR_LEGACY' | 'ORDEN_COMPRA' | 'FACTURA_DIAN_COMPRA' | 'FACTURA_DIAN_VENTA' | null;
+  documentoTipo: 'COMPROBANTE_ENTRADA' | 'COMPROBANTE_ORDEN_COMPRA' | 'COMPROBANTE_CONTABLE' | 'FACTURA_PROVEEDOR_LEGACY' | 'ORDEN_COMPRA' | 'FACTURA_DIAN_COMPRA' | 'FACTURA_DIAN_VENTA' | null;
   estadoValidacion: string | null;
   mensajeValidacion: string | null;
   validada: boolean;

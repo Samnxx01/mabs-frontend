@@ -265,12 +265,12 @@ export function useVentaManualModal(props: Props) {
 
 
   const guardar = async (): Promise<void> => {
-    if (detalle.some((x) => !x.productoId || x.cantidad < 1 || x.excede)) return toast.error('Corrige productos, cantidades y disponibilidad.');
-    if (detalle.some((x) => x.faltaColor)) return toast.error('Selecciona el color de cada producto que maneja colores.');
-    if (!cliente.numeroDocumento || !cliente.email || !cliente.telefono || !cliente.direccion || !cliente.ciudad || !cliente.departamento || !cliente.ciudadId || !cliente.departamentoId) return toast.error('Completa los datos obligatorios y códigos geográficos del cliente.');
-    if (pipelineB && !sponsorUserId.trim()) return toast.error('Indica el ID del usuario referidor para Pipeline B.');
-    if (!metodoPagoCodigo) return toast.error('Selecciona el método de pago de la factura manual.');
-    if (!facturaCodigoConfig) return toast.error('Selecciona la secuencia de la factura manual.');
+    if (detalle.some((x) => !x.productoId || x.cantidad < 1 || x.excede)) { toast.error('Corrige productos, cantidades y disponibilidad.'); return; }
+    if (detalle.some((x) => x.faltaColor)) { toast.error('Selecciona el color de cada producto que maneja colores.'); return; }
+    if (!cliente.numeroDocumento || !cliente.email || !cliente.telefono || !cliente.direccion || !cliente.ciudad || !cliente.departamento || !cliente.ciudadId || !cliente.departamentoId) { toast.error('Completa los datos obligatorios y códigos geográficos del cliente.'); return; }
+    if (pipelineB && !sponsorUserId.trim()) { toast.error('Indica el ID del usuario referidor para Pipeline B.'); return; }
+    if (!metodoPagoCodigo) { toast.error('Selecciona el método de pago de la factura manual.'); return; }
+    if (!facturaCodigoConfig) { toast.error('Selecciona la secuencia de la factura manual.'); return; }
     setSaving(true);
     try {
       const resp = await carritoService.crearVentaManual({

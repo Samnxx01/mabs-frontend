@@ -29,6 +29,7 @@ type Props = {
   onAbrirRolesGlobales: () => void;
   onAbrirRolesTg: () => void;
   onAbrirRolesCorporativos: () => void;
+  onAbrirModulosRutas?: () => void;
 };
 
 const actionClass = 'h-auto min-h-10 w-full justify-start whitespace-normal text-left';

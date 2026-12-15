@@ -51,7 +51,7 @@ export const sanitizeReferidosResponse = (response: ReferidosResponse): Referido
 
 export interface UserDetail {
     _id: string;
-    correo: string;
+    correo?: string;
     nombre?: string;
     apellido?: string;
 }

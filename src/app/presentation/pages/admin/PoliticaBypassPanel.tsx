@@ -1,3 +1,4 @@
+import { filterAlcances } from '@/app/hooks/admin/usePoliticaBypassPanel';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import type React from 'react';
 import {

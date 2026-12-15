@@ -26,7 +26,7 @@ export function TenantDbSincronizacionTab({ abrirDlgSync, abrirDlgSyncMasivo, ha
             const id = resolverConfigId(cfg);
             const expanded = expandedRows.has(cfg.iud);
             const colsActivas = cfg.coleccionesSync?.filter(c => c.estado) ?? [];
-            const isCheckingConnectivity = connectivityLoadingId === id;
+            connectivityLoadingId === id;
             const novedades = novedadesPorConfig[id];
             const revisandoNovedades = novedadesLoadingId === id;
             const syncFiltroTexto = syncFiltroPorConfig[cfg.iud] ?? '';

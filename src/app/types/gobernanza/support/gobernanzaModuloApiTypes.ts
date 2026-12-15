@@ -27,6 +27,7 @@ export type GobernanzaModuloMenuAccion = {
     };
 };
 export type GobernanzaModuloConfigApi = {
+    botonesCatalogo?: GobernanzaModuloCatalogoItemApi['botonesCatalogo'];
     filtrosVista?: GobernanzaModuloFiltrosVistaApi | null;
     id?: string | null;
     slug: string;

@@ -102,6 +102,7 @@ export interface CartSummary {
 
 // User interface
 export interface User {
+  email?: string;
   _id: UserId;
   id?: UserId;
   iud?: UserId;

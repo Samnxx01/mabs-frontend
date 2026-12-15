@@ -26,7 +26,7 @@ export function useParametrizacionMenu() {
 
   const [navbarItems, setNavbarItems] = useState<NavbarItemState[]>([]);
 
-  const [sidebarItems, setSidebarItems] = useState<SidebarItemState[]>([]);
+  const [, setSidebarItems] = useState<SidebarItemState[]>([]);
 
   const [visibilityModal, setVisibilityModal] = useState<VisibilityModalState>({ open: false });
 
@@ -42,7 +42,7 @@ export function useParametrizacionMenu() {
 
   const [tagDeleteBusy, setTagDeleteBusy] = useState(false);
 
-  const [savingAcciones, setSavingAcciones] = useState<Record<string, boolean>>({});
+  const [, ] = useState<Record<string, boolean>>({});
 
   const [sincronizandoContadores, setSincronizandoContadores] = useState(false);
 
@@ -196,7 +196,7 @@ export function useParametrizacionMenu() {
 
 
   // Rutas agrupadas por contexto de renderización
-  const rutasNavbarPublico = useMemo(
+  useMemo(
     () =>
       routeCatalog.filter(
         (r) =>
@@ -216,7 +216,7 @@ export function useParametrizacionMenu() {
     [routeCatalog]
   );
 
-  const rutasConConfig = useMemo(
+  useMemo(
     () => routeCatalog.filter((r) =>
       (r.accionesPublicas && r.accionesPublicas.length > 0) ||
       (r.accionesPrivadas && r.accionesPrivadas.length > 0) ||

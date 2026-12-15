@@ -1,2 +1,3 @@
 // Compatibilidad: implementaci?n compartida fuera de presentaci?n.
-export * from '@/app/services/gobernanza/support/gobernanzaModuloParametrizarOpciones';
+export { enriquecerMetodoAccionCatalogo, filtrarAccionesPorContextoOperativo, accionesCatalogDesdeAccionesApi, buildTiposModuloOpciones, filtrarAccionesPorTipo, resolverConfigPorRuta, mergeAccionesCatalogo, buildTitulosOpciones, buildDescripcionesOpciones, accionesCatalogDesdeConfig, accionesCatalogDesdeTipos, buildAccionesPublicablesParametrizar, buildConfigsOpciones, buildAccionesCatalogoDinamico, buildAccionesCatalogo, buildAccionesOpciones } from '@/app/services/gobernanza/support/gobernanzaModuloParametrizarOpciones';
+export type { GobernanzaSelectOpcion, GobernanzaAccionCatalogItem } from '@/app/services/gobernanza/support/gobernanzaModuloParametrizarOpciones';

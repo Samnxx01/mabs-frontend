@@ -2,7 +2,7 @@ import type { InventarioTipoMovimiento } from '@/app/services/inventarioService'
 /** Códigos de documento soporte; no son tipos operativos del formulario de kardex manual. */
 const CODIGO_TIPO_DOCUMENTO_SOPORTE = /^(RECEPCION_OC|COMPROBANTE_|VENTA_|WOMPI_)/;
 export const esCodigoTipoDocumentoSoporte = (codigo?: string): boolean => CODIGO_TIPO_DOCUMENTO_SOPORTE.test(String(codigo || '').trim().toUpperCase());
-type TipoMovimientoIdentificable = Pick<InventarioTipoMovimiento, '_id' | 'iud' | 'codigo'> & {
+type TipoMovimientoIdentificable = Partial<Pick<InventarioTipoMovimiento, '_id' | 'iud' | 'codigo'>> & {
     id?: string;
 };
 export const idTipoMovimiento = (tipo?: TipoMovimientoIdentificable | null): string => String(tipo?.iud ?? tipo?._id ?? tipo?.id ?? '').trim();
