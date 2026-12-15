@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TIPOS_DOCUMENTO_DIAN, type AlertaResolucion, type ConfigDianForm, type ResolucionForm, type ResultadoNumero, type TipoDocumentoDian } from '@/app/services/compras/dianConfigService';
 import { BannerError, BannerInfo, CampoCheck, CampoInput, CampoSelect, ListaMensajes } from './CompraUi';
+import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
 
 interface Props {
   form: ConfigDianForm;
@@ -27,6 +28,10 @@ interface Props {
   onProbarNumero: (tipo: string, numero: number) => void;
   onGuardar: () => void;
   onDescartar: () => void;
+  leyendoCertificado: boolean;
+  archivoSeleccionado: string;
+  onCargarCertificado: (file?: File) => void;
+  onCancelarCertificado: () => void;
 }
 
 function FilaResolucion({ r, i, p }: { r: ResolucionForm; i: number; p: Props }): React.ReactElement {
@@ -87,7 +92,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Software y certificado</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Software y certificado</CardTitle><ModuleHelpButton id="ayuda-certificado-dian" title="Cargar certificado .p12" description="Archivo y contraseña se configuran por separado." details={['Selecciona un archivo .p12 o .pfx de hasta 1 MiB y escribe su contraseña en Clave del certificado.', 'Guardar nueva versión verifica el contenedor, contraseña y vigencia en el servidor y obtiene vencimiento y huella del certificado real.', 'Archivo y contraseña se cifran antes de guardar; las respuestas solo devuelven máscaras y metadatos.', 'Cancelar reemplazo conserva el certificado anterior. Seleccionar un archivo no lo guarda hasta confirmar la nueva versión.', 'La carga configura el certificado; la firma XML y transmisión a DIAN dependen de sus proveedores respectivos.']} /></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
           <CampoInput etiqueta="Software ID" valor={form.software.softwareId} onCambio={(v) => sw({ softwareId: v })} />
           <CampoInput etiqueta="PIN del software" tipo="password" valor={form.software.pin} onCambio={(v) => sw({ pin: v })} ayuda={form.software.pinConfigurado ? 'Configurado: déjelo como está para conservarlo.' : undefined} />
@@ -98,6 +103,9 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
           <CampoInput etiqueta="Vence" tipo="date" valor={form.certificado.vence} onCambio={(v) => ce({ vence: v })} />
           <CampoInput etiqueta="Huella" valor={form.certificado.huella} onCambio={(v) => ce({ huella: v })} />
           <CampoInput etiqueta="Clave del certificado" tipo="password" valor={form.certificado.clave} onCambio={(v) => ce({ clave: v })} ayuda={form.certificado.configurado ? 'Certificado configurado: déjelo como está para conservarlo.' : undefined} />
+          <label className="space-y-2 text-sm"><span>Archivo del certificado (.p12 o .pfx)</span><input key={p.archivoSeleccionado || 'certificado'} aria-label="Archivo del certificado .p12" type="file" accept=".p12,.pfx,application/x-pkcs12" disabled={p.guardando || p.leyendoCertificado} onChange={(e) => p.onCargarCertificado(e.target.files?.[0])} /><span className="block text-xs text-muted-foreground">{p.archivoSeleccionado}</span></label>
+          {p.archivoSeleccionado ? <Button type="button" variant="outline" disabled={p.guardando || p.leyendoCertificado} onClick={p.onCancelarCertificado}>Cancelar reemplazo del certificado</Button> : null}
+          {p.leyendoCertificado ? <p role="status">Leyendo certificado…</p> : null}
         </CardContent>
       </Card>
 

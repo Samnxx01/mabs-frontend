@@ -24,6 +24,7 @@ import {
 import { ErrorCompras, traducirErrorCompras } from '@/app/services/compras/erroresComprasService';
 import { CLAVES_COMPRAS, comprasCacheStore } from '@/app/stores/comprasCacheStore';
 import { useConsultaCache } from './useConsultaCache';
+import { leerCertificadoDian } from '@/app/services/compras/certificadoDianArchivo';
 
 const TTL_DIAN_MS = 5 * 60_000;
 
@@ -42,6 +43,10 @@ export function useDianConfig(habilitado = true, cargarHistorial = false) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<ErrorCompras | null>(null);
   const [exito, setExito] = useState('');
+  const [leyendoCertificado, setLeyendoCertificado] = useState(false);
+  const [archivoSeleccionado, setArchivoSeleccionado] = useState('');
+  const lecturaCertificado = useRef(0);
+  useEffect(() => () => { lecturaCertificado.current += 1; }, []);
   const sucioRef = useRef(false);
   // Último valor de `sucio`, guardado en un efecto declarado antes que el de sincronización.
   useEffect(() => { sucioRef.current = sucio; });
@@ -61,21 +66,41 @@ export function useDianConfig(habilitado = true, cargarHistorial = false) {
 
   /** Descarta ediciones y recarga la versión vigente. */
   const descartar = useCallback(() => {
+    lecturaCertificado.current += 1; setLeyendoCertificado(false); setArchivoSeleccionado('');
     setSucio(false); setCambioRemoto(false); setError(null);
     if (config.data) setForm(config.data.form);
     void config.recargar();
   }, [config]);
 
+  /** Una lectura tardía no restaura un archivo descartado ni modifica una pantalla desmontada. */
+  const cargarCertificado = useCallback(async (file?: File) => {
+    if (!file) return;
+    const propio = ++lecturaCertificado.current; setLeyendoCertificado(true); setError(null);
+    try {
+      const leido = await leerCertificadoDian(file);
+      if (propio !== lecturaCertificado.current) return;
+      editar((f) => ({ ...f, certificado: { ...f.certificado, ...leido, clave: '', vence: '', huella: '' } }));
+      setArchivoSeleccionado(file.name);
+    } catch (e) { if (propio === lecturaCertificado.current) setError(traducirErrorCompras(e)); }
+    finally { if (propio === lecturaCertificado.current) setLeyendoCertificado(false); }
+  }, [editar]);
+  /** Cancela únicamente el reemplazo del borrador, conservando el certificado configurado. */
+  const cancelarCertificado = useCallback(() => {
+    lecturaCertificado.current += 1; setLeyendoCertificado(false); setArchivoSeleccionado('');
+    editar((f) => ({ ...f, certificado: config.data?.form.certificado || crearConfigVacia().certificado }));
+  }, [editar, config.data]);
+
   const erroresLocales = useMemo(() => validarConfigLocal(form), [form]);
 
   /** Guarda una nueva versión. SIN optimismo. */
   const guardar = useCallback(async (): Promise<boolean> => {
-    if (guardando) return false;
+    if (guardando || leyendoCertificado) return false;
+    if (archivoSeleccionado && !form.certificado.clave) { setError(new ErrorCompras('Escribe la contraseña del certificado seleccionado.')); return false; }
     if (erroresLocales.length) { setError(new ErrorCompras(erroresLocales[0], { errores: erroresLocales.map((m) => ({ codigo: 'LOCAL', mensaje: m })) })); return false; }
     setGuardando(true); setError(null); setExito('');
     try {
       const guardada = await guardarConfigDian(form);
-      setForm(guardada); setSucio(false); setCambioRemoto(false);
+      setForm(guardada); setSucio(false); setCambioRemoto(false); setArchivoSeleccionado('');
       setExito(`Configuración guardada como versión ${guardada.version ?? ''}.`);
       comprasCacheStore.invalidar(CLAVES_COMPRAS.dianTodo);
       return true;
@@ -83,7 +108,7 @@ export function useDianConfig(habilitado = true, cargarHistorial = false) {
       setError(traducirErrorCompras(e));
       return false;
     } finally { setGuardando(false); }
-  }, [guardando, erroresLocales, form]);
+  }, [guardando, leyendoCertificado, archivoSeleccionado, erroresLocales, form]);
 
   const [resultadoNumero, setResultadoNumero] = useState<ResultadoNumero | null>(null);
   /** Prueba un número contra la resolución de un tipo de documento (solo lectura). */
@@ -98,5 +123,6 @@ export function useDianConfig(habilitado = true, cargarHistorial = false) {
     editar, agregarResolucion, quitarResolucion, editarResolucion, guardar, descartar,
     alertas: alertas.data ?? [], versiones: versiones.data ?? [], cargandoVersiones: versiones.cargando,
     resultadoNumero, probarNumero,
+    leyendoCertificado, archivoSeleccionado, cargarCertificado, cancelarCertificado,
   };
 }
