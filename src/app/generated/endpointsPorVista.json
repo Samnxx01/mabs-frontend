@@ -598,6 +598,10 @@
       },
       {
         "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/orden/normalizar"
+      },
+      {
+        "method": "POST",
         "path": "/api/inventario/compras/devoluciones/config/semilla"
       }
     ],
@@ -827,12 +831,24 @@
         "path": "/api/dian/configuracion/alertas"
       },
       {
+        "method": "GET",
+        "path": "/api/dian/configuracion/entorno"
+      },
+      {
         "method": "POST",
         "path": "/api/dian/configuracion/resoluciones/:id/validar-numero"
       },
       {
         "method": "GET",
         "path": "/api/dian/configuracion/versiones"
+      },
+      {
+        "method": "GET",
+        "path": "/api/invoices/transmission/settings"
+      },
+      {
+        "method": "POST",
+        "path": "/api/invoices/transmission/settings"
       },
       {
         "method": "GET",
@@ -1390,6 +1406,10 @@
       }
     ],
     "DianConsulta": [
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/entorno"
+      },
       {
         "method": "GET",
         "path": "/api/dian/consultar/:id"
@@ -11955,6 +11975,10 @@
       {
         "method": "PATCH",
         "path": "/api/catalogos/tipos-persona/admin/:id/estado"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/trazabilidad/factura/:id"
       },
       {
         "method": "GET",
@@ -23541,6 +23565,12 @@
       {
         "method": "GET",
         "path": "/api/health/dian-ping"
+      }
+    ],
+    "useFacturaElectronicaModal": [
+      {
+        "method": "GET",
+        "path": "/api/dian/trazabilidad/factura/:id"
       }
     ],
     "useFacturacionCheckout": [

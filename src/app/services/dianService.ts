@@ -316,8 +316,14 @@ export const guardarTransmisionDian = async (config: DianTransmisionConfig): Pro
 export interface EntornoDian {
   efectivo: { ambiente: 'HABILITACION' | 'PRODUCCION' | 'DESCONOCIDO'; host: string; hostEndpoint: string; origen: 'APISDOMINIOS' | 'ENTORNO' | 'SIN_CONFIGURAR' };
   configurado: { ambiente: string; tipoAmbiente: string };
+  /** Metadatos públicos del certificado de firma (nunca la llave ni la clave). */
+  certificado: CertificadoDian;
   avisos: string[];
 }
+
+export type CertificadoDian =
+  | { disponible: true; sujeto: string; emisor: string; autofirmado: boolean; desde: string; hasta: string; algoritmo: string; bitsLlave: number | null; huellaSha1: string }
+  | { disponible: false; motivo: string };
 
 const AMBIENTES_URL = ['HABILITACION', 'PRODUCCION'] as const;
 
@@ -329,7 +335,19 @@ export const aEntornoDian = (data: Partial<EntornoDian> | null | undefined): Ent
   return {
     efectivo: { ambiente, host: String(data.efectivo.host ?? ''), hostEndpoint: String(data.efectivo.hostEndpoint ?? ''), origen },
     configurado: { ambiente: String(data.configurado?.ambiente ?? ''), tipoAmbiente: String(data.configurado?.tipoAmbiente ?? '') },
+    certificado: aCertificadoDian(data.certificado),
     avisos: Array.isArray(data.avisos) ? data.avisos.map(String) : [],
+  };
+};
+
+/** Normaliza los metadatos del certificado; sin datos válidos queda como no disponible. */
+const aCertificadoDian = (c: unknown): CertificadoDian => {
+  const o = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
+  if (o.disponible !== true) return { disponible: false, motivo: String(o.motivo ?? 'sin información') };
+  return {
+    disponible: true, sujeto: String(o.sujeto ?? ''), emisor: String(o.emisor ?? ''), autofirmado: Boolean(o.autofirmado),
+    desde: String(o.desde ?? ''), hasta: String(o.hasta ?? ''), algoritmo: String(o.algoritmo ?? ''),
+    bitsLlave: typeof o.bitsLlave === 'number' ? o.bitsLlave : null, huellaSha1: String(o.huellaSha1 ?? ''),
   };
 };
 
@@ -343,11 +361,11 @@ export const obtenerEntornoDian = async (): Promise<EntornoDian | null> => {
  * Avisos del entorno real más el de la selección del formulario: el «Ambiente» de la pestaña debe coincidir con el host al
  * que se envía, porque lo que decide el destino es la URL de apisdominios, no ese selector.
  */
-export const avisosDeEntorno = (entorno: EntornoDian | null, ambienteSeleccionado: AmbienteTransmisionDian): string[] => {
+export const avisosDeEntorno = (entorno: EntornoDian | null, ambienteSeleccionado?: AmbienteTransmisionDian): string[] => {
   if (!entorno) return [];
   const avisos = [...entorno.avisos];
   const real = entorno.efectivo.ambiente;
-  if (real !== 'DESCONOCIDO' && real !== ambienteSeleccionado) {
+  if (ambienteSeleccionado && real !== 'DESCONOCIDO' && real !== ambienteSeleccionado) {
     avisos.push(`El ambiente elegido aquí (${ambienteSeleccionado}) no coincide con el host real (${real}); el envío va al host real.`);
   }
   return avisos;

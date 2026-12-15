@@ -19,6 +19,8 @@ import { lazy, Suspense, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { useDianConfig } from '@/app/hooks/compras/useDianConfig';
+import { useEntornoDian } from '@/app/hooks/compras/useEntornoDian';
+import EntornoDianIndicador from '@/app/presentation/components/compras/EntornoDianIndicador';
 import { BannerError, EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
 
 const ConfigDianFormView = lazy(() => import('@/app/presentation/components/compras/ConfigDianFormView'));
@@ -29,9 +31,11 @@ function ContenidoConfiguracionDian(): React.ReactElement {
   useComprasRealtime();
   const [pestana, setPestana] = useState('configuracion');
   const d = useDianConfig(true, pestana === 'historial');
+  const entorno = useEntornoDian();
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <EncabezadoPantalla titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. Cada guardado crea una versión nueva e inmutable." />
+      <EntornoDianIndicador entorno={entorno.entorno} error={entorno.error} cargando={entorno.cargando} avisos={entorno.avisos} />
       <BannerError mensaje={d.errorCarga?.message} />
       <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
         <TabsList><TabsTrigger value="configuracion">Configuración</TabsTrigger><TabsTrigger value="transmision">Transmisión</TabsTrigger><TabsTrigger value="historial">Historial de versiones</TabsTrigger></TabsList>

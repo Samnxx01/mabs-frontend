@@ -6,6 +6,7 @@ import { cargarServicio } from './helpers/bundleServicio.mjs';
 const respuesta = (ambiente, extra = {}) => ({
   efectivo: { ambiente, host: 'vpfe-hab.dian.gov.co', hostEndpoint: 'vpfe-hab.dian.gov.co', origen: 'APISDOMINIOS' },
   configurado: { ambiente: 'HABILITACION', tipoAmbiente: '2' },
+  certificado: { disponible: true, sujeto: 'CN=Empresa', emisor: 'CN=CA', autofirmado: false, desde: '2026-12-13', hasta: '2028-12-13', algoritmo: 'rsa', bitsLlave: 2048, huellaSha1: 'ab' },
   avisos: [],
   ...extra,
 });
@@ -50,4 +51,11 @@ test('eventosReintentables ofrece reintento solo en el último evento FAILED de 
     ev('c1', null, 'FAILED', '2026-12-15T09:00:00Z'),
   ];
   assert.deepEqual([...s.eventosReintentables(lista)], ['a2']);
+});
+
+test('el certificado se normaliza y sin datos queda no disponible', async () => {
+  const s = await cargarServicio('src/app/services/dianService.ts');
+  assert.equal(s.aEntornoDian(respuesta('HABILITACION')).certificado.bitsLlave, 2048);
+  const sin = s.aEntornoDian(respuesta('HABILITACION', { certificado: undefined }));
+  assert.deepEqual(sin.certificado, { disponible: false, motivo: 'sin información' });
 });

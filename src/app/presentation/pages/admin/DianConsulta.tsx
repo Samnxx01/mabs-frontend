@@ -5,8 +5,11 @@ import { TabConsultarCufe } from './components/dian-consulta/TabConsultarCufe';
 import { TabConsultarXml } from './components/dian-consulta/TabConsultarXml';
 import { TabEnviarPrueba } from './components/dian-consulta/TabEnviarPrueba';
 import { TabTrazabilidad } from './components/dian-consulta/TabTrazabilidad';
+import { useEntornoDian } from '@/app/hooks/compras/useEntornoDian';
+import EntornoDianIndicador from '@/app/presentation/components/compras/EntornoDianIndicador';
 
 const DianConsulta = (): React.ReactElement => {
+  const entorno = useEntornoDian();
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div>
@@ -17,9 +20,12 @@ const DianConsulta = (): React.ReactElement => {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Consultor DIAN</h1>
             <p className="text-sm text-muted-foreground">
-              Consulta y prueba los endpoints de facturación electrónica ante la DIAN (Ambiente: Habilitación)
+              Consulta y prueba los endpoints de facturación electrónica ante la DIAN
             </p>
           </div>
+        </div>
+        <div className="mt-4">
+          <EntornoDianIndicador entorno={entorno.entorno} error={entorno.error} cargando={entorno.cargando} avisos={entorno.avisos} />
         </div>
       </div>
 
