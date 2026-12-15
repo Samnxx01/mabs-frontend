@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { listarTrazabilidadTenant, listarTrazabilidadPorFactura, listarTrazabilidadPorCufe, reenviarTransmisionDian, type DianTrazabilidadEvento } from '@/app/services/dianService';
 import { ModoBusquedaTrazabilidad } from '../../../DianConsultaPartes';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
+import { notificarError } from '@/app/hooks/compras/useToastError';
 
 /** Última búsqueda ejecutada: es la que se repite cuando la DIAN cambia un estado. */
 interface BusquedaAplicada {
@@ -33,7 +34,12 @@ export function useTabTrazabilidad() {
 
   const [eventos, setEventos] = useState<DianTrazabilidadEvento[] | null>(null);
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorBase] = useState<string | null>(null);
+  /** El error se pinta en el recuadro y también sale como toast. */
+  const setError = (mensaje: string | null) => {
+    setErrorBase(mensaje);
+    if (mensaje) notificarError(mensaje);
+  };
 
   const [reenviando, setReenviando] = useState(false);
 

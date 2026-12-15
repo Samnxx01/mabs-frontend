@@ -9,6 +9,7 @@ import {
   type DianZipEstadoResponse,
 } from '@/app/services/dianService';
 import { PAYLOAD_INICIAL } from '../../../hooks/qrScannerModalTipos';
+import { notificarError } from '@/app/hooks/compras/useToastError';
 
 const payloadInicialTexto = () => JSON.stringify(PAYLOAD_INICIAL, null, 2);
 
@@ -23,12 +24,22 @@ export function useTabEnviarPrueba() {
   const [payload, setPayload] = useState(payloadInicialTexto);
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<DianEnvioResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorBase] = useState<string | null>(null);
+  /** El error se pinta en el recuadro y también sale como toast. */
+  const setError = (mensaje: string | null) => {
+    setErrorBase(mensaje);
+    if (mensaje) notificarError(mensaje);
+  };
 
   const [zipKey, setZipKey] = useState<string | null>(null);
   const [zipLoading, setZipLoading] = useState(false);
   const [zipResultado, setZipResultado] = useState<DianZipEstadoResponse | null>(null);
-  const [zipError, setZipError] = useState<string | null>(null);
+  const [zipError, setZipErrorBase] = useState<string | null>(null);
+  /** El error se pinta en el recuadro y también sale como toast. */
+  const setZipError = (mensaje: string | null) => {
+    setZipErrorBase(mensaje);
+    if (mensaje) notificarError(mensaje);
+  };
 
   const controlRef = useRef<AbortController | null>(null);
   const motivoRef = useRef<MotivoCorte>(null);

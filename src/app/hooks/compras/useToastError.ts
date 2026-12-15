@@ -11,3 +11,12 @@ export function useToastError(mensaje?: string | null): void {
     if (mensaje) toast.error(mensaje, { toastId: mensaje });
   }, [mensaje]);
 }
+
+/**
+ * Muestra un error como toast en el momento en que ocurre (también si es el mismo mensaje de antes). `toastId` evita
+ * duplicados mientras el aviso sigue visible.
+ * EN: Shows an error toast immediately, deduplicated while visible.
+ */
+export const notificarError = (mensaje: string): void => {
+  toast.error(mensaje, { toastId: mensaje });
+};
