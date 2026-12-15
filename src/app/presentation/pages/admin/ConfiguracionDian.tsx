@@ -22,6 +22,7 @@ import { useDianConfig } from '@/app/hooks/compras/useDianConfig';
 import { BannerError, EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
 
 const ConfigDianFormView = lazy(() => import('@/app/presentation/components/compras/ConfigDianFormView'));
+const TransmisionDianView = lazy(() => import('@/app/presentation/components/compras/TransmisionDianView'));
 const DianHistorialView = lazy(() => import('@/app/presentation/components/compras/DianHistorialView'));
 
 function ContenidoConfiguracionDian(): React.ReactElement {
@@ -33,7 +34,7 @@ function ContenidoConfiguracionDian(): React.ReactElement {
       <EncabezadoPantalla titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. Cada guardado crea una versión nueva e inmutable." />
       <BannerError mensaje={d.errorCarga?.message} />
       <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
-        <TabsList><TabsTrigger value="configuracion">Configuración</TabsTrigger><TabsTrigger value="historial">Historial de versiones</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="configuracion">Configuración</TabsTrigger><TabsTrigger value="transmision">Transmisión</TabsTrigger><TabsTrigger value="historial">Historial de versiones</TabsTrigger></TabsList>
         <TabsContent value="configuracion">
           {d.cargando ? <SkeletonFilas filas={8} /> : (
             <Suspense fallback={<SkeletonFilas filas={8} />}>
@@ -47,6 +48,9 @@ function ContenidoConfiguracionDian(): React.ReactElement {
               />
             </Suspense>
           )}
+        </TabsContent>
+        <TabsContent value="transmision">
+          <Suspense fallback={<SkeletonFilas />}><TransmisionDianView /></Suspense>
         </TabsContent>
         <TabsContent value="historial">
           <Suspense fallback={<SkeletonFilas />}><DianHistorialView versiones={d.versiones} cargando={d.cargandoVersiones} /></Suspense>

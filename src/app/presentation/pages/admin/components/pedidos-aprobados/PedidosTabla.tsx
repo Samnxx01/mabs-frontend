@@ -7,6 +7,8 @@ import { ChevronDown, ChevronRight, Download, Eye, Loader2, Mail, MapPin, Receip
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { formatCOP, formatFecha, formatPorcentaje } from '../../hooks/pedidosAprobadosCarritoTipos';
+import { PedidosFacturaElectronicaBoton } from './PedidosFacturaElectronicaDialog';
+import { etiquetaEstadoDian, etiquetaMedioPago } from '@/app/services/carrito/facturaElectronicaEtiquetas';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
 type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'reenviarCorreoFactura' | 'pedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturaElectronicaLoadingId' | 'correoFacturaLoadingId' | 'facturaLoadingId' | 'estadosPedido' | 'actualizandoEstadoId'>;
@@ -318,12 +320,17 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                               </p>
                               <div className="flex flex-wrap items-center justify-end gap-2">
                               {pedido.facturaElectronica ? (
-                                <Badge variant="outline" className="text-xs">
-                                  DIAN: {pedido.facturaElectronica.estadoTransmision} · {pedido.facturaElectronica.medioPagoEtiqueta || 'NO_IDENTIFICADO'}
+                                <Badge
+                                  variant="outline"
+                                  className="text-xs"
+                                  title={`DIAN: ${pedido.facturaElectronica.estadoTransmision} · ${pedido.facturaElectronica.medioPagoEtiqueta || 'NO_IDENTIFICADO'}`}
+                                >
+                                  DIAN: {etiquetaEstadoDian(pedido.facturaElectronica.estadoTransmision)} · {etiquetaMedioPago(pedido.facturaElectronica.medioPagoEtiqueta)}
                                 </Badge>
                               ) : (
                                 <Badge variant="outline" className="text-xs">Documento electronico pendiente</Badge>
                               )}
+                              {pedido.facturaElectronica ? <PedidosFacturaElectronicaBoton pedido={pedido} /> : null}
                               {!['PENDING', 'SENT', 'ACCEPTED'].includes(String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase()) ? (
                                 <Button
                                   type="button"

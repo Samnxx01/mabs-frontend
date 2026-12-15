@@ -260,3 +260,52 @@ export const reenviarTransmisionDian = async (
     method: 'POST',
   });
 };
+
+// ── Transmisión a la DIAN por tenant ──────────────────────────────────────────
+
+export type ModoTransmisionDian = 'MANUAL' | 'AUTOMATIC';
+export type AmbienteTransmisionDian = 'HABILITACION' | 'PRODUCCION';
+
+/** Parametrización de transmisión del tenant (qué se envía a la DIAN, cuándo y en qué ambiente). */
+export interface DianTransmisionConfig {
+  enabled: boolean;
+  mode: ModoTransmisionDian;
+  environment: AmbienteTransmisionDian;
+  transmitSaleInvoices: boolean;
+  transmitPurchaseInvoices: boolean;
+}
+
+/** Valores de una parametrización nueva (igual que los que crea el backend). */
+export const TRANSMISION_DIAN_INICIAL: DianTransmisionConfig = {
+  enabled: false, mode: 'MANUAL', environment: 'HABILITACION', transmitSaleInvoices: true, transmitPurchaseInvoices: false,
+};
+
+/** Normaliza la respuesta del backend al modelo del formulario (valores ausentes o inválidos toman el inicial). */
+export const aTransmisionDian = (data: Partial<DianTransmisionConfig> | null | undefined): DianTransmisionConfig => ({
+  enabled: Boolean(data?.enabled),
+  mode: data?.mode === 'AUTOMATIC' ? 'AUTOMATIC' : 'MANUAL',
+  environment: data?.environment === 'PRODUCCION' ? 'PRODUCCION' : 'HABILITACION',
+  transmitSaleInvoices: data?.transmitSaleInvoices !== false,
+  transmitPurchaseInvoices: Boolean(data?.transmitPurchaseInvoices),
+});
+
+/** GET /api/invoices/transmission/settings — parametrización de transmisión del tenant. */
+export const obtenerTransmisionDian = async (): Promise<DianTransmisionConfig> => {
+  const res = await apiFetch('/api/invoices/transmission/settings', { method: 'GET' });
+  return aTransmisionDian(res?.data);
+};
+
+/** POST /api/invoices/transmission/settings — guarda la parametrización de transmisión del tenant. */
+export const guardarTransmisionDian = async (config: DianTransmisionConfig): Promise<DianTransmisionConfig> => {
+  const res = await apiFetch('/api/invoices/transmission/settings', {
+    method: 'POST',
+    body: {
+      enabled: config.enabled,
+      mode: config.mode,
+      environment: config.environment,
+      transmitSaleInvoices: config.transmitSaleInvoices,
+      transmitPurchaseInvoices: config.transmitPurchaseInvoices,
+    },
+  });
+  return aTransmisionDian(res?.data);
+};
