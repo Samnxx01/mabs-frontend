@@ -14,6 +14,9 @@ export function TabTrazabilidad() {
   const {
     handleBuscar,
     handleReenviar,
+    handleReintentar,
+    reintentables,
+    reintentandoId,
     modo,
     setModo,
     electronicInvoiceId,
@@ -91,12 +94,27 @@ export function TabTrazabilidad() {
     {
       field: 'actions',
       headerName: '',
-      minWidth: 90,
+      minWidth: 200,
       align: 'center' as const,
       render: (row: DianTrazabilidadEvento) => (
-        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setEventoSeleccionado(row)}>
-          Ver detalle
-        </Button>
+        <div className="flex items-center justify-center gap-1">
+          {reintentables.has(row.iud) && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              disabled={reintentandoId !== null}
+              onClick={() => void handleReintentar(row)}
+              title="Vuelve a enviar esta factura a la DIAN"
+            >
+              {reintentandoId === row.iud ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+              <span className="ml-1">{reintentandoId === row.iud ? 'Reintentando…' : 'Reintentar'}</span>
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setEventoSeleccionado(row)}>
+            Ver detalle
+          </Button>
+        </div>
       ),
     },
   ];

@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { listarTrazabilidadTenant, listarTrazabilidadPorFactura, listarTrazabilidadPorCufe, reenviarTransmisionDian, type DianTrazabilidadEvento } from '@/app/services/dianService';
+import { useMemo, useRef, useState } from 'react';
+import { toast } from 'react-toastify';
+import { listarTrazabilidadTenant, listarTrazabilidadPorFactura, listarTrazabilidadPorCufe, reenviarTransmisionDian, eventosReintentables, type DianTrazabilidadEvento } from '@/app/services/dianService';
 import { ModoBusquedaTrazabilidad } from '../../../DianConsultaPartes';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { notificarError } from '@/app/hooks/compras/useToastError';
@@ -44,6 +45,9 @@ export function useTabTrazabilidad() {
   const [reenviando, setReenviando] = useState(false);
 
   const [reenvioMsg, setReenvioMsg] = useState<string | null>(null);
+
+  /** `iud` del evento cuya factura se está reintentando (un reintento a la vez). */
+  const [reintentandoId, setReintentandoId] = useState<string | null>(null);
 
   const [eventoSeleccionado, setEventoSeleccionado] = useState<DianTrazabilidadEvento | null>(null);
 
@@ -114,8 +118,30 @@ export function useTabTrazabilidad() {
     }
   };
 
+  const reintentables = useMemo(() => eventosReintentables(eventos ?? []), [eventos]);
+
+  /** Reintenta el envío de la factura del evento fallido (la transmisión real corre de forma asíncrona en el backend). */
+  const handleReintentar = async (evento: DianTrazabilidadEvento) => {
+    const facturaId = evento.electronicInvoiceId;
+    if (!facturaId) return;
+    setReintentandoId(evento.iud);
+    try {
+      const res = await reenviarTransmisionDian(facturaId);
+      toast.success(res.msg || `Reintento solicitado para ${evento.invoiceNumber || 'la factura'}.`);
+      const busqueda = aplicadaRef.current;
+      if (busqueda) setEventos((await consultarTrazabilidad(busqueda)).data);
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Error solicitando el reintento a la DIAN');
+    } finally {
+      setReintentandoId(null);
+    }
+  };
+
   return {
     handleBuscar,
+    handleReintentar,
+    reintentables,
+    reintentandoId,
     handleReenviar,
     modo,
     setModo,

@@ -309,3 +309,67 @@ export const guardarTransmisionDian = async (config: DianTransmisionConfig): Pro
   });
   return aTransmisionDian(res?.data);
 };
+
+// ─── Entorno al que apunta la transmisión ─────────────────────────────────────
+
+/** Entorno DIAN real: host de la URL del servicio (apisdominios) y ambiente configurado en la Configuración DIAN. */
+export interface EntornoDian {
+  efectivo: { ambiente: 'HABILITACION' | 'PRODUCCION' | 'DESCONOCIDO'; host: string; hostEndpoint: string; origen: 'APISDOMINIOS' | 'ENTORNO' | 'SIN_CONFIGURAR' };
+  configurado: { ambiente: string; tipoAmbiente: string };
+  avisos: string[];
+}
+
+const AMBIENTES_URL = ['HABILITACION', 'PRODUCCION'] as const;
+
+/** Normaliza la respuesta del backend; sin datos válidos devuelve null (el indicador no se muestra). */
+export const aEntornoDian = (data: Partial<EntornoDian> | null | undefined): EntornoDian | null => {
+  if (!data?.efectivo) return null;
+  const ambiente = AMBIENTES_URL.find((a) => a === data.efectivo?.ambiente) ?? 'DESCONOCIDO';
+  const origen = data.efectivo.origen === 'APISDOMINIOS' || data.efectivo.origen === 'ENTORNO' ? data.efectivo.origen : 'SIN_CONFIGURAR';
+  return {
+    efectivo: { ambiente, host: String(data.efectivo.host ?? ''), hostEndpoint: String(data.efectivo.hostEndpoint ?? ''), origen },
+    configurado: { ambiente: String(data.configurado?.ambiente ?? ''), tipoAmbiente: String(data.configurado?.tipoAmbiente ?? '') },
+    avisos: Array.isArray(data.avisos) ? data.avisos.map(String) : [],
+  };
+};
+
+/** GET /api/dian/configuracion/entorno — a qué entorno de la DIAN apunta hoy la transmisión. */
+export const obtenerEntornoDian = async (): Promise<EntornoDian | null> => {
+  const res = await apiFetch('/api/dian/configuracion/entorno', { method: 'GET' });
+  return aEntornoDian(res?.data);
+};
+
+/**
+ * Avisos del entorno real más el de la selección del formulario: el «Ambiente» de la pestaña debe coincidir con el host al
+ * que se envía, porque lo que decide el destino es la URL de apisdominios, no ese selector.
+ */
+export const avisosDeEntorno = (entorno: EntornoDian | null, ambienteSeleccionado: AmbienteTransmisionDian): string[] => {
+  if (!entorno) return [];
+  const avisos = [...entorno.avisos];
+  const real = entorno.efectivo.ambiente;
+  if (real !== 'DESCONOCIDO' && real !== ambienteSeleccionado) {
+    avisos.push(`El ambiente elegido aquí (${ambienteSeleccionado}) no coincide con el host real (${real}); el envío va al host real.`);
+  }
+  return avisos;
+};
+
+// ─── Reintento de envíos fallidos ─────────────────────────────────────────────
+
+/**
+ * Ids (`iud`) de los eventos desde los que se ofrece «Reintentar»: el último evento de cada factura, solo si dejó la
+ * transmisión en FAILED y la factura se conoce. Un fallo antiguo ya superado por un envío posterior no se reintenta.
+ */
+export const eventosReintentables = (eventos: readonly DianTrazabilidadEvento[]): Set<string> => {
+  const ultimoPorFactura = new Map<string, DianTrazabilidadEvento>();
+  for (const evento of eventos) {
+    const factura = evento.electronicInvoiceId;
+    if (!factura) continue;
+    const actual = ultimoPorFactura.get(factura);
+    if (!actual || Date.parse(evento.createdAt) > Date.parse(actual.createdAt)) ultimoPorFactura.set(factura, evento);
+  }
+  const ids = new Set<string>();
+  for (const evento of ultimoPorFactura.values()) {
+    if (String(evento.estadoNuevo || '').toUpperCase() === 'FAILED') ids.add(evento.iud);
+  }
+  return ids;
+};
