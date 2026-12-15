@@ -5,6 +5,7 @@
  * EN: Shared presentational pieces: skeleton, banners, status badge, form fields.
  */
 import type { ReactNode } from 'react';
+import { useToastError } from '@/app/hooks/compras/useToastError';
 import { Silueta } from '@/app/presentation/components/common/Precarga';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -20,8 +21,9 @@ export function SkeletonFilas({ filas = 5 }: { filas?: number }): React.ReactEle
   );
 }
 
-/** Aviso de error ya traducido. */
+/** Aviso de error: recuadro en pantalla y toast con el mismo mensaje. */
 export function BannerError({ mensaje, onReintentar }: { mensaje?: string | null; onReintentar?: () => void }): React.ReactElement | null {
+  useToastError(mensaje);
   if (!mensaje) return null;
   return (
     <Alert variant="destructive" className="flex items-center justify-between gap-3" role="alert">

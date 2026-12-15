@@ -1,9 +1,9 @@
 /**
  * Traducción de errores y llaves de idempotencia del módulo de compras (devoluciones, notas, DIAN) — §12.1/§12.2.
  *
- * Los componentes nunca interpretan códigos: reciben un {@link ErrorCompras} con `mensaje` ya legible.
+ * Los componentes nunca interpretan códigos: reciben un {@link ErrorCompras} con el mensaje del backend.
  * El cliente HTTP (`apiFetch`) lanza `Error('[status] msg')` con `status`, `codigo` y `errores` (ver api.ts).
- * Los mensajes del backend pueden venir como `CODIGO: texto`; aquí se separan y se traducen los códigos estables.
+ * Los mensajes del backend pueden venir como `CODIGO: texto`; aquí se separa el código y se conserva el texto.
  * EN: Backend error-code translation and idempotency-key generation for the purchasing module.
  */
 import { extractApiErrorMessage } from '@/app/utils/apiErrorMessage';
@@ -65,8 +65,6 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   NO_DISPONIBLE: 'La operación aún no está disponible.',
 };
 
-const MENSAJE_PERIODO = 'El periodo contable está cerrado: no se puede registrar esta operación.';
-const MENSAJE_TRANSICION = 'La acción ya no está permitida para el estado actual del documento. Se actualizó la información.';
 const PATRON_CODIGO = /^\s*([A-Z][A-Z0-9_]{2,}):\s*([\s\S]*)$/;
 
 /** Separa `CODIGO: texto` de un mensaje. @returns código (o `''`) y texto restante. */
@@ -75,19 +73,13 @@ const separarCodigo = (texto: string): { codigo: string; mensaje: string } => {
   return m ? { codigo: m[1], mensaje: m[2].trim() } : { codigo: '', mensaje: texto.trim() };
 };
 
-/** Heurística para 409 de periodo cerrado o transición inválida cuando el backend no manda código estable. */
-const mensaje409 = (texto: string): string | null => {
-  const t = texto.toLowerCase();
-  if (t.includes('periodo') && t.includes('cerrad')) return MENSAJE_PERIODO;
-  if (t.includes('transici') || t.includes('no permitida') || t.includes('estado actual')) return MENSAJE_TRANSICION;
-  return null;
-};
-
-/** Traduce un código + texto de backend a mensaje legible (respeta el texto del servidor si no hay traducción). */
+/**
+ * Mensaje a mostrar: gana el texto que envió el backend. La tabla por código solo cubre respuestas sin texto
+ * (o con el cuerpo JSON sin `msg`).
+ */
 const traducir = (codigo: string, texto: string, status: number): string => {
-  if (codigo && MENSAJES_POR_CODIGO[codigo]) return MENSAJES_POR_CODIGO[codigo];
-  if (status === 409) return mensaje409(texto) ?? (texto || MENSAJES_POR_CODIGO.CONFLICTO);
-  return texto || 'Ocurrió un error inesperado.';
+  if (texto && !texto.startsWith('{')) return texto;
+  return MENSAJES_POR_CODIGO[codigo] ?? (status === 409 ? MENSAJES_POR_CODIGO.CONFLICTO : 'Ocurrió un error inesperado.');
 };
 
 /**

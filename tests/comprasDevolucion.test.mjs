@@ -50,29 +50,29 @@ test('devolución: acción contable envía Idempotency-Key, evita doble envío y
   assert.equal(llamadasSerializadas()[0].a[1].headers['Idempotency-Key'], llave1);
 });
 
-test('errores: traduce DIAN_* y 409 de periodo/transición; ignora cancelaciones', async () => {
+test('errores: gana el texto del backend, la tabla cubre respuestas sin texto e ignora cancelaciones', async () => {
   const s = await cargarServicio(`${SVC}/erroresComprasService.ts`);
   const dian = s.traducirErrorCompras(Object.assign(new Error('[409] DIAN_NIT_RECEPTOR: NIT distinto'), { status: 409, codigo: 'DIAN_NIT_RECEPTOR' }));
-  assert.match(dian.message, /NIT del receptor/);
+  assert.equal(dian.message, 'NIT distinto');
   assert.equal(dian.codigo, 'DIAN_NIT_RECEPTOR');
-  const porMensaje = s.traducirErrorCompras(Object.assign(new Error('[400] DIAN_CUDE_INVALIDO: no coincide'), { status: 400 }));
-  assert.match(porMensaje.message, /CUFE\/CUDE/);
+  const certificado = s.traducirErrorCompras(Object.assign(new Error('[400] La contraseña del certificado es incorrecta.'), { status: 400, codigo: 'DIAN_CONFIG_CERTIFICADO' }));
+  assert.equal(certificado.message, 'La contraseña del certificado es incorrecta.');
   const periodo = s.traducirErrorCompras(Object.assign(new Error('[409] El periodo 2026-01 está cerrado'), { status: 409 }));
-  assert.match(periodo.message, /periodo contable está cerrado/);
-  const transicion = s.traducirErrorCompras(Object.assign(new Error('[409] Transición no permitida desde ENVIADA'), { status: 409 }));
-  assert.match(transicion.message, /ya no está permitida/);
+  assert.equal(periodo.message, 'El periodo 2026-01 está cerrado');
+  const sinTexto = s.traducirErrorCompras(Object.assign(new Error('[400] {"ok":false}'), { status: 400, codigo: 'DIAN_CUDE_INVALIDO' }));
+  assert.match(sinTexto.message, /CUFE\/CUDE/);
   assert.equal(s.traducirErrorCompras(Object.assign(new Error('x'), { name: 'CanceledError' })).cancelado, true);
-  const lista = s.traducirListaErrores([{ codigo: 'DIAN_FACTURA_REFERENCIA', mensaje: 'x' }]);
+  const lista = s.traducirListaErrores([{ codigo: 'DIAN_FACTURA_REFERENCIA', mensaje: '' }]);
   assert.match(lista[0].mensaje, /factura registrada/);
 });
 
 test('notas: importar XML devuelve errores traducidos; transiciones salen del catálogo NOTA_COMPRA', async () => {
   const s = await cargarServicio(`${SVC}/notaCompraService.ts`);
-  prepararRed({ ok: true, inconsistente: true, errores: [{ codigo: 'DIAN_NIT_RECEPTOR', mensaje: 'x' }], data: { iud: 'n1', numero: 'NC-1', validacion: { estado: 'INCONSISTENTE', mensajes: ['DIAN_CUDE_INVALIDO: malo'] } } });
+  prepararRed({ ok: true, inconsistente: true, errores: [{ codigo: 'DIAN_NIT_RECEPTOR', mensaje: 'NIT ajeno' }], data: { iud: 'n1', numero: 'NC-1', validacion: { estado: 'INCONSISTENTE', mensajes: ['DIAN_CUDE_INVALIDO: malo'] } } });
   const r = await s.importarXmlNota({ xml: '<xml/>', conceptoCodigo: 'DEVOLUCION' });
   assert.equal(r.inconsistente, true);
-  assert.match(r.errores[0].mensaje, /NIT del receptor/);
-  assert.match(r.nota.mensajesValidacion[0].mensaje, /CUFE\/CUDE/);
+  assert.equal(r.errores[0].mensaje, 'NIT ajeno');
+  assert.equal(r.nota.mensajesValidacion[0].mensaje, 'malo');
   assert.equal(llamadasSerializadas()[0].a[0], '/api/inventario/compras/notas/importar-xml');
 
   prepararRed({ ok: true, data: [{ accion: 'APLICAR', estadoDestinoCodigo: 'APLICADA', generaComprobanteContable: true }] });
