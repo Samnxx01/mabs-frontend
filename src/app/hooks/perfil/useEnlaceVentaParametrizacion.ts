@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { consultarEnlaceVentaConfig, guardarEnlaceVentaConfig, type CatalogosEnlaceVenta, type EnlaceVentaConfig } from '@/app/services/enlaceVentaConfigService';
-const VACIO: EnlaceVentaConfig = { tipoPago: '', vigenciaAtribucionId: '', tipoProducto: '', metodoPago: '', metodosPago: [], monedaId: '', reglaContable: '' };
-export const CAMPOS: { key: Exclude<keyof EnlaceVentaConfig, 'metodosPago'>; catalogo: keyof CatalogosEnlaceVenta; label: string; required?: boolean }[] = [
+const VACIO: EnlaceVentaConfig = { tipoPago: '', vigenciaAtribucionId: '', tipoProducto: '', metodoPago: '', metodosPago: [], monedaId: '', reglaContable: '', rolesCorporativosIds: [] };
+export const CAMPOS: { key: Exclude<keyof EnlaceVentaConfig, 'metodosPago' | 'rolesCorporativosIds'>; catalogo: keyof CatalogosEnlaceVenta; label: string; required?: boolean }[] = [
   { key: 'vigenciaAtribucionId', catalogo: 'vigencias', label: 'Vigencia del enlace', required: true },
   { key: 'tipoProducto', catalogo: 'tiposProducto', label: 'Tipo de producto' },
   { key: 'metodoPago', catalogo: 'metodosPago', label: 'Método de pago' },
@@ -39,7 +39,7 @@ export function useEnlaceVentaParametrizacion(open: boolean, onOpenChange: (open
     catch (err: unknown) { toast.error(err instanceof Error ? err.message : 'No fue posible guardar.'); }
     finally { setSaving(false); }
   };
-  const cambiarCampo = (key: Exclude<keyof EnlaceVentaConfig, 'metodosPago'>, value: string) => {
+  const cambiarCampo = (key: Exclude<keyof EnlaceVentaConfig, 'metodosPago' | 'rolesCorporativosIds'>, value: string) => {
     setDirty(true); setForm(prev => ({ ...prev, [key]: value === '__vacio__' ? '' : value }));
   };
   const cambiarMetodos = (metodosPago: string[]) => {
@@ -47,6 +47,10 @@ export function useEnlaceVentaParametrizacion(open: boolean, onOpenChange: (open
   };
   const alternarMetodo = (codigo: string, checked: boolean) => cambiarMetodos(checked
     ? [...new Set([...form.metodosPago, codigo])] : form.metodosPago.filter(value => value !== codigo));
-  return { form, catalogos, loading, saving, error, invalido, guardar, cambiarCampo, cambiarMetodos, alternarMetodo,
+  const alternarRol = (id: string, checked: boolean) => {
+    setDirty(true); setForm(prev => ({ ...prev, rolesCorporativosIds: checked
+      ? [...new Set([...prev.rolesCorporativosIds, id])] : prev.rolesCorporativosIds.filter(value => value !== id) }));
+  };
+  return { alternarRol, form, catalogos, loading, saving, error, invalido, guardar, cambiarCampo, cambiarMetodos, alternarMetodo,
     recargar: () => setRevision(v => v + 1) };
 }

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CAMPOS, useEnlaceVentaParametrizacion } from '@/app/hooks/perfil/useEnlaceVentaParametrizacion';
 
 export default function EnlaceVentaParametrizacionModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }): React.ReactElement {
-  const { form, catalogos, loading, saving, error, invalido, guardar, cambiarCampo, cambiarMetodos, alternarMetodo, recargar } = useEnlaceVentaParametrizacion(open, onOpenChange);
+  const { form, catalogos, loading, saving, error, invalido, guardar, cambiarCampo, cambiarMetodos, alternarMetodo, alternarRol, recargar } = useEnlaceVentaParametrizacion(open, onOpenChange);
   return <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
     <DialogContent className="w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle>Parametrizar enlace de ventas</DialogTitle><DialogDescription>Selecciona las condiciones de los nuevos enlaces del tenant activo. La vigencia se aplica al enlace y las selecciones se guardan en su atribución.</DialogDescription></DialogHeader>
@@ -44,6 +44,22 @@ export default function EnlaceVentaParametrizacionModal({ open, onOpenChange }: 
             {!valido && <p className="text-xs text-destructive">Actualiza esta selección antes de guardar.</p>}
           </div>;
         })}
+        <fieldset className="space-y-2 sm:col-span-2 lg:col-span-3" disabled={saving}>
+          <legend className="text-sm font-medium">Roles corporativos asociados</legend>
+          <p className="text-xs text-muted-foreground">Los roles seleccionados usan estas condiciones al generar enlaces. Sus permisos se administran por separado.</p>
+          <div className="max-h-48 overflow-y-auto rounded-md border p-3 space-y-3">
+            {catalogos.rolesCorporativos.map(item => <label key={item.valor} className="flex items-start gap-2 text-sm cursor-pointer">
+              <Checkbox checked={form.rolesCorporativosIds.includes(item.valor)} onCheckedChange={checked => alternarRol(item.valor, checked === true)} aria-label={'Asociar ' + item.nombre} />
+              <span>{item.nombre}</span>
+            </label>)}
+            {form.rolesCorporativosIds.filter(id => !catalogos.rolesCorporativos.some(item => item.valor === id)).map(id =>
+              <label key={id} className="flex items-start gap-2 text-sm text-destructive">
+                <Checkbox checked onCheckedChange={() => alternarRol(id, false)} aria-label={'Quitar rol ' + id} />
+                <span>Rol no disponible</span>
+              </label>)}
+            {!catalogos.rolesCorporativos.length && <p className="text-xs text-muted-foreground">No hay roles corporativos activos.</p>}
+          </div>
+        </fieldset>
       </div>}
       <DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={loading || saving} onClick={recargar}>Recargar</Button><Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="button" disabled={loading || saving || !!error || invalido} onClick={() => void guardar()}>{saving ? 'Guardando...' : 'Guardar parametrización'}</Button></DialogFooter>
     </DialogContent>
