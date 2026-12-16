@@ -28,7 +28,7 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
           if (!abierto && !submitting) cancelarEdicion();
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto overscroll-contain p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6">
+        <DialogContent className="min-w-0 max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6 [&>*]:min-w-0">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               {editandoId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -41,7 +41,7 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-5 [overflow-wrap:anywhere] [&>*]:min-w-0 [&_button[role=combobox]]:min-w-0 [&_button[role=combobox]>span]:truncate [&_input]:min-w-0">
             {/* Con diapositivas, cada una lleva su imagen; el encabezado es solo texto: la galeria sobra. */}
             {usaDiapositivas || esSoloTexto ? null : (
             <div className="space-y-2">
@@ -296,14 +296,13 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="subtittle">{esSoloTexto ? 'Subtitulo (opcional, no se muestra)' : form.seccionRutaId ? 'Texto del chip / badge *' : 'Subtitulo *'}</Label>
+              <Label htmlFor="subtittle">{esSoloTexto ? 'Subtitulo (opcional, no se muestra)' : form.seccionRutaId ? 'Texto del chip / badge (opcional)' : 'Subtitulo (opcional)'}</Label>
               <Input
                 id="subtittle"
                 name="subtittle"
                 value={form.subtittle}
                 onChange={handleChange}
                 placeholder={form.seccionRutaId ? 'Ej. Programa de Afiliados' : 'Mensaje corto para destacar'}
-                required={!esSoloTexto}
               />
             </div>
 
@@ -617,6 +616,9 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
             {form.scopeTipo === 'TENANT_RUTA' ? (
               <div className="space-y-2">
                 <Label>Formularios y subformularios</Label>
+                {!form.routePaths.length && form.seccionPath ? (
+                  <p className="text-xs text-muted-foreground">Se usara la ruta de la seccion asociada: {form.seccionPath}. Puedes seleccionar otra ruta para el alcance.</p>
+                ) : null}
                 <Select value={selectedRouteValue} onValueChange={selectRoute}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecciona formulario o subformulario" />

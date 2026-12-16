@@ -638,12 +638,15 @@ export function usePublicidadPanel() {
       if (!stripHtml(form.body)) {
         throw new Error('Escribe la descripcion.');
       }
-      if (form.scopeTipo === 'TENANT_RUTA' && form.routePaths.length === 0) {
+      const formParaGuardar = form.scopeTipo === 'TENANT_RUTA' && !form.routePaths.length && form.seccionPath
+        ? { ...form, routePaths: [form.seccionPath], routeIds: form.seccionRutaId ? [form.seccionRutaId] : [] }
+        : form;
+      if (formParaGuardar.scopeTipo === 'TENANT_RUTA' && formParaGuardar.routePaths.length === 0) {
         throw new Error('Selecciona al menos una ruta de seguridad.');
       }
 
       const body = new FormData();
-      appendPublicidadFields(body, form);
+      appendPublicidadFields(body, formParaGuardar);
       // Todas van con el mismo nombre: express-fileupload las entrega como arreglo.
       // Las imágenes de las diapositivas se anexan después, y cada diapositiva
       // guarda el índice que le corresponde dentro de ese arreglo.
