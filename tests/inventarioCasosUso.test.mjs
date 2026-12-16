@@ -19,6 +19,7 @@ function montar() {
     },
     useMemo: (fn, deps) => { const i = indice++; if (!iguales(slots[i]?.deps, deps)) slots[i] = { deps, value: fn() }; return slots[i].value; },
     useCallback: (fn, deps) => react.useMemo(() => fn, deps),
+    useRef: (initial) => react.useMemo(() => ({ current: initial }), []),
     useEffect: (fn, deps) => { const i = indice++; if (!iguales(slots[i]?.deps, deps)) { slots[i] = { deps }; pendientes.push(fn); } },
   };
   const filas = [{ iud: 'sku-activo', sku: 'SKU1', nombre: 'Producto', precio: 10, estadoCatalogo: 'ACTIVO', estadoProducto: true }];
@@ -99,4 +100,17 @@ test('el formulario de bodega valida y crea sin perder la lista del contenedor',
   m.value.setBodegaForm((prev) => ({ ...prev, nombre: 'Principal', depId: 'dep', ciudadId: 'ciudad' })); await m.asentar();
   await m.value.guardarBodegaForm(); await m.asentar();
   assert.equal(m.value.bodegas[0].nombre, 'Principal'); assert.equal(m.value.bodegaForm.nombre, '');
+});
+
+test('confirmaciones repetidas antes del render no duplican la escritura y otras siguen permitidas', async () => {
+  const m = montar(); m.render(); await m.asentar();
+  await Promise.all([
+    m.value.confirmarComprobanteMovimiento('recepcion-a'),
+    m.value.confirmarComprobanteMovimiento('recepcion-a'),
+    m.value.confirmarComprobanteMovimiento('recepcion-b'),
+  ]);
+  const confirmar = () => m.llamadas.filter(([name]) => name === 'confirmarRecepcionOrdenCompra');
+  assert.equal(confirmar().length, 2);
+  await m.value.confirmarComprobanteMovimiento('recepcion-a');
+  assert.equal(confirmar().length, 3);
 });

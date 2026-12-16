@@ -12,6 +12,7 @@ function montar({ token = null, contexto = {}, error = null } = {}) {
   const traza = [], estados = [];
   let cursor = 0;
   const sandbox = vm.createContext({
+    useRef: (initial) => { const index=cursor++; if (!(index in estados)) estados[index]={current:initial}; return estados[index]; },
     useState: (initial) => {
       const index = cursor++;
       if (!(index in estados)) estados[index] = initial;
@@ -42,6 +43,11 @@ test('invitado conserva atribucion y entra al checkout sin consultar tercero', a
   await m.render().finalizarCompra();
   assert.deepEqual(m.traza.map(([step]) => step), ['capture', 'hydrate', 'navigate']);
   assert.equal(m.render().billingOpen, false);
+});
+
+test('doble clic al finalizar consulta una sola vez la identidad fiscal', async () => {
+  const m=montar({token:'sesion'}),h=m.render();await Promise.all([h.finalizarCompra(),h.finalizarCompra()]);
+  assert.equal(m.traza.filter(x=>x[0]==='contexto').length,1);
 });
 
 test('usuario con sesion abre confirmacion precargada y puede facturar a otra persona', async () => {

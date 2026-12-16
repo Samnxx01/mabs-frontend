@@ -7,7 +7,7 @@ import { getOrdenCompraId } from "@/app/services/inventario/ordenCompraIdUtils";
 import inventarioService, { type AjusteInventario, type AjustePayload, type ComprobanteEntradaAjuste, type EstadoAjuste, type InventarioMotivoMovimiento, type InventarioMovimiento, type InventarioOrdenCompra, type InventarioTipoMovimiento, type RecepcionOrdenCompraResponse, type StockActualItem, getAjusteInventarioId } from "@/app/services/inventarioService";
 import type { DocumentoSoporte } from "@/app/types/inventarioProductosPresentacion";
 import { FLUJO_COMPRAS_PASOS, mensajeErrorComprasInventario } from "@/app/utils/inventarioComprasMensajes";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "react-toastify";
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -29,6 +29,8 @@ interface Options {
 /** Coordina movimientos, comprobantes y solicitudes de ajuste sin alterar sus contratos. */
 export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEntradaActivos, motivosMovimiento, ordenesCompra, calcularCostoUnitarioOrdenCompra, movimientoForm, setStockActual, setKardex, setOrdenesCompra, setSaving, setAjustes, refreshAjustes }: Options) {
 
+    const movimientosEnCurso = useRef(new Set<string>());
+    const comprobantesEnCurso = useRef(new Set<string>());
     const [registrandoMovimientoIds, setRegistrandoMovimientoIds] = useState<Set<string>>(new Set());
 
     const [ajusteForm, setAjusteForm] = useState<AjustePayload>(ajusteInicial);
@@ -71,7 +73,7 @@ export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEnt
             toast.error('Selecciona un comprobante de entrada.');
             return;
         }
-        if (confirmandoComprobanteIds.has(id)) {
+        if (comprobantesEnCurso.current.has(id)) {
             toast.info('Este comprobante ya se está confirmando.');
             return;
         }
@@ -85,6 +87,7 @@ export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEnt
         // usuario bloqueado esperando: así puede abrir y confirmar otro comprobante mientras
         // este sigue en segundo plano (mismo patrón que confirmar orden de compra).
         setComprobanteVistaOpen(false);
+        comprobantesEnCurso.current.add(id);
         setConfirmandoComprobanteIds((prev) => new Set(prev).add(id));
         const toastId = toast.loading(`Confirmando comprobante ${numeroLegible}...`);
         try {
@@ -115,6 +118,7 @@ export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEnt
             });
         }
         finally {
+            comprobantesEnCurso.current.delete(id);
             setConfirmandoComprobanteIds((prev) => {
                 const next = new Set(prev);
                 next.delete(id);
@@ -250,7 +254,7 @@ export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEnt
         const claveMovimiento = movimientoForm.recepcionCompraId
             || movimientoForm.ordenCompraId
             || `${movimientoForm.sku.trim().toUpperCase()}::${movimientoForm.bodega.trim()}`;
-        if (registrandoMovimientoIds.has(claveMovimiento)) {
+        if (movimientosEnCurso.current.has(claveMovimiento)) {
             toast.info('Este movimiento ya se está registrando.');
             return;
         }
@@ -264,6 +268,7 @@ export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEnt
             tipoMovimientoConfigId: prev.tipoMovimientoConfigId,
             bodega: prev.bodega,
         }));
+        movimientosEnCurso.current.add(claveMovimiento);
         setRegistrandoMovimientoIds((prev) => new Set(prev).add(claveMovimiento));
         const toastId = toast.loading('Registrando movimiento en kardex...');
         try {
@@ -357,6 +362,7 @@ export function useInventarioMovimientos({ setMovimientoForm, tiposMovimientoEnt
             });
         }
         finally {
+            movimientosEnCurso.current.delete(claveMovimiento);
             setRegistrandoMovimientoIds((prev) => {
                 const next = new Set(prev);
                 next.delete(claveMovimiento);

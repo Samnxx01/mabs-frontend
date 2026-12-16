@@ -5,6 +5,7 @@ import { useInventarioBodegas } from '@/app/hooks/inventario/useInventarioBodega
 import * as inventarioCatalogos from '@/app/services/inventario/inventarioCatalogosFormService';
 import type { InventarioTabValue } from "@/app/config/inventarioModulosCatalog";
 import { useInventarioRealtime } from "@/app/hooks/inventario/useInventarioRealtime";
+import { useInventarioLecturas } from "@/app/hooks/inventario/useInventarioLecturas";
 import { useAjustesPaginados } from "@/app/hooks/inventario/useAjustesPaginados";
 import { useListadoPaginado } from "@/app/hooks/useListadoPaginado";
 import { useInventarioTarjetasDinamicas } from "@/app/hooks/inventario/useInventarioTarjetasDinamicas";
@@ -26,6 +27,7 @@ export type InventarioPageProps = {
 };
 /** @module Vista de Inventario. Renderiza el contrato del hook y conecta eventos visuales. */
 export function useInventario(props: InventarioPageProps = {}) {
+    const iniciarLectura = useInventarioLecturas();
     const { initialActiveTab } = props;
     const { user } = useAuth();
     const realtimeConnected = useRealtimeConnectionStatus();
@@ -185,6 +187,9 @@ export function useInventario(props: InventarioPageProps = {}) {
     });
 
     const loadData = async (): Promise<void> => {
+        const vigente = iniciarLectura('carga');
+        const stockVigente = iniciarLectura('stock');
+        const ajustesVigentes = iniciarLectura('ajustes');
         const cargarDato = async <T,>(nombre: string, request: Promise<T>, fallback: T): Promise<T> => {
             let timeoutId: ReturnType<typeof setTimeout> | undefined;
             try {
@@ -203,34 +208,29 @@ export function useInventario(props: InventarioPageProps = {}) {
         };
         try {
             setLoading(true);
-            const [configResp, bodegasResp, stockResp, ajustesResp, productosResp, tiposResp, unidadesResp, tiposUnidadResp, proveedoresResp, ordenesResp, causalesResp, comprobantesEntradaResp, tiposProductoResp] = await Promise.all([
+            const [configResp, bodegasResp, stockResp, ajustesResp, productosResp, tiposResp, unidadesResp, tiposUnidadResp, causalesResp, tiposProductoResp] = await Promise.all([
                 cargarDato('config', inventarioService.obtenerConfig(), null),
                 cargarDato('bodegas', inventarioService.listarBodegas(), []),
-                cargarDato('stock', inventarioService.stockActual(), []),
+                cargarDato('stock', inventarioService.stockActual({ bodega: bodegaVistaStock || undefined, sku: stockFiltro.sku.trim() || undefined }), []),
                 cargarDato('ajustes', ajustesPaginacion.cargar(ajusteFiltro), []),
                 cargarDato('productos', productosService.listarProductosAdmin({ resumenInventario: true }), []),
                 cargarDato('tipos-movimiento', inventarioService.listarTiposMovimientoAdmin(), []),
                 cargarDato('unidades-medida', inventarioService.listarUnidadesMedidaAdmin(), []),
                 cargarDato('tipos-unidad-medida', inventarioService.listarTiposUnidadMedida(), []),
-                Promise.resolve([]),
-                Promise.resolve([]),
                 cargarDato('causales-ajuste', inventarioService.listarCausalesAjuste(), []),
-                Promise.resolve([]),
                 cargarDato('tipos-producto', productosService.listarTiposProducto(), []),
             ]);
+            if (!vigente()) return;
             setConfig(configResp);
             setBodegas(bodegasResp);
-            setStockActual(stockResp);
-            setAjustes(ajustesResp);
+            if (stockVigente()) setStockActual(stockResp);
+            if (ajustesVigentes()) setAjustes(ajustesResp);
             repartirSkus(productosResp);
             setTiposMovimiento(tiposResp);
             setTiposProducto(tiposProductoResp);
             setUnidadesMedida(unidadesResp);
             setTiposUnidadMedida(tiposUnidadResp);
-            setProveedoresCompra(proveedoresResp);
-            setOrdenesCompra(ordenesResp);
             aplicarMotivosDesdeCausales(causalesResp || []);
-            setComprobantesEntradaMov(comprobantesEntradaResp || []);
             setMovimientoForm((prev) => {
                 const kardexEntrada = filtrarTiposMovimientoKardexEntrada(tiposResp);
                 const seleccionValida = kardexEntrada.some((tipo) => idTipoMovimiento(tipo) === String(prev.tipoMovimientoConfigId || '').trim());
@@ -259,35 +259,32 @@ export function useInventario(props: InventarioPageProps = {}) {
             }
         }
         catch (error) {
+            if (!vigente()) return;
             console.error('Error cargando inventario:', error);
             toast.error('No se pudo cargar el módulo de inventario.');
         }
         finally {
-            setLoading(false);
+            if (vigente()) setLoading(false);
         }
     };
     const refreshOrdenesCompra = async (): Promise<void> => {
-        const [ordenes, stock, kardexActualizado] = await Promise.all([
+        const vigente = iniciarLectura('ordenes');
+        const [ordenes] = await Promise.all([
             inventarioService.listarOrdenesCompraCompletas(),
-            inventarioService.stockActual(),
-            inventarioService.listarKardex({ limit: 50 }),
+            aplicarFiltroStock({ sku: stockFiltro.sku, bodega: bodegaVistaStock }, 50),
         ]);
-        setOrdenesCompra(ordenes);
-        setStockActual(stock);
-        setKardex(kardexActualizado);
+        if (vigente()) setOrdenesCompra(ordenes);
     };
     const sincronizarTrasCambioComprobante = async (recepcionId: string): Promise<void> => {
         try {
-            const [ordenes, comprobantes, stock, kardexActualizado] = await Promise.all([
+            const [ordenes, comprobantes] = await Promise.all([
                 inventarioService.listarOrdenesCompraCompletas(),
                 inventarioService.listarComprobantesEntradaMovimientos(),
-                inventarioService.stockActual(),
-                inventarioService.listarKardex({ limit: 50 }),
+                aplicarFiltroStock({ sku: stockFiltro.sku, bodega: bodegaVistaStock }, 50),
             ]);
             setOrdenesCompra(ordenes);
             setComprobantesEntradaMov(comprobantes);
-            setStockActual(stock);
-            setKardex(kardexActualizado);
+
             setMovimientoForm((prev) => (prev.recepcionCompraId === recepcionId
                 ? { ...prev, recepcionCompraId: '', recepcionLineaKey: '', sku: '', bodega: '', cantidad: '', costoUnitario: '' }
                 : prev));
@@ -297,12 +294,7 @@ export function useInventario(props: InventarioPageProps = {}) {
         }
     };
     const refreshStockYKardex = async (): Promise<void> => {
-        const [stock, kardexActualizado] = await Promise.all([
-            inventarioService.stockActual(),
-            inventarioService.listarKardex({ limit: 50 }),
-        ]);
-        setStockActual(stock);
-        setKardex(kardexActualizado);
+        await aplicarFiltroStock({ sku: stockFiltro.sku, bodega: bodegaVistaStock }, 50);
     };
     const onOrdenEliminada = (id: string): void => {
         setOrdenesCompra((prev) => prev.filter((oc) => getOrdenCompraId(oc) !== id));
@@ -481,14 +473,17 @@ export function useInventario(props: InventarioPageProps = {}) {
 
     const refreshAjustes = async (estado: EstadoAjuste | '' = ajusteFiltro): Promise<void> => {
         // Conserva la página actual (p. ej. al refrescar por socket); solo vuelve a la 1 si cambió el filtro.
-        setAjustes(await ajustesPaginacion.cargar(estado));
+        const vigente = iniciarLectura('ajustes');
+        const filas = await ajustesPaginacion.cargar(estado);
+        if (vigente()) setAjustes(filas);
     };
-    const buildResumenStockConsulta = (filas: StockActualItem[]) => inventarioCalculos.buildResumenStockConsulta(filas, stockFiltro, bodegaVistaStock);
     const aplicarFiltroStock = async (filtro?: {
         sku?: string;
-    }): Promise<void> => {
+        bodega?: string;
+    }, limit = 100): Promise<void> => {
+        const vigente = iniciarLectura('stock');
         const sku = (filtro?.sku ?? stockFiltro.sku).trim();
-        const bodega = bodegaVistaStock.trim();
+        const bodega = (filtro?.bodega ?? bodegaVistaStock).trim();
         try {
             const [stockFiltrado, kardexData] = await Promise.all([
                 inventarioService.stockActual({
@@ -498,14 +493,16 @@ export function useInventario(props: InventarioPageProps = {}) {
                 inventarioService.listarKardex({
                     sku: sku || undefined,
                     bodega: bodega || undefined,
-                    limit: 100,
+                    limit,
                 }),
             ]);
+            if (!vigente()) return;
             setStockActual(stockFiltrado);
-            setStockConsulta(sku ? buildResumenStockConsulta(stockFiltrado) : null);
+            setStockConsulta(sku ? inventarioCalculos.buildResumenStockConsulta(stockFiltrado, { sku }, bodega) : null);
             setKardex(kardexData, { sku: sku || undefined, bodega: bodega || undefined });
         }
         catch (error) {
+            if (!vigente()) return;
             console.error('Error consultando stock:', error);
             toast.error('No se pudo consultar el stock.');
         }
@@ -537,7 +534,7 @@ export function useInventario(props: InventarioPageProps = {}) {
     };
     const handleBodegaVistaStockChange = (bodega: string): void => {
         setBodegaVistaStock(bodega);
-        void aplicarFiltroStock({ sku: stockFiltro.sku });
+        void aplicarFiltroStock({ sku: stockFiltro.sku, bodega });
     };
     const guardarMonedaInventario = async (payload: MonedaInventarioConfig): Promise<void> => {
         try {

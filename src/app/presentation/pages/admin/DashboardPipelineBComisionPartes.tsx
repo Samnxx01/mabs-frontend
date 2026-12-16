@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RechazarComisionButton from './components/RechazarComisionButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -136,10 +137,11 @@ export const TablaLineasSinRegla = ({ filas }: { filas: PipelineBComisionLineaPr
     );
 };
 
-export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar }: {
+export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar, onRechazar }: {
     filas: PipelineBComisionRegistro[];
     aprobandoId: string | null;
     onAprobar: (row: PipelineBComisionRegistro) => void;
+    onRechazar: (row: PipelineBComisionRegistro, motivo: string) => Promise<boolean>;
 }): React.ReactElement => {
     if (!filas.length) return <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-foreground">No hay documentos ventasComission para Pipeline B.</div>;
     return (
@@ -156,11 +158,15 @@ export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar
                         <TableCell className="min-w-[220px] align-top">{(row.vouchersArbol || []).length ? <div className="space-y-1 text-xs">{row.vouchersArbol?.map((voucher) => <div key={`${row.id}-${voucher.gen}-${voucher.sponsorUserId || ''}`}>Gen {voucher.gen} · {voucher.percent}% · {formatMoney(voucher.montoGanado)}<span className="text-foreground"> · {voucher.sponsorCorreo || 'Sin correo'}</span></div>)}</div> : <span className="text-xs text-foreground">Pendiente de distribución</span>}</TableCell>
                         <TableCell className="whitespace-nowrap align-top">{estadoBadge(row.estado)}<div className="mt-1 text-xs text-foreground">{formatDate(row.fecha)}</div></TableCell>
                         <TableCell className="min-w-[190px] align-top">
-                            {row.aprobacion?.estado === 'APROBADA' ? (
+                            {row.aprobacion?.estado === 'RECHAZADA' ? (
+                                <div className="space-y-1"><Badge variant="outline">Rechazada</Badge><p className="text-xs whitespace-normal">{row.aprobacion.motivo}</p><p className="text-xs">{formatDate(row.aprobacion.rechazadaEn ?? null)}</p></div>
+                            ) : row.aprobacion?.estado === 'APROBADA' ? (
                                 <div className="space-y-2"><Badge className="bg-success/10 text-foreground">Aprobada</Badge><div className="text-xs font-semibold">{formatMoney(row.aprobacion.comisionCalculada)}</div><Button variant="outline" size="sm" onClick={() => onAprobar(row)} disabled={aprobandoId === row.id}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Recalcular Gen 1</Button></div>
                             ) : row.omisionCodigo === 'AUTORREFERENCIA' ? (
                                 <div className="space-y-2"><Badge className="bg-warning/10 text-foreground">Requiere aprobación</Badge><Button size="sm" onClick={() => onAprobar(row)} disabled={aprobandoId === row.id}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Aprobar y calcular</Button></div>
                             ) : <span className="text-xs text-foreground">No aplica</span>}
+                            {row.estado === 'pendiente' && !['APROBADA', 'RECHAZADA'].includes(row.aprobacion?.estado || '') &&
+                              <div className="mt-2"><RechazarComisionButton disabled={Boolean(aprobandoId)} onConfirmar={motivo => onRechazar(row, motivo)} /></div>}
                         </TableCell>
                     </TableRow>
                 ))}</TableBody>

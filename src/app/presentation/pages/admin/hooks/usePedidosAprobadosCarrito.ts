@@ -1,3 +1,4 @@
+import { obtenerFacturaPdf } from '@/app/services/admin/pedidoFacturaPdfService';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import { conDetalleConciliacion } from '@/app/services/pagos/conciliacionPago';
@@ -45,6 +46,7 @@ export function usePedidosAprobadosCarrito() {
   const [tamanoPagina, setTamanoPagina] = useState(25);
 
   const pedidosRequestId = useRef(0);
+  const facturaRequestId = useRef(0);
 
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
 
@@ -114,17 +116,40 @@ export function usePedidosAprobadosCarrito() {
   const realtimeConnected = useRealtimeConnectionStatus();
 
 
+  const activa = useRef(false);
+  const turnos = useRef({ procesos: 0, auditorias: 0, estados: 0 });
+  const operacionesEnCurso = useRef(new Set<string>());
+  const consultaActual = useRef({ pagina, tamanoPagina, qAplicada });
+  consultaActual.current = { pagina, tamanoPagina, qAplicada };
+  useEffect(() => {
+    activa.current = true;
+    return () => {
+      activa.current = false;
+      pedidosRequestId.current++;
+      ventasRequestId.current++;
+      turnos.current.procesos++;
+      turnos.current.auditorias++;
+      turnos.current.estados++;
+    };
+  }, []);
+
   const cargarProcesos = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!activa.current) return;
+    const turno = ++turnos.current.procesos;
+    const vigente = () => activa.current && turno === turnos.current.procesos;
     if (!silencioso) setProcesosLoading(true);
     try {
       const resp = await carritoService.listarProcesosEnCurso({ minutos: 30, limit: 100 });
+      if (!vigente()) return;
       setProcesos(resp.data);
       setProcesosResumen(resp.resumen);
     } catch (error) {
+      if (!vigente()) return;
       if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los carritos en curso.');
       setProcesos([]);
+      setProcesosResumen({ publicos: 0, autenticados: 0, enPago: 0, abandonados: 0 });
     } finally {
-      if (!silencioso) setProcesosLoading(false);
+      if (vigente()) setProcesosLoading(false);
     }
   }, []);
 
@@ -137,14 +162,14 @@ export function usePedidosAprobadosCarrito() {
     try {
       if (!silencioso) setVentasLoading(true);
       const resp = await carritoService.listarVentasReferencias({ ...filtros, limit: 200 });
-      if (requestId !== ventasRequestId.current) return;
+      if (!activa.current || requestId !== ventasRequestId.current) return;
       setVentas(resp.data);
       setVentasTotal(resp.total);
       setVentasActualizadasEn(new Date());
     } catch (error) {
-      if (!silencioso && requestId === ventasRequestId.current) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las ventas referenciadas.');
+      if (activa.current && !silencioso && requestId === ventasRequestId.current) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las ventas referenciadas.');
     } finally {
-      if (requestId === ventasRequestId.current) setVentasLoading(false);
+      if (activa.current && requestId === ventasRequestId.current) setVentasLoading(false);
     }
   };
 
@@ -154,9 +179,13 @@ export function usePedidosAprobadosCarrito() {
    * si no se indican se usan los del estado. Si la página pedida quedó fuera de rango (bajó el total), pide la última.
    */
   const cargarAuditorias = async ({ silencioso = false, pagina = auditoriaPagina, tamano = auditoriaTamano }: { silencioso?: boolean; pagina?: number; tamano?: number } = {}): Promise<void> => {
+    if (!activa.current) return;
+    const turno = ++turnos.current.auditorias;
+    const vigente = () => activa.current && turno === turnos.current.auditorias;
     try {
       if (!silencioso) setAuditoriaLoading(true);
       const resp = await carritoService.listarAuditoriasProducto({ ...auditoriaFiltros, limit: tamano, skip: (pagina - 1) * tamano });
+      if (!vigente()) return;
       const ultima = Math.max(1, Math.ceil(resp.total / tamano));
       if (pagina > ultima) {
         setAuditoriaPagina(ultima);
@@ -167,8 +196,9 @@ export function usePedidosAprobadosCarrito() {
       setAuditorias(conDetalleConciliacion(resp.data));
       setAuditoriaTotal(resp.total);
     } catch (error) {
+      if (!vigente()) return;
       toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las auditorías.');
-    } finally { if (!silencioso) setAuditoriaLoading(false); }
+    } finally { if (vigente()) setAuditoriaLoading(false); }
   };
 
 
@@ -176,48 +206,21 @@ export function usePedidosAprobadosCarrito() {
 
 
 
-  const obtenerFacturaPdf = async (pedido: PedidoAprobado): Promise<{ blob: Blob; fileName: string }> => {
-    if (!pedido.transactionId) throw new Error('El pedido no tiene ID de transacción para generar la factura.');
-    await carritoService.emitirComprobantePedidoPdf({
-      transactionId: pedido.transactionId,
-      facturaId: pedido.invoiceNumber || undefined,
-      ventaReferencia: pedido.ventaReferencia || undefined,
-      referenciaPago: pedido.referenciaPago || undefined,
-      carritoId: pedido.carritoId || undefined,
-      snapshot: {
-        estado: pedido.pagoEstado,
-        facturaId: pedido.invoiceNumber,
-        ventaReferencia: pedido.ventaReferencia,
-        transactionId: pedido.transactionId,
-        referenciaPago: pedido.referenciaPago,
-        monto: pedido.total,
-        total: pedido.total,
-        moneda: pedido.moneda,
-        email: pedido.facturacion.email,
-        fecha: pedido.emitidaEn || pedido.fechaPedido,
-        datosFacturacion: pedido.facturacion,
-        items: pedido.items.map((item) => ({
-          name: item.nombre,
-          sku: item.skuOrigen || item.sku,
-          quantity: item.cantidad,
-          price: item.precioVentaCobrado,
-        })),
-      },
-    });
-    return carritoService.descargarComprobantePedidoPdf(pedido.transactionId);
-  };
-
+  useEffect(() => () => {
+    if (facturaPreview?.url) URL.revokeObjectURL(facturaPreview.url);
+  }, [facturaPreview?.url]);
 
   const visualizarFactura = async (pedido: PedidoAprobado): Promise<void> => {
+    const turno = ++facturaRequestId.current;
     setFacturaLoadingId(pedido.id);
     try {
       const { blob, fileName } = await obtenerFacturaPdf(pedido);
-      if (facturaPreview) URL.revokeObjectURL(facturaPreview.url);
+      if (!activa.current || turno !== facturaRequestId.current) return;
       setFacturaPreview({ url: URL.createObjectURL(blob), nombre: fileName });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo visualizar la factura');
+      if (activa.current && turno === facturaRequestId.current) toast.error(err instanceof Error ? err.message : 'No se pudo visualizar la factura');
     } finally {
-      setFacturaLoadingId(null);
+      if (activa.current && turno === facturaRequestId.current) setFacturaLoadingId(null);
     }
   };
 
@@ -241,14 +244,19 @@ export function usePedidosAprobadosCarrito() {
 
 
   const cargarEstadosPedido = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    if (!activa.current) return;
+    const turno = ++turnos.current.estados;
+    const vigente = () => activa.current && turno === turnos.current.estados;
     if (!silencioso) setEstadosLoading(true);
     try {
       const resp = await carritoService.listarEstadosPedido(true);
+      if (!vigente()) return;
       setEstadosPedido(resp.data.sort((a, b) => a.orden - b.orden));
     } catch (error) {
+      if (!vigente()) return;
       if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los estados del pedido.');
     } finally {
-      if (!silencioso) setEstadosLoading(false);
+      if (vigente()) setEstadosLoading(false);
     }
   }, []);
 
@@ -258,6 +266,8 @@ export function usePedidosAprobadosCarrito() {
       toast.error('Código y nombre son obligatorios.');
       return;
     }
+    if (operacionesEnCurso.current.has('catalogo-estados')) return;
+    operacionesEnCurso.current.add('catalogo-estados');
     setEstadoSaving(true);
     try {
       await carritoService.guardarEstadoPedido(estadoForm);
@@ -267,13 +277,17 @@ export function usePedidosAprobadosCarrito() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el estado.');
     } finally {
-      setEstadoSaving(false);
+      operacionesEnCurso.current.delete('catalogo-estados');
+      if (activa.current) setEstadoSaving(false);
     }
   };
 
 
   const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
     if (!codigo || codigo === pedido.seguimiento?.estadoActual?.codigo) return;
+    const clave = 'estado:' + pedido.id;
+    if (operacionesEnCurso.current.has(clave)) return;
+    operacionesEnCurso.current.add(clave);
     setActualizandoEstadoId(pedido.id);
     try {
       await carritoService.actualizarEstadoPedido(pedido.id, { codigo });
@@ -282,7 +296,8 @@ export function usePedidosAprobadosCarrito() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el pedido.');
     } finally {
-      setActualizandoEstadoId(null);
+      operacionesEnCurso.current.delete(clave);
+      if (activa.current) setActualizandoEstadoId(prev => prev === pedido.id ? null : prev);
     }
   };
 
@@ -291,11 +306,13 @@ export function usePedidosAprobadosCarrito() {
     q = qAplicada,
     { silencioso = false }: { silencioso?: boolean } = {},
   ): Promise<void> => {
+    if (!activa.current || consultaActual.current.pagina !== pagina
+      || consultaActual.current.tamanoPagina !== tamanoPagina || consultaActual.current.qAplicada !== qAplicada) return;
     const requestId = ++pedidosRequestId.current;
     if (!silencioso) setLoading(true);
     try {
       const resp = await carritoService.listarPedidosAprobados({ limit: tamanoPagina, skip: (pagina - 1) * tamanoPagina, q: q || undefined });
-      if (requestId !== pedidosRequestId.current) return;
+      if (!activa.current || requestId !== pedidosRequestId.current) return;
       const ultimaPagina = Math.max(1, Math.ceil(resp.total / tamanoPagina));
       if (pagina > ultimaPagina) {
         setTotal(resp.total);
@@ -316,9 +333,11 @@ export function usePedidosAprobadosCarrito() {
       setPedidos([]);
       setTotal(0);
       setTotalVentasAprobadas(0);
+      setTotalVentasSinImpuestos(0);
+      setTotalImpuestosVentas(0);
       setComisionWompi({ comisionBase: 0, ivaComision: 0, descuentoTotal: 0, netoEstimado: 0 });
     } finally {
-      if (requestId === pedidosRequestId.current) setLoading(false);
+      if (activa.current && requestId === pedidosRequestId.current) setLoading(false);
     }
   }, [pagina, tamanoPagina, qAplicada]);
 
@@ -356,6 +375,9 @@ export function usePedidosAprobadosCarrito() {
 
 
   const reaplicarKardex = async (pedidoId: string): Promise<void> => {
+    const clave = 'kardex:' + pedidoId;
+    if (operacionesEnCurso.current.has(clave)) return;
+    operacionesEnCurso.current.add(clave);
     setReaplicandoId(pedidoId);
     try {
       const result = await carritoService.reaplicarKardexPedido(pedidoId);
@@ -376,12 +398,16 @@ export function usePedidosAprobadosCarrito() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error reaplicando kardex');
     } finally {
-      setReaplicandoId(null);
+      operacionesEnCurso.current.delete(clave);
+      if (activa.current) setReaplicandoId(prev => prev === pedidoId ? null : prev);
     }
   };
 
 
   const procesarFacturaElectronica = async (pedido: PedidoAprobado): Promise<void> => {
+    const clave = 'dian:' + pedido.id;
+    if (operacionesEnCurso.current.has(clave)) return;
+    operacionesEnCurso.current.add(clave);
     setFacturaElectronicaLoadingId(pedido.id);
     try {
       if (!pedido.facturaElectronica?.id) {
@@ -395,12 +421,16 @@ export function usePedidosAprobadosCarrito() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo procesar la factura electronica.');
     } finally {
-      setFacturaElectronicaLoadingId(null);
+      operacionesEnCurso.current.delete(clave);
+      if (activa.current) setFacturaElectronicaLoadingId(prev => prev === pedido.id ? null : prev);
     }
   };
 
 
   const reenviarCorreoFactura = async (pedido: PedidoAprobado): Promise<void> => {
+    const clave = 'correo:' + pedido.id;
+    if (operacionesEnCurso.current.has(clave)) return;
+    operacionesEnCurso.current.add(clave);
     setCorreoFacturaLoadingId(pedido.id);
     try {
       const result = await carritoService.reenviarCorreoFacturaPedido(pedido.id);
@@ -408,7 +438,8 @@ export function usePedidosAprobadosCarrito() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo reenviar el correo de la factura.');
     } finally {
-      setCorreoFacturaLoadingId(null);
+      operacionesEnCurso.current.delete(clave);
+      if (activa.current) setCorreoFacturaLoadingId(prev => prev === pedido.id ? null : prev);
     }
   };
 

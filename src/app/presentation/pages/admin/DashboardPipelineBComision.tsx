@@ -1,4 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
+import AprobacionComisionesVentasModal from './components/AprobacionComisionesVentasModal';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
     loadDashboard,
     confirmarReencolar,
     aprobarComision,
+    rechazarComision,
     kpi,
     funnel,
     registros,
@@ -58,6 +60,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </div>
 
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <AprobacionComisionesVentasModal />
           <Button
             className="gap-2 bg-info text-button-foreground hover:bg-info"
             onClick={() => setReencolarModalOpen(true)}
@@ -75,6 +78,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
               <SelectItem value="all">Todas</SelectItem>
               <SelectItem value="procesada">Procesadas</SelectItem>
               <SelectItem value="pendiente">Pendientes</SelectItem>
+              <SelectItem value="rechazada">Rechazadas</SelectItem>
             </SelectContent>
           </Select>
 
@@ -139,7 +143,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card className="border-info/20 bg-info/50 shadow-sm">
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
@@ -152,27 +156,6 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           </CardHeader>
           <CardContent className="pt-0 text-xs text-foreground">
             {kpiProductos?.reglasVentasConfiguradas ?? 0} regla(s) de venta parametrizada(s)
-          </CardContent>
-        </Card>
-        <Card className="border-success/20 bg-success/50 shadow-sm">
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              Comisión potencial
-            </CardDescription>
-            <CardTitle className="text-xl text-foreground">
-              {kpiProductos ? formatPesos(kpiProductos.comisionPotencialTotal) : '—'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0 text-xs text-foreground">
-            Suma árbol sobre base regla producto.
-            {' '}
-            {Number(kpiProductos?.baseComisionableTotal ?? 0) > 0
-              && Number(kpiProductos?.comisionPotencialTotal ?? 0) === 0
-              ? (detalleProductos?.arbolComision?.configurado
-                ? 'Sin niveles elegibles para la venta.'
-                : 'Falta configurar el árbol venta-referido.')
-              : `Registrada: ${formatPesos(kpiProductos?.comisionMaterializadaTotal ?? 0)}`}
           </CardContent>
         </Card>
         <Card className="border-warning/20 bg-warning/50 shadow-sm">
@@ -242,6 +225,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
                 filas={registros}
                 aprobandoId={aprobandoId}
                 onAprobar={(row) => void aprobarComision(row)}
+                onRechazar={rechazarComision}
               />
             )}
           </CardContent>

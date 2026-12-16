@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { getNavigationSearch } from '@/app/router/navegacionPrivada';
@@ -12,6 +12,7 @@ import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturac
 
 /** Coordina la entrada al checkout conservando la facturacion y atribucion del carrito. */
 export function useMiniCartCheckout(onCheckoutNavigation?: () => void) {
+  const navegandoRef = useRef(false);
   const navigate = useNavigate();
   const [permitirOtro, setPermitirOtro] = useState(false);
   const [billingOpen, setBillingOpen] = useState(false);
@@ -24,6 +25,9 @@ export function useMiniCartCheckout(onCheckoutNavigation?: () => void) {
   };
 
   const finalizarCompra = async (): Promise<void> => {
+    if (navegandoRef.current) return;
+    navegandoRef.current = true;
+    try {
     capturePublicAttributionFromSearch(getNavigationSearch());
     await hydrateGeneradorEnlaceVentasAttribution(getNavigationSearch());
     if (!getAuthToken()) {
@@ -39,6 +43,8 @@ export function useMiniCartCheckout(onCheckoutNavigation?: () => void) {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
     }
+
+    } finally { navegandoRef.current = false; }
   };
 
   return { permitirOtro, navigate, billingOpen, setBillingOpen, datosSugeridos, continuarCheckout, finalizarCompra };

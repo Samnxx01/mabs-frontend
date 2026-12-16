@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Bold, Italic, Underline, RemoveFormatting, Palette } from 'lucide-react';
+import { Bold, Italic, Underline, RemoveFormatting, Palette, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 import {
     TOKENS_PALETA_SEMANTICA,
     colorResueltoDeToken,
@@ -175,6 +175,19 @@ export default function RichTextInput({
                 >
                     <Underline className="h-3.5 w-3.5" />
                 </Button>
+
+                {([
+                    { command: 'justifyLeft', label: 'Alinear a la izquierda', Icon: AlignLeft },
+                    { command: 'justifyCenter', label: 'Centrar texto', Icon: AlignCenter },
+                    { command: 'justifyRight', label: 'Alinear a la derecha', Icon: AlignRight },
+                ]).map(({ command, label, Icon }) => (
+                    <Button key={command} type="button" variant="ghost" size="icon"
+                        className="h-7 w-7" title={label} aria-label={label}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => exec(command)}>
+                        <Icon className="h-3.5 w-3.5" />
+                    </Button>
+                ))}
 
                 <Select onValueChange={(fontValue) => exec('fontName', fontValue === '__default__' ? 'inherit' : fontValue)}>
                     <SelectTrigger className="h-7 w-[150px] text-xs">

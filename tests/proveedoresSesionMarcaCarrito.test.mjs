@@ -119,8 +119,10 @@ test('CartProvider: la línea heredada multicolor se reparte en líneas por tono
 test('Carrito: flujo a checkout y datos de facturación', async () => {
   const r = await silenciar(async () => escenariosCheckoutCarrito(await cargar('Carrito')));
   const llamada = (nombre, tipo) => r[nombre].traza.find((p) => p[0] === tipo);
-  assert.equal(llamada('guarda facturacion', 'carritoService.default.guardarDatosFacturacion')[2].esTerceroAlterno, false);
-  assert.equal(llamada('usuario con tercero', 'checkoutSessionCache.persistCheckoutFacturacionHandoff')[1].esTerceroAlterno, false);
+  // El flujo vigente conserva el destinatario alterno explicito y primero abre la confirmacion fiscal.
+  assert.equal(llamada('guarda facturacion', 'carritoService.default.guardarDatosFacturacion')[2].esTerceroAlterno, true);
+  assert.equal(r['usuario con tercero'].traza.filter((p) => p[0] === 'modal').at(-1)[1], true);
+  assert.ok(!llamada('usuario con tercero', 'checkoutSessionCache.persistCheckoutFacturacionHandoff'));
   assert.ok(!llamada('usuario con tercero sin carrito', 'checkoutSessionCache.persistCarritoIdPago'));
   assert.equal(llamada('guarda respuesta vacia', 'checkoutSessionCache.persistCarritoIdPago')[1], 'c1');
   assert.equal(llamada('invitado va a login', 'navigate')[1], '/login');

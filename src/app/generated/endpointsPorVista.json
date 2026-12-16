@@ -1089,6 +1089,18 @@
         "path": "/api/comisiones-pipeline-b/:id/aprobar"
       },
       {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/:id/rechazar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/comisiones-pipeline-b/configuracion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/comisiones-pipeline-b/configuracion"
+      },
+      {
         "method": "GET",
         "path": "/api/comisiones-pipeline-b/dashboard"
       },
@@ -1153,6 +1165,18 @@
       {
         "method": "POST",
         "path": "/api/comisiones-pipeline-b/:id/aprobar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/:id/rechazar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/comisiones-pipeline-b/configuracion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/comisiones-pipeline-b/configuracion"
       },
       {
         "method": "GET",
@@ -2210,6 +2234,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "GET",
         "path": "/api/monedas/seguridad/listar/monedas"
       },
       {
@@ -2243,6 +2275,14 @@
       {
         "method": "DELETE",
         "path": "/api/productos/admin/eliminar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/admin/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tiempos-wompi"
       },
       {
         "method": "POST",
@@ -12509,6 +12549,10 @@
       {
         "method": "PUT",
         "path": "/api/comisiones-origen/niveles"
+      },
+      {
+        "method": "GET",
+        "path": "/api/comisiones-pipeline-b/mis-comisiones"
       },
       {
         "method": "GET",
@@ -24067,6 +24111,16 @@
         "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
+    "useAlcancePedidos": [
+      {
+        "method": "GET",
+        "path": "/api/carrito/admin/alcance-visualizacion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/carrito/admin/alcance-visualizacion"
+      }
+    ],
     "useAuditoriaCorreoActivacionDialog": [
       {
         "method": "GET",
@@ -24271,6 +24325,10 @@
       {
         "method": "POST",
         "path": "/api/comisiones-pipeline-b/:id/aprobar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/:id/rechazar"
       },
       {
         "method": "GET",

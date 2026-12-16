@@ -11,6 +11,7 @@ import {
 import GeneradorEnlaceVentas from '@/app/presentation/pages/admin/generadorenlaceVentas';
 import GeneradorEnlaceReferidos from '@/app/presentation/pages/admin/generadorenlaceReferidos';
 import RelacionReferidosModal from './RelacionReferidosModal';
+import MisComisionesVentasModal from '@/app/presentation/pages/admin/components/MisComisionesVentasModal';
 
 export type GeneradorEnlaceTipo = 'ventas' | 'referidos';
 
@@ -48,6 +49,7 @@ export default function GeneradorEnlaceSeccion({ tipo }: { tipo: GeneradorEnlace
                 <h2 className="text-lg md:text-xl font-semibold text-foreground">{info.titulo}</h2>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                 {tipo === 'referidos' && <RelacionReferidosModal />}
+                {tipo === 'ventas' && <MisComisionesVentasModal />}
                 <Button
                     type="button"
                     variant="outline"

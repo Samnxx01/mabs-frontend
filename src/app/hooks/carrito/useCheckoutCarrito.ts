@@ -2,7 +2,7 @@
  * Flujo de la página del carrito hacia checkout y datos de facturación, movido tal cual desde Carrito.tsx
  * (§ Componentes sin lógica).
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { swalFire as Swal } from '@/lib/sweetalert';
@@ -32,11 +32,15 @@ type Contexto = {
 };
 
 export function useCheckoutCarrito({ user, backendCartId, ensureBackendCart, navigate }: Contexto) {
+  const navegandoRef = useRef(false);
   const [billingGuestOpen, setBillingGuestOpen] = useState(false);
   const [datosSugeridos, setDatosSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
 
   /** Botón «Proceder al Pago»: decide entre pedir datos de facturación, ir a login o ir directo al pago. */
   const handleProceedToCheckout = async (): Promise<void> => {
+    if (navegandoRef.current) return;
+    navegandoRef.current = true;
+    try {
     if (!user) {
       const esGenerador = await hydrateGeneradorEnlaceVentasAttribution(getNavigationSearch());
       if (esGenerador) {
@@ -70,10 +74,15 @@ export function useCheckoutCarrito({ user, backendCartId, ensureBackendCart, nav
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
     }
+
+    } finally { navegandoRef.current = false; }
   };
 
   /** Guarda en el carrito los datos de facturación del modal y continúa al pago. */
   const guardarFacturacionInvitado = async (datosFacturacion: DatosFacturacionInvitado): Promise<void> => {
+    if (navegandoRef.current) return;
+    navegandoRef.current = true;
+    try {
     try {
       const carritoId = backendCartId || await ensureBackendCart();
       if (!carritoId) throw new Error('No se encontró el carrito para guardar la facturación.');
@@ -95,6 +104,8 @@ export function useCheckoutCarrito({ user, backendCartId, ensureBackendCart, nav
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el tercero.');
     }
+
+    } finally { navegandoRef.current = false; }
   };
 
   return {

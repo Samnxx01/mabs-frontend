@@ -27,6 +27,8 @@ export type PipelineBComisionRegistro = {
     estado: 'NO_REQUERIDA' | 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
     aprobadaPor: string | null;
     aprobadaEn: string | null;
+    rechazadaPor?: string | null;
+    rechazadaEn?: string | null;
     motivo: string | null;
     comisionCalculada: number;
   } | null;
@@ -282,7 +284,7 @@ export type PipelineBComisionDashboard = {
 export type PipelineBComisionQuery = {
   page?: number;
   limit?: number;
-  estado?: 'all' | 'procesada' | 'pendiente';
+  estado?: 'all' | 'procesada' | 'pendiente' | 'rechazada';
   anio?: number;
   mes?: number;
   dia?: number;
@@ -374,6 +376,11 @@ const pipelineBComisionService = {
       comisionCalculada: number;
       estado: string;
     };
+  },
+  async rechazar(ventasComissionId: string, motivo: string) {
+    return apiFetch(`/api/comisiones-pipeline-b/${ventasComissionId}/rechazar`, {
+      method: 'POST', body: { motivo },
+    });
   },
 };
 

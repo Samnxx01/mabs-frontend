@@ -31,6 +31,8 @@ import { extraerParamsRetornoWompi, CheckoutLocationState } from "@/app/services
  * el componente solo pinta con lo que devuelve este hook.
  */
 export function useCheckout() {
+  const preparandoRef = useRef(false);
+  const solicitandoRef = useRef(false);
   const navigate = useNavigate();
 
   const location = useLocation();
@@ -508,6 +510,9 @@ export function useCheckout() {
 
 
   const continuarConDatosFacturacion = async (datos: DatosFacturacionInvitado): Promise<void> => {
+    if (preparandoRef.current) return;
+    preparandoRef.current = true;
+    try {
     setDatosFacturacionSesion(datos);
     clearDatosFacturacionInvitado();
     setPreparing(true);
@@ -522,10 +527,15 @@ export function useCheckout() {
     } finally {
       setPreparing(false);
     }
+
+    } finally { preparandoRef.current = false; }
   };
 
 
   const solicitarTerceroParaPago = async (): Promise<void> => {
+    if (solicitandoRef.current) return;
+    solicitandoRef.current = true;
+    try {
     /**
      * El tercero alterno es una decisión explícita del comprador. Si no eligió
      * esa opción, continuar siempre resuelve el tercero registrado y nunca abre
@@ -600,6 +610,8 @@ export function useCheckout() {
     setFacturarATerceroAlterno(false);
     setModalSoloSeleccion(false);
     setBillingGuestOpen(true);
+
+    } finally { solicitandoRef.current = false; }
   };
 
 

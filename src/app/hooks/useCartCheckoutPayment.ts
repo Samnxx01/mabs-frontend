@@ -80,6 +80,11 @@ export function useCartCheckoutPayment(
   metodoPagoRef.current = paymentInfo.paymentMethod;
 
   const plazoWompiRef = useRef<PlazoWompi>({ inicio: null, duracion: null });
+  const activaRef = useRef(true);
+  const intentoRef = useRef(0);
+  const pagoEnCursoRef = useRef(false);
+  const vistaRef = useRef({ carritoId, email });
+  vistaRef.current = { carritoId, email };
   const resultadoNotificadoRef = useRef<string | null>(null);
   const pagoContextoRef = useRef<{ reference: string; transactionId: string }>({
     reference: '',
@@ -102,6 +107,8 @@ export function useCartCheckoutPayment(
   }, []);
 
   const reintentarPago = useCallback(() => {
+    intentoRef.current++;
+    consultaEnCursoRef.current = null;
     clearWompiRetornoContext();
     plazoWompiRef.current = { inicio: null, duracion: null };
     pagoContextoRef.current = { reference: '', transactionId: '' };
@@ -124,8 +131,17 @@ export function useCartCheckoutPayment(
 
   const consultaEnCursoRef = useRef<{ key: string; promise: Promise<ResultadoPago | null> } | null>(null);
 
+  useEffect(() => {
+    activaRef.current = true;
+    return () => { activaRef.current = false; intentoRef.current++; consultaEnCursoRef.current = null; };
+  }, [carritoId, email]);
+
   const consultarYNotificar = useCallback(
     async (id: string): Promise<ResultadoPago | null> => {
+      const intento = intentoRef.current;
+      const vigente = () => activaRef.current && intento === intentoRef.current
+        && vistaRef.current.carritoId === id && vistaRef.current.email === email;
+      if (!vigente()) return null;
       const urlCtx = resolveWompiQueryContext();
       const reference =
         pagoContextoRef.current.reference || urlCtx.reference || undefined;
@@ -133,7 +149,7 @@ export function useCartCheckoutPayment(
         pagoContextoRef.current.transactionId || urlCtx.transactionId || undefined;
       const usarResolucionPorTransaccion = Boolean(transactionId || reference);
 
-      const key = JSON.stringify([id, transactionId, reference, email]);
+      const key = JSON.stringify([id, transactionId, reference, email, intento]);
       if (consultaEnCursoRef.current?.key === key) return consultaEnCursoRef.current.promise;
       const promise = (async (): Promise<ResultadoPago | null> => {
         const consulta = await carritoService.consultarEstadoPagoWompi(
@@ -141,6 +157,7 @@ export function useCartCheckoutPayment(
           { transactionId, reference },
         );
 
+        if (!vigente()) return null;
         actualizarPlazoWompi(plazoWompiRef.current, consulta.tiemposPagoWompi);
         const qrActualizado = extraerQrPago(consulta);
         if (qrActualizado) setQrPago(qrActualizado);
@@ -168,7 +185,7 @@ export function useCartCheckoutPayment(
           if (resultadoNotificadoRef.current !== clave) {
             try {
               await onPagoResultadoRef.current?.(resultado);
-              resultadoNotificadoRef.current = clave;
+              if (vigente()) resultadoNotificadoRef.current = clave;
             } catch {
               resultadoNotificadoRef.current = null;
               throw new Error('No se pudo completar la confirmación del pedido.');
@@ -179,6 +196,7 @@ export function useCartCheckoutPayment(
       })();
       consultaEnCursoRef.current = { key, promise };
       try { return await promise; }
+      catch (error) { if (!vigente()) return null; throw error; }
       finally {
         if (consultaEnCursoRef.current?.promise === promise) consultaEnCursoRef.current = null;
       }
@@ -200,6 +218,8 @@ export function useCartCheckoutPayment(
       toast.error('No se encontró el carrito del pago.');
       return;
     }
+    const intento = intentoRef.current;
+    const vigente = () => activaRef.current && intento === intentoRef.current && vistaRef.current.carritoId === carritoId;
     setLoading(true);
     try {
       const resultado = await consultarYNotificar(carritoId);
@@ -226,9 +246,10 @@ export function useCartCheckoutPayment(
         );
       }
     } catch (err: unknown) {
+      if (!vigente()) return;
       toast.error(err instanceof Error ? err.message : 'No se pudo consultar el pago');
     } finally {
-      setLoading(false);
+      if (vigente()) setLoading(false);
     }
   }, [carritoId, consultarYNotificar, marcarPagoRechazado]);
 
@@ -256,6 +277,7 @@ export function useCartCheckoutPayment(
       return undefined;
     }
 
+    let vigente = true;
     const timer = setTimeout(async () => {
       if (!carritoId) return;
       if (plazoWompiAgotado(plazoWompiRef.current, pollCount, POLL_MAX_INTENTOS)) {
@@ -265,6 +287,7 @@ export function useCartCheckoutPayment(
       }
       try {
         const resultado = await consultarYNotificar(carritoId);
+        if (!vigente) return;
         if (resultado?.estado === 'aprobada') {
           setMonitoreandoPago(false);
         } else if (resultado?.estado === 'rechazada') {
@@ -273,11 +296,12 @@ export function useCartCheckoutPayment(
           setPollCount((c) => c + 1);
         }
       } catch {
+        if (!vigente) return;
         setPollCount((c) => c + 1);
       }
     }, intervaloPlazoWompi(plazoWompiRef.current, pollCount === 0 ? 1500 : POLL_INTERVALO_MS));
 
-    return () => clearTimeout(timer);
+    return () => { vigente = false; clearTimeout(timer); };
   }, [
     carritoId,
     pagoEnviadoAWompi,
@@ -399,6 +423,10 @@ export function useCartCheckoutPayment(
   };
 
   const handlePayment = async (): Promise<void> => {
+    if (pagoEnCursoRef.current || !activaRef.current || vistaRef.current.carritoId !== carritoId) return;
+    const intento = intentoRef.current;
+    const vigente = () => activaRef.current && intento === intentoRef.current
+      && vistaRef.current.carritoId === carritoId && vistaRef.current.email === email;
     const validationError = validatePayment();
     if (validationError) {
       toast.error(validationError);
@@ -413,6 +441,7 @@ export function useCartCheckoutPayment(
       return;
     }
 
+    pagoEnCursoRef.current = true;
     setPagoRechazado(false);
     setMensajePagoRechazado('');
     setLoading(true);
@@ -420,6 +449,7 @@ export function useCartCheckoutPayment(
       // El intento de pago nace al pulsar "Pagar pedido", antes de contactar Wompi.
       // checkout es idempotente: si el carrito ya estaba preparado, reutiliza su auditoría.
       await carritoService.checkout(carritoId, datosFacturacion);
+      if (!vigente()) return;
 
       let payload: Parameters<typeof carritoService.ejecutarPagoWompi>[1] = {
         paymentMethod: paymentInfo.paymentMethod as 'nequi' | 'card' | 'pse' | 'qr',
@@ -451,6 +481,7 @@ export function useCartCheckoutPayment(
         };
       } else if (paymentInfo.paymentMethod === 'card') {
         const { wompiPublicKey } = await obtenerConfiguracionPublica();
+        if (!vigente()) return;
         if (!wompiPublicKey) throw new Error('Clave pública de Wompi no configurada');
 
         const expiry = normalizarExpiryTarjeta(paymentInfo.expiryDate);
@@ -467,6 +498,7 @@ export function useCartCheckoutPayment(
           wompiPublicKey,
         );
 
+        if (!vigente()) return;
         if (tokenizeResponse.status < 200 || tokenizeResponse.status >= 300) {
           const errData = tokenizeResponse.data ?? {};
           throw new Error(
@@ -507,6 +539,7 @@ export function useCartCheckoutPayment(
         transaccion?: { id?: string; status?: string };
       };
 
+      if (!vigente()) return;
       if (paymentInfo.paymentMethod === 'pse' && data?.wompiCheckoutUrl) {
         const referenciaPagoPse = String(data.reference || '');
         const transactionIdPse = String(data.transactionId || data.transaccion?.id || '');
@@ -593,6 +626,7 @@ export function useCartCheckoutPayment(
         marcarPagoRechazado();
       }
     } catch (err: unknown) {
+      if (!vigente()) return;
       const message = err instanceof Error ? err.message : 'Error al procesar el pago';
       const clean = message.replace(/^\[\d+\]\s*/, '');
       if ((err as { tipoError?: string })?.tipoError === CARRITO_AJUSTADO_POR_REGLAS) {
@@ -618,8 +652,9 @@ export function useCartCheckoutPayment(
         toast.error(clean);
       }
     } finally {
-      captcha.reset();
-      setLoading(false);
+      pagoEnCursoRef.current = false;
+      if (vigente()) captcha.reset();
+      if (activaRef.current) setLoading(false);
     }
   };
 

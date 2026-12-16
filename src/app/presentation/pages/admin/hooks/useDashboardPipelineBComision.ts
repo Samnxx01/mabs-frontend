@@ -1,5 +1,5 @@
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import pipelineBComisionService, { type PipelineBComisionDashboard, type PipelineBComisionQuery, type PipelineBComisionRegistro } from '@/app/services/pipelineBComisionService';
 import { formatPesos } from './dashboardPipelineBComisionTipos';
@@ -21,12 +21,32 @@ export function useDashboardPipelineBComision() {
 
   const [dashboard, setDashboard] = useState<PipelineBComisionDashboard | null>(null);
 
-  const [estado, setEstado] = useState<PipelineBComisionQuery['estado']>('all');
+  const [estado, setEstadoInterno] = useState<PipelineBComisionQuery['estado']>('all');
 
   const [page, setPage] = useState(1);
 
 
+  const activa = useRef(false);
+  const solicitud = useRef(0);
+  const consultaActual = useRef({ estado, page });
+  consultaActual.current = { estado, page };
+  const escrituraEnCurso = useRef(false);
+
+  useEffect(() => {
+    activa.current = true;
+    return () => { activa.current = false; solicitud.current += 1; };
+  }, []);
+
+  const setEstado = useCallback((valor: PipelineBComisionQuery['estado']) => {
+    setPage(1);
+    setEstadoInterno(valor);
+  }, []);
+
   const loadDashboard = useCallback(async (options?: { sincronizar?: boolean; silencioso?: boolean }): Promise<void> => {
+    if (!activa.current || consultaActual.current.estado !== estado || consultaActual.current.page !== page) return;
+    const idSolicitud = ++solicitud.current;
+    const vigente = () => activa.current && solicitud.current === idSolicitud
+      && consultaActual.current.estado === estado && consultaActual.current.page === page;
     if (!options?.silencioso) setLoading(true);
     try {
       const data = await pipelineBComisionService.obtenerDashboard({
@@ -35,6 +55,7 @@ export function useDashboardPipelineBComision() {
         estado,
         sincronizar: options?.sincronizar === true,
       });
+      if (!vigente()) return;
       setDashboard(data);
       if (options?.sincronizar && data.sincronizacionPipelineB) {
         const sync = data.sincronizacionPipelineB;
@@ -59,12 +80,13 @@ export function useDashboardPipelineBComision() {
         }
       }
     } catch (error: any) {
+      if (!vigente()) return;
       // Un refresco en vivo que falla conserva lo que ya se ve.
       if (options?.silencioso) return;
       toast.error(error?.message || 'No se pudo cargar el dashboard de comisiones Pipeline B.');
       setDashboard(null);
     } finally {
-      setLoading(false);
+      if (vigente()) setLoading(false);
     }
   }, [estado, page]);
 
@@ -76,12 +98,12 @@ export function useDashboardPipelineBComision() {
   useComisionesRealtime(() => loadDashboard({ silencioso: true }));
 
 
-  useEffect(() => {
-    setPage(1);
-  }, [estado]);
+
 
 
   const confirmarReencolar = async (): Promise<void> => {
+    if (escrituraEnCurso.current) return;
+    escrituraEnCurso.current = true;
     setReencolando(true);
     try {
       const result = await pipelineBComisionService.reencolar({
@@ -107,12 +129,15 @@ export function useDashboardPipelineBComision() {
     } catch (error: any) {
       toast.error(error?.message || 'No se pudo reencolar comisiones Pipeline B.');
     } finally {
-      setReencolando(false);
+      escrituraEnCurso.current = false;
+      if (activa.current) setReencolando(false);
     }
   };
 
 
   const aprobarComision = async (row: PipelineBComisionRegistro): Promise<void> => {
+    if (escrituraEnCurso.current) return;
+    escrituraEnCurso.current = true;
     setAprobandoId(row.id);
     try {
       const result = await pipelineBComisionService.aprobar(row.id);
@@ -121,11 +146,29 @@ export function useDashboardPipelineBComision() {
     } catch (error: any) {
       toast.error(error?.message || 'No se pudo aprobar y calcular la comisión.');
     } finally {
-      setAprobandoId(null);
+      escrituraEnCurso.current = false;
+      if (activa.current) setAprobandoId(null);
     }
   };
 
 
+  const rechazarComision = async (row: PipelineBComisionRegistro, motivo: string): Promise<boolean> => {
+    if (escrituraEnCurso.current) return false;
+    escrituraEnCurso.current = true;
+    setAprobandoId(row.id);
+    try {
+      await pipelineBComisionService.rechazar(row.id, motivo);
+      toast.success('Comisión rechazada.');
+      await loadDashboard();
+      return true;
+    } catch (error: any) {
+      toast.error(error?.message || 'No se pudo rechazar la comisión.');
+      return false;
+    } finally {
+      escrituraEnCurso.current = false;
+      if (activa.current) setAprobandoId(null);
+    }
+  };
   const kpi = dashboard?.kpi;
 
   const funnel = dashboard?.funnel;
@@ -158,6 +201,7 @@ export function useDashboardPipelineBComision() {
     loadDashboard,
     confirmarReencolar,
     aprobarComision,
+    rechazarComision,
     kpi,
     funnel,
     registros,

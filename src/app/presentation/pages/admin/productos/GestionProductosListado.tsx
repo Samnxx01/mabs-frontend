@@ -1,3 +1,4 @@
+import TiemposWompiModal from '@/app/presentation/components/pagos/TiemposWompiModal';
 import { useGestionProductosPantalla } from '@/app/hooks/productos/useGestionProductosVista';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { GovernedButton, PRODUCT_ACTION_IDS } from "@/app/presentation/actions";
@@ -74,6 +75,7 @@ export function GestionProductosListado({ modelo }: { modelo: ReturnType<typeof 
           </div>
         </div>
         <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3 xl:flex xl:flex-wrap xl:items-center [&>*]:h-auto [&>*]:min-h-10 [&>*]:w-full [&>*]:whitespace-normal xl:[&>*]:w-auto">
+          <TiemposWompiModal dominio="productos" />
           <GovernedButton actionId={PRODUCT_ACTION_IDS.MANAGE_RULE_SCOPE}
             variant="outline"
             onClick={() => setOpenAlcanceReglasModal(true)}

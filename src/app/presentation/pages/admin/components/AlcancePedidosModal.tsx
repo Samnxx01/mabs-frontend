@@ -1,52 +1,13 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
-import { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { getCarritoAdminAlcanceVisualizacion, putCarritoAdminAlcanceVisualizacion } from '@/app/services/admin/alcancePedidosModalService';
+import { useAlcancePedidos } from '@/app/presentation/pages/admin/hooks/useAlcancePedidos';
 
-type Tenant = { tenantId: string; label: string; esActual: boolean };
 type Props = { open: boolean; onClose: () => void; onSaved: () => void };
 export default function AlcancePedidosModal({ open, onClose, onSaved }: Props) {
-  const [revision, setRevision] = useState(0);
-  const [dirty, setDirty] = useState(false);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [seleccionados, setSeleccionados] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [errorCarga, setErrorCarga] = useState(false);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    let vigente = true;
-    setDirty(false);
-    setSeleccionados([]);
-    setTenants([]);
-    setErrorCarga(false);
-    setLoading(true);
-    getCarritoAdminAlcanceVisualizacion().then((config) => {
-      const rows = config.tenants;
-      if (vigente) { setTenants(rows); setSeleccionados(config.tenantIds || []); }
-    }).catch((error) => {
-      if (vigente) { setErrorCarga(true); toast.error(error.message || 'No se pudieron cargar los tenants.'); }
-    }).finally(() => { if (vigente) setLoading(false); });
-    return () => { vigente = false; };
-  }, [open, revision]);
-  useParametrizacionRealtime(['alcance-pedidos'], () => setRevision((v) => v + 1), open && !saving, dirty);
-  const guardar = async () => {
-    if (!open || loading || errorCarga || saving) return;
-    setSaving(true);
-    try {
-      await putCarritoAdminAlcanceVisualizacion(seleccionados);
-      toast.success('Alcance de pedidos y seguimiento actualizado.');
-      onSaved();
-      onClose();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el alcance.');
-    } finally { setSaving(false); }
-  };
+  const { tenants, seleccionados, setSeleccionados, setDirty, loading, errorCarga, saving, guardar } = useAlcancePedidos({ open, onClose, onSaved });
   return <Dialog open={open} onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
     <DialogContent>
       <DialogHeader><DialogTitle>Dar alcance SA / TG</DialogTitle>

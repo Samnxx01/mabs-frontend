@@ -6,7 +6,7 @@ import pipelineBComisionService from "@/app/services/pipelineBComisionService";
 import productosService from "@/app/services/productosService";
 import type { ProductoImagenCardTarget } from "@/app/types/inventarioProductosPresentacion";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 const PRODUCTOS_POR_PAGINA_OPCIONES = [10, 25, 50] as const;
@@ -18,6 +18,7 @@ import { useProductosCatalogos } from './productos/useProductosCatalogos';
 import { useProductoEdicion } from './productos/useProductoEdicion';
 /** Compone casos de carga, cat?logos, media y edici?n sin duplicar sus estados. */
 export function useGestionProductos() {
+    const operacionesEnCurso = useRef(new Set<string>());
     const { config: limitesCatalogo, load: reloadLimitesCatalogo } = useProductoCatalogoConfig();
 
     const {
@@ -195,6 +196,9 @@ export function useGestionProductos() {
     const productosPagina = useMemo(() => filtered.slice(inicioPagina, inicioPagina + pageSize), [filtered, inicioPagina, pageSize]);
 
     const onTogglePublished = async (producto: ProductRow): Promise<void> => {
+        const clave = 'publicacion:' + producto.id;
+        if (operacionesEnCurso.current.has(clave)) return;
+        operacionesEnCurso.current.add(clave);
         try {
             const updated = await productosService.actualizarProductoAdmin(producto.id, {
                 estadoCatalogo: producto.publicado ? 'INACTIVO' : 'ACTIVO',
@@ -206,9 +210,13 @@ export function useGestionProductos() {
         catch (error) {
             toast.error(errorMessage(error, 'No se pudo actualizar el estado del producto.'));
         }
+        finally { operacionesEnCurso.current.delete(clave); }
     };
 
     const onToggleDestacado = async (producto: ProductRow): Promise<void> => {
+        const clave = 'destacado:' + producto.id;
+        if (operacionesEnCurso.current.has(clave)) return;
+        operacionesEnCurso.current.add(clave);
         try {
             const updated = await productosService.actualizarProductoAdmin(producto.id, {
                 destacado: !producto.destacado,
@@ -219,9 +227,13 @@ export function useGestionProductos() {
         catch (error) {
             toast.error(errorMessage(error, 'No se pudo actualizar el destacado del producto.'));
         }
+        finally { operacionesEnCurso.current.delete(clave); }
     };
 
     const onToggleAfectaInventario = async (producto: ProductRow): Promise<void> => {
+        const clave = 'inventario:' + producto.id;
+        if (operacionesEnCurso.current.has(clave)) return;
+        operacionesEnCurso.current.add(clave);
         try {
             const updated = await productosService.actualizarProductoAdmin(producto.id, {
                 afectaInventario: !producto.afectaInventario,
@@ -232,6 +244,7 @@ export function useGestionProductos() {
         catch (error) {
             toast.error(errorMessage(error, 'No se pudo actualizar "afecta inventario" del producto.'));
         }
+        finally { operacionesEnCurso.current.delete(clave); }
     };
 
     const alternarSeleccion = (id: string): void => {
@@ -272,6 +285,8 @@ export function useGestionProductos() {
     };
 
     const reencolarPipelineB = async (): Promise<void> => {
+        if (operacionesEnCurso.current.has('reencolar')) return;
+        operacionesEnCurso.current.add('reencolar');
         setReencolandoPipelineB(true);
         try {
             const resultado = await pipelineBComisionService.reencolar({ scan: true, limit: 50, fixOrigen: true });
@@ -281,6 +296,7 @@ export function useGestionProductos() {
             toast.error(errorMessage(error, 'No se pudo reencolar Pipeline B.'));
         }
         finally {
+            operacionesEnCurso.current.delete('reencolar');
             setReencolandoPipelineB(false);
         }
     };

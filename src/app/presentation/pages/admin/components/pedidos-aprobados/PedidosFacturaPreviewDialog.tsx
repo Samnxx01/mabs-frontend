@@ -12,7 +12,6 @@ export function PedidosFacturaPreviewDialog({ facturaPreview, setFacturaPreview 
         open={Boolean(facturaPreview)}
         onOpenChange={(open) => {
           if (open || !facturaPreview) return;
-          URL.revokeObjectURL(facturaPreview.url);
           setFacturaPreview(null);
         }}
       >

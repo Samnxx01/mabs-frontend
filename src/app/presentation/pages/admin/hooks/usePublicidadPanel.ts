@@ -625,10 +625,6 @@ export function usePublicidadPanel() {
 
     try {
       // Al editar, la imagen actual se conserva si no se elige una nueva.
-      const totalImagenesNuevas = form.imgs.length + form.diapositivas.filter((d) => d.archivo).length;
-      if (!totalImagenesNuevas && !editandoId && !esSoloTexto) {
-        throw new Error('Selecciona al menos una imagen.');
-      }
       if (form.imgs.length > MAX_IMAGENES_PUBLICIDAD) {
         throw new Error(`Se permiten maximo ${MAX_IMAGENES_PUBLICIDAD} imagenes por registro.`);
       }

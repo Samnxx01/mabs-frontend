@@ -46,7 +46,7 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
             {usaDiapositivas || esSoloTexto ? null : (
             <div className="space-y-2">
               <Label htmlFor="img">
-                Imagenes {editandoId ? '' : '*'} (maximo {MAX_IMAGENES_PUBLICIDAD})
+                Imagenes opcionales (maximo {MAX_IMAGENES_PUBLICIDAD})
               </Label>
 
               <VistaPreviaMedia label="Imagen de publicidad">
@@ -69,7 +69,7 @@ export function PublicidadFormularioDialog({ etiquetasExistentes, tenantGlobalOp
                     ? `${form.imgs.length} de ${MAX_IMAGENES_PUBLICIDAD} seleccionadas`
                     : editandoId
                       ? 'Seleccionar otras imagenes (opcional)'
-                      : 'Seleccionar imagenes JPG o PNG'}
+                      : 'Seleccionar imagenes JPG o PNG (opcional)'}
                 </span>
                 <Input
                   id="img"

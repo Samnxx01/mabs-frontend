@@ -7,7 +7,7 @@ import * as productoReglas from "@/app/services/admin/gestionProductosReglasServ
 import productosService from "@/app/services/productosService";
 
 import { swalFire as Swal } from "@/lib/sweetalert";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 import { useProductoMedia } from './useProductoMedia';
@@ -18,6 +18,13 @@ type EdicionContext = Pick<ProductosDatos, 'productosCatalogo' | 'tiposProducto'
 const errorMessage = (error: unknown, fallback: string): string => error instanceof Error ? error.message.replace(/^\[\d+\]\s*/, '') : fallback;
 type DialogType = 'add' | 'edit' | 'view' | 'delete';
 export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasContables, reglasVentas, unidadesMedida, monedasCatalogoActivas, loadData, setProductos, obtenerStockKardexSku, limitesCatalogo, MAX_PRODUCT_IMAGES, openReglasVentasModal, tiposReglaVentaRefreshKey }: EdicionContext) {
+    const activa = useRef(false);
+    const dialogoActual = useRef(0);
+    const escrituraEnCurso = useRef(false);
+    useEffect(() => {
+        activa.current = true;
+        return () => { activa.current = false; dialogoActual.current++; };
+    }, []);
 
     const [saving, setSaving] = useState(false);
 
@@ -81,6 +88,7 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
     const syncColoresPermitidos = (cantidad: number, coloresActuales: ProductRow['coloresPermitidos'] = form.coloresPermitidos) => productoReglas.syncColoresPermitidos(cantidad, coloresActuales);
 
     const closeDialog = (): void => {
+        dialogoActual.current++;
         setOpenDialog(false);
         setSelected(null);
         setForm(EMPTY_PRODUCT);
@@ -140,6 +148,7 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
     };
 
     const openAdd = (): void => {
+        dialogoActual.current++;
         setForm({
             ...EMPTY_PRODUCT,
             reglasContables: reglasMasivasProducto(),
@@ -201,6 +210,7 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
     const buildProductoPayload = () => productoReglas.buildProductoPayload(form, reglasVentas, tiposReglaVenta);
 
     const openEdit = (producto: ProductRow): void => {
+        dialogoActual.current++;
         setForm({
             ...producto,
             tipo: resolverCodigoTipoProducto(producto.tipo, tiposProducto),
@@ -212,29 +222,35 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
     };
 
     const openView = async (producto: ProductRow): Promise<void> => {
+        const turno = ++dialogoActual.current;
         try {
             const detalle = await productosService.obtenerProductoAdmin(producto.id);
+            if (!activa.current || turno !== dialogoActual.current) return;
             setSelected(mapProduct(detalle));
             setDialogType('view');
             setOpenDialog(true);
         }
         catch (error) {
-            toast.error(errorMessage(error, 'No se pudo cargar el detalle del producto.'));
+            if (activa.current && turno === dialogoActual.current) toast.error(errorMessage(error, 'No se pudo cargar el detalle del producto.'));
         }
     };
 
     const openDelete = (producto: ProductRow): void => {
+        dialogoActual.current++;
         setSelected(producto);
         setDialogType('delete');
         setOpenDialog(true);
     };
 
     const onSave = async (): Promise<void> => {
+        if (escrituraEnCurso.current) return;
+        const turno = dialogoActual.current;
         const error = productoReglas.validarGuardadoProducto(form, obtenerStockKardexSku(form.sku), limitesCatalogo, precioMinimoCatalogo, reglasVentas, tiposReglaVenta);
         if (error) {
             toast.error(error);
             return;
         }
+        escrituraEnCurso.current = true;
         try {
             setSaving(true);
             if (dialogType === 'add') {
@@ -261,13 +277,14 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
                 }
             }
             await loadData();
-            closeDialog();
+            if (activa.current && turno === dialogoActual.current) closeDialog();
         }
         catch (error) {
             toast.error(errorMessage(error, 'No se pudo guardar el producto.'));
         }
         finally {
-            setSaving(false);
+            escrituraEnCurso.current = false;
+            if (activa.current) setSaving(false);
         }
     };
 
@@ -276,6 +293,9 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
             toast.error('No se pudo identificar el producto.');
             return;
         }
+        if (escrituraEnCurso.current) return;
+        escrituraEnCurso.current = true;
+        const turno = dialogoActual.current;
         Swal({
             title: '¿Eliminar producto?',
             text: 'Si el producto tiene movimientos de kardex no se eliminará: solo se desactivará. Sin movimientos se elimina de forma permanente.',
@@ -291,12 +311,12 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
                 const { eliminadoFisicamente, msg } = await productosService.eliminarProductoAdmin(selected.id);
                 setProductos((prev) => prev.filter((item) => item.id !== selected.id));
                 toast.success(msg || (eliminadoFisicamente ? 'Producto eliminado correctamente' : 'Producto desactivado'));
-                closeDialog();
+                if (activa.current && turno === dialogoActual.current) closeDialog();
             }
             catch (error) {
                 toast.error(errorMessage(error, 'No se pudo eliminar el producto.'));
             }
-        });
+        }).finally(() => { escrituraEnCurso.current = false; });
     };
 
     const onDelete = (): void => {
@@ -306,6 +326,9 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
         }
         if (!selected)
             return;
+        if (escrituraEnCurso.current) return;
+        escrituraEnCurso.current = true;
+        const turno = dialogoActual.current;
         Swal({
             title: '¿Estás seguro?',
             text: 'El producto se desactivará del catálogo.',
@@ -320,12 +343,12 @@ export function useProductoEdicion({ productosCatalogo, tiposProducto, reglasCon
                 await productosService.desactivarProductoAdmin(selected.id);
                 setProductos((prev) => prev.filter((item) => item.id !== selected.id));
                 toast.success('Producto desactivado correctamente');
-                closeDialog();
+                if (activa.current && turno === dialogoActual.current) closeDialog();
             }
             catch (error) {
                 toast.error(errorMessage(error, 'No se pudo desactivar el producto.'));
             }
-        });
+        }).finally(() => { escrituraEnCurso.current = false; });
     };
 
     const current = dialogType === 'view' ? selected : form;

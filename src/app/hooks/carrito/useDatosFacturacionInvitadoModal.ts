@@ -15,6 +15,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
   const [facturarOtro, setFacturarOtro] = useState(false);
   const [draft, setDraft] = useState<FacturacionDraft>(INITIAL_DRAFT);
 
+  const enviandoRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [catalogos, setCatalogos] = useState<FacturacionCatalogos>({ tiposDocumento: [], departamentos: [] });
@@ -269,6 +270,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
+    if (enviandoRef.current) return;
     setFormError('');
     if (!draft.tipoDocumento || !draft.departamentoId || !draft.ciudadId) {
       setFormError('Selecciona el tipo de documento, el departamento y la ciudad.');
@@ -305,11 +307,13 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
     if (persistDraft) {
       sessionStorage.setItem(DATOS_FACTURACION_INVITADO_KEY, JSON.stringify(payload));
     }
+    enviandoRef.current = true;
     setSubmitting(true);
     try {
       await onContinue(payload);
       limpiarProgresoFacturacion();
     } finally {
+      enviandoRef.current = false;
       setSubmitting(false);
     }
   };

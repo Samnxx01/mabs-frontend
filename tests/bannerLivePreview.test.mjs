@@ -37,9 +37,9 @@ test('la vista previa ofrece móvil y PC dentro de un viewport independiente', (
   assert.match(html, /<iframe[^>]*title="Vista previa del banner en PC"/);
   assert.match(html, /width:1216px/);
   assert.match(html, /sandbox="allow-same-origin"/);
-  assert.doesNotMatch(html, /Selecciona una imagen/);
+  assert.doesNotMatch(html, /La imagen es opcional/);
 });
 test('orienta sobre la imagen pendiente sin bloquear la previsualización de solo texto', () => {
-  assert.match(render(form), /Selecciona una imagen/);
-  assert.doesNotMatch(render({ ...form, imagenModo: 'TEXTO' }), /Selecciona una imagen/);
+  assert.match(render(form), /La imagen es opcional/);
+  assert.doesNotMatch(render({ ...form, imagenModo: 'TEXTO' }), /La imagen es opcional/);
 });

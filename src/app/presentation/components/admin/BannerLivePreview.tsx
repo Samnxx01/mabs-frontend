@@ -34,7 +34,7 @@ export default function BannerLivePreview(props: Props) {
       </div>
     </div>
     <p className="text-xs text-muted-foreground">{ancho} px de ancho · Se actualiza con tus cambios sin guardar. El botón de esta vista previa no navega.</p>
-    {!imagen && form.imagenModo !== 'TEXTO' ? <p className="text-xs text-muted-foreground">Selecciona una imagen para previsualizarla en el banner.</p> : null}
+    {!imagen && form.imagenModo !== 'TEXTO' ? <p className="text-xs text-muted-foreground">La imagen es opcional. Puedes agregar una para verla en el banner.</p> : null}
     <div ref={contenedor} className="min-w-0 overflow-hidden rounded-md border bg-background">
       <div style={{ width: ancho * escala, height: alto * escala, margin: '0 auto', position: 'relative' }}>
         <iframe ref={frame} title={`Vista previa del banner en ${dispositivo === 'movil' ? 'móvil' : 'PC'}`}
