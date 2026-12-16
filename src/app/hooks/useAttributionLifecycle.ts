@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { capturePublicAttributionFromSearch, getStoredPublicAttribution } from '@/app/services/publicAttributionParams';
+import { capturePublicAttributionFromSearch, getStoredPublicAttribution, getAttributionLinkCodeFromSearch } from '@/app/services/publicAttributionParams';
 import { invalidateAttributionAttempt, isInvalidatedAttributionSearch, stripAttributionFromPath } from '@/app/services/attributionInvalidation';
 import { isMembresiaReferidosPath } from '@/app/services/referralAttributionService';
 import { getGovernedLoginPath, getGovernedRegisterPath, getGovernedPath, getGovernedPublicHomePath } from '@/app/services/governedNavigation';
@@ -35,6 +35,9 @@ export function useAttributionLifecycle(): void {
       return;
     }
     capturePublicAttributionFromSearch(location.search);
+    // El resolver asincrono determina el pipeline y retira at/st al terminar.
+    // Hasta entonces no interpretar el codigo corto como abandono de membresia.
+    if (getAttributionLinkCodeFromSearch(location.search)) return;
     const context = getStoredPublicAttribution();
     if (!Object.keys(context).length) return;
     if (isAttributionFlowPath(location.pathname, context)) return;

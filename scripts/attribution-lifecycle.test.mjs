@@ -113,3 +113,60 @@ test('al salir notifica con un solo toast aunque el efecto se ejecute dos veces'
   assert.equal(avisos[0][1].autoClose, 5000);
   assert.equal(navegaciones[0][0], '/home');
 });
+
+
+test('abrir enlace corto espera su resolucion y conserva venta en home', () => {
+  const f = fixture();
+  const avisos = [], navegaciones = [];
+  const location = { pathname: '/home', search: '?at=MABS-VENTA', hash: '' };
+  let efecto;
+  const hook = f.load('app/hooks/useAttributionLifecycle.ts', {
+    react: { useLayoutEffect: fn => { efecto = fn; }, useEffect: () => {} },
+    'react-router-dom': { useLocation: () => location, useNavigate: () => path => navegaciones.push(path) },
+    'react-toastify': { toast: { info: msg => avisos.push(msg) } },
+    '@/app/services/publicAttributionParams': f.attribution,
+    '@/app/services/attributionInvalidation': f.invalidation,
+    '@/app/services/referralAttributionService': { isMembresiaReferidosPath: path => path.startsWith('/membresia/pago') },
+    '@/app/services/governedNavigation': {
+      getGovernedLoginPath: () => '/login', getGovernedRegisterPath: () => '/registro',
+      getGovernedPublicHomePath: () => '/home', getGovernedPath: () => '/productos',
+    }, '@/app/utils/wompiRetornoRedirect': { esRetornoWompiEnSearch: () => false },
+  });
+  for (const search of ['?at=MABS-VENTA', '?st=MABS-VENTA']) {
+    location.search = search;
+    hook.useAttributionLifecycle(); efecto();
+    assert.equal(f.invalidation.isInvalidatedAttributionSearch(search), false);
+    assert.equal(avisos.length, 0);
+  }
+  // El API resuelve el enlace de ventas aunque originType sea membresia.
+  f.attribution.applyResolvedAttributionToStorage({ ref: 'token-venta', guestSessionId: 'guest-venta',
+    originType: 'membresia', flow: 'venta', pipelineB: true, redirectTo: 'home', linkCode: 'MABS-VENTA' });
+  location.search = '';
+  hook.useAttributionLifecycle(); efecto();
+  assert.equal(avisos.length, 0);
+  assert.equal(navegaciones.length, 0);
+  assert.equal(f.attribution.getStoredPublicAttribution().guestSessionId, 'guest-venta');
+  // Salir realmente del flujo sigue invalidando el intento.
+  location.pathname = '/quienes-somos';
+  hook.useAttributionLifecycle(); efecto();
+  assert.equal(avisos.length, 1);
+  assert.equal(f.invalidation.isInvalidatedAttributionSearch('?at=MABS-VENTA'), true);
+});
+
+test('un codigo corto nuevo no invalida por anticipado el contexto previo de membresia', () => {
+  const f = fixture(); f.seed();
+  const avisos = [];
+  const hook = f.load('app/hooks/useAttributionLifecycle.ts', {
+    react: { useLayoutEffect: fn => fn(), useEffect: () => {} },
+    'react-router-dom': { useLocation: () => ({ pathname: '/home', search: '?at=MABS-NUEVO', hash: '' }), useNavigate: () => () => {} },
+    'react-toastify': { toast: { info: msg => avisos.push(msg) } },
+    '@/app/services/publicAttributionParams': f.attribution,
+    '@/app/services/attributionInvalidation': f.invalidation,
+    '@/app/services/referralAttributionService': {},
+    '@/app/services/governedNavigation': {},
+    '@/app/utils/wompiRetornoRedirect': { esRetornoWompiEnSearch: () => false },
+  });
+  hook.useAttributionLifecycle();
+  assert.equal(avisos.length, 0);
+  assert.equal(f.invalidation.isInvalidatedAttributionSearch('?at=MABS-NUEVO'), false);
+});
