@@ -44,6 +44,21 @@ test('reconexion y eventos de transporte no simulan una escritura exitosa', () =
   assert.equal(recibidos.length, 0);
 });
 
+test('gobernanza avisa una vez aunque cambie el evento, el socket o se recargue la página', () => {
+  const mensajes = [], memoria = new Map();
+  const sessionStorage = { getItem: key => memoria.get(key), setItem: (key, value) => memoria.set(key, value) };
+  const cargar = () => cargarTsPuro(new URL('../src/app/realtime/notificacionesRealtime.ts', import.meta.url), {}, { sessionStorage });
+  const modulo = cargar();
+  const crear = servicio => servicio.crearNotificadorEventosRealtime(mensaje => mensajes.push(mensaje));
+  const notificar = crear(modulo);
+  assert.equal(notificar('gobernanza:invalidada', { method: 'RECONNECT' }), false);
+  assert.equal(notificar('gobernanza:invalidada', { eventId: 'primero' }), true);
+  assert.equal(notificar('gobernanza:invalidada', { eventId: 'segundo' }), false);
+  assert.equal(crear(modulo)('gobernanza:invalidada', {}), false);
+  assert.equal(crear(cargar())('gobernanza:invalidada', { eventId: 'tras-recarga' }), false);
+  assert.equal(mensajes.length, 1);
+});
+
 test('socket real del frontend reenvia la configuracion de devoluciones y notifica sin duplicar listeners', () => {
   const mensajes = [], ventana = new EventTarget(), handlers = new Map(), observadores = [];
   const bancos = cargarTsPuro(new URL('../src/app/realtime/bancosRealtimeEvents.ts', import.meta.url));

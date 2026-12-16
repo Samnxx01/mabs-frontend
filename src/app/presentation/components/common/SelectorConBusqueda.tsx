@@ -16,6 +16,8 @@ export type OpcionSelectorConBusqueda = {
 
 export type SelectorConBusquedaProps = {
   id?: string;
+  /** Busqueda remota opcional; el selector conserva el filtro dentro del desplegable. */
+  onSearchChange?: (query: string) => void;
   value: string;
   onValueChange: (value: string) => void;
   options: OpcionSelectorConBusqueda[];
@@ -28,6 +30,7 @@ export type SelectorConBusquedaProps = {
 
 export function SelectorConBusqueda({
   id,
+  onSearchChange,
   value,
   onValueChange,
   options,
@@ -52,7 +55,7 @@ export function SelectorConBusqueda({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setQuery('');
+        if (!next) { setQuery(''); onSearchChange?.(''); }
       }}
     >
       <PopoverTrigger asChild>
@@ -77,7 +80,7 @@ export function SelectorConBusqueda({
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); onSearchChange?.(e.target.value); }}
               placeholder={searchPlaceholder}
               className="h-9 pl-8"
               aria-label={searchPlaceholder}
@@ -103,6 +106,7 @@ export function SelectorConBusqueda({
                       onValueChange(opt.value);
                       setOpen(false);
                       setQuery('');
+                      onSearchChange?.('');
                     }}
                   >
                     <Check className={cn('mt-0.5 h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />

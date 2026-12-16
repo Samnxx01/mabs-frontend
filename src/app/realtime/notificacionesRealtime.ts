@@ -45,8 +45,24 @@ export function mensajeEventoRealtime(nombre: string, evento: EventoNotificableR
   return MENSAJES[nombre];
 }
 
+const GOBERNANZA_AVISADA_KEY = 'mabs:realtime:gobernanza-avisada';
+let gobernanzaAvisada = false;
+
+/** Reserva un único aviso por pestaña, incluso al recargar o recrear el socket. */
+function reservarAvisoGobernanza(): boolean {
+  if (gobernanzaAvisada) return false;
+  try {
+    if (sessionStorage.getItem(GOBERNANZA_AVISADA_KEY) === '1') return false;
+    sessionStorage.setItem(GOBERNANZA_AVISADA_KEY, '1');
+  } catch {
+    // Si el navegador bloquea almacenamiento, la memoria evita repeticiones durante esta carga.
+  }
+  gobernanzaAvisada = true;
+  return true;
+}
+
 /**
- * Fabrica un notificador por conexion con memoria acotada de eventId. Dos eventos distintos siempre avisan;
+ * Fabrica un notificador por conexion con memoria acotada de eventId. Gobernanza avisa una vez por pestaña;
  * una retransmision del mismo evento no duplica el toast. No abre sockets ni recarga datos.
  */
 export function crearNotificadorEventosRealtime(notificar: (mensaje: string, id?: string) => void) {
@@ -57,6 +73,8 @@ export function crearNotificadorEventosRealtime(notificar: (mensaje: string, id?
     if (!mensaje) return false;
     const id = typeof evento.eventId === 'string' ? evento.eventId : '';
     if (id && vistos.has(id)) return false;
+    // Solo se silencia el toast; los listeners de actualización siguen procesando cada evento.
+    if (nombre === 'gobernanza:invalidada' && !reservarAvisoGobernanza()) return false;
     if (id) {
       vistos.add(id);
       if (vistos.size > 1000) vistos.delete(vistos.values().next().value!);

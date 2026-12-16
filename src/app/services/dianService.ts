@@ -407,3 +407,9 @@ export async function descargarArchivoTrazabilidad(eventoId: string, formato: 'x
   const response = await apiFetch<Response>(`/api/dian/trazabilidad/evento/${encodeURIComponent(eventoId)}/archivo/${formato}`, { method: 'GET', responseType: 'raw' });
   return response.blob();
 }
+
+export interface FacturaDianOpcion { iud: string; invoiceNumber: string; cufe?: string; customer?: { name?: string }; transmission?: { status?: string } }
+/** Opciones reales de invoiceElectronic, filtradas por el servidor. */
+export function buscarFacturasDian(busqueda: string, signal?: AbortSignal): Promise<{ ok: boolean; data: FacturaDianOpcion[] }> {
+  return apiFetch('/api/dian/trazabilidad/facturas?busqueda=' + encodeURIComponent(busqueda), { method: 'GET', signal });
+}

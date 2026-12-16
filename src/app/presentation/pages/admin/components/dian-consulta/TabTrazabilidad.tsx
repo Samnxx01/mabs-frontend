@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DataTable } from '@/app/presentation/components/admin/DataTable';
 import { type DianTrazabilidadEvento, type DianTrazabilidadTipoEvento } from '@/app/services/dianService';
 import { TIPO_EVENTO_INFO, EventoBadge, formatearFecha, EventoDetalleDialog, ModoBusquedaTrazabilidad } from '../../DianConsultaPartes';
+import { SelectorConBusqueda } from '@/app/presentation/components/common/SelectorConBusqueda';
+import { useFacturasDianSelector } from './hooks/useFacturasDianSelector';
 import { useTabTrazabilidad } from './hooks/useTabTrazabilidad';
 
 export function TabTrazabilidad() {
@@ -39,6 +41,8 @@ export function TabTrazabilidad() {
     eventoSeleccionado,
     setEventoSeleccionado,
   } = useTabTrazabilidad();
+
+  const selectorFacturas = useFacturasDianSelector(modo === 'factura');
 
   const columnas = [
     {
@@ -141,7 +145,7 @@ export function TabTrazabilidad() {
           <Select value={modo} onValueChange={(v) => setModo(v as ModoBusquedaTrazabilidad)}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="factura">Factura (id)</SelectItem>
+              <SelectItem value="factura">Factura</SelectItem>
               <SelectItem value="cufe">CUFE</SelectItem>
               <SelectItem value="tenant">Todas (tenant)</SelectItem>
             </SelectContent>
@@ -150,14 +154,23 @@ export function TabTrazabilidad() {
 
         {modo === 'factura' && (
           <div className="space-y-1.5 flex-1 min-w-48">
-            <Label htmlFor="traza-invoice-id">Id de la factura electrónica</Label>
-            <Input
+            <Label htmlFor="traza-invoice-id">Factura electronica</Label>
+            <SelectorConBusqueda
               id="traza-invoice-id"
               value={electronicInvoiceId}
-              onChange={(e) => setElectronicInvoiceId(e.target.value)}
-              placeholder="iud de invoiceElectronic"
-              className="font-mono text-xs"
+              onValueChange={(id) => { setElectronicInvoiceId(id); selectorFacturas.seleccionar(id); }}
+              onSearchChange={selectorFacturas.setBusqueda}
+              options={selectorFacturas.opciones.map((factura) => ({
+                value: factura.iud,
+                label: factura.invoiceNumber + (factura.customer?.name ? ' - ' + factura.customer.name : ''),
+                searchText: [factura.invoiceNumber, factura.customer?.name, factura.cufe].filter(Boolean).join(' '),
+              }))}
+              placeholder="Selecciona una factura"
+              searchPlaceholder="Buscar por numero, cliente o CUFE"
+              emptyMessage={selectorFacturas.cargando ? 'Buscando facturas...' : 'Sin facturas coincidentes'}
             />
+            {selectorFacturas.cargando && <p className="text-xs text-muted-foreground">Buscando facturas...</p>}
+            {selectorFacturas.error && <p role="alert" className="text-xs text-destructive">{selectorFacturas.error}</p>}
           </div>
         )}
 
