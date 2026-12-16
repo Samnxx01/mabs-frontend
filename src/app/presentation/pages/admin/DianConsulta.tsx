@@ -1,3 +1,4 @@
+import { TabConsultarZip } from './components/dian-consulta/TabConsultarZip';
 import { Search, FileText, Send, History } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,10 +31,13 @@ const DianConsulta = (): React.ReactElement => {
       </div>
 
       <Tabs defaultValue="cufe" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
           <TabsTrigger value="cufe" className="gap-2 text-xs sm:text-sm">
             <Search className="h-4 w-4" />
             <span className="hidden sm:inline">Consultar por </span>CUFE
+          </TabsTrigger>
+          <TabsTrigger value="zip" className="gap-2 text-xs sm:text-sm">
+            <Search className="h-4 w-4" />ZipKey
           </TabsTrigger>
           <TabsTrigger value="xml" className="gap-2 text-xs sm:text-sm">
             <FileText className="h-4 w-4" />
@@ -64,6 +68,15 @@ const DianConsulta = (): React.ReactElement => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="zip">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Consultar por ZipKey</CardTitle>
+              <CardDescription>Consulta el resultado de un envio ya recibido por la DIAN usando su ZipKey. No necesitas generar otra factura.</CardDescription>
+            </CardHeader>
+            <CardContent><TabConsultarZip /></CardContent>
+          </Card>
+        </TabsContent>
         <TabsContent value="xml">
           <Card>
             <CardHeader>
