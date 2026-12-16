@@ -34,11 +34,11 @@ function ContenidoConfiguracionDian(): React.ReactElement {
   const entorno = useEntornoDian();
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <EncabezadoPantalla titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. Cada guardado crea una versión nueva e inmutable." />
+      <EncabezadoPantalla titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. El mismo emisor se actualiza. Al cambiar de emisor, el anterior queda inactivo." />
       <EntornoDianIndicador entorno={entorno.entorno} error={entorno.error} cargando={entorno.cargando} avisos={entorno.avisos} />
       <BannerError mensaje={d.errorCarga?.message} />
       <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
-        <TabsList><TabsTrigger value="configuracion">Configuración</TabsTrigger><TabsTrigger value="transmision">Transmisión</TabsTrigger><TabsTrigger value="historial">Historial de versiones</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="configuracion">Configuración</TabsTrigger><TabsTrigger value="transmision">Transmisión</TabsTrigger><TabsTrigger value="historial">Emisores guardados</TabsTrigger></TabsList>
         <TabsContent value="configuracion">
           {d.cargando ? <SkeletonFilas filas={8} /> : (
             <Suspense fallback={<SkeletonFilas filas={8} />}>

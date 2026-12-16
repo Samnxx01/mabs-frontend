@@ -334,6 +334,11 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                               ) : (
                                 <Badge variant="outline" className="text-xs">Documento electronico pendiente</Badge>
                               )}
+                              {/* Reconstruir requiere una accion explicita; transmitir sigue siendo una accion separada. */}
+                              {pedido.facturaElectronica && ['NOT_REQUESTED', 'FAILED', 'REJECTED'].includes(String(pedido.facturaElectronica.estadoTransmision || '').toUpperCase()) ? (
+                                <Button type="button" variant="outline" size="sm" disabled={facturaElectronicaLoadingId === pedido.id}
+                                  onClick={() => void procesarFacturaElectronica(pedido, true)}>Reconstruir con configuracion DIAN</Button>
+                              ) : null}
                               {pedido.facturaElectronica ? <PedidosFacturaElectronicaBoton pedido={pedido} /> : null}
                               {!['PENDING', 'SENT', 'ACCEPTED'].includes(String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase()) ? (
                                 <Button

@@ -73,6 +73,8 @@ export interface ConfigDianForm {
 
 /** Fila del historial de versiones. */
 export interface VersionVista {
+  activa?: boolean;
+  emisorNit?: string;
   version: number;
   ambiente: string;
   vigenteDesdeTexto: string;
@@ -278,9 +280,10 @@ export function guardarConfigDian(form: ConfigDianForm): Promise<ConfigDianForm>
 export async function listarVersiones(limit = 50, signal?: AbortSignal): Promise<VersionVista[]> {
   try {
     const resp = await apiFetch(`${BASE}/versiones${armarQuery({ limit })}`, { method: 'GET', signal, modulo: MODULO });
-    const filas: Array<{ version?: unknown; ambiente?: unknown; vigenteDesde?: unknown; createdAt?: unknown }> = Array.isArray(resp?.data) ? resp.data : [];
+    const filas: Array<{ version?: unknown; ambiente?: unknown; vigenteDesde?: unknown; createdAt?: unknown; activa?: boolean; emisorNit?: string }> = Array.isArray(resp?.data) ? resp.data : [];
     const maxVersion = filas.reduce((m, v) => Math.max(m, Number(v?.version) || 0), 0);
     return filas.map((v) => ({
+      activa: v.activa !== false, emisorNit: v.emisorNit,
       version: Number(v.version), ambiente: String(v.ambiente ?? ''), vigenteDesdeTexto: formatearFecha(v.vigenteDesde),
       creadaTexto: formatearFechaHora(v.createdAt), vigente: Number(v.version) === maxVersion,
     }));

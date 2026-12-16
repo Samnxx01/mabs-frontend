@@ -101,7 +101,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Software y certificado</CardTitle><ModuleHelpButton id="ayuda-certificado-dian" title="Cargar certificado .p12" description="Archivo y contraseña se configuran por separado." details={['Selecciona un archivo .p12 o .pfx de hasta 1 MiB y escribe su contraseña en Clave del certificado.', 'Guardar nueva versión verifica el contenedor, contraseña y vigencia en el servidor y obtiene vencimiento y huella del certificado real.', 'Archivo y contraseña se cifran antes de guardar; las respuestas solo devuelven máscaras y metadatos.', 'Cancelar reemplazo conserva el certificado anterior. Seleccionar un archivo no lo guarda hasta confirmar la nueva versión.', 'La carga configura el certificado; la firma XML y transmisión a DIAN dependen de sus proveedores respectivos.']} /></CardHeader>
+        <CardHeader><CardTitle className="text-base">Software y certificado</CardTitle><ModuleHelpButton id="ayuda-certificado-dian" title="Cargar certificado .p12" description="Archivo y contraseña se configuran por separado." details={['Selecciona un archivo .p12 o .pfx de hasta 1 MiB y escribe su contraseña en Clave del certificado.', 'Guardar configuración verifica el contenedor, contraseña y vigencia en el servidor y obtiene vencimiento y huella del certificado real.', 'Archivo y contraseña se cifran antes de guardar; las respuestas solo devuelven máscaras y metadatos.', 'Cancelar reemplazo conserva el certificado anterior. Seleccionar un archivo no lo guarda hasta guardar la configuración.', 'La carga configura el certificado; la firma XML y transmisión a DIAN dependen de sus proveedores respectivos.']} /></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
           <CampoInput etiqueta="Software ID" valor={form.software.softwareId} onCambio={(v) => sw({ softwareId: v })} />
           <CampoInput etiqueta="PIN del software" tipo="password" valor={form.software.pin} onCambio={(v) => sw({ pin: v })} ayuda={form.software.pinConfigurado ? 'Configurado: déjelo como está para conservarlo.' : undefined} />
@@ -152,7 +152,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
       <BannerInfo mensaje={p.exito} />
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={p.guardando || !p.sucio} onClick={p.onDescartar}>Descartar cambios</Button>
-        <Button disabled={p.guardando || !p.sucio} onClick={p.onGuardar}>{p.guardando ? 'Guardando nueva versión…' : 'Guardar nueva versión'}</Button>
+        <Button disabled={p.guardando || !p.sucio} onClick={p.onGuardar}>{p.guardando ? 'Guardando configuración…' : 'Guardar configuración'}</Button>
       </div>
     </div>
   );

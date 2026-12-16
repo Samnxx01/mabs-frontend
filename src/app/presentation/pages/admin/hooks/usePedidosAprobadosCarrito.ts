@@ -388,10 +388,10 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
-  const procesarFacturaElectronica = async (pedido: PedidoAprobado): Promise<void> => {
+  const procesarFacturaElectronica = async (pedido: PedidoAprobado, reconstruir = false): Promise<void> => {
     setFacturaElectronicaLoadingId(pedido.id);
     try {
-      if (!pedido.facturaElectronica?.id) {
+      if (reconstruir || !pedido.facturaElectronica?.id) {
         const result = await carritoService.generarFacturaElectronicaPedido(pedido.id);
         toast.success(result.msg || 'Factura electronica construida. Ya puede transmitirla a la DIAN.');
       } else {

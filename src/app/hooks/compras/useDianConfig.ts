@@ -101,7 +101,7 @@ export function useDianConfig(habilitado = true, cargarHistorial = false) {
     try {
       const guardada = await guardarConfigDian(form);
       setForm(guardada); setSucio(false); setCambioRemoto(false); setArchivoSeleccionado('');
-      setExito(`Configuración guardada como versión ${guardada.version ?? ''}.`);
+      setExito(`Configuración activa guardada. Revisión ${guardada.version ?? ''}.`);
       comprasCacheStore.invalidar(CLAVES_COMPRAS.dianTodo);
       return true;
     } catch (e) {

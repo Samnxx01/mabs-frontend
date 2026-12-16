@@ -16,7 +16,9 @@ export default function DianHistorialView({ versiones, cargando }: { versiones: 
       minHeight="0"
       hideFooter
       columns={[
-        { field: 'version', headerName: 'Versión', render: (v: VersionVista) => <span className="font-medium">v{v.version}</span> },
+        { field: 'version', headerName: 'Revisión', render: (v: VersionVista) => <span className="font-medium">v{v.version}</span> },
+        { field: 'emisorNit', headerName: 'NIT emisor' },
+        { field: 'activa', headerName: 'Estado', render: (v: VersionVista) => <Badge variant={v.activa === false ? 'secondary' : 'default'}>{v.activa === false ? 'Inactiva' : 'Activa'}</Badge> },
         { field: 'ambiente', headerName: 'Ambiente' },
         { field: 'vigenteDesdeTexto', headerName: 'Vigente desde' },
         { field: 'creadaTexto', headerName: 'Guardada' },
@@ -24,7 +26,7 @@ export default function DianHistorialView({ versiones, cargando }: { versiones: 
       ]}
       // DataTable exige `id` por fila: la versión es única dentro de la configuración.
       data={versiones.map((v) => ({ ...v, id: String(v.version) }))}
-      emptyMessage="Aún no hay versiones guardadas."
+      emptyMessage="Aún no hay configuraciones guardadas."
     />
   );
 }
