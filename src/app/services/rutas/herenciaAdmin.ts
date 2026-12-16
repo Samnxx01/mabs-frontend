@@ -102,6 +102,7 @@ const SA_JERARQUIA_CORP_CACHE_TTL_MS = 60_000;
 
 /** Cache corto del indicador de `/creacion/usu/tenant/global/bypass-herencia`. */
 let _saPuedeBypassHerenciaCache: { at: number; value: boolean | null } | null = null;
+let _saPuedeBypassHerenciaPending: Promise<boolean | null> | null = null;
 
 /**
  * `true`: este SA es raíz de jerarquía (`codigoPadre = null` en su fila de tenantjerarquiacounters)
@@ -128,18 +129,27 @@ export const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
             return _saPuedeBypassHerenciaCache.value;
         }
 
+        // Varios consumidores consultan este permiso a la vez; compartir la lectura evita fan-out.
+        if (_saPuedeBypassHerenciaPending) return _saPuedeBypassHerenciaPending;
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
         // Endpoint liviano: antes se pedían todos los selects de creación solo para leer este booleano.
-        const res = (await apiFetch(`${API_BASE_URL}/config/global/creacion/usu/tenant/global/bypass-herencia`, {
+        const task = apiFetch(`${API_BASE_URL}/config/global/creacion/usu/tenant/global/bypass-herencia`, {
             method: 'GET',
             useAuth: true,
             logoutOn401: true,
-        })) as { data?: { saPuedeBypassHerencia?: boolean | null } } | null;
-
-        const raw = res?.data?.saPuedeBypassHerencia;
-        const value: boolean | null = typeof raw === 'boolean' ? raw : null;
-        _saPuedeBypassHerenciaCache = { at: now, value };
-        return value;
+        }).then((res: { data?: { saPuedeBypassHerencia?: boolean | null } } | null) => {
+            const raw = res?.data?.saPuedeBypassHerencia;
+            const value = typeof raw === 'boolean' ? raw : null;
+            // No restaurar permisos anteriores si cambió la sesión durante la consulta.
+            if (_saPuedeBypassHerenciaPending === task) {
+                _saPuedeBypassHerenciaCache = { at: Date.now(), value };
+            }
+            return value;
+        }).catch(() => null).finally(() => {
+            if (_saPuedeBypassHerenciaPending === task) _saPuedeBypassHerenciaPending = null;
+        });
+        _saPuedeBypassHerenciaPending = task;
+        return task;
     } catch {
         return null;
     }
@@ -240,4 +250,5 @@ export const reiniciarCacheHerenciaAdmin = (): void => {
 /** Descarta el indicador de bypass del SuperAdmin (solo al cerrar sesión). */
 export const reiniciarCacheBypassHerencia = (): void => {
     _saPuedeBypassHerenciaCache = null;
+    _saPuedeBypassHerenciaPending = null;
 };

@@ -10,7 +10,7 @@ const SECURITY_ROUTES_CACHE_TTL_MS = 30_000;
 const SECURITY_ROUTES_NEGATIVE_TTL_MS = 10_000;
 const _securityRoutesCacheByAuth = new Map<
     boolean,
-    { promise: Promise<RouteResponse | null>; at: number }
+    { promise: Promise<RouteResponse | null>; at: number; pending: boolean }
 >();
 
 const _fetchAllSecurityRoutesRaw = async (useAuth: boolean): Promise<RouteResponse | null> => {
@@ -56,11 +56,17 @@ const _fetchAllSecurityRoutesRaw = async (useAuth: boolean): Promise<RouteRespon
 export const fetchAllSecurityRoutes = async (useAuth: boolean): Promise<RouteResponse | null> => {
     const now = Date.now();
     const cached = _securityRoutesCacheByAuth.get(useAuth);
-    if (cached && now - cached.at < SECURITY_ROUTES_CACHE_TTL_MS) {
+    if (cached && (cached.pending || now - cached.at < SECURITY_ROUTES_CACHE_TTL_MS)) {
         return cached.promise;
     }
 
     const promise = _fetchAllSecurityRoutesRaw(useAuth).then((result) => {
+        // El TTL empieza al recibir el resultado; una consulta lenta sigue siendo única.
+        const actual = _securityRoutesCacheByAuth.get(useAuth);
+        if (actual?.promise === promise) {
+            actual.pending = false;
+            actual.at = Date.now();
+        }
         if (useAuth && (!Array.isArray(result?.data) || result.data.length === 0)) {
             // Un 403 o un catálogo vacío no se reintenta en cada llamada (el servidor tarda ~1 s en negarlo y varios
             // componentes lo piden a la vez): se recuerda poco tiempo y luego se vuelve a consultar.
@@ -77,7 +83,7 @@ export const fetchAllSecurityRoutes = async (useAuth: boolean): Promise<RouteRes
         throw err;
     });
 
-    _securityRoutesCacheByAuth.set(useAuth, { promise, at: now });
+    _securityRoutesCacheByAuth.set(useAuth, { promise, at: now, pending: true });
     return promise;
 };
 

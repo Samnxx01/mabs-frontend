@@ -146,7 +146,7 @@ export const getAdminSidebarFallbackTree = async (actorTipo: AdminActorTipo): Pr
 // bloquear cambios hechos desde el panel de gestión de rutas.
 // Los errores NO se cachean: si el fetch falla, la próxima llamada reintenta.
 const SIDEBAR_CACHE_TTL_MS = 30_000;
-let _sidebarCache: { promise: Promise<AdminSidebarTreeContext>; at: number } | null = null;
+let _sidebarCache: { promise: Promise<AdminSidebarTreeContext>; at: number; pending: boolean } | null = null;
 
 const _fetchSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> => {
     try {
@@ -208,14 +208,22 @@ const _fetchSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> 
 /** Árbol del sidebar y actor, compartido entre llamadas concurrentes durante el TTL. */
 export const getAdminSidebarTreeWithContext = async (): Promise<AdminSidebarTreeContext> => {
     const now = Date.now();
-    if (_sidebarCache && now - _sidebarCache.at < SIDEBAR_CACHE_TTL_MS) {
+    if (_sidebarCache && (_sidebarCache.pending || now - _sidebarCache.at < SIDEBAR_CACHE_TTL_MS)) {
         return _sidebarCache.promise;
     }
-    const promise = _fetchSidebarTreeWithContext().catch((err) => {
-        _sidebarCache = null; // no cachear errores
+    // La latencia de red no consume el TTL ni permite duplicar solicitudes aún pendientes.
+    const promise = _fetchSidebarTreeWithContext().then((result) => {
+        if (_sidebarCache?.promise === promise) {
+            _sidebarCache.pending = false;
+            _sidebarCache.at = Date.now();
+        }
+        return result;
+    }).catch((err) => {
+        // Una respuesta antigua no debe borrar la entrada creada tras una invalidación.
+        if (_sidebarCache?.promise === promise) _sidebarCache = null;
         throw err;
     });
-    _sidebarCache = { promise, at: now };
+    _sidebarCache = { promise, at: now, pending: true };
     return promise;
 };
 
