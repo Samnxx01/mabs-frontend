@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { usePerfilRealtime } from '@/app/realtime/usePerfilRealtime';
 import { type BankAccount, type BankAccountType, type ColombiaBankCatalogItem } from "@/types/common";
 import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoCuentaBancaria, getPerfilSeguridadListarBancosCatalogo, getPerfilSeguridadCuentaBancaria, getApi, deletePerfilSeguridadCuentaBancaria } from "@/app/services/perfil/cuentaBancariaFormService";
 import { TipoDocumento, FormState, EMPTY_FORM, API_BASE_URL, CuentaBancariaFormProps, nombreBancoVisible, claveBanco } from "@/app/services/perfil/cuentaBancariaFormUtils";
@@ -70,12 +71,19 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
       if (cuentasRes?.ok) setCuentas(cuentasRes.cuentas || []);
     } catch (error) {
       console.error('Error cargando cuentas bancarias:', error);
-      toast.error('No se pudo cargar la configuración bancaria');
+      toast.error(error instanceof Error ? error.message : 'No se pudo cargar la configuración bancaria');
     } finally {
       setLoading(false);
     }
   };
 
+
+  const loadCuentas = async () => {
+    const response = await getPerfilSeguridadCuentaBancaria(API_BASE_URL);
+    if (response?.ok) setCuentas(response.cuentas || []);
+  };
+
+  usePerfilRealtime(true, loadCuentas, 'cuentas');
 
   useEffect(() => {
     loadData();
@@ -172,7 +180,7 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
 
       toast.success(response.msg || 'Cuenta bancaria guardada correctamente');
       resetForm();
-      await loadData();
+      await loadCuentas();
     } catch (error: any) {
       console.error('Error guardando cuenta bancaria:', error);
       toast.error(error?.message || 'Error guardando la cuenta bancaria');
@@ -197,7 +205,7 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
       toast.success(response.msg || 'Cuenta bancaria eliminada');
       setDeleteId(null);
       if (editingId === deleteId) resetForm();
-      await loadData();
+      await loadCuentas();
     } catch (error: any) {
       console.error('Error eliminando cuenta bancaria:', error);
       toast.error(error?.message || 'Error eliminando la cuenta bancaria');

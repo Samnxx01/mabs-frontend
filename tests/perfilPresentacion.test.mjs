@@ -16,6 +16,9 @@ function montar() {
   const profile = { _id: 'perfil-1' };
   const sandbox = vm.createContext({
     useAuth: () => auth,
+    usePerfilRealtime: (enabled, callback, recurso = 'personal') => {
+      if (recurso === 'personal') sandbox.refreshPerfil = enabled ? callback : null;
+    },
     useNavigate: () => (path) => traza.push(['navigate', path]),
     useState(initial) {
       const i = cursor++;
@@ -41,8 +44,16 @@ function montar() {
   });
   vm.runInContext(`${code}\nglobalThis.hook = usePerfil;`, sandbox);
   return { auth, traza, effects, render: () => { cursor = 0; refCursor = 0; effectCursor = 0; return sandbox.hook(); },
-    count: () => effectCursor };
+    count: () => effectCursor, refreshPerfil: () => sandbox.refreshPerfil?.() };
 }
+
+test('el aviso realtime recarga y sincroniza el perfil de la sesion', async () => {
+  const m = montar();
+  m.render();
+  await m.refreshPerfil();
+  assert.equal(m.render().clientProfile._id, 'perfil-1');
+  assert.equal(m.traza.some(([type]) => type === 'sync'), true);
+});
 
 test('carga, ausencia de usuario y perfil conservan el orden de hooks y login gobernado', () => {
   const m = montar();

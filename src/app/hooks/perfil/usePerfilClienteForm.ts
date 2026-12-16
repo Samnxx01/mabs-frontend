@@ -93,52 +93,35 @@ export function usePerfilClienteForm(props: PerfilClienteFormProps) {
 
   // Refs para ubicación ya no son necesarios - usamos Select controlados
 
-  // --- CARGAR DATOS DEL BACKEND ---
+  // Las cinco lecturas son independientes; se conserva el orden de aplicar resultados y errores.
   useEffect(() => {
+    let activo = true;
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+    const cargas = [
+      { consultar: getPerfilSeguridadTipoDocumentos, aplicar: (data: any) => setTiposDocumento(data.tipos) },
+      { consultar: getPerfilSeguridadListarTipoGenero, aplicar: (data: any) => setGeneros(data.generos) },
+      { consultar: getPerfilSeguridadListarTipoNacionalidad, aplicar: (data: any) => setNacionalidades(data.nacionalidades) },
+      { consultar: getPerfilSeguridadListarTipoPrefijo, aplicar: (data: any) => setPrefijos(data.prefijos) },
+      { consultar: getSeguridadListarPaisesDepartamentosCiudades, aplicar: (data: any) => {
+        if (data.pais) setPaises([data.pais]);
+        setDepartamentos(data.departamentos);
+      } },
+    ];
     const fetchData = async () => {
-      try {
-        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
-
-        // Cargar tipos de documento
-        const tiposData = await getPerfilSeguridadTipoDocumentos(API_BASE_URL);
-        if (tiposData.ok) {
-          setTiposDocumento(tiposData.tipos);
+      const resultados = await Promise.allSettled(cargas.map(carga => carga.consultar(API_BASE_URL)));
+      if (!activo) return;
+      for (let i = 0; i < resultados.length; i++) {
+        const resultado = resultados[i];
+        if (resultado.status === 'rejected') {
+          console.error('Error al cargar datos:', resultado.reason);
+          toast.error('Error al cargar datos del formulario');
+          break;
         }
-
-        // Cargar géneros
-        const generosData = await getPerfilSeguridadListarTipoGenero(API_BASE_URL);
-        if (generosData.ok) {
-          setGeneros(generosData.generos);
-        }
-
-        // Cargar nacionalidades
-        const nacionalidadesData = await getPerfilSeguridadListarTipoNacionalidad(API_BASE_URL);
-        if (nacionalidadesData.ok) {
-          setNacionalidades(nacionalidadesData.nacionalidades);
-        }
-
-        // Cargar prefijos telefónicos
-        const prefijosData = await getPerfilSeguridadListarTipoPrefijo(API_BASE_URL);
-        if (prefijosData.ok) {
-          setPrefijos(prefijosData.prefijos);
-        }
-
-        // Cargar departamentos y ciudades
-        const locationData = await getSeguridadListarPaisesDepartamentosCiudades(API_BASE_URL);
-        if (locationData.ok) {
-          // Guardar el país desde la respuesta
-          if (locationData.pais) {
-            setPaises([locationData.pais]);
-          }
-          setDepartamentos(locationData.departamentos);
-        }
-      } catch (error) {
-        console.error('Error al cargar datos:', error);
-        toast.error('Error al cargar datos del formulario');
+        if (resultado.value.ok) cargas[i].aplicar(resultado.value);
       }
     };
-
-    fetchData();
+    void fetchData();
+    return () => { activo = false; };
   }, [token]);
 
 

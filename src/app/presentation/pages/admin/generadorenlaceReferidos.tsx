@@ -1,5 +1,4 @@
-import React, { useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+import React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,11 +11,7 @@ import {
     GeneradorEnlaceMarco,
     GeneradorEnlaceResultadoCard,
 } from './components/GeneradorEnlaceComun';
-import {
-    generarEnlaceConAttribution,
-    buildReferralShareUrl,
-    type ReferralAttributionResult,
-} from '@/app/services/referralAttributionService';
+import { useGeneradorEnlaceReferidos } from '@/app/hooks/perfil/useGeneradorEnlaceReferidos';
 
 /**
  * Generador de enlaces de REFERIDOS (Pipeline A, checkout de membresía).
@@ -33,28 +28,7 @@ export default function GeneradorEnlaceReferidos({ embebido = false }: { embebid
 }
 
 function GeneradorEnlaceReferidosContenido({ embebido }: { embebido: boolean }): React.ReactElement {
-    const [emailCliente, setEmailCliente] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState<ReferralAttributionResult | null>(null);
-
-    const generatedLink = useMemo(() => (result ? buildReferralShareUrl(result, 'referidos') : ''), [result]);
-
-    const handleGenerate = async (): Promise<void> => {
-        setLoading(true);
-        try {
-            const response = await generarEnlaceConAttribution({
-                emailCliente: emailCliente.trim() || undefined,
-                originType: 'membresia',
-                redirectTo: 'referidos',
-            });
-            setResult(response);
-            toast.success(response.msg || 'Enlace de referido generado correctamente.');
-        } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'No fue posible generar el enlace de referido.');
-        } finally {
-            setLoading(false);
-        }
-    };
+    const { emailCliente, setEmailCliente, loading, result, generatedLink, handleGenerate } = useGeneradorEnlaceReferidos();
 
     return (
         <GeneradorEnlaceMarco

@@ -7,6 +7,7 @@ import { getGovernedLoginPath } from '@/app/services/governedNavigation';
 import { getSeguridadRutasMisVistasMarco, getPerfilSeguridadVisualizandoUsuario } from '@/app/services/perfil/perfilService';
 import { mapPerfilClienteFromApi } from '@/app/utils/mapPerfilClienteFromApi';
 import type { User, ClientProfile } from '@/types/common';
+import { usePerfilRealtime } from '@/app/realtime/usePerfilRealtime';
 
 // Datos de usuario de ejemplo
 const DEFAULT_USER_DATA: User = {
@@ -134,6 +135,16 @@ export function usePerfil() {
             setProfileLoading(false);
         }
     };
+
+    usePerfilRealtime(isAuthenticated && !loading, loadClientProfile);
+    usePerfilRealtime(isAuthenticated && !loading, async () => {
+        const response = await getProfileShippingAddress();
+        setShippingAddress(response.direccion);
+        setLocalUser(prev => ({ ...prev, direccion: response.direccion?.nomenclatura || '' }));
+    }, 'direccion');
+    usePerfilRealtime(isAuthenticated && !loading, async () => {
+        setCacheBuster(Date.now());
+    }, 'foto');
 
     useEffect(() => {
         if (isAuthenticated && !loading) {
