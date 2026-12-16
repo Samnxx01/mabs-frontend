@@ -64,16 +64,8 @@ export function useCheckoutCarrito({ user, backendCartId, ensureBackendCart, nav
     }
     try {
       const contexto = await terceroService.obtenerMiContextoFacturacion();
-      if (contexto.existeTercero && contexto.datosFacturacion) {
-        const datosRegistrados = comoTerceroRegistrado(contexto.datosFacturacion);
-        persistCheckoutFacturacionHandoff(datosRegistrados);
-        if (backendCartId) persistCarritoIdPago(backendCartId);
-        navigate(getCheckoutPaymentPath(), {
-          state: buildCheckoutNavigationState({ datosFacturacion: datosRegistrados }),
-        });
-        return;
-      }
-      setDatosSugeridos(contexto.datosSugeridos || null);
+      // La cuenta precarga la factura, pero permite elegir otro destinatario.
+      setDatosSugeridos(contexto.datosFacturacion || contexto.datosSugeridos || null);
       setBillingGuestOpen(true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
@@ -85,7 +77,7 @@ export function useCheckoutCarrito({ user, backendCartId, ensureBackendCart, nav
     try {
       const carritoId = backendCartId || await ensureBackendCart();
       if (!carritoId) throw new Error('No se encontró el carrito para guardar la facturación.');
-      const datosRegistrados = comoTerceroRegistrado(datosFacturacion);
+      const datosRegistrados = datosFacturacion.esTerceroAlterno ? datosFacturacion : comoTerceroRegistrado(datosFacturacion);
       const carritoActualizado = await carritoService.guardarDatosFacturacion(
         carritoId,
         datosRegistrados,

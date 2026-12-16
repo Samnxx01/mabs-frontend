@@ -10,8 +10,9 @@ import { TipoPersonaFacturacion, DatosFacturacionInvitado, FacturacionDraft, INI
  * el componente solo pinta con lo que devuelve este hook.
  */
 export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitadoModalProps) {
-  const { open, onContinue, persistDraft = false, initialData = null } = props;
+  const { open, onContinue, persistDraft = false, initialData = null, permitirOtro = false } = props;
 
+  const [facturarOtro, setFacturarOtro] = useState(false);
   const [draft, setDraft] = useState<FacturacionDraft>(INITIAL_DRAFT);
 
   const [submitting, setSubmitting] = useState(false);
@@ -48,9 +49,9 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
    * El servidor puede devolver departamento/ciudad solo por nombre (o el id del departamento sin el de la ciudad).
    * Se resuelven contra el catálogo para que los selectores queden seleccionados y la ciudad no se pierda.
    */
-  const resolverUbicacion = (tercero: { departamento?: string; ciudad?: string; departamentoId?: string; ciudadId?: string }) => {
+  const resolverUbicacion = (tercero: { departamento?: string; ciudad?: string; departamentoId?: string; ciudadId?: string }, departamentos = catalogos.departamentos) => {
     const norm = (v?: string): string => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
-    const deptos = catalogos.departamentos;
+    const deptos = departamentos;
     const depto =
       deptos.find((d) => tercero.departamentoId && d.departamentoId === String(tercero.departamentoId))
       || deptos.find((d) => tercero.departamento && norm(d.nombre) === norm(tercero.departamento))
@@ -116,7 +117,17 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
 
   useEffect(() => {
     if (!open) return;
-    if (persistDraft) {
+    if (permitirOtro) {
+      // Los datos de la cuenta tienen prioridad sobre borradores de compras anteriores.
+      setFacturarOtro(false);
+      setDraft({ ...INITIAL_DRAFT, ...(initialData || {}) });
+      setTerceroEncontrado(Boolean(initialData?.terceroId));
+      setBloqueadoPorPerfilCliente(false);
+      setRequiereVerificacion(false);
+      setCodigoEnviado(false);
+      setCodigoVerificacion('');
+      documentoRestauradoRef.current = '';
+    } else if (persistDraft) {
       const saved = readDatosFacturacionInvitado();
       if (saved) setDraft((current) => ({ ...current, ...saved }));
     } else {
@@ -143,6 +154,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
         setCatalogos(next);
         setDraft((current) => ({
           ...current,
+          ...resolverUbicacion(current, next.departamentos),
           tipoDocumento: next.tiposDocumento.some((tipo) => tipo.codigo === current.tipoDocumento)
             ? current.tipoDocumento
             : next.tiposDocumento.find((tipo) => !esDocumentoEmpresa(tipo))?.codigo || next.tiposDocumento[0]?.codigo || '',
@@ -150,7 +162,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
       })
       .catch(() => setCatalogosError('No se pudieron cargar los catalogos parametrizados.'))
       .finally(() => setLoadingCatalogos(false));
-  }, [open, persistDraft, initialData]);
+  }, [open, persistDraft, initialData, permitirOtro]);
 
 
   const tiposDocumentoDisponibles = useMemo(() => {
@@ -180,6 +192,8 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
 
   useEffect(() => {
     if (!open || !draft.tipoDocumento || !draft.numeroDocumento || !validacionDocumento) return;
+    // La identidad de la cuenta fue obtenida del endpoint autenticado; no requiere verificar su propio documento otra vez.
+    if (permitirOtro && !facturarOtro && draft.numeroDocumento === initialData?.numeroDocumento) return;
     const numero = draft.numeroDocumento.trim();
     const longitudValida = numero.length >= validacionDocumento.minLength && numero.length <= validacionDocumento.maxLength;
     const formatoValido = validacionDocumento.soloNumeros ? /^\d+$/.test(numero) : /^[a-zA-Z0-9]+$/.test(numero);
@@ -198,10 +212,12 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
     setRequiereVerificacion(false);
     setCodigoEnviado(false);
     setCodigoVerificacion('');
+    let cancelado = false;
     const timeoutId = window.setTimeout(() => {
       setBuscandoTercero(true);
       terceroService.buscarPorDocumento(numero)
         .then(({ requiereVerificacion: requiere, correoEnmascarado: correo, edicionIdentidadBloqueada }) => {
+          if (cancelado) return;
           setBloqueadoPorPerfilCliente(edicionIdentidadBloqueada);
           setTerceroEncontrado(false);
           setRequiereVerificacion(Boolean(requiere));
@@ -210,14 +226,15 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
           setDraft((current) => ({ ...current, terceroId: '' }));
         })
         .catch(() => {
+          if (cancelado) return;
           setTerceroEncontrado(false);
           setBloqueadoPorPerfilCliente(false);
         })
-        .finally(() => setBuscandoTercero(false));
+        .finally(() => { if (!cancelado) setBuscandoTercero(false); });
     }, 450);
 
-    return () => window.clearTimeout(timeoutId);
-  }, [draft.numeroDocumento, draft.tipoDocumento, open, validacionDocumento]);
+    return () => { cancelado = true; window.clearTimeout(timeoutId); };
+  }, [draft.numeroDocumento, draft.tipoDocumento, open, validacionDocumento, permitirOtro, facturarOtro, initialData?.numeroDocumento]);
 
 
   useEffect(() => {
@@ -267,6 +284,7 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
       }
     }
     const common = {
+      esTerceroAlterno: permitirOtro && facturarOtro,
       terceroId: draft.terceroId || undefined,
       tipoPersona: draft.tipoPersona,
       tipoDocumento: draft.tipoDocumento.trim(),
@@ -296,7 +314,25 @@ export function useDatosFacturacionInvitadoModal(props: DatosFacturacionInvitado
     }
   };
 
+  /** Cambiar destinatario limpia datos y verificaciones sin modificar el perfil de la cuenta. */
+  const cambiarDestinatario = (otro: boolean) => {
+    setFacturarOtro(otro);
+    limpiarProgresoFacturacion();
+    documentoRestauradoRef.current = '';
+    setDraft({ ...INITIAL_DRAFT, ...(!otro ? initialData || {} : {}) });
+    setTerceroEncontrado(!otro && Boolean(initialData?.terceroId));
+    setBloqueadoPorPerfilCliente(false);
+    setRequiereVerificacion(false);
+    setCodigoEnviado(false);
+    setCodigoVerificacion('');
+    setBuscandoTercero(false);
+    setFormError('');
+  };
+
+
   return {
+    facturarOtro,
+    cambiarDestinatario,
     solicitarCodigo,
     validarCodigo,
     tiposDocumentoDisponibles,

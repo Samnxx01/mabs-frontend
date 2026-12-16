@@ -16,6 +16,8 @@ export { DATOS_FACTURACION_INVITADO_KEY } from '@/app/utils/billingStorageKey';
 export default function DatosFacturacionInvitadoModal(props: DatosFacturacionInvitadoModalProps): React.ReactElement {
   const { open, onOpenChange } = props;
   const {
+    facturarOtro,
+    cambiarDestinatario,
     solicitarCodigo,
     validarCodigo,
     tiposDocumentoDisponibles,
@@ -53,6 +55,14 @@ export default function DatosFacturacionInvitadoModal(props: DatosFacturacionInv
         </DialogHeader>
 
         <form className="space-y-5" onSubmit={handleSubmit}>
+          {props.permitirOtro && <fieldset className="space-y-2 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">A quien facturamos esta compra?</legend>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant={!facturarOtro ? 'default' : 'outline'} aria-pressed={!facturarOtro} onClick={() => cambiarDestinatario(false)}>Usar mis datos</Button>
+              <Button type="button" variant={facturarOtro ? 'default' : 'outline'} aria-pressed={facturarOtro} onClick={() => cambiarDestinatario(true)}>Facturar a otra persona</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{facturarOtro ? 'Estos datos se usaran solo en esta compra y no cambiaran tu perfil.' : 'Precargamos los datos de tu cuenta. Revisa y completa lo que falte.'}</p>
+          </fieldset>}
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"

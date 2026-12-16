@@ -87,13 +87,14 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
       </SheetContent>
     </Sheet>
   ) : (
-    <DropdownMenu>
+    <DropdownMenu open={cartPanelOpen} onOpenChange={setCartPanelOpen} modal={false}>
       <DropdownMenuTrigger asChild>
         {cartTriggerButton}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="w-[min(22rem,calc(100vw-1.5rem))] p-4 backdrop-blur-lg border-none shadow-xl"
         align="end"
+        onInteractOutside={(event) => event.preventDefault()}
       >
         {cartItems.length === 0 ? (
           <DropdownMenuItem disabled className="text-center justify-center font-medium py-4">

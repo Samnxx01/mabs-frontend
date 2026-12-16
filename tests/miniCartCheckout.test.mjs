@@ -44,12 +44,16 @@ test('invitado conserva atribucion y entra al checkout sin consultar tercero', a
   assert.equal(m.render().billingOpen, false);
 });
 
-test('usuario con tercero conserva facturacion antes de navegar', async () => {
-  const datos = { tipoPersona: 'NATURAL', nombreCompleto: 'Comprador' };
+test('usuario con sesion abre confirmacion precargada y puede facturar a otra persona', async () => {
+  const datos = { tipoPersona: 'NATURAL', nombreCompleto: 'Comprador', numeroDocumento: '123' };
   const m = montar({ token: 'sesion', contexto: { existeTercero: true, datosFacturacion: datos } });
   await m.render().finalizarCompra();
-  assert.deepEqual(m.traza.map(([step]) => step), ['capture', 'hydrate', 'contexto', 'persist', 'navigate']);
-  assert.equal(m.traza.at(-1)[2].state.datosFacturacion, datos);
+  assert.deepEqual(m.traza.map(([step]) => step), ['capture', 'hydrate', 'contexto']);
+  assert.equal(m.render().billingOpen, true);
+  assert.equal(m.render().permitirOtro, true);
+  assert.equal(m.render().datosSugeridos, datos);
+  m.render().continuarCheckout({ ...datos, esTerceroAlterno: true });
+  assert.equal(m.traza.at(-1)[2].state.datosFacturacion.esTerceroAlterno, true);
 });
 
 test('usuario sin tercero abre formulario con sugerencias y no navega', async () => {

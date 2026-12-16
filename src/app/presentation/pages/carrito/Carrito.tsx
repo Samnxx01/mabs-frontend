@@ -36,7 +36,7 @@ interface CartProductGroupProps {
 }
 
 export default function Carrito(): React.ReactElement {
-  const { cartItems, getAvailableColors, descuentoAplicado, totalDescuentoCodigo, detalleImpuestos, alertas, loading, navigate, billingGuestOpen, setBillingGuestOpen, datosSugeridos, handleProceedToCheckout, guardarFacturacionInvitado, codigoInput, setCodigoInput, applyingCode, removingProductId, handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo, subtotal, totalFinal, impuestos, cartGroups } = useCarritoPantalla();
+  const { permitirOtro, cartItems, getAvailableColors, descuentoAplicado, totalDescuentoCodigo, detalleImpuestos, alertas, loading, navigate, billingGuestOpen, setBillingGuestOpen, datosSugeridos, handleProceedToCheckout, guardarFacturacionInvitado, codigoInput, setCodigoInput, applyingCode, removingProductId, handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo, subtotal, totalFinal, impuestos, cartGroups } = useCarritoPantalla();
 
   const CartProductGroupRow = ({ lines, name, image, removing, onRemove }: CartProductGroupProps): React.ReactElement => {
     const groupTotal = totalGrupoCarrito(lines);
@@ -116,6 +116,7 @@ export default function Carrito(): React.ReactElement {
         onOpenChange={setBillingGuestOpen}
         persistDraft={false}
         initialData={datosSugeridos}
+        permitirOtro={permitirOtro}
         onContinue={guardarFacturacionInvitado}
       />
 

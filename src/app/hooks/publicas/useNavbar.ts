@@ -37,7 +37,14 @@ export function useNavbar() {
 
   const useSidePanel = cartGroups.length > miniCartConfig.sidePanelThreshold;
 
-  const [cartPanelOpen, setCartPanelOpen] = useState(false);
+  // Solo se conserva la apertura en esta pestana; una visita nueva inicia con el carrito cerrado.
+  const [cartPanelOpen, setCartPanelOpenState] = useState(() => {
+    try { return sessionStorage.getItem('mabs:cart-panel-open') === 'true'; } catch { return false; }
+  });
+  const setCartPanelOpen = (open: boolean) => {
+    setCartPanelOpenState(open);
+    try { sessionStorage.setItem('mabs:cart-panel-open', String(open)); } catch { /* almacenamiento no disponible */ }
+  };
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -289,6 +296,8 @@ export function useNavbar() {
 
 
   const miniCartBodyProps = {
+    // El panel se mantiene al editar; se cierra al confirmar el paso al pago.
+    onCheckoutNavigation: () => setCartPanelOpen(false),
     groups: cartGroups,
     cartTotal,
     config: miniCartConfig,

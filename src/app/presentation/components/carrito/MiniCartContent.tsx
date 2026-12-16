@@ -16,6 +16,7 @@ type Props = {
   cartTotal: number;
   config: MiniCartConfig;
   dense?: boolean;
+  onCheckoutNavigation?: () => void;
   onRemoveGroup: (lines: CartItem[]) => void;
   onQuantityChange: (line: CartItem, color: CartItem['color'], qty: number) => void;
   onImageError: (e: React.SyntheticEvent<HTMLImageElement, Event>) => void;
@@ -29,8 +30,9 @@ export default function MiniCartContent({
   onRemoveGroup,
   onQuantityChange,
   onImageError,
+  onCheckoutNavigation,
 }: Props): React.ReactElement {
-  const { navigate, billingOpen, setBillingOpen, datosSugeridos, continuarCheckout, finalizarCompra } = useMiniCartCheckout();
+  const { permitirOtro, navigate, billingOpen, setBillingOpen, datosSugeridos, continuarCheckout, finalizarCompra } = useMiniCartCheckout(onCheckoutNavigation);
   const visibleGroups = groups.slice(0, config.maxVisibleProducts);
   const hiddenCount = Math.max(0, groups.length - visibleGroups.length);
 
@@ -41,6 +43,7 @@ export default function MiniCartContent({
       onOpenChange={setBillingOpen}
       persistDraft={false}
       initialData={datosSugeridos}
+      permitirOtro={permitirOtro}
       onContinue={(datos) => {
         setBillingOpen(false);
         continuarCheckout(datos);

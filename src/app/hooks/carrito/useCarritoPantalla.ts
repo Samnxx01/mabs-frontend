@@ -50,5 +50,5 @@ export function useCarritoPantalla() {
   // ── Item component ────────────────────────────────────────────────────────
 
 
-  return { cartItems, getAvailableColors, descuentoAplicado, totalDescuentoCodigo, detalleImpuestos, alertas, loading, navigate, billingGuestOpen, setBillingGuestOpen, datosSugeridos, handleProceedToCheckout, guardarFacturacionInvitado, codigoInput, setCodigoInput, applyingCode, removingProductId, handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo, subtotal, totalFinal, impuestos, cartGroups };
+  return { permitirOtro: Boolean(user), cartItems, getAvailableColors, descuentoAplicado, totalDescuentoCodigo, detalleImpuestos, alertas, loading, navigate, billingGuestOpen, setBillingGuestOpen, datosSugeridos, handleProceedToCheckout, guardarFacturacionInvitado, codigoInput, setCodigoInput, applyingCode, removingProductId, handleVariantQuantityChange, handleAddColorVariant, handleRemoveGroup, handleAplicarCodigo, handleRemoverCodigo, subtotal, totalFinal, impuestos, cartGroups };
 }

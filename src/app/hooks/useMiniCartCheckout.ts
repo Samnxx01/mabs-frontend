@@ -11,13 +11,15 @@ import { getAuthToken } from '@/app/services/sesionService';
 import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 
 /** Coordina la entrada al checkout conservando la facturacion y atribucion del carrito. */
-export function useMiniCartCheckout() {
+export function useMiniCartCheckout(onCheckoutNavigation?: () => void) {
   const navigate = useNavigate();
+  const [permitirOtro, setPermitirOtro] = useState(false);
   const [billingOpen, setBillingOpen] = useState(false);
   const [datosSugeridos, setDatosSugeridos] = useState<Partial<DatosFacturacionInvitado> | null>(null);
 
   const continuarCheckout = (datosFacturacion?: DatosFacturacionInvitado): void => {
     if (datosFacturacion) persistCheckoutFacturacionHandoff(datosFacturacion);
+    onCheckoutNavigation?.();
     navigate(getCheckoutPaymentPath(), { state: buildCheckoutNavigationState({ datosFacturacion }) });
   };
 
@@ -30,16 +32,14 @@ export function useMiniCartCheckout() {
     }
     try {
       const contexto = await terceroService.obtenerMiContextoFacturacion();
-      if (contexto.existeTercero && contexto.datosFacturacion) {
-        continuarCheckout(contexto.datosFacturacion);
-        return;
-      }
-      setDatosSugeridos(contexto.datosSugeridos || null);
+      // Siempre permite confirmar la identidad fiscal y elegir un destinatario alterno.
+      setPermitirOtro(true);
+      setDatosSugeridos(contexto.datosFacturacion || contexto.datosSugeridos || null);
       setBillingOpen(true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo validar el tercero del usuario.');
     }
   };
 
-  return { navigate, billingOpen, setBillingOpen, datosSugeridos, continuarCheckout, finalizarCompra };
+  return { permitirOtro, navigate, billingOpen, setBillingOpen, datosSugeridos, continuarCheckout, finalizarCompra };
 }

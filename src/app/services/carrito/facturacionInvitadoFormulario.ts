@@ -150,4 +150,6 @@ export interface DatosFacturacionInvitadoModalProps {
   /** Si false (default), no lee ni guarda tercero en sessionStorage. */
   persistDraft?: boolean;
   initialData?: Partial<DatosFacturacionInvitado> | null;
+  /** Habilitado solo cuando la facturacion se precarga desde la cuenta autenticada. */
+  permitirOtro?: boolean;
 }
