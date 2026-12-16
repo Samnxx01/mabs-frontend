@@ -81,8 +81,8 @@ jobs:
           app-name: QA-MABS-CO
           slot-name: Production
           package: ./mabs-frontend-qa.zip
-          # Fija el backend de QA al arrancar; sin esto azure-startup.sh usa su valor por defecto.
-          startup-command: env BACKEND_ORIGIN=${{ env.QA_BACKEND_ORIGIN }} bash /home/site/wwwroot/azure-startup.sh
+          # El script toma BACKEND_ORIGIN del entorno de Azure o utiliza su valor por defecto.
+          startup-command: bash /home/site/wwwroot/azure-startup.sh
 
       # El proxy /api del frontend debe llegar al backend: 200 aquí significa que el enrutado funciona.
       - name: Verify frontend reaches the backend
