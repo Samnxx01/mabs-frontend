@@ -3,6 +3,7 @@ export type EstadoTx = 'aprobada' | 'pendiente' | 'rechazada';
 
 
 export interface ResultadoPago {
+    tiemposPagoWompi?: import('@/app/services/tiemposWompiService').TiemposPagoWompi;
     esRenovacion?: boolean;
     estado: EstadoTx;
     referencia?: string;

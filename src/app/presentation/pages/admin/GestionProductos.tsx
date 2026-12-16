@@ -45,6 +45,7 @@ export default function GestionProductos() {
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8">
       <GestionProductosListado modelo={modelo} />
+      <TiemposWompiPanel dominio="productos" />
 
       <CategoriaImagenModal
         target={categoriaImagenTarget}
@@ -163,3 +164,4 @@ export default function GestionProductos() {
   );
 
 }
+import TiemposWompiPanel from '@/app/presentation/components/pagos/TiemposWompiPanel';

@@ -1,56 +1,39 @@
+import React from 'react';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
-import React, { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { consultarEnlaceVentaConfig, guardarEnlaceVentaConfig, type CatalogosEnlaceVenta, type EnlaceVentaConfig } from '@/app/services/enlaceVentaConfigService';
-const VACIO: EnlaceVentaConfig = { tipoPago: '', vigenciaAtribucionId: '', tipoProducto: '', metodoPago: '', monedaId: '', reglaContable: '' };
-const CAMPOS: { key: keyof EnlaceVentaConfig; catalogo: keyof CatalogosEnlaceVenta; label: string; required?: boolean }[] = [
-  { key: 'tipoPago', catalogo: 'tiposPago', label: 'Tipo de pago' },
-  { key: 'vigenciaAtribucionId', catalogo: 'vigencias', label: 'Vigencia del enlace', required: true },
-  { key: 'tipoProducto', catalogo: 'tiposProducto', label: 'Tipo de producto' },
-  { key: 'metodoPago', catalogo: 'metodosPago', label: 'Método de pago' },
-  { key: 'monedaId', catalogo: 'monedas', label: 'Moneda', required: true },
-  { key: 'reglaContable', catalogo: 'reglasContables', label: 'Regla contable' },
-];
+import { CAMPOS, useEnlaceVentaParametrizacion } from '@/app/hooks/perfil/useEnlaceVentaParametrizacion';
+
 export default function EnlaceVentaParametrizacionModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }): React.ReactElement {
-  const [dirty, setDirty] = useState(false);
-  const [form, setForm] = useState<EnlaceVentaConfig>({ ...VACIO });
-  const [catalogos, setCatalogos] = useState<CatalogosEnlaceVenta | null>(null);
-  const [loading, setLoading] = useState(false), [saving, setSaving] = useState(false);
-  const [error, setError] = useState(''), [revision, setRevision] = useState(0);
-  useEffect(() => {
-    if (!open) return;
-    let vigente = true;
-    setDirty(false);
-    setLoading(true); setError(''); setCatalogos(null);
-    consultarEnlaceVentaConfig().then((data) => {
-      if (vigente) { setCatalogos(data.catalogos); setForm({ ...VACIO, ...data.configuracion }); }
-    }).catch((err: unknown) => {
-      if (vigente) { const msg = err instanceof Error ? err.message : 'No fue posible cargar los datos.'; setError(msg); toast.error(msg); }
-    }).finally(() => { if (vigente) setLoading(false); });
-    return () => { vigente = false; };
-  }, [open, revision]);
-  useParametrizacionRealtime(['enlace-ventas', 'metodos-pago'], () => setRevision((v) => v + 1), open && !saving, dirty);
-  const invalido = !catalogos || CAMPOS.some(({ key, catalogo, required }) => (required && !form[key]) || (form[key] && !catalogos[catalogo].some((item) => item.valor === form[key])));
-  const guardar = async () => {
-    if (invalido || saving) return;
-    setSaving(true);
-    try { await guardarEnlaceVentaConfig(form); toast.success('Parametrización del generador guardada.'); onOpenChange(false); }
-    catch (err: unknown) { toast.error(err instanceof Error ? err.message : 'No fue posible guardar.'); }
-    finally { setSaving(false); }
-  };
+  const { form, catalogos, loading, saving, error, invalido, guardar, cambiarCampo, cambiarMetodos, alternarMetodo, recargar } = useEnlaceVentaParametrizacion(open, onOpenChange);
   return <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
     <DialogContent className="w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle>Parametrizar enlace de ventas</DialogTitle><DialogDescription>Selecciona las condiciones de los nuevos enlaces del tenant activo. La vigencia se aplica al enlace y las selecciones se guardan en su atribución.</DialogDescription></DialogHeader>
       {loading ? <Precarga variante="seccion" mensaje="Cargando parametrización" /> : error ? <p role="alert" className="text-destructive">{error}</p> : catalogos && <div className="grid gap-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
         {CAMPOS.map(({ key, catalogo, label, required }) => {
+          if (key === 'metodoPago') return <fieldset key={key} className="space-y-2 min-w-0" disabled={saving}>
+            <legend className="text-sm font-medium">Métodos de pago (opcional)</legend>
+            <div className="max-h-48 overflow-y-auto rounded-md border p-3 space-y-3">
+              {catalogos.metodosPago.map(item => <label key={item.valor} className="flex items-start gap-2 text-sm cursor-pointer">
+                <Checkbox checked={form.metodosPago.includes(item.valor)} onCheckedChange={checked => alternarMetodo(item.valor, checked === true)} aria-label={item.nombre} />
+                <span className="min-w-0 break-words">{item.nombre}</span>
+              </label>)}
+              {form.metodosPago.filter(codigo => !catalogos.metodosPago.some(item => item.valor === codigo)).map(codigo =>
+                <label key={codigo} className="flex items-start gap-2 text-sm text-destructive">
+                  <Checkbox checked onCheckedChange={() => alternarMetodo(codigo, false)} aria-label={'Quitar ' + codigo} />
+                  <span>{codigo} - no disponible</span>
+                </label>)}
+              {!catalogos.metodosPago.length && <p className="text-xs text-muted-foreground">No hay opciones activas para este tenant.</p>}
+            </div>
+            <p className="text-xs text-muted-foreground">Selecciona varios o continúa sin seleccionar ninguno.</p>
+            {form.metodosPago.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => cambiarMetodos([])}>Limpiar selección</Button>}
+          </fieldset>;
           const opciones = catalogos[catalogo], valido = !form[key] || opciones.some((item) => item.valor === form[key]);
           return <div key={key} className="space-y-2"><Label htmlFor={'enlace-' + key}>{label}{required ? ' *' : ''}</Label>
-            <Select value={form[key] || '__vacio__'} onValueChange={(value) => { setDirty(true); setForm((prev) => ({ ...prev, [key]: value === '__vacio__' ? '' : value })); }} disabled={saving}>
+            <Select value={form[key] || '__vacio__'} onValueChange={value => cambiarCampo(key, value)} disabled={saving}>
               <SelectTrigger id={'enlace-' + key}><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="__vacio__">{required ? 'Seleccionar ' + label.toLowerCase() : 'Sin ' + label.toLowerCase()}</SelectItem>
                 {!valido && <SelectItem value={form[key]} disabled>Selección no disponible</SelectItem>}
@@ -62,7 +45,7 @@ export default function EnlaceVentaParametrizacionModal({ open, onOpenChange }: 
           </div>;
         })}
       </div>}
-      <DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={loading || saving} onClick={() => setRevision((v) => v + 1)}>Recargar</Button><Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="button" disabled={loading || saving || !!error || invalido} onClick={() => void guardar()}>{saving ? 'Guardando...' : 'Guardar parametrización'}</Button></DialogFooter>
+      <DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={loading || saving} onClick={recargar}>Recargar</Button><Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="button" disabled={loading || saving || !!error || invalido} onClick={() => void guardar()}>{saving ? 'Guardando...' : 'Guardar parametrización'}</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }

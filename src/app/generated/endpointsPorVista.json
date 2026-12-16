@@ -1934,6 +1934,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "GET",
         "path": "/api/monedas/seguridad/listar/monedas"
       },
       {
@@ -1975,6 +1983,14 @@
       {
         "method": "DELETE",
         "path": "/api/productos/admin/eliminar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/admin/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tiempos-wompi"
       },
       {
         "method": "POST",
@@ -11431,6 +11447,14 @@
         "path": "/api/membresia/seguridad/crear/crearmembresia/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
         "method": "POST",
         "path": "/api/membresia/seguridad/parametrizacion/tipos-pago"
       },
@@ -11465,6 +11489,14 @@
       {
         "method": "POST",
         "path": "/api/monedas/seguridad/crear/moneda"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/admin/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tiempos-wompi"
       },
       {
         "method": "GET",
@@ -14874,6 +14906,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
+      },
+      {
+        "method": "GET",
         "path": "/api/monedas/seguridad/listar/monedas"
       },
       {
@@ -14915,6 +14955,14 @@
       {
         "method": "DELETE",
         "path": "/api/productos/admin/eliminar/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/productos/admin/tiempos-wompi"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/productos/admin/tiempos-wompi"
       },
       {
         "method": "POST",

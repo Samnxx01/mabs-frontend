@@ -1,3 +1,4 @@
+import { actualizarPlazoWompi, plazoWompiAgotado, intervaloPlazoWompi, type PlazoWompi } from '@/app/utils/wompiMonitoreo';
 import { useState, useEffect, useRef } from 'react';
 import { getNavigationSearch } from "@/app/router/navegacionPrivada";
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
@@ -204,6 +205,7 @@ export function useMembershipPayment() {
 
   const [pollCount, setPollCount] = useState(0);
 
+  const plazoWompiRef = useRef<PlazoWompi>({ inicio: null, duracion: null });
   const maxPolls = 60; // Máximo 60 consultas (10 minutos con intervalo progresivo)
 
   const basePollInterval = 5000; // 5 segundos inicial
@@ -220,22 +222,27 @@ export function useMembershipPayment() {
 
   // Polling mejorado para pagos pendientes
   useEffect(() => {
-    if (!resultado || resultado.estado !== 'pendiente' || !pollingActive || pollCount >= maxPolls) {
+    if (!resultado || resultado.estado !== 'pendiente' || !pollingActive || plazoWompiAgotado(plazoWompiRef.current, pollCount, maxPolls)) {
       if (pollingActive) {
         setPollingActive(false);
         console.log('Polling detenido:', { pollCount, maxPolls });
         // Si se detuvo por timeout, mostrar mensaje
-        if (pollCount >= maxPolls) {
+        if (plazoWompiAgotado(plazoWompiRef.current, pollCount, maxPolls)) {
           toast.info('La verificación está tardando más de lo esperado. Te notificaremos por correo cuando se complete.');
         }
       }
       return;
     }
 
-    const interval = getPollInterval(pollCount);
+    const interval = intervaloPlazoWompi(plazoWompiRef.current, getPollInterval(pollCount));
     console.log(`Próxima consulta en ${interval/1000}s (intento ${pollCount + 1}/${maxPolls})`);
 
     const pollTimer = setTimeout(async () => {
+      if (plazoWompiAgotado(plazoWompiRef.current, pollCount, maxPolls)) {
+        setPollingActive(false);
+        toast.info('Terminó la espera automática. Puedes verificar el pago manualmente.');
+        return;
+      }
       try {
         console.log(`Consultando estado del pago (intento ${pollCount + 1}/${maxPolls})...`);
 
@@ -253,6 +260,7 @@ export function useMembershipPayment() {
 
         if (response.status >= 200 && response.status < 300) {
           const data = response.data;
+          actualizarPlazoWompi(plazoWompiRef.current, data.tiemposPagoWompi);
           console.log('Estado actual del pago:', data);
 
           const nuevoEstado = wompiStatusToEstado(data.status || data.estado || 'PENDING');
@@ -452,6 +460,8 @@ export function useMembershipPayment() {
 
 
   const handlePagoTerminado = (res: ResultadoPago) => {
+    plazoWompiRef.current = { inicio: null, duracion: null };
+    actualizarPlazoWompi(plazoWompiRef.current, res.tiemposPagoWompi);
     setResultado(res);
     setPollCount(0); // Resetear contador
 

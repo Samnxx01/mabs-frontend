@@ -408,6 +408,7 @@ export function useMembershipPaymentForm({
       // Abrir modal con el voucher — si no hay callback, fallback a navigate
       if (onPagoTerminado) {
         onPagoTerminado({
+          tiemposPagoWompi: data?.tiemposPagoWompi,
           estado,
           referencia,
           monto: montoRaw > 0 ? montoRaw / 100 : undefined, // centavos → COP

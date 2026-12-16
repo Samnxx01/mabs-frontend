@@ -426,6 +426,7 @@ const carritoService = {
   ): Promise<{
     ok?: boolean;
     mensajePago?: string;
+    tiemposPagoWompi?: import('@/app/services/tiemposWompiService').TiemposPagoWompi;
     reference?: string;
     ventaReferencia?: string | null;
     facturaId?: string | null;

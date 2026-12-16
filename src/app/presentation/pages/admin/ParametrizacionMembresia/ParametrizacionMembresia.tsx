@@ -3,6 +3,7 @@ import { ClipboardList, MailCheck, Settings } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { MEMBERSHIP_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import ConfiguracionMembresia from './Configuracionmembresia';
+import TiemposWompiPanel from '@/app/presentation/components/pagos/TiemposWompiPanel';
 import GestionMonedas from './Gestionmonedas';
 import ZonaCritica from './Zonacritica';
 import AuditoriaCorreoActivacionDialog from './AuditoriaCorreoActivacionDialog';
@@ -66,6 +67,7 @@ export default function ParametrizacionMembresia() {
                     {/* Configuración de Membresías — ocupa ancho completo en lg */}
                     <div className="lg:col-span-2">
                         <ConfiguracionMembresia />
+                        <TiemposWompiPanel dominio="membresia" />
                     </div>
 
                     {/* Administración de Monedas */}
