@@ -109,6 +109,35 @@ export default function RichTextInput({
         emitChange();
     };
 
+    const aplicarTamano = (valor: string): void => {
+        const el = editorRef.current;
+        if (!el) return;
+        const tamanos: Record<string, string> = { '2': '13px', '3': '16px', '4': '18px', '5': '24px', '6': '32px' };
+        const tamano = tamanos[valor];
+        if (!tamano) return;
+        let rango = restaurarSeleccion();
+        if (!rango || rango.collapsed) {
+            rango = document.createRange();
+            rango.selectNodeContents(el);
+        }
+        // Quita tamaños anteriores para que no anulen el nuevo tamaño del fragmento.
+        const contenido = rango.extractContents();
+        contenido.querySelectorAll<HTMLElement>('[style], font[size]').forEach(nodo => {
+            nodo.style.removeProperty('font-size');
+            nodo.removeAttribute('size');
+        });
+        const span = document.createElement('span');
+        span.style.fontSize = tamano;
+        span.appendChild(contenido);
+        rango.insertNode(span);
+        const seleccion = window.getSelection();
+        rango.selectNodeContents(span);
+        seleccion?.removeAllRanges();
+        seleccion?.addRange(rango);
+        rangoGuardadoRef.current = rango.cloneRange();
+        emitChange();
+    };
+
     /**
      * Aplica un color de la paleta como referencia a la CSS var, no como HEX.
      * execCommand normaliza el color a un valor calculado y perdería el `var()`,
@@ -202,8 +231,8 @@ export default function RichTextInput({
                     </SelectContent>
                 </Select>
 
-                <Select onValueChange={(sizeValue) => exec('fontSize', sizeValue)}>
-                    <SelectTrigger className="h-7 w-[110px] text-xs">
+                <Select onValueChange={aplicarTamano}>
+                    <SelectTrigger className="h-7 w-[110px] text-xs" onPointerDown={guardarSeleccion}>
                         <SelectValue placeholder="Tamaño" />
                     </SelectTrigger>
                     <SelectContent>
