@@ -19,7 +19,7 @@ test('el último ítem cancelado limpia el pago y los totales y avisa una sola v
   const states = {}, avisos = [];
   let limpiezas = 0;
   const context = {
-    useCallback: fn => fn, cantidadItemsAnterior: { current: 0 },
+    useCallback: fn => fn, cantidadItemsAnterior: { current: 0 }, revisionCarrito: { current: 0 }, estadoActual: { current: {} },
     clearCheckoutSessionCompleta: () => { limpiezas++; },
     toast: { info: (message) => avisos.push(message) },
     getCarritoPublicId: cart => cart._id || '', mapBackendCart: cart => cart.items,

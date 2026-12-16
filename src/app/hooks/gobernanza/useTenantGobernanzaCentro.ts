@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { obtenerBotonesGobernanzaPorRuta, obtenerOpcionesRolesBotones } from '@/app/services/gobernanzaBotonesService';
+import { useEffect, useState } from 'react';
+import { obtenerBotonesGobernanzaPorRuta } from '@/app/services/gobernanzaBotonesService';
 import { toast } from 'react-toastify';
 import { useGobernanzaModuloParametrizar } from '@/app/hooks/gobernanza/useGobernanzaModuloParametrizar';
-import { desactivarGobernanzaModulo, fetchGobernanzaModuloFiltrosOpciones, guardarGobernanzaBotonesCatalogo } from '@/app/services/gobernanza/support/gobernanzaModuloService';
-import type { GobernanzaFiltroTenantGlobalOpcion, GobernanzaFiltroTenantSuperAdminOpcion, GobernanzaFiltroUsuarioOpcion, GobernanzaModuloFiltrosVistaApi } from '@/app/types/gobernanza/support/gobernanzaModuloApiTypes';
+import { desactivarGobernanzaModulo, guardarGobernanzaBotonesCatalogo } from '@/app/services/gobernanza/support/gobernanzaModuloService';
+import type { GobernanzaModuloFiltrosVistaApi } from '@/app/types/gobernanza/support/gobernanzaModuloApiTypes';
+import { useTenantGobernanzaOpciones } from './useTenantGobernanzaOpciones';
 import { swalFire } from '@/lib/sweetalert';
 
 type BotonCatalogo = {
@@ -19,7 +20,6 @@ type BotonCatalogo = {
 
 /** Recibe el cat?logo visual como dependencia y coordina sus datos y operaciones. */
 export function useTenantGobernanzaCentro(open: boolean, catalogo: readonly BotonCatalogo[]) {
-  const [roleOptions, setRoleOptions] = useState<{ roles: { id: string; label: string }[]; rolesGlobales: { id: string; label: string }[] }>({ roles: [], rolesGlobales: [] });
   const [rolIds, setRolIds] = useState<string[]>([]);
   const [rolGlobalIds, setRolGlobalIds] = useState<string[]>([]);
   const [tab, setTab] = useState('usuarios');
@@ -27,12 +27,8 @@ export function useTenantGobernanzaCentro(open: boolean, catalogo: readonly Boto
   const [deletingCatalogSlug, setDeletingCatalogSlug] = useState('');
   const [selectedButtonIds, setSelectedButtonIds] = useState<Set<string>>(new Set());
   const [savingButtonCatalog, setSavingButtonCatalog] = useState(false);
-  const [scopeLoading, setScopeLoading] = useState(false);
-  const [tenantSuperAdmins, setTenantSuperAdmins] = useState<GobernanzaFiltroTenantSuperAdminOpcion[]>([]);
-  const [tenantGlobales, setTenantGlobales] = useState<GobernanzaFiltroTenantGlobalOpcion[]>([]);
-  const [usuarios, setUsuarios] = useState<GobernanzaFiltroUsuarioOpcion[]>([]);
   const [buttonScope, setButtonScope] = useState<GobernanzaModuloFiltrosVistaApi>({ tenantSuperAdminIds: [], tenantGlobalIds: [], usuarioIds: [] });
-  const opcionesCargadasRef = useRef(false);
+  const { roleOptions, tenantSuperAdmins, tenantGlobales, usuarios, scopeLoading } = useTenantGobernanzaOpciones(open && tab === 'rutas', buttonScope.tenantSuperAdminIds);
   const parametrizar = useGobernanzaModuloParametrizar({
     moduloSlug: 'tenant-governance',
     open: open && tab === 'rutas',
@@ -69,41 +65,6 @@ export function useTenantGobernanzaCentro(open: boolean, catalogo: readonly Boto
       usuarioIds: [...filtros.usuarioIds],
     });
   }, [parametrizar.configSeleccionada]);
-
-  useEffect(() => {
-    if (!open || tab !== 'rutas') return;
-    // Catálogos estáticos: se piden una sola vez y se reutilizan al cambiar de pestaña o volver de otro modal.
-    if (opcionesCargadasRef.current) return;
-    opcionesCargadasRef.current = true;
-    void obtenerOpcionesRolesBotones().then(setRoleOptions).catch(() => setRoleOptions({ roles: [], rolesGlobales: [] }));
-    let active = true;
-    setScopeLoading(true);
-    void fetchGobernanzaModuloFiltrosOpciones()
-      .then((data) => { if (active) setTenantSuperAdmins(data?.tenantSuperAdmins ?? []); })
-      .catch((error) => { opcionesCargadasRef.current = false; toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los tenants'); })
-      .finally(() => { if (active) setScopeLoading(false); });
-    return () => { active = false; };
-  }, [open, tab]);
-
-  useEffect(() => {
-    if (!open || tab !== 'rutas' || buttonScope.tenantSuperAdminIds.length === 0) {
-      setTenantGlobales([]);
-      setUsuarios([]);
-      return;
-    }
-    let active = true;
-    setScopeLoading(true);
-    void Promise.all(buttonScope.tenantSuperAdminIds.map((id) => fetchGobernanzaModuloFiltrosOpciones(id)))
-      .then((responses) => {
-        if (!active) return;
-        const unique = <T extends { iud: string }>(rows: T[]): T[] => [...new Map(rows.map((row) => [row.iud, row])).values()];
-        setTenantGlobales(unique(responses.flatMap((data) => data?.tenantGlobales ?? [])));
-        setUsuarios(unique(responses.flatMap((data) => data?.usuarios ?? [])));
-      })
-      .catch((error) => toast.error(error instanceof Error ? error.message : 'No se pudo cargar la rama del tenant'))
-      .finally(() => { if (active) setScopeLoading(false); });
-    return () => { active = false; };
-  }, [open, tab, buttonScope.tenantSuperAdminIds.join(',')]);
 
   const toggleScopeId = (key: keyof GobernanzaModuloFiltrosVistaApi, id: string, checked: boolean): void => {
     setButtonScope((current) => {

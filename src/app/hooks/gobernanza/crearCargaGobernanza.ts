@@ -17,6 +17,8 @@ export function crearCargaGobernanza(getContext: () => {
     hydrateSessionRef: React.RefObject<{
         promise: Promise<void> | null;
         finishedAt: number;
+        resultados?: HydrateBundleResults;
+        solicitudes?: Partial<Record<HydrateBundle, symbol>>;
     }>;
     HYDRATE_DEDUPE_MS: number;
     setLoadingData: React.Dispatch<React.SetStateAction<boolean>>;
@@ -99,15 +101,34 @@ export function crearCargaGobernanza(getContext: () => {
                             operacionesHub: effectiveOperacionesHub,
                         });
                     if (force) {
-                        hydrateBundlesLoadedRef.current = new Set();
+                        priorityBundles.forEach((bundle) => hydrateBundlesLoadedRef.current.delete(bundle));
                     }
                     const bundlesToFetch = force
                         ? priorityBundles
                         : new Set([...priorityBundles].filter((b) => !hydrateBundlesLoadedRef.current.has(b)));
-                    let bundleResults: HydrateBundleResults = {};
+                    let bundleResults: HydrateBundleResults = { ...hydrateSessionRef.current.resultados };
                     if (bundlesToFetch.size) {
-                        bundleResults = await fetchHydrateBundles(bundlesToFetch);
-                        bundlesToFetch.forEach((b) => hydrateBundlesLoadedRef.current.add(b));
+                        const solicitud = Symbol('carga-gobernanza');
+                        const solicitudes = hydrateSessionRef.current.solicitudes ??= {};
+                        bundlesToFetch.forEach((bundle) => {
+                            solicitudes[bundle] = solicitud;
+                            if (bundle === 'selects' || bundle === 'selectsLite') {
+                                solicitudes.selects = solicitud;
+                                solicitudes.selectsLite = solicitud;
+                            }
+                        });
+                        const nuevos = await fetchHydrateBundles(bundlesToFetch);
+                        bundleResults = { ...hydrateSessionRef.current.resultados };
+                        bundlesToFetch.forEach((b) => {
+                            if (solicitudes[b] !== solicitud || !nuevos[b]) return;
+                            bundleResults[b] = nuevos[b];
+                            if (b === 'selectsLite') {
+                                delete bundleResults.selects;
+                                hydrateBundlesLoadedRef.current.delete('selects');
+                            }
+                            if (nuevos[b]?.status === 'fulfilled') hydrateBundlesLoadedRef.current.add(b);
+                        });
+                        hydrateSessionRef.current.resultados = bundleResults;
                     }
                     const pickBundle = (primary: HydrateBundle, fallback?: HydrateBundle): PromiseSettledResult<unknown> => {
                         const hit = bundleResults[primary] ?? (fallback ? bundleResults[fallback] : undefined);
@@ -602,8 +623,10 @@ export function crearCargaGobernanza(getContext: () => {
                 await task;
             }
             finally {
-                hydrateSessionRef.current.promise = null;
-                hydrateSessionRef.current.finishedAt = Date.now();
+                if (hydrateSessionRef.current.promise === task) {
+                    hydrateSessionRef.current.promise = null;
+                    hydrateSessionRef.current.finishedAt = Date.now();
+                }
             }
         };
         return ejecutar(...args);

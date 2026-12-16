@@ -28,6 +28,7 @@ export interface ResumenComisionesRed {
   beneficiarios?: Array<{ usuarioId: string; correo?: string | null; totalGenerado: number; totalPendiente: number; totalPagado: number }>;
 }
 export interface RespuestaArbol {
+  paginacion?: { pagina: number; limite: number; total: number; paginas: number };
   referidor?: { nombre: string; correo: string } | null;
   resumen: ResumenComisionesRed;
   arbol: NodoReferido[];

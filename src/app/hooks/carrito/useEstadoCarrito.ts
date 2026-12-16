@@ -1,17 +1,13 @@
+import { useItemsCarrito } from './useItemsCarrito';
+import { useCarritoRealtime } from '@/app/realtime/useCarritoRealtime';
+import { crearColaCarrito } from '@/app/services/carrito/colaCarrito';
 /**
- * Orquestación del carrito (carga, operaciones de ítems, descuentos y sincronización), movida tal cual
- * desde CartProvider (§ Componentes sin lógica). El orden de los hooks es el mismo.
+ * Coordina el estado confirmado, la carga y sincronizacion del carrito.
+ * Las operaciones de productos y tonos pertenecen a useItemsCarrito; el provider solo publica el contexto.
  */
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 
 import type { Product, CartItem, ProductId, CartSummary, ProductColor } from '@/types/common';
-import {
-  clearColorQty,
-  isLegacyMultiColorLine,
-  resolveLegacyColorQtyMap,
-  saveColorQty,
-} from '@/app/services/carrito/cantidadesColor';
-import { resolveCartItemColores } from '@/app/services/carrito/coloresLinea';
 import carritoService, {
   type BackendCart,
   type BackendCartTaxDetail,
@@ -19,29 +15,18 @@ import carritoService, {
   type CartAlerta,
   getCarritoPublicId,
 } from '@/app/services/carritoService';
-import { calcularResumenCarrito, totalCantidadesColor } from '@/app/services/carrito/resumenCarrito';
+import { calcularResumenCarrito } from '@/app/services/carrito/resumenCarrito';
 import {
-  getColorCache,
   olvidarColoresCarrito,
-  saveImageCache,
-  saveProductColorsCache,
 } from '@/app/services/carrito/cacheCarrito';
 import {
-  buscarLineaVariante,
   cantidadEnCarrito,
   estaEnCarrito,
-  findCartItem,
   mapBackendCart,
 } from '@/app/services/carrito/lineasCarrito';
 import { useCarritoAjustado } from '@/app/hooks/carrito/useCarritoAjustado';
 import { limpiarSesionCarritoObsoleto, clearCheckoutSessionCompleta } from '@/app/utils/checkoutSessionCache';
 import { toast } from 'react-toastify';
-import productosService from '@/app/services/productosService';
-import {
-  mapColoresPermitidos,
-  MENSAJE_PRODUCTO_REQUIERE_COLOR,
-  resolverColorUnicoParaCarrito,
-} from '@/app/utils/productColorUtils';
 
 // ── Tipos del contexto ─────────────────────────────────────────────────────
 
@@ -96,9 +81,16 @@ export function useEstadoCarrito(): CartContextType {
   const [loading, setLoading] = useState(true);
   const [carritoCancelado, setCarritoCancelado] = useState(false);
   const cantidadItemsAnterior = useRef(0);
+  const revisionCarrito = useRef(0);
+  const estadoActual = useRef<{ backendCartId: string | null; cartItems: CartItem[] }>({ backendCartId: null, cartItems: [] });
+  const cargaInicial = useRef<Promise<unknown>>(Promise.resolve());
+  const cola = useRef(crearColaCarrito(() => cargaInicial.current));
+  const ejecutar = cola.current;
+  const leerEstado = useCallback(() => estadoActual.current, []);
 
   // Aplica el estado del backend al estado local
   const applyBackendCart = useCallback((cart: BackendCart) => {
+    revisionCarrito.current += 1;
     const cancelado = cart.estado === 'CANCELADO' && cart.items.length === 0;
     setCarritoCancelado(cancelado);
     if (cancelado && cantidadItemsAnterior.current > 0) {
@@ -107,9 +99,11 @@ export function useEstadoCarrito(): CartContextType {
     }
     cantidadItemsAnterior.current = cart.items.length;
     const cartId = getCarritoPublicId(cart);
+    const mappedItems = mapBackendCart(cart);
+    estadoActual.current = { backendCartId: cart.estado === 'ACTIVO' && cartId ? cartId : null, cartItems: mappedItems };
     // Solo enlazar operaciones de ítems a carritos ACTIVO persistidos (sin id = carrito eliminado).
     setBackendCartId(cart.estado === 'ACTIVO' && cartId ? cartId : null);
-    setCartItems(mapBackendCart(cart));
+    setCartItems(mappedItems);
     setTotalDescuentoCodigo(cart.totalDescuentoCodigo ?? 0);
     setTotalImpuestos(cart.totalImpuestos ?? 0);
     setDetalleImpuestos(cart.detalleImpuestos ?? []);
@@ -123,166 +117,32 @@ export function useEstadoCarrito(): CartContextType {
 
   // Carga el carrito del backend al montar para usuario autenticado o invitado.
   useEffect(() => {
+    let vigente = true;
+    const revisionInicial = revisionCarrito.current;
     setLoading(true);
-    carritoService.obtenerOCrear()
-      .then(applyBackendCart)
+    cargaInicial.current = carritoService.obtenerOCrear()
+      .then(cart => {
+        if (vigente && revisionCarrito.current === revisionInicial) applyBackendCart(cart);
+      })
       .catch(() => { /* sin conexión: continuar en modo local */ })
-      .finally(() => setLoading(false));
+      .finally(() => { if (vigente) setLoading(false); });
+    return () => { vigente = false; };
   }, [applyBackendCart]);
 
   // ── Operaciones de ítems ─────────────────────────────────────────────────
 
-  const addToCart = useCallback(async (product: Product, quantity: number): Promise<void> => {
-    const productoId = String(product.id);
-    // El backend no almacena imagen/color: persistimos en caché local por producto.
-    if (product.image) saveImageCache(productoId, product.image);
+  const { addToCart, removeFromCart, addColorVariant, getAvailableColors, updateQuantity, updateVariantQuantity } = useItemsCarrito({ leerEstado, applyBackendCart, ejecutar });
 
-    let colorToSend = product.color;
-    if (!colorToSend) {
-      const data = await productosService.obtenerProductoPublico(productoId);
-      const relacion = data.productoVentaRelacion;
-      const coloresCatalogo = mapColoresPermitidos(
-        relacion?.coloresPermitidos || [],
-        relacion?.cantidadColoresRender,
-      );
-      if (coloresCatalogo.length) saveProductColorsCache(productoId, coloresCatalogo);
-      colorToSend = resolverColorUnicoParaCarrito(coloresCatalogo) ?? undefined;
-      if (!colorToSend && coloresCatalogo.length > 1) {
-        throw new Error(MENSAJE_PRODUCTO_REQUIERE_COLOR);
-      }
-    } else {
-      saveProductColorsCache(productoId, [colorToSend]);
-    }
-
-    const updated = await carritoService.agregarItem(
-      backendCartId || '',
-      String(product.id),
-      quantity,
-      colorToSend ? { color: colorToSend } : undefined,
-    );
-    applyBackendCart(updated);
-  }, [applyBackendCart, backendCartId]);
-
-  const removeFromCart = useCallback(async (
-    productId: ProductId,
-    colorPantone?: string,
-    backendItemId?: string,
-  ): Promise<void> => {
-    if (!backendCartId) throw new Error('No hay carrito activo');
-    const item = findCartItem(cartItems, productId, colorPantone, backendItemId);
-    if (!item?.backendItemId) {
-      throw new Error('No se encontró el ítem en el carrito. Recarga la página e intenta de nuevo.');
-    }
-    const updated = await carritoService.eliminarItem(backendCartId, item.backendItemId);
-    applyBackendCart(updated);
-  }, [backendCartId, cartItems, applyBackendCart]);
-
-  const addColorVariant = useCallback(async (
-    item: CartItem,
-    color: ProductColor,
-    quantity = 1,
-  ): Promise<void> => {
-    // El backend (agregarItem) ya distingue por productoId+colorPantone: si el
-    // tono ya está en el carrito suma cantidad, si es otro tono crea una línea nueva.
-    const updated = await carritoService.agregarItem(
-      backendCartId || '',
-      String(item.id),
-      quantity,
-      { color },
-    );
-    applyBackendCart(updated);
-  }, [backendCartId, applyBackendCart]);
-
-  const getAvailableColors = useCallback((productId: ProductId): ProductColor[] => {
-    return getColorCache()[String(productId)] || [];
+  const vaciarItemsLocales = useCallback(() => {
+    revisionCarrito.current += 1;
+    estadoActual.current = { ...estadoActual.current, cartItems: [] };
+    setCartItems([]);
   }, []);
 
-  const splitLegacyMultiColorItem = useCallback(async (
-    item: CartItem,
-    qtyMap: Record<string, number>,
-  ): Promise<void> => {
-    if (!backendCartId || !item.backendItemId) return;
-    const colores = resolveCartItemColores(item);
-    if (item.backendItemId) {
-      await carritoService.eliminarItem(backendCartId, item.backendItemId);
-    }
-    for (const color of colores) {
-      const qty = Number(qtyMap[color.pantone] || 0);
-      if (qty > 0) {
-        await carritoService.agregarItem(backendCartId, String(item.id), qty, { color });
-      }
-    }
-    clearColorQty(String(item.id));
-    const cart = await carritoService.obtenerOCrear();
-    applyBackendCart(cart);
-  }, [backendCartId, applyBackendCart]);
-
-  const updateQuantity = useCallback(async (
-    productId: ProductId,
-    colorPantone: string | undefined,
-    newQuantity: number,
-    backendItemId?: string,
-  ): Promise<void> => {
-    if (newQuantity <= 0) {
-      await removeFromCart(productId, colorPantone, backendItemId);
-      return;
-    }
-
-    const item = findCartItem(cartItems, productId, colorPantone, backendItemId);
-    if (!backendCartId || !item?.backendItemId) return;
-    const updated = await carritoService.actualizarCantidad(backendCartId, item.backendItemId, newQuantity);
-    applyBackendCart(updated);
-  }, [backendCartId, cartItems, removeFromCart, applyBackendCart]);
-
-  const updateVariantQuantity = useCallback(async (
-    item: CartItem,
-    color: ProductColor,
-    newQuantity: number,
-  ): Promise<void> => {
-    if (!backendCartId) return;
-
-    if (isLegacyMultiColorLine(item)) {
-      const baseMap = resolveLegacyColorQtyMap(item) ?? {};
-      const qtyMap = { ...baseMap, [color.pantone]: Math.max(0, newQuantity) };
-      const total = totalCantidadesColor(qtyMap);
-      if (total <= 0) {
-        await removeFromCart(item.id, undefined, item.backendItemId);
-        clearColorQty(String(item.id));
-        return;
-      }
-      saveColorQty(String(item.id), color.pantone, Math.max(0, newQuantity));
-      await splitLegacyMultiColorItem(item, qtyMap);
-      return;
-    }
-
-    const pantone = color.pantone;
-    const line = buscarLineaVariante(cartItems, item, pantone);
-
-    if (newQuantity <= 0) {
-      if (line) await removeFromCart(item.id, pantone, line.backendItemId);
-      return;
-    }
-
-    if (line?.backendItemId) {
-      const updated = await carritoService.actualizarCantidad(backendCartId, line.backendItemId, newQuantity);
-      applyBackendCart(updated);
-      return;
-    }
-
-    await carritoService.agregarItem(backendCartId, String(item.id), newQuantity, { color });
-    const cart = await carritoService.obtenerOCrear();
-    applyBackendCart(cart);
-  }, [
-    backendCartId,
-    cartItems,
-    removeFromCart,
-    applyBackendCart,
-    splitLegacyMultiColorItem,
-  ]);
-
   const clearCart = useCallback(async (): Promise<void> => {
+    const { backendCartId } = leerEstado();
     if (!backendCartId) {
-      setCartItems([]);
+      vaciarItemsLocales();
       olvidarColoresCarrito();
       return;
     }
@@ -292,7 +152,7 @@ export function useEstadoCarrito(): CartContextType {
         limpiarSesionCarritoObsoleto();
         const updated = await carritoService.obtenerOCrear();
         applyBackendCart(updated);
-        setCartItems([]);
+        vaciarItemsLocales();
         olvidarColoresCarrito();
         return;
       }
@@ -302,7 +162,7 @@ export function useEstadoCarrito(): CartContextType {
         // Cerrar una compra completada no es cancelar una nueva transacción.
         cantidadItemsAnterior.current = 0;
         applyBackendCart(updated);
-        setCartItems([]);
+        vaciarItemsLocales();
         olvidarColoresCarrito();
         return;
       }
@@ -315,37 +175,51 @@ export function useEstadoCarrito(): CartContextType {
       }
       const updated = await carritoService.obtenerOCrear().catch(() => null);
       if (updated) applyBackendCart(updated);
-      setCartItems([]);
+      vaciarItemsLocales();
       olvidarColoresCarrito();
     }
-  }, [backendCartId, applyBackendCart]);
+  }, [leerEstado, applyBackendCart, vaciarItemsLocales]);
 
   // ── Descuentos ───────────────────────────────────────────────────────────
 
   const aplicarDescuento = useCallback(async (codigo: string): Promise<void> => {
+    const { backendCartId } = leerEstado();
     if (!backendCartId) throw new Error('No hay carrito activo');
     const updated = await carritoService.aplicarDescuento(backendCartId, codigo);
     applyBackendCart(updated);
-  }, [backendCartId, applyBackendCart]);
+  }, [leerEstado, applyBackendCart]);
 
   const removerDescuento = useCallback(async (): Promise<void> => {
+    const { backendCartId } = leerEstado();
     if (!backendCartId) return;
     const updated = await carritoService.removerDescuento(backendCartId);
     applyBackendCart(updated);
-  }, [backendCartId, applyBackendCart]);
+  }, [leerEstado, applyBackendCart]);
 
   // ── Sincronización ───────────────────────────────────────────────────────
 
   const sincronizar = useCallback(async (): Promise<void> => {
+    const { backendCartId } = leerEstado();
     if (!backendCartId) return;
     const { carrito, alertas: nuevasAlertas } = await carritoService.sincronizar(backendCartId);
     applyBackendCart(carrito);
     setAlertas(nuevasAlertas);
-  }, [backendCartId, applyBackendCart]);
+  }, [leerEstado, applyBackendCart]);
 
-  useCarritoAjustado(sincronizar);
+  const sincronizarEnCola = useCallback(() => ejecutar(sincronizar), [ejecutar, sincronizar]);
+  useCarritoAjustado(sincronizarEnCola);
+
+  useCarritoRealtime(() => ejecutar(async () => {
+    const { backendCartId } = leerEstado();
+    if (!backendCartId) return;
+    const revisionInicial = revisionCarrito.current;
+    // Resolver por la sesion actual, igual que al cargar; nunca confiar en un id de otra sesion.
+    const cart = await carritoService.obtenerOCrear();
+    if (revisionCarrito.current === revisionInicial) applyBackendCart(cart);
+  }));
 
   const ensureBackendCart = useCallback(async (): Promise<string | null> => {
+    const { backendCartId } = leerEstado();
     if (backendCartId) {
       try {
         const synced = await carritoService.sincronizar(backendCartId);
@@ -368,7 +242,7 @@ export function useEstadoCarrito(): CartContextType {
     applyBackendCart(synced.carrito);
     setAlertas(synced.alertas);
     return carritoId;
-  }, [applyBackendCart, backendCartId]);
+  }, [applyBackendCart, leerEstado]);
 
   // ── Resumen local ────────────────────────────────────────────────────────
 
@@ -407,11 +281,11 @@ export function useEstadoCarrito(): CartContextType {
     updateVariantQuantity,
     addColorVariant,
     getAvailableColors,
-    clearCart,
-    aplicarDescuento,
-    removerDescuento,
-    sincronizar,
-    ensureBackendCart,
+    clearCart: () => ejecutar(clearCart),
+    aplicarDescuento: codigo => ejecutar(() => aplicarDescuento(codigo)),
+    removerDescuento: () => ejecutar(removerDescuento),
+    sincronizar: sincronizarEnCola,
+    ensureBackendCart: () => ejecutar(ensureBackendCart),
     getItemCount,
     isInCart,
   };

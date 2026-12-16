@@ -13,9 +13,18 @@ export function useCambiosHerenciaGlobal(tenantId: string, cargarCatalogo: (id: 
   useEffect(() => {
     if (!tenantId) return undefined;
     let temporizador: ReturnType<typeof setTimeout> | undefined;
+    let activo = true, cargando = false, pendiente = false;
     const alCambiar = (): void => {
-      clearTimeout(temporizador);
-      temporizador = setTimeout(() => { void cargarCatalogo(tenantId); }, 300);
+      if (!activo) return;
+      pendiente = true;
+      if (cargando || temporizador !== undefined) return;
+      temporizador = setTimeout(async () => {
+        temporizador = undefined;
+        cargando = true;
+        pendiente = false;
+        try { await cargarCatalogo(tenantId); } catch { /* El consumidor conserva su tratamiento del error. */ }
+        finally { cargando = false; if (activo && pendiente) alCambiar(); }
+      }, 300);
     };
     // Cambiar una regla del tenant global (techo de vistas/acciones) también cambia el catálogo de esta pantalla.
     const alCambiarGobernanza = (evento: Event): void => {
@@ -25,6 +34,7 @@ export function useCambiosHerenciaGlobal(tenantId: string, cargarCatalogo: (id: 
     window.addEventListener(HERENCIA_GLOBAL_BROWSER_EVENT, alCambiar);
     window.addEventListener(GOBERNANZA_BROWSER_EVENT, alCambiarGobernanza);
     return () => {
+      activo = false;
       clearTimeout(temporizador);
       window.removeEventListener(HERENCIA_GLOBAL_BROWSER_EVENT, alCambiar);
       window.removeEventListener(GOBERNANZA_BROWSER_EVENT, alCambiarGobernanza);

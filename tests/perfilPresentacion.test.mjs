@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
+const fotoCode = ts.transpileModule(readFileSync('src/app/hooks/perfil/usePerfilFoto.ts', 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ');
+
 const code = ts.transpileModule(readFileSync('src/app/hooks/perfil/usePerfil.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ').replace(/import\.meta\.env/g, '({})');
@@ -36,13 +40,13 @@ function montar() {
     getProfileShippingAddress: async () => ({ direccion: null }),
     saveProfileShippingAddress: async (data) => { traza.push(['address', data]); return { direccion: { nomenclatura: data.direccion } }; },
     uploadProfileImage: async (data) => traza.push(['upload', data.get('img')]),
-    URL: { createObjectURL: () => 'blob:preview' },
+    URL: { createObjectURL: () => 'blob:preview', revokeObjectURL() {} },
     FormData,
     Date,
     console: { error() {} },
     setTimeout: (fn, delay) => { traza.push(['delay', delay]); fn(); },
   });
-  vm.runInContext(`${code}\nglobalThis.hook = usePerfil;`, sandbox);
+  vm.runInContext(`${fotoCode}\n${code}\nglobalThis.hook = usePerfil;`, sandbox);
   return { auth, traza, effects, render: () => { cursor = 0; refCursor = 0; effectCursor = 0; return sandbox.hook(); },
     count: () => effectCursor, refreshPerfil: () => sandbox.refreshPerfil?.() };
 }

@@ -32,7 +32,7 @@ const CASOS = [
   [kpiGlobal, 'getMembresiaSeguridadListarMembresiaUsuario', [], 'GET', `${M}/listar/membresia/usuario`, undefined, LECTURA],
   [kpiUsuario, 'getMembresiaSeguridadListarMembresia', [], 'GET', `${M}/listar/membresia`, undefined, LECTURA],
   [vouchers, 'getMembresiaSeguridadFacturasMiRed', [], 'GET', `${M}/facturas/mi-red?pagina=1&limite=100`, undefined, LECTURA],
-  [arbol, 'getMembresiaSeguridadReferidosMiRed', [], 'GET', `${M}/referidos/mi-red`, undefined, LECTURA],
+  [arbol, 'getMembresiaSeguridadReferidosMiRed', [], 'GET', `${M}/referidos/mi-red?pagina=1&limite=10`, undefined, LECTURA],
   [panel, 'getReferidoListarMiMembresia', [], 'GET', '/api/referido/listarMiMembresia', undefined, LECTURA],
   [panel, 'postReferidoMembresiasEnviarRenovacion', [{ relacionId: 'r 1' }], 'POST', '/api/referido/membresias/r%201/enviar-renovacion', undefined, [400, 401, 403, 404, 409, 429, 500, 502, 503]],
 ];

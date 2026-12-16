@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useArbolReferidosVouchers } from '@/app/hooks/membresia/useArbolReferidosVouchers';
 import ConciliacionComisionesModal from './ConciliacionComisionesModal';
+import PaginacionRed from './PaginacionRed';
+import { usePaginaRed } from '@/app/hooks/referidos/usePaginaRed';
 
 /**
  * Capas y carga:
@@ -28,7 +30,8 @@ export default function ArbolReferidosVouchers({ desdePerfil = false, onResumen 
 export function ArbolReferidosVista({ estado, desdePerfil = false }: {
   estado: ReturnType<typeof useArbolReferidosVouchers<RespuestaArbol>>; desdePerfil?: boolean;
 }) {
-  const { data, cargando, error, actualizando, cargar, totalNodos } = estado;
+  const { data, cargando, error, actualizando, cargar, totalNodos, paginacion, cambiarPagina, cambiarLimite } = estado;
+  const beneficiarios = usePaginaRed(data?.resumen.beneficiarios || []);
 
   return (
     <Card className="border border-border shadow-sm">
@@ -77,7 +80,8 @@ export function ArbolReferidosVista({ estado, desdePerfil = false }: {
             </div>
             {!!data.resumen.beneficiarios?.length && <div className="space-y-1 rounded-lg border p-3 text-xs">
               <p className="font-semibold">Acumulado por beneficiario</p>
-              {data.resumen.beneficiarios.map(fila => <p key={fila.usuarioId}>{fila.correo || 'Beneficiario'}: <strong>{dinero(fila.totalGenerado)}</strong> · Pendiente {dinero(fila.totalPendiente)} · Pagado {dinero(fila.totalPagado)}</p>)}
+              {beneficiarios.items.map(fila => <p key={fila.usuarioId}>{fila.correo || 'Beneficiario'}: <strong>{dinero(fila.totalGenerado)}</strong> · Pendiente {dinero(fila.totalPendiente)} · Pagado {dinero(fila.totalPagado)}</p>)}
+              <PaginacionRed {...beneficiarios} nombre="Beneficiarios" />
             </div>}
             {!data.arbol.length ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
@@ -86,6 +90,8 @@ export function ArbolReferidosVista({ estado, desdePerfil = false }: {
             ) : (
               <div className="space-y-3">{data.arbol.map((nodo) => <NodoReferidoComisiones key={nodo.usuario.id} nodo={nodo} />)}</div>
             )}
+            {paginacion && <PaginacionRed {...paginacion} nombre="Ramas principales" cambiarPagina={cambiarPagina}
+              cambiarLimite={cambiarLimite} disabled={cargando || actualizando} />}
           </>
         )}
       </CardContent>

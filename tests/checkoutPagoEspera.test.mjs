@@ -33,6 +33,7 @@ function montar(status = 'PENDING') {
   vm.runInContext(compile('src/app/utils/wompiPaymentStatus.ts'), ctx);
   vm.runInContext(compile('src/app/utils/wompiMonitoreo.ts'), ctx);
   vm.runInContext(compile('src/app/utils/checkoutPagoRespuesta.ts'), ctx);
+  vm.runInContext(compile('src/app/utils/checkoutPagoEstado.ts'), ctx);
   vm.runInContext(compile('src/app/hooks/useCartCheckoutPayment.ts') + '\nglobalThis.hook = useCartCheckoutPayment;', ctx);
   const render = () => { cursor = 0; refCursor = 0; return ctx.hook('carrito', 'cliente@example.test', null,
     async result => results.push(result), { monitoreoActivo: true }); };

@@ -4,7 +4,6 @@ import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRea
 import { consultarEnlaceVentaConfig, guardarEnlaceVentaConfig, type CatalogosEnlaceVenta, type EnlaceVentaConfig } from '@/app/services/enlaceVentaConfigService';
 const VACIO: EnlaceVentaConfig = { tipoPago: '', vigenciaAtribucionId: '', tipoProducto: '', metodoPago: '', metodosPago: [], monedaId: '', reglaContable: '' };
 export const CAMPOS: { key: Exclude<keyof EnlaceVentaConfig, 'metodosPago'>; catalogo: keyof CatalogosEnlaceVenta; label: string; required?: boolean }[] = [
-  { key: 'tipoPago', catalogo: 'tiposPago', label: 'Tipo de pago' },
   { key: 'vigenciaAtribucionId', catalogo: 'vigencias', label: 'Vigencia del enlace', required: true },
   { key: 'tipoProducto', catalogo: 'tiposProducto', label: 'Tipo de producto' },
   { key: 'metodoPago', catalogo: 'metodosPago', label: 'Método de pago' },

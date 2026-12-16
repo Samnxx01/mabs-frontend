@@ -1,18 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCatalogosHerenciaGlobal } from './useCatalogosHerenciaGlobal';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { toast } from 'react-toastify';
 import { useCambiosHerenciaGlobal } from '@/app/hooks/gobernanza/useCambiosHerenciaGlobal';
-import { getCatalogo, getTenants, postApi, deleteApi } from '@/app/services/admin/herenciaGlobalReglaService';
-import type { TenantGlobalOpcion, AsignacionUsuario, UsuarioTenantGlobal, CatalogoHerenciaGlobal } from '@/app/types/herenciaGlobalRegla';
+import { postApi, deleteApi } from '@/app/services/admin/herenciaGlobalReglaService';
+import type { AsignacionUsuario, UsuarioTenantGlobal } from '@/app/types/herenciaGlobalRegla';
 
 const mensajeError = (error: unknown, porDefecto: string): string =>
   (error as { message?: string })?.message || porDefecto;
 
 export function useHerenciaGlobalRegla() {
-  const [tenants, setTenants] = useState<TenantGlobalOpcion[]>([]);
   const [tenantId, setTenantId] = useState('');
-  const [catalogo, setCatalogo] = useState<CatalogoHerenciaGlobal | null>(null);
-  const [loadingTenants, setLoadingTenants] = useState(true);
-  const [loadingCatalogo, setLoadingCatalogo] = useState(false);
   const [modo, setModo] = useState<'TENANT' | 'USUARIO'>('TENANT');
   const [usuarioId, setUsuarioId] = useState('');
   const [vistasSel, setVistasSel] = useState<Set<string>>(new Set());
@@ -20,6 +17,9 @@ export function useHerenciaGlobalRegla() {
   const [busqueda, setBusqueda] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const { tenants, catalogo, loadingTenants, loadingCatalogo, cargarCatalogo } = useCatalogosHerenciaGlobal(tenantId, setTenantId);
+  const seleccionActual = useRef({ tenantId, modo, usuarioId });
+  seleccionActual.current = { tenantId, modo, usuarioId };
 
   const usuarioActual = useMemo(
     () => catalogo?.usuarios.find((usuario) => usuario.id === usuarioId) ?? null,
@@ -35,48 +35,10 @@ export function useHerenciaGlobalRegla() {
   const asignacionActual = modo === 'TENANT' ? (catalogo?.tenantAsignacion ?? null) : (usuarioActual?.asignacion ?? null);
   const habilitado = modo === 'TENANT' || Boolean(usuarioId);
 
-  const cargarCatalogo = useCallback(async (id: string): Promise<CatalogoHerenciaGlobal | null> => {
-    if (!id) {
-      setCatalogo(null);
-      return null;
-    }
-    setLoadingCatalogo(true);
-    try {
-      const res = await getCatalogo(id);
-      const data = (res?.data ?? null) as CatalogoHerenciaGlobal | null;
-      setCatalogo(data);
-      return data;
-    } catch (error) {
-      setCatalogo(null);
-      toast.error(mensajeError(error, 'No se pudo cargar la regla global del tenant.'));
-      return null;
-    } finally {
-      setLoadingCatalogo(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const cargar = async (): Promise<void> => {
-      setLoadingTenants(true);
-      try {
-        const res = await getTenants();
-        const lista = Array.isArray(res?.data) ? (res.data as TenantGlobalOpcion[]) : [];
-        setTenants(lista);
-        if (lista.length === 1) setTenantId(lista[0].id);
-      } catch (error) {
-        toast.error(mensajeError(error, 'No se pudieron cargar los tenant globales.'));
-      } finally {
-        setLoadingTenants(false);
-      }
-    };
-    void cargar();
-  }, []);
-
   useEffect(() => {
     setUsuarioId('');
     aplicarSeleccionDe(null);
-    void cargarCatalogo(tenantId);
-  }, [tenantId, cargarCatalogo, aplicarSeleccionDe]);
+  }, [tenantId, aplicarSeleccionDe]);
 
   const tenantCatalogoId = catalogo?.tenantGlobal ?? '';
   useEffect(() => {
@@ -110,7 +72,7 @@ export function useHerenciaGlobalRegla() {
   }, [catalogo, busqueda]);
 
   const guardar = async (): Promise<void> => {
-    if (!tenantId || !habilitado) return;
+    if (!tenantId || !habilitado || saving || deleting) return;
     if (!vistasSel.size || !accionesSel.size) {
       toast.error('Selecciona al menos una vista y una acción.');
       return;
@@ -121,7 +83,9 @@ export function useHerenciaGlobalRegla() {
       toast.success(modo === 'TENANT'
         ? 'Herencia global del tenant guardada correctamente.'
         : 'Herencia global guardada correctamente.');
+      if (seleccionActual.current.tenantId !== tenantId) return;
       const data = await cargarCatalogo(tenantId);
+      if (!data || seleccionActual.current.tenantId !== tenantId || seleccionActual.current.modo !== modo || seleccionActual.current.usuarioId !== usuarioId) return;
       aplicarSeleccionDe(modo === 'TENANT'
         ? { asignacion: data?.tenantAsignacion ?? null }
         : data?.usuarios.find((usuario) => usuario.id === usuarioId) ?? null);
@@ -134,7 +98,7 @@ export function useHerenciaGlobalRegla() {
 
   const desactivar = async (): Promise<void> => {
     const asignacion = asignacionActual;
-    if (!asignacion) return;
+    if (!asignacion || saving || deleting) return;
     if (!window.confirm(modo === 'TENANT'
       ? '¿Desactivar la herencia global de todo el tenant?'
       : '¿Desactivar la herencia global de este usuario?')) return;
@@ -142,7 +106,9 @@ export function useHerenciaGlobalRegla() {
     try {
       await deleteApi(asignacion);
       toast.success('Herencia global desactivada correctamente.');
+      if (seleccionActual.current.tenantId !== tenantId) return;
       const data = await cargarCatalogo(tenantId);
+      if (!data || seleccionActual.current.tenantId !== tenantId || seleccionActual.current.modo !== modo || seleccionActual.current.usuarioId !== usuarioId) return;
       aplicarSeleccionDe(modo === 'TENANT'
         ? { asignacion: data?.tenantAsignacion ?? null }
         : data?.usuarios.find((usuario) => usuario.id === usuarioId) ?? null);
