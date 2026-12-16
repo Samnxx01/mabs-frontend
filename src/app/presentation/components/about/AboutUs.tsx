@@ -5,13 +5,17 @@ import AboutUsWidget from './AboutUsWidget';
 import AboutUsModal from './AboutUsModal';
 
 /** Selecciona la variante visual; la carga y los destinos viven en el modelo de contenido. */
-export default function AboutUs({ previewPath }: { previewPath?: string } = {}): React.ReactElement | null {
+export default function AboutUs({ previewPath, soloEtiqueta, excluirEtiqueta }: { previewPath?: string; soloEtiqueta?: string; excluirEtiqueta?: string } = {}): React.ReactElement | null {
     const { bloques, irAlDestino } = useAboutUs({ previewPath });
-    if (!bloques.length) return null;
+    const normalizar = (valor?: string) => String(valor || '').trim().toLowerCase();
+    const visibles = bloques.filter(bloque =>
+        (!soloEtiqueta || normalizar(bloque.etiqueta) === normalizar(soloEtiqueta))
+        && (!excluirEtiqueta || normalizar(bloque.etiqueta) !== normalizar(excluirEtiqueta)));
+    if (!visibles.length) return null;
 
     return (
         <>
-            {bloques.map(({ id, contenido, visual }) => {
+            {visibles.map(({ id, contenido, visual }) => {
                 const onBotonClick = () => { void irAlDestino(contenido); };
 
                 if (visual.render === 'MODAL') {

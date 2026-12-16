@@ -82,7 +82,7 @@ export default function Home(): React.ReactElement {
         </div>
       </section>
 
-      <AboutUs />
+      <AboutUs soloEtiqueta="referencia-mabs" />
 
       <section className="bg-background pb-12 md:pb-24">
         <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -188,6 +188,7 @@ export default function Home(): React.ReactElement {
         </div>
       </section>
 
+      <AboutUs excluirEtiqueta="referencia-mabs" />
       <AffiliateBanner />
     </>
   );

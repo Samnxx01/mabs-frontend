@@ -87,6 +87,7 @@ export interface BannerFijo {
 
 export interface BloqueContenido {
     id: string;
+    etiqueta?: string;
     contenido: AboutUsContenido;
     visual: TipoPublicidadVisual;
 }

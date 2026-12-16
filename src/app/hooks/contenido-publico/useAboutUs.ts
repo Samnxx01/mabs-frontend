@@ -46,6 +46,7 @@ export function useAboutUs({ previewPath }: { previewPath?: string } = {}) {
                 .filter((item) => item.estado && !tieneOtroComponente(item.presentacion))
                 .map((item, indice) => ({
                     id: String(item.iud || item._id || item.etiqueta || indice),
+                    etiqueta: item.etiqueta,
                     contenido: mapPublicidadToAboutUs(item),
                     visual: {
                         ...VISUAL_POR_DEFECTO,
