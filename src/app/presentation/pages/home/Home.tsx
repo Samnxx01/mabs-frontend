@@ -79,6 +79,13 @@ export default function Home(): React.ReactElement {
           </div>
 
           {/* ── ENCABEZADO PARAMETRIZABLE (Publicidad) ────────────────── */}
+        </div>
+      </section>
+
+      <AboutUs />
+
+      <section className="bg-background pb-12 md:pb-24">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <EncabezadoDestacado />
 
           {/* ── PRODUCTOS DESTACADOS ──────────────────────────────────── */}
@@ -181,7 +188,6 @@ export default function Home(): React.ReactElement {
         </div>
       </section>
 
-      <AboutUs />
       <AffiliateBanner />
     </>
   );
