@@ -27,7 +27,7 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
               <TableHead>Factura a</TableHead>
               <TableHead>Dirección de entrega</TableHead>
               <TableHead className="text-right">Cant. total</TableHead>
-              <TableHead className="text-right">Margen</TableHead>
+              <TableHead className="text-right">Margen sin impuestos</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Factura</TableHead>
             </TableRow>
@@ -194,7 +194,7 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                                 </span>
                               </div>
                               <div>
-                                <span className="text-muted-foreground">Venta ítems: </span>
+                                <span className="text-muted-foreground">Venta sin impuestos: </span>
                                 <span className="font-medium">
                                   {formatCOP(pedido.resumenMargen?.ventaItemsTotal ?? 0)}
                                 </span>
@@ -256,11 +256,11 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                                   <TableHead className="text-right">Cant.</TableHead>
                                   <TableHead className="text-right">Precio SKU</TableHead>
                                   <TableHead className="text-right">Precio relación</TableHead>
-                                  <TableHead className="text-right">Precio cobrado</TableHead>
+                                  <TableHead className="text-right">Precio antes de descuentos</TableHead>
                                   <TableHead className="text-right">Costo salida Kardex</TableHead>
                                   <TableHead className="text-right">Margen</TableHead>
                                   <TableHead className="text-right">Stock kardex</TableHead>
-                                  <TableHead className="text-right">Subtotal</TableHead>
+                                  <TableHead className="text-right">Subtotal comercial</TableHead><TableHead className="text-right">Base sin impuestos</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -304,6 +304,10 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                                     </TableCell>
                                     <TableCell className="text-right">
                                       {formatCOP(item.subtotal)}
+                                    </TableCell>
+                                    {/* La base viene del backend; un snapshot antiguo sin base no se inventa. */}
+                                    <TableCell className="text-right">
+                                      {item.baseImponible != null ? formatCOP(item.baseImponible) : "—"}
                                     </TableCell>
                                   </TableRow>
                                 ))}

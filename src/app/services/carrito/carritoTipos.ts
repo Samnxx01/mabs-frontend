@@ -174,6 +174,8 @@ export interface PedidoAprobadoLinea {
   cantidad: number;
   precioUnitario: number;
   precioVentaCobrado: number;
+  /** Base persistida sin impuestos y con descuentos; no se recalcula en pantalla. */
+  baseImponible?: number;
   precioVentaRelacion: number;
   precioSkuOrigen: number;
   costoUnitarioSku: number;

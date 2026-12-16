@@ -65,7 +65,7 @@ function Contenido({ pedido, factura }: { pedido: PedidoAprobado; factura: Factu
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Producto</TableHead><TableHead className="text-right">Cant.</TableHead><TableHead className="text-right">Precio</TableHead><TableHead className="text-right">Subtotal</TableHead></TableRow>
+            <TableRow><TableHead>Producto</TableHead><TableHead className="text-right">Cant.</TableHead><TableHead className="text-right">Precio antes de descuentos</TableHead><TableHead className="text-right">Subtotal comercial</TableHead><TableHead className="text-right">Base sin impuestos</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {pedido.items.map((item) => (
@@ -74,6 +74,8 @@ function Contenido({ pedido, factura }: { pedido: PedidoAprobado; factura: Factu
                 <TableCell className="text-right">{item.cantidad}</TableCell>
                 <TableCell className="text-right">{formatCOP(item.precioVentaCobrado)}</TableCell>
                 <TableCell className="text-right">{formatCOP(item.subtotal)}</TableCell>
+                {/* Usa la base fiscal persistida; no vuelve a sumar el IVA incluido. */}
+                <TableCell className="text-right">{item.baseImponible != null ? formatCOP(item.baseImponible) : "—"}</TableCell>
               </TableRow>
             ))}
           </TableBody>
