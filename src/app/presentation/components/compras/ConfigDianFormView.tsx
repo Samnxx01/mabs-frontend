@@ -42,6 +42,10 @@ function FilaResolucion({ r, i, p }: { r: ResolucionForm; i: number; p: Props })
   const e = (cambios: Partial<ResolucionForm>): void => p.onEditarResolucion(i, cambios);
   return (
     <div className="space-y-3 rounded-md border border-border p-3">
+      {/* La configuracion de numeracion no implica que la nota ya pueda emitirse. */}
+      {r.tipoDocumento === 'NOTA_CREDITO' || r.tipoDocumento === 'NOTA_DEBITO' ? (
+        <BannerInfo tipo="info" mensaje="Configure el prefijo y la secuencia propios de esta nota. La emision requiere relacionar la factura original, indicar el motivo y generar el XML firmado de la nota." />
+      ) : null}
       <div className="grid gap-3 md:grid-cols-4">
         <CampoSelect etiqueta="Tipo de documento" valor={r.tipoDocumento} opciones={TIPOS_DOCUMENTO_DIAN.map((t) => ({ valor: t, etiqueta: t }))} onCambio={(v) => e({ tipoDocumento: v as TipoDocumentoDian })} />
         <CampoInput etiqueta="N.º de resolución" valor={r.numeroResolucion} onCambio={(v) => e({ numeroResolucion: v })} />
@@ -52,7 +56,7 @@ function FilaResolucion({ r, i, p }: { r: ResolucionForm; i: number; p: Props })
         <CampoInput etiqueta="Vigente desde" tipo="date" valor={r.vigenciaDesde} onCambio={(v) => e({ vigenciaDesde: v })} />
         <CampoInput etiqueta="Vigente hasta" tipo="date" valor={r.vigenciaHasta} onCambio={(v) => e({ vigenciaHasta: v })} />
         <CampoInput etiqueta="Clave técnica" tipo="password" valor={r.claveTecnica} onCambio={(v) => e({ claveTecnica: v })} ayuda={r.claveTecnicaConfigurada ? 'Configurada: déjela como está para conservarla.' : undefined} />
-        <CampoInput etiqueta="Código de secuencia" valor={r.secuenciaCodigo} onCambio={(v) => e({ secuenciaCodigo: v.toUpperCase() })} ayuda="Secuencia de venta (p. ej. INVOICES_ELECTRONIC) de la que sale el consecutivo." />
+        <CampoInput etiqueta="Código de secuencia" valor={r.secuenciaCodigo} onCambio={(v) => e({ secuenciaCodigo: v.toUpperCase() })} ayuda="Secuencia propia del tipo de documento. Facturas, notas credito y notas debito deben manejar consecutivos independientes." />
         <CampoSelect etiqueta="Modo de numeración" valor={r.modoNumeracion} opciones={MODOS_NUMERACION_DIAN.map((m) => ({ valor: m.valor, etiqueta: m.etiqueta }))} onCambio={(v) => e({ modoNumeracion: v as ModoNumeracionDian })} />
         <CampoInput etiqueta="Alerta por rango (%)" tipo="number" valor={r.alertaPorcentajeRango} onCambio={(v) => e({ alertaPorcentajeRango: v })} />
         <CampoInput etiqueta="Alerta por vencimiento (días)" tipo="number" valor={r.alertaDiasVencimiento} onCambio={(v) => e({ alertaDiasVencimiento: v })} />
@@ -101,7 +105,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
         <CardContent className="grid gap-3 md:grid-cols-3">
           <CampoInput etiqueta="Software ID" valor={form.software.softwareId} onCambio={(v) => sw({ softwareId: v })} />
           <CampoInput etiqueta="PIN del software" tipo="password" valor={form.software.pin} onCambio={(v) => sw({ pin: v })} ayuda={form.software.pinConfigurado ? 'Configurado: déjelo como está para conservarlo.' : undefined} />
-          <CampoInput etiqueta="TestSetId (obligatorio en producción)" valor={form.software.testSetId} onCambio={(v) => sw({ testSetId: v })} />
+          <CampoInput etiqueta="TestSetId (para habilitación)" valor={form.software.testSetId} onCambio={(v) => sw({ testSetId: v })} />
           <CampoInput etiqueta="URL del servicio" valor={form.software.urlServicio} onCambio={(v) => sw({ urlServicio: v })} />
           <CampoInput etiqueta="Proveedor tecnológico" valor={form.software.proveedorTecnologico} onCambio={(v) => sw({ proveedorTecnologico: v })} />
           <CampoInput etiqueta="Referencia del certificado" valor={form.certificado.referencia} onCambio={(v) => ce({ referencia: v })} />
