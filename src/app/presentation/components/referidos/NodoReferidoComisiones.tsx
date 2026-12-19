@@ -5,6 +5,7 @@ import type { NodoReferido } from '@/app/services/referidos/redComisionesTipos';
 import { dinero, fecha } from '@/app/utils/formatoComisionesRed';
 import { usePaginaRed } from '@/app/hooks/referidos/usePaginaRed';
 import PaginacionRed from './PaginacionRed';
+import RenovacionesReferido from './RenovacionesReferido';
 export default function NodoReferidoComisiones({ nodo, padre }: { nodo: NodoReferido; padre?: string }) {
   const [abierto, setAbierto] = useState(false);
   const nombre = [nodo.usuario.nombre, nodo.usuario.apellido].filter(Boolean).join(' ') || 'Referido';
@@ -14,11 +15,12 @@ export default function NodoReferidoComisiones({ nodo, padre }: { nodo: NodoRefe
 
   return (
     <div className="space-y-2">
+      <div className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/30">
       <button
         type="button"
         aria-expanded={abierto}
         onClick={() => setAbierto((valor) => !valor)}
-        className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/30"
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
         {abierto ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
@@ -32,9 +34,11 @@ export default function NodoReferidoComisiones({ nodo, padre }: { nodo: NodoRefe
               `Referidor directo: ${nodo.padreReferidor?.correo || nodo.padreReferidor?.nombre || padre || 'No disponible'}`}
           </p>
         </div>
+      </button>
+        <RenovacionesReferido persona={nodo.usuario.correo || nombre} renovaciones={nodo.renovaciones || []} />
         <Badge variant="outline">Profundidad de red {nodo.nivel}</Badge>
         <Badge variant="secondary">{vouchers.length} comisión(es) por sus compras</Badge>
-      </button>
+      </div>
 
       {abierto && (
         <div className="ml-5 space-y-3 border-l border-border pl-4">

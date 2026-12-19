@@ -2,6 +2,7 @@ import Precarga from '@/app/presentation/components/common/Precarga';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 import React from 'react';
 import { useMembresiaPerfil } from '@/app/hooks/membresia/useMembresiaPerfil';
+import type { MiMembresiaData } from '@/app/services/membershipService';
 import { Loader2, ShoppingBag, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,45 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode })
     <div className="space-y-1">
       <p className="text-xs text-muted-foreground">{etiqueta}</p>
       <p className="text-sm font-medium text-foreground">{valor}</p>
+    </div>
+  );
+}
+
+const formatearValor = (valor: number, moneda: string | null): string =>
+  `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(valor)} ${moneda || ''}`.trim();
+
+function FilaPago({ concepto, detalle, valor }: { concepto: string; detalle: string; valor: string }): React.ReactElement {
+  return (
+    <li className="flex items-start justify-between gap-3 py-2">
+      <div>
+        <p className="text-sm font-medium text-foreground">{concepto}</p>
+        <p className="text-xs text-muted-foreground">{detalle}</p>
+      </div>
+      <p className="whitespace-nowrap text-sm font-semibold text-foreground">{valor}</p>
+    </li>
+  );
+}
+
+/** Precio de la compra inicial y, debajo, cada renovación con su fecha. */
+function PagosMembresia({ pagos }: { pagos: NonNullable<MiMembresiaData['pagos']> }): React.ReactElement | null {
+  const { inicial, renovaciones } = pagos;
+  if (!inicial && !renovaciones.length) return null;
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="text-xs text-muted-foreground">Pagos de tu membresía</p>
+      <ul className="divide-y divide-border">
+        {inicial && (
+          <FilaPago concepto="Membresía inicial" detalle={`Pagada el ${formatearFecha(inicial.fecha, true)}`} valor={formatearValor(inicial.valor, inicial.moneda)} />
+        )}
+        {renovaciones.map((renovacion, indice) => (
+          <FilaPago
+            key={renovacion.referencia || indice}
+            concepto={`Renovación ${indice + 1}`}
+            detalle={`Pagada el ${formatearFecha(renovacion.fecha, true)}${renovacion.vigenteHasta ? ` · vigente hasta el ${formatearFecha(renovacion.vigenteHasta, true)}` : ''}`}
+            valor={formatearValor(renovacion.valor, renovacion.moneda)}
+          />
+        ))}
+      </ul>
     </div>
   );
 }
@@ -49,7 +89,7 @@ export default function MembresiaPerfil(): React.ReactElement {
     return <Card className="shadow-sm border-border bg-card p-6 text-sm text-muted-foreground">{error || 'Sin datos de membresía.'}</Card>;
   }
 
-  const { membresia, referidor } = datos;
+  const { membresia, referidor, pagos } = datos;
   return (
     <div className="space-y-4">
       <Card className="shadow-sm border-border bg-card">
@@ -80,6 +120,7 @@ export default function MembresiaPerfil(): React.ReactElement {
           ) : (
             <p className="text-sm text-muted-foreground">Aún no tienes una membresía.</p>
           )}
+          {pagos && <PagosMembresia pagos={pagos} />}
         </CardContent>
       </Card>
 

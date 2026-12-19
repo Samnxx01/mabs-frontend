@@ -10,6 +10,12 @@ export interface Voucher {
   usuarioId?: { correo?: string; nombre_cliente?: string; nombre?: string } | string;
 }
 
+export interface RenovacionReferido {
+  referencia: string; plan: string; valor: number; moneda: string;
+  fechaPago: string | null; vencimientoAnterior: string | null; nuevoVencimiento: string | null;
+  comisiones: { beneficiario: string; nivel: number | null; porcentaje: number | null; monto: number; status: string }[];
+}
+
 export interface NodoReferido {
   usuario: { id: string; nombre?: string | null; apellido?: string | null; correo?: string | null };
   nivel: number;
@@ -19,6 +25,7 @@ export interface NodoReferido {
   comisionesRama?: ResumenComisionesRed;
   ganadoComoReferidor?: number;
   vouchersHistoricos: Voucher[];
+  renovaciones?: RenovacionReferido[];
   referidos: NodoReferido[];
 }
 

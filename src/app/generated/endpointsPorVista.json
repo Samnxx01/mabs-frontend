@@ -7,6 +7,12 @@
         "path": "/api/configuracion/listar/coporativo/perfil/publico"
       }
     ],
+    "AjustarVigenciaDialog": [
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/auditoria/renovaciones/vigencia"
+      }
+    ],
     "ArbolReferidosVouchers": [
       {
         "method": "GET",
@@ -11537,6 +11543,14 @@
         "path": "/api/membresia/seguridad/auditoria/pagos"
       },
       {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/auditoria/renovaciones"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/auditoria/renovaciones/vigencia"
+      },
+      {
         "method": "POST",
         "path": "/api/membresia/seguridad/crear/crearmembresia/:id"
       },
@@ -18465,6 +18479,16 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/mis-acciones"
+      }
+    ],
+    "RenovacionesClientesModal": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/auditoria/renovaciones"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/auditoria/renovaciones/vigencia"
       }
     ],
     "RepresentanteEmpresarial": [

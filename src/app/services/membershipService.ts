@@ -124,6 +124,14 @@ export const getCurrentMembership = async (): Promise<CurrentMembershipData> => 
     };
 };
 
+/** Un cobro de la membresía propia, con el valor ya en unidades de la moneda. */
+export interface PagoMembresiaPropia {
+    referencia: string | null;
+    valor: number;
+    moneda: string | null;
+    fecha: string | null;
+}
+
 export interface MiMembresiaData {
     membresia: {
         activa: boolean;
@@ -151,6 +159,11 @@ export interface MiMembresiaData {
         } | null;
     } | null;
     referidor: { nombre: string; correo: string } | null;
+    /** Compra inicial (null si no hubo cobro) y renovaciones aprobadas de la membresía, en orden cronológico. */
+    pagos?: {
+        inicial: PagoMembresiaPropia | null;
+        renovaciones: (PagoMembresiaPropia & { plan: string | null; vigenteHasta: string | null })[];
+    } | null;
 }
 
 /** Vigencia de la copia reciente de la membresía propia (varios componentes la piden a la vez al montar). */
@@ -176,7 +189,7 @@ if (typeof window !== 'undefined') {
  * generador de enlaces). Las lecturas simultáneas comparten una sola petición y se reutiliza una copia de 4 s;
  * `forzar` (eventos en tiempo real) ignora la copia para traer el estado actual.
  * Endpoint: GET /api/membresia/seguridad/mi-membresia
- * Respuesta: { membresia, renovacion, referidor }
+ * Respuesta: { membresia, pagos, renovacion, referidor }
  * Errores: el cliente HTTP lanza ante no 2xx y fallo de red. Cache: copia de 4 s y peticion en curso compartida; se invalida con mabs-auth-changed.
  * Usado por: hooks/useMiMembresia, hooks/membresia/useMembresiaPerfil
  */

@@ -35,15 +35,17 @@ test('cada rama comienza cerrada y se abre solo al pulsar su boton', () => {
     React: { createElement: (type, props, ...children) => ({ type, props: props || {}, children }) },
     useState: initial => { assert.equal(initial, false); return [open, fn => { open = fn(open); }]; },
     usePaginaRed: items => ({ items, total: items.length, pagina: 1, paginas: 1, limite: 10, cambiarPagina() {} }),
-    ChevronDown() {}, ChevronRight() {}, Users() {}, Badge() {}, PaginacionRed() {}, dinero: String, fecha: String,
+    ChevronDown() {}, ChevronRight() {}, Users() {}, Badge() {}, PaginacionRed() {}, RenovacionesReferido() {}, dinero: String, fecha: String,
   });
   vm.runInContext(compile('src/app/presentation/components/referidos/NodoReferidoComisiones.tsx') + '\nglobalThis.Nodo = NodoReferidoComisiones;', ctx);
   const nodo = { usuario: { id: 'a' }, referidos: [], vouchersHistoricos: [], nivel: 1 };
+  // La fila es un contenedor: el botón que despliega es su primer hijo y «Renovaciones» queda fuera de él.
+  const boton = arbol => arbol.children[0].children[0];
   const first = ctx.Nodo({ nodo });
-  assert.equal(first.children[0].type, 'button');
-  assert.equal(first.children[0].props['aria-expanded'], false);
-  first.children[0].props.onClick();
-  assert.equal(ctx.Nodo({ nodo }).children[0].props['aria-expanded'], true);
+  assert.equal(boton(first).type, 'button');
+  assert.equal(boton(first).props['aria-expanded'], false);
+  boton(first).props.onClick();
+  assert.equal(boton(ctx.Nodo({ nodo })).props['aria-expanded'], true);
 });
 
 test('una respuesta atrasada no sustituye la pagina actual y el socket conserva su pagina', async () => {
