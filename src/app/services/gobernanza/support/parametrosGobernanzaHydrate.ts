@@ -1,3 +1,4 @@
+import { crearCacheDeSesion } from '@/app/services/gobernanza/support/cacheSesion';
 import { apiFetch } from '@/app/services/api';
 import { fetchAllSecurityRoutes } from '@/app/services/routeService';
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
@@ -93,7 +94,7 @@ export const ALL_HYDRATE_BUNDLES = new Set<HydrateBundle>([
     'jerarquiaUsuarios',
 ]);
 const SELECTS_CACHE_TTL_MS = 60000;
-const _selectsCache = new Map<string, {
+const _selectsCache = crearCacheDeSesion<string, {
     at: number;
     promise: Promise<unknown>;
 }>();
@@ -189,7 +190,7 @@ export function mergeHydrateBundleResults(target: HydrateBundleResults, source: 
 }
 // ─── Cache de promesas para /listar/reglas (TTL 30 s, clave por params) ──────
 const REGLAS_CACHE_TTL_MS = 30000;
-const _reglasCache = new Map<string, {
+const _reglasCache = crearCacheDeSesion<string, {
     at: number;
     promise: Promise<unknown>;
 }>();

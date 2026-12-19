@@ -1,4 +1,4 @@
-import { resolvePerfilCorporativoApiId, type PerfilCorporativoScopeOpcion } from '@/app/services/routesService';
+import { resolvePerfilCorporativoApiId, type PerfilCorporativoScopeOpcion } from '@/app/application/gobernanza/perfilCorporativo';
 import { format, parseISO, isValid } from 'date-fns';
 import { resolveApiEntityId } from '@/app/utils/normalizeMongoId';
 

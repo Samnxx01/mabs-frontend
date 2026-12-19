@@ -1,3 +1,4 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -65,6 +66,8 @@ export function useMarcoPermisosParametrizacion() {
   const [soloSugeridas, setSoloSugeridas] = useState(false);
   const [tab, setTab] = useState<MarcoCatalogTab>('vistas');
   const rolSeleccionadoIdRef = useRef<string | null>(readPersistedRolMarcoId());
+  const lectura = useLecturaVigente();
+  const rolCargado = useRef<string | null>(null);
   const isFirstLoadRef = useRef(true);
 
   const setRolActivo = useCallback((rolId: string | null) => {
@@ -102,8 +105,11 @@ export function useMarcoPermisosParametrizacion() {
   );
 
   const cargarMarcoParaRol = useCallback(
-    async (rolId: string, bootstrap = false, avisarSinMarco = false) => {
+    async (rolId: string, vigente: () => boolean, bootstrap = false, avisarSinMarco = false) => {
+      if (rolId !== rolCargado.current) aplicarMarcoEnEstado(null);
       const marcoRes = await getMarcoAfiliadoActivo(rolId, bootstrap);
+      if (!vigente() || rolId !== rolSeleccionadoIdRef.current) return;
+      rolCargado.current = rolId;
       aplicarMarcoEnEstado(marcoRes?.marco ?? null, marcoRes ?? undefined, { avisarSinMarco });
       return marcoRes;
     },
@@ -111,6 +117,7 @@ export function useMarcoPermisosParametrizacion() {
   );
 
   const cargar = useCallback(async () => {
+    const vigente = lectura.iniciar();
     const firstLoad = isFirstLoadRef.current;
     if (firstLoad) {
       setInitialLoading(true);
@@ -124,11 +131,13 @@ export function useMarcoPermisosParametrizacion() {
         getAccionesCatalogo().catch(() => ({ success: false, data: [], total: 0 })),
       ]);
 
+      if (!vigente()) return;
       const rolesLista = rolesRes?.roles ?? [];
       setRoles(rolesLista);
 
       if (rolesLista.length === 0) {
         toast.warn('No hay roles corporativos activos para parametrizar.');
+        rolCargado.current = null;
         setRolActivo(null);
         setMarcoActivo(null);
         setVistasSel(new Set());
@@ -141,7 +150,8 @@ export function useMarcoPermisosParametrizacion() {
         );
         setRolActivo(rolId);
         if (rolId) {
-          await cargarMarcoParaRol(rolId, false);
+          await cargarMarcoParaRol(rolId, vigente);
+          if (!vigente()) return;
         }
       }
 
@@ -165,31 +175,37 @@ export function useMarcoPermisosParametrizacion() {
         );
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar datos');
+      if (vigente()) toast.error(err instanceof Error ? err.message : 'Error al cargar datos');
     } finally {
-      if (firstLoad) {
+      if (vigente() && firstLoad) {
         setInitialLoading(false);
         isFirstLoadRef.current = false;
-      } else {
+      } else if (vigente()) {
         setMarcoLoading(false);
       }
     }
-  }, [cargarMarcoParaRol, setRolActivo]);
+  }, [cargarMarcoParaRol, setRolActivo, lectura]);
 
   const seleccionarRol = useCallback(
     async (rolId: string) => {
       if (!rolId || rolId === rolSeleccionadoIdRef.current) return;
+      const vigente = lectura.iniciar();
+      rolCargado.current = null;
       setRolActivo(rolId);
       setMarcoLoading(true);
       try {
-        await cargarMarcoParaRol(rolId, false, true);
+        await cargarMarcoParaRol(rolId, vigente, false, true);
       } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : 'Error al cargar marco del rol');
+        if (vigente()) toast.error(err instanceof Error ? err.message : 'Error al cargar marco del rol');
       } finally {
-        setMarcoLoading(false);
+        if (vigente()) {
+          isFirstLoadRef.current = false;
+          setInitialLoading(false);
+          setMarcoLoading(false);
+        }
       }
     },
-    [cargarMarcoParaRol, setRolActivo]
+    [cargarMarcoParaRol, setRolActivo, lectura]
   );
 
   useEffect(() => {
@@ -254,11 +270,22 @@ export function useMarcoPermisosParametrizacion() {
     });
   };
 
+  const hayEdicion = (seleccion: Set<string>, ids: unknown[] = []) => {
+    const originales = new Set(ids.map((id) => toId(id)));
+    return originales.size !== seleccion.size || [...seleccion].some((id) => !originales.has(id));
+  };
+  const cambiosPendientes = hayEdicion(vistasSel, marcoActivo?.vistas) || hayEdicion(accionesSel, marcoActivo?.acciones);
+
   const guardar = async () => {
     if (!rolSeleccionadoId) {
       toast.warn('Seleccione un rol corporativo antes de guardar.');
       return;
     }
+    if (marcoLoading || rolCargado.current !== rolSeleccionadoId) {
+      toast.warn('Recargue el techo del rol seleccionado antes de guardar.');
+      return;
+    }
+    const vigente = lectura.actual();
     if (vistasSel.size === 0 || accionesSel.size === 0) {
       toast.warn('Seleccione al menos una vista y una acción para el techo del afiliado.');
       return;
@@ -291,7 +318,7 @@ export function useMarcoPermisosParametrizacion() {
         );
       }
       toast.success((res?.msg || 'Marco guardado.') + syncDetail);
-      await cargarMarcoParaRol(rolSeleccionadoId, false);
+      if (vigente()) await cargarMarcoParaRol(rolSeleccionadoId, vigente);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Error al guardar marco');
     } finally {
@@ -367,6 +394,7 @@ export function useMarcoPermisosParametrizacion() {
   };
 
   return {
+    cambiosPendientes,
     initialLoading,
     marcoLoading,
     saving,

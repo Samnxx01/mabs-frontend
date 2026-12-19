@@ -75,7 +75,7 @@ function resolveSaMetaLabel(
 export function ReglasActualizarSaAlcancePanel({
   actorTsaJwt = '',
   actorTgJwt = '',
-  actorTcJwt = '',  jerarquiaSaCounters = [],
+  actorTcJwt = '',  jerarquiaSaCounters = [],
   tenantSuperAdminsJerarquiaCounters = [],
   saOptions = [],
   selectedSaId,
@@ -116,7 +116,7 @@ export function ReglasActualizarSaAlcancePanel({
         Actualizar regla · alcance SuperAdmin (JWT)
       </p>
       <p className="text-[11px] leading-snug text-foreground/80">
-        Elige un SuperAdmin de tu alcance (ancestros + descendientes en tenantJerarquiaCounter) y un tenant global para consultar la regla parametrizada.
+        Elige un SuperAdmin de tu alcance para consultar la regla de su rama.
       </p>
 
       <div>

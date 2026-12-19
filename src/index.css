@@ -479,3 +479,26 @@
   }
 }
 
+
+/*
+ * Texto enriquecido de Publicidad: el editor guarda el tamaño de letra inline (hasta 32px). El interlineado
+ * debe ser proporcional a ese tamaño (nunca fijo en px/rem) para que las líneas no se monten.
+ */
+.texto-enriquecido {
+  overflow-wrap: break-word;
+}
+
+.texto-enriquecido * {
+  line-height: inherit !important;
+}
+
+/* En celular se limita el tamaño elegido en el editor para que el texto no quede amontonado. */
+@media (max-width: 639px) {
+  .texto-enriquecido--cuerpo :is([style*="font-size"], font[size]) {
+    font-size: 1rem !important;
+  }
+
+  .texto-enriquecido--titulo :is([style*="font-size: 32px"], font[size="6"], font[size="7"]) {
+    font-size: 1.625rem !important;
+  }
+}

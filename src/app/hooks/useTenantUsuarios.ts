@@ -1,3 +1,4 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
@@ -46,13 +47,16 @@ export const useTenantUsuarios = () => {
     const [errorSincronizarGlobalCanReferir, setErrorSincronizarGlobalCanReferir] = useState<Error | null>(null);
 
     // --- LÓGICA DE CARGA DE JERARQUÍA ---
+    const lectura = useLecturaVigente();
     const fetchJerarquia = useCallback(async () => {
+        const vigente = lectura.iniciar();
         try {
             setLoadingJerarquia(true);
             setErrorJerarquia(null);
             const data = await getJerarquiaUsuarios({ useAuth: Boolean(token), forceRefresh: true });
-            setJerarquia(data);
+            if (vigente()) setJerarquia(data);
         } catch (err: any) {
+            if (!vigente()) return;
             const status = err?.status ?? err?.response?.status ?? null;
             if (status === 401) {
                 setJerarquia(null);
@@ -60,11 +64,12 @@ export const useTenantUsuarios = () => {
                 setErrorJerarquia(err as Error);
             }
         } finally {
-            setLoadingJerarquia(false);
+            if (vigente()) setLoadingJerarquia(false);
         }
-    }, [token]);
+    }, [token, lectura]);
 
     useEffect(() => {
+        setJerarquia(null);
         fetchJerarquia();
     }, [fetchJerarquia]);
 

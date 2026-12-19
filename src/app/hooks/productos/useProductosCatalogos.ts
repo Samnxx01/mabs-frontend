@@ -108,7 +108,17 @@ export function useProductosCatalogos({ categorias, setCategorias, tiposProducto
 
     const eliminarCategoria = async (categoria: BackendCategoria): Promise<void> => {
         const id = backendId(categoria);
-        if (!window.confirm(`¿Eliminar la categoría "${categoria.nombre}"? Solo se permite si no tiene subcategorías, productos ni reglas contables asociadas.`))
+        const confirmacion = await Swal({
+            title: '¿Eliminar categoría?',
+            text: `Se eliminará la categoría "${categoria.nombre}". Solo se permite si no tiene subcategorías, productos ni reglas contables asociadas.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Eliminar',
+            cancelButtonText: 'Cancelar',
+            focusCancel: true,
+            target: document.activeElement?.closest('[role="dialog"]') as HTMLElement || document.body,
+        });
+        if (!confirmacion.isConfirmed)
             return;
         try {
             setCategoriaEliminandoId(id);

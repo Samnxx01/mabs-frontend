@@ -11,12 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Loader2, Plus, RefreshCw, Tag, AlertCircle, Pencil, Eye, CheckCircle2, XCircle, DollarSign, ListFilter, Trash2 } from 'lucide-react';
 import { fmt, fmtFecha, FieldWrapper, WidgetHelpButton, SelectTipoPago, SelectTipoProducto, SelectMetodoPago } from '../ConfiguracionMembresiaPartes';
+import { AYUDA_COMPRA_MEMBRESIA } from '../ayudaCompraMembresia';
 import type { ConfiguracionMembresiaEstado } from '@/app/hooks/useConfiguracionMembresia';
 
-type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioCrear' | 'loadingAccion' | 'errorMsg' | 'formCrear' | 'monedas' | 'loadingMonedas' | 'tiposPago' | 'tiposProducto' | 'metodosPago' | 'referidoresAprobacion' | 'politicasAprobacion' | 'loadingAprobacion' | 'loadingOpcionesPago' | 'setModalTipoPago' | 'vigencias' | 'setModalVigencia' | 'setDetalleVisibleId' | 'membresias' | 'loadingMembresias' | 'loadingReglasContables' | 'reglasContables' | 'cargarMembresias' | 'eliminarParametrizacion' | 'cambiarSincronizacion' | 'abrirEditar' | 'handleCrear' | 'handleCrearParametrizacion' | 'updateCrear'>;
+type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioCrear' | 'loadingAccion' | 'errorMsg' | 'formCrear' | 'monedas' | 'loadingMonedas' | 'tiposPago' | 'tiposProducto' | 'metodosPago' | 'referidoresAprobacion' | 'politicasAprobacion' | 'referidoresConMembresia' | 'loadingAprobacion' | 'loadingOpcionesPago' | 'setModalTipoPago' | 'vigencias' | 'setModalVigencia' | 'setDetalleVisibleId' | 'membresias' | 'loadingMembresias' | 'loadingReglasContables' | 'reglasContables' | 'cargarMembresias' | 'eliminarParametrizacion' | 'cambiarSincronizacion' | 'abrirEditar' | 'handleCrear' | 'handleCrearParametrizacion' | 'updateCrear'>;
 
 /** Sección de configuración de membresías (ConfiguracionMembresiaPanel); solo pinta con el estado que le entrega `useConfiguracionMembresia`. */
-export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingAccion, errorMsg, formCrear, monedas, loadingMonedas, tiposPago, tiposProducto, metodosPago, referidoresAprobacion, politicasAprobacion, loadingAprobacion, loadingOpcionesPago, setModalTipoPago, vigencias, setModalVigencia, setDetalleVisibleId, membresias, loadingMembresias, loadingReglasContables, reglasContables, cargarMembresias, eliminarParametrizacion, cambiarSincronizacion, abrirEditar, handleCrear, handleCrearParametrizacion, updateCrear }: Props) {
+export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingAccion, errorMsg, formCrear, monedas, loadingMonedas, tiposPago, tiposProducto, metodosPago, referidoresAprobacion, politicasAprobacion, referidoresConMembresia, loadingAprobacion, loadingOpcionesPago, setModalTipoPago, vigencias, setModalVigencia, setDetalleVisibleId, membresias, loadingMembresias, loadingReglasContables, reglasContables, cargarMembresias, eliminarParametrizacion, cambiarSincronizacion, abrirEditar, handleCrear, handleCrearParametrizacion, updateCrear }: Props) {
   return (
       <Card className="border border-border/50 shadow-sm">
           {/* Header */}
@@ -59,9 +60,11 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                           description="Crea una membresía para el usuario invitado utilizando tu sesión activa."
                           steps={[
                               'Escribe el correo electrónico del usuario que recibirá la membresía.',
-                              'Verifica que el correo sea correcto y que tu sesión continúe activa.',
-                              'Pulsa Comprar membresía para completar la asignación.',
+                              'Deja el referidor predeterminado o elige uno con membresía activa.',
+                              'Si ya recibiste el dinero, marca «Pago en efectivo recibido».',
+                              'Pulsa Comprar membresía o Aprobar membresía.',
                           ]}
+                          secciones={AYUDA_COMPRA_MEMBRESIA}
                       />
                   </div>
                   <FieldWrapper label="Email del invitado" required>
@@ -72,6 +75,16 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                           onChange={e => updateCrear('emailInvitado', e.target.value)}
                           className="h-9 text-sm"
                       />
+                  </FieldWrapper>
+                  <FieldWrapper label="Referidor (con membresía activa)">
+                      <Select value={formCrear.referidorId || 'predeterminado'} onValueChange={v => updateCrear('referidorId', v === 'predeterminado' ? '' : v)} disabled={!!loadingAccion || loadingAprobacion}>
+                          <SelectTrigger className="h-9 text-sm" aria-label="Referidor"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="predeterminado">Predeterminado (USER_REFERIDOS_PADRE)</SelectItem>
+                              {referidoresConMembresia.map(r => <SelectItem key={r.id} value={r.id}>{r.nombre ? `${r.nombre} · ${r.correo}` : r.correo}</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                      {formCrear.referidorId && !formCrear.pagoEfectivoRecibido && <p role="alert" className="text-xs text-destructive">Para usar este referidor marca «Pago en efectivo recibido».</p>}
                   </FieldWrapper>
                   <div className="flex items-start gap-2 rounded-md border border-border/70 bg-muted/20 p-3">
                       <Checkbox
@@ -90,7 +103,9 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                       </div>
                   </div>
                   <div className="rounded-md border border-border/70 bg-muted/20 p-3 text-xs">
-                          {loadingAprobacion ? (
+                          {formCrear.referidorId ? (
+                              <p className="text-muted-foreground">La compra y su comisión quedarán a nombre del referidor seleccionado.</p>
+                          ) : loadingAprobacion ? (
                               <span className="flex items-center gap-2 text-muted-foreground"><Precarga variante="linea" mensaje="Validando USER_REFERIDOS_PADRE y su política activa" /></span>
                           ) : referidoresAprobacion.length === 1 && politicasAprobacion.length === 1 ? (
                               <div className="space-y-1">
@@ -105,7 +120,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                   <GovernedButton actionId={formCrear.pagoEfectivoRecibido ? 'membership.cash.approve' : 'membership.purchase'}
                       size="sm" variant="outline"
                       onClick={handleCrear}
-                      disabled={!!loadingAccion || loadingAprobacion || referidoresAprobacion.length !== 1 || politicasAprobacion.length !== 1}
+                      disabled={!!loadingAccion || loadingAprobacion || (formCrear.referidorId ? !formCrear.pagoEfectivoRecibido : referidoresAprobacion.length !== 1 || politicasAprobacion.length !== 1)}
                       className="gap-2"
                   >
                       {loadingAccion === 'crear'

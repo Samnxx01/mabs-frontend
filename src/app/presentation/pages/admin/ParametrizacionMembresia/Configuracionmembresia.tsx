@@ -30,6 +30,7 @@ export default function ConfiguracionMembresia() {
         metodosPago,
         referidoresAprobacion,
         politicasAprobacion,
+        referidoresConMembresia,
         loadingAprobacion,
         loadingOpcionesPago,
         modalTipoPago,
@@ -78,7 +79,7 @@ export default function ConfiguracionMembresia() {
     } = useConfiguracionMembresia();
     return (
         <>
-            <ConfiguracionMembresiaPanel actualizarBeneficioCrear={actualizarBeneficioCrear} loadingAccion={loadingAccion} errorMsg={errorMsg} formCrear={formCrear} monedas={monedas} loadingMonedas={loadingMonedas} tiposPago={tiposPago} tiposProducto={tiposProducto} metodosPago={metodosPago} referidoresAprobacion={referidoresAprobacion} politicasAprobacion={politicasAprobacion} loadingAprobacion={loadingAprobacion} loadingOpcionesPago={loadingOpcionesPago} setModalTipoPago={setModalTipoPago} vigencias={vigencias} setModalVigencia={setModalVigencia} setDetalleVisibleId={setDetalleVisibleId} membresias={membresias} loadingMembresias={loadingMembresias} loadingReglasContables={loadingReglasContables} reglasContables={reglasContables} cargarMembresias={cargarMembresias} eliminarParametrizacion={eliminarParametrizacion} cambiarSincronizacion={cambiarSincronizacion} abrirEditar={abrirEditar} handleCrear={handleCrear} handleCrearParametrizacion={handleCrearParametrizacion} updateCrear={updateCrear} />
+            <ConfiguracionMembresiaPanel referidoresConMembresia={referidoresConMembresia} actualizarBeneficioCrear={actualizarBeneficioCrear} loadingAccion={loadingAccion} errorMsg={errorMsg} formCrear={formCrear} monedas={monedas} loadingMonedas={loadingMonedas} tiposPago={tiposPago} tiposProducto={tiposProducto} metodosPago={metodosPago} referidoresAprobacion={referidoresAprobacion} politicasAprobacion={politicasAprobacion} loadingAprobacion={loadingAprobacion} loadingOpcionesPago={loadingOpcionesPago} setModalTipoPago={setModalTipoPago} vigencias={vigencias} setModalVigencia={setModalVigencia} setDetalleVisibleId={setDetalleVisibleId} membresias={membresias} loadingMembresias={loadingMembresias} loadingReglasContables={loadingReglasContables} reglasContables={reglasContables} cargarMembresias={cargarMembresias} eliminarParametrizacion={eliminarParametrizacion} cambiarSincronizacion={cambiarSincronizacion} abrirEditar={abrirEditar} handleCrear={handleCrear} handleCrearParametrizacion={handleCrearParametrizacion} updateCrear={updateCrear} />
 
             <MembresiaDetalleDialog id={detalleVisibleId} onClose={() => setDetalleVisibleId(null)} tiposPago={tiposPago} tiposProducto={tiposProducto} metodosPago={metodosPago} />
 

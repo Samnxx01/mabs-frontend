@@ -102,7 +102,7 @@ export function MarcoPermisosPageHeader({
           variant="secondary"
           size="sm"
           onClick={onSincronizar}
-          disabled={syncing || saving || !hasMarco}
+          disabled={syncing || saving || marcoLoading || !hasMarco}
         >
           {syncing ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -111,7 +111,7 @@ export function MarcoPermisosPageHeader({
           )}
           Sincronizar mi sesión
         </Button>
-        <Button type="button" size="sm" onClick={onGuardar} disabled={saving || syncing}>
+        <Button type="button" size="sm" onClick={onGuardar} disabled={saving || syncing || marcoLoading}>
           {saving ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (

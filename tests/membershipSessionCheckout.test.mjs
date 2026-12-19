@@ -4,11 +4,15 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
+const adapterCode = ts.transpileModule(readFileSync('src/app/services/membresia/crearCompraMembresiaService.ts', 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ');
+
 const code = ts.transpileModule(readFileSync('src/app/hooks/useMembershipPaymentForm.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ').replace(/import\.meta\.env/g, '({})');
 
-function hook({ session = 'sesion', loggedIn = true, email = 'cuenta@ejemplo.com' } = {}) {
+function hook({ session = 'sesion', loggedIn = true, email = 'cuenta@ejemplo.com', responder } = {}) {
   const states = [];
   const requests = [];
   const errors = [];
@@ -45,9 +49,9 @@ function hook({ session = 'sesion', loggedIn = true, email = 'cuenta@ejemplo.com
     persistMembershipPaymentReturn: () => {},
     TOKEN_CENTINELA: 'cookie',
     sessionStorage: { getItem: () => '' },
-    axiosClient: { post: async (...args) => { requests.push(args); return { status: 201, data: { success: true, reference: 'pago', status: 'PENDING' } }; } },
+    axiosClient: { post: async (...args) => { requests.push(args); return responder ? responder(...args) : { status: 201, data: { success: true, reference: 'pago', status: 'PENDING' } }; } },
   });
-  vm.runInContext(`${code}\nglobalThis.hook = useMembershipPaymentForm;`, context);
+  vm.runInContext(`${adapterCode}\n${code}\nglobalThis.hook = useMembershipPaymentForm;`, context);
   const renderUna = () => {
     cursor = 0;
     refCursor = 0;
@@ -150,4 +154,19 @@ test('el checkout invitado ignora una sesión anterior y conserva únicamente la
   assert.equal(config.headers.referidos, 'referido');
   assert.equal(config.headers.Authorization, undefined);
   assert.equal(config.headers.metasploit, undefined);
+});
+
+test('doble clic antes del render solo envia una compra y libera el bloqueo al fallar', async () => {
+  let rechazar;
+  const api = hook({ responder: () => new Promise((_, reject) => { rechazar = reject; }) });
+  const form = api.render();
+  const primero = form.handlePayment();
+  await form.handlePayment();
+  assert.equal(api.requests.length, 1);
+  rechazar(new Error('fallo simulado'));
+  await primero;
+  const reintento = form.handlePayment();
+  assert.equal(api.requests.length, 2);
+  rechazar(new Error('segundo fallo simulado'));
+  await reintento;
 });

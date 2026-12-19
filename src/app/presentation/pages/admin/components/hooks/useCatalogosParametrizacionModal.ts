@@ -14,7 +14,7 @@ export function useCatalogosParametrizacionModal(props: Props) {
 
   const [grupos, setGrupos] = useState<string[]>([]);
 
-  const [grupo, setGrupo] = useState('');
+  const [grupo, setGrupo] = useState(props.grupoInicial ?? '');
 
   const [valores, setValores] = useState<CatalogoValor[]>([]);
 

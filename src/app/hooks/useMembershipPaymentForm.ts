@@ -2,7 +2,7 @@ import { obtenerConfiguracionPublica } from '@/app/services/configuracionPublica
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTurnstile, type TurnstileGate } from '@/app/hooks/useTurnstile';
-import { axiosClient } from '@/app/services/api';
+import { enviarCompraMembresia } from '@/app/services/membresia/crearCompraMembresiaService';
 import { tokenizarTarjetaWompi } from '@/app/services/wompiTokenizacionService';
 import type { ResultadoPago } from '@/app/types/resultadoPago';
 import { getPrivateHomeRoute } from '@/app/services/routeService';
@@ -91,7 +91,7 @@ function wompiStatusToEstado(status: string): 'aprobada' | 'pendiente' | 'rechaz
 
 /**
  * Capas y carga: sin peticiones al montar. Al pagar: tokeniza la tarjeta (wompiTokenizacionService) y envia
- * POST /api/membresia/seguridad/crear/{crearmembresia|mi-membresia}/{token} con el cliente HTTP directamente (sin service). El frontend no consume la ruta de creacion de pago de /api/wompi.
+ * POST /api/membresia/seguridad/crear/{crearmembresia|mi-membresia}/{token} mediante crearCompraMembresiaService.
  */
 export function useMembershipPaymentForm({
   initialFormData,
@@ -112,6 +112,7 @@ export function useMembershipPaymentForm({
   const [loading, setLoading] = useState<boolean>(false);
   const [formDataGuardado, setFormData] = useState<MembershipPaymentFormData>(initialFormData);
   const correoEditado = useRef(false);
+  const pagoEnCurso = useRef(false);
   const formData = formDataGuardado;
   const compraConSesion = sesionDisponible && Boolean(correoSesion.trim())
     && formData.personalInfo.email.trim().toLowerCase() === correoSesion.trim().toLowerCase();
@@ -197,6 +198,7 @@ export function useMembershipPaymentForm({
   };
 
   const handlePayment = async (): Promise<void> => {
+    if (pagoEnCurso.current) return;
     if (compraConSesion && (!correoSesion || !getAuthToken())) {
       toast.error('Tu sesión no está disponible. Inicia sesión para comprar tu membresía.');
       return;
@@ -220,6 +222,7 @@ export function useMembershipPaymentForm({
       return;
     }
 
+    pagoEnCurso.current = true;
     setLoading(true);
     try {
       let paymentData: any = {
@@ -329,24 +332,20 @@ export function useMembershipPaymentForm({
         paymentHeaders['x-guest-session-id'] = guestSessionId;
       }
 
-      const response = await axiosClient.post(
-        `${API_BASE_URL}/membresia/seguridad/crear/${compraConSesion ? 'mi-membresia' : 'crearmembresia'}/${token}`,
-        {
+      const response = await enviarCompraMembresia({
+        apiBaseUrl: API_BASE_URL, compraConSesion, token,
+        payload: {
           ...paymentData,
           turnstileToken: captcha.token,
           membresiaId: planId,
           ...(membresiaOrigenId ? { membresiaOrigenId, cotizacionRenovacion } : {}),
           ...(guestSessionId ? { guestSessionId } : {}),
         },
-        {
-          headers: paymentHeaders,
-          validateStatus: () => true,
-        }
-      );
+        headers: paymentHeaders,
+      });
 
       const responseOk = response.status >= 200 && response.status < 300;
       const data = response.data;
-      console.log('Respuesta del servidor:', data);
 
       if (!responseOk || data.success === false) {
         throw new Error(data.msg || data.message || `Error ${response.status}`);
@@ -435,6 +434,7 @@ export function useMembershipPaymentForm({
       console.error('Error en el pago:', error);
       toast.error(error.message || 'Error al procesar el pago. Intenta nuevamente.');
     } finally {
+      pagoEnCurso.current = false;
       // El token de Turnstile es de un solo uso: cualquier reintento exige una verificación nueva.
       captcha.reset();
       setLoading(false);

@@ -231,10 +231,10 @@ export const postMembresiaSeguridadCrearCrearmembresia = (token: string, formCre
  * Endpoint: POST /api/membresia/seguridad/aprobacion-efectivo
  * Usado por: useConfiguracionMembresia (via membresiaConfiguracionService#crearCompraMembresia)
  */
-export const postMembresiaSeguridadAprobacionEfectivo = (emailInvitado: string) =>
+export const postMembresiaSeguridadAprobacionEfectivo = (emailInvitado: string, referidorId?: string) =>
     apiFetch('/api/membresia/seguridad/aprobacion-efectivo', {
         method: 'POST',
-        body: { emailInvitado: emailInvitado.trim() },
+        body: { emailInvitado: emailInvitado.trim(), ...(referidorId ? { referidorId } : {}) },
     });
 
 /**

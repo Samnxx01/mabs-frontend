@@ -1,3 +1,4 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useCorporativoRealtime } from '@/app/realtime/useCorporativoRealtime';
 import { colectarTodasOpcionesPerfilCorporativo, fetchPerfilCorporativoDetallePorId, fetchPerfilesCorporativosCompletos, fetchPerfilesCorporativosScopeOpciones, perfilCorporativoCoincideId, PERFIL_CORPORATIVO_NUEVO_ID, resolvePerfilCorporativoApiId, resolvePerfilCorporativoScopeJwt, type PerfilCorporativoScopeOpcion } from '@/app/services/routesService';
@@ -72,7 +73,10 @@ export function usePerfilCorporativo() {
   }, []);
 
 
+  const lecturaCatalogos = useLecturaVigente();
+  const lecturaPerfil = useLecturaVigente();
   const fetchCatalogos = async () => {
+    const vigente = lecturaCatalogos.iniciar();
     try {
       const [repsRes, socRes, dirRes] = await Promise.all([
         getConfigListarRepresenteEmpresarial(),
@@ -80,19 +84,21 @@ export function usePerfilCorporativo() {
         getConfigParametrizacionDireccionCoporativa(),
       ]);
 
+      if (!vigente()) return;
       setRepresentantes(repsRes?.representantes || []);
       setTiposSociedad(Array.isArray(socRes?.sociedades) ? socRes.sociedades : []);
       setDirecciones(dirRes?.direcciones || []);
     } catch (err) {
-      console.error('Error cargando catalogos:', err);
+      if (!vigente()) return;
       toast.error('Error al cargar catalogos');
     }
   };
 
 
-  const fetchPerfilLegacy = async (): Promise<Record<string, unknown> | null> => {
+  const fetchPerfilLegacy = async (vigente: () => boolean): Promise<Record<string, unknown> | null> => {
     const res = await getListarUserCoporativoPerfilPublico();
 
+    if (!vigente()) return null;
     if (res?.ok && res?.perfil) {
       aplicarPerfilAlEstado(res.perfil);
       return res.perfil as Record<string, unknown>;
@@ -107,15 +113,19 @@ export function usePerfilCorporativo() {
 
 
   const fetchPerfil = useCallback(async () => {
+    const vigente = lecturaPerfil.iniciar();
+    setLoadingPerfilDetalle(false);
     setLoading(true);
     setLoadingPerfilesScope(true);
 
     try {
       const scope = resolvePerfilCorporativoScopeJwt(user);
       let { opciones, selectorEditable, modo, perfilPreferidoId } = await fetchPerfilesCorporativosScopeOpciones(scope);
+      if (!vigente()) return;
 
       if (!opciones.length) {
         const todas = await colectarTodasOpcionesPerfilCorporativo();
+        if (!vigente()) return;
         if (todas.length) {
           opciones = todas;
           modo = scope.tenantCorporativoId ? 'tenant_corporativo' : 'catalogo_completo';
@@ -124,7 +134,8 @@ export function usePerfilCorporativo() {
       }
 
       if (modo === 'legacy' || opciones.length === 0) {
-        const legacyPerfil = await fetchPerfilLegacy();
+        const legacyPerfil = await fetchPerfilLegacy(vigente);
+        if (!vigente()) return;
         if (legacyPerfil?._id) {
           const opLegacy = opcionDesdePerfil(legacyPerfil);
           setPerfilesScopeOpciones([opLegacy]);
@@ -144,6 +155,7 @@ export function usePerfilCorporativo() {
       setScopeModo(modo);
       setSelectorPerfilEditable(selectorEditable);
       const perfilesCompletos = await fetchPerfilesCorporativosCompletos();
+      if (!vigente()) return;
       const idsScope = new Set(opciones.map((o) => o.id));
       const perfilesFiltrados =
         modo === 'catalogo_completo'
@@ -186,6 +198,7 @@ export function usePerfilCorporativo() {
         setModoRegistroNuevo(false);
       } else if (preferido) {
         const detalle = await fetchPerfilCorporativoDetallePorId(preferido, perfilesFiltrados);
+        if (!vigente()) return;
         if (detalle) {
           setPerfilesEnScopeCache((prev) => {
             const exists = prev.some((p) => perfilCorporativoCoincideId(p, preferido));
@@ -196,7 +209,9 @@ export function usePerfilCorporativo() {
         } else {
           setSelectedPerfilScopeId(preferido);
           selectedPerfilRef.current = preferido;
-          setPerfilId(preferido);
+          setPerfil(null);
+          setPerfilId(null);
+          setUpdateForm(initialFormState);
           setModoRegistroNuevo(false);
         }
       } else {
@@ -207,7 +222,7 @@ export function usePerfilCorporativo() {
         setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
       }
     } catch (err: unknown) {
-      console.error('Error cargando perfil:', err);
+      if (!vigente()) return;
       const message = err instanceof Error ? err.message : '';
       if (message.includes('no encontrado') || message.includes('404')) {
         setPerfil(null);
@@ -218,18 +233,25 @@ export function usePerfilCorporativo() {
         toast.error('Error al cargar el perfil');
       }
     } finally {
-      setLoading(false);
-      setLoadingPerfilesScope(false);
+      if (vigente()) {
+        setLoading(false);
+        setLoadingPerfilesScope(false);
+      }
     }
-  }, [user, aplicarPerfilAlEstado]);
+  }, [user, aplicarPerfilAlEstado, lecturaPerfil]);
 
 
   const handleCambioPerfilScope = async (id: string, contexto: 'vista' | 'edicion' = 'vista') => {
+    const vigente = lecturaPerfil.iniciar();
+    setLoading(false);
+    setLoadingPerfilesScope(false);
+    setLoadingPerfilDetalle(false);
+    setPerfil(null);
+    setPerfilId(null);
+    setUpdateForm(initialFormState);
     if (id === PERFIL_CORPORATIVO_NUEVO_ID) {
       selectedPerfilRef.current = null;
       setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-      setPerfil(null);
-      setPerfilId(null);
       setModoRegistroNuevo(true);
       setForm(initialFormState);
       if (contexto === 'edicion') {
@@ -244,6 +266,7 @@ export function usePerfilCorporativo() {
     setLoadingPerfilDetalle(true);
     try {
       const detalle = await fetchPerfilCorporativoDetallePorId(id, perfilesEnScopeCache);
+      if (!vigente()) return;
       if (detalle) {
         setPerfilesEnScopeCache((prev) => {
           const exists = prev.some((p) => perfilCorporativoCoincideId(p, id));
@@ -253,14 +276,16 @@ export function usePerfilCorporativo() {
         return;
       }
 
-      toast.error('No se pudo cargar el perfil seleccionado');
-      setModoRegistroNuevo(true);
+      throw new Error('Perfil no disponible');
+    } catch {
+      if (!vigente()) return;
+      selectedPerfilRef.current = null;
       setSelectedPerfilScopeId(PERFIL_CORPORATIVO_NUEVO_ID);
-    } catch (err: unknown) {
-      console.error('Error cargando perfil del scope:', err);
+      setModoRegistroNuevo(true);
+      setIsUpdateModalOpen(false);
       toast.error('Error al cargar el perfil seleccionado');
     } finally {
-      setLoadingPerfilDetalle(false);
+      if (vigente()) setLoadingPerfilDetalle(false);
     }
   };
 
@@ -272,20 +297,17 @@ export function usePerfilCorporativo() {
 
   // Catalogos (representantes/sociedades/direcciones) en vivo; el perfil solo se recarga si no hay edicion abierta.
   useCorporativoRealtime(async (evento) => {
+    const vigente = lecturaPerfil.actual();
     await fetchCatalogos();
-    if (evento.scopes.includes('perfil') && !isUpdateModalOpen && user) await fetchPerfil();
+    if (vigente() && evento.scopes.includes('perfil') && !isUpdateModalOpen && user) await fetchPerfil();
   }, ['representantes', 'sociedades', 'perfil']);
 
 
-  useEffect(() => {
-    if (!perfil) return;
-    setUpdateForm(perfilToUpdateForm(perfil));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-sincronizar selects cuando llegan catálogos
-  }, [perfil, representantes, tiposSociedad, direcciones]);
+
 
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { lecturaPerfil.invalidar(); return; }
     void fetchPerfil();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recargar solo al cambiar scope JWT
   }, [
@@ -351,7 +373,7 @@ export function usePerfilCorporativo() {
   const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!perfilId) {
+    if (loadingPerfilDetalle || loadingPerfilesScope || !perfilId || perfilId !== selectedPerfilScopeId) {
       toast.error('No se encontro el ID del perfil');
       return;
     }

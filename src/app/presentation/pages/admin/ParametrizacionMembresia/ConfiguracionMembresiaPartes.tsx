@@ -63,10 +63,13 @@ export function WidgetHelpButton({
     title,
     description,
     steps,
+    secciones = [],
 }: {
     title: string;
     description: string;
     steps: string[];
+    /** Detalle adicional agrupado por tema; el contenido se desplaza si no cabe. */
+    secciones?: { titulo: string; puntos: string[] }[];
 }) {
     return (
         <Popover>
@@ -82,7 +85,7 @@ export function WidgetHelpButton({
                     <span className="hidden sm:inline">Ayuda</span>
                 </GovernedButton>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
+            <PopoverContent align="end" className={`${secciones.length ? 'w-96 max-h-[70vh] overflow-y-auto' : 'w-80'} max-w-[calc(100vw-2rem)]`}>
                 <PopoverHeader>
                     <PopoverTitle className="text-sm">{title}</PopoverTitle>
                         <div className="space-y-3 pt-1 text-xs leading-relaxed text-muted-foreground">
@@ -90,6 +93,10 @@ export function WidgetHelpButton({
                             <ol className="list-decimal space-y-1.5 pl-4">
                                 {steps.map(step => <li key={step}>{step}</li>)}
                             </ol>
+                            {secciones.map(seccion => <section key={seccion.titulo} className="space-y-1">
+                                <h4 className="font-semibold text-foreground">{seccion.titulo}</h4>
+                                <ul className="list-disc space-y-1 pl-4">{seccion.puntos.map(punto => <li key={punto}>{punto}</li>)}</ul>
+                            </section>)}
                         </div>
                 </PopoverHeader>
             </PopoverContent>

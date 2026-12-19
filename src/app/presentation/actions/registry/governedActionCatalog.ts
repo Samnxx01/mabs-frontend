@@ -154,6 +154,7 @@ export const APPROVED_ORDERS_ACTION_IDS = {
   VIEW_DETAIL: 'approved-orders.detail.view',
   VIEW_INVOICE: 'approved-orders.invoice.view',
   DOWNLOAD_INVOICE: 'approved-orders.invoice.download',
+  VIEW_CUSTOMER_PURCHASES: 'approved-orders.customer-purchases.view',
 } as const satisfies Record<string, ActionId>;
 
 /** Módulo Publicidad: contenido del modal de inicio y de las secciones de página. */
@@ -307,6 +308,7 @@ export const GOVERNED_ACTION_CATALOG = [
   governedAction(APPROVED_ORDERS_ACTION_IDS.CREATE_MANUAL_INVOICE, 'Crear factura manual', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'CREATE', 'Abre el flujo para crear una factura manual.'),
   governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_PAYMENT_AUDIT, 'Auditoría de pagos', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'VIEW', 'Consulta la auditoría de pagos de productos.'),
   governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_REFERENCED_SALES, 'Ventas referenciadas', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'VIEW', 'Consulta las ventas referenciadas y su estado.'),
+  governedAction(APPROVED_ORDERS_ACTION_IDS.VIEW_CUSTOMER_PURCHASES, 'Compras por cliente', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'VIEW', 'Consulta y exporta cuánto compra cada cliente y qué productos repite.'),
   governedAction(APPROVED_ORDERS_ACTION_IDS.MANAGE_THIRD_PARTIES, 'Administrar terceros', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'operations', 'Operaciones', 'UPDATE', 'Consulta y administra los terceros asociados.'),
   governedAction(APPROVED_ORDERS_ACTION_IDS.SEARCH, 'Buscar pedidos aprobados', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'query', 'Consulta', 'VIEW', 'Filtra los pedidos aprobados.'),
   governedAction(APPROVED_ORDERS_ACTION_IDS.REFRESH, 'Actualizar pedidos aprobados', 'approved-orders', 'Pedidos aprobados', '/admin/pedidos-aprobados', 'query', 'Consulta', 'VIEW', 'Recarga pedidos y métricas aprobadas.'),

@@ -1,3 +1,4 @@
+import { crearCacheDeSesion } from '@/app/services/gobernanza/support/cacheSesion';
 import { apiFetch } from './api';
 import { encodePublicIdForPath } from '@/app/utils/entityPublicId';
 import { normalizarPoliticasJson } from '@/app/utils/normalizarPoliticasJson';
@@ -221,12 +222,13 @@ export async function validarPoliticasJson(datos: unknown): Promise<VistaPreviaP
 
 export async function reemplazarPoliticasJson(datos: unknown, revision: string): Promise<VistaPreviaPoliticasJson> {
   const response = await apiFetch(`${BASE}/importacion/reemplazar`, { method: 'POST', body: { archivoJson: JSON.stringify(normalizarPoliticasJson(datos)), revision } });
+  invalidarCatalogoPoliticasRuntime();
   return response.data;
 }
 
 // ─── Cache de promesas para /catalogo (TTL 30 s) ────────────────────────────
 const CATALOGO_TTL_MS = 30_000;
-const _catalogoCache = new Map<string, { at: number; promise: Promise<PoliticaRuntime[]> }>();
+const _catalogoCache = crearCacheDeSesion<string, { at: number; promise: Promise<PoliticaRuntime[]> }>();
 
 export async function fetchPoliticasRuntimeCatalogo(params: { dominio?: string; tipo?: string } = {}): Promise<PoliticaRuntime[]> {
   const q = new URLSearchParams();
@@ -281,6 +283,7 @@ export async function actualizarPoliticaRuntime(
   });
   const politica = (res as { politica?: PoliticaRuntime })?.politica;
   if (!politica) throw new Error('No se pudo actualizar la política runtime');
+  invalidarCatalogoPoliticasRuntime();
   return politica;
 }
 
@@ -294,6 +297,7 @@ export async function actualizarPoliticaRuntimePorId(
   });
   const politica = (res as { politica?: PoliticaRuntime })?.politica;
   if (!politica) throw new Error('No se pudo actualizar la política runtime');
+  invalidarCatalogoPoliticasRuntime();
   return politica;
 }
 
@@ -301,6 +305,7 @@ export async function eliminarPoliticaRuntime(id: string): Promise<PoliticaRunti
   const res = await apiFetch(`${BASE}/politica-id/${encodePublicIdForPath(id)}`, { method: 'DELETE' });
   const politica = (res as { politica?: PoliticaRuntime })?.politica;
   if (!politica) throw new Error('No se pudo eliminar la política runtime');
+  invalidarCatalogoPoliticasRuntime();
   return politica;
 }
 

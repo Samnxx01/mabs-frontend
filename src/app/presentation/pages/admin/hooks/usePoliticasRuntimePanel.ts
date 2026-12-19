@@ -1,6 +1,8 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { actualizarPoliticaRuntime, actualizarPoliticaRuntimePorId, eliminarPoliticaRuntime, eliminarPoliticaRuntimeCatalogoItem, fetchPoliticasRuntimeCatalogo, fetchPoliticasRuntimeOpciones, guardarPoliticaRuntimeCatalogoItem, simularPoliticaRuntime, type GuardarCatalogoItemPayload, type PoliticaRuntime, type PoliticaRuntimeApisDominio, type PoliticaRuntimeCatalogoCategoria, type PoliticaRuntimeCatalogoItem, type PoliticaRuntimeComportamientoCatalogoItem, type PoliticaRuntimeDecision, type PoliticaRuntimeOpciones, type PoliticaRuntimeBypassAlcanceOpcion } from '@/app/services/politicasRuntimeService';
+import { invalidarCatalogoPoliticasRuntime, actualizarPoliticaRuntime, actualizarPoliticaRuntimePorId, eliminarPoliticaRuntime, eliminarPoliticaRuntimeCatalogoItem, fetchPoliticasRuntimeCatalogo, fetchPoliticasRuntimeOpciones, guardarPoliticaRuntimeCatalogoItem, simularPoliticaRuntime, type GuardarCatalogoItemPayload, type PoliticaRuntime, type PoliticaRuntimeApisDominio, type PoliticaRuntimeCatalogoCategoria, type PoliticaRuntimeCatalogoItem, type PoliticaRuntimeComportamientoCatalogoItem, type PoliticaRuntimeDecision, type PoliticaRuntimeOpciones, type PoliticaRuntimeBypassAlcanceOpcion } from '@/app/services/politicasRuntimeService';
 import { actualizarPoliticaBypassPipeline, eliminarPoliticaBypassMotorEvento, eliminarPoliticaBypassPipeline, fetchCatalogoPipeline, guardarPoliticaBypassPipeline, guardarPoliticaBypassMotorEvento, type PoliticaBypassPipelineItem, type PoliticaBypassPipeline } from '@/app/services/politicaBypassService';
 import { fetchCatalogoMotorEventosSg, guardarCatalogoMotorEventoSg, actualizarCatalogoMotorEventoSg, eliminarCatalogoMotorEventoSg, type CatalogoMotorEventoSgItem, type GuardarMotorEventoSgPayload } from '@/app/services/catalogoSegmentadoService';
 import { NUEVA_POLITICA_VALUE, CATALOGO_POLITICAS, politicaId, parseListaCsv, normalizarIdApiOpcional, normalizarIdsApi, resolverIdCatalogo, sanitizarMetadata, scopeApisDominiosIds, referenciaDePolitica, scopeEntityId, idsFromMetadata, idsFromChecked, idsCheckedExistentes, checkedFromIds, resolverScopeTipo, TIPO_ACCION, MotorEventoDraft, PipelineDraft, esPoliticaBypassLike, inferirMotorSemanticaComportamiento, resolverMotorSemanticaComportamientoUi, CatalogoItemDraft, draftVacio, siguienteOrdenCatalogo, tabDeCategoria } from './politicasRuntimePanelTipos';
@@ -100,21 +102,27 @@ export function usePoliticasRuntimePanel() {
   const [guardandoItem, setGuardandoItem] = useState(false);
 
 
+  const lectura = useLecturaVigente();
+  const lecturaOpciones = useLecturaVigente();
+  const lecturaScope = useLecturaVigente();
   const cargar = useCallback(async () => {
+    const vigente = lectura.iniciar();
+    const opcionesVigentes = lecturaOpciones.iniciar();
     setLoading(true);
     try {
       const [catalogo, opciones] = await Promise.all([
         fetchPoliticasRuntimeCatalogo(),
         fetchPoliticasRuntimeOpciones(),
       ]);
+      if (!vigente()) return;
       setPoliticas(catalogo);
-      setOpcionesRuntime(opciones);
+      if (opcionesVigentes()) setOpcionesRuntime(opciones);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo cargar políticas runtime');
+      if (vigente()) toast.error(e instanceof Error ? e.message : 'No se pudo cargar políticas runtime');
     } finally {
-      setLoading(false);
+      if (vigente()) setLoading(false);
     }
-  }, []);
+  }, [lectura, lecturaOpciones]);
 
 
   const cargarMotorEventosSg = useCallback(async () => {
@@ -139,13 +147,14 @@ export function usePoliticasRuntimePanel() {
 
   /** Recarga solo catálogos/opciones (tipos, efectos, rutas…) sin tocar la lista de políticas ni el formulario. */
   const recargarOpcionesCatalogo = useCallback(async () => {
+    const vigente = lecturaOpciones.iniciar();
     try {
       const opciones = await fetchPoliticasRuntimeOpciones();
-      setOpcionesRuntime(opciones);
+      if (vigente()) setOpcionesRuntime(opciones);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo actualizar el catálogo');
+      if (vigente()) toast.error(e instanceof Error ? e.message : 'No se pudo actualizar el catálogo');
     }
-  }, []);
+  }, [lecturaOpciones]);
 
 
   useEffect(() => {
@@ -153,11 +162,19 @@ export function usePoliticasRuntimePanel() {
   }, [cargar]);
 
 
+  useGobernanzaRealtime(({ scopes }) => {
+    if (!scopes.includes('reglas')) return;
+    invalidarCatalogoPoliticasRuntime();
+    return cargar();
+  });
+
   const politicasAgrupadas = useMemo(() => {
     const map = new Map<string, PoliticaRuntime[]>();
     politicas.forEach((p) => {
       const key = `${p.dominio || 'GENERAL'} · ${p.tipo || 'POLITICA'}`;
-      map.set(key, [...(map.get(key) ?? []), p]);
+      const grupo = map.get(key);
+      if (grupo) grupo.push(p);
+      else map.set(key, [p]);
     });
     return [...map.entries()];
   }, [politicas]);
@@ -504,25 +521,19 @@ export function usePoliticasRuntimePanel() {
 
 
   const refrescarOpcionesScope = async (): Promise<void> => {
+    const vigente = lecturaOpciones.iniciar();
+    const actual = lecturaScope.iniciar();
     setScopeRefreshing(true);
     try {
       const opciones = await fetchPoliticasRuntimeOpciones();
+      if (!vigente()) return;
       setOpcionesRuntime(opciones);
-      console.info('[PoliticasRuntime][Alcance] Opciones actualizadas', {
-        tenantSuperAdmins: opciones.tenantsScope?.tenantSuperAdmins.length ?? 0,
-        tenantGlobales: opciones.tenantsScope?.tenantGlobales.length ?? 0,
-        tenantCorporativos: opciones.tenantsScope?.tenantCorporativos.length ?? 0,
-        usuarios: opciones.usuarios.length,
-        usuariosSinAsociacion: opciones.usuarios.filter((u) => (
-          !u.tenantSuperAdminId && !u.tenantGlobalId && !u.tenantCorporativoId
-        )).map((u) => u.id),
-      });
       toast.success(`Usuarios actualizados: ${opciones.usuarios.length}`);
     } catch (e: unknown) {
-      console.error('[PoliticasRuntime][Alcance] Error al actualizar opciones', e);
+      if (!vigente()) return;
       toast.error(e instanceof Error ? e.message : 'No se pudieron actualizar los usuarios del alcance');
     } finally {
-      setScopeRefreshing(false);
+      if (actual()) setScopeRefreshing(false);
     }
   };
 

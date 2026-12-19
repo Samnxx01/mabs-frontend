@@ -1,3 +1,6 @@
+import { invalidateGobernanzaApiCache } from '@/app/services/gobernanza/support/gobernanzaApiCache';
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2 } from 'lucide-react';
 import { fetchGobernanzaModulosCatalogo } from '@/app/services/gobernanza/support/gobernanzaModuloService';
@@ -67,23 +70,36 @@ export function useGobernanzaModulosCatalogo() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const lectura = useLecturaVigente();
+  const cargar = useCallback(async () => {
+    const vigente = lectura.iniciar();
     setLoading(true);
     setError(null);
     try {
       const res = await fetchGobernanzaModulosCatalogo();
-      setModulosApi(Array.isArray(res.modulos) ? res.modulos : []);
+      if (vigente()) setModulosApi(Array.isArray(res.modulos) ? res.modulos : []);
     } catch (err: unknown) {
+      if (!vigente()) return;
       setModulosApi(null);
       setError(err instanceof Error ? err.message : 'Error al cargar módulos');
     } finally {
-      setLoading(false);
+      if (vigente()) setLoading(false);
     }
-  }, []);
+  }, [lectura]);
+
+  const refresh = useCallback(() => {
+    invalidateGobernanzaApiCache('catalogoModulos=');
+    invalidateGobernanzaApiCache('configs=');
+    return cargar();
+  }, [cargar]);
+
+  useGobernanzaRealtime(({ scopes }) => {
+    if (scopes.includes('vistas') || scopes.includes('acciones')) return refresh();
+  });
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void cargar();
+  }, [cargar]);
 
   const grid = useMemo((): GobernanzaModuloGridItem[] => {
     if (modulosApi?.length) return gridDesdeApi(modulosApi);

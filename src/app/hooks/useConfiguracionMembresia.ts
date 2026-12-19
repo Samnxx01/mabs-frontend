@@ -23,6 +23,7 @@ interface CrearForm {
     renovacion: RenovacionForm;
     emailInvitado: string;
     pagoEfectivoRecibido: boolean;
+    referidorId: string;
     nombreMembresia: string;
     descripcion: string;
     beneficios: string[];
@@ -52,6 +53,7 @@ const INITIAL_CREAR: CrearForm = {
     renovacion: renovacionVacia(),
     emailInvitado: '',
     pagoEfectivoRecibido: false,
+    referidorId: '',
     nombreMembresia: '',
     descripcion: '',
     beneficios: [...DEFAULT_MEMBERSHIP_BENEFITS],
@@ -83,6 +85,10 @@ const INITIAL_EDITAR: EditarForm = {
  * Entrega: catalogos, filas, formularios, indicadores loading* y mensajes de error. Limpia: la suscripcion realtime la retira useParametrizacionRealtime; las peticiones no se abortan (el detalle de edicion descarta respuestas obsoletas).
  */
 export function useConfiguracionMembresia() {
+    const accionEnCurso = useRef(false);
+    const edicionEnCurso = useRef(false);
+    const tipoPagoEnCurso = useRef(false);
+    const vigenciaEnCurso = useRef(false);
 
     const [loadingAccion, setLoadingAccion] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -96,6 +102,7 @@ export function useConfiguracionMembresia() {
     const [metodosPago, setMetodosPago] = useState<MetodoPagoOption[]>([]);
     const [referidoresAprobacion, setReferidoresAprobacion] = useState<ReferidorAprobacionOption[]>([]);
     const [politicasAprobacion, setPoliticasAprobacion] = useState<PoliticaAprobacionOption[]>([]);
+    const [referidoresConMembresia, setReferidoresConMembresia] = useState<{ id: string; correo: string; nombre: string }[]>([]);
     const [loadingAprobacion, setLoadingAprobacion] = useState(false);
     const [loadingOpcionesPago, setLoadingOpcionesPago] = useState(false);
     const [modalTipoPago, setModalTipoPago] = useState(false);
@@ -180,6 +187,8 @@ export function useConfiguracionMembresia() {
     const VIGENCIA_VACIA = { nombre: '', tipo: 'CON_LIMITE' as 'CON_LIMITE' | 'SIN_LIMITE', valor: '24', unidad: 'HORAS' as 'MINUTOS' | 'HORAS' | 'DIAS' };
 
     const guardarVigencia = async () => {
+        if (vigenciaEnCurso.current) return;
+        vigenciaEnCurso.current = true;
         const editando = Boolean(vigenciaEditandoId);
         try {
         await guardarVigenciaMembresia(vigenciaEditandoId, vigenciaDraft);
@@ -189,7 +198,7 @@ export function useConfiguracionMembresia() {
         await cargarVigencias();
         } catch (error: any) {
             mostrarError(error.message || (editando ? 'No se pudo actualizar la vigencia.' : 'No se pudo crear la vigencia.'));
-        }
+        } finally { vigenciaEnCurso.current = false; }
     };
 
     const editarVigencia = (v: VigenciaAtribucionRow) => {
@@ -203,6 +212,7 @@ export function useConfiguracionMembresia() {
     };
 
     const eliminarVigencia = async (v: VigenciaAtribucionRow) => {
+        if (vigenciaEnCurso.current) return;
         const confirmacion = await Swal({
             title: '¿Eliminar vigencia?',
             text: `Se eliminará "${v.nombre}". Si algún precio o enlace ya la usa, se desactivará en lugar de borrarse.`,
@@ -211,7 +221,8 @@ export function useConfiguracionMembresia() {
             confirmButtonText: 'Sí, eliminar',
             cancelButtonText: 'Cancelar',
         });
-        if (!confirmacion.isConfirmed) return;
+        if (!confirmacion.isConfirmed || vigenciaEnCurso.current) return;
+        vigenciaEnCurso.current = true;
         try {
             const res = await deleteApi(v);
             toast.success(res?.msg || 'Vigencia eliminada correctamente.');
@@ -220,18 +231,20 @@ export function useConfiguracionMembresia() {
             await cargarVigencias();
         } catch (error: any) {
             mostrarError(error.message || 'No se pudo eliminar la vigencia.');
-        }
+        } finally { vigenciaEnCurso.current = false; }
     };
 
     const cargarOpcionesAprobacion = useCallback(async () => {
         setLoadingAprobacion(true);
         try {
-            const { referidores, politicas } = await cargarAprobacionMembresia();
+            const { referidores, politicas, referidoresConMembresia: afiliados } = await cargarAprobacionMembresia();
+            setReferidoresConMembresia(afiliados);
             setReferidoresAprobacion(referidores);
             setPoliticasAprobacion(politicas);
         } catch (error: any) {
             setReferidoresAprobacion([]);
             setPoliticasAprobacion([]);
+            setReferidoresConMembresia([]);
             mostrarError(error.message || 'No se pudieron validar el referidor y sus políticas.');
         } finally {
             setLoadingAprobacion(false);
@@ -239,6 +252,8 @@ export function useConfiguracionMembresia() {
     }, []);
 
     const guardarTipoPago = async () => {
+        if (tipoPagoEnCurso.current) return;
+        tipoPagoEnCurso.current = true;
         setGuardandoTipoPago(true);
         try {
             await guardarTipoPagoMembresia(tipoPagoDraft);
@@ -249,12 +264,13 @@ export function useConfiguracionMembresia() {
         } catch (error: any) {
             mostrarError(error.message || 'No se pudo guardar el tipo de pago.');
         } finally {
+            tipoPagoEnCurso.current = false;
             setGuardandoTipoPago(false);
         }
     };
 
     const eliminarTipoPago = async (tipo: TipoPagoOption) => {
-        if (!tipo.codigo || eliminandoTipoPagoCodigo) return;
+        if (!tipo.codigo || eliminandoTipoPagoCodigo || tipoPagoEnCurso.current) return;
         const confirmacion = await Swal({
             title: '¿Eliminar tipo de pago?',
             text: `Se eliminará "${tipo.nombre}". Si alguna membresía ya lo usa, no se podrá eliminar hasta reasignarla.`,
@@ -264,7 +280,8 @@ export function useConfiguracionMembresia() {
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#dc2626',
         });
-        if (!confirmacion.isConfirmed) return;
+        if (!confirmacion.isConfirmed || tipoPagoEnCurso.current) return;
+        tipoPagoEnCurso.current = true;
         setEliminandoTipoPagoCodigo(tipo.codigo);
         try {
             await deleteMembresiaSeguridadParametrizacionTiposPago(tipo);
@@ -277,6 +294,7 @@ export function useConfiguracionMembresia() {
         } catch (error: any) {
             mostrarError(error.message || 'No se pudo eliminar el tipo de pago.');
         } finally {
+            tipoPagoEnCurso.current = false;
             setEliminandoTipoPagoCodigo(null);
         }
     };
@@ -301,19 +319,22 @@ export function useConfiguracionMembresia() {
     useParametrizacionRealtime(['enlace-ventas', 'membresia-parametrizacion'], recargarCatalogos);
 
     const eliminarParametrizacion = async (m: MembresiaPrecioRow) => {
-        if (loadingAccion) return;
+        if (loadingAccion || accionEnCurso.current) return;
         const confirmacion = await Swal({ title: 'Eliminar parametrizacion', text: 'Se eliminara permanentemente ' + m.nombreMembresia + '. Esta accion no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Eliminar', cancelButtonText: 'Cancelar' });
         if (!confirmacion.isConfirmed) return;
+        if (accionEnCurso.current) return;
+        accionEnCurso.current = true;
         setLoadingAccion(m.id);
         try {
             await deleteApi2(m);
             await cargarMembresias();
         } catch (error: any) { mostrarError(error.message || 'No se pudo eliminar la parametrizacion.'); }
-        finally { setLoadingAccion(null); }
+        finally { accionEnCurso.current = false; setLoadingAccion(null); }
     };
 
     const cambiarSincronizacion = async (m: MembresiaPrecioRow) => {
-        if (loadingAccion) return;
+        if (loadingAccion || accionEnCurso.current) return;
+        accionEnCurso.current = true;
         setLoadingAccion(m.id);
         try {
             await putApi(m);
@@ -322,16 +343,18 @@ export function useConfiguracionMembresia() {
         } catch (err: any) {
             mostrarError(err.message || 'No se pudo cambiar la sincronizaci?n.');
         } finally {
+            accionEnCurso.current = false;
             setLoadingAccion(null);
         }
     };
 
     const cerrarEdicion = () => {
-        if (loadingEditar) return;
+        if (loadingEditar || edicionEnCurso.current) return;
         solicitudEdicion.current += 1;
         setModalAbierto(false); setCargandoDetalle(false);
     };
     const abrirEditar = async (m: MembresiaPrecioRow) => {
+        if (edicionEnCurso.current) return;
         const solicitud = ++solicitudEdicion.current;
         setEditandoId(m.id); setFormEditar(INITIAL_EDITAR); setFormOriginal(null); setDetalleEdicion(null);
         setErrorDetalle(''); setCargandoDetalle(true); setModalAbierto(true);
@@ -345,6 +368,8 @@ export function useConfiguracionMembresia() {
     };
 
     const handleCrear = async () => {
+        if (accionEnCurso.current) return;
+        accionEnCurso.current = true;
         setLoadingAccion('crear');
         try {
             await crearCompraMembresia(formCrear, {
@@ -359,11 +384,14 @@ export function useConfiguracionMembresia() {
         } catch (err: any) {
             mostrarError(err.message || 'Error al crear la membresía.');
         } finally {
+            accionEnCurso.current = false;
             setLoadingAccion(null);
         }
     };
 
     const handleCrearParametrizacion = async () => {
+        if (accionEnCurso.current) return;
+        accionEnCurso.current = true;
         setLoadingAccion('parametrizar');
         try {
             await crearConfiguracionMembresia(formCrear);
@@ -373,12 +401,14 @@ export function useConfiguracionMembresia() {
         } catch (err: any) {
             mostrarError(err.message || 'Error al crear la parametrización.');
         } finally {
+            accionEnCurso.current = false;
             setLoadingAccion(null);
         }
     };
 
     const handleGuardarEdicion = async () => {
-        if (!editandoId || !formOriginal || cargandoDetalle || loadingEditar) return;
+        if (!editandoId || !formOriginal || cargandoDetalle || loadingEditar || edicionEnCurso.current) return;
+        edicionEnCurso.current = true;
         setLoadingEditar(true);
         try {
             const guardado = await guardarEdicionMembresia(editandoId, formEditar, formOriginal);
@@ -389,6 +419,7 @@ export function useConfiguracionMembresia() {
         } catch (err: any) {
             mostrarError(err.message || 'Error al actualizar.');
         } finally {
+            edicionEnCurso.current = false;
             setLoadingEditar(false);
         }
     };
@@ -421,6 +452,7 @@ export function useConfiguracionMembresia() {
         metodosPago,
         referidoresAprobacion,
         politicasAprobacion,
+        referidoresConMembresia,
         loadingAprobacion,
         loadingOpcionesPago,
         modalTipoPago,

@@ -1,6 +1,8 @@
+import { resolvePerfilCorporativoApiId, type PerfilCorporativoScopeOpcion } from '../application/gobernanza/perfilCorporativo';
+export { resolvePerfilCorporativoApiId, type PerfilCorporativoScopeOpcion };
 import { apiFetch, apiFetchPublic, getHybridSpaFrontendPath, resolveSeguridadRutasFetchOptions } from './api';
 import { fetchAllSecurityRoutes } from './routeService';
-import { normalizeMongoIdList, normalizeMongoIdOrNull, resolveApiEntityId } from '../utils/normalizeMongoId';
+import { normalizeMongoIdList, normalizeMongoIdOrNull } from '../utils/normalizeMongoId';
 import { resolveEntityPublicId } from '../utils/entityPublicId';
 import { fetchResolvedMenuTags, ofuscarMenuTipo } from './menuTagsRequest';
 import { getAuthToken } from '@/app/services/sesionService';
@@ -678,15 +680,6 @@ export const getPerfilesCorporativosParaCodigo = async (): Promise<{ success: bo
   });
 };
 
-export type PerfilCorporativoScopeOpcion = {
-  id: string;
-  perfilCorporativoId: string;
-  label: string;
-  razonSocial: string;
-  estadoPerfilCorporativo?: string;
-  publicar?: boolean;
-};
-
 /** Valor del select para iniciar registro de perfil nuevo (solo formulario de alta). */
 export const PERFIL_CORPORATIVO_NUEVO_ID = '__nuevo_perfil_corporativo__';
 
@@ -797,14 +790,6 @@ function mapPerfilCorporativoOpcion(
         ? 'DESACTIVADO'
         : 'ACTIVO',
   };
-}
-
-/** ID público (iud/UUID) u ObjectId para llamadas API de perfil corporativo. */
-export function resolvePerfilCorporativoApiId(
-  item: Record<string, unknown> | null | undefined
-): string {
-  if (!item) return '';
-  return resolveApiEntityId(item.perfilCorporativoId ?? item.id ?? item);
 }
 
 export function perfilCorporativoCoincideId(

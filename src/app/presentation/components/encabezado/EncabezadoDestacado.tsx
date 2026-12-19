@@ -11,7 +11,7 @@ export default function EncabezadoDestacado(): React.ReactElement | null {
         <div className="mx-auto mb-16 max-w-4xl text-center">
             {encabezado.tituloHtml ? (
                 <h2
-                    className="text-2xl font-normal leading-snug text-foreground md:text-4xl [&_b]:font-bold [&_strong]:font-bold"
+                    className="texto-enriquecido texto-enriquecido--titulo text-2xl font-normal leading-snug text-foreground md:text-4xl md:leading-snug [&_b]:font-bold [&_strong]:font-bold"
                     dangerouslySetInnerHTML={{ __html: encabezado.tituloHtml }}
                 />
             ) : null}
@@ -20,7 +20,7 @@ export default function EncabezadoDestacado(): React.ReactElement | null {
 
             {encabezado.descripcionHtml ? (
                 <div
-                    className="mx-auto max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base"
+                    className="texto-enriquecido texto-enriquecido--cuerpo mx-auto max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base md:leading-relaxed"
                     dangerouslySetInnerHTML={{ __html: encabezado.descripcionHtml }}
                 />
             ) : null}

@@ -1,3 +1,5 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
+import { consultarRamas } from '@/app/application/gobernanza/lecturas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -138,7 +140,11 @@ export function useGobernanzaModuloConfigView() {
     [dialogConfig]
   );
 
-  const [filtrosLoading, setFiltrosLoading] = useState(false);
+  const lecturaRamas = useLecturaVigente();
+  const lecturaCatalogo = useLecturaVigente();
+  const lecturaConfig = useLecturaVigente();
+  const [ramasLoading, setRamasLoading] = useState(false);
+  const [catalogoLoading, setFiltrosLoading] = useState(false);
   const [tenantSuperAdmins, setTenantSuperAdmins] = useState<GobernanzaFiltroTenantSuperAdminOpcion[]>([]);
   const [tenantGlobales, setTenantGlobales] = useState<GobernanzaFiltroTenantGlobalOpcion[]>([]);
   const [usuarios, setUsuarios] = useState<GobernanzaFiltroUsuarioOpcion[]>([]);
@@ -148,21 +154,22 @@ export function useGobernanzaModuloConfigView() {
   const [needleUsuario, setNeedleUsuario] = useState('');
 
   const refreshRamasFiltros = useCallback(async (saIds: string[]) => {
+    const vigente = lecturaRamas.iniciar();
+    setTenantGlobales([]);
+    setUsuarios([]);
     const valid = [
       ...new Set(
         saIds.map((id) => normalizarIdFiltro(id)).filter(Boolean),
       ),
     ];
     if (!valid.length) {
-      setTenantGlobales([]);
-      setUsuarios([]);
+      setRamasLoading(false);
       return;
     }
-    setFiltrosLoading(true);
+    setRamasLoading(true);
     try {
-      const responses = await Promise.all(
-        valid.map((id) => fetchGobernanzaModuloFiltrosOpciones(id)),
-      );
+      const responses = await consultarRamas(valid, (id) => fetchGobernanzaModuloFiltrosOpciones(id), vigente);
+      if (!vigente()) return;
       setTenantGlobales(mergeTenantGlobales(responses.map((r) => r?.tenantGlobales ?? [])));
       const mergedUsuarios = mergeUsuarios(responses.map((r) => r?.usuarios ?? []));
       setUsuarios(mergedUsuarios);
@@ -173,31 +180,33 @@ export function useGobernanzaModuloConfigView() {
         );
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar filtros');
+      if (vigente()) toast.error(err instanceof Error ? err.message : 'Error al cargar filtros');
     } finally {
-      setFiltrosLoading(false);
+      if (vigente()) setRamasLoading(false);
     }
-  }, []);
+  }, [lecturaRamas]);
 
   const loadFiltrosCatalogo = useCallback(async () => {
+    const vigente = lecturaCatalogo.iniciar();
     setFiltrosLoading(true);
     try {
       const data = await fetchGobernanzaModuloFiltrosOpciones();
+      if (!vigente()) return;
       setTenantSuperAdmins(data?.tenantSuperAdmins ?? []);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar tenantSuperAdmin');
+      if (vigente()) toast.error(err instanceof Error ? err.message : 'Error al cargar tenantSuperAdmin');
     } finally {
-      setFiltrosLoading(false);
+      if (vigente()) setFiltrosLoading(false);
     }
-  }, []);
+  }, [lecturaCatalogo]);
 
   const saIdsMarcados = useMemo(() => idsFromChecked(selectedSaIds), [selectedSaIds]);
 
   useEffect(() => {
     if (!dialogOpen) return;
-    if (!saIdsMarcados.length) return;
     void refreshRamasFiltros(saIdsMarcados);
-  }, [dialogOpen, saIdsMarcados.join(','), refreshRamasFiltros]);
+    return () => lecturaRamas.invalidar();
+  }, [dialogOpen, saIdsMarcados, refreshRamasFiltros, lecturaRamas]);
 
   const usuariosFiltrados = useMemo(() => {
     const n = needleUsuario.trim().toLowerCase();
@@ -233,11 +242,11 @@ export function useGobernanzaModuloConfigView() {
     setSelectedUsuarioIds(toCheckedMap(fv.usuarioIds));
     setDialogOpen(true);
     setCargandoDialogConfig(true);
-    void loadFiltrosCatalogo().then(() => {
-      if (fv.tenantSuperAdminIds.length) void refreshRamasFiltros(fv.tenantSuperAdminIds);
-    });
+    const vigente = lecturaConfig.iniciar();
+    void loadFiltrosCatalogo();
     void fetchGobernanzaModuloConfigs(item.section)
       .then(({ configs }) => {
+        if (!vigente()) return;
         const cfg =
           configs.find((c) => c.slug === item.slug)
           ?? configs.find((c) => String(c.rutaId || '') === String(item.rutaId || ''))
@@ -249,10 +258,10 @@ export function useGobernanzaModuloConfigView() {
         setDialogConfig(cfg);
       })
       .catch((err: unknown) => {
-        setDialogConfigError(err instanceof Error ? err.message : 'Error al cargar catálogo');
+        if (vigente()) setDialogConfigError(err instanceof Error ? err.message : 'Error al cargar catálogo');
       })
       .finally(() => {
-        setCargandoDialogConfig(false);
+        if (vigente()) setCargandoDialogConfig(false);
       });
   };
 
@@ -383,7 +392,7 @@ export function useGobernanzaModuloConfigView() {
     dialogConfigError,
     setDialogConfigError,
     accionesCatalogoPublicadas,
-    filtrosLoading,
+    filtrosLoading: ramasLoading || catalogoLoading,
     tenantSuperAdmins,
     tenantGlobales,
     usuarios,

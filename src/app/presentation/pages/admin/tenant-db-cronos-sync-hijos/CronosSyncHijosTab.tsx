@@ -40,7 +40,7 @@ const DEFAULT_FORM: CronSyncHijosSettings = {
   habilitadoSubidaJerarquia: false,
   cronExpresionSubidaJerarquia: '0 4 * * *',
   modoSubidaJerarquia: 'incremental',
-  soloColeccionesSyncGuardadas: true,
+  soloColeccionesSyncGuardadas: false,
   destinosSubidaJerarquia: [],
   zonaHoraria: 'America/Bogota',
   actualizadoEl: null,
@@ -57,7 +57,7 @@ function mapApiToForm(d: CronSyncHijosSettings): CronSyncHijosSettings {
     habilitadoSubidaJerarquia: d.habilitadoSubidaJerarquia ?? false,
     cronExpresionSubidaJerarquia: d.cronExpresionSubidaJerarquia ?? '0 4 * * *',
     modoSubidaJerarquia: d.modoSubidaJerarquia === 'full' ? 'full' : 'incremental',
-    soloColeccionesSyncGuardadas: d.soloColeccionesSyncGuardadas !== false,
+    soloColeccionesSyncGuardadas: d.soloColeccionesSyncGuardadas === true,
     destinosSubidaJerarquia: Array.isArray(d.destinosSubidaJerarquia) ? d.destinosSubidaJerarquia : [],
     zonaHoraria: d.zonaHoraria || 'America/Bogota',
     actualizadoEl: d.actualizadoEl ?? null,
@@ -252,13 +252,7 @@ export default function CronosSyncHijosTab({ esSuperAdmin }: CronosSyncHijosTabP
             onChange={(valor) => cambiarEstado('modoSubidaJerarquia', valor, 'Modo de copia seleccionado: ' + valor)}
           />
 
-          <CronosSyncJerarquiaAlcanceSection
-            soloColeccionesSyncGuardadas={form.soloColeccionesSyncGuardadas}
-            disabled={editDisabled}
-            onChange={(soloColeccionesSyncGuardadas) =>
-              cambiarEstado('soloColeccionesSyncGuardadas', soloColeccionesSyncGuardadas, soloColeccionesSyncGuardadas ? 'Se copiarán solo las colecciones configuradas' : 'Se copiarán todas las colecciones permitidas')
-            }
-          />
+          <CronosSyncJerarquiaAlcanceSection />
 
           <CronosSyncLimitesSection
             form={form} disabled={editDisabled}

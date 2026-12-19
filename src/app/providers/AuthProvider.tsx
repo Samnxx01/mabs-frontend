@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useRef, ReactNode } from 'react';
+import { limpiarCachesGobernanza } from '@/app/services/gobernanza/support/cacheSesion';
+import { useLayoutEffect, createContext, useContext, useState, useRef, ReactNode } from 'react';
 import type { User } from '../../types/common';
 import { getAuthToken } from '@/app/services/sesionService';
 import type { SessionClientProfile } from '@/app/services/sesion/perfilClienteSesion';
@@ -33,6 +34,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(() => getAuthToken());
     const [loading, setLoading] = useState<boolean>(true);
+
+    const scope = user?.auth?.tenantScope;
+    useLayoutEffect(() => {
+        limpiarCachesGobernanza();
+    }, [token, user?._id, user?.iud, user?.id, user?.rol, scope?.tenantSuperAdminId,
+        scope?.tenantGlobalId, scope?.tenantCorporativoId, scope?.corporativoAsociadoId, scope?.rol?.id]);
 
     const { syncClientProfile, refreshUserProfile, perfilUltimaConsulta } = usePerfilSesion({ sessionEpoch, setToken, setUser });
 

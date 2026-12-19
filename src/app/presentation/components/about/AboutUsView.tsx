@@ -82,7 +82,7 @@ export default function AboutUsView({ contenido, onBotonClick }: AboutUsViewProp
                         {/* Título Principal */}
                         {contenido.tituloHtml ? (
                             <h2
-                                className="font-extrabold mt-2 mb-4 leading-tight text-foreground text-2xl sm:text-4xl lg:text-5xl"
+                                className="texto-enriquecido texto-enriquecido--titulo font-extrabold mt-2 mb-4 text-foreground text-2xl leading-tight sm:text-4xl sm:leading-tight lg:text-5xl lg:leading-tight"
                                 dangerouslySetInnerHTML={{ __html: sanitizeRichText(contenido.tituloHtml) }}
                             />
                         ) : null}
@@ -90,7 +90,7 @@ export default function AboutUsView({ contenido, onBotonClick }: AboutUsViewProp
                         {/* Descripción */}
                         {contenido.descripcionHtml ? (
                             <div
-                                className="text-muted-foreground mb-6 text-sm sm:mb-8 sm:text-base lg:text-lg"
+                                className="texto-enriquecido texto-enriquecido--cuerpo text-muted-foreground mb-6 text-sm leading-normal sm:mb-8 sm:text-base sm:leading-normal lg:text-lg lg:leading-normal"
                                 dangerouslySetInnerHTML={{ __html: sanitizeRichText(contenido.descripcionHtml) }}
                             />
                         ) : null}

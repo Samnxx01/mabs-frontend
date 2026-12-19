@@ -1,3 +1,4 @@
+import { crearCacheDeSesion } from '@/app/services/gobernanza/support/cacheSesion';
 import { apiFetch, apiFetchPublic } from './api';
 import type { HerenciaClienteRelacion } from '@/app/modules/afiliado-permisos/types/marco.types';
 import { encodePublicIdForPath, normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
@@ -497,7 +498,7 @@ export const getTenantsGlobalRegistro = async (
 };
 
 const JERARQUIA_USUARIOS_TTL_MS = 30_000;
-const jerarquiaUsuariosCache = new Map<string, { at: number; data?: JerarquiaResponse; promise?: Promise<JerarquiaResponse> }>();
+const jerarquiaUsuariosCache = crearCacheDeSesion<string, { at: number; data?: JerarquiaResponse; promise?: Promise<JerarquiaResponse> }>();
 
 export const invalidarCacheJerarquiaUsuarios = (): void => {
     jerarquiaUsuariosCache.clear();
@@ -516,7 +517,9 @@ export const getJerarquiaUsuarios = async (
     const promise = fetcher('/api/registro/jerarquia/usuarios', { method: 'GET' })
         .then((res) => {
             const data = normalizeJerarquiaResponse(res as JerarquiaResponse);
-            jerarquiaUsuariosCache.set(key, { at: Date.now(), data });
+            if (jerarquiaUsuariosCache.get(key)?.promise === promise) {
+                jerarquiaUsuariosCache.set(key, { at: Date.now(), data });
+            }
             return data;
         })
         .catch((error) => {

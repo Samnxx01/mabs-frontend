@@ -10,7 +10,7 @@ export function CronosSyncJerarquiaIntro() {
         <li><strong>Origen:</strong> la BD operativa de cada conexión hija (su propio cluster).</li>
         <li><strong>Destino:</strong> el <strong>cluster del padre</strong> (misma URI Mongo del padre) pero en la base indicada en <span className="font-mono">backupReplicaDbName</span> de cada hija. Mongo crea esa BD en el primer envío si no existe.</li>
         <li><strong>No se toca:</strong> la BD operativa del padre. Debe usarse un nombre de base distinto.</li>
-        <li><strong>Parametrización:</strong> el nombre de la BD backup se define por hija en Conexiones (campo «BD backup / réplica»); hora, zona horaria, modo y alcance se definen aquí. Sin BD backup, la hija se omite.</li>
+        <li><strong>Parametrización:</strong> el nombre de la BD backup se define por hija en Conexiones (campo «BD backup / réplica»); hora, zona horaria y modo se definen aquí. Sin BD backup, la hija se omite.</li>
       </ol>
     </div>
   );

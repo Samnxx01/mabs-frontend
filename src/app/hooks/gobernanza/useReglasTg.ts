@@ -1,7 +1,8 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
+import { useGobernanzaRealtime } from '@/app/realtime/useGobernanzaRealtime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { fetchPoliticasRuntimeCatalogo, type PoliticaRuntime } from '@/app/services/politicasRuntimeService';
-import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import {
   actualizarReglaTg,
   crearReglaTg,
@@ -32,6 +33,7 @@ export function useReglasTg(modo: ModoReglasTg) {
   const [accionIds, setAccionIds] = useState<string[]>([]);
   const [politicaIds, setPoliticaIds] = useState<string[]>([]);
   const [cargando, setCargando] = useState(false);
+  const [cargandoTenants, setCargandoTenants] = useState(true);
   const [guardando, setGuardando] = useState(false);
   /** En modo crear: regla ya guardada del TG cuyos checks se precargaron (null = nada que precargar). */
   const [precarga, setPrecarga] = useState<{ vistas: number; acciones: number; politicas: number } | null>(null);
@@ -42,7 +44,7 @@ export function useReglasTg(modo: ModoReglasTg) {
 
   useEffect(() => {
     let activo = true;
-    setCargando(true);
+    setCargandoTenants(true);
     void Promise.all([
       listarTenantGlobalesTg(),
       necesitaCatalogo
@@ -56,26 +58,32 @@ export function useReglasTg(modo: ModoReglasTg) {
         if (tgs.length === 1) setTenantId(tgs[0].id);
       })
       .catch((e) => toast.error(mensajeDe(e, 'No se pudieron cargar los tenants globales.')))
-      .finally(() => { if (activo) setCargando(false); });
+      .finally(() => { if (activo) setCargandoTenants(false); });
     return () => { activo = false; };
   }, [necesitaCatalogo]);
 
+  const lecturaReglas = useLecturaVigente();
+  const seleccion = useLecturaVigente();
   const recargarReglas = useCallback(async (tg: string, conservar = '') => {
+    const vigente = lecturaReglas.iniciar();
     if (!tg || !necesitaRegla) { setReglas([]); return; }
     const filas = await listarReglasTg(tg);
+    if (!vigente()) return;
     setReglas(filas);
     setReglaId((prev) => {
       const objetivo = conservar || prev;
       if (filas.some((r) => r.xReglaId === objetivo)) return objetivo;
       return filas.length === 1 ? filas[0].xReglaId : '';
     });
-  }, [necesitaRegla]);
+  }, [necesitaRegla, lecturaReglas]);
 
   // Cambia el tenant global: techo (vistas/acciones permitidas) + reglas del tenant.
   useEffect(() => {
+    seleccion.invalidar();
+    lecturaReglas.invalidar();
     setReglaId(''); setReglas([]); setCatalogo(null);
     setVistaIds([]); setAccionIds([]); setPoliticaIds([]); setPrecarga(null);
-    if (!tenantId) return undefined;
+    if (!tenantId) { setCargando(false); return undefined; }
     let activo = true;
     setCargando(true);
     void Promise.all([
@@ -99,10 +107,10 @@ export function useReglasTg(modo: ModoReglasTg) {
         setPoliticaIds(vigente.politicaIds);
         setPrecarga({ vistas: vistas.length, acciones: acciones.length, politicas: vigente.politicaIds.length });
       })
-      .catch((e) => toast.error(mensajeDe(e, 'No se pudo consultar el tenant global.')))
+      .catch((e) => { if (activo) toast.error(mensajeDe(e, 'No se pudo consultar el tenant global.')); })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [tenantId, modo, necesitaCatalogo, recargarReglas]);
+  }, [tenantId, modo, necesitaCatalogo, recargarReglas, lecturaReglas, seleccion]);
 
   // Al elegir la regla a actualizar se precargan sus vistas, acciones y políticas.
   useEffect(() => {
@@ -113,12 +121,9 @@ export function useReglasTg(modo: ModoReglasTg) {
   }, [modo, regla]);
 
   // Tiempo real: otra sesión cambió reglas → releer la lista sin mover al usuario de pantalla.
-  useEffect(() => {
-    if (!tenantId || !necesitaRegla) return undefined;
-    const alCambiar = () => { void recargarReglas(tenantId).catch(() => undefined); };
-    window.addEventListener(GOBERNANZA_BROWSER_EVENT, alCambiar);
-    return () => window.removeEventListener(GOBERNANZA_BROWSER_EVENT, alCambiar);
-  }, [tenantId, necesitaRegla, recargarReglas]);
+  useGobernanzaRealtime(({ scopes }) => {
+    if (tenantId && necesitaRegla && scopes.includes('reglas')) return recargarReglas(tenantId);
+  });
 
   const alternar = (setter: (fn: (prev: string[]) => string[]) => void) => (id: string, marcado: boolean) =>
     setter((prev) => (marcado ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((x) => x !== id)));
@@ -133,6 +138,7 @@ export function useReglasTg(modo: ModoReglasTg) {
       toast.error('Marca al menos una vista y una acción permitidas por el tenant padre.');
       return;
     }
+    const mismaSeleccion = seleccion.actual();
     setGuardando(true);
     try {
       const cuerpo = { vistaIds, accionIds, politicaIds };
@@ -142,7 +148,7 @@ export function useReglasTg(modo: ModoReglasTg) {
         : modo === 'desactivar' ? await desactivarReglaTg(reglaId)
         : await eliminarReglaTg(reglaId);
       toast.success(msg);
-      await recargarReglas(tenantId, modo === 'actualizar' ? reglaId : '');
+      if (mismaSeleccion()) await recargarReglas(tenantId, modo === 'actualizar' ? reglaId : '');
     } catch (e) {
       toast.error(mensajeDe(e, 'No se pudo completar la operación.'));
     } finally {
@@ -161,6 +167,6 @@ export function useReglasTg(modo: ModoReglasTg) {
   return {
     tenants, tenantId, setTenantId, reglas, reglaId, setReglaId, regla, catalogo, politicas: politicasVisibles,
     vistaIds, accionIds, politicaIds, marcarVista, marcarAccion, marcarPolitica, setVistaIds,
-    cargando, guardando, guardar, necesitaCatalogo, necesitaRegla, precarga,
+    cargando: cargando || cargandoTenants, guardando, guardar, necesitaCatalogo, necesitaRegla, precarga,
   };
 }

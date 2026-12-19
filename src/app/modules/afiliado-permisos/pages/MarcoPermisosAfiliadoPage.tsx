@@ -15,7 +15,7 @@ export default function MarcoPermisosAfiliadoPage(): React.ReactElement {
 
   useGobernanzaRealtime(async (evento) => {
     if (!evento.scopes.some((scope) => ['herencias', 'vistas', 'acciones', 'usuariosTenant'].includes(scope))) return;
-    await vm.cargar();
+    if (!vm.saving && !vm.marcoLoading && !vm.cambiosPendientes) await vm.cargar();
   });
 
   if (vm.initialLoading) {

@@ -1,9 +1,10 @@
+import { crearCacheDeSesion } from '@/app/services/gobernanza/support/cacheSesion';
 type CacheEntry<T> = {
     at: number;
     promise: Promise<T>;
 };
 const GOBERNANZA_API_CACHE_TTL_MS = 45000;
-const cacheByKey = new Map<string, CacheEntry<unknown>>();
+const cacheByKey = crearCacheDeSesion<string, CacheEntry<unknown>>();
 export function gobernanzaApiCacheKey(parts: Record<string, string | boolean | null | undefined>): string {
     return Object.entries(parts)
         .filter(([, v]) => v !== undefined && v !== null && v !== '')

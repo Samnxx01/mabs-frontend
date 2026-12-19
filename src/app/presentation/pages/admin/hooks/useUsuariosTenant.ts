@@ -1,3 +1,4 @@
+import { useLecturaVigente } from '@/app/hooks/gobernanza/useLecturaVigente';
 import { useState } from 'react';
 import { actualizarTenantGlobal, getTenantGlobalSelectsLite } from '@/app/services/tenantUsuariosService';
 import { toast } from 'react-toastify';
@@ -240,7 +241,10 @@ export function useUsuariosTenant() {
   const [tgSelectsLoading, setTgSelectsLoading] = useState(false);
 
 
+  const lecturaOpciones = useLecturaVigente();
   const openEditTG = async (tg: any) => {
+    const vigente = lecturaOpciones.iniciar();
+    setTgSelects({ rolesMabs: [], tiposTenant: [], nivelesGlobales: [], dominios: [] });
     setEditTGTarget(tg);
     setEditTGForm({
       tipo_tenant: resolveEntityPublicId(tg?.tipo_tenant) || String(tg?.tipo_tenant || ''),
@@ -252,11 +256,12 @@ export function useUsuariosTenant() {
     setEditTGModal(true);
     setTgSelectsLoading(true);
     try {
-      setTgSelects(await getTenantGlobalSelectsLite());
+      const opciones = await getTenantGlobalSelectsLite();
+      if (vigente()) setTgSelects(opciones);
     } catch {
-      toast.error('Error cargando opciones');
+      if (vigente()) toast.error('Error cargando opciones');
     } finally {
-      setTgSelectsLoading(false);
+      if (vigente()) setTgSelectsLoading(false);
     }
   };
 

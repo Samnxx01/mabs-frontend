@@ -9,6 +9,7 @@ import { PedidosEncabezado } from './components/pedidos-aprobados/PedidosEncabez
 import { PedidosResumenCards } from './components/pedidos-aprobados/PedidosResumenCards';
 import { PedidosFiltrosPanel } from './components/pedidos-aprobados/PedidosFiltrosPanel';
 import { PedidosBarraAcciones } from './components/pedidos-aprobados/PedidosBarraAcciones';
+import ComprasPorClienteDialog from './components/pedidos-aprobados/ComprasPorClienteDialog';
 import { PedidosTabla } from './components/pedidos-aprobados/PedidosTabla';
 import { PedidosEstadosDialog } from './components/pedidos-aprobados/PedidosEstadosDialog';
 import { PedidosVentasDialog } from './components/pedidos-aprobados/PedidosVentasDialog';
@@ -30,7 +31,6 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     cargar,
     toggleExpand,
     reaplicarKardex,
-    procesarFacturaElectronica,
     reenviarCorreoFactura,
     cambiarPagina,
     cambiarTamanoPagina,
@@ -52,7 +52,6 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     tamanoPagina,
     expandidos,
     reaplicandoId,
-    facturaElectronicaLoadingId,
     correoFacturaLoadingId,
     facturaLoadingId,
     facturaPreview,
@@ -102,9 +101,11 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
 
       <PedidosFiltrosPanel procesos={procesos} procesosResumen={procesosResumen} procesosLoading={procesosLoading} />
 
+      <div className="mb-2 flex justify-end"><ComprasPorClienteDialog /></div>
+
       <PedidosBarraAcciones cargarVentasReferencias={cargarVentasReferencias} cargarAuditorias={cargarAuditorias} cargarEstadosPedido={cargarEstadosPedido} cargar={cargar} onBuscar={onBuscar} loading={loading} busqueda={busqueda} setBusqueda={setBusqueda} setAuditoriaOpen={setAuditoriaOpen} setVentasOpen={setVentasOpen} setVentaManualOpen={setVentaManualOpen} setTercerosOpen={setTercerosOpen} setEstadosOpen={setEstadosOpen} />
 
-      <PedidosTabla visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturaElectronicaLoadingId={facturaElectronicaLoadingId} correoFacturaLoadingId={correoFacturaLoadingId} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} actualizandoEstadoId={actualizandoEstadoId} />
+      <PedidosTabla visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} correoFacturaLoadingId={correoFacturaLoadingId} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} actualizandoEstadoId={actualizandoEstadoId} />
       <PedidosPagination pagina={pagina} tamanoPagina={tamanoPagina} total={total}
         filas={pedidos.length} cargando={loading} onPaginaChange={cambiarPagina}
         onTamanoChange={cambiarTamanoPagina} />

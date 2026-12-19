@@ -1,18 +1,19 @@
+import { EmisionManualDeshabilitada } from '../EmisionManualDeshabilitada';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ChevronDown, ChevronRight, Download, Eye, Loader2, Mail, MapPin, ReceiptText, Truck, User } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, Eye, Loader2, Mail, MapPin, Truck, User } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { formatCOP, formatFecha, formatPorcentaje } from '../../hooks/pedidosAprobadosCarritoTipos';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
-type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'reenviarCorreoFactura' | 'pedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturaElectronicaLoadingId' | 'correoFacturaLoadingId' | 'facturaLoadingId' | 'estadosPedido' | 'actualizandoEstadoId'>;
+type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'reenviarCorreoFactura' | 'pedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'correoFacturaLoadingId' | 'facturaLoadingId' | 'estadosPedido' | 'actualizandoEstadoId'>;
 
 /** Sección de Pedidos aprobados (PedidosTabla); solo pinta con el estado que le entrega `usePedidosAprobadosCarrito`. */
-export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, loading, qAplicada, expandidos, facturaElectronicaLoadingId, correoFacturaLoadingId, facturaLoadingId, estadosPedido, actualizandoEstadoId }: Props) {
+export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, reenviarCorreoFactura, pedidos, loading, qAplicada, expandidos, correoFacturaLoadingId, facturaLoadingId, estadosPedido, actualizandoEstadoId }: Props) {
   return (
       <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground shadow-sm">
         <Table className="min-w-[1080px]">
@@ -174,10 +175,6 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                           <div className="px-6 py-4 space-y-3">
                             <div className="flex flex-wrap gap-4 text-sm rounded-md border bg-background/80 px-4 py-3">
                               <div>
-                                <span className="text-muted-foreground">ID factura: </span>
-                                <span className="font-mono text-xs">{pedido.invoiceId || '—'}</span>
-                              </div>
-                              <div>
                                 <span className="text-muted-foreground">Nº factura: </span>
                                 <span className="font-medium">{pedido.invoiceNumber || '—'}</span>
                               </div>
@@ -325,16 +322,9 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                                 <Badge variant="outline" className="text-xs">Documento electronico pendiente</Badge>
                               )}
                               {!['PENDING', 'SENT', 'ACCEPTED'].includes(String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase()) ? (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={facturaElectronicaLoadingId === pedido.id}
-                                  onClick={() => void procesarFacturaElectronica(pedido)}
-                                >
-                                  {facturaElectronicaLoadingId === pedido.id ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ReceiptText className="h-4 w-4 mr-1" />}
-                                  {pedido.facturaElectronica ? 'Transmitir DIAN' : 'Construir factura electronica'}
-                                </Button>
+                                <EmisionManualDeshabilitada
+                                  accion={pedido.facturaElectronica ? 'Transmitir DIAN' : 'Construir factura electrónica'}
+                                />
                               ) : null}
                               <Button
                                 type="button"

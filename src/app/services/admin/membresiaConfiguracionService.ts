@@ -17,6 +17,8 @@ import { cambiosMembresia, formularioMembresia, payloadRenovacion, type Membresi
 export interface CompraMembresiaForm {
     emailInvitado: string;
     pagoEfectivoRecibido: boolean;
+    /** Referidor elegido; vacío usa USER_REFERIDOS_PADRE. Solo aplica a pagos en efectivo. */
+    referidorId?: string;
 }
 
 /**
@@ -83,6 +85,7 @@ export async function cargarAprobacionMembresia() {
     return {
         referidores: Array.isArray(data.referidores) ? data.referidores : [],
         politicas: Array.isArray(data.politicas) ? data.politicas : [],
+        referidoresConMembresia: Array.isArray(data.referidoresConMembresia) ? data.referidoresConMembresia : [],
     };
 }
 
@@ -103,13 +106,15 @@ export async function cargarEdicionMembresia(id: string) {
 /** Valida correo, politica unica y sesion antes de registrar una compra. Propaga los errores del servidor. */
 export async function crearCompraMembresia(form: CompraMembresiaForm, aprobacion: { cargando: boolean; referidores: number; politicas: number }) {
     if (!form.emailInvitado.trim()) throw new Error('El email del invitado es obligatorio.');
-    if (aprobacion.cargando || aprobacion.referidores !== 1 || aprobacion.politicas !== 1) {
+    const elegido = form.referidorId || '';
+    if (elegido && !form.pagoEfectivoRecibido) throw new Error('Para elegir otro referidor marca «Pago en efectivo recibido».');
+    if (!elegido && (aprobacion.cargando || aprobacion.referidores !== 1 || aprobacion.politicas !== 1)) {
         throw new Error('USER_REFERIDOS_PADRE no tiene una política activa válida para Pipeline A / REFERIDOS.');
     }
     const token = getAuthToken();
     if (!token) throw new Error('No hay sesión activa. Inicia sesión nuevamente.');
     // El efectivo tiene su propia ruta de administrador; la compra publica lo rechaza.
-    if (form.pagoEfectivoRecibido) return api.postMembresiaSeguridadAprobacionEfectivo(form.emailInvitado);
+    if (form.pagoEfectivoRecibido) return api.postMembresiaSeguridadAprobacionEfectivo(form.emailInvitado, elegido || undefined);
     return api.postMembresiaSeguridadCrearCrearmembresia(token, form);
 }
 

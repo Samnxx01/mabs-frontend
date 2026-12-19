@@ -1,4 +1,5 @@
-import { Loader2, RefreshCw, History } from 'lucide-react';
+import { EmisionManualDeshabilitada } from '../EmisionManualDeshabilitada';
+import { Loader2, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,7 +14,6 @@ import { useTabTrazabilidad } from './hooks/useTabTrazabilidad';
 export function TabTrazabilidad() {
   const {
     handleBuscar,
-    handleReenviar,
     modo,
     setModo,
     electronicInvoiceId,
@@ -25,7 +25,6 @@ export function TabTrazabilidad() {
     loading,
     eventos,
     error,
-    reenviando,
     reenvioMsg,
     eventoSeleccionado,
     setEventoSeleccionado,
@@ -165,15 +164,7 @@ export function TabTrazabilidad() {
         </Button>
 
         {modo === 'factura' && (
-          <Button
-            variant="outline"
-            onClick={handleReenviar}
-            disabled={reenviando || !electronicInvoiceId.trim()}
-            title="Solicita un nuevo envío a la DIAN de esta factura electrónica"
-          >
-            {reenviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            <span className="ml-2">{reenviando ? 'Reenviando...' : 'Reenviar a DIAN'}</span>
-          </Button>
+          <EmisionManualDeshabilitada accion="Reenviar a DIAN" />
         )}
       </div>
 
