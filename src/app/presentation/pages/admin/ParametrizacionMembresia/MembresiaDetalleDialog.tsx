@@ -25,7 +25,7 @@ export default function MembresiaDetalleDialog({ id, onClose, tiposPago, tiposPr
     ['Precio', new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(row.precioMembresia / 100) + ' ' + (row.monedaLabel || '')],
     ['Tipo de pago', nombre(row.tipoPagos, tiposPago)],
     ['Codigo del tipo de pago', row.tipoPagoCodigo || 'Sin configurar'],
-    ['Duracion de la membresia', row.duracionVigenciaHoras == null ? 'Sin duracion configurada' : String(row.duracionVigenciaHoras) + ' horas'],
+    ['Duracion de la membresia', row.duracionVigenciaHoras == null ? 'Sin duracion configurada' : textoDuracion(row.duracionVigenciaHoras)],
     ['Tipo de producto', nombre(row.tipoProducto, tiposProducto)],
     ['Metodos de pago', row.metodosPagoCodigos.length ? row.metodosPagoCodigos.map(codigo => nombre(codigo, metodosPago)).join(', ') : 'Sin metodos configurados'],
     ['Metodo de pago principal', nombre(row.metodoPagoCodigo, metodosPago)],

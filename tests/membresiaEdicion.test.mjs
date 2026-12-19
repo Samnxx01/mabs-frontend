@@ -88,3 +88,22 @@ test('la vigencia de renovacion sale del catalogo y admite minutos', () => {
   assert.equal(fuera.options.at(-1).label, '30 días (fuera del catálogo)');
   assert.equal(textoDuracion(1 / 60), '1 minuto');
 });
+
+const { duracionPagoEnHoras, valorDuracionPago, unidadDuracionPago } = await load('src/app/services/admin/membresiaEdicionService.ts');
+
+test('el tipo de pago admite minutos sin mostrar fracciones de hora', () => {
+  const horas = duracionPagoEnHoras('5', 'MINUTOS');
+  assert.equal(horas, 5 / 60);
+  assert.equal(unidadDuracionPago(horas), 'MINUTOS');
+  assert.equal(valorDuracionPago(horas, 'MINUTOS'), '5');
+  assert.equal(duracionPagoEnHoras('', 'MINUTOS'), null);
+  assert.equal(duracionPagoEnHoras('2', 'DIAS'), 48);
+});
+
+test('la tarifa de renovacion carga y envia la vigencia del enlace', () => {
+  const row = normalizeMembresiaPrecioFromApi({ ...raw, renovacion: { habilitada: true, precioMembresia: 500000, tipoPagos: 'MENSUAL', duracionVigenciaHoras: 720, vigenciaEnlaceId: 'vigencia-publica-enlace' } });
+  const form = formularioMembresia(row);
+  assert.equal(form.renovacion.vigenciaEnlaceId, 'vigencia-publica-enlace');
+  const cambios = cambiosMembresia({ ...form, renovacion: { ...form.renovacion, vigenciaEnlaceId: 'otra-vigencia' } }, form);
+  assert.equal(cambios.renovacion.vigenciaEnlaceId, 'otra-vigencia');
+});

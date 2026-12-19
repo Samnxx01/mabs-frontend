@@ -1,4 +1,5 @@
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
+import { unidadDuracionPago } from '@/app/services/admin/membresiaEdicionService';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -86,7 +87,7 @@ export function MembresiaTipoPagoDialog({ seleccionarDuracionPago, duracionPagoV
                                   className="flex flex-1 items-center justify-between text-left"
                                   onClick={() => {
                                       setTipoPagoDraft(tipo);
-                                      setDuracionUnidad(tipo.duracionHoras && tipo.duracionHoras % 24 === 0 ? 'DIAS' : 'HORAS');
+                                      setDuracionUnidad(unidadDuracionPago(tipo.duracionHoras ?? 0));
                                   }}
                               >
                                   <span className="flex flex-col">
