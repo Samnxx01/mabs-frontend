@@ -13,6 +13,8 @@ export type ReglaBeneficioPipelineA = {
   maxRenovaciones: number | null;
   /** Pesos vendidos por el enlace que hay que superar con el efecto de ventas; null sin ese efecto. */
   montoMinimoVentas: number | null;
+  /** Desde cuándo cuenta la regla guardada; lo entrega el backend y no se edita. */
+  conteoDesde?: string;
 };
 export type CatalogosBeneficioPipelineA = {
   pipelines: { id: string; nombre: string; label: string }[];
@@ -32,13 +34,22 @@ export type FilaLecturaBeneficio = {
   usuarioId: string; correo: string; perfiles: PerfilLecturaBeneficio[]; elegible: boolean; motivo: string | null;
   conteo: number | null; meta: number | null; recibidos: number | null; repetible: boolean; maxRenovaciones: number | null; alerta: AlertaRenovacion | null; vendido: number | null; montoMinimo: number | null; referidos: { correo: string; perfiles: PerfilLecturaBeneficio[] }[];
 };
-export type LecturaBeneficio = { revisados: number; filas: FilaLecturaBeneficio[]; siguiente: string | null };
-/** Solo lectura: quién cumpliría el beneficio en este lote. */
-export const consultarExistentesBeneficioPipelineA = async (despuesDe: string | null): Promise<LecturaBeneficio> =>
-  apiFetch(URL + '/evaluar', { method: 'POST', body: { despuesDe } });
+export type LecturaBeneficio = { total: number; pagina: number; paginas: number; revisados: number; filas: FilaLecturaBeneficio[] };
+/** Solo lectura: quién cumpliría el beneficio en esta página de usuarios con membresía caducada. */
+export const consultarExistentesBeneficioPipelineA = async (pagina: number): Promise<LecturaBeneficio> =>
+  apiFetch(URL + '/evaluar', { method: 'POST', body: { pagina } });
 /** Activa la membresía de los usuarios confirmados que aún cumplan. */
 export const confirmarBeneficioPipelineA = async (usuarios: string[]): Promise<{ evaluados: number; otorgados: number }> =>
   apiFetch(URL + '/evaluar', { method: 'POST', body: { usuarios } });
+
+export type BeneficioOtorgado = {
+  id: string; correo: string; perfiles: PerfilLecturaBeneficio[]; veces: number; estado: 'VIGENTE' | 'VENCIDO' | 'SIN_EFECTO';
+  fechaActivacion: string; fechaVencimiento: string; referidos: string[]; ventas: number;
+  regla: { nombre: string; meta: number | null; montoMinimoVentas: number | null };
+};
+export type ListaBeneficiosOtorgados = { total: number; pagina: number; paginas: number; filas: BeneficioOtorgado[] };
+export const consultarBeneficiosOtorgados = async (pagina: number): Promise<ListaBeneficiosOtorgados> =>
+  apiFetch(`${URL}/otorgados?pagina=${pagina}`, { method: 'GET', cache: 'no-store' });
 
 export type NombreCatalogoBeneficio = 'condiciones' | 'efectos';
 export type ElementoBeneficio = { codigo: string; label: string; descripcion: string; orden: number; activo: boolean; enUso: boolean };

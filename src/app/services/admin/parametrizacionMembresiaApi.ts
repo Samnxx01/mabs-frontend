@@ -54,7 +54,7 @@ export type MonedaRow = {
   usuarioId?: MonedaApiRow['usuarioId'];
 };
 
-export type RenovacionApi = { habilitada: boolean; precioMembresia?: number | null; tipoPagos?: string | null; tipoPagoCodigo?: string | null; duracionVigenciaHoras?: number | null; reglaContableCodigo?: string | null; generaComisiones?: boolean };
+export type RenovacionApi = { habilitada: boolean; precioMembresia?: number | null; tipoPagos?: string | null; tipoPagoCodigo?: string | null; duracionVigenciaHoras?: number | null; reglaContableCodigo?: string | null; generaComisiones?: boolean; vigenciaEnlaceId?: string | null };
 export type MembresiaPrecioApiRow = EntityRef & {
   renovacion?: RenovacionApi;
   nombreMembresia?: string;

@@ -19,6 +19,7 @@ export const PRESETS_DURACION_PAGO: { label: string; horas: number }[] = [
 
 export const formatearDuracion = (horas: number | null | undefined): string => {
     if (!horas || horas <= 0) return 'Sin vigencia definida';
+    if (!Number.isInteger(horas)) return `${Math.round(horas * 60)} min`;
     if (horas % 24 === 0) {
         const dias = horas / 24;
         return `${dias} ${dias === 1 ? 'día' : 'días'} (${horas} h)`;

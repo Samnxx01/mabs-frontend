@@ -3,6 +3,8 @@ import Precarga from "@/app/presentation/components/common/Precarga";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import AyudaSecciones from "@/app/presentation/components/common/AyudaSecciones";
+import { AYUDA_REPORTE_ERROR, AYUDA_REPORTE_RADICADO } from "@/app/presentation/components/common/ayudaReporteError";
 
 
 /**
@@ -36,7 +38,8 @@ export default function ReporteErrorModal(): React.ReactElement {
 
   return (
     <Dialog open={Boolean(error)} onOpenChange={(abierto) => { if (!abierto) cerrar(); }}>
-      <DialogContent className="max-w-lg" data-testid="reporte-error-modal">
+      <DialogContent className="max-w-lg" data-testid="reporte-error-modal"
+        ayuda={<AyudaSecciones secciones={radicado ? AYUDA_REPORTE_RADICADO : AYUDA_REPORTE_ERROR} />}>
         {radicado ? (
           <>
             <DialogHeader>

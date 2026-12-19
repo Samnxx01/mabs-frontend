@@ -71,12 +71,12 @@ export function useBeneficioPipelineA(open: boolean) {
     catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo guardar.'); }
     finally { setBusy(false); }
   };
-  const consultarExistentes = async (despuesDe: string | null = null) => {
+  const consultarExistentes = async (pagina = 1) => {
     if (busy || dirty || !configurado || !form.activo) return;
     setBusy(true);
     try {
       setResultado(null);
-      const nueva = await consultarExistentesBeneficioPipelineA(despuesDe);
+      const nueva = await consultarExistentesBeneficioPipelineA(pagina);
       setLectura(nueva);
       const avisos = nueva.filas.filter(fila => fila.alerta).length;
       if (avisos) toast.warning(avisos === 1 ? 'Hay 1 aviso de renovaciones en esta consulta.' : `Hay ${avisos} avisos de renovaciones en esta consulta.`);
@@ -86,12 +86,12 @@ export function useBeneficioPipelineA(open: boolean) {
   };
   const porActivar = lectura?.filas.filter(fila => fila.elegible) || [];
   const confirmar = async () => {
-    if (busy || dirty || !porActivar.length) return;
+    if (busy || dirty || !lectura || !porActivar.length) return;
     setBusy(true);
     try {
       setResultado(await confirmarBeneficioPipelineA(porActivar.map(fila => fila.usuarioId)));
-      // La lista ya no es válida para confirmar; se conserva el cursor para leer el siguiente lote.
-      setLectura(prev => prev && { ...prev, filas: [] });
+      // Los activados salen de la lista: se vuelve a leer la misma página; si falla, se retira la lectura anterior.
+      setLectura(await consultarExistentesBeneficioPipelineA(lectura.pagina).catch(() => null));
     }
     catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo activar.'); }
     finally { setBusy(false); }

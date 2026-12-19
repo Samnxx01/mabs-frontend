@@ -3,6 +3,7 @@ import { Eye } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useMembresiaDetalle } from '@/app/hooks/membresia/useMembresiaDetalle';
+import { textoDuracion } from '@/app/services/admin/membresiaEdicionService';
 
 type Opcion = { codigo: string; nombre: string };
 type Props = { id: string | null; onClose: () => void; tiposPago: Opcion[]; tiposProducto: Opcion[]; metodosPago: Opcion[] };
@@ -35,7 +36,7 @@ export default function MembresiaDetalleDialog({ id, onClose, tiposPago, tiposPr
     ...(row.renovacion.habilitada ? [
       ['Precio de renovacion', new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(Number(row.renovacion.precioMembresia) / 100) + ' ' + row.monedaLabel],
       ['Tipo de pago de renovacion', nombre(row.renovacion.tipoPagos || row.renovacion.tipoPagoCodigo || '', tiposPago)],
-      ['Vigencia por renovacion', String(row.renovacion.duracionVigenciaHoras || '') + ' horas'],
+      ['Vigencia por renovacion', textoDuracion(row.renovacion.duracionVigenciaHoras)],
       ['Regla contable de renovacion', row.renovacion.reglaContableCodigo || 'Sin regla contable'],
       ['Comisiones en renovacion', row.renovacion.generaComisiones ? 'Si, sobre el valor pagado' : 'No'],
     ] : []),

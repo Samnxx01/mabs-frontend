@@ -59,12 +59,15 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 interface DialogContentProps
-  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {}
+  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  /** Ayuda detallada de la ventana; sin ella se muestran la descripción y las indicaciones generales. */
+  ayuda?: React.ReactNode;
+}
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, ...props }, ref) => {
+>(({ className, children, ayuda, ...props }, ref) => {
   // Si el consumidor no pasa aria-describedby ni renderiza su propio DialogDescription,
   // generamos uno oculto (sin id propio: dejamos que Radix use SU id interno vía contexto,
   // el mismo que ya asigna automáticamente a aria-describedby en Content). Ponerle un id
@@ -124,11 +127,21 @@ const DialogContent = React.forwardRef<
           </button>
           {showAutomaticHelp && (
             <button id={`btn-ayuda-modal-${helpId}`} type="button" onClick={() => setHelpOpen((value) => !value)} className="inline-flex h-7 items-center gap-1 rounded-md border bg-background px-2 text-xs hover:bg-muted" aria-expanded={helpOpen} aria-label={`Ayuda: ${modalTitle}`} title={`Ayuda: ${modalTitle}`}>
-              <CircleHelp className="h-3.5 w-3.5" /><span className="hidden sm:inline">Ayuda</span>
+              <CircleHelp className="h-3.5 w-3.5" /><span className="hidden sm:inline">{helpOpen ? 'Ocultar ayuda' : 'Ayuda'}</span>
             </button>
           )}
         </div>
-        {showAutomaticHelp && helpOpen && <div className="rounded-md border border-info/30 bg-info/10 p-3 pr-10 text-left text-sm"><p className="font-medium">Ayuda: {modalTitle}</p><p className="mt-1 text-muted-foreground">{modalDescription}</p></div>}
+        {showAutomaticHelp && helpOpen && <div className="max-h-72 space-y-2 overflow-y-auto rounded-md border border-info/30 bg-info/10 p-3 text-left text-sm">
+          <p className="font-semibold">Ayuda: {modalTitle}</p>
+          {ayuda ?? <>
+            {ownDescriptionText && <p>{ownDescriptionText}</p>}
+            <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
+              <li>Revisa los datos antes de pulsar el botón que guarda, envía o confirma.</li>
+              <li>Si ese botón está deshabilitado, suele faltar un dato obligatorio o un permiso.</li>
+              <li>«Agrandar» amplía la ventana para ver todo el contenido; la X de la esquina la cierra.</li>
+            </ul>
+          </>}
+        </div>}
         {children}
         <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
           <X className="h-4 w-4" />
@@ -173,7 +186,7 @@ const DialogTitle = React.forwardRef<
     {...props}
   />
 ))
-DialogTitle.displayName = DialogPrimitive.Title.displayName
+DialogTitle.displayName = 'DialogTitle'
 
 interface DialogDescriptionProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description> {}
@@ -188,7 +201,7 @@ const DialogDescription = React.forwardRef<
     {...props}
   />
 ))
-DialogDescription.displayName = DialogPrimitive.Description.displayName
+DialogDescription.displayName = 'DialogDescription'
 
 export {
   Dialog,

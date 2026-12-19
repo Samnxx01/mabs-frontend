@@ -60,11 +60,12 @@ export function MembresiaTipoPagoDialog({ seleccionarDuracionPago, duracionPagoV
                               onChange={e => cambiarDuracionPago(e.target.value)}
                               className="h-9 text-sm"
                           />
-                          <Select value={duracionUnidad} onValueChange={v => setDuracionUnidad(v as 'HORAS' | 'DIAS')}>
+                          <Select value={duracionUnidad} onValueChange={v => setDuracionUnidad(v as 'MINUTOS' | 'HORAS' | 'DIAS')}>
                               <SelectTrigger className="h-9 w-28 shrink-0 text-sm">
                                   <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
+                                  <SelectItem value="MINUTOS">Minutos</SelectItem>
                                   <SelectItem value="HORAS">Horas</SelectItem>
                                   <SelectItem value="DIAS">Días</SelectItem>
                               </SelectContent>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useMiMembresia } from '@/app/hooks/useMiMembresia';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
+import { textoDuracion } from '@/app/services/admin/membresiaEdicionService';
 
 const RUTAS_COMPRA = /(^|\/)(checkout|carrito|carrito-compras|finalizar-compra|productos?)(\/|$)/i;
 
@@ -15,14 +16,6 @@ const formatearPrecio = (precio: number, moneda: string | null): string => {
   } catch {
     return `${precio} ${moneda || ''}`.trim();
   }
-};
-
-const formatearDuracion = (horas: number): string => {
-  if (horas % 24 === 0) {
-    const dias = horas / 24;
-    return `${dias} ${dias === 1 ? 'día' : 'días'}`;
-  }
-  return `${horas} ${horas === 1 ? 'hora' : 'horas'}`;
 };
 
 /**
@@ -61,7 +54,7 @@ export default function MembresiaRenovacionModal(): React.ReactElement | null {
             <p className="font-medium text-foreground">{tarifa.nombre} · Renovación</p>
             <p className="text-muted-foreground">Valor: <span className="font-medium text-foreground">{formatearPrecio(tarifa.precio, tarifa.moneda)}</span></p>
             {tarifa.tipoPagos && <p className="text-muted-foreground">Tipo de pago: <span className="font-medium text-foreground">{tarifa.tipoPagos}</span></p>}
-            <p className="text-muted-foreground">Vigencia: <span className="font-medium text-foreground">{formatearDuracion(tarifa.duracionVigenciaHoras)}</span></p>
+            <p className="text-muted-foreground">Vigencia: <span className="font-medium text-foreground">{textoDuracion(tarifa.duracionVigenciaHoras)}</span></p>
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-sm text-muted-foreground">

@@ -64,3 +64,27 @@ test('el checkout conserva identidad y cotizacion de renovacion y convierte cent
   assert.equal(plan.esRenovacion, true); assert.equal(plan.membresiaOrigenId, 'miembro-original');
   assert.equal(plan.correoRenovacion, 'titular@example.com'); assert.equal(plan.cotizacionRenovacion, 'version-tarifa');
 });
+
+const { vigenciaDesdeHoras, horasDeVigencia, opcionesVigenciaRenovacion, textoDuracion, renovacionVacia } = await load('src/app/services/admin/membresiaEdicionService.ts');
+
+test('la vigencia de renovacion sale del catalogo y admite minutos', () => {
+  const catalogo = [
+    { id: 'v24', nombre: 'Evento', tipo: 'CON_LIMITE', valor: 24, unidad: 'HORAS' },
+    { id: 'v5', nombre: 'Limites', tipo: 'CON_LIMITE', valor: 5, unidad: 'MINUTOS' },
+    { id: 'libre', nombre: 'Sin limite', tipo: 'SIN_LIMITE', valor: null, unidad: null },
+  ];
+  const form = renovacionVacia();
+  const vacia = opcionesVigenciaRenovacion(catalogo, form);
+  assert.equal(vacia.value, '');
+  assert.deepEqual(vacia.options.map(o => o.value), ['v24', 'v5']);
+  // Lo guardado en horas vuelve a encontrar su entrada del catalogo.
+  const guardada = { ...form, ...vigenciaDesdeHoras(horasDeVigencia('5', 'MINUTOS')) };
+  assert.deepEqual([guardada.duracionValor, guardada.duracionUnidad], ['5', 'MINUTOS']);
+  assert.equal(opcionesVigenciaRenovacion(catalogo, guardada).value, 'v5');
+  assert.equal(opcionesVigenciaRenovacion(catalogo, { ...form, ...vigenciaDesdeHoras(24) }).value, 'v24');
+  // Una vigencia que no esta en el catalogo se conserva.
+  const fuera = opcionesVigenciaRenovacion(catalogo, { ...form, ...vigenciaDesdeHoras(720) });
+  assert.equal(fuera.value, 'fuera-del-catalogo');
+  assert.equal(fuera.options.at(-1).label, '30 días (fuera del catálogo)');
+  assert.equal(textoDuracion(1 / 60), '1 minuto');
+});

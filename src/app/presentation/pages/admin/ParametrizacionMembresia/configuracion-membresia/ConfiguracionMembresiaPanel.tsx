@@ -278,7 +278,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                           {[0, 1, 2, 3].map(index => <Input key={index} aria-label={'Beneficio ' + (index + 1)} id={'beneficio-crear-' + index} maxLength={200} placeholder={'Beneficio ' + (index + 1)} value={formCrear.beneficios[index] || ''} onChange={event => actualizarBeneficioCrear(index, event.target.value)} />)}
                       </div>
 
-                  <MembresiaRenovacionFields id="renovacion-crear" value={formCrear.renovacion} onChange={value => updateCrear('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingAccion === 'parametrizar'} />
+                  <MembresiaRenovacionFields vigencias={vigencias} onParametrizarVigencias={() => setModalVigencia(true)} id="renovacion-crear" value={formCrear.renovacion} onChange={value => updateCrear('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingAccion === 'parametrizar'} />
                   <GovernedButton actionId="membership.prices.create"
                       size="sm"
                       onClick={handleCrearParametrizacion}

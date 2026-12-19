@@ -115,6 +115,20 @@
       {
         "method": "POST",
         "path": "/api/membresia/seguridad/parametrizacion/beneficio/evaluar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados"
+      }
+    ],
+    "BeneficiosOtorgadosDialog": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados"
       }
     ],
     "CambiarContrasenaProvisional": [
@@ -11553,6 +11567,10 @@
       {
         "method": "POST",
         "path": "/api/membresia/seguridad/parametrizacion/beneficio/evaluar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados"
       },
       {
         "method": "GET",

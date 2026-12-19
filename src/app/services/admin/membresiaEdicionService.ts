@@ -4,25 +4,30 @@
  * Construye formularios, diferencias y payloads de renovacion; convierte unidades y resuelve opciones legacy.
  * No realiza HTTP ni modifica el estado de React.
  */
-import type { MembresiaPrecioRow } from '@/app/services/admin/parametrizacionMembresiaApi';
+import type { MembresiaPrecioRow, VigenciaAtribucionRow } from '@/app/services/admin/parametrizacionMembresiaApi';
 export type UnidadVigencia = 'HORAS' | 'DIAS';
+/** La renovación toma su vigencia del catálogo, que además admite minutos. */
+export type UnidadRenovacion = 'MINUTOS' | UnidadVigencia;
 /** Tipo de pago y vigencia son datos separados: la vigencia (cuánto amplía cada renovación) se elige aparte del tipo de pago. */
-export type RenovacionForm = { habilitada: boolean; precioMembresia: string; tipoPagos: string; duracionValor: string; duracionUnidad: UnidadVigencia; reglaContableCodigo: string; generaComisiones: boolean };
+export type RenovacionForm = { habilitada: boolean; precioMembresia: string; tipoPagos: string; duracionValor: string; duracionUnidad: UnidadRenovacion; reglaContableCodigo: string; generaComisiones: boolean; vigenciaEnlaceId: string };
 /** Crea un formulario independiente de renovacion deshabilitada. */
-export const renovacionVacia = (): RenovacionForm => ({ habilitada: false, precioMembresia: '', tipoPagos: '', duracionValor: '', duracionUnidad: 'HORAS', reglaContableCodigo: '', generaComisiones: false });
+export const renovacionVacia = (): RenovacionForm => ({ habilitada: false, precioMembresia: '', tipoPagos: '', duracionValor: '', duracionUnidad: 'HORAS', reglaContableCodigo: '', generaComisiones: false, vigenciaEnlaceId: '' });
 /** Convierte el valor de vigencia a horas; la validacion del formulario corresponde al caso de uso. */
-export const horasDeVigencia = (valor: string, unidad: UnidadVigencia): number => Number(valor) * (unidad === 'DIAS' ? 24 : 1);
+export const horasDeVigencia = (valor: string, unidad: UnidadRenovacion): number =>
+  unidad === 'MINUTOS' ? Number(valor) / 60 : Number(valor) * (unidad === 'DIAS' ? 24 : 1);
 /** Convierte horas guardadas a valor + unidad legible (24 h → 1 día). */
-export const vigenciaDesdeHoras = (horas?: number | null): { duracionValor: string; duracionUnidad: UnidadVigencia } => {
+export const vigenciaDesdeHoras = (horas?: number | null): { duracionValor: string; duracionUnidad: UnidadRenovacion } => {
   const total = Number(horas);
   if (!Number.isFinite(total) || total <= 0) return { duracionValor: '', duracionUnidad: 'HORAS' };
-  return total % 24 === 0 ? { duracionValor: String(total / 24), duracionUnidad: 'DIAS' } : { duracionValor: String(total), duracionUnidad: 'HORAS' };
+  if (total % 24 === 0) return { duracionValor: String(total / 24), duracionUnidad: 'DIAS' };
+  return Number.isInteger(total) ? { duracionValor: String(total), duracionUnidad: 'HORAS' }
+    : { duracionValor: String(Math.round(total * 60)), duracionUnidad: 'MINUTOS' };
 };
 /** Prepara la renovacion para API; elimina campos de presentacion y transforma la duracion a horas. */
 export const payloadRenovacion = (form: RenovacionForm) => {
   if (!form.habilitada) return { habilitada: false };
   const { duracionValor, duracionUnidad, ...resto } = form;
-  return { ...resto, precioMembresia: Number(form.precioMembresia), tipoPagos: form.tipoPagos.trim(), duracionVigenciaHoras: horasDeVigencia(duracionValor, duracionUnidad), reglaContableCodigo: form.reglaContableCodigo || null };
+  return { ...resto, precioMembresia: Number(form.precioMembresia), tipoPagos: form.tipoPagos.trim(), duracionVigenciaHoras: horasDeVigencia(duracionValor, duracionUnidad), reglaContableCodigo: form.reglaContableCodigo || null, vigenciaEnlaceId: form.vigenciaEnlaceId || null };
 };
 export type MembresiaEdicionForm = {
   renovacion: RenovacionForm;
@@ -32,7 +37,7 @@ export type MembresiaEdicionForm = {
 };
 /** Construye el formulario desde el detalle; convierte centavos a pesos y copia arrays editables. */
 export const formularioMembresia = (row: MembresiaPrecioRow): MembresiaEdicionForm => ({
-  renovacion: row.renovacion?.habilitada ? { habilitada: true, precioMembresia: String(Number(row.renovacion.precioMembresia) / 100), tipoPagos: row.renovacion.tipoPagos || row.renovacion.tipoPagoCodigo || '', ...vigenciaDesdeHoras(row.renovacion.duracionVigenciaHoras), reglaContableCodigo: row.renovacion.reglaContableCodigo || '', generaComisiones: row.renovacion.generaComisiones === true } : renovacionVacia(),
+  renovacion: row.renovacion?.habilitada ? { habilitada: true, precioMembresia: String(Number(row.renovacion.precioMembresia) / 100), tipoPagos: row.renovacion.tipoPagos || row.renovacion.tipoPagoCodigo || '', ...vigenciaDesdeHoras(row.renovacion.duracionVigenciaHoras), reglaContableCodigo: row.renovacion.reglaContableCodigo || '', generaComisiones: row.renovacion.generaComisiones === true, vigenciaEnlaceId: row.renovacion.vigenciaEnlaceId || '' } : renovacionVacia(),
   nombreMembresia: row.nombreMembresia, descripcion: row.descripcion, beneficios: [...row.beneficios],
   precioMembresia: String(Number(row.precioMembresia) / 100), tipoPagos: row.tipoPagos,
   tipoProducto: row.tipoProducto, monedasId: row.monedaId || '', metodosPagoCodigos: [...row.metodosPagoCodigos],
@@ -109,18 +114,21 @@ export function seleccionarTipoPagoRenovacion(value: RenovacionForm, tipoPagos: 
 }
 
 /** Convierte la entrada del campo a horas; devuelve null para valores vacios o no finitos. */
-export function duracionPagoEnHoras(valor: string, unidad: UnidadVigencia): number | null {
+export function duracionPagoEnHoras(valor: string, unidad: UnidadRenovacion): number | null {
     const numero = valor === '' ? null : Number(valor);
-    return numero === null || !Number.isFinite(numero) ? null : numero * (unidad === 'DIAS' ? 24 : 1);
+    return numero === null || !Number.isFinite(numero) ? null : horasDeVigencia(valor, unidad);
 }
 
 /** Proyecta las horas guardadas a la unidad visible sin modificar el dato persistido. */
-export function valorDuracionPago(horas: number | null | undefined, unidad: UnidadVigencia): string {
-    return horas ? String(unidad === 'DIAS' ? horas / 24 : horas) : '';
+export function valorDuracionPago(horas: number | null | undefined, unidad: UnidadRenovacion): string {
+    if (!horas) return '';
+    // Los minutos se guardan como fracción de hora: se redondea para no mostrar decimales.
+    return String(unidad === 'MINUTOS' ? Math.round(horas * 60) : unidad === 'DIAS' ? horas / 24 : horas);
 }
 
 /** Elige dias para multiplos de 24 mayores a un dia; en otro caso usa horas. */
-export function unidadDuracionPago(horas: number): UnidadVigencia {
+export function unidadDuracionPago(horas: number): UnidadRenovacion {
+    if (!Number.isInteger(horas)) return 'MINUTOS';
     return horas % 24 === 0 && horas > 24 ? 'DIAS' : 'HORAS';
 }
 
@@ -153,4 +161,25 @@ export function seleccionMetodosPago(options: MetodoPagoOption[], value: string[
 /** Agrega o quita un codigo sin mutar la lista recibida. */
 export function alternarMetodoPago(value: string[], codigo: string) {
     return value.includes(codigo) ? value.filter(actual => actual !== codigo) : [...value, codigo];
+}
+
+const minutosDeVigencia = (valor: string, unidad: UnidadRenovacion) => Math.round(horasDeVigencia(valor, unidad) * 60) || 0;
+/** Texto legible de una duración guardada en horas. */
+export const textoDuracion = (horas?: number | null): string => {
+  const { duracionValor, duracionUnidad } = vigenciaDesdeHoras(horas);
+  if (!duracionValor) return 'Sin vigencia definida';
+  const nombres = { MINUTOS: ['minuto', 'minutos'], HORAS: ['hora', 'horas'], DIAS: ['día', 'días'] }[duracionUnidad];
+  return `${duracionValor} ${nombres[duracionValor === '1' ? 0 : 1]}`;
+};
+export type OpcionVigencia = { value: string; label: string; duracionValor: string; duracionUnidad: UnidadRenovacion };
+/** Vigencias con tiempo del catálogo; conserva la guardada en la tarifa aunque ya no esté en él. */
+export function opcionesVigenciaRenovacion(vigencias: VigenciaAtribucionRow[], form: RenovacionForm): { value: string; options: OpcionVigencia[] } {
+  const options: OpcionVigencia[] = vigencias.flatMap(v => v.tipo === 'CON_LIMITE' && v.valor && v.unidad
+    ? [{ value: String(v.id), label: `${v.nombre} · ${v.valor} ${v.unidad.toLowerCase()}`, duracionValor: String(v.valor), duracionUnidad: v.unidad }] : []);
+  const minutos = minutosDeVigencia(form.duracionValor, form.duracionUnidad);
+  const elegida = options.find(o => minutosDeVigencia(o.duracionValor, o.duracionUnidad) === minutos);
+  if (!minutos || elegida) return { value: elegida?.value || '', options };
+  const actual: OpcionVigencia = { value: 'fuera-del-catalogo', duracionValor: form.duracionValor, duracionUnidad: form.duracionUnidad,
+    label: `${textoDuracion(horasDeVigencia(form.duracionValor, form.duracionUnidad))} (fuera del catálogo)` };
+  return { value: actual.value, options: [...options, actual] };
 }

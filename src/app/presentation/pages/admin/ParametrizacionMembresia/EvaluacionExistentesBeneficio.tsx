@@ -4,7 +4,7 @@ import type { AlertaRenovacion, FilaLecturaBeneficio, LecturaBeneficio, PerfilLe
 const MOTIVOS: Record<string, string> = {
   DESHABILITADO: 'el beneficio está deshabilitado',
   CUENTA_NO_HABILITADA: 'cuenta inactiva o sin verificar',
-  SIN_MEMBRESIA_INACTIVA: 'sin membresía inactiva',
+  SIN_MEMBRESIA_CADUCADA: 'sin membresía caducada',
   DESACTIVACION_ADMINISTRATIVA: 'desactivada por un administrador',
   BENEFICIO_YA_OTORGADO: 'ya recibió el beneficio',
   META_PENDIENTE: 'no alcanza la meta',
@@ -38,16 +38,17 @@ const nombres = (perfiles: PerfilLecturaBeneficio[] = []) => perfiles.length
 type Props = {
   bloqueado: boolean; busy: boolean; lectura: LecturaBeneficio | null; porActivar: FilaLecturaBeneficio[];
   resultado: { evaluados: number; otorgados: number } | null;
-  onConsultar: (despuesDe?: string | null) => void; onConfirmar: () => void; onCancelar: () => void;
+  onConsultar: (pagina?: number) => void; onConfirmar: () => void; onCancelar: () => void;
 };
 
 /** Lectura previa de usuarios existentes y confirmación de las activaciones. */
 export default function EvaluacionExistentesBeneficio({ bloqueado, busy, lectura, porActivar, resultado, onConsultar, onConfirmar, onCancelar }: Props) {
   return <div className="rounded-md border p-3 space-y-2">
     <p className="text-sm">Evaluar usuarios existentes</p>
-    <p className="text-xs text-muted-foreground">Guarda primero la regla. La consulta revisa hasta 50 usuarios y no cambia nada; las membresías se activan solo al confirmar.</p>
-    {lectura && !resultado && <div className="space-y-2">
-      <p role="status" className="text-sm">Revisados: {lectura.revisados}. Cumplen: {porActivar.length}.</p>
+    <p className="text-xs text-muted-foreground">Guarda primero la regla. La consulta lista solo las membresías caducadas, 10 por página, y no cambia nada; las membresías se activan solo al confirmar.</p>
+    {resultado && <p role="status" className="text-sm">Membresías activadas: {resultado.otorgados} de {resultado.evaluados} confirmadas.</p>}
+    {lectura && <div className="space-y-2">
+      <p role="status" className="text-sm">Con membresía caducada: {lectura.total}. En esta página cumplen: {porActivar.length} de {lectura.revisados}.</p>
       {lectura.filas.some(fila => fila.alerta) && <div role="alert" className="rounded-md border border-amber-500 p-2 text-xs">
         <p className="font-semibold">Avisos de renovaciones</p>
         <ul className="max-h-32 overflow-y-auto break-all">{lectura.filas.map(fila => fila.alerta && <li key={fila.usuarioId}>{fila.correo || 'Usuario sin correo'}: {ALERTAS[fila.alerta](fila.maxRenovaciones ?? 0)}.</li>)}</ul>
@@ -67,12 +68,15 @@ export default function EvaluacionExistentesBeneficio({ bloqueado, busy, lectura
           </ul>}
         </li>)}
       </ul>
+      <div className="flex items-center justify-between gap-2">
+        <Button type="button" variant="outline" size="sm" disabled={bloqueado || lectura.pagina <= 1} onClick={() => onConsultar(lectura.pagina - 1)}>Anterior</Button>
+        <span className="text-xs">Página {lectura.pagina} de {lectura.paginas}</span>
+        <Button type="button" variant="outline" size="sm" disabled={bloqueado || lectura.pagina >= lectura.paginas} onClick={() => onConsultar(lectura.pagina + 1)}>Siguiente</Button>
+      </div>
     </div>}
-    {resultado && <p role="status" className="text-sm">Membresías activadas: {resultado.otorgados} de {resultado.evaluados} confirmadas.</p>}
     <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" disabled={bloqueado} onClick={() => onConsultar(null)}>{busy ? 'Procesando...' : 'Consultar existentes'}</Button>
-      {porActivar.length > 0 && <Button type="button" disabled={bloqueado} onClick={onConfirmar}>Confirmar activación ({porActivar.length})</Button>}
-      {lectura?.siguiente && <Button type="button" variant="outline" disabled={bloqueado} onClick={() => onConsultar(lectura.siguiente)}>Leer siguientes</Button>}
+      <Button type="button" variant="outline" disabled={bloqueado} onClick={() => onConsultar(1)}>{busy ? 'Procesando...' : 'Consultar existentes'}</Button>
+      {porActivar.length > 0 && <Button type="button" disabled={bloqueado} onClick={onConfirmar}>Confirmar activación de esta página ({porActivar.length})</Button>}
       {lectura && <Button type="button" variant="ghost" disabled={busy} onClick={onCancelar}>Cancelar</Button>}
     </div>
   </div>;

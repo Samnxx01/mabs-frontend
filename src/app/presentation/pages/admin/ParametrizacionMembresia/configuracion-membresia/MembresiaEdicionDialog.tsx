@@ -11,10 +11,10 @@ import { Loader2, RefreshCw, Pencil } from 'lucide-react';
 import { fmtFecha, FieldWrapper, SelectTipoPago, SelectTipoProducto, SelectMetodoPago } from '../ConfiguracionMembresiaPartes';
 import type { ConfiguracionMembresiaEstado } from '@/app/hooks/useConfiguracionMembresia';
 
-type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioEditar' | 'monedas' | 'loadingMonedas' | 'tiposPago' | 'tiposProducto' | 'metodosPago' | 'loadingOpcionesPago' | 'vigencias' | 'detalleEdicion' | 'formOriginal' | 'cargandoDetalle' | 'errorDetalle' | 'modalAbierto' | 'formEditar' | 'loadingEditar' | 'loadingReglasContables' | 'reglasContables' | 'cerrarEdicion' | 'handleGuardarEdicion' | 'updateEditar'>;
+type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioEditar' | 'monedas' | 'loadingMonedas' | 'tiposPago' | 'tiposProducto' | 'metodosPago' | 'loadingOpcionesPago' | 'vigencias' | 'detalleEdicion' | 'formOriginal' | 'cargandoDetalle' | 'errorDetalle' | 'modalAbierto' | 'formEditar' | 'loadingEditar' | 'loadingReglasContables' | 'reglasContables' | 'cerrarEdicion' | 'handleGuardarEdicion' | 'updateEditar' | 'setModalVigencia'>;
 
 /** Sección de configuración de membresías (MembresiaEdicionDialog); solo pinta con el estado que le entrega `useConfiguracionMembresia`. */
-export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loadingMonedas, tiposPago, tiposProducto, metodosPago, loadingOpcionesPago, vigencias, detalleEdicion, formOriginal, cargandoDetalle, errorDetalle, modalAbierto, formEditar, loadingEditar, loadingReglasContables, reglasContables, cerrarEdicion, handleGuardarEdicion, updateEditar }: Props) {
+export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loadingMonedas, tiposPago, tiposProducto, metodosPago, loadingOpcionesPago, vigencias, detalleEdicion, formOriginal, cargandoDetalle, errorDetalle, modalAbierto, formEditar, loadingEditar, loadingReglasContables, reglasContables, cerrarEdicion, handleGuardarEdicion, updateEditar, setModalVigencia }: Props) {
   return (
       <Dialog open={modalAbierto} onOpenChange={value => { if (!value) cerrarEdicion(); }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
@@ -135,7 +135,7 @@ export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loa
                           <p className="text-xs text-muted-foreground">Personaliza hasta cuatro textos. Deja vacio un beneficio para ocultarlo.</p>
                           {[0, 1, 2, 3].map(index => <Input key={index} aria-label={'Beneficio ' + (index + 1)} id={'beneficio-editar-' + index} maxLength={200} placeholder={'Beneficio ' + (index + 1)} value={formEditar.beneficios[index] || ''} onChange={event => actualizarBeneficioEditar(index, event.target.value)} />)}
                       </div>
-                      <MembresiaRenovacionFields id="renovacion-editar" value={formEditar.renovacion} onChange={value => updateEditar('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingEditar} />
+                      <MembresiaRenovacionFields vigencias={vigencias} onParametrizarVigencias={() => setModalVigencia(true)} id="renovacion-editar" value={formEditar.renovacion} onChange={value => updateEditar('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingEditar} />
               </fieldset>}
 
               <DialogFooter className="gap-2 pt-2">

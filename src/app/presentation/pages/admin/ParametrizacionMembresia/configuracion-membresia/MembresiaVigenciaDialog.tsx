@@ -15,7 +15,7 @@ export function MembresiaVigenciaDialog({ vigencias, modalVigencia, setModalVige
       <Dialog open={modalVigencia} onOpenChange={setModalVigencia}>
           <DialogContent className="sm:max-w-lg">
               <DialogHeader><DialogTitle>Catálogo de vigencias de enlaces</DialogTitle></DialogHeader>
-              <p className="text-xs text-muted-foreground">La vigencia comienza cuando se abre el enlace. Sin límite conserva la atribución hasta completar la venta.</p>
+              <p className="text-xs text-muted-foreground">La vigencia comienza cuando se abre el enlace. Sin límite conserva la atribución hasta completar la venta. Las vigencias con tiempo también se ofrecen como vigencia de la renovación.</p>
               <FieldWrapper label="Nombre" required>
                   <Input value={vigenciaDraft.nombre} onChange={e => setVigenciaDraft(p => ({ ...p, nombre: e.target.value }))} placeholder="24 horas" />
               </FieldWrapper>

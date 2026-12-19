@@ -107,7 +107,7 @@ export function useConfiguracionMembresia() {
     const [loadingOpcionesPago, setLoadingOpcionesPago] = useState(false);
     const [modalTipoPago, setModalTipoPago] = useState(false);
     const [tipoPagoDraft, setTipoPagoDraft] = useState<TipoPagoOption>({ codigo: '', nombre: '', descripcion: '', estado: true, duracionHoras: null });
-    const [duracionUnidad, setDuracionUnidad] = useState<'HORAS' | 'DIAS'>('DIAS');
+    const [duracionUnidad, setDuracionUnidad] = useState<'MINUTOS' | 'HORAS' | 'DIAS'>('DIAS');
     const [guardandoTipoPago, setGuardandoTipoPago] = useState(false);
     const [eliminandoTipoPagoCodigo, setEliminandoTipoPagoCodigo] = useState<string | null>(null);
     const [vigencias, setVigencias] = useState<VigenciaAtribucionRow[]>([]);

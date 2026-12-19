@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCatalogoBeneficio } from '@/app/hooks/useCatalogoBeneficio';
 import type { NombreCatalogoBeneficio } from '@/app/services/beneficioPipelineAService';
+import AyudaSecciones from '@/app/presentation/components/common/AyudaSecciones';
+import { AYUDA_CATALOGO_BENEFICIO } from './ayudaBeneficio';
 
 const TEXTOS: Record<NombreCatalogoBeneficio, { boton: string; titulo: string; descripcion: string }> = {
   condiciones: { boton: 'Administrar condiciones', titulo: 'Condiciones de los referidos',
@@ -27,7 +29,7 @@ export default function CatalogoBeneficioDialog({ catalogo, disabled, onCambio }
   return <>
     <Button type="button" variant="outline" size="sm" className="gap-2" disabled={disabled} onClick={() => setOpen(true)}><Settings2 className="h-4 w-4" />{textos.boton}</Button>
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
-      <DialogContent className="sm:max-w-lg max-h-[85dvh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[85dvh] overflow-y-auto" ayuda={<AyudaSecciones secciones={AYUDA_CATALOGO_BENEFICIO[catalogo]} />}>
         <DialogHeader><DialogTitle>{textos.titulo}</DialogTitle><DialogDescription>{textos.descripcion}</DialogDescription></DialogHeader>
         {loading ? <p role="status">Cargando...</p> : error ? <p role="alert">{error}</p> : <div className="space-y-3">
           <ul className="divide-y rounded-md border">
