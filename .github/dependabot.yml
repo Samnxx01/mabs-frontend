@@ -1,0 +1,18 @@
+# Mantiene al día los SHA fijados de las GitHub Actions (y el comentario con su versión).
+# ATENCIÓN: fusionar a master cualquier PR de Dependabot DESPLIEGA A PRODUCCIÓN
+# (.github/workflows/master_mabsproduction.yml). Revisar el cambio de la action antes de fusionar.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Espera antes de proponer una version recien publicada (margen para detectar publicaciones comprometidas).
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    # Los saltos de versión mayor se hacen a mano: pueden cambiar el comportamiento del despliegue.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major

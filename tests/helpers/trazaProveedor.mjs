@@ -32,6 +32,8 @@ export const useEffect = (efecto, deps) => {
   const r = g().runtime; const i = r.indice++;
   if (!r.slots[i] || cambiaron(r.slots[i].deps, deps)) r.pendientes.push({ i, efecto, deps });
 };
+// Sin DOM no hay diferencia de momento entre ambos efectos.
+export const useLayoutEffect = useEffect;
 export const useMemo = (crear, deps) => {
   const r = g().runtime; const i = r.indice++;
   if (!r.slots[i] || cambiaron(r.slots[i].deps, deps)) r.slots[i] = { deps, valor: crear() };
@@ -39,7 +41,7 @@ export const useMemo = (crear, deps) => {
 };
 export const useCallback = (fn, deps) => useMemo(() => fn, deps);
 export const useRef = (inicial) => useMemo(() => ({ current: inicial }), []);
-export default { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef };
+export default { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef };
 `;
 const MOCK_JSX = `
 export const Fragment = 'Fragment';

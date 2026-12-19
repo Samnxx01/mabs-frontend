@@ -7,6 +7,7 @@ import {
     colorResueltoDeToken,
     cssVarDeToken,
 } from '@/app/utils/paletaSemanticaTokens';
+import { volcarHtmlEnEditor } from '@/app/utils/sanitizeRichText';
 
 const FONT_FAMILIES: { label: string; value: string }[] = [
     { label: 'Predeterminada', value: '__default__' },
@@ -57,9 +58,7 @@ export default function RichTextInput({
         const el = editorRef.current;
         if (!el) return;
         if (document.activeElement === el) return;
-        if (el.innerHTML !== (value || '')) {
-            el.innerHTML = value || '';
-        }
+        volcarHtmlEnEditor(el, value);
     }, [value]);
 
     const emitChange = (): void => {

@@ -4,13 +4,15 @@
  *
  * Capas y carga:
  * - Service: configuracionmembresiaService#cargarOpcionesPagoMembresia; presentación: application/membresia/catalogoTipoPago.
- * - Cuándo llama: al activarse (abrir la ventana) y al pedir reintento. Ignora la respuesta si se desactiva antes.
+ * - Cuándo llama: al activarse (abrir la ventana), al pedir reintento y cuando el socket avisa que cambió la
+ *   parametrización de membresía. Ignora la respuesta si se desactiva antes.
  * - Entrega: opciones, cargando, error y recargar. Sin caché.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { cargarOpcionesPagoMembresia } from '@/app/services/admin/configuracionmembresiaService';
 import { textoDuracion } from '@/app/services/admin/membresiaEdicionService';
 import { opcionesTipoPago, type OpcionTipoPago } from '@/app/application/membresia/catalogoTipoPago';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 
 export function useCatalogoTipoPago(activo: boolean) {
   const [opciones, setOpciones] = useState<OpcionTipoPago[]>([]);
@@ -35,6 +37,9 @@ export function useCatalogoTipoPago(activo: boolean) {
   }, [activo, intento]);
 
   const recargar = useCallback(() => setIntento(actual => actual + 1), []);
+
+  // Tiempo real: si el catálogo cambia en esta u otra sesión, la ventana abierta se actualiza.
+  useParametrizacionRealtime(['membresia-parametrizacion'], recargar, activo);
 
   return { opciones, cargando, error, recargar };
 }

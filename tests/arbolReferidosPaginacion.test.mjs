@@ -57,6 +57,8 @@ test('una respuesta atrasada no sustituye la pagina actual y el socket conserva 
     useRef: initial => { const i = refCursor++; return refs[i] ||= { current: initial }; },
     useCallback: fn => fn, useMemo: fn => fn(), useEffect() {}, usePerfilRealtime() {},
     useComisionesRealtime: fn => { realtime = fn; },
+    // El aviso de pagos de membresía recarga igual que el de comisiones.
+    usePagosMembresiaRealtime() {},
     getMembresiaSeguridadReferidosMiRed: (_, pagina, limite) => new Promise(resolve => requests.push({ pagina, limite, resolve })),
   });
   vm.runInContext(compile('src/app/hooks/membresia/useArbolReferidosVouchers.ts') + '\nglobalThis.hook = useArbolReferidosVouchers;', ctx);

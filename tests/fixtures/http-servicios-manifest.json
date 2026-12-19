@@ -252,7 +252,7 @@
   "fn": "getMembresiaSeguridadReferidosMiRed",
   "callee": "apiFetch",
   "params": [],
-  "originalArgs": "'/api/membresia/seguridad/referidos/mi-red', { method: 'GET' }"
+  "originalArgs": "'/api/membresia/seguridad/referidos/mi-red?pagina=1&limite=10', { method: 'GET' }"
  },
  {
   "service": "src/app/services/admin/alcanceGeneracionesButtonService.ts",

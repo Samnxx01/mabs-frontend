@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useComisionesRealtime } from '@/app/realtime/useComisionesRealtime';
+import { usePagosMembresiaRealtime } from '@/app/realtime/usePagosMembresiaRealtime';
 import { usePerfilRealtime } from '@/app/realtime/usePerfilRealtime';
 import { getMembresiaSeguridadReferidosMiRed } from '@/app/services/admin/arbolReferidosVouchersService';
 import type { RespuestaArbol as DatosArbol } from '@/app/services/referidos/redComisionesTipos';
@@ -59,6 +60,8 @@ export function useArbolReferidosVouchers<RespuestaArbol extends { resumen?: { t
 
   // Comisiones y red en tiempo real: cada cambio del servidor actualiza el árbol sin recargar la página.
   useComisionesRealtime(() => cargar(true));
+  // Una renovación sin comisión no avisa por comisiones: se entera por el aviso de pagos de membresía.
+  usePagosMembresiaRealtime(() => cargar(true));
   usePerfilRealtime(desdePerfil, () => cargar(true), 'enlaces');
 
   const totalNodos = useMemo(() => data?.resumen?.totalReferidos || 0, [data]);
