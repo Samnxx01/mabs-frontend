@@ -7,12 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-const formatearFecha = (valor?: string | null): string => {
+const formatearFecha = (valor?: string | null, conHora = false): string => {
   if (!valor) return '—';
   const fecha = new Date(valor);
   return Number.isNaN(fecha.getTime())
     ? '—'
-    : fecha.toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
+    : fecha.toLocaleString('es-CO', {
+      timeZone: 'America/Bogota', day: '2-digit', month: 'long', year: 'numeric',
+      ...(conHora ? { hour: 'numeric', minute: '2-digit' } : {}),
+    });
 };
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }): React.ReactElement {
@@ -72,7 +75,7 @@ export default function MembresiaPerfil(): React.ReactElement {
               <Dato etiqueta="Referencia" valor={membresia.referencia || '—'} />
               <Dato etiqueta="Tipo" valor={membresia.tipo === 'membresia-venta' ? 'Membresía de venta' : 'Membresía'} />
               <Dato etiqueta="Activada el" valor={formatearFecha(membresia.fechaActivacion)} />
-              <Dato etiqueta="Vence el" valor={membresia.fechaVencimiento ? formatearFecha(membresia.fechaVencimiento) : 'Sin vencimiento'} />
+              <Dato etiqueta="Vence el" valor={membresia.fechaVencimiento ? formatearFecha(membresia.fechaVencimiento, true) : 'Sin vencimiento'} />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">Aún no tienes una membresía.</p>
