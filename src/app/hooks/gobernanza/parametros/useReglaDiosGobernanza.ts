@@ -1,3 +1,4 @@
+import { valorDominiosDeRegla } from '@/app/services/gobernanza/formulario/dominiosRegla';
 import { resolverSecurityPlatformDesdeTenantSa } from "@/app/services/gobernanza/support/diosReglaAyudaHelpers";
 import { gobernanzaEntityId } from "@/app/services/gobernanza/support/gobernanzaEntityId";
 import { findReglaPlataformaPorSuperAdmin } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
@@ -51,7 +52,9 @@ export function useReglaDiosGobernanza(opciones: Opciones) {
         const saKey = String(saId || '').trim();
         if (!saKey)
             return;
-        const { regla } = resolverReglaDiosParaSa(saKey);
+        const { regla, origen } = resolverReglaDiosParaSa(saKey);
+        // Los dominios de una regla heredada del padre no son de este tenant: solo se precargan los propios.
+        setFieldValue(endpointId, 'apisDominiosIds', origen === 'propia' ? valorDominiosDeRegla(regla) : '');
         if (!regla)
             return;
         const recIds = (Array.isArray(regla?.recurso) ? regla.recurso : [])

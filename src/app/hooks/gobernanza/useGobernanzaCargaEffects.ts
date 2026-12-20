@@ -370,6 +370,10 @@ export function useGobernanzaTargetActualizarEffect(getContext: () => {
 /** Efecto de PrefillActualizarTenant: conserva dependencias y limpieza. */
 export function useGobernanzaPrefillActualizarTenantEffect(getContext: () => {
     endpointModal: EndpointSpec | null;
+    useModuloInlineFlow: boolean;
+    inlineModuloMenu: GobernanzaMenuSnapshot;
+    singleFormInline: boolean;
+    availableEndpoints: EndpointSpec[];
     tenantActualizarLoadedIdRef: React.RefObject<string>;
     formData: Record<string, Record<string, string>>;
     setTenantActualizarPrefillLoading: React.Dispatch<React.SetStateAction<boolean>>;
@@ -377,10 +381,14 @@ export function useGobernanzaPrefillActualizarTenantEffect(getContext: () => {
     setFormData: React.Dispatch<React.SetStateAction<Record<string, Record<string, string>>>>;
 }, dependencies: React.DependencyList | undefined) {
     useEfectoDependenciasExternas(() => {
-        const { endpointModal, tenantActualizarLoadedIdRef, formData, setTenantActualizarPrefillLoading, tenantActualizarLabelsRef, setFormData } = getContext();
+        const { endpointModal, useModuloInlineFlow, inlineModuloMenu, singleFormInline, availableEndpoints, tenantActualizarLoadedIdRef, formData, setTenantActualizarPrefillLoading, tenantActualizarLabelsRef, setFormData } = getContext();
         const efecto = () => {
             const endpointId = 'tenant-actualizar-global';
-            if (endpointModal?.id !== endpointId) {
+            // El formulario puede estar en modal, en pestaña en línea o ser el único de la pantalla.
+            const activeEndpointId = String(endpointModal?.id ??
+                (useModuloInlineFlow ? inlineModuloMenu.activeEndpoint?.id : undefined) ??
+                (singleFormInline ? availableEndpoints[0]?.id : '')).trim();
+            if (activeEndpointId !== endpointId) {
                 tenantActualizarLoadedIdRef.current = '';
                 return;
             }

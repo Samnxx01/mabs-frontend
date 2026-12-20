@@ -152,6 +152,7 @@ export function crearSeleccionReglasGobernanza(opciones: Opciones) {
             return next;
         });
         setFieldValue(endpointId, 'x-regla-id', '');
+        setFieldValue(endpointId, 'apisDominiosIds', '');
         setDeltaByEndpoint((prev) => {
             const next = { ...prev };
             delete next[endpointId];

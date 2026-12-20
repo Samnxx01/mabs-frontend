@@ -16,6 +16,7 @@ import { GobernanzaCampoPoliticas } from './GobernanzaCampoPoliticas';
 import { GobernanzaCampoHerencia } from './GobernanzaCampoHerencia';
 import { GobernanzaCampoTenantGlobal } from './GobernanzaCampoTenantGlobal';
 import { GobernanzaCampoRegla } from './GobernanzaCampoRegla';
+import { GobernanzaCampoDominiosRegla } from './GobernanzaCampoDominiosRegla';
 
 /** Renderiza campos de esta responsabilidad con el estado existente; no inicia cargas adicionales. */
 export function GobernanzaCamposGenericos({ contexto, endpoint, opts, manejadores }: Pick<GobernanzaCampoProps, 'contexto' | 'endpoint' | 'opts' | 'manejadores'>) {
@@ -138,6 +139,7 @@ return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
           }
           return <div key={field.name}>{renderPermisosBuilder(endpoint)}</div>;
         }
+        if (field.type === 'dominiosRegla') return <GobernanzaCampoDominiosRegla key={field.name} contexto={contexto} endpoint={endpoint} field={field} />;
         if (field.type === 'politicasRuntime') return <GobernanzaCampoPoliticas key={field.name} contexto={contexto} endpoint={endpoint} field={field} />;
         if (endpoint.id === 'perm-usuario-tenant-global' && field.name === 'heredaGlobal') return <GobernanzaCampoHerencia key={field.name} contexto={contexto} endpoint={endpoint} field={field} manejadores={manejadores} />;
         if (field.name === 'tenantGlobal' || field.name === 'tenantGlobalId') return <GobernanzaCampoTenantGlobal key={field.name} contexto={contexto} endpoint={endpoint} field={field} manejadores={manejadores} />;

@@ -14,6 +14,8 @@ async function precargar(contexto) {
   let formData = { 'tenant-actualizar-global': { id: 'pid2_tenant' } };
   const stubs = {
     react: { useEffect: (efecto) => efecto() },
+    '@/app/hooks/gobernanza/useEfectoDependenciasExternas': { useEfectoDependenciasExternas: (efecto) => efecto() },
+    './useEfectoDependenciasExternas': { useEfectoDependenciasExternas: (efecto) => efecto() },
     'react-toastify': { toast: { error: () => {} } },
     '@/app/services/admin/parametrosGobernanzaService': {
       getCreacionUsuTenantSuperadminFormulario: async (id) => { consultados.push(id); return { data: { labels: {} } }; },

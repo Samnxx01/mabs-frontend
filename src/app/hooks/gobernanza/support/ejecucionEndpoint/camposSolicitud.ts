@@ -1,4 +1,5 @@
 /** Traduce los campos del formulario del endpoint a cuerpo, cabeceras y ruta. */
+import { separarIdsDominios } from '@/app/services/gobernanza/formulario/dominiosRegla';
 import { gobernanzaEntityId, gobernanzaEntityIdForPath } from '@/app/services/gobernanza/support/gobernanzaEntityId';
 import { esNvl12ParametrosResueltosDesdeJwt, parseMaybeJson } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
 import { esEndpointCreacionSaDocumento } from '@/app/services/gobernanza/support/tenantSuperAdminInsertEndpoints';
@@ -47,6 +48,13 @@ export function construirSolicitudDesdeCampos(endpoint: EndpointSpec, deps: Deps
             return;
         }
         if (field.type === 'dominioDinamico') {
+            return;
+        }
+        if (field.type === 'dominiosRegla') {
+            // Sin selección no se envía: el backend conserva los dominios de la regla.
+            const ids = separarIdsDominios(getFieldValue(diosFormSourceId, field.name));
+            if (ids.length)
+                body[field.name] = ids;
             return;
         }
         if ((endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') &&
