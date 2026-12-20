@@ -1,6 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import PipelineBAprobacionModal from './pipelineB/PipelineBAprobacionModal';
 import PipelineBReencolarModal from './pipelineB/PipelineBReencolarModal';
+import PipelineBVentaDetalleModal from './pipelineB/PipelineBVentaDetalleModal';
 import PipelineBVoucherDetalleModal from './pipelineB/PipelineBVoucherDetalleModal';
 import ProductosReglaVentaModal from './components/ProductosReglaVentaModal';
 import React from 'react';
@@ -272,6 +273,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
                         {formatPesos(venta.aprobacion.comisionCalculada, venta?.moneda)}
                       </Badge>
                     ) : null}
+                    <PipelineBVentaDetalleModal venta={venta} />
                   </div>
                 </div>
 
