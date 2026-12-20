@@ -34,7 +34,22 @@ export interface ResumenComisionesRed {
   totalGenerado?: number; totalPendiente?: number; totalPagado?: number; totalPropio?: number;
   beneficiarios?: Array<{ usuarioId: string; correo?: string | null; totalGenerado: number; totalPendiente: number; totalPagado: number }>;
 }
+/** Comisión de la red en formato plano, para el detalle por usuario. */
+export interface ComisionRed {
+  id: string;
+  beneficiarioId: string;
+  referido: string | null;
+  concepto: 'producto' | 'membresia';
+  generacion: number | null;
+  porcentaje: number | null;
+  base: number;
+  monto: number;
+  status: 'pendiente' | 'pagado';
+  fecha: string | null;
+}
+
 export interface RespuestaArbol {
+  comisiones?: ComisionRed[];
   paginacion?: { pagina: number; limite: number; total: number; paginas: number };
   referidor?: { nombre: string; correo: string } | null;
   resumen: ResumenComisionesRed;
