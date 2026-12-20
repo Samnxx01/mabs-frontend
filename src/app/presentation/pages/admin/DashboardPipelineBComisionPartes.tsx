@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import RechazarComisionButton from './components/RechazarComisionButton';
+import PipelineBRechazoModal from './pipelineB/PipelineBRechazoModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -137,11 +137,11 @@ export const TablaLineasSinRegla = ({ filas }: { filas: PipelineBComisionLineaPr
     );
 };
 
-export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar, onRechazar }: {
+export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar, onRechazada }: {
     filas: PipelineBComisionRegistro[];
     aprobandoId: string | null;
     onAprobar: (row: PipelineBComisionRegistro) => void;
-    onRechazar: (row: PipelineBComisionRegistro, motivo: string) => Promise<boolean>;
+    onRechazada: () => void;
 }): React.ReactElement => {
     if (!filas.length) return <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-foreground">No hay documentos ventasComission para Pipeline B.</div>;
     return (
@@ -166,7 +166,7 @@ export const TablaTrazabilidadVentasComission = ({ filas, aprobandoId, onAprobar
                                 <div className="space-y-2"><Badge className="bg-warning/10 text-foreground">Requiere aprobación</Badge><Button size="sm" onClick={() => onAprobar(row)} disabled={aprobandoId === row.id}>{aprobandoId === row.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Aprobar y calcular</Button></div>
                             ) : <span className="text-xs text-foreground">No aplica</span>}
                             {row.estado === 'pendiente' && !['APROBADA', 'RECHAZADA'].includes(row.aprobacion?.estado || '') &&
-                              <div className="mt-2"><RechazarComisionButton disabled={Boolean(aprobandoId)} onConfirmar={motivo => onRechazar(row, motivo)} /></div>}
+                              <div className="mt-2"><PipelineBRechazoModal ventasComissionId={row.id} disabled={Boolean(aprobandoId)} onRechazada={onRechazada} /></div>}
                         </TableCell>
                     </TableRow>
                 ))}</TableBody>

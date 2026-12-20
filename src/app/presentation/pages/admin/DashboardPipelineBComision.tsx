@@ -1,5 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import AprobacionComisionesVentasModal from './components/AprobacionComisionesVentasModal';
+import PipelineBAprobacionModal from './pipelineB/PipelineBAprobacionModal';
+import PipelineBReencolarModal from './pipelineB/PipelineBReencolarModal';
+import PipelineBVoucherDetalleModal from './pipelineB/PipelineBVoucherDetalleModal';
 import ProductosReglaVentaModal from './components/ProductosReglaVentaModal';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -8,8 +10,7 @@ import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpBut
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowRight, Ban, CircleDollarSign, Clock3, GitBranch, Loader2, Package, RefreshCw, RotateCcw, TrendingUp, Users } from 'lucide-react';
+import { ArrowRight, Ban, CircleDollarSign, Clock3, GitBranch, Loader2, Package, RefreshCw, TrendingUp, Users } from 'lucide-react';
 import { type PipelineBComisionQuery } from '@/app/services/pipelineBComisionService';
 import { useDashboardPipelineBComision } from './hooks/useDashboardPipelineBComision';
 import { formatMoney, formatPesos, formatDate } from './hooks/dashboardPipelineBComisionTipos';
@@ -18,9 +19,7 @@ import { estadoBadge, TablaTrazabilidadVentasComission } from './DashboardPipeli
 export default function DashboardPipelineBComision(): React.ReactElement {
   const {
     loadDashboard,
-    confirmarReencolar,
     aprobarComision,
-    rechazarComision,
     kpi,
     funnel,
     registros,
@@ -31,9 +30,6 @@ export default function DashboardPipelineBComision(): React.ReactElement {
     maxFlujoCount,
     resumenProductosConRegla,
     loading,
-    reencolando,
-    reencolarModalOpen,
-    setReencolarModalOpen,
     aprobandoId,
     voucherDetalle,
     setVoucherDetalle,
@@ -65,15 +61,8 @@ export default function DashboardPipelineBComision(): React.ReactElement {
             filas={detalleProductos?.productosConfiguradosConRegla ?? []}
             cargando={loading && !detalleProductos}
           />
-          <AprobacionComisionesVentasModal />
-          <Button
-            className="gap-2 bg-info text-button-foreground hover:bg-info"
-            onClick={() => setReencolarModalOpen(true)}
-            disabled={loading || reencolando}
-          >
-            {reencolando ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
-            Reencolar
-          </Button>
+          <PipelineBAprobacionModal />
+          <PipelineBReencolarModal disabled={loading} onReencolado={() => void loadDashboard({ sincronizar: true })} />
 
           <Select value={estado} onValueChange={(value) => setEstado(value as PipelineBComisionQuery['estado'])}>
             <SelectTrigger className="w-[180px] bg-card">
@@ -209,7 +198,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
               filas={registros}
               aprobandoId={aprobandoId}
               onAprobar={(row) => void aprobarComision(row)}
-              onRechazar={rechazarComision}
+              onRechazada={() => void loadDashboard()}
             />
           )}
         </CardContent>
@@ -593,155 +582,7 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </CardContent>
       </Card>
 
-      <AlertDialog
-        open={reencolarModalOpen}
-        onOpenChange={(open) => {
-          if (!reencolando) setReencolarModalOpen(open);
-        }}
-      >
-        <AlertDialogContent className="max-w-md border-info/80 bg-background shadow-xl sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-info/10 text-foreground">
-              <RotateCcw className="h-5 w-5" />
-            </AlertDialogMedia>
-            <AlertDialogTitle className="text-lg font-semibold text-foreground">
-              Reencolar comisiones Pipeline B
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3 text-left text-sm text-foreground">
-                <p>
-                  Se evaluarán ventas con pago <strong className="font-medium text-foreground">APPROVED</strong> sin comisión o con una distribución pendiente sin vouchers.
-                </p>
-                <ul className="list-disc space-y-1.5 pl-5 text-foreground">
-                  <li>Hasta <strong className="font-medium text-foreground">50</strong> auditorías por ejecución</li>
-                  <li>Backfill de <code className="rounded bg-muted px-1 text-xs">origenComision</code> cuando aplique</li>
-                  <li>Reutiliza venta, auditoría, reglas, comprador, referidor y consecutivo existentes</li>
-                  <li>Dispara únicamente vouchers faltantes y evita duplicados</li>
-                </ul>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="border-t border-info/10 bg-info/40">
-            <AlertDialogCancel disabled={reencolando}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={reencolando}
-              className="gap-2 bg-info text-button-foreground hover:bg-info"
-              onClick={(event) => {
-                event.preventDefault();
-                void confirmarReencolar();
-              }}
-            >
-              {reencolando ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Reencolando...
-                </>
-              ) : (
-                <>
-                  <RotateCcw className="h-4 w-4" />
-                  Confirmar reencolado
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={voucherDetalle !== null}
-        onOpenChange={(open) => {
-          if (!open) setVoucherDetalle(null);
-        }}
-      >
-        <AlertDialogContent className="max-w-2xl">
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-info/10">
-              <GitBranch className="h-6 w-6 text-foreground" />
-            </AlertDialogMedia>
-            <AlertDialogTitle className="text-lg font-semibold text-foreground">
-              Voucher {voucherDetalle?.referenciaPersonalizada || 'sin referencia'} · red de distribución
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-4 text-left text-sm text-foreground">
-                <div className="flex flex-wrap gap-4 rounded-lg border border-slate-200 bg-muted/40 px-3 py-2 text-xs">
-                  <span>Comprador: <strong className="text-foreground">{voucherDetalle?.comprador?.correo || '—'}</strong></span>
-                  <span>Base: <strong className="text-foreground">{formatMoney(voucherDetalle?.montoBase ?? 0)}</strong></span>
-                  <span>Comisión: <strong className="text-foreground">{formatMoney(voucherDetalle?.montoComisionTotal ?? 0)}</strong></span>
-                  <span>Estado: <strong className="text-foreground">{voucherDetalle?.estado || '—'}</strong></span>
-                </div>
-
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground/70">Red padre → rama</p>
-                  {voucherDetalle?.cadenaReferidos?.length ? (
-                    <div className="space-y-1.5">
-                      {voucherDetalle.cadenaReferidos.map((nodo) => (
-                        <div key={`red-${nodo.orden}`} className="flex items-center gap-2 text-xs">
-                          <Badge variant="outline" className="w-24 justify-center text-[10px]">
-                            {nodo.rol === 'comprador' ? 'Comprador' : `Gen ${nodo.gen}`}
-                          </Badge>
-                          <ArrowRight className="h-3 w-3 shrink-0 text-foreground" />
-                          <span className="truncate text-foreground/85">{nodo.correo || nodo.userId || '—'}</span>
-                          {nodo.bypassMembresia ? (
-                            <Badge variant="outline" className="text-[10px]">Bypass</Badge>
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs">Sin cadena de referidos registrada.</p>
-                  )}
-                </div>
-
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground/70">Vouchers por generación</p>
-                  {voucherDetalle?.vouchersArbol?.length ? (
-                    <div className="overflow-x-auto rounded-lg border border-slate-200">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="text-xs">Gen</TableHead>
-                            <TableHead className="text-xs">Beneficiario</TableHead>
-                            <TableHead className="text-right text-xs">%</TableHead>
-                            <TableHead className="text-right text-xs">Base</TableHead>
-                            <TableHead className="text-right text-xs">Ganado</TableHead>
-                            <TableHead className="text-xs">Estado</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {voucherDetalle.vouchersArbol.map((voucher) => (
-                            <TableRow key={`voucher-${voucher.gen}-${voucher.sponsorUserId || ''}`}>
-                              <TableCell className="text-xs font-medium">Gen {voucher.gen}</TableCell>
-                              <TableCell className="max-w-[180px] truncate text-xs">{voucher.sponsorCorreo || voucher.sponsorUserId || '—'}</TableCell>
-                              <TableCell className="text-right text-xs">{voucher.percent}%</TableCell>
-                              <TableCell className="text-right text-xs">{formatMoney(voucher.montoBaseComision)}</TableCell>
-                              <TableCell className="text-right text-xs font-semibold text-foreground">{formatMoney(voucher.montoGanado)}</TableCell>
-                              <TableCell className="text-xs">
-                                {voucher.materializado ? (
-                                  <Badge className="bg-success/10 text-foreground">Materializado</Badge>
-                                ) : (
-                                  <Badge className="bg-warning/10 text-foreground">Potencial</Badge>
-                                )}
-                                {voucher.contadorComisiId ? (
-                                  <div className="mt-1 font-mono text-[10px] text-foreground">{voucher.contadorComisiId}</div>
-                                ) : null}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  ) : (
-                    <p className="text-xs">Aún no hay vouchers materializados para esta comisión.</p>
-                  )}
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cerrar</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <PipelineBVoucherDetalleModal voucherDetalle={voucherDetalle} onCerrar={() => setVoucherDetalle(null)} />
     </div>
   );
 

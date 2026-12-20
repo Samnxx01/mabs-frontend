@@ -15,6 +15,15 @@ export interface VistaPestana {
   aviso: string | null;
 }
 
+/** Todas las rutas autorizadas de la sesión, con el path tal como está guardado. */
+export async function leerRutasAutorizadas(): Promise<RutaConComponente[]> {
+  const autorizadas = await getAuthorizedRoutes();
+  return [
+    ...(autorizadas.adminRoutes ?? []), ...(autorizadas.publicRoutes ?? []), ...(autorizadas.authRoutes ?? []),
+    ...(autorizadas.privateStandaloneRoutes ?? []), ...(autorizadas.hybridAdminShellRoutes ?? []), ...(autorizadas.hybridStorefrontRoutes ?? []),
+  ] as RutaConComponente[];
+}
+
 export function useVistaPestana(componente: string, respaldo?: string): VistaPestana {
   const [estado, setEstado] = useState<VistaPestana>({ listo: false, componente, propia: false, aviso: null });
 
@@ -22,11 +31,7 @@ export function useVistaPestana(componente: string, respaldo?: string): VistaPes
     let activo = true;
     setEstado({ listo: false, componente, propia: false, aviso: null });
     const resolver = async (): Promise<void> => {
-      const autorizadas = await getAuthorizedRoutes();
-      const rutas = [
-        ...(autorizadas.adminRoutes ?? []), ...(autorizadas.publicRoutes ?? []), ...(autorizadas.authRoutes ?? []),
-        ...(autorizadas.privateStandaloneRoutes ?? []), ...(autorizadas.hybridAdminShellRoutes ?? []), ...(autorizadas.hybridStorefrontRoutes ?? []),
-      ] as RutaConComponente[];
+      const rutas = await leerRutasAutorizadas();
       const r = vistaDePestana(rutas, componente, respaldo);
       let aviso: string | null = null;
       if (r.vista) {

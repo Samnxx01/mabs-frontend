@@ -11,10 +11,6 @@ import { formatPesos } from './dashboardPipelineBComisionTipos';
 export function useDashboardPipelineBComision() {
   const [loading, setLoading] = useState(true);
 
-  const [reencolando, setReencolando] = useState(false);
-
-  const [reencolarModalOpen, setReencolarModalOpen] = useState(false);
-
   const [aprobandoId, setAprobandoId] = useState<string | null>(null);
 
   const [voucherDetalle, setVoucherDetalle] = useState<PipelineBComisionRegistro | null>(null);
@@ -101,40 +97,6 @@ export function useDashboardPipelineBComision() {
 
 
 
-  const confirmarReencolar = async (): Promise<void> => {
-    if (escrituraEnCurso.current) return;
-    escrituraEnCurso.current = true;
-    setReencolando(true);
-    try {
-      const result = await pipelineBComisionService.reencolar({
-        scan: true,
-        limit: 50,
-        fixOrigen: true,
-      });
-
-      if (result.evaluadas === 0) {
-        toast.info(result.msg || 'No hay auditorías pendientes de comisión.');
-      } else if (result.afectadas > 0) {
-        toast.success(
-          `${result.evaluadas} reencolamiento(s): ${result.afectadas} con afectación y ${result.sinAfectacion} sin cambios.`,
-        );
-      } else {
-        toast.info(
-          result.msg || `${result.evaluadas} reencolamiento(s), ninguno produjo cambios.`,
-        );
-      }
-
-      setReencolarModalOpen(false);
-      await loadDashboard({ sincronizar: true });
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo reencolar comisiones Pipeline B.');
-    } finally {
-      escrituraEnCurso.current = false;
-      if (activa.current) setReencolando(false);
-    }
-  };
-
-
   const aprobarComision = async (row: PipelineBComisionRegistro): Promise<void> => {
     if (escrituraEnCurso.current) return;
     escrituraEnCurso.current = true;
@@ -152,23 +114,6 @@ export function useDashboardPipelineBComision() {
   };
 
 
-  const rechazarComision = async (row: PipelineBComisionRegistro, motivo: string): Promise<boolean> => {
-    if (escrituraEnCurso.current) return false;
-    escrituraEnCurso.current = true;
-    setAprobandoId(row.id);
-    try {
-      await pipelineBComisionService.rechazar(row.id, motivo);
-      toast.success('Comisión rechazada.');
-      await loadDashboard();
-      return true;
-    } catch (error: any) {
-      toast.error(error?.message || 'No se pudo rechazar la comisión.');
-      return false;
-    } finally {
-      escrituraEnCurso.current = false;
-      if (activa.current) setAprobandoId(null);
-    }
-  };
   const kpi = dashboard?.kpi;
 
   const funnel = dashboard?.funnel;
@@ -199,9 +144,7 @@ export function useDashboardPipelineBComision() {
 
   return {
     loadDashboard,
-    confirmarReencolar,
     aprobarComision,
-    rechazarComision,
     kpi,
     funnel,
     registros,
@@ -212,9 +155,6 @@ export function useDashboardPipelineBComision() {
     maxFlujoCount,
     resumenProductosConRegla,
     loading,
-    reencolando,
-    reencolarModalOpen,
-    setReencolarModalOpen,
     aprobandoId,
     voucherDetalle,
     setVoucherDetalle,

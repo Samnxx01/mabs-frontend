@@ -1175,6 +1175,52 @@
       {
         "method": "POST",
         "path": "/api/comisiones-pipeline-b/reencolar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "DashboardPipelineBComisionPartes": [
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/:id/rechazar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "DashboardVenta": [
@@ -1256,6 +1302,14 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
         "path": "/api/membresia/seguridad/mi-membresia"
       },
       {
@@ -1273,6 +1327,18 @@
       {
         "method": "PUT",
         "path": "/api/referido/parametrizacion/enlace-ventas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
     "DesactivarPerfilCorporativo": [
@@ -14641,6 +14707,88 @@
         "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
+    "PipelineBAprobacionModal": [
+      {
+        "method": "GET",
+        "path": "/api/comisiones-pipeline-b/configuracion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/comisiones-pipeline-b/configuracion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "PipelineBRechazoModal": [
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/:id/rechazar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "PipelineBReencolarModal": [
+      {
+        "method": "POST",
+        "path": "/api/comisiones-pipeline-b/reencolar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "PoliticaBypassPanel": [
       {
         "method": "PUT",
@@ -24469,16 +24617,8 @@
         "path": "/api/comisiones-pipeline-b/:id/aprobar"
       },
       {
-        "method": "POST",
-        "path": "/api/comisiones-pipeline-b/:id/rechazar"
-      },
-      {
         "method": "GET",
         "path": "/api/comisiones-pipeline-b/dashboard"
-      },
-      {
-        "method": "POST",
-        "path": "/api/comisiones-pipeline-b/reencolar"
       }
     ],
     "useEditarRuta": [
