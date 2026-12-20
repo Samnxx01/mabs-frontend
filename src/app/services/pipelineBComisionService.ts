@@ -77,6 +77,25 @@ export type PipelineBVoucherArbol = {
   contadorComisiId: string | null;
 };
 
+/** Reparto del árbol agrupado por beneficiario, calculado por el backend sobre todas las ventas. */
+export type PipelineBDistribucionUsuario = {
+  userId: string;
+  correo: string | null;
+  totalRegistrado: number;
+  totalPorAprobar: number;
+  ventas: Array<{
+    ventasComissionId: string;
+    referencia: string | null;
+    comprador: string | null;
+    gen: number;
+    percent: number;
+    montoBase: number;
+    monto: number;
+    situacion: 'registrada' | 'por_aprobar' | 'rechazada';
+    fecha: string | null;
+  }>;
+};
+
 export type PipelineBComisionFlujoPaso = {
   paso: number;
   clave: string;
@@ -252,6 +271,7 @@ export type PipelineBComisionDashboard = {
   flujo: PipelineBComisionFlujoPaso[];
   registros: PipelineBComisionRegistro[];
   detalleProductos: PipelineBDetalleProductos;
+  distribucionUsuarios?: PipelineBDistribucionUsuario[];
   paginacion: {
     page: number;
     limit: number;

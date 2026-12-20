@@ -2,6 +2,7 @@ import Precarga from '@/app/presentation/components/common/Precarga';
 import PipelineBAprobacionModal from './pipelineB/PipelineBAprobacionModal';
 import PipelineBReencolarModal from './pipelineB/PipelineBReencolarModal';
 import PipelineBVentaDetalleModal from './pipelineB/PipelineBVentaDetalleModal';
+import PipelineBDistribucionUsuario from './pipelineB/PipelineBDistribucionUsuario';
 import PipelineBVoucherDetalleModal from './pipelineB/PipelineBVoucherDetalleModal';
 import ProductosReglaVentaModal from './components/ProductosReglaVentaModal';
 import React from 'react';
@@ -195,12 +196,14 @@ export default function DashboardPipelineBComision(): React.ReactElement {
           {loading && registros.length === 0 ? (
             <Precarga variante="seccion" mensaje="Cargando trazabilidad" />
           ) : (
-            <TablaTrazabilidadVentasComission
-              filas={registros}
-              aprobandoId={aprobandoId}
-              onAprobar={(row) => void aprobarComision(row)}
-              onRechazada={() => void loadDashboard()}
-            />
+            <PipelineBDistribucionUsuario usuarios={dashboard?.distribucionUsuarios ?? []}>
+              <TablaTrazabilidadVentasComission
+                filas={registros}
+                aprobandoId={aprobandoId}
+                onAprobar={(row) => void aprobarComision(row)}
+                onRechazada={() => void loadDashboard()}
+              />
+            </PipelineBDistribucionUsuario>
           )}
         </CardContent>
       </Card>
