@@ -138,6 +138,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         primary: true,
         fields: [
             { name: 'tenantGlobal', label: 'Tenant global', type: 'id', required: true },
+            { name: 'apisDominiosIds', label: 'Dominios de la regla', type: 'dominiosRegla' },
             { name: 'permisos', label: 'Permisos por vista/accion', type: 'permisos', required: true },
             {
                 name: 'politicasRuntimeIds',
@@ -158,6 +159,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         description: 'Actualiza regla global usando header x-regla-id.',
         fields: [
             { name: 'x-regla-id', label: 'x-regla-id', type: 'id', required: true, header: true },
+            { name: 'apisDominiosIds', label: 'Dominios de la regla', type: 'dominiosRegla' },
             { name: 'permisos', label: 'Permisos por vista/accion', type: 'permisos', required: true },
             {
                 name: 'politicasRuntimeIds',
@@ -202,6 +204,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         fields: [
             { name: 'tenantSuperAdmin', label: 'Tenant SuperAdmin', type: 'id', required: false },
             { name: 'dominioTenatGlobales', label: 'Dominio', type: 'dominioDinamico', required: false },
+            { name: 'apisDominiosIds', label: 'Dominios de la regla', type: 'dominiosRegla' },
             { name: 'securityPlatform', label: 'Security platform', type: 'text', required: false },
             { name: 'contexto', label: 'Contexto', type: 'text', required: false },
             {
@@ -223,6 +226,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         fields: [
             { name: 'tenantSuperAdmin', label: 'Tenant SuperAdmin', type: 'id', required: false },
             { name: 'dominioTenatGlobales', label: 'Dominio', type: 'dominioDinamico', required: false },
+            { name: 'apisDominiosIds', label: 'Dominios de la regla', type: 'dominiosRegla' },
             { name: 'securityPlatform', label: 'Security platform', type: 'text', required: false },
             { name: 'contexto', label: 'Contexto', type: 'text', required: false },
             {

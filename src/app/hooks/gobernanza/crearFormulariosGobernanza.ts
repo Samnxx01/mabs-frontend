@@ -1,4 +1,5 @@
 /** @module Coordinacion de formularios y selecciones. */
+import { valorDominiosDeRegla } from '@/app/services/gobernanza/formulario/dominiosRegla';
 import { getPermisosListarUsuTenantLibres, getPermisosListarUsuTenantLibres2, getRegistroJerarquiaUsuarios } from "@/app/services/admin/parametrosGobernanzaService";
 import { JERARQUIA_USUARIOS_FETCH_MS } from "@/app/services/gobernanza/support/parametrosGobernanzaConstants";
 import { type Accion, alignSelectionToCatalogIds, type CatalogSelection, type ContextOption, type GenericSelectOption, isTenantSuperAdminScopeOption, type PermisoItem, pickArray, resolveContextoIdFromRegla, type Vista } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
@@ -280,6 +281,7 @@ export function crearFormulariosGobernanza(getContext: () => {
             if (!rule)
                 return;
             if (endpointId === 'tenant-actualizar-global-reglas') {
+                setFieldValue(endpointId, 'apisDominiosIds', valorDominiosDeRegla(rule));
                 if (catalogOverride) {
                     setRuleCatalog((prev) => ({ ...prev, ...catalogOverride }));
                 }

@@ -3,7 +3,7 @@ import type { GobernanzaModuloConfig } from '@/app/config/gobernanza/support/gob
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 export type EndpointSection = 'tenant' | 'permisos' | 'corporativo' | 'reglas';
 export type EndpointActor = 'tenantSuperAdmin' | 'tenantGlobal' | 'ambos';
-export type FieldType = 'text' | 'textarea' | 'json' | 'id' | 'permisos' | 'context' | 'politicasRuntime' | 'dominioDinamico';
+export type FieldType = 'text' | 'textarea' | 'json' | 'id' | 'permisos' | 'context' | 'politicasRuntime' | 'dominioDinamico' | 'dominiosRegla';
 export type FieldSpec = {
     name: string;
     label: string;

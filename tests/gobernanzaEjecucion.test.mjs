@@ -152,3 +152,17 @@ test('reglas: el modo de solo lectura bloquea escrituras', async () => {
   assert.equal(f.calls.length, 0);
   assert.equal(f.errors.length, 1);
 });
+
+test('dominios de la regla: la selección múltiple viaja como lista en apisDominiosIds', async () => {
+  const ep = catalog.find((item) => item.id === 'tenant-crear-global-reglas');
+  const f = fixture(ep, { apisDominiosIds: 'pid2_a, pid2_b,pid2_a' });
+  await f.run();
+  assert.deepEqual(Array.from(f.calls[0].payload.body.apisDominiosIds), ['pid2_a', 'pid2_b']);
+});
+
+test('dominios de la regla: sin selección no se envía el campo y el backend conserva los actuales', async () => {
+  const ep = catalog.find((item) => item.id === 'tenant-actualizar-global-reglas');
+  const f = fixture(ep, { apisDominiosIds: '' });
+  await f.run();
+  assert.equal('apisDominiosIds' in f.calls[0].payload.body, false);
+});
