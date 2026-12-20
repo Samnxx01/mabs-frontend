@@ -1,5 +1,6 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import AprobacionComisionesVentasModal from './components/AprobacionComisionesVentasModal';
+import ProductosReglaVentaModal from './components/ProductosReglaVentaModal';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,11 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowRight, Ban, CheckCircle2, CircleDollarSign, Clock3, GitBranch, Loader2, Package, RefreshCw, RotateCcw, TrendingUp, Users } from 'lucide-react';
+import { ArrowRight, Ban, CircleDollarSign, Clock3, GitBranch, Loader2, Package, RefreshCw, RotateCcw, TrendingUp, Users } from 'lucide-react';
 import { type PipelineBComisionQuery } from '@/app/services/pipelineBComisionService';
 import { useDashboardPipelineBComision } from './hooks/useDashboardPipelineBComision';
 import { formatMoney, formatPesos, formatDate } from './hooks/dashboardPipelineBComisionTipos';
-import { estadoBadge, TablaProductosConfigurados, TablaTrazabilidadVentasComission } from './DashboardPipelineBComisionPartes';
+import { estadoBadge, TablaTrazabilidadVentasComission } from './DashboardPipelineBComisionPartes';
 
 export default function DashboardPipelineBComision(): React.ReactElement {
   const {
@@ -60,6 +61,10 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </div>
 
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <ProductosReglaVentaModal
+            filas={detalleProductos?.productosConfiguradosConRegla ?? []}
+            cargando={loading && !detalleProductos}
+          />
           <AprobacionComisionesVentasModal />
           <Button
             className="gap-2 bg-info text-button-foreground hover:bg-info"
@@ -185,52 +190,30 @@ export default function DashboardPipelineBComision(): React.ReactElement {
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card className="border-success/80 shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <CheckCircle2 className="h-5 w-5" />
-              Productos con regla de venta parametrizada
-              <ModuleHelpButton compact id="btn-ayuda-productos-regla-pipeline-b" title="Productos con regla" description="Lista los productos habilitados para generar comisión y el porcentaje configurado." />
-            </CardTitle>
-            <CardDescription>
-              productoVentaRelaciones activas, regla de venta y porcentaje configurado.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {loading && !detalleProductos ? (
-              <Precarga variante="seccion" mensaje="Cargando productos" />
-            ) : (
-              <TablaProductosConfigurados filas={detalleProductos?.productosConfiguradosConRegla ?? []} />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-info/80 shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <GitBranch className="h-5 w-5" />
-              Trazabilidad ventasComission
-              <ModuleHelpButton compact id="btn-ayuda-trazabilidad-pipeline-b" title="Trazabilidad de comisiones" description="Muestra comprador, referidor, rama, base, distribución y estado de cada comisión." />
-            </CardTitle>
-            <CardDescription>
-              Comprador, referidor, rama y valor distribuido para cada comisión Pipeline B.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {loading && registros.length === 0 ? (
-              <Precarga variante="seccion" mensaje="Cargando trazabilidad" />
-            ) : (
-              <TablaTrazabilidadVentasComission
-                filas={registros}
-                aprobandoId={aprobandoId}
-                onAprobar={(row) => void aprobarComision(row)}
-                onRechazar={rechazarComision}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="border-info/80 shadow-sm">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-foreground">
+            <GitBranch className="h-5 w-5" />
+            Trazabilidad ventasComission
+            <ModuleHelpButton compact id="btn-ayuda-trazabilidad-pipeline-b" title="Trazabilidad de comisiones" description="Muestra comprador, referidor, rama, base, distribución y estado de cada comisión." />
+          </CardTitle>
+          <CardDescription>
+            Comprador, referidor, rama y valor distribuido para cada comisión Pipeline B.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading && registros.length === 0 ? (
+            <Precarga variante="seccion" mensaje="Cargando trazabilidad" />
+          ) : (
+            <TablaTrazabilidadVentasComission
+              filas={registros}
+              aprobandoId={aprobandoId}
+              onAprobar={(row) => void aprobarComision(row)}
+              onRechazar={rechazarComision}
+            />
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="border-slate-200 shadow-sm">
         <CardHeader>
