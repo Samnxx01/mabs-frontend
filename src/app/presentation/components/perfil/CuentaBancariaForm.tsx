@@ -27,6 +27,7 @@ export default function CuentaBancariaForm(props: CuentaBancariaFormProps): Reac
     bancosCatalogo,
     cuentas,
     loading,
+    errorCuentas,
     saving,
     editingId,
     deleteId,
@@ -56,6 +57,10 @@ export default function CuentaBancariaForm(props: CuentaBancariaFormProps): Reac
         <CardContent className="space-y-4">
           {loading ? (
             <Precarga variante="seccion" mensaje="Cargando cuentas bancarias" />
+          ) : errorCuentas ? (
+            <div role="alert" className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
+              No pudimos consultar tus cuentas bancarias. Vuelve a intentarlo en unos minutos.
+            </div>
           ) : cuentas.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
               Aún no tienes una cuenta bancaria registrada. Agrega una para dejar listo el pago automático.

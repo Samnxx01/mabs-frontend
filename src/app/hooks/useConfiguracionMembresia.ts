@@ -29,6 +29,7 @@ interface CrearForm {
     beneficios: string[];
     precioMembresia: string;
     tipoPagos: string;
+    vigenciaMembresiaId: string;
     tipoProducto: string;
     monedasId: string;
     metodosPagoCodigos: string[];
@@ -59,6 +60,7 @@ const INITIAL_CREAR: CrearForm = {
     beneficios: [...DEFAULT_MEMBERSHIP_BENEFITS],
     precioMembresia: '',
     tipoPagos: '',
+    vigenciaMembresiaId: '',
     tipoProducto: '',
     monedasId: '',
     metodosPagoCodigos: [],
@@ -72,6 +74,7 @@ const INITIAL_EDITAR: EditarForm = {
     beneficios: [...DEFAULT_MEMBERSHIP_BENEFITS],
     precioMembresia: '',
     tipoPagos: '',
+    vigenciaMembresiaId: '',
     tipoProducto: '',
     monedasId: '',
     metodosPagoCodigos: [],

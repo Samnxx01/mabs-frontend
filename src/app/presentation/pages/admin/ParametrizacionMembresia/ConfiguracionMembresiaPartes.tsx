@@ -1,6 +1,7 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { opcionesTipoPago, opcionesTipoProducto, seleccionMetodosPago, alternarMetodoPago } from '@/app/services/admin/membresiaEdicionService';
-import { normalizarPrecioDesdeCentavos, type MetodoPagoOption, type TipoPagoOption } from '@/app/services/admin/membresiaEdicionService';
+import type { VigenciaAtribucionRow } from '@/app/services/admin/parametrizacionMembresiaApi';
+import { opcionesTipoPagoPlan, TIPO_PAGO_ANTERIOR, opcionesTipoProducto, seleccionMetodosPago, alternarMetodoPago } from '@/app/services/admin/membresiaEdicionService';
+import { normalizarPrecioDesdeCentavos, type MetodoPagoOption } from '@/app/services/admin/membresiaEdicionService';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { type BackendTipoProducto } from '@/app/services/productosService';
 import { Label } from '@/components/ui/label';
@@ -105,30 +106,19 @@ export function WidgetHelpButton({
     );
 }
 
-export function SelectTipoPago({
-    value,
-    onChange,
-    options,
-    loading,
-}: {
-    value: string;
-    onChange: (v: string) => void;
-    options: TipoPagoOption[];
-    loading: boolean;
+/** Tipo de pago del plan: se elige del catálogo de vigencias, que define cuánto dura la membresía. */
+export function SelectTipoPago({ tipoPagos, vigenciaMembresiaId, vigencias, onChange }: {
+    tipoPagos: string;
+    vigenciaMembresiaId: string;
+    vigencias: VigenciaAtribucionRow[];
+    onChange: (vigenciaId: string) => void;
 }) {
-    const seleccion = opcionesTipoPago(options, value);
+    const seleccion = opcionesTipoPagoPlan(vigencias, { tipoPagos, vigenciaMembresiaId });
     return (
-        <Select
-            value={seleccion.value || '__none__'}
-            onValueChange={v => onChange(v === '__none__' ? '' : v)}
-            disabled={loading}
-        >
-            <SelectTrigger className="h-9 text-sm">
-                <SelectValue placeholder={loading ? <Precarga variante="linea" mensaje="Cargando" /> : 'Seleccionar tipo'} />
-            </SelectTrigger>
+        <Select value={seleccion.value} onValueChange={v => onChange(v === TIPO_PAGO_ANTERIOR ? '' : v)}>
+            <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Seleccionar del catálogo" /></SelectTrigger>
             <SelectContent>
-                <SelectItem value="__none__">Sin tipo de pago</SelectItem>
-                {seleccion.options.map(tipo => <SelectItem key={tipo.value} value={tipo.value}>{tipo.label}</SelectItem>)}
+                {seleccion.options.map(opcion => <SelectItem key={opcion.value} value={opcion.value}>{opcion.label}</SelectItem>)}
             </SelectContent>
         </Select>
     );

@@ -129,6 +129,7 @@ export function prepararAltaMembresia(form: MembresiaEdicionForm) {
         renovacion: payloadRenovacion(form.renovacion),
         beneficios: form.beneficios.map(texto => texto.trim()).filter(Boolean),
         precioMembresia: Number(form.precioMembresia), tipoPagos: form.tipoPagos || null,
+        vigenciaMembresiaId: form.vigenciaMembresiaId || null,
         tipoProducto: form.tipoProducto || null, metodosPagoCodigos: form.metodosPagoCodigos,
         vigenciaAtribucionId: form.vigenciaAtribucionId || null, reglaContableCodigo: form.reglaContableCodigo || null,
     };

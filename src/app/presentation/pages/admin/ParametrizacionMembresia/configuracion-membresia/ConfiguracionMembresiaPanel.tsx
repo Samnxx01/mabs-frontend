@@ -14,10 +14,10 @@ import { fmt, fmtFecha, FieldWrapper, WidgetHelpButton, SelectTipoPago, SelectTi
 import { AYUDA_COMPRA_MEMBRESIA } from '../ayudaCompraMembresia';
 import type { ConfiguracionMembresiaEstado } from '@/app/hooks/useConfiguracionMembresia';
 
-type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioCrear' | 'loadingAccion' | 'errorMsg' | 'formCrear' | 'monedas' | 'loadingMonedas' | 'tiposPago' | 'tiposProducto' | 'metodosPago' | 'referidoresAprobacion' | 'politicasAprobacion' | 'referidoresConMembresia' | 'loadingAprobacion' | 'loadingOpcionesPago' | 'setModalTipoPago' | 'vigencias' | 'setModalVigencia' | 'setDetalleVisibleId' | 'membresias' | 'loadingMembresias' | 'loadingReglasContables' | 'reglasContables' | 'cargarMembresias' | 'eliminarParametrizacion' | 'cambiarSincronizacion' | 'abrirEditar' | 'handleCrear' | 'handleCrearParametrizacion' | 'updateCrear'>;
+type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioCrear' | 'loadingAccion' | 'errorMsg' | 'formCrear' | 'monedas' | 'loadingMonedas' | 'tiposProducto' | 'metodosPago' | 'referidoresAprobacion' | 'politicasAprobacion' | 'referidoresConMembresia' | 'loadingAprobacion' | 'loadingOpcionesPago' | 'setModalTipoPago' | 'vigencias' | 'setModalVigencia' | 'setDetalleVisibleId' | 'membresias' | 'loadingMembresias' | 'loadingReglasContables' | 'reglasContables' | 'cargarMembresias' | 'eliminarParametrizacion' | 'cambiarSincronizacion' | 'abrirEditar' | 'handleCrear' | 'handleCrearParametrizacion' | 'updateCrear'>;
 
 /** Sección de configuración de membresías (ConfiguracionMembresiaPanel); solo pinta con el estado que le entrega `useConfiguracionMembresia`. */
-export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingAccion, errorMsg, formCrear, monedas, loadingMonedas, tiposPago, tiposProducto, metodosPago, referidoresAprobacion, politicasAprobacion, referidoresConMembresia, loadingAprobacion, loadingOpcionesPago, setModalTipoPago, vigencias, setModalVigencia, setDetalleVisibleId, membresias, loadingMembresias, loadingReglasContables, reglasContables, cargarMembresias, eliminarParametrizacion, cambiarSincronizacion, abrirEditar, handleCrear, handleCrearParametrizacion, updateCrear }: Props) {
+export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingAccion, errorMsg, formCrear, monedas, loadingMonedas, tiposProducto, metodosPago, referidoresAprobacion, politicasAprobacion, referidoresConMembresia, loadingAprobacion, loadingOpcionesPago, setModalTipoPago, vigencias, setModalVigencia, setDetalleVisibleId, membresias, loadingMembresias, loadingReglasContables, reglasContables, cargarMembresias, eliminarParametrizacion, cambiarSincronizacion, abrirEditar, handleCrear, handleCrearParametrizacion, updateCrear }: Props) {
   return (
       <Card className="border border-border/50 shadow-sm">
           {/* Header */}
@@ -187,24 +187,13 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                       <FieldWrapper
                           label="Tipo de pago"
                           action={
-                              <GovernedButton actionId="membership.payment-types.open"
-                                  id="btn-parametrizar-tipo-pago-membresia"
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 shrink-0 px-2 text-xs"
-                                  onClick={() => setModalTipoPago(true)}
-                              >
+                              <GovernedButton actionId="membership.validity.open" type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={() => setModalVigencia(true)}>
                                   <Plus className="mr-1 h-3 w-3" /> Parametrizar
                               </GovernedButton>
                           }
                       >
-                          <SelectTipoPago
-                              value={formCrear.tipoPagos}
-                              onChange={v => updateCrear('tipoPagos', v)}
-                              options={tiposPago}
-                              loading={loadingOpcionesPago}
-                          />
+                          <SelectTipoPago tipoPagos={formCrear.tipoPagos} vigenciaMembresiaId={formCrear.vigenciaMembresiaId} vigencias={vigencias}
+                              onChange={v => updateCrear('vigenciaMembresiaId', v)} />
                       </FieldWrapper>
                       <FieldWrapper
                           label="Vigencia del enlace"
@@ -278,7 +267,7 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                           {[0, 1, 2, 3].map(index => <Input key={index} aria-label={'Beneficio ' + (index + 1)} id={'beneficio-crear-' + index} maxLength={200} placeholder={'Beneficio ' + (index + 1)} value={formCrear.beneficios[index] || ''} onChange={event => actualizarBeneficioCrear(index, event.target.value)} />)}
                       </div>
 
-                  <MembresiaRenovacionFields vigencias={vigencias} onParametrizarVigencias={() => setModalVigencia(true)} id="renovacion-crear" value={formCrear.renovacion} onChange={value => updateCrear('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingAccion === 'parametrizar'} />
+                  <MembresiaRenovacionFields vigencias={vigencias} onParametrizarVigencias={() => setModalVigencia(true)} id="renovacion-crear" value={formCrear.renovacion} onChange={value => updateCrear('renovacion', value)} reglas={reglasContables} disabled={loadingAccion === 'parametrizar'} />
                   <GovernedButton actionId="membership.prices.create"
                       size="sm"
                       onClick={handleCrearParametrizacion}
@@ -326,6 +315,17 @@ export function ConfiguracionMembresiaPanel({ actualizarBeneficioCrear, loadingA
                                   'Usa Recargar para consultar nuevamente la información más reciente.',
                               ]}
                           />
+                          <GovernedButton actionId="membership.payment-types.open"
+                              id="btn-parametrizar-tipo-pago-membresia"
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 shrink-0 px-2 text-xs"
+                              title="Se usan al ajustar la vigencia de una renovación y en los planes que aún no eligen una vigencia"
+                              onClick={() => setModalTipoPago(true)}
+                          >
+                              Tipos de pago
+                          </GovernedButton>
                           <GovernedButton actionId="membership.prices.refresh"
                               type="button"
                               onClick={cargarMembresias}

@@ -24,7 +24,7 @@ test('el servicio prepara el alta sin alterar el formulario ni convertir pesos d
     assert.equal(llamada.a[1].method, 'POST');
     assert.deepEqual(llamada.a[1].body, {
         nombreMembresia: 'Plan', descripcion: 'Descripción', beneficios: ['Uno', 'Dos'],
-        precioMembresia: 2000, tipoPagos: null, tipoProducto: null, monedasId: 'COP',
+        precioMembresia: 2000, tipoPagos: null, vigenciaMembresiaId: null, tipoProducto: null, monedasId: 'COP',
         metodosPagoCodigos: ['CARD'], vigenciaAtribucionId: 'v1', reglaContableCodigo: null,
         renovacion: { habilitada: false },
     });
@@ -77,15 +77,7 @@ test('comprar requiere correo, política única y sesión antes de llamar a la A
     }
 });
 
-test('la sugerencia de renovación conserva la vigencia manual del usuario', () => {
-    const tipos = [{ codigo: 'MENSUAL', duracionHoras: 720 }];
-    const vacio = edicion.renovacionVacia();
-    const sugerido = edicion.seleccionarTipoPagoRenovacion(vacio, 'MENSUAL', tipos);
-    assert.equal(sugerido.duracionValor, '30');
-    assert.equal(sugerido.duracionUnidad, 'DIAS');
-    const manual = { ...vacio, duracionValor: '12', duracionUnidad: 'HORAS' };
-    assert.equal(edicion.seleccionarTipoPagoRenovacion(manual, 'MENSUAL', tipos).duracionValor, '12');
-    assert.equal(vacio.tipoPagos, '');
+test('convierte a horas la duración del tipo de pago', () => {
     assert.equal(edicion.duracionPagoEnHoras('2', 'DIAS'), 48);
     assert.equal(edicion.duracionPagoEnHoras('', 'HORAS'), null);
     assert.equal(edicion.duracionPagoEnHoras('inválido', 'DIAS'), null);

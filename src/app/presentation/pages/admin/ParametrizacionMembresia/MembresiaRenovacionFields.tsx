@@ -1,7 +1,7 @@
 /**
  * @module
  * Vista controlada de la tarifa de renovacion.
- * Recibe value y onChange; no persiste datos. La sugerencia de vigencia se resuelve en seleccionarTipoPagoRenovacion.
+ * Recibe value y onChange; no persiste datos. La vigencia, que hace de tipo de pago, sale del catálogo.
  */
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,23 +10,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import type { VigenciaAtribucionRow } from '@/app/services/admin/parametrizacionMembresiaApi';
-import { opcionesConValorGuardado, opcionesVigenciaRenovacion, seleccionarTipoPagoRenovacion, type RenovacionForm } from '@/app/services/admin/membresiaEdicionService';
+import { opcionesConValorGuardado, opcionesVigenciaRenovacion, type RenovacionForm } from '@/app/services/admin/membresiaEdicionService';
 
 type Props = {
   id: string; value: RenovacionForm; onChange: (value: RenovacionForm) => void;
-  tiposPago: { codigo: string; nombre: string; duracionHoras?: number | null }[];
   reglas: { codigo: string; nombre: string }[]; disabled?: boolean;
   /** Catálogo de vigencias y apertura de su submodal. */
   vigencias: VigenciaAtribucionRow[]; onParametrizarVigencias: () => void;
 };
-export default function MembresiaRenovacionFields({ id, value, onChange, tiposPago, reglas, disabled, vigencias, onParametrizarVigencias }: Props) {
+export default function MembresiaRenovacionFields({ id, value, onChange, reglas, disabled, vigencias, onParametrizarVigencias }: Props) {
   const update = (patch: Partial<RenovacionForm>) => onChange({ ...value, ...patch });
-  const tipos = opcionesConValorGuardado(tiposPago.map(tipo => ({ value: tipo.codigo, label: tipo.nombre, aliases: [tipo.nombre] })), value.tipoPagos);
   const contables = opcionesConValorGuardado(reglas.map(regla => ({ value: regla.codigo, label: regla.nombre })), value.reglaContableCodigo);
   const vigencia = opcionesVigenciaRenovacion(vigencias, value);
   const elegirVigencia = (elegida: string) => {
     const opcion = vigencia.options.find(o => o.value === elegida);
-    if (opcion) update({ duracionValor: opcion.duracionValor, duracionUnidad: opcion.duracionUnidad });
+    if (opcion) update({ duracionValor: opcion.duracionValor, duracionUnidad: opcion.duracionUnidad, vigenciaMembresiaId: elegida === 'fuera-del-catalogo' ? '' : elegida });
   };
   return <fieldset disabled={disabled} className="space-y-4 rounded-lg border p-4">
     <legend className="px-1 text-sm font-semibold">Tarifa de renovacion</legend>
@@ -36,15 +34,14 @@ export default function MembresiaRenovacionFields({ id, value, onChange, tiposPa
     {value.habilitada && <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2"><Label htmlFor={id + '-precio'}>Precio de renovacion *</Label><Input id={id + '-precio'} type="number" min="0.01" step="0.01" value={value.precioMembresia} onChange={event => update({ precioMembresia: event.target.value })} /></div>
-        <div className="space-y-2"><Label htmlFor={id + '-periodo'}>Tipo de pago *</Label><Select value={tipos.value} onValueChange={tipoPagos => onChange(seleccionarTipoPagoRenovacion(value, tipoPagos, tiposPago))}><SelectTrigger id={id + '-periodo'}><SelectValue placeholder="Seleccionar tipo de pago" /></SelectTrigger><SelectContent>{tipos.options.map(tipo => <SelectItem key={tipo.value} value={tipo.value}>{tipo.label}</SelectItem>)}</SelectContent></Select></div>
-      </div>
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor={id + '-vigencia'}>Vigencia de la renovacion *</Label>
-          <GovernedButton actionId="membership.validity.open" type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={onParametrizarVigencias}><Plus className="mr-1 h-3 w-3" /> Parametrizar</GovernedButton>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor={id + '-vigencia'}>Vigencia de la renovacion *</Label>
+            <GovernedButton actionId="membership.validity.open" type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={onParametrizarVigencias}><Plus className="mr-1 h-3 w-3" /> Parametrizar</GovernedButton>
+          </div>
+          <Select value={vigencia.value} onValueChange={elegirVigencia}><SelectTrigger id={id + '-vigencia'}><SelectValue placeholder="Seleccionar vigencia del catálogo" /></SelectTrigger><SelectContent>{vigencia.options.map(opcion => <SelectItem key={opcion.value} value={opcion.value}>{opcion.label}</SelectItem>)}</SelectContent></Select>
+          {!vigencia.options.length && <p className="text-xs text-muted-foreground">El catálogo no tiene vigencias con tiempo. Agrégalas con «Parametrizar».</p>}
         </div>
-        <Select value={vigencia.value} onValueChange={elegirVigencia}><SelectTrigger id={id + '-vigencia'}><SelectValue placeholder="Seleccionar vigencia del catálogo" /></SelectTrigger><SelectContent>{vigencia.options.map(opcion => <SelectItem key={opcion.value} value={opcion.value}>{opcion.label}</SelectItem>)}</SelectContent></Select>
-        {!vigencia.options.length && <p className="text-xs text-muted-foreground">El catálogo no tiene vigencias con tiempo. Agrégalas con «Parametrizar».</p>}
       </div>
       <div className="space-y-2">
         <Label htmlFor={id + '-vigencia-enlace'}>Vigencia del enlace de renovacion *</Label>

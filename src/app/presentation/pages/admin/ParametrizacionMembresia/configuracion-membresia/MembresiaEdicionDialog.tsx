@@ -7,14 +7,14 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Loader2, RefreshCw, Pencil } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, Pencil } from 'lucide-react';
 import { fmtFecha, FieldWrapper, SelectTipoPago, SelectTipoProducto, SelectMetodoPago } from '../ConfiguracionMembresiaPartes';
 import type { ConfiguracionMembresiaEstado } from '@/app/hooks/useConfiguracionMembresia';
 
-type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioEditar' | 'monedas' | 'loadingMonedas' | 'tiposPago' | 'tiposProducto' | 'metodosPago' | 'loadingOpcionesPago' | 'vigencias' | 'detalleEdicion' | 'formOriginal' | 'cargandoDetalle' | 'errorDetalle' | 'modalAbierto' | 'formEditar' | 'loadingEditar' | 'loadingReglasContables' | 'reglasContables' | 'cerrarEdicion' | 'handleGuardarEdicion' | 'updateEditar' | 'setModalVigencia'>;
+type Props = Pick<ConfiguracionMembresiaEstado, 'actualizarBeneficioEditar' | 'monedas' | 'loadingMonedas' | 'tiposProducto' | 'metodosPago' | 'loadingOpcionesPago' | 'vigencias' | 'detalleEdicion' | 'formOriginal' | 'cargandoDetalle' | 'errorDetalle' | 'modalAbierto' | 'formEditar' | 'loadingEditar' | 'loadingReglasContables' | 'reglasContables' | 'cerrarEdicion' | 'handleGuardarEdicion' | 'updateEditar' | 'setModalVigencia'>;
 
 /** Sección de configuración de membresías (MembresiaEdicionDialog); solo pinta con el estado que le entrega `useConfiguracionMembresia`. */
-export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loadingMonedas, tiposPago, tiposProducto, metodosPago, loadingOpcionesPago, vigencias, detalleEdicion, formOriginal, cargandoDetalle, errorDetalle, modalAbierto, formEditar, loadingEditar, loadingReglasContables, reglasContables, cerrarEdicion, handleGuardarEdicion, updateEditar, setModalVigencia }: Props) {
+export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loadingMonedas, tiposProducto, metodosPago, loadingOpcionesPago, vigencias, detalleEdicion, formOriginal, cargandoDetalle, errorDetalle, modalAbierto, formEditar, loadingEditar, loadingReglasContables, reglasContables, cerrarEdicion, handleGuardarEdicion, updateEditar, setModalVigencia }: Props) {
   return (
       <Dialog open={modalAbierto} onOpenChange={value => { if (!value) cerrarEdicion(); }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
@@ -59,13 +59,13 @@ export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loa
                   </FieldWrapper>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      <FieldWrapper label="Tipo de pago">
-                          <SelectTipoPago
-                              value={formEditar.tipoPagos}
-                              onChange={v => updateEditar('tipoPagos', v)}
-                              options={tiposPago}
-                              loading={loadingOpcionesPago}
-                          />
+                      <FieldWrapper label="Tipo de pago" action={
+                          <GovernedButton actionId="membership.validity.open" type="button" variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-xs" onClick={() => setModalVigencia(true)}>
+                              <Plus className="mr-1 h-3 w-3" /> Parametrizar
+                          </GovernedButton>
+                      }>
+                          <SelectTipoPago tipoPagos={formEditar.tipoPagos} vigenciaMembresiaId={formEditar.vigenciaMembresiaId} vigencias={vigencias}
+                              onChange={v => updateEditar('vigenciaMembresiaId', v)} />
                       </FieldWrapper>
                       <FieldWrapper label="Vigencia del enlace">
                           <Select value={formEditar.vigenciaAtribucionId || '__none__'} onValueChange={v => updateEditar('vigenciaAtribucionId', v)}>
@@ -135,7 +135,7 @@ export function MembresiaEdicionDialog({ actualizarBeneficioEditar, monedas, loa
                           <p className="text-xs text-muted-foreground">Personaliza hasta cuatro textos. Deja vacio un beneficio para ocultarlo.</p>
                           {[0, 1, 2, 3].map(index => <Input key={index} aria-label={'Beneficio ' + (index + 1)} id={'beneficio-editar-' + index} maxLength={200} placeholder={'Beneficio ' + (index + 1)} value={formEditar.beneficios[index] || ''} onChange={event => actualizarBeneficioEditar(index, event.target.value)} />)}
                       </div>
-                      <MembresiaRenovacionFields vigencias={vigencias} onParametrizarVigencias={() => setModalVigencia(true)} id="renovacion-editar" value={formEditar.renovacion} onChange={value => updateEditar('renovacion', value)} tiposPago={tiposPago} reglas={reglasContables} disabled={loadingEditar} />
+                      <MembresiaRenovacionFields vigencias={vigencias} onParametrizarVigencias={() => setModalVigencia(true)} id="renovacion-editar" value={formEditar.renovacion} onChange={value => updateEditar('renovacion', value)} reglas={reglasContables} disabled={loadingEditar} />
               </fieldset>}
 
               <DialogFooter className="gap-2 pt-2">

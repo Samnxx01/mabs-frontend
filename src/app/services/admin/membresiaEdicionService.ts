@@ -8,10 +8,10 @@ import type { MembresiaPrecioRow, VigenciaAtribucionRow } from '@/app/services/a
 export type UnidadVigencia = 'HORAS' | 'DIAS';
 /** La renovación toma su vigencia del catálogo, que además admite minutos. */
 export type UnidadRenovacion = 'MINUTOS' | UnidadVigencia;
-/** Tipo de pago y vigencia son datos separados: la vigencia (cuánto amplía cada renovación) se elige aparte del tipo de pago. */
-export type RenovacionForm = { habilitada: boolean; precioMembresia: string; tipoPagos: string; duracionValor: string; duracionUnidad: UnidadRenovacion; reglaContableCodigo: string; generaComisiones: boolean; vigenciaEnlaceId: string };
+/** Cuánto amplía cada renovación sale del catálogo de vigencias; `tipoPagos` y la duración sueltos son de tarifas anteriores. */
+export type RenovacionForm = { habilitada: boolean; precioMembresia: string; tipoPagos: string; duracionValor: string; duracionUnidad: UnidadRenovacion; reglaContableCodigo: string; generaComisiones: boolean; vigenciaEnlaceId: string; vigenciaMembresiaId: string };
 /** Crea un formulario independiente de renovacion deshabilitada. */
-export const renovacionVacia = (): RenovacionForm => ({ habilitada: false, precioMembresia: '', tipoPagos: '', duracionValor: '', duracionUnidad: 'HORAS', reglaContableCodigo: '', generaComisiones: false, vigenciaEnlaceId: '' });
+export const renovacionVacia = (): RenovacionForm => ({ habilitada: false, precioMembresia: '', tipoPagos: '', duracionValor: '', duracionUnidad: 'HORAS', reglaContableCodigo: '', generaComisiones: false, vigenciaEnlaceId: '', vigenciaMembresiaId: '' });
 /** Convierte el valor de vigencia a horas; la validacion del formulario corresponde al caso de uso. */
 export const horasDeVigencia = (valor: string, unidad: UnidadRenovacion): number =>
   unidad === 'MINUTOS' ? Number(valor) / 60 : Number(valor) * (unidad === 'DIAS' ? 24 : 1);
@@ -26,20 +26,22 @@ export const vigenciaDesdeHoras = (horas?: number | null): { duracionValor: stri
 /** Prepara la renovacion para API; elimina campos de presentacion y transforma la duracion a horas. */
 export const payloadRenovacion = (form: RenovacionForm) => {
   if (!form.habilitada) return { habilitada: false };
-  const { duracionValor, duracionUnidad, ...resto } = form;
-  return { ...resto, precioMembresia: Number(form.precioMembresia), tipoPagos: form.tipoPagos.trim(), duracionVigenciaHoras: horasDeVigencia(duracionValor, duracionUnidad), reglaContableCodigo: form.reglaContableCodigo || null, vigenciaEnlaceId: form.vigenciaEnlaceId || null };
+  const { duracionValor, duracionUnidad, tipoPagos, vigenciaMembresiaId, ...resto } = form;
+  const duracion = vigenciaMembresiaId ? { vigenciaMembresiaId } : { tipoPagos: tipoPagos.trim(), duracionVigenciaHoras: horasDeVigencia(duracionValor, duracionUnidad) };
+  return { ...resto, precioMembresia: Number(form.precioMembresia), ...duracion, reglaContableCodigo: form.reglaContableCodigo || null, vigenciaEnlaceId: form.vigenciaEnlaceId || null };
 };
 export type MembresiaEdicionForm = {
   renovacion: RenovacionForm;
   nombreMembresia: string; descripcion: string; beneficios: string[]; precioMembresia: string;
-  tipoPagos: string; tipoProducto: string; monedasId: string; metodosPagoCodigos: string[];
+  /** Solo planes que aún no eligen una vigencia del catálogo. */
+  tipoPagos: string; vigenciaMembresiaId: string; tipoProducto: string; monedasId: string; metodosPagoCodigos: string[];
   vigenciaAtribucionId: string; reglaContableCodigo: string;
 };
 /** Construye el formulario desde el detalle; convierte centavos a pesos y copia arrays editables. */
 export const formularioMembresia = (row: MembresiaPrecioRow): MembresiaEdicionForm => ({
-  renovacion: row.renovacion?.habilitada ? { habilitada: true, precioMembresia: String(Number(row.renovacion.precioMembresia) / 100), tipoPagos: row.renovacion.tipoPagos || row.renovacion.tipoPagoCodigo || '', ...vigenciaDesdeHoras(row.renovacion.duracionVigenciaHoras), reglaContableCodigo: row.renovacion.reglaContableCodigo || '', generaComisiones: row.renovacion.generaComisiones === true, vigenciaEnlaceId: row.renovacion.vigenciaEnlaceId || '' } : renovacionVacia(),
+  renovacion: row.renovacion?.habilitada ? { habilitada: true, precioMembresia: String(Number(row.renovacion.precioMembresia) / 100), tipoPagos: row.renovacion.tipoPagos || row.renovacion.tipoPagoCodigo || '', ...vigenciaDesdeHoras(row.renovacion.duracionVigenciaHoras), reglaContableCodigo: row.renovacion.reglaContableCodigo || '', generaComisiones: row.renovacion.generaComisiones === true, vigenciaEnlaceId: row.renovacion.vigenciaEnlaceId || '', vigenciaMembresiaId: row.renovacion.vigenciaMembresiaId || '' } : renovacionVacia(),
   nombreMembresia: row.nombreMembresia, descripcion: row.descripcion, beneficios: [...row.beneficios],
-  precioMembresia: String(Number(row.precioMembresia) / 100), tipoPagos: row.tipoPagos,
+  precioMembresia: String(Number(row.precioMembresia) / 100), tipoPagos: row.vigenciaMembresiaId ? '' : row.tipoPagos, vigenciaMembresiaId: row.vigenciaMembresiaId,
   tipoProducto: row.tipoProducto, monedasId: row.monedaId || '', metodosPagoCodigos: [...row.metodosPagoCodigos],
   vigenciaAtribucionId: row.vigenciaAtribucionId, reglaContableCodigo: row.reglaContableCodigo,
 });
@@ -47,7 +49,7 @@ const payload = (form: MembresiaEdicionForm): Record<string, unknown> => ({
   renovacion: payloadRenovacion(form.renovacion),
   nombreMembresia: form.nombreMembresia.trim(), descripcion: form.descripcion.trim(),
   beneficios: form.beneficios.map(texto => texto.trim()).filter(Boolean), precioMembresia: Number(form.precioMembresia),
-  tipoPagos: form.tipoPagos || null, tipoProducto: form.tipoProducto || null, monedasId: form.monedasId || null,
+  tipoPagos: form.tipoPagos || null, vigenciaMembresiaId: form.vigenciaMembresiaId || null, tipoProducto: form.tipoProducto || null, monedasId: form.monedasId || null,
   metodosPagoCodigos: form.metodosPagoCodigos, vigenciaAtribucionId: form.vigenciaAtribucionId || null,
   reglaContableCodigo: form.reglaContableCodigo || null,
 });
@@ -107,12 +109,6 @@ export const normalizarPrecioDesdeCentavos = (valor: number | string | null | un
 
 
 
-/** Sugiere una vigencia solo mientras el usuario no haya definido una propia. */
-export function seleccionarTipoPagoRenovacion(value: RenovacionForm, tipoPagos: string, tipos: { codigo: string; duracionHoras?: number | null }[]): RenovacionForm {
-    const duracion = tipos.find(tipo => tipo.codigo === tipoPagos)?.duracionHoras;
-    return { ...value, tipoPagos, ...(!value.duracionValor ? vigenciaDesdeHoras(duracion) : {}) };
-}
-
 /** Convierte la entrada del campo a horas; devuelve null para valores vacios o no finitos. */
 export function duracionPagoEnHoras(valor: string, unidad: UnidadRenovacion): number | null {
     const numero = valor === '' ? null : Number(valor);
@@ -137,11 +133,6 @@ export function actualizarBeneficioMembresia(beneficios: string[], index: number
     const valores = Array.from({ length: 4 }, (_, posicion) => beneficios[posicion] || '');
     valores[index] = texto;
     return valores;
-}
-
-/** Prepara opciones de tipos de pago con aliases y respaldo para valores guardados. */
-export function opcionesTipoPago(options: { codigo: string; nombre: string }[], value: string) {
-    return opcionesConValorGuardado(options.map(tipo => ({ value: tipo.codigo, label: tipo.nombre, aliases: [tipo.nombre] })), value);
 }
 
 /** Prepara opciones de productos con respaldo para codigos legacy. */
@@ -174,12 +165,33 @@ export const textoDuracion = (horas?: number | null): string => {
 export type OpcionVigencia = { value: string; label: string; duracionValor: string; duracionUnidad: UnidadRenovacion };
 /** Vigencias con tiempo del catálogo; conserva la guardada en la tarifa aunque ya no esté en él. */
 export function opcionesVigenciaRenovacion(vigencias: VigenciaAtribucionRow[], form: RenovacionForm): { value: string; options: OpcionVigencia[] } {
-  const options: OpcionVigencia[] = vigencias.flatMap(v => v.tipo === 'CON_LIMITE' && v.valor && v.unidad
+  const options: OpcionVigencia[] = vigenciasElegibles(vigencias, form.vigenciaMembresiaId).flatMap(v => v.tipo === 'CON_LIMITE' && v.valor && v.unidad
     ? [{ value: String(v.id), label: `${v.nombre} · ${v.valor} ${v.unidad.toLowerCase()}`, duracionValor: String(v.valor), duracionUnidad: v.unidad }] : []);
   const minutos = minutosDeVigencia(form.duracionValor, form.duracionUnidad);
-  const elegida = options.find(o => minutosDeVigencia(o.duracionValor, o.duracionUnidad) === minutos);
+  // Una tarifa con tipo de pago anterior se muestra como guardada: solo queda ligada al catálogo cuando se elige una vigencia.
+  const anterior = !form.vigenciaMembresiaId && form.tipoPagos;
+  const elegida = options.find(o => (form.vigenciaMembresiaId ? o.value === form.vigenciaMembresiaId
+    : !anterior && minutosDeVigencia(o.duracionValor, o.duracionUnidad) === minutos));
   if (!minutos || elegida) return { value: elegida?.value || '', options };
   const actual: OpcionVigencia = { value: 'fuera-del-catalogo', duracionValor: form.duracionValor, duracionUnidad: form.duracionUnidad,
-    label: `${textoDuracion(horasDeVigencia(form.duracionValor, form.duracionUnidad))} (fuera del catálogo)` };
+    label: `${anterior ? `${form.tipoPagos} · ` : ''}${textoDuracion(horasDeVigencia(form.duracionValor, form.duracionUnidad))} (${anterior ? 'guardado' : 'fuera del catálogo'})` };
   return { value: actual.value, options: [...options, actual] };
+}
+
+/** Texto de una vigencia del catálogo: «Mensual · 30 dias». */
+export const etiquetaVigencia = (v: VigenciaAtribucionRow) =>
+  `${v.nombre} · ${v.tipo === 'SIN_LIMITE' ? 'Sin límite' : `${v.valor} ${v.unidad?.toLowerCase()}`}`;
+/** Opción que representa el tipo de pago guardado antes de usar el catálogo de vigencias. */
+export const TIPO_PAGO_ANTERIOR = 'tipo-anterior';
+/** Vigencias activas; una desactivada solo se conserva si es la guardada (el backend rechaza elegirla de nuevo). */
+const vigenciasElegibles = (vigencias: VigenciaAtribucionRow[], guardada: string) =>
+  vigencias.filter(v => v.estado !== false || String(v.id) === guardada);
+/** Vigencias que se ofrecen como tipo de pago del plan; conserva lo guardado aunque no esté en el catálogo. */
+export function opcionesTipoPagoPlan(vigencias: VigenciaAtribucionRow[], form: Pick<MembresiaEdicionForm, 'tipoPagos' | 'vigenciaMembresiaId'>): { value: string; options: OpcionEdicion[] } {
+  const options = [
+    ...(form.tipoPagos ? [{ value: TIPO_PAGO_ANTERIOR, label: `${form.tipoPagos} (guardado)` }] : []),
+    ...vigenciasElegibles(vigencias, form.vigenciaMembresiaId).map(v => ({ value: String(v.id), label: etiquetaVigencia(v) })),
+  ];
+  if (!form.vigenciaMembresiaId) return { value: form.tipoPagos ? TIPO_PAGO_ANTERIOR : '', options };
+  return opcionesConValorGuardado(options, form.vigenciaMembresiaId, 'Vigencia');
 }

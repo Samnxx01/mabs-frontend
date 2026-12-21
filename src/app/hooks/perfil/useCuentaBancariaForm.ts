@@ -22,6 +22,9 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
 
   const [loading, setLoading] = useState(true);
 
+  /** Las cuentas no se pudieron consultar: no equivale a no tener ninguna. */
+  const [errorCuentas, setErrorCuentas] = useState(false);
+
   const [saving, setSaving] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -58,20 +61,26 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [tiposDocRes, tiposCuentaRes, bancosRes, cuentasRes] = await Promise.all([
+      const [tiposDocRes, tiposCuentaRes, bancosRes, cuentasRes] = await Promise.allSettled([
         getPerfilSeguridadTipoDocumentos(API_BASE_URL),
         getPerfilSeguridadListarTipoCuentaBancaria(API_BASE_URL),
         getPerfilSeguridadListarBancosCatalogo(API_BASE_URL),
         getPerfilSeguridadCuentaBancaria(API_BASE_URL),
       ]);
 
-      if (tiposDocRes?.ok) setTiposDocumento(tiposDocRes.tipos || []);
-      if (tiposCuentaRes?.ok) setTiposCuenta(tiposCuentaRes.tipos || []);
-      if (bancosRes?.ok) setBancosCatalogo(bancosRes.bancos || []);
-      if (cuentasRes?.ok) setCuentas(cuentasRes.cuentas || []);
-    } catch (error) {
-      console.error('Error cargando cuentas bancarias:', error);
-      toast.error(error instanceof Error ? error.message : 'No se pudo cargar la configuración bancaria');
+      // Cada dato se pinta por separado: si falla un catálogo, las cuentas del usuario se siguen viendo.
+      if (tiposDocRes.status === 'fulfilled' && tiposDocRes.value?.ok) setTiposDocumento(tiposDocRes.value.tipos || []);
+      if (tiposCuentaRes.status === 'fulfilled' && tiposCuentaRes.value?.ok) setTiposCuenta(tiposCuentaRes.value.tipos || []);
+      if (bancosRes.status === 'fulfilled' && bancosRes.value?.ok) setBancosCatalogo(bancosRes.value.bancos || []);
+      const cuentasOk = cuentasRes.status === 'fulfilled' && Boolean(cuentasRes.value?.ok);
+      setErrorCuentas(!cuentasOk);
+      if (cuentasRes.status === 'fulfilled' && cuentasOk) setCuentas(cuentasRes.value.cuentas || []);
+
+      const fallo = [cuentasRes, bancosRes, tiposCuentaRes, tiposDocRes].find((res) => res.status === 'rejected');
+      if (fallo?.status === 'rejected') {
+        console.error('Error cargando cuentas bancarias:', fallo.reason);
+        toast.error(fallo.reason instanceof Error ? fallo.reason.message : 'No se pudo cargar la configuración bancaria');
+      }
     } finally {
       setLoading(false);
     }
@@ -80,7 +89,10 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
 
   const loadCuentas = async () => {
     const response = await getPerfilSeguridadCuentaBancaria(API_BASE_URL);
-    if (response?.ok) setCuentas(response.cuentas || []);
+    if (response?.ok) {
+      setCuentas(response.cuentas || []);
+      setErrorCuentas(false);
+    }
   };
 
   usePerfilRealtime(true, loadCuentas, 'cuentas');
@@ -229,6 +241,7 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
     bancosCatalogo,
     cuentas,
     loading,
+    errorCuentas,
     saving,
     editingId,
     deleteId,

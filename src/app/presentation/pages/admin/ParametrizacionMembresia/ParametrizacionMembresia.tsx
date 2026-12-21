@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import BeneficioPipelineAModal from './BeneficioPipelineAModal';
+import CobrosComisionesModal from './CobrosComisionesModal';
 import RenovacionesClientesModal from './RenovacionesClientesModal';
 import { ClipboardList, MailCheck, Settings } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
@@ -41,8 +42,10 @@ export default function ParametrizacionMembresia() {
                         </p>
                     </div>
                     <div className="ml-auto flex flex-wrap gap-2">
+                        <CobrosComisionesModal configurar />
                         <RenovacionesClientesModal />
                         <BeneficioPipelineAModal />
+                        <CobrosComisionesModal />
                         <TiemposWompiModal dominio="membresia" />
                         <GovernedButton
                             actionId={MEMBERSHIP_ACTION_IDS.OPEN_PAYMENT_AUDIT}

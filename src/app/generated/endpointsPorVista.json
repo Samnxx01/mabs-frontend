@@ -459,6 +459,24 @@
         "path": "/api/whatsapp/suscripcion"
       }
     ],
+    "CobrosComisionesModal": [
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones/:id/pagar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones/:id/rechazar"
+      }
+    ],
     "Comisiones": [
       {
         "method": "GET",
@@ -11678,6 +11696,22 @@
       },
       {
         "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones/:id/pagar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/cobro-comisiones/:id/rechazar"
+      },
+      {
+        "method": "GET",
         "path": "/api/membresia/seguridad/parametrizacion/tiempos-wompi"
       },
       {
@@ -12787,6 +12821,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/mi-membresia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/mi-membresia/cobro-comisiones"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/mi-membresia/cobro-comisiones"
       },
       {
         "method": "GET",

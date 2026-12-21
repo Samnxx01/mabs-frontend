@@ -107,3 +107,43 @@ test('la tarifa de renovacion carga y envia la vigencia del enlace', () => {
   const cambios = cambiosMembresia({ ...form, renovacion: { ...form.renovacion, vigenciaEnlaceId: 'otra-vigencia' } }, form);
   assert.equal(cambios.renovacion.vigenciaEnlaceId, 'otra-vigencia');
 });
+
+const { opcionesTipoPagoPlan, payloadRenovacion, TIPO_PAGO_ANTERIOR } = await load('src/app/services/admin/membresiaEdicionService.ts');
+const catalogoVigencias = [
+  { id: 'v30', nombre: 'Renovacion membresia', tipo: 'CON_LIMITE', valor: 30, unidad: 'DIAS' },
+  { id: 'libre', nombre: 'Permanente', tipo: 'SIN_LIMITE', valor: null, unidad: null },
+];
+
+test('el tipo de pago del plan sale del catalogo de vigencias y conserva el anterior', () => {
+  const form = formularioMembresia(normalizeMembresiaPrecioFromApi(raw));
+  const antes = opcionesTipoPagoPlan(catalogoVigencias, form);
+  assert.equal(antes.value, TIPO_PAGO_ANTERIOR);
+  assert.deepEqual(antes.options.map(o => o.label), ['Mensual (guardado)', 'Renovacion membresia · 30 dias', 'Permanente · Sin límite']);
+  assert.deepEqual(cambiosMembresia({ ...form, vigenciaMembresiaId: 'v30' }, form), { vigenciaMembresiaId: 'v30' });
+  // Un plan que ya usa el catalogo no vuelve a ofrecer ni enviar el tipo anterior.
+  const nuevo = formularioMembresia(normalizeMembresiaPrecioFromApi({ ...raw, tipoPagos: 'Renovacion membresia', vigenciaMembresiaId: 'v30' }));
+  assert.equal(nuevo.tipoPagos, '');
+  const opciones = opcionesTipoPagoPlan(catalogoVigencias, nuevo);
+  assert.equal(opciones.value, 'v30');
+  assert.equal(opciones.options.length, 2);
+  // Una vigencia desactivada se conserva si es la guardada, pero no se ofrece a otros planes.
+  const apagada = [{ ...catalogoVigencias[0], estado: false }];
+  assert.equal(opcionesTipoPagoPlan(apagada, nuevo).options.length, 1);
+  assert.equal(opcionesTipoPagoPlan(apagada, form).options.length, 1);
+  assert.equal(opcionesTipoPagoPlan([], nuevo).value, 'v30');
+});
+
+test('la renovacion envia la vigencia elegida; una tarifa anterior se muestra como guardada', () => {
+  const base = { ...renovacionVacia(), habilitada: true, precioMembresia: '5000', tipoPagos: 'MENSUAL', duracionValor: '30', duracionUnidad: 'DIAS' };
+  const anterior = opcionesVigenciaRenovacion(catalogoVigencias, base);
+  assert.equal(anterior.value, 'fuera-del-catalogo');
+  assert.equal(anterior.options.at(-1).label, 'MENSUAL · 30 días (guardado)');
+  const legado = payloadRenovacion(base);
+  assert.equal(legado.tipoPagos, 'MENSUAL');
+  assert.equal(legado.duracionVigenciaHoras, 720);
+  const elegida = { ...base, vigenciaMembresiaId: 'v30' };
+  assert.equal(opcionesVigenciaRenovacion(catalogoVigencias, elegida).value, 'v30');
+  const enviado = payloadRenovacion(elegida);
+  assert.equal(enviado.vigenciaMembresiaId, 'v30');
+  assert.equal('tipoPagos' in enviado || 'duracionVigenciaHoras' in enviado, false);
+});

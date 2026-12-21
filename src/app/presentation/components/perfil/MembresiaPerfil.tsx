@@ -1,11 +1,13 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 import React from 'react';
+import { useCobroComisiones } from '@/app/hooks/membresia/useCobroComisiones';
 import { useMembresiaPerfil } from '@/app/hooks/membresia/useMembresiaPerfil';
 import type { BeneficioMembresiaPropia, MiMembresiaData } from '@/app/services/membershipService';
 import { Loader2, ShoppingBag, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { BotonCobrarComisiones, HistorialCobros } from './CobroComisiones';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const formatearFecha = (valor?: string | null, conHora = false): string => {
@@ -106,6 +108,7 @@ export default function MembresiaPerfil(): React.ReactElement {
   const { datos, cargando, error } = useMembresiaPerfil();
 
   const { comprar, comprando, correoDisponible } = useComprarMembresia(datos);
+  const cobro = useCobroComisiones();
 
   if (cargando) {
     return (
@@ -120,7 +123,7 @@ export default function MembresiaPerfil(): React.ReactElement {
   return (
     <div className="space-y-4">
       <Card className="shadow-sm border-border bg-card">
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
             Membresía
             {membresia ? (
@@ -129,12 +132,15 @@ export default function MembresiaPerfil(): React.ReactElement {
               <Badge variant="secondary">Sin membresía</Badge>
             )}
           </CardTitle>
+          <div className="flex flex-col gap-3 sm:items-end">
+          <BotonCobrarComisiones resumen={cobro.resumen} solicitando={cobro.solicitando} onSolicitar={() => void cobro.solicitar()} />
           {!membresia?.activa && (
             <Button className="gap-2 self-start sm:self-auto" disabled={comprando || !correoDisponible} onClick={() => void comprar()}>
               {comprando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
               {comprando ? 'Preparando…' : 'Comprar'}
             </Button>
           )}
+          </div>
         </CardHeader>
         <CardContent>
           {membresia ? (
@@ -149,6 +155,7 @@ export default function MembresiaPerfil(): React.ReactElement {
           )}
           {pagos && <PagosMembresia pagos={pagos} />}
           {pagos?.beneficios && <BeneficiosMembresia beneficios={pagos.beneficios} />}
+          {cobro.resumen && <HistorialCobros cobros={cobro.resumen.cobros} />}
         </CardContent>
       </Card>
 

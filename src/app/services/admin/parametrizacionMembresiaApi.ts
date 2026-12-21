@@ -54,7 +54,7 @@ export type MonedaRow = {
   usuarioId?: MonedaApiRow['usuarioId'];
 };
 
-export type RenovacionApi = { habilitada: boolean; precioMembresia?: number | null; tipoPagos?: string | null; tipoPagoCodigo?: string | null; duracionVigenciaHoras?: number | null; reglaContableCodigo?: string | null; generaComisiones?: boolean; vigenciaEnlaceId?: string | null };
+export type RenovacionApi = { habilitada: boolean; precioMembresia?: number | null; tipoPagos?: string | null; tipoPagoCodigo?: string | null; duracionVigenciaHoras?: number | null; reglaContableCodigo?: string | null; generaComisiones?: boolean; vigenciaEnlaceId?: string | null; vigenciaMembresiaId?: string | null };
 export type MembresiaPrecioApiRow = EntityRef & {
   renovacion?: RenovacionApi;
   nombreMembresia?: string;
@@ -63,6 +63,7 @@ export type MembresiaPrecioApiRow = EntityRef & {
   precioMembresia?: number;
   tipoPagos?: string;
   tipoPagoCodigo?: string | null;
+  vigenciaMembresiaId?: string | null;
   duracionVigenciaHoras?: number | null;
   tipoProducto?: string;
   metodoPagoCodigo?: string | null;
@@ -97,6 +98,8 @@ export type MembresiaPrecioRow = {
   precioMembresia: number;
   tipoPagos: string;
   tipoPagoCodigo: string;
+  /** Vigencia del catálogo elegida como tipo de pago; vacío si el plan conserva un tipo anterior. */
+  vigenciaMembresiaId: string;
   duracionVigenciaHoras: number | null;
   tipoProducto: string;
   metodoPagoCodigo: string;
@@ -147,6 +150,7 @@ export function normalizeMembresiaPrecioFromApi(raw: MembresiaPrecioApiRow): Mem
     precioMembresia: Number(raw.precioMembresia ?? 0),
     tipoPagos: String(raw.tipoPagos || raw.tipoPagoCodigo || '').trim(),
     tipoPagoCodigo: String(raw.tipoPagoCodigo || '').trim(),
+    vigenciaMembresiaId: normalizePublicIdForApi(raw.vigenciaMembresiaId) || '',
     duracionVigenciaHoras: raw.duracionVigenciaHoras != null && Number.isFinite(Number(raw.duracionVigenciaHoras)) ? Number(raw.duracionVigenciaHoras) : null,
     tipoProducto: String(raw.tipoProducto ?? '').trim(),
     metodoPagoCodigo: String(raw.metodoPagoCodigo ?? '').trim(),

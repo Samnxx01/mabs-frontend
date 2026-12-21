@@ -4,7 +4,7 @@ import { dinero } from '@/app/utils/formatoComisionesRed';
 export type { ResumenComisionesRed } from '@/app/services/referidos/redComisionesTipos';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { useEffect } from 'react';
-import { Clock, Network, RefreshCcw } from 'lucide-react';
+import { Clock, List, Network, RefreshCcw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +12,8 @@ import { useArbolReferidosVouchers } from '@/app/hooks/membresia/useArbolReferid
 import ConciliacionComisionesModal from './ConciliacionComisionesModal';
 import PaginacionRed from './PaginacionRed';
 import FiltroUsuarioRed from './FiltroUsuarioRed';
+import { useVistaRed } from '@/app/hooks/referidos/useVistaRed';
+import MapaRedReferidos from './MapaRedReferidos';
 import { usePaginaRed } from '@/app/hooks/referidos/usePaginaRed';
 
 /**
@@ -28,9 +30,12 @@ export default function ArbolReferidosVouchers({ desdePerfil = false, onResumen 
   return <ArbolReferidosVista estado={estado} desdePerfil={desdePerfil} />;
 }
 
-export function ArbolReferidosVista({ estado, desdePerfil = false }: {
+export function ArbolReferidosVista({ estado, desdePerfil = false, onInvitar }: {
   estado: ReturnType<typeof useArbolReferidosVouchers<RespuestaArbol>>; desdePerfil?: boolean;
+  /** Acción del botón «Invitar» del mapa; sin ella no se muestra. */
+  onInvitar?: () => void;
 }) {
+  const [vista, setVista] = useVistaRed();
   const { data, cargando, error, actualizando, cargar, totalNodos, paginacion, cambiarPagina, cambiarLimite } = estado;
   const beneficiarios = usePaginaRed(data?.resumen.beneficiarios || []);
 
@@ -47,6 +52,14 @@ export function ArbolReferidosVista({ estado, desdePerfil = false }: {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
         {!desdePerfil && <ConciliacionComisionesModal onProcesado={() => cargar(true)} />}
+        <div role="group" aria-label="Cómo ver la red" className="flex rounded-lg border border-border p-0.5">
+          <Button type="button" variant={vista === 'mapa' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-2 text-xs" aria-pressed={vista === 'mapa'} onClick={() => setVista('mapa')}>
+            <Network className="mr-1 h-3.5 w-3.5" /> Mapa
+          </Button>
+          <Button type="button" variant={vista === 'lista' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-2 text-xs" aria-pressed={vista === 'lista'} onClick={() => setVista('lista')}>
+            <List className="mr-1 h-3.5 w-3.5" /> Lista
+          </Button>
+        </div>
         <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={cargando || actualizando}>
           <RefreshCcw className={`mr-1.5 h-3.5 w-3.5 ${cargando || actualizando ? 'animate-spin' : ''}`} /> Actualizar
         </Button>
@@ -80,12 +93,13 @@ export function ArbolReferidosVista({ estado, desdePerfil = false }: {
               </div>
             </div>
             <FiltroUsuarioRed beneficiarios={data.resumen.beneficiarios || []} comisiones={data.comisiones || []}>
-            {!!data.resumen.beneficiarios?.length && <div className="space-y-1 rounded-lg border p-3 text-xs">
-              <p className="font-semibold">Acumulado por beneficiario</p>
-              {beneficiarios.items.map(fila => <p key={fila.usuarioId}>{fila.correo || 'Beneficiario'}: <strong>{dinero(fila.totalGenerado)}</strong> · Pendiente {dinero(fila.totalPendiente)} · Pagado {dinero(fila.totalPagado)}</p>)}
-              <PaginacionRed {...beneficiarios} nombre="Beneficiarios" />
-            </div>}
-            {!data.arbol.length ? (
+            {vista === 'lista' && desdePerfil && <p className="rounded-lg border p-3 text-xs">
+              <span className="font-semibold">Tu referidor directo: </span>
+              {data.referidor ? <>{data.referidor.nombre !== data.referidor.correo && `${data.referidor.nombre} · `}{data.referidor.correo}</> : 'No tienes un referidor registrado.'}
+            </p>}
+            {vista === 'mapa' ? (
+              <MapaRedReferidos arbol={data.arbol} referidor={data.referidor} ganancia={data.resumen.totalPropio || 0} onInvitar={onInvitar} />
+            ) : !data.arbol.length ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
                 <Clock className="h-4 w-4" /> Aún no tienes referidos registrados.
               </div>
@@ -94,6 +108,11 @@ export function ArbolReferidosVista({ estado, desdePerfil = false }: {
             )}
             {paginacion && <PaginacionRed {...paginacion} nombre="Ramas principales" cambiarPagina={cambiarPagina}
               cambiarLimite={cambiarLimite} disabled={cargando || actualizando} />}
+            {!!data.resumen.beneficiarios?.length && <div className="space-y-1 rounded-lg border p-3 text-xs">
+              <p className="font-semibold">Acumulado por beneficiario</p>
+              {beneficiarios.items.map(fila => <p key={fila.usuarioId}>{fila.correo || 'Beneficiario'}: <strong>{dinero(fila.totalGenerado)}</strong> · Pendiente {dinero(fila.totalPendiente)} · Pagado {dinero(fila.totalPagado)}</p>)}
+              <PaginacionRed {...beneficiarios} nombre="Beneficiarios" />
+            </div>}
             </FiltroUsuarioRed>
           </>
         )}

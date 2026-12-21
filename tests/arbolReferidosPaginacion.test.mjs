@@ -35,7 +35,7 @@ test('cada rama comienza cerrada y se abre solo al pulsar su boton', () => {
     React: { createElement: (type, props, ...children) => ({ type, props: props || {}, children }) },
     useState: initial => { assert.equal(initial, false); return [open, fn => { open = fn(open); }]; },
     usePaginaRed: items => ({ items, total: items.length, pagina: 1, paginas: 1, limite: 10, cambiarPagina() {} }),
-    ChevronDown() {}, ChevronRight() {}, Users() {}, Badge() {}, PaginacionRed() {}, RenovacionesReferido() {}, dinero: String, fecha: String,
+    ChevronDown() {}, ChevronRight() {}, Users() {}, Badge() {}, PaginacionRed() {}, RenovacionesReferido() {}, DetalleNodoReferido() {},
   });
   vm.runInContext(compile('src/app/presentation/components/referidos/NodoReferidoComisiones.tsx') + '\nglobalThis.Nodo = NodoReferidoComisiones;', ctx);
   const nodo = { usuario: { id: 'a' }, referidos: [], vouchersHistoricos: [], nivel: 1 };
