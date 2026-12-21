@@ -86,7 +86,7 @@ test('DIAN: guardar reenvía secretos enmascarados, envía idempotencyKey y vali
   const form = s.mapearConfigAForm({
     version: 3, ambiente: 'PRODUCCION', vigenteDesde: '2026-01-01T00:00:00Z',
     emisor: { nit: '900123456', dv: '1', razonSocial: 'ACME', responsabilidadesFiscales: ['O-13', 'O-15'] },
-    software: { pin: '********', pinConfigurado: true, testSetId: 'T1' },
+    software: { nombre: 'MABS', pin: '********', pinConfigurado: true, testSetId: 'T1' },
     certificado: { archivo: '********', clave: '********', configurado: true },
     resoluciones: [{ tipoDocumento: 'NOTA_CREDITO', numeroResolucion: '18760', rangoDesde: 1, rangoHasta: 100, vigenciaDesde: '2026-01-01', vigenciaHasta: '2027-01-01', claveTecnica: '********', claveTecnicaConfigurada: true }],
   });
@@ -97,6 +97,7 @@ test('DIAN: guardar reenvía secretos enmascarados, envía idempotencyKey y vali
   assert.equal(llamada.a[0], '/api/dian/configuracion');
   assert.equal(llamada.a[1].method, 'POST');
   assert.equal(llamada.a[1].body.software.pin, '********');
+  assert.equal(llamada.a[1].body.software.nombre, 'MABS');
   assert.deepEqual(llamada.a[1].body.emisor.responsabilidadesFiscales, ['O-13', 'O-15']);
   assert.equal(llamada.a[1].body.resoluciones[0].rangoHasta, 100);
   assert.ok(llamada.a[1].headers['Idempotency-Key']);

@@ -97,6 +97,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
           <CampoInput etiqueta="Dirección" valor={form.emisor.direccion} onCambio={(v) => em({ direccion: v })} />
           <CampoInput etiqueta="Código de municipio" valor={form.emisor.municipioCodigo} onCambio={(v) => em({ municipioCodigo: v })} />
           <CampoInput etiqueta="Correo de recepción" tipo="email" valor={form.emisor.correoRecepcion} onCambio={(v) => em({ correoRecepcion: v })} />
+          <CampoInput etiqueta="Nombre del software" valor={form.software.nombre} onCambio={(v) => sw({ nombre: v })} />
         </CardContent>
       </Card>
 
