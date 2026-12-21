@@ -18,7 +18,7 @@ export const AYUDA_BENEFICIO: SeccionAyuda[] = [
   { titulo: 'Qué hace cada efecto', puntos: [
     'Contar referidos ya vinculados: cuentan también los de antes. Sin marcar, solo los vinculados desde que la regla empezó a contar.',
     'Permitir otro beneficio al vencer: puede recibirlo otra vez, con referidos que no se hayan usado. «Máximo de renovaciones» no cuenta la primera activación; vacío es sin límite.',
-    'Ventas por enlace (Pipeline B): además de los referidos, debe vender por su enlace más del monto indicado, con pago aprobado y sin contar sus propias compras. Una venta ya usada no vuelve a contar.',
+    'Ventas por enlace (Pipeline B): además de los referidos, debe vender por su enlace más del monto indicado, con pago aprobado. También cuentan sus propias compras hechas por ese enlace. Una venta ya usada no vuelve a contar.',
   ] },
   { titulo: 'Guardar y probar', puntos: [
     '«Guardar beneficio» guarda los cambios. Si está deshabilitado, falta el nombre, el nivel, una condición o hay un número fuera de rango.',
