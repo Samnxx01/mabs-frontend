@@ -84,6 +84,7 @@ export function useLayoutRoutes() {
               .replace(/^\//, '')}`;
             return {
               path,
+              pathGuardado: tag.routePath || tag.ruta?.path || undefined,
               component: normalizeAdminRouteComponent(tag.ruta?.component || '', path),
             };
           })

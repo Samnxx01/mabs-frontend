@@ -163,6 +163,8 @@ export default function LayoutRoutes(): ReactElement {
       const routeFullPath = normalizedParentPath && !routeAlreadyIncludesParent
         ? `${normalizedParentPath}/${normalizedRoutePath}`
         : normalizedRoutePath;
+      // El backend identifica la vista por el path guardado: el recortado (sin /admin) no resuelve ninguna ruta.
+      const vistaConsumidora = route.pathGuardado || routeFullPath;
       const resolvedComponent = normalizeAdminRouteComponent(route.component, routeFullPath);
       const LazyComponent = componentMap[resolvedComponent] || componentMap[route.component];
       const hasChildren = Array.isArray(route.children) && route.children.length > 0;
@@ -174,7 +176,7 @@ export default function LayoutRoutes(): ReactElement {
       const leafElement = LazyComponent
         ? (
           <DynamicPageErrorBoundary routePath={routeFullPath} componentName={resolvedComponent || route.component}>
-            <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={routeFullPath} enabled={!hasChildren}>
+            <MarcadorConsumoVista componente={resolvedComponent || route.component} ruta={vistaConsumidora} enabled={!hasChildren}>
               <Suspense fallback={<Precarga mensaje="Cargando página" />}><LazyComponent /></Suspense>
             </MarcadorConsumoVista>
           </DynamicPageErrorBoundary>
