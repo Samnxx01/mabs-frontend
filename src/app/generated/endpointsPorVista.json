@@ -125,6 +125,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados/:id/cancelar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados/:id/ventas"
       }
     ],
     "BeneficiosOtorgadosDialog": [
@@ -135,6 +143,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados/:id/cancelar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados/:id/ventas"
       }
     ],
     "CambiarContrasenaProvisional": [
@@ -11651,6 +11667,14 @@
       {
         "method": "GET",
         "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados"
+      },
+      {
+        "method": "POST",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados/:id/cancelar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/membresia/seguridad/parametrizacion/beneficio/otorgados/:id/ventas"
       },
       {
         "method": "GET",

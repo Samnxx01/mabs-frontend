@@ -2,7 +2,7 @@ import Precarga from '@/app/presentation/components/common/Precarga';
 import { useComprarMembresia } from '@/app/hooks/useComprarMembresia';
 import React from 'react';
 import { useMembresiaPerfil } from '@/app/hooks/membresia/useMembresiaPerfil';
-import type { MiMembresiaData } from '@/app/services/membershipService';
+import type { BeneficioMembresiaPropia, MiMembresiaData } from '@/app/services/membershipService';
 import { Loader2, ShoppingBag, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -67,6 +67,33 @@ function PagosMembresia({ pagos }: { pagos: NonNullable<MiMembresiaData['pagos']
   );
 }
 
+const cantidad = (total: number, singular: string, plural: string): string => `${total} ${total === 1 ? singular : plural}`;
+
+/** Trazabilidad de las activaciones por beneficio: cuándo se aplicó, hasta cuándo y con qué se cumplió. */
+function BeneficiosMembresia({ beneficios }: { beneficios: BeneficioMembresiaPropia[] }): React.ReactElement | null {
+  if (!beneficios.length) return null;
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="text-xs text-muted-foreground">Beneficios aplicados a tu membresía</p>
+      <ul className="divide-y divide-border">
+        {beneficios.map((beneficio, indice) => (
+          <FilaPago
+            key={beneficio.fecha || indice}
+            concepto={beneficio.nombre || `Beneficio ${indice + 1}`}
+            detalle={[
+              `Aplicado el ${formatearFecha(beneficio.fecha, true)}`,
+              beneficio.canceladoEn ? `cancelado el ${formatearFecha(beneficio.canceladoEn, true)}` : `vigente hasta el ${formatearFecha(beneficio.vigenteHasta, true)}`,
+              cantidad(beneficio.referidos, 'referido', 'referidos'),
+              ...(beneficio.ventas ? [cantidad(beneficio.ventas, 'venta por tu enlace', 'ventas por tu enlace')] : []),
+            ].join(' · ')}
+            valor="Sin cobro"
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * Pestaña Membresía del perfil: estado de la membresía y quién refirió al usuario.
  * Capas y carga:
@@ -121,6 +148,7 @@ export default function MembresiaPerfil(): React.ReactElement {
             <p className="text-sm text-muted-foreground">Aún no tienes una membresía.</p>
           )}
           {pagos && <PagosMembresia pagos={pagos} />}
+          {pagos?.beneficios && <BeneficiosMembresia beneficios={pagos.beneficios} />}
         </CardContent>
       </Card>
 

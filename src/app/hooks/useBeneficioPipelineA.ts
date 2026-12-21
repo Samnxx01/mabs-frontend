@@ -89,7 +89,10 @@ export function useBeneficioPipelineA(open: boolean) {
     if (busy || dirty || !lectura || !porActivar.length) return;
     setBusy(true);
     try {
-      setResultado(await confirmarBeneficioPipelineA(porActivar.map(fila => fila.usuarioId)));
+      const activadas = await confirmarBeneficioPipelineA(porActivar.map(fila => fila.usuarioId));
+      setResultado(activadas);
+      const aviso = `Membresías activadas por beneficio: ${activadas.otorgados} de ${activadas.evaluados}.`;
+      if (activadas.otorgados) toast.success(aviso); else toast.warning(aviso);
       // Los activados salen de la lista: se vuelve a leer la misma página; si falla, se retira la lectura anterior.
       setLectura(await consultarExistentesBeneficioPipelineA(lectura.pagina).catch(() => null));
     }

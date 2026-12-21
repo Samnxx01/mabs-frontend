@@ -13,6 +13,7 @@ import DeploymentUpdateNotice from './app/presentation/components/common/Deploym
 import EntornoAvisoNotice from './app/presentation/components/common/EntornoAvisoNotice';
 import ReplicaCronAvisos from './app/presentation/components/common/ReplicaCronAvisos';
 import NotificacionesEnlaceReferido from './app/presentation/components/common/NotificacionesEnlaceReferido';
+import AvisoBeneficioMembresia from './app/presentation/components/common/AvisoBeneficioMembresia';
 import ContenidoPublicoRealtimeBridge from './app/presentation/components/common/ContenidoPublicoRealtimeBridge';
 import ReporteErrorModal from './app/presentation/components/common/ReporteErrorModal';
 import SincronizadorEndpointsVista from './app/presentation/components/common/SincronizadorEndpointsVista';
@@ -23,6 +24,7 @@ function App(): React.ReactElement {
       <CorporateFavicon />
       <ContenidoPublicoRealtimeBridge />
       <NotificacionesEnlaceReferido />
+      <AvisoBeneficioMembresia />
       <DeploymentUpdateNotice />
       <EntornoAvisoNotice />
       <ReplicaCronAvisos />

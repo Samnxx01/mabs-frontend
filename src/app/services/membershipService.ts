@@ -132,6 +132,17 @@ export interface PagoMembresiaPropia {
     fecha: string | null;
 }
 
+export interface BeneficioMembresiaPropia {
+    nombre: string | null;
+    fecha: string | null;
+    vigenteHasta: string | null;
+    /** Cuándo lo canceló un administrador; null si no se canceló. */
+    canceladoEn?: string | null;
+    /** Cuántos referidos y ventas sostuvieron la activación. */
+    referidos: number;
+    ventas: number;
+}
+
 export interface MiMembresiaData {
     membresia: {
         activa: boolean;
@@ -159,10 +170,12 @@ export interface MiMembresiaData {
         } | null;
     } | null;
     referidor: { nombre: string; correo: string } | null;
-    /** Compra inicial (null si no hubo cobro) y renovaciones aprobadas de la membresía, en orden cronológico. */
+    /** Compra inicial (null si no hubo cobro), renovaciones aprobadas y beneficios aplicados, en orden cronológico. */
     pagos?: {
         inicial: PagoMembresiaPropia | null;
         renovaciones: (PagoMembresiaPropia & { plan: string | null; vigenteHasta: string | null })[];
+        /** Activaciones sin cobro; un backend anterior no las envía. */
+        beneficios?: BeneficioMembresiaPropia[];
     } | null;
 }
 

@@ -24,7 +24,8 @@ export const AYUDA_BENEFICIO: SeccionAyuda[] = [
     '«Guardar beneficio» guarda los cambios. Si está deshabilitado, falta el nombre, el nivel, una condición o hay un número fuera de rango.',
     '«Recargar» descarta lo que no hayas guardado.',
     'Con la regla guardada y habilitada, se evalúa sola cuando hay un referido nuevo o que cambia, o una venta aprobada por enlace.',
-    '«Consultar existentes» muestra las membresías caducadas, 10 por página, y no cambia nada. «Confirmar activación» activa a quienes cumplen en esa página.',
+    '«Consultar existentes» revisa las membresías caducadas, 50 por página, muestra solo a quienes cumplen y no cambia nada. «Confirmar activación» activa a quienes cumplen en esa página.',
+    'Cada activación queda en la pestaña Membresía del perfil de la persona, y le llega un aviso si tiene la sesión abierta.',
   ] },
 ];
 
@@ -38,9 +39,12 @@ export const AYUDA_LISTADO_BENEFICIOS: SeccionAyuda[] = [
     'Vigente: la membresía sigue activa gracias a esa activación.',
     'Vencido: ya pasó la fecha de vencimiento de esa activación.',
     'Sin efecto: no ha llegado la fecha, pero la membresía fue desactivada o reemplazada.',
+    'Cancelado: un administrador lo canceló y la membresía quedó inactiva.',
   ] },
   { titulo: 'Botones', puntos: [
-    '«Anterior» y «Siguiente» cambian de página. Esta ventana es solo de consulta.',
+    '«Ver ventas» muestra el valor de las ventas que se usaron para cumplir: solo las que bastaron para superar el monto.',
+    '«Cancelar» aparece en los vigentes: apaga la membresía y conserva el registro. No se puede deshacer.',
+    '«Anterior» y «Siguiente» cambian de página.',
   ] },
 ];
 
