@@ -5,6 +5,7 @@ import { resolveReglaLegacyId, resolveReglaPublicId } from "@/app/services/gober
 import { REGLA_SA_SYNTH_PREFIX, TENANT_SUPERADMIN_SCOPE_PREFIX } from "@/app/services/gobernanza/support/parametrosGobernanzaConstants";
 import { fetchReglasTenantCached, invalidarReglasCache } from "@/app/services/gobernanza/support/parametrosGobernanzaHydrate";
 import { type Accion, type CatalogSelection, type ContextOption, type GenericSelectOption, type NodoRuta, type PermisoItem, type ReglaOption, type TenantCorporativoOption, type TenantGlobal, type Vista, type VistaItem, alignSelectionToCatalogIds, buildGroupedVistas, buildSuiteSummaryLabel, buildVistaLocationMap, findReglaPlataformaPorSuperAdmin, findReglasPorTenantSuperAdmin, getEntityId, getEntityLabel, idsPermisoRefsCoinciden, isTenantSuperAdminScopeOption, normalizePermisoRefId, pickArray, resolveContextoIdFromRegla, resolveTenantSuperAdminIdForHerenciaSelect, toMongoIdQueryParam } from "@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers";
+import { esHerenciaBaseSa } from "@/app/services/gobernanza/herenciaBaseSa";
 import { comoLista, leerProp } from "@/app/services/gobernanza/support/objetoAbiertoGobernanza";
 import type { ActorTenantGlobal, CatalogoReglas, DeltaReglaGobernanza, FilaApi, HerenciaGobernanza, HerenciasAsociadasPorId, InfoSincronizacionHerencia, ReglaGobernanza } from "@/app/services/gobernanza/support/gobernanzaTiposCompartidos";
 import { isOpaqueDocumentId } from "@/app/utils/entityPublicId";
@@ -252,11 +253,13 @@ export function crearHerenciasGobernanza(getContext: () => {
                     if (endpointId === 'perm-admin-tenant-global-desactivar' && fuente !== 'tenantGlobal')
                         return null;
                     const rol = String(leerProp(row, 'rolId', 'rol') || leerProp(row, 'rolId', '_id') || row?.rolId || 'SIN_ROL').trim();
+                    // La herencia base SA guarda el rol de quien la registró (p. ej. DIOS), no el del tenant que la recibe.
+                    const rolTxt = esHerenciaBaseSa(row) ? `Registrada por:${rol}` : `Rol:${rol}`;
                     const usuario = String(leerProp(row, 'usuarioId', 'nombre') || leerProp(row, 'usuarioId', 'name') || leerProp(row, 'usuarioId', '_id') || '-').trim();
                     const fuenteTxt = fuente === 'tenantSuperAdmin' ? '[SUPERADMIN]' : fuente === 'regla' ? '[REGLA PARAM]' : '[TENANT]';
                     return {
                         id,
-                        label: `${fuenteTxt} ${tgDisplay}${tcDisplay ? ` | TC:${tcDisplay}` : ''} | Suites:${suiteSummary} | Rol:${rol} | V:${vCount} A:${aCount}`,
+                        label: `${fuenteTxt} ${tgDisplay}${tcDisplay ? ` | TC:${tcDisplay}` : ''} | Suites:${suiteSummary} | ${rolTxt} | V:${vCount} A:${aCount}`,
                         meta: {
                             suiteSummary,
                             tenantGlobalLabel: tgDisplay,
@@ -447,18 +450,28 @@ export function crearHerenciasGobernanza(getContext: () => {
                 ...variantes.filter((id) => isOpaqueDocumentId(id)),
             ].filter((id, idx, arr) => id && arr.indexOf(id) === idx);
             const fetchRows = async (): Promise<FilaApi[]> => {
+                let respondio = false;
+                let ultimoError: unknown;
                 for (const saQuery of saQueries) {
                     try {
                         const res: unknown = await fetchReglasTenantCached({
                             tenantSuperTenant: toMongoIdQueryParam(saQuery),
                         });
                         const rows = pickArray(res, ['data', 'reglas', 'items']);
+                        respondio = true;
                         if (rows.length)
                             return rows;
                     }
-                    catch {
-                        /* intentar siguiente variante de id */
+                    catch (error) {
+                        ultimoError = error; // se intenta la siguiente variante de id
                     }
+                }
+                // El id fijo evita repetir el aviso cada vez que el efecto vuelve a consultar.
+                if (!respondio && ultimoError) {
+                    toast.error(`No se pudieron cargar las reglas: ${(ultimoError as Error)?.message || 'error desconocido'}`, { toastId: 'reglas-por-sa' });
+                }
+                else {
+                    toast.warning('El SuperAdmin seleccionado no tiene reglas activas.', { toastId: 'reglas-por-sa' });
                 }
                 return [];
             };

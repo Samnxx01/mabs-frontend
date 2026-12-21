@@ -909,6 +909,20 @@
         "path": "/api/productos/tipos"
       }
     ],
+    "ConsultaTenantAcciones": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/superadmin/:id/formulario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/creacion/admin/tenant/global"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/listar/reglas"
+      }
+    ],
     "Contacto": [
       {
         "method": "GET",
@@ -1436,7 +1450,15 @@
       },
       {
         "method": "GET",
+        "path": "/api/dian/trazabilidad/evento/:id/archivo/:id"
+      },
+      {
+        "method": "GET",
         "path": "/api/dian/trazabilidad/factura/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/trazabilidad/facturas"
       },
       {
         "method": "POST",
@@ -2239,6 +2261,12 @@
         "path": "/api/monedas/seguridad/crear/moneda"
       }
     ],
+    "GobernanzaCampoDominiosRegla": [
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      }
+    ],
     "GobernanzaCampoTenantGlobal": [
       {
         "method": "GET",
@@ -2257,6 +2285,10 @@
       {
         "method": "POST",
         "path": "/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       }
     ],
     "GobernanzaDiffPadreDialog": [
@@ -2377,6 +2409,10 @@
       {
         "method": "POST",
         "path": "/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       }
     ],
     "GobernanzaFormTenantGlobalActualizar": [
@@ -2463,6 +2499,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -2704,6 +2744,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -2939,6 +2983,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -3180,6 +3228,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -3415,6 +3467,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -3858,6 +3914,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -4093,6 +4153,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -4334,6 +4398,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -4572,6 +4640,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -4807,6 +4879,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -5051,6 +5127,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -5315,6 +5395,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -11358,6 +11442,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -11703,6 +11791,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -12268,6 +12360,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -12503,6 +12599,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -12744,6 +12844,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -12979,6 +13083,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -13220,6 +13328,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -13455,6 +13567,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -13711,6 +13827,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -14910,6 +15030,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -15163,6 +15287,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -15582,6 +15710,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -15874,6 +16006,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -16154,6 +16290,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -16400,6 +16540,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -16635,6 +16779,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -16876,6 +17024,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -17111,6 +17263,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -17352,6 +17508,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -17585,6 +17745,12 @@
         "path": "/api/inventario/auditorias/crud/:id/:id"
       }
     ],
+    "SelectorDominiosRegla": [
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      }
+    ],
     "SobreNosotros": [
       {
         "method": "GET",
@@ -17717,6 +17883,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -17992,6 +18162,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -18227,6 +18401,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -18570,6 +18748,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -18805,6 +18987,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -19046,6 +19232,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -19284,6 +19474,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -19519,6 +19713,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -19910,6 +20108,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -20145,6 +20347,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -20386,6 +20592,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -20621,6 +20831,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -21494,6 +21708,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -21729,6 +21947,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -21971,6 +22193,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",
@@ -22240,6 +22466,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
+      },
+      {
+        "method": "GET",
         "path": "/api/config/tenant/reglas/globales/delta"
       },
       {
@@ -22475,6 +22705,10 @@
       {
         "method": "GET",
         "path": "/api/config/tenant/listar/reglas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/tenant/reglas/dominios-disponibles"
       },
       {
         "method": "GET",

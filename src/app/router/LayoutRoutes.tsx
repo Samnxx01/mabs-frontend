@@ -219,6 +219,10 @@ class DynamicPageErrorBoundary extends Component<
                 <h2 className="text-lg font-semibold">Error renderizando la pagina</h2>
                 <p className="mt-2 text-sm">{this.state.error.message}</p>
                 <p className="mt-2 text-xs">Componente: {this.props.componentName || 'sin componente'}</p>
+                {/* El error queda retenido hasta volver a montar la página: sin esto no habría forma visible de salir. */}
+                <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-md border border-destructive px-3 py-1.5 text-sm font-medium">
+                    Recargar página
+                </button>
             </div>
         );
     }

@@ -22,7 +22,7 @@ export interface VistaSelectionProps {
   onClearAll: () => void;
 }
 
-function VistaTable({
+export function VistaTable({
   vistas,
   selection,
 }: {

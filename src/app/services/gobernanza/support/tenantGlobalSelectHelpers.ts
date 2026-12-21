@@ -170,6 +170,7 @@ export type TenantGlobalFormularioDetalle = {
     tipo_tenant?: string;
     ownerType?: string;
     apisDominios?: string;
+    apisDominiosIds?: string[];
     rolesMabs?: string;
     nvlGeneracionTenant?: string;
     accionesUsu?: string[];
@@ -180,6 +181,8 @@ export function tenantGlobalFormularioToFieldMap(detalle: TenantGlobalFormulario
     return {
         tipo_tenant: String(detalle.tipo_tenant || '').trim(),
         apisDominios: String(detalle.apisDominios || '').trim(),
+        // Solo el formulario de tenant SuperAdmin devuelve la selección múltiple.
+        ...(Array.isArray(detalle.apisDominiosIds) ? { apisDominiosIds: detalle.apisDominiosIds.join(',') } : {}),
         rolesMabs: String(detalle.rolesMabs || '').trim(),
         nvlGeneracionTenant: String(detalle.nvlGeneracionTenant || '').trim(),
         accionesUsu: acciones.map((a) => String(a).trim()).filter(Boolean).join(','),

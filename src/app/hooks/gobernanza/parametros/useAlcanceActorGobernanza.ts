@@ -2,6 +2,7 @@ import { crearContextoDiferido } from "@/app/utils/contextoDiferido";
 import { useGobernanzaVistasPadreEffect } from "@/app/hooks/gobernanza/useGobernanzaCargaEffects";
 import { resolverSaJerarquiaPosicion, resolverSaJerarquiaTieneCorporativoEnCounters, type SaPosicionJerarquia } from "@/app/services/gobernanza/support/diosReglaAyudaHelpers";
 import { diosReglaExecuteButtonClassName } from "@/app/services/gobernanza/support/diosReglaButtonStyles";
+import { opcionesTenantSaActualizables } from "@/app/services/gobernanza/formulario/opcionesTenantSa";
 import { type GobernanzaCapabilityContext } from "@/app/services/gobernanza/support/gobernanzaEndpointCapabilities";
 import type { ParametrosGobernanzaProps } from "@/app/types/gobernanza/support/parametrosGobernanzaTypes";
 import { useMemo, useState } from "react";
@@ -26,22 +27,7 @@ export function useAlcanceActorGobernanza(opciones: Opciones) {
     const actorTieneGlobal = Boolean(String(tenantGlobalActor?.tenantGlobalId || '').trim());
     const actorTieneScopeTenantGlobal = actorTieneGlobal && !actorTieneScopeTenantSuperAdmin;
     const tenantGlobalSelectsLoaded = useMemo(() => Object.keys(tenantGlobalSelects || {}).length > 0, [tenantGlobalSelects]);
-    const tenantUpdateTargets = useMemo(() => {
-        const actorTenantSuperAdminId = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
-        if (!actorTenantSuperAdminId)
-            return [];
-        return tenantSuperAdminsJerarquiaCounters
-            .filter((tenant) => {
-            const id = String(tenant?.id || '').trim();
-            return Boolean(id && id !== actorTenantSuperAdminId);
-        })
-            .map((tenant) => ({
-            id: String(tenant.id),
-            label: String(tenant.label || '').trim() ||
-                `${tenant.codigoJerarquia || 'SA'}${tenant.rolNombre ? ` · ${tenant.rolNombre}` : ''}${tenant.coporativoNombre ? ` · ${tenant.coporativoNombre}` : ''}`,
-            meta: { scope: 'tenantSuperAdmin' as const },
-        }));
-    }, [tenantGlobalActor, tenantSuperAdminsJerarquiaCounters]);
+    const tenantUpdateTargets = useMemo(() => opcionesTenantSaActualizables(tenantSuperAdminsJerarquiaCounters, tenantGlobalActor), [tenantGlobalActor, tenantSuperAdminsJerarquiaCounters]);
     const esJwtSoloTenantSuperAdmin = useMemo(() => {
         const tsa = String(tenantGlobalActor?.tenantSuperAdminId || '').trim();
         const tg = String(tenantGlobalActor?.tenantGlobalId || '').trim();

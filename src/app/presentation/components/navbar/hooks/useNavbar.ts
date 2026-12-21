@@ -7,6 +7,7 @@ import { useCart } from '@/app/providers/CartProvider';
 import { User, ShieldCheck, LogOut, Crown, Home, LayoutDashboard, Settings, Landmark, Circle } from 'lucide-react';
 import { useMiniCartConfig } from '@/app/hooks/useMiniCartConfig';
 import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
+import { useMenuSostenido } from '@/app/hooks/useMenuSostenido';
 import { groupCartItemsByProduct } from '@/app/presentation/components/carrito/cartColorQtyCache';
 import { type CartItem as CartItemType } from '@/types/common';
 import { fetchSplashLogo, invalidateSplashLogoCache, resolveSplashLogoUrl } from '@/app/services/splashLogoService';
@@ -47,6 +48,8 @@ export function useNavbar() {
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+
+  const [perfilMenuOpen, handlePerfilMenuOpenChange] = useMenuSostenido();
 
 
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -348,6 +351,8 @@ export function useNavbar() {
     isScrolled,
     isMobileMenuOpen,
     setIsMobileMenuOpen,
+    perfilMenuOpen,
+    handlePerfilMenuOpenChange,
     logoUrl,
     logoError,
     logoLoading,

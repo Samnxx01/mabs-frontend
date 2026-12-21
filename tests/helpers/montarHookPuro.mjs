@@ -17,7 +17,7 @@ export function cargarTsPuro(url, modulos = {}, globales = {}) {
   return exports;
 }
 
-export function montarHookPuro(url, nombre, propsIniciales = {}, modulos = {}, globales = {}, adaptarProps = props => props) {
+export function montarHookPuro(url, nombre, propsIniciales = {}, modulos = {}, globales = {}, adaptarProps = props => props, ...argumentos) {
   let props = propsIniciales;
   const slots = [];
   let indice = 0;
@@ -48,7 +48,7 @@ export function montarHookPuro(url, nombre, propsIniciales = {}, modulos = {}, g
   const modulo = cargarTsPuro(url, { ...dependencias, react }, globales);
   const render = (cambios = {}) => {
     props = { ...props, ...cambios }; indice = 0;
-    const estado = modulo[nombre](adaptarProps(props));
+    const estado = modulo[nombre](adaptarProps(props), ...argumentos);
     const pendientes = efectos; efectos = [];
     for (const ejecutar of pendientes) ejecutar();
     return estado;

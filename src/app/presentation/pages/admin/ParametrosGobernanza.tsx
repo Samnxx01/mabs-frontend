@@ -13,12 +13,14 @@ import { GobernanzaFormResultSlot } from "@/app/presentation/pages/admin/goberna
 import { GobernanzaHerenciaAsociadaDetalle } from "@/app/presentation/pages/admin/gobernanza/GobernanzaHerenciaAsociadaDetalle";
 import { GobernanzaHerenciaSelectionBuilder } from "@/app/presentation/pages/admin/gobernanza/GobernanzaHerenciaSelectionBuilder";
 import { GobernanzaModuloDinamico } from "@/app/presentation/pages/admin/gobernanza/GobernanzaModuloDinamico";
+import { ConsultaTenantAcciones } from "@/app/presentation/pages/admin/gobernanza/ConsultaTenantAcciones";
 import { GobernanzaModuloOperativoShell } from "@/app/presentation/pages/admin/gobernanza/GobernanzaModuloOperativoShell";
 import { GobernanzaPermisosBuilder } from "@/app/presentation/pages/admin/gobernanza/GobernanzaPermisosBuilder";
 import { ActualizarTenantGlobalActionCard,DesactivarTenantGlobalActionCard,EliminarTenantGlobalActionCard,ListarTenantGlobalActionCard } from "@/app/presentation/pages/admin/gobernanza/GobernanzaTenantActionCards";
 import { construirContextoGobernanza } from "@/app/presentation/pages/admin/gobernanza/hooks/construirContextoGobernanza";
 import { useParametrosGobernanzaVista } from "@/app/presentation/pages/admin/gobernanza/hooks/useParametrosGobernanzaVista";
 import { GobernanzaDiffPadreDialog } from "@/app/presentation/pages/admin/gobernanza/GobernanzaDiffPadreDialog";
+import { saDeAlcanceElegido, tipoConsultaTenant } from "@/app/services/gobernanza/consultaTenantPagina";
 import { etiquetaActorGobernanza } from "@/app/services/gobernanza/parametrosGobernanzaVistaUtil";
 import { ParametrosGobernanzaCtx } from "@/app/presentation/pages/admin/gobernanza/ParametrosGobernanzaCtx";
 import { ParametrosGobernanzaEndpointDesignMenu } from "@/app/presentation/pages/admin/gobernanza/ParametrosGobernanzaEndpointDesignMenu";
@@ -44,7 +46,7 @@ import React, { useMemo } from "react";
 export type { EndpointActor, EndpointSection, EndpointSpec, FieldSpec, FieldType, HttpMethod, ParametrosGobernanzaProps } from '@/app/types/gobernanza/support/parametrosGobernanzaTypes';
 export default function ParametrosGobernanza(props: ParametrosGobernanzaProps) {
     const estado = useParametrosGobernanza(props);
-    const { lockedSection, enableCardDesignEditor, singleFormInline, RULES_ENDPOINT_IDS, cardDesignQueryParam, effectiveOperacionesHub, isRulesMode, compactShell, activeSection, setActiveSection, endpointModal, setEndpointModal, cardDesignById, updateCardDesignForEndpoint, endpointSearch, setEndpointSearch, loadingData, realtimeSyncing, realtimeConnected, running, reglasHerenciaSyncBusy, crearReglasJerarquiaSyncing, endpointDisponibleParaScope, saPuedeSincronizarJerarquia, availableEndpoints, sectionCounts, endpointsBySection, endpointNavItems, designRouteEndpoint, inlineModuloResolved, useModuloInlineFlow, esModuloPoliticaBypass, esModuloPoliticasRuntime, esModuloPoliticaEspecial, inlineModuloMenu, esFormularioHojaPublicado, clearDesignRoute, sincronizarReglasPermUsuarioTenantGlobal, hydrateData, getFieldValue, clearEndpointModalForm, runEndpoint, sincronizarJerarquiaReglasGlobalesCrear } = estado;
+    const { lockedSection, enableCardDesignEditor, singleFormInline, RULES_ENDPOINT_IDS, cardDesignQueryParam, effectiveOperacionesHub, isRulesMode, compactShell, activeSection, setActiveSection, endpointModal, setEndpointModal, cardDesignById, updateCardDesignForEndpoint, endpointSearch, setEndpointSearch, loadingData, realtimeSyncing, realtimeConnected, running, reglasHerenciaSyncBusy, crearReglasJerarquiaSyncing, endpointDisponibleParaScope, saPuedeSincronizarJerarquia, availableEndpoints, sectionCounts, endpointsBySection, endpointNavItems, designRouteEndpoint, inlineModuloResolved, useModuloInlineFlow, esModuloPoliticaBypass, esModuloPoliticasRuntime, esModuloPoliticaEspecial, inlineModuloMenu, esFormularioHojaPublicado, clearDesignRoute, sincronizarReglasPermUsuarioTenantGlobal, hydrateData, getFieldValue, clearEndpointModalForm, runEndpoint, sincronizarJerarquiaReglasGlobalesCrear, tenantUpdateTargets, tenantSuperAdminsJerarquiaCounters, tenantGlobalSelects, saFilterByEndpoint, tenantGlobalActor } = estado;
     const vista = useParametrosGobernanzaVista(estado);
     const { pageTitle, pageDescription, stats, encabezadoModulo, obtenerAyudaReglaDios, capacidadesDe } = vista;
     const gobernanzaFlowHelpContextValue = useMemo(() => ({
@@ -105,6 +107,13 @@ export default function ParametrosGobernanza(props: ParametrosGobernanzaProps) {
     const activeSectionMeta = SECTION_META[activeSection];
     const ActiveSectionIcon = activeSectionMeta.icon;
     const moduloDinamicoInline = useModuloInlineFlow && inlineModuloResolved ? (<GobernanzaModuloDinamico variant="operational" menuLayout={effectiveOperacionesHub || activeSection !== 'tenant' ? 'tabs' : 'grid'} menuState={inlineModuloMenu} paginaComponent="ParametrosGobernanza" renderForm={renderForm} getCapabilities={capacidadesDe} getAuditoria={(ep) => getGobernanzaAuditoriaSpec(ep, getFieldValue)} hideTabsWhenSingleForm={!effectiveOperacionesHub && esFormularioHojaPublicado} menuOnly={false} hideSubmenuHeader={effectiveOperacionesHub} hideParametrizarMenu={effectiveOperacionesHub}/>) : null;
+    const esModuloTenant = inlineModuloResolved?.slug === GOBERNANZA_MODULO_TENANT.slug;
+    const tipoConsulta = tipoConsultaTenant(props.tipoSection, esModuloTenant);
+    const endpointActivoId = inlineModuloMenu.activeEndpoint?.id ?? '';
+    const tenantSugerido = tipoConsulta === 'reglas'
+        ? String(saFilterByEndpoint[endpointActivoId] || tenantGlobalActor?.tenantSuperAdminId || '').trim()
+        : tipoConsulta === 'herencias' ? saDeAlcanceElegido(getFieldValue(endpointActivoId, 'tenantGlobal')) : getFieldValue('tenant-actualizar-global', 'id');
+    const accionesModulo = tipoConsulta && tenantUpdateTargets.length ? (<ConsultaTenantAcciones tipo={tipoConsulta} tenants={tenantUpdateTargets} jerarquia={tenantSuperAdminsJerarquiaCounters} selects={tenantGlobalSelects} tenantSugerido={tenantSugerido}/>) : null;
     const _ctxValue = construirContextoGobernanza(estado, {
         renderHerenciaAsociadaDetalle,
         renderHerenciaSelectionBuilder,
@@ -125,7 +134,7 @@ export default function ParametrosGobernanza(props: ParametrosGobernanzaProps) {
     return (<ParametrosGobernanzaCtx.Provider value={_ctxValue}>
     <GobernanzaFlowHelpProvider value={gobernanzaFlowHelpContextValue}>
     <div className={compactShell ? 'min-h-0' : 'min-h-screen bg-muted/50 p-4 md:p-6'}>
-      {compactShell && (useModuloInlineFlow || esModuloPoliticaEspecial) ? (<GobernanzaModuloOperativoShell {...encabezadoModulo} onRefreshMenu={() => inlineModuloMenu.refreshMenu()} onReloadData={() => void hydrateData({ force: true })} reloadingData={loadingData || realtimeSyncing} realtimeConnected={realtimeConnected} onRealtimeClick={vista.avisarEstadoTiempoReal} showNvlRestrictionsHelp={inlineModuloResolved?.slug === GOBERNANZA_MODULO_TENANT.slug}>
+      {compactShell && (useModuloInlineFlow || esModuloPoliticaEspecial) ? (<GobernanzaModuloOperativoShell {...encabezadoModulo} onRefreshMenu={() => inlineModuloMenu.refreshMenu()} onReloadData={() => void hydrateData({ force: true })} reloadingData={loadingData || realtimeSyncing} realtimeConnected={realtimeConnected} onRealtimeClick={vista.avisarEstadoTiempoReal} showNvlRestrictionsHelp={esModuloTenant} acciones={accionesModulo}>
           {esModuloPoliticasRuntime ? (<PoliticasRuntimePanel />) : esModuloPoliticaBypass ? (<PoliticaBypassPanel />) : moduloDinamicoInline}
         </GobernanzaModuloOperativoShell>) : (<div className="mx-auto max-w-7xl space-y-6">
         <section className="rounded-lg border border-border bg-card p-5 shadow-sm">

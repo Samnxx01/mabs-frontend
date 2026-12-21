@@ -64,7 +64,7 @@ export interface ParametrosGobernanzaCtxType {
   tenantGlobalSelects: Record<string, GenericSelectOption[]>;
   tenantGlobales: TenantGlobal[];
   tenantSuperAdminsJerarquiaCounters: SaJerarquiaMeta[];
-  tenantUpdateTargets: Array<{ id: string; label: string }>;
+  tenantUpdateTargets: Array<{ id: string; label: string; meta?: { propio?: boolean } }>;
   usuariosDestinoSel: Record<string, string[]>;
   usuariosDisponibles: Estado['usuariosDisponibles'];
   vistasDesactivarSeleccion: Record<string, string[]>;

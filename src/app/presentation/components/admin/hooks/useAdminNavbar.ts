@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
+import { useMenuSostenido } from '@/app/hooks/useMenuSostenido';
 import { invalidateResolvedMenuTagsCache } from '@/app/services/menuTagsRequest';
 import { GOBERNANZA_BROWSER_EVENT } from '@/app/realtime/dataRealtime';
 import { getMenuUsuarioRoutes, getPrivateHomeRoute, readCachedPrivateHomeRoute, type MenuUsuarioItem } from '@/app/services/routeService';
@@ -38,7 +39,7 @@ export function useAdminNavbar(props: AdminNavbarProps) {
 
   const [dynamicMenuItems, setDynamicMenuItems] = useState<MenuUsuarioItem[]>([])
 
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useMenuSostenido()
 
 
   // Se vuelve a pedir el logo cuando el admin lo cambia, sin indicador de carga.

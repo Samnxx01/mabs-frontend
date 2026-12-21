@@ -35,7 +35,7 @@ export function alternarIdDominio(valor: unknown, id: string, marcado: boolean):
 }
 
 /** Filas a pintar: las seleccionables y las ya relacionadas que no vienen en la lista. */
-export function filasSelectorDominios(dominios: DominioSeleccionable[], valor: unknown): FilaSelectorDominio[] {
+export function filasSelectorDominios(dominios: DominioSeleccionable[], valor: unknown, textoConservado = 'Dominio ya relacionado con la regla'): FilaSelectorDominio[] {
   const elegidos = new Set(separarIdsDominios(valor));
   const listados = new Set(dominios.map((d) => d.id));
   const disponibles = dominios.map((d) => ({
@@ -46,6 +46,6 @@ export function filasSelectorDominios(dominios: DominioSeleccionable[], valor: u
   }));
   const conservados = [...elegidos]
     .filter((id) => !listados.has(id))
-    .map((id) => ({ id, texto: 'Dominio ya relacionado con la regla', marcado: true, delTenant: false }));
+    .map((id) => ({ id, texto: textoConservado, marcado: true, delTenant: false }));
   return [...disponibles, ...conservados];
 }

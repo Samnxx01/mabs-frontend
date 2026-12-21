@@ -24,7 +24,7 @@ export const GobernanzaHerenciaAsociadaDetalle: React.FC<{ endpointId: string }>
   if (!detalle) return null;
   const {
     vistasDetalle, accionesDetalle, suiteGroups, sinSuite, suiteSummary, tgLabel, tcId, tcLabel, fuenteHerencia,
-    rolHerencia, uDoc, usuarioHerencia, perfilGlobal, perfilSuperAdmin, asignadoPor, creadoPor, esSoloResumen,
+    etiquetaRol, rolHerencia, uDoc, usuarioHerencia, perfilGlobal, perfilSuperAdmin, asignadoPor, creadoPor, esSoloResumen,
     puedeSeleccionarVista, esEliminacion, seleccionadas, seleccionSet, arbolRecursos, fijarSeleccion, alternarVista,
     seleccionarTodas, limpiarSeleccion,
   } = detalle;
@@ -63,7 +63,7 @@ export const GobernanzaHerenciaAsociadaDetalle: React.FC<{ endpointId: string }>
           <Badge variant="secondary">Fuente: {fuenteHerencia}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">Rol: {rolHerencia}</Badge>
+          <Badge variant="outline">{etiquetaRol}: {rolHerencia}</Badge>
           <Badge variant="outline">Usuario: {usuarioHerencia}</Badge>
         </div>
         <div className="md:col-span-2">

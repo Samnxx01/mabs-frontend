@@ -86,7 +86,7 @@ export const ENDPOINTS: EndpointSpec[] = [
         fields: [
             { name: 'id', label: 'Tenant SA descendiente', type: 'id', required: true, pathParam: true },
             { name: 'tipo_tenant', label: 'Tipo tenant', type: 'id' },
-            { name: 'apisDominios', label: 'Apis dominios', type: 'id' },
+            { name: 'apisDominiosIds', label: 'Apis dominios', type: 'dominiosRegla' },
             { name: 'accionesUsu', label: 'Accion usuario', type: 'id' },
             { name: 'rolesMabs', label: 'Rol mabs', type: 'id' },
         ],

@@ -40,6 +40,8 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
     isScrolled,
     isMobileMenuOpen,
     setIsMobileMenuOpen,
+    perfilMenuOpen,
+    handlePerfilMenuOpenChange,
     logoUrl,
     logoError,
     logoLoading,
@@ -116,7 +118,7 @@ export default function Navbar({ transparent = false }: NavbarProps = {}): React
 
 
   const renderProfileDropdown = (
-    <DropdownMenu>
+    <DropdownMenu open={perfilMenuOpen} onOpenChange={handlePerfilMenuOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"

@@ -16,6 +16,8 @@ export type GobernanzaModuloOperativoShellProps = {
   realtimeConnected?: boolean;
   onRealtimeClick?: () => void;
   showNvlRestrictionsHelp?: boolean;
+  /** Botones propios del módulo, antes de los comunes. */
+  acciones?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -34,6 +36,7 @@ export function GobernanzaModuloOperativoShell({
   realtimeConnected,
   onRealtimeClick,
   showNvlRestrictionsHelp = false,
+  acciones,
   children,
 }: GobernanzaModuloOperativoShellProps): React.ReactElement {
   return (
@@ -50,6 +53,7 @@ export function GobernanzaModuloOperativoShell({
           ) : null}
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end sm:justify-end">
+          {acciones}
           {showNvlRestrictionsHelp ? <NvlRestrictionsHelpDialog /> : null}
           {typeof realtimeConnected === 'boolean' ? (
             <Button

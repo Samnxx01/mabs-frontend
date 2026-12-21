@@ -7,6 +7,7 @@ export function GobernanzaCampoDominiosRegla({ contexto, endpoint, field }: Pick
   return (
     <SelectorDominiosRegla
       etiqueta={field.label}
+      paraTenant={endpoint.id === 'tenant-actualizar-global'}
       valor={getFieldValue(endpoint.id, field.name)}
       onChange={(valor) => setFieldValue(endpoint.id, field.name, valor)}
     />

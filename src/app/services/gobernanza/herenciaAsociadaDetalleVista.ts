@@ -7,6 +7,7 @@ import {
     type NodoRuta,
     type VistaItem,
 } from '@/app/services/gobernanza/support/parametrosGobernanzaPureHelpers';
+import { esHerenciaBaseSa } from '@/app/services/gobernanza/herenciaBaseSa';
 import { leerProp } from '@/app/services/gobernanza/support/objetoAbiertoGobernanza';
 
 /** Documento de usuario populado dentro de una herencia (asignado a, asignado por o creado por). */
@@ -65,6 +66,7 @@ export const construirDetalleHerencia = (
         tcId,
         tcLabel: getEntityLabel(leerProp(row, 'tenantCorporativo')) || tcId || '-',
         fuenteHerencia: String(leerProp(row, 'fuenteHerencia') || leerProp(row, 'fuente') || 'tenantGlobal').trim(),
+        etiquetaRol: esHerenciaBaseSa(row) ? 'Registrada por rol' : 'Rol',
         rolHerencia: String(leerProp(row, 'rolId', 'rol') || leerProp(row, 'rolId', 'name') || leerProp(row, 'rolId') || '-').trim(),
         uDoc,
         usuarioHerencia: String(uDoc?.correo || uDoc?.nombre || uDoc?.name || uDoc?._id || '-').trim(),

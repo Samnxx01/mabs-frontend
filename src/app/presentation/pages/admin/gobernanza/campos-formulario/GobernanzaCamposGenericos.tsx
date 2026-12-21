@@ -12,6 +12,7 @@ import {
 tenantGlobalesConElPropio
 } from '@/app/services/gobernanza/formulario/camposTenant';
 import { estadoSelectorTenant,usaSelectoresDeTenant } from '@/app/services/gobernanza/formulario/nivelTenant';
+import { opcionesTenantSaParaEndpoint } from '@/app/services/gobernanza/formulario/opcionesTenantSa';
 import { GobernanzaCampoPoliticas } from './GobernanzaCampoPoliticas';
 import { GobernanzaCampoHerencia } from './GobernanzaCampoHerencia';
 import { GobernanzaCampoTenantGlobal } from './GobernanzaCampoTenantGlobal';
@@ -296,6 +297,7 @@ return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
         ) {
           const actorEsTenantSuperAdminScope = actorEsTenantSuperAdmin();
           const actorEsTenantGlobal = actorEsTenantGlobalScope();
+          const opcionesTenantSa = opcionesTenantSaParaEndpoint(tenantUpdateTargets, endpoint.id);
           return (
             <div key={field.name}>
               <Label>{field.label} {field.required ? '*' : ''}</Label>
@@ -310,18 +312,18 @@ return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
                 <option value="">
                   {loadingData ? 'Cargando opciones...' : 'Selecciona Tenant SA de tu rama'}
                 </option>
-                {tenantUpdateTargets.map((opt) => (
+                {opcionesTenantSa.map((opt) => (
                   <option key={opt.id} value={opt.id}>{opt.label}</option>
                 ))}
               </select>
               <p className="mt-1 text-xs text-muted-foreground">
                 {actorEsTenantSuperAdminScope
-                  ? 'Scope tenantSuperAdmin: solo aparecen SA descendientes y subdescendientes. DIOS raíz sin codigoPadre ve todos los SA activos.'
+                  ? 'Scope tenantSuperAdmin: solo aparecen SA descendientes y subdescendientes. DIOS raíz sin codigoPadre ve todos los SA activos. Con rol DIOS, para actualizar también aparece tu propio tenant.'
                   : actorEsTenantGlobal
                   ? 'Scope tenantGlobal: solo puedes seleccionar tu tenantGlobal y sus nodos corporativos descendientes.'
                   : 'El listado se resuelve desde tu scope actual.'}
               </p>
-              {!loadingData && !tenantUpdateTargets.length ? (
+              {!loadingData && !opcionesTenantSa.length ? (
                 <p className="mt-1 text-xs text-warning-foreground">
                   No hay Tenant SA disponibles para esta acción con tu alcance actual.
                 </p>

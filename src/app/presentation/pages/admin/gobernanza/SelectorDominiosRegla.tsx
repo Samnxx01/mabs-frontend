@@ -8,12 +8,14 @@ type Props = {
   /** Ids elegidos, separados por coma. */
   valor: string;
   onChange: (valor: string) => void;
+  /** En el formulario de tenant SuperAdmin cambian la ayuda y no se marca el dominio del actor. */
+  paraTenant?: boolean;
 };
 
-/** Selección múltiple de los dominios de una regla. */
-export function SelectorDominiosRegla({ etiqueta, valor, onChange }: Props): React.ReactElement {
+/** Selección múltiple de dominios de una regla o de un tenant SuperAdmin. */
+export function SelectorDominiosRegla({ etiqueta, valor, onChange, paraTenant = false }: Props): React.ReactElement {
   const { dominios, cargando, error } = useDominiosSeleccionables();
-  const filas = filasSelectorDominios(dominios, valor);
+  const filas = filasSelectorDominios(dominios, valor, paraTenant ? 'Dominio ya relacionado con el tenant' : undefined);
 
   return (
     <div>
@@ -26,12 +28,14 @@ export function SelectorDominiosRegla({ etiqueta, valor, onChange }: Props): Rea
           <label key={fila.id} className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" checked={fila.marcado} onChange={(e) => onChange(alternarIdDominio(valor, fila.id, e.target.checked))} />
             <span>{fila.texto}</span>
-            {fila.delTenant ? <span className="text-xs text-muted-foreground">(dominio del tenant)</span> : null}
+            {fila.delTenant && !paraTenant ? <span className="text-xs text-muted-foreground">(dominio del tenant)</span> : null}
           </label>
         ))}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Sin marcar ninguno, la regla conserva sus dominios y el del tenant. Si marcas, incluye el dominio del tenant.
+        {paraTenant
+          ? 'Puedes marcar varios. El dominio principal (el del inicio de sesión) se conserva mientras siga marcado. Sin marcar ninguno no se cambia.'
+          : 'Sin marcar ninguno, la regla conserva sus dominios y el del tenant. Si marcas, incluye el dominio del tenant.'}
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ import { esEndpointCreacionSaDocumento } from '@/app/services/gobernanza/support
 export type OpcionAltaTenant = { id: string; label: string; rol?: string; meta?: Record<string, string | number | undefined> };
 
 /** Etiqueta de la opción que corresponde al id (o al rol); si no hay, el propio id. */
-function etiquetaDeOpcion(opciones: OpcionAltaTenant[] = [], rawId: unknown): string {
+export function etiquetaDeOpcion(opciones: OpcionAltaTenant[] = [], rawId: unknown): string {
     const id = gobernanzaEntityId(rawId) || String(rawId ?? '').trim();
     if (!id) return '';
     const hit = opciones.find((o) => gobernanzaEntityId(o.id) === id || o.id === id);

@@ -3,6 +3,7 @@ import { useParametrosGobernanzaCtx } from './ParametrosGobernanzaCtx';
 import type { EndpointSpec } from './parametrosGobernanzaTypes';
 import { GobernanzaAltaTenantResultPanel } from './GobernanzaAltaTenantResultPanel';
 import { esEndpointAltaTenantPanel } from './tenantSuperAdminInsertEndpoints';
+import { GobernanzaResultadoOperacion } from './GobernanzaResultadoOperacion';
 import { GobernanzaReglasTable } from './GobernanzaReglasTable';
 import { GobernanzaActualizarReglaDiosResultado } from './GobernanzaActualizarReglaDiosResultado';
 import { GobernanzaHerenciasAdminTable } from './GobernanzaHerenciasAdminTable';
@@ -44,15 +45,7 @@ export const GobernanzaFormResultSlot: React.FC<{ endpoint: EndpointSpec }> = ({
       return null;
     }
     const fallbackJson = result[endpoint.id];
-    const genericPre = (
-      <pre className="max-h-48 overflow-auto rounded-lg border border-border bg-muted/50 p-3 text-xs text-foreground">
-        {fallbackJson != null && fallbackJson !== ''
-          ? fallbackJson
-          : useModuloInlineFlow
-            ? ''
-            : 'Aun sin respuesta'}
-      </pre>
-    );
+    const resultadoGenerico = <GobernanzaResultadoOperacion respuesta={fallbackJson} selects={tenantGlobalSelects} />;
     const inlineEmpty = useModuloInlineFlow && !fallbackJson;
 
     const body =
@@ -78,7 +71,7 @@ export const GobernanzaFormResultSlot: React.FC<{ endpoint: EndpointSpec }> = ({
               ? renderHerenciasUsuarioTable()
               : endpoint.id === 'perm-admin-tenant-global-listar'
                 ? renderHerenciasAdminTable()
-                : genericPre;
+                : resultadoGenerico;
 
     if (!useModuloInlineFlow) return body;
 
