@@ -1,4 +1,5 @@
-import { Loader2, RefreshCw, History } from 'lucide-react';
+import { Loader2, RefreshCw, History, ListTree } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,6 +41,9 @@ export function TabTrazabilidad() {
     reenvioMsg,
     eventoSeleccionado,
     setEventoSeleccionado,
+    historialAbierto,
+    setHistorialAbierto,
+    ultimoFallo,
   } = useTabTrazabilidad();
 
   const selectorFacturas = useFacturasDianSelector(modo === 'factura');
@@ -94,9 +98,10 @@ export function TabTrazabilidad() {
     {
       field: 'mensaje',
       headerName: 'Detalle',
-      minWidth: 220,
+      minWidth: 320,
+      // Completo y con saltos de línea: aquí viene el motivo de un envío fallido.
       render: (row: DianTrazabilidadEvento) => (
-        <span className="text-xs text-muted-foreground truncate block max-w-56" title={row.mensaje || ''}>
+        <span className="block whitespace-pre-wrap break-words text-xs text-muted-foreground">
           {row.mensaje || '—'}
         </span>
       ),
@@ -237,10 +242,36 @@ export function TabTrazabilidad() {
       {eventos && (
         <div className="space-y-3">
           <Separator />
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Historial de eventos</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-muted-foreground">
+              {eventos.length ? `${eventos.length} evento(s) en esta página.` : 'Sin eventos para esta búsqueda.'}
+            </span>
+            <Button variant="outline" onClick={() => setHistorialAbierto(true)}>
+              <ListTree className="h-4 w-4" /><span className="ml-2">Ver historial de eventos</span>
+            </Button>
           </div>
-          <DataTable
+        </div>
+      )}
+
+      <Dialog open={historialAbierto && Boolean(eventos)} onOpenChange={setHistorialAbierto}>
+        <DialogContent className="sm:max-w-5xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Historial de eventos ante la DIAN</DialogTitle>
+            <DialogDescription>
+              Envíos, reintentos y consultas, del más reciente al más antiguo. Usa «Agrandar» para verlo a pantalla completa
+              y «Ver detalle» para la respuesta completa de la DIAN.
+            </DialogDescription>
+          </DialogHeader>
+          {ultimoFallo && (
+            <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
+              <p className="font-medium text-destructive">Último envío fallido · {formatearFecha(ultimoFallo.createdAt)}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-foreground">
+                {ultimoFallo.mensaje || 'La DIAN no devolvió un mensaje. Abre «Ver detalle» para revisar la respuesta completa.'}
+              </p>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => setEventoSeleccionado(ultimoFallo)}>Ver detalle</Button>
+            </div>
+          )}
+          {eventos && <DataTable
             data={eventos.map((e) => ({ ...e, id: e.iud }))}
             columns={columnas}
             loading={loading}
@@ -252,10 +283,10 @@ export function TabTrazabilidad() {
               onPageChange: (page) => { void cambiarPagina(page); },
               onPageSizeChange: (size) => { void cambiarPagina(1, size); },
             }}
-            minWidth="820px"
-          />
-        </div>
-      )}
+            minWidth="1100px"
+          />}
+        </DialogContent>
+      </Dialog>
 
       <EventoDetalleDialog evento={eventoSeleccionado} onClose={() => setEventoSeleccionado(null)} />
     </div>

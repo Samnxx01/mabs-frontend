@@ -59,7 +59,7 @@ export interface ConfigDianForm {
   ambiente: 'HABILITACION' | 'PRODUCCION';
   emisor: {
     nit: string; dv: string; razonSocial: string; tipoPersona: 'JURIDICA' | 'NATURAL'; regimen: string;
-    responsabilidadesFiscales: string; direccion: string; municipioCodigo: string; correoRecepcion: string;
+    responsabilidadesFiscales: string; direccion: string; municipioCodigo: string; ciudad: string; codigoPostal: string; correoRecepcion: string;
   };
   software: { nombre: string; softwareId: string; pin: string; pinConfigurado: boolean; testSetId: string; urlServicio: string; proveedorTecnologico: string };
   certificado: { referencia: string; vence: string; huella: string; archivo: string; clave: string; configurado: boolean };
@@ -121,7 +121,7 @@ export const crearResolucionVacia = (): ResolucionForm => ({
 /** Configuración vacía (tenant sin configuración previa). */
 export const crearConfigVacia = (): ConfigDianForm => ({
   version: null, vigenteDesde: aInputFecha(new Date()), ambiente: 'HABILITACION',
-  emisor: { nit: '', dv: '', razonSocial: '', tipoPersona: 'JURIDICA', regimen: '', responsabilidadesFiscales: '', direccion: '', municipioCodigo: '', correoRecepcion: '' },
+  emisor: { nit: '', dv: '', razonSocial: '', tipoPersona: 'JURIDICA', regimen: '', responsabilidadesFiscales: '', direccion: '', municipioCodigo: '', ciudad: '', codigoPostal: '', correoRecepcion: '' },
   software: { nombre: '', softwareId: '', pin: '', pinConfigurado: false, testSetId: '', urlServicio: '', proveedorTecnologico: '' },
   certificado: { referencia: '', vence: '', huella: '', archivo: '', clave: '', configurado: false },
   resoluciones: [],
@@ -155,7 +155,7 @@ export interface ConfigDianDto {
   ambiente?: string;
   emisor?: {
     nit?: unknown; dv?: unknown; razonSocial?: unknown; tipoPersona?: string; regimen?: unknown;
-    responsabilidadesFiscales?: string[]; direccion?: unknown; municipioCodigo?: unknown; correoRecepcion?: unknown;
+    responsabilidadesFiscales?: string[]; direccion?: unknown; municipioCodigo?: unknown; ciudad?: unknown; codigoPostal?: unknown; correoRecepcion?: unknown;
   };
   software?: { nombre?: unknown; softwareId?: unknown; pin?: unknown; pinConfigurado?: unknown; testSetId?: unknown; urlServicio?: unknown; proveedorTecnologico?: unknown };
   certificado?: { referencia?: unknown; vence?: unknown; huella?: unknown; archivo?: unknown; clave?: unknown; configurado?: unknown };
@@ -179,7 +179,8 @@ export const mapearConfigAForm = (d: ConfigDianDto | null | undefined): ConfigDi
       nit: String(d.emisor?.nit ?? ''), dv: String(d.emisor?.dv ?? ''), razonSocial: String(d.emisor?.razonSocial ?? ''),
       tipoPersona: d.emisor?.tipoPersona === 'NATURAL' ? 'NATURAL' : 'JURIDICA', regimen: String(d.emisor?.regimen ?? ''),
       responsabilidadesFiscales: (d.emisor?.responsabilidadesFiscales ?? []).join(', '), direccion: String(d.emisor?.direccion ?? ''),
-      municipioCodigo: String(d.emisor?.municipioCodigo ?? ''), correoRecepcion: String(d.emisor?.correoRecepcion ?? ''),
+      municipioCodigo: String(d.emisor?.municipioCodigo ?? ''), ciudad: String(d.emisor?.ciudad ?? ''),
+      codigoPostal: String(d.emisor?.codigoPostal ?? ''), correoRecepcion: String(d.emisor?.correoRecepcion ?? ''),
     },
     software: {
       nombre: String(d.software?.nombre ?? ''), softwareId: String(d.software?.softwareId ?? ''), pin: String(d.software?.pin ?? ''), pinConfigurado: Boolean(d.software?.pinConfigurado),

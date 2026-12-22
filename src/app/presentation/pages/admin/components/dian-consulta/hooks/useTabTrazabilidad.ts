@@ -59,6 +59,9 @@ export function useTabTrazabilidad() {
 
   const [eventoSeleccionado, setEventoSeleccionado] = useState<DianTrazabilidadEvento | null>(null);
 
+  /** Modal del historial: se abre con cada búsqueda que responde y se puede reabrir sin volver a consultar. */
+  const [historialAbierto, setHistorialAbierto] = useState(false);
+
 
   // No se usa lo que se esté escribiendo en los filtros, solo la búsqueda que produjo la tabla.
   const aplicadaRef = useRef<BusquedaAplicada | null>(null);
@@ -86,6 +89,7 @@ export function useTabTrazabilidad() {
       const res = await consultarTrazabilidad(busqueda);
       setEventos(res.data);
       setPagina(1);
+      setHistorialAbierto(true);
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Error consultando la trazabilidad');
     } finally {
@@ -214,5 +218,9 @@ export function useTabTrazabilidad() {
     reenvioMsg,
     eventoSeleccionado,
     setEventoSeleccionado,
+    historialAbierto,
+    setHistorialAbierto,
+    /** Último fallo de la página visible (los eventos llegan del más reciente al más antiguo). */
+    ultimoFallo: eventos?.slice(0, tamano).find((evento) => String(evento.estadoNuevo || '').toUpperCase() === 'FAILED' || evento.tipoEvento === 'ENVIO_FALLIDO') ?? null,
   };
 }
