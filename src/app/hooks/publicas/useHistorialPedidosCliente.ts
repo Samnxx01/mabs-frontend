@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import carritoService from "@/app/services/carritoService";
 import { usePedidosAprobadosRealtime } from "@/app/realtime/usePedidosAprobadosRealtime";
@@ -13,19 +13,24 @@ export function useHistorialPedidosCliente() {
   const [loading, setLoading] = useState(true);
   const realtimeConnected = useRealtimeConnectionStatus();
 
+  const solicitud = useRef(0);
   const cargar = useCallback(async ({ silencioso = false }: { silencioso?: boolean } = {}) => {
+    const turno = ++solicitud.current;
     if (!silencioso) setLoading(true);
     try {
       const resp = await carritoService.listarMisPedidos({ limit: 100 });
-      setPedidos(resp.data || []);
+      if (turno === solicitud.current) setPedidos(resp.data || []);
     } catch (error) {
-      if (!silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar tus pedidos.');
+      if (turno === solicitud.current && !silencioso) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar tus pedidos.');
     } finally {
-      if (!silencioso) setLoading(false);
+      if (turno === solicitud.current) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void cargar(); }, [cargar]);
+  useEffect(() => {
+    void cargar();
+    return () => { solicitud.current++; };
+  }, [cargar]);
   usePedidosAprobadosRealtime(async (evento) => {
     const scopes = new Set(evento?.scopes || []);
     if (scopes.has('pedidos') || scopes.has('seguimiento-cliente')) await cargar({ silencioso: true });

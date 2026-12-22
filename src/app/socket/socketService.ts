@@ -43,7 +43,8 @@ export const conectarSocket = (): Socket | null => {
     }
 
     const s: Socket = io(SOCKET_URL, {
-        auth: { token },
+        // Socket.IO vuelve a invocar el proveedor en cada handshake, también al renovar sesión.
+        auth: (enviar: (datos: { token: string | null }) => void) => enviar({ token: getAuthToken() }),
         // Modo cookie: el token no se envía; el navegador adjunta la cookie HttpOnly en el handshake.
         withCredentials: AUTH_COOKIE_MODE,
         transports: ["websocket", "polling"],
@@ -61,12 +62,23 @@ export const conectarSocket = (): Socket | null => {
     // sesión revocada el servidor vuelve a rechazar y se abandona, sin bucle.
     let cortesSeguidos = 0;
     let ultimaConexion = 0;
-    s.on('connect', () => { ultimaConexion = Date.now(); });
+    let reintento: ReturnType<typeof setTimeout> | undefined;
+    const cancelarReintento = () => {
+        if (reintento !== undefined) clearTimeout(reintento);
+        reintento = undefined;
+    };
+    s.on('connect', () => { cancelarReintento(); ultimaConexion = Date.now(); });
     s.on('disconnect', (motivo: string) => {
+        cancelarReintento();
         if (motivo !== 'io server disconnect') return;
         if (ultimaConexion && Date.now() - ultimaConexion > 30_000) cortesSeguidos = 0;
         cortesSeguidos += 1;
-        if (cortesSeguidos <= 3) setTimeout(() => { if (socket === s && !s.connected) s.connect(); }, 2_000 * cortesSeguidos);
+        if (cortesSeguidos <= 3) {
+            reintento = setTimeout(() => {
+                reintento = undefined;
+                if (socket === s && !s.connected && getAuthToken()) s.connect();
+            }, 2_000 * cortesSeguidos);
+        }
     });
 
     socket = s;
@@ -86,11 +98,7 @@ export const desconectadoUsu = (): void => {
 // Obtener socket
 export const getSocket = (): Socket | null => socket;
 
-export const reconectarSocket = (): Socket | null => {
-    const currentSocket = socket ?? conectarSocket();
-    if (currentSocket && !currentSocket.connected) currentSocket.connect();
-    return currentSocket;
-};
+export const reconectarSocket = (): Socket | null => conectarSocket();
 
 // Emitir evento
 export const emitSocketEvent = (event: string, data?: any): void => {

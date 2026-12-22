@@ -1,4 +1,4 @@
-import type { CobroComision, ResumenCobro } from '@/app/services/cobroComisionesService';
+import type { CobroComision, ResumenCobro } from './tiposCobro';
 
 /** Texto bajo el botón: cuánto hay disponible y qué falta para poder cobrar. */
 export function explicarCobro({ motivo, cuenta, disponible, montoMinimo, faltante, cobros }: ResumenCobro, dinero: (valor: number) => string): string {

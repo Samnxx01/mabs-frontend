@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { usePerfilRealtime } from '@/app/realtime/usePerfilRealtime';
 import { type BankAccount, type BankAccountType, type ColombiaBankCatalogItem } from "@/types/common";
 import { getPerfilSeguridadTipoDocumentos, getPerfilSeguridadListarTipoCuentaBancaria, getPerfilSeguridadListarBancosCatalogo, getPerfilSeguridadCuentaBancaria, getApi, deletePerfilSeguridadCuentaBancaria } from "@/app/services/perfil/cuentaBancariaFormService";
-import { TipoDocumento, FormState, EMPTY_FORM, API_BASE_URL, CuentaBancariaFormProps, nombreBancoVisible, claveBanco } from "@/app/services/perfil/cuentaBancariaFormUtils";
+import { type TipoDocumento, type FormState, EMPTY_FORM, type CuentaBancariaFormProps, nombreBancoVisible, claveBanco, datosCuenta } from "@/app/application/perfil/cuentaBancaria";
+import { API_BASE_URL } from "@/app/services/perfil/cuentaBancariaFormUtils";
 
 /**
  * Estado, efectos y acciones de CuentaBancariaForm. Las llamadas HTTP van por los servicios;
@@ -58,47 +59,64 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
   };
 
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [tiposDocRes, tiposCuentaRes, bancosRes, cuentasRes] = await Promise.allSettled([
-        getPerfilSeguridadTipoDocumentos(API_BASE_URL),
-        getPerfilSeguridadListarTipoCuentaBancaria(API_BASE_URL),
-        getPerfilSeguridadListarBancosCatalogo(API_BASE_URL),
-        getPerfilSeguridadCuentaBancaria(API_BASE_URL),
-      ]);
+  const sesion = useRef(0);
+  const lectura = useRef(0);
 
-      // Cada dato se pinta por separado: si falla un catálogo, las cuentas del usuario se siguen viendo.
-      if (tiposDocRes.status === 'fulfilled' && tiposDocRes.value?.ok) setTiposDocumento(tiposDocRes.value.tipos || []);
-      if (tiposCuentaRes.status === 'fulfilled' && tiposCuentaRes.value?.ok) setTiposCuenta(tiposCuentaRes.value.tipos || []);
-      if (bancosRes.status === 'fulfilled' && bancosRes.value?.ok) setBancosCatalogo(bancosRes.value.bancos || []);
-      const cuentasOk = cuentasRes.status === 'fulfilled' && Boolean(cuentasRes.value?.ok);
-      setErrorCuentas(!cuentasOk);
-      if (cuentasRes.status === 'fulfilled' && cuentasOk) setCuentas(cuentasRes.value.cuentas || []);
-
-      const fallo = [cuentasRes, bancosRes, tiposCuentaRes, tiposDocRes].find((res) => res.status === 'rejected');
-      if (fallo?.status === 'rejected') {
-        console.error('Error cargando cuentas bancarias:', fallo.reason);
-        toast.error(fallo.reason instanceof Error ? fallo.reason.message : 'No se pudo cargar la configuración bancaria');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
+  // El listado en vivo puede terminar antes que los catálogos o que una carga anterior.
   const loadCuentas = async () => {
-    const response = await getPerfilSeguridadCuentaBancaria(API_BASE_URL);
-    if (response?.ok) {
-      setCuentas(response.cuentas || []);
-      setErrorCuentas(false);
+    const orden = ++lectura.current;
+    try {
+      const response = await getPerfilSeguridadCuentaBancaria(API_BASE_URL);
+      if (orden !== lectura.current) return;
+      setErrorCuentas(!response?.ok);
+      if (response?.ok) setCuentas(response.cuentas || []);
+    } catch (error) {
+      if (orden !== lectura.current) return;
+      setErrorCuentas(true);
+      throw error;
     }
   };
 
   usePerfilRealtime(true, loadCuentas, 'cuentas');
 
   useEffect(() => {
-    loadData();
+    const actual = ++sesion.current;
+    setLoading(true);
+    setCuentas([]);
+    setTiposDocumento([]);
+    setTiposCuenta([]);
+    setBancosCatalogo([]);
+    setSaving(false);
+    setEditingId(null);
+    setShowForm(false);
+    setForm(EMPTY_FORM);
+    setDeleteId(null);
+    setErrorCuentas(false);
+    const cargar = async () => {
+      try {
+        const [documentos, tipos, bancos, lista] = await Promise.allSettled([
+          getPerfilSeguridadTipoDocumentos(API_BASE_URL),
+          getPerfilSeguridadListarTipoCuentaBancaria(API_BASE_URL),
+          getPerfilSeguridadListarBancosCatalogo(API_BASE_URL),
+          loadCuentas(),
+        ]);
+        if (sesion.current !== actual) return;
+        if (documentos.status === 'fulfilled' && documentos.value?.ok) setTiposDocumento(documentos.value.tipos || []);
+        if (tipos.status === 'fulfilled' && tipos.value?.ok) setTiposCuenta(tipos.value.tipos || []);
+        if (bancos.status === 'fulfilled' && bancos.value?.ok) setBancosCatalogo(bancos.value.bancos || []);
+        const fallo = [lista, bancos, tipos, documentos].find(res => res.status === 'rejected');
+        if (fallo?.status === 'rejected') {
+          toast.error(fallo.reason instanceof Error ? fallo.reason.message : 'No se pudo cargar la configuración bancaria');
+        }
+      } finally {
+        if (sesion.current === actual) setLoading(false);
+      }
+    };
+    void cargar();
+    return () => {
+      sesion.current++;
+      lectura.current++;
+    };
   }, [token]);
 
 
@@ -163,21 +181,10 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
 
 
   const handleSubmit = async () => {
+    const actual = sesion.current;
     try {
       setSaving(true);
-      const bancoSeleccionado = bancosCatalogo.find((item) => item.iud === form.banco_ref);
-      const { banco_ref: _bancoRef, ...formSinReferencia } = form;
-      const payload = {
-        ...formSinReferencia,
-        nombre_titular: form.nombre_titular.trim(),
-        numero_documento: form.numero_documento.trim(),
-        banco: bancoSeleccionado ? nombreBancoVisible(bancoSeleccionado) : form.banco.trim(),
-        banco_codigo: bancoSeleccionado?.wompiBankId || form.banco_codigo.trim() || undefined,
-        numero_cuenta: form.numero_cuenta.replace(/\s+/g, ''),
-        correo_titular: form.correo_titular.trim() || undefined,
-        telefono_titular: form.telefono_titular.trim() || undefined,
-        tipo_documento: form.tipo_documento || undefined,
-      };
+      const payload = datosCuenta(form, bancoSeleccionado);
 
       const endpoint = editingId
         ? `${API_BASE_URL}/perfil/seguridad/cuenta-bancaria/${editingId}`
@@ -185,6 +192,7 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
 
       const response = await getApi(endpoint, editingId, payload);
 
+      if (sesion.current !== actual) return;
       if (!response?.ok) {
         toast.error(response?.msg || 'No se pudo guardar la cuenta bancaria');
         return;
@@ -194,10 +202,10 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
       resetForm();
       await loadCuentas();
     } catch (error: any) {
-      console.error('Error guardando cuenta bancaria:', error);
+      if (sesion.current !== actual) return;
       toast.error(error?.message || 'Error guardando la cuenta bancaria');
     } finally {
-      setSaving(false);
+      if (sesion.current === actual) setSaving(false);
     }
   };
 
@@ -205,10 +213,12 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
   const handleDelete = async () => {
     if (!deleteId) return;
 
+    const actual = sesion.current;
     try {
       setSaving(true);
       const response = await deletePerfilSeguridadCuentaBancaria(API_BASE_URL, deleteId);
 
+      if (sesion.current !== actual) return;
       if (!response?.ok) {
         toast.error(response?.msg || 'No se pudo eliminar la cuenta bancaria');
         return;
@@ -219,10 +229,10 @@ export function useCuentaBancariaForm(props: CuentaBancariaFormProps) {
       if (editingId === deleteId) resetForm();
       await loadCuentas();
     } catch (error: any) {
-      console.error('Error eliminando cuenta bancaria:', error);
+      if (sesion.current !== actual) return;
       toast.error(error?.message || 'Error eliminando la cuenta bancaria');
     } finally {
-      setSaving(false);
+      if (sesion.current === actual) setSaving(false);
     }
   };
 

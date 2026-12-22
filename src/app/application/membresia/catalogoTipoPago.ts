@@ -20,6 +20,14 @@ const horas = (tipo: TipoPagoCatalogo): number => {
   return valor > 0 ? valor : Number.POSITIVE_INFINITY;
 };
 
+export function tiposParaBeneficio(tipos: TipoPagoCatalogo[], describir: (horas: number) => string) {
+  const duraciones = new Map(tipos.filter(t => t.estado !== false).map(t => [t.codigo, horas(t)]));
+  return opcionesTipoPago(tipos, describir).map(opcion => {
+    const duracion = duraciones.get(opcion.codigo) ?? Infinity;
+    return { ...opcion, duracion, disponible: duracion >= 0.5 && duracion <= 87600 };
+  });
+}
+
 /** Todos los tipos activos, de menor a mayor duración; los que no la tienen quedan al final. */
 export function opcionesTipoPago(tipos: TipoPagoCatalogo[], describirDuracion: (horas: number) => string): OpcionTipoPago[] {
   return tipos

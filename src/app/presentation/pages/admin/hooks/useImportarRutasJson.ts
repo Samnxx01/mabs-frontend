@@ -1,3 +1,4 @@
+import { descargarDiagnosticoAccesos } from '@/app/services/admin/diagnosticoAccesosService';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { puedeImportarRutasJson, leerJsonRutas, importarRutasDesdeJson, type PlanImportacionRuta } from '@/app/services/admin/importarRutasJsonService';
@@ -48,5 +49,16 @@ export function useImportarRutasJson(onImported: () => void) {
     } catch (err) { setError((err as Error).message); toast.error((err as Error).message); }
     finally { setBusy(false); }
   };
-  return { permitido, open, setOpen, busy, error, plan, aplicado, resumen, puedeAplicar, seleccionar, aplicar };
+  const exportar = async () => {
+    if (busy || !permitido) return;
+    setBusy(true);
+    try {
+      await descargarDiagnosticoAccesos();
+    } catch {
+      toast.error('No se pudo descargar el diagnóstico. Verifica tu sesión y los permisos de exportación.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { permitido, exportar, open, setOpen, busy, error, plan, aplicado, resumen, puedeAplicar, seleccionar, aplicar };
 }

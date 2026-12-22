@@ -41,8 +41,9 @@ export default function FilaBeneficioOtorgado({ fila, ventas, ocupado, onVentas,
     {fila.referidos.length > 0 && <p className="text-muted-foreground">Referidos que contaron: {fila.referidos.map(correo => correo || 'sin correo').join(', ')}</p>}
     {ventas && <div className="mt-2 space-y-1 rounded-md border p-2">
       <p className="font-semibold">Valor de las ventas usadas: {pesos(ventas.total)}</p>
-      <ul>{ventas.ventas.map((venta, indice) => <li key={venta.referencia || indice}>
-        {[venta.referencia || 'Venta sin referencia', pesos(venta.valor), venta.comprador, venta.fecha && fecha(venta.fecha)].filter(Boolean).join(' · ')}
+      <ul className="divide-y">{ventas.ventas.map((venta, indice) => <li key={venta.referencia || indice} className="break-words py-1">
+        <p className="font-medium">{venta.numeroFactura ? 'Factura ' + venta.numeroFactura : 'Sin número de factura'} · {pesos(venta.valor)}</p>
+        <p className="text-muted-foreground">{[venta.referencia ? 'Pedido ' + venta.referencia : 'Pedido sin referencia', venta.comprador, venta.fecha && fecha(venta.fecha)].filter(Boolean).join(' · ')}</p>
       </li>)}</ul>
     </div>}
   </li>;

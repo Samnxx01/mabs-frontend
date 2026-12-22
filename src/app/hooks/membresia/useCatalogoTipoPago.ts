@@ -11,11 +11,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cargarOpcionesPagoMembresia } from '@/app/services/admin/configuracionmembresiaService';
 import { textoDuracion } from '@/app/services/admin/membresiaEdicionService';
-import { opcionesTipoPago, type OpcionTipoPago } from '@/app/application/membresia/catalogoTipoPago';
+import { opcionesTipoPago, type TipoPagoCatalogo, tiposParaBeneficio } from '@/app/application/membresia/catalogoTipoPago';
 import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 
 export function useCatalogoTipoPago(activo: boolean) {
-  const [opciones, setOpciones] = useState<OpcionTipoPago[]>([]);
+  const [tipos, setTipos] = useState<TipoPagoCatalogo[]>([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [intento, setIntento] = useState(0);
@@ -26,10 +26,10 @@ export function useCatalogoTipoPago(activo: boolean) {
     setCargando(true);
     setError('');
     cargarOpcionesPagoMembresia()
-      .then(({ tiposPago }) => { if (vigente) setOpciones(opcionesTipoPago(tiposPago, textoDuracion)); })
+      .then(({ tiposPago }) => { if (vigente) setTipos(tiposPago); })
       .catch((causa) => {
         if (!vigente) return;
-        setOpciones([]);
+        setTipos([]);
         setError(causa instanceof Error ? causa.message : 'No se pudo cargar el catálogo de tipos de pago.');
       })
       .finally(() => { if (vigente) setCargando(false); });
@@ -41,5 +41,5 @@ export function useCatalogoTipoPago(activo: boolean) {
   // Tiempo real: si el catálogo cambia en esta u otra sesión, la ventana abierta se actualiza.
   useParametrizacionRealtime(['membresia-parametrizacion'], recargar, activo);
 
-  return { opciones, cargando, error, recargar };
+  return { opciones: opcionesTipoPago(tipos, textoDuracion), beneficios: tiposParaBeneficio(tipos, textoDuracion), cargando, error, recargar };
 }

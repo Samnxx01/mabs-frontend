@@ -12,7 +12,7 @@ export const AYUDA_BENEFICIO: SeccionAyuda[] = [
     '«Pipeline del catálogo»: elige qué efectos ves. Lo marcado en cualquiera de los dos pipelines se valida.',
     '«Meta de usuarios distintos»: cuántos referidos diferentes debe reunir.',
     '«Referidor directo (nivel)»: Gen1 son los que la persona insertó; Gen2, los que insertaron esos, y así sucesivamente.',
-    '«Vigencia otorgada»: cuántas horas queda activa la membresía (720 horas son 30 días).',
+    'Elige un tipo de pago del catálogo para definir la vigencia del beneficio. Se guarda la duración vigente al seleccionarlo.',
     '«Usuarios que cuentan»: cada referido debe cumplir todas las condiciones marcadas.',
   ] },
   { titulo: 'Qué hace cada efecto', puntos: [

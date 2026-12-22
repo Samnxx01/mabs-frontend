@@ -1,4 +1,4 @@
-import { Upload } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +10,10 @@ export function ImportarRutasJson({ onImported }: { onImported: () => void }) {
   if (!state.permitido) return null;
   return <>
     <Button variant="outline" onClick={() => state.setOpen(true)}><Upload className="mr-2 h-4 w-4" />Importar JSON</Button>
+    <Button variant="outline" disabled={state.busy} onClick={() => void state.exportar()}
+      title="Requiere sesión de superusuario. Descarga los estados de acceso sin datos de usuarios.">
+      <Download className="mr-2 h-4 w-4" />Descargar diagnóstico
+    </Button>
     <Dialog open={state.open} onOpenChange={(value) => { if (!state.busy) state.setOpen(value); }}>
       <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Importar rutas desde JSON</DialogTitle>

@@ -66,15 +66,27 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
   }, [monedaConfig]);
 
 
+  const consultas = React.useRef({ activa: true, monedas: 0, historial: 0 });
+  React.useEffect(() => {
+    const estado = consultas.current;
+    estado.activa = true;
+    return () => {
+      estado.activa = false;
+      estado.monedas++;
+      estado.historial++;
+    };
+  }, []);
+
   const cargarMonedasCop = React.useCallback(async (): Promise<void> => {
+    const turno = ++consultas.current.monedas;
     setMonedasLoading(true);
     try {
       const rows = await inventarioService.listarMonedasCop();
-      setMonedasCop(rows);
+      if (turno === consultas.current.monedas) setMonedasCop(rows);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las monedas');
+      if (turno === consultas.current.monedas) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las monedas');
     } finally {
-      setMonedasLoading(false);
+      if (turno === consultas.current.monedas) setMonedasLoading(false);
     }
   }, []);
 
@@ -83,6 +95,9 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
     setSincronizandoMonedas(true);
     try {
       const rows = await inventarioService.sincronizarMonedasInventory();
+      if (!consultas.current.activa) return;
+      consultas.current.monedas++;
+      setMonedasLoading(false);
       setMonedasCop(rows);
       toast.success('Monedas sincronizadas con activosInventory en false por defecto.');
     } catch (error) {
@@ -94,9 +109,12 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
 
 
   const cargarHistorialTrm = React.useCallback(async (): Promise<void> => {
+    if (!consultas.current.activa) return;
+    const turno = ++consultas.current.historial;
     setHistorialLoading(true);
     try {
       const rows = await inventarioService.listarTrmHistorico();
+      if (turno !== consultas.current.historial) return;
       setHistorialTrm(rows);
       const activa = rows.find((row) => row.estado === 'ACTIVA') || rows[0];
       if (activa) {
@@ -106,9 +124,9 @@ export function useInventarioTrmConfiguracionTab(props: InventarioTrmConfiguraci
         setSincronizacionActiva(activa.sincronizacionAutomatica === true);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial TRM');
+      if (turno === consultas.current.historial) toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial TRM');
     } finally {
-      setHistorialLoading(false);
+      if (turno === consultas.current.historial) setHistorialLoading(false);
     }
   }, []);
 

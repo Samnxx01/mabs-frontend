@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { opcionesTipoPago } from '../src/app/application/membresia/catalogoTipoPago.ts';
+import { tiposParaBeneficio, opcionesTipoPago } from '../src/app/application/membresia/catalogoTipoPago.ts';
 
 test('muestra todo el catalogo activo por duracion y deja sin seleccionar lo que no tiene duracion', () => {
   const opciones = opcionesTipoPago([
@@ -14,4 +14,11 @@ test('muestra todo el catalogo activo por duracion y deja sin seleccionar lo que
     { codigo: 'MENSUAL', disponible: true, etiqueta: 'Mensual · 43200 min' },
     { codigo: 'LIBRE', disponible: false, etiqueta: 'Libre · sin duración' },
   ]);
+});
+
+test('el beneficio limita las opciones al rango admitido', () => {
+  const tipos = [null, 0.25, 0.5, 720, 87600, 87601].map(duracionHoras => ({
+    nombre: String(duracionHoras), codigo: String(duracionHoras), duracionHoras,
+  }));
+  assert.deepEqual(tiposParaBeneficio(tipos, String).filter(t => t.disponible).map(t => t.duracion), [0.5, 720, 87600]);
 });

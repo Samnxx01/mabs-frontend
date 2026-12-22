@@ -51,7 +51,7 @@ export type BeneficioOtorgado = {
 export type ListaBeneficiosOtorgados = { total: number; pagina: number; paginas: number; filas: BeneficioOtorgado[] };
 export const consultarBeneficiosOtorgados = async (pagina: number): Promise<ListaBeneficiosOtorgados> =>
   apiFetch(`${URL}/otorgados?pagina=${pagina}`, { method: 'GET', cache: 'no-store' });
-export type VentasBeneficio = { montoMinimo: number | null; total: number; ventas: { referencia: string; valor: number; comprador: string; fecha: string | null }[] };
+export type VentasBeneficio = { montoMinimo: number | null; total: number; ventas: { numeroFactura: string | null; referencia: string; valor: number; comprador: string; fecha: string | null }[] };
 /** Ventas por enlace que sostuvieron un beneficio, con su valor en pesos. */
 export const consultarVentasBeneficio = async (id: string): Promise<VentasBeneficio> =>
   apiFetch(`${URL}/otorgados/${encodeURIComponent(id)}/ventas`, { method: 'GET', cache: 'no-store' });

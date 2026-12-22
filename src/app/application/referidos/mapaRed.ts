@@ -3,7 +3,7 @@
  * Disposición del mapa de referidos: a partir del árbol calcula dónde va cada persona y qué línea la une con quien la
  * invitó. Cálculo puro: sin React, DOM ni HTTP.
  */
-import type { NodoReferido } from '@/app/services/referidos/redComisionesTipos';
+import type { NodoReferido } from './redComisionesTipos';
 
 export const ANCHO_NODO = 136;
 export const ALTO_NODO = 124;

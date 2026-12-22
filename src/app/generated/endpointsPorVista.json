@@ -2549,6 +2549,10 @@
         "path": "/api/seguridad/rutas/catalogo-codigo/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/diagnostico-accesos"
+      },
+      {
         "method": "POST",
         "path": "/api/seguridad/rutas/importar-json"
       },
@@ -24946,6 +24950,10 @@
       }
     ],
     "useImportarRutasJson": [
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/diagnostico-accesos"
+      },
       {
         "method": "POST",
         "path": "/api/seguridad/rutas/importar-json"
