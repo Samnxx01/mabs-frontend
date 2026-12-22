@@ -305,7 +305,7 @@ export const guardarTransmisionDian = async (config: DianTransmisionConfig): Pro
     body: {
       enabled: config.enabled,
       mode: config.mode,
-      environment: config.environment,
+      // environment no se envía: el ambiente lo define la URL DIAN global del backend.
       transmitSaleInvoices: config.transmitSaleInvoices,
       transmitPurchaseInvoices: config.transmitPurchaseInvoices,
     },

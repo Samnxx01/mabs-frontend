@@ -1,5 +1,6 @@
 /**
- * Pestaña «Transmisión» de Configuración DIAN: parametrización por tenant de lo que se envía a la DIAN.
+ * Pestaña «Transmisión» de Configuración DIAN: alcance del tenant (activa, modo y tipos de factura).
+ * El ambiente es global (URL DIAN del sistema) y solo se muestra.
  * Sin lógica: todo viene de `useTransmisionDian` (hook → services/dianService).
  */
 import { Button } from '@/components/ui/button';
@@ -7,16 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTransmisionDian } from '@/app/hooks/compras/useTransmisionDian';
 import { useEntornoDian } from '@/app/hooks/compras/useEntornoDian';
 import EntornoDianIndicador from './EntornoDianIndicador';
-import type { AmbienteTransmisionDian, ModoTransmisionDian } from '@/app/services/dianService';
+import type { ModoTransmisionDian } from '@/app/services/dianService';
 import { BannerError, CampoCheck, CampoSelect, SkeletonFilas } from './CompraUi';
 
 const MODOS = [
   { valor: 'MANUAL', etiqueta: 'Manual (se transmite con el botón «Transmitir DIAN»)' },
   { valor: 'AUTOMATIC', etiqueta: 'Automático (se transmite al crear la factura)' },
-];
-const AMBIENTES = [
-  { valor: 'HABILITACION', etiqueta: 'Habilitación (pruebas)' },
-  { valor: 'PRODUCCION', etiqueta: 'Producción' },
 ];
 
 export default function TransmisionDianView(): React.ReactElement {
@@ -35,7 +32,9 @@ export default function TransmisionDianView(): React.ReactElement {
         <div className="grid gap-3 md:grid-cols-2">
           <CampoCheck etiqueta="Transmisión activa" valor={t.form.enabled} onCambio={(v) => t.editar({ enabled: v })} />
           <CampoSelect etiqueta="Modo" valor={t.form.mode} opciones={MODOS} onCambio={(v) => t.editar({ mode: v as ModoTransmisionDian })} />
-          <CampoSelect etiqueta="Ambiente" valor={t.form.environment} opciones={AMBIENTES} onCambio={(v) => t.editar({ environment: v as AmbienteTransmisionDian })} />
+          <p className="text-sm text-muted-foreground">
+            Ambiente: lo define la URL DIAN del sistema (indicada arriba), no este tenant. La Configuración DIAN debe estar en ese mismo ambiente para transmitir.
+          </p>
           <div className="space-y-2">
             <CampoCheck etiqueta="Transmitir facturas de venta" valor={t.form.transmitSaleInvoices} onCambio={(v) => t.editar({ transmitSaleInvoices: v })} />
             <CampoCheck etiqueta="Transmitir facturas de compra" valor={t.form.transmitPurchaseInvoices} onCambio={(v) => t.editar({ transmitPurchaseInvoices: v })} />

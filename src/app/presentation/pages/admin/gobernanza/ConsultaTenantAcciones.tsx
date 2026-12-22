@@ -7,6 +7,7 @@ import type { SaJerarquiaMeta } from '@/app/services/gobernanza/support/parametr
 import { ConsultaTenantDialog } from './ConsultaTenantDialog';
 import { FilasResultado } from './FilasResultado';
 import { PermisosTenantLista } from './PermisosTenantLista';
+import { agruparReglasPorUsuario } from '@/app/services/gobernanza/reglasPorUsuario';
 
 type Props = {
   tipo: 'configuracion' | 'reglas' | 'herencias';
@@ -21,8 +22,28 @@ export function ConsultaTenantAcciones({ tipo, tenants, jerarquia, selects, tena
   const comunes = { tenants, tenantSugerido };
   if (tipo === 'reglas') {
     return (
-      <ConsultaTenantDialog {...comunes} boton="Ver regla" titulo="Regla del tenant" descripcion="Consulta la regla activa de cada tenant SuperAdmin. Aquí no se modifica nada." consultar={consultarReglasTenantSa}>
-        {(reglas) => <PermisosTenantLista permisos={construirReglasTenant(reglas, selects)} vacio="Este tenant no tiene ninguna regla activa." />}
+      <ConsultaTenantDialog {...comunes} boton="Ver regla" titulo="Regla del tenant" descripcion="Consulta las reglas activas por usuario del tenant SuperAdmin. Solo lectura." consultar={consultarReglasTenantSa}>
+        {(reglas, tenantId) => {
+          const grupos = agruparReglasPorUsuario(reglas, construirReglasTenant(reglas, selects), jerarquia.find((sa) => sa.id === tenantId));
+          if (!grupos.length) return <p className="text-sm">Este tenant no tiene ninguna regla activa.</p>;
+          return (
+            <div key={tenantId} className="space-y-3">
+              {grupos.map(({ clave, nombre, reglas: asignadas }) => (
+                <details key={clave} open={grupos.length === 1} className="rounded-lg border border-border">
+                  <summary className="cursor-pointer break-words p-3 text-sm font-semibold">
+                    {nombre}
+                    <span className="ml-2 inline-block text-xs font-normal text-muted-foreground">
+                      {asignadas.length === 1 ? '1 regla' : asignadas.length + ' reglas'}
+                    </span>
+                  </summary>
+                  <div className="px-3 pb-3">
+                    <PermisosTenantLista permisos={asignadas} vacio="Sin reglas asignadas." />
+                  </div>
+                </details>
+              ))}
+            </div>
+          );
+        }}
       </ConsultaTenantDialog>
     );
   }

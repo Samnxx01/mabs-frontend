@@ -1,3 +1,4 @@
+import { rutasMenuSesion } from '@/app/services/rutas/rutasMenuSesion';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -60,46 +61,37 @@ export function useLayoutRoutes() {
   useEffect(() => {
     // Mismo usuario con rutas ya cargadas: el refresco es silencioso. Reiniciar el árbol de rutas
     // (LoadingScreen) desmontaría la pantalla del usuario y perdería su trabajo en curso.
+    let activo = true;
+    let solicitud = 0;
     const yaCargado = rutasCargadasParaRef.current !== null && rutasCargadasParaRef.current === usuarioKey;
     if (!yaCargado) {
       setRouteLoadError(null);
       setAuthorizedRoutes(null);
+      setMenuTagRoutes([]);
+      menuTagRoutesPrevRef.current = [];
     }
 
     const loadRoutes = async (silent = false, permitirRedireccion = true): Promise<void> => {
       try {
+        if (!activo) return;
+        const turno = ++solicitud;
         const [routes, tagsRes] = await Promise.all([
           getAuthorizedRoutes(),
           usuarioKey ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' })
-            .catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
+            .catch(() => null) : Promise.resolve({ data: [], success: true }),
         ]);
 
+        if (!activo || turno !== solicitud) return;
         (routes.warnings ?? []).forEach(({ code, message }) => {
           if (shownRouteWarningCodesRef.current.has(code)) return;
           shownRouteWarningCodesRef.current.add(code);
           toast.warning(message, { toastId: 'route-warning-' + code });
         });
 
-        // Extraer rutas únicas de los menu tags que tengan componente definido
-        const tagRoutes: RouteConfig[] = (tagsRes?.data ?? [])
-          .filter(tag => tag.routePath || tag.ruta?.path)
-          .map(tag => {
-            const path = `/admin/${(tag.routePath || tag.ruta?.path || '')
-              .replace(/^\/admin\//, '')
-              .replace(/^\//, '')}`;
-            return {
-              path,
-              component: normalizeAdminRouteComponent(tag.ruta?.component || '', path),
-            };
-          })
-          .filter((route) => Boolean(route.component));
-
-        // Pantallas como Dashboard Admin se autorizan solo por la etiqueta del menú de usuario. Si en una
-        // recarga silenciosa esa lista llega vacía habiendo tenido rutas, es una respuesta incompleta:
-        // se conserva la lista anterior en vez de tratar esas pantallas como revocadas.
-        if (silent && tagRoutes.length === 0 && menuTagRoutesPrevRef.current.length > 0) {
-          tagRoutes.push(...menuTagRoutesPrevRef.current);
-        }
+        // Solo reutilizar la carga de esta sesión ante un fallo, nunca ante una lista vacía válida.
+        const tagRoutes = tagsRes?.success && Array.isArray(tagsRes.data)
+          ? rutasMenuSesion(tagsRes.data, normalizeAdminRouteComponent)
+          : silent ? menuTagRoutesPrevRef.current : [];
 
         if (silent && (routes as AuthorizedRoutes).loadFailed) {
           // Una carga fallida (API caída o catálogo vacío transitorio) no significa "sin acceso":
@@ -180,6 +172,7 @@ export function useLayoutRoutes() {
         menuTagRoutesPrevRef.current = tagRoutes;
         setMenuTagRoutes(tagRoutes);
       } catch (err: unknown) {
+        if (!activo || turno !== solicitud) return;
         console.error('Error cargando rutas:', err);
         if (silent) return;
         const error = err as { status?: number; response?: { status?: number }; message?: string } | null;

@@ -129,3 +129,40 @@ test('ignora la respuesta tardía del tenant anterior', async () => {
   pendientes.a();
   assert.equal((await hook.asentar()).datos.id, 'b');
 });
+
+test('desglosa reglas compartidas y exclusivas sin duplicar ni atribuir reglas generales', () => {
+  const alcance = cargarTsPuro(src('services/gobernanza/support/diosReglaAlcanceHelpers.ts'), {
+    '@/app/services/gobernanza/support/saJerarquiaLabels': {},
+  });
+  const { agruparReglasPorUsuario } = cargarTsPuro(src('services/gobernanza/reglasPorUsuario.ts'), {
+    './support/diosReglaAlcanceHelpers': alcance,
+    './support/parametrosGobernanzaPureHelpers': { idsPermisoRefsCoinciden: (ref, id) => (ref?._id ?? ref) === id },
+  });
+  const docs = [['a', 'a', { _id: 'b' }], ['b'], [], ['otro'], undefined].map((usuariosAlcanceIds, i) => ({ usuariosAlcanceIds, iud: String(i) }));
+  const grupos = agruparReglasPorUsuario(docs, permisos.construirReglasTenant(docs, selects), {
+    id: 'sa', usuarioId: 'a', usuarioNombre: 'Ana', usuariosJerarquia: [{ id: 'b', nombre: 'Luis', correo: 'b@example.org' }],
+  });
+  assert.equal(grupos.length, 4);
+  assert.equal(grupos[0].nombre, 'Ana · Principal');
+  assert.equal(grupos[1].nombre, 'Luis (b@example.org)');
+  assert.equal(grupos.map(g => g.reglas.map(r => r.clave).join()).join('|'), '0|0,1|2,4|3');
+  assert.equal(grupos[0].reglas[0].titulo, 'Regla');
+});
+
+test('actualizar SA separa la base del autor y agrupa solo herencias disponibles por usuario', () => {
+  const { gruposHerenciaSa } = cargarTsPuro(src('services/gobernanza/herenciasPorUsuario.ts'), {
+    './herenciaBaseSa': cargarTsPuro(src('services/gobernanza/herenciaBaseSa.ts')),
+    './support/diosReglaAlcanceHelpers': cargarTsPuro(src('services/gobernanza/support/diosReglaAlcanceHelpers.ts'), {
+      '@/app/services/gobernanza/support/saJerarquiaLabels': {},
+    }),
+    './support/parametrosGobernanzaPureHelpers': { idsPermisoRefsCoinciden: (ref, id) => (ref?._id ?? ref) === id },
+  });
+  const base = { fuenteHerencia: 'tenantSuperAdmin', usuarioId: 'a' };
+  const datos = { base, uno: { ...base, fuente: 'r' }, dos: { ...base, usuarioId: { _id: 'a' }, heredaGlobal: 'r2' },
+    oculto: { ...base, fuente: 'r3', usuarioId: 'b' }, tg: { fuenteHerencia: 'tenantGlobal', usuarioId: 'a' } };
+  const grupos = gruposHerenciaSa(['base', 'uno', 'dos', 'tg'].map(id => ({ id })), datos,
+    { id: 'sa', usuarioId: 'a', usuarioNombre: 'Ana', usuariosJerarquia: [{ id: 'b', nombre: 'Luis' }] });
+  assert.equal(grupos.map(g => g.ids.join()).join('|'), 'base|uno,dos||tg');
+  assert.equal(grupos[1].nombre, 'Ana · Principal');
+  assert.equal(grupos[2].nombre, 'Luis');
+});

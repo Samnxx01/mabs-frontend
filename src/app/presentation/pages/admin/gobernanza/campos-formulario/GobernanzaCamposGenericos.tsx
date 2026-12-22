@@ -1,3 +1,5 @@
+import { gruposHerenciaSa } from '@/app/services/gobernanza/herenciasPorUsuario';
+import { TENANT_SUPERADMIN_SCOPE_PREFIX } from '@/app/services/gobernanza/support/parametrosGobernanzaConstants';
 import type { GobernanzaCampoProps } from './GobernanzaCampoProps';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { Button } from '@/components/ui/button';
@@ -145,22 +147,43 @@ return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
         if (endpoint.id === 'perm-usuario-tenant-global' && field.name === 'heredaGlobal') return <GobernanzaCampoHerencia key={field.name} contexto={contexto} endpoint={endpoint} field={field} manejadores={manejadores} />;
         if (field.name === 'tenantGlobal' || field.name === 'tenantGlobalId') return <GobernanzaCampoTenantGlobal key={field.name} contexto={contexto} endpoint={endpoint} field={field} manejadores={manejadores} />;
         if (field.name === 'herenciaAsociada' && PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS.has(endpoint.id)) {
-          const options = herenciaAsociadaOptionsByEndpoint[endpoint.id] || [];
+          const todas = herenciaAsociadaOptionsByEndpoint[endpoint.id] || [];
           const tenantGlobalSelected = getFieldValue(endpoint.id, 'tenantGlobal').trim();
           const selectedId = getFieldValue(endpoint.id, field.name).trim();
-          const selectedRow = (herenciaAsociadaDataByEndpoint[endpoint.id] || {})[selectedId];
+          const datos = herenciaAsociadaDataByEndpoint[endpoint.id] || {};
+          const selectedRow = datos[selectedId];
+          const saId = tenantGlobalSelected.startsWith(TENANT_SUPERADMIN_SCOPE_PREFIX)
+            ? tenantGlobalSelected.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length) : '';
+          const grupos = saId && endpoint.id === 'perm-admin-tenant-global-actualizar-sa'
+            ? gruposHerenciaSa(todas, datos, tenantSuperAdminsJerarquiaCounters.find(sa => sa.id === saId)) : [];
+          const grupo = grupos.find(g => g.ids.includes(selectedId));
+          const options = grupo ? todas.filter(o => grupo.ids.includes(o.id)) : todas;
+          const elegir = (id: string) => {
+            setFieldValue(endpoint.id, field.name, id);
+            applyHerenciaAsociadaSelection(endpoint.id, id);
+          };
           const selectedFuente = String(selectedRow?.fuenteHerencia || 'tenantGlobal').trim();
           return (
             <div key={field.name}>
+              {grupos.length > 0 && (
+                <label className="mb-3 block text-sm font-medium">
+                  Usuario a parametrizar
+                  <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={grupo?.ids[0] ?? ''} onChange={e => elegir(e.target.value)}>
+                    <option value="" disabled>Selecciona un usuario o la herencia base</option>
+                    {grupos.map((g, i) => (
+                      <option key={g.ids[0] ?? 'sin-' + i} value={g.ids[0] ?? ''} disabled={!g.ids.length}>
+                        {g.nombre}{!g.ids.length ? ' · Sin herencia individual para actualizar' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <Label>{field.label} {field.required ? '*' : ''}</Label>
               <select
                 className="mt-1 h-10 w-full rounded-md border border-input px-3 text-sm"
-                value={getFieldValue(endpoint.id, field.name)}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setFieldValue(endpoint.id, field.name, nextId);
-                  applyHerenciaAsociadaSelection(endpoint.id, nextId);
-                }}
+                value={selectedId}
+                onChange={e => elegir(e.target.value)}
                 disabled={!tenantGlobalSelected}
               >
                 <option value="">
