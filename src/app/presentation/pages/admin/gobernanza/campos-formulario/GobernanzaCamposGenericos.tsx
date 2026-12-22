@@ -1,4 +1,8 @@
 import { gruposHerenciaSa } from '@/app/services/gobernanza/herenciasPorUsuario';
+import { useTomarHerenciaDelRol } from '../hooks/useTomarHerenciaDelRol';
+
+/** Valor de opción para un usuario sin herencia propia: elegirlo le da la herencia de su rol. */
+const PREFIJO_TOMAR_ROL = 'tomar-rol:';
 import { TENANT_SUPERADMIN_SCOPE_PREFIX } from '@/app/services/gobernanza/support/parametrosGobernanzaConstants';
 import type { GobernanzaCampoProps } from './GobernanzaCampoProps';
 import Precarga from '@/app/presentation/components/common/Precarga';
@@ -24,6 +28,12 @@ import { GobernanzaCampoDominiosRegla } from './GobernanzaCampoDominiosRegla';
 /** Renderiza campos de esta responsabilidad con el estado existente; no inicia cargas adicionales. */
 export function GobernanzaCamposGenericos({ contexto, endpoint, opts, manejadores }: Pick<GobernanzaCampoProps, 'contexto' | 'endpoint' | 'opts' | 'manejadores'>) {
   const { contextos, herenciaAsociadaDataByEndpoint, herenciaAsociadaOptionsByEndpoint, jerarquiaSaCounters, loadingData, ruleCatalog, tenantActualizarPrefillLoading, tenantCorpErrorByEndpoint, tenantCorpLoadingByEndpoint, tenantGlobalActor, tenantGlobalSelects, tenantGlobales, tenantSuperAdminsJerarquiaCounters, PERM_ADMIN_TENANT_GLOBAL_ACTUALIZAR_IDS, saJerarquiaConCorporativo, tenantActualizarLoadedIdRef, tenantActualizarLabelsRef, tenantUpdateTargets, dominioPorSaMap, setSyncInfoByEndpoint, setDiosReglaTenantsSelFor, setDiosReglaUsuariosPorTenantFor, setFieldValue, getDiosReglaTenantsSel, getDiosReglaUsuariosPorTenantSel, getFieldValue, getTenantCorporativoOptions, renderHerenciaAsociadaDetalle, renderHerenciaSelectionBuilder, renderPermisosBuilder, buildDiosReglaSaMetasMap, diosReglaAlcanceFormularioEditable, resolveDominioTenatPorSa, applyHerenciaAsociadaSelection, actorEsTenantCorporativoScope, actorEsTenantGlobalScope, actorEsTenantSuperAdmin } = contexto;
+  // Recarga las herencias del tenant SA elegido en «Actualizar herencias» después de que un usuario tome la de su rol.
+  const { fetchHerenciasConReglasParaTenant } = contexto;
+  const { tomar: tomarHerenciaDelRol, procesando: tomandoHerenciaDelRol } = useTomarHerenciaDelRol(() => {
+    const tenantElegido = getFieldValue(endpoint.id, 'tenantGlobal').trim();
+    if (tenantElegido) fetchHerenciasConReglasParaTenant(endpoint.id, tenantElegido);
+  });
 return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
         if ((endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') && field.name === 'tenantSuperAdmin') {
           const diosMetas = Array.from(buildDiosReglaSaMetasMap().values());
@@ -169,13 +179,24 @@ return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
                 <label className="mb-3 block text-sm font-medium">
                   Usuario a parametrizar
                   <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    value={grupo?.ids[0] ?? ''} onChange={e => elegir(e.target.value)}>
+                    value={grupo?.ids[0] ?? ''} disabled={tomandoHerenciaDelRol}
+                    onChange={e => {
+                      const valor = e.target.value;
+                      // Usuario sin herencia propia: toma la de su rol y, al recargar, queda listo para editar.
+                      if (valor.startsWith(PREFIJO_TOMAR_ROL)) void tomarHerenciaDelRol(valor.slice(PREFIJO_TOMAR_ROL.length), saId);
+                      else elegir(valor);
+                    }}>
                     <option value="" disabled>Selecciona un usuario o la herencia base</option>
-                    {grupos.map((g, i) => (
-                      <option key={g.ids[0] ?? 'sin-' + i} value={g.ids[0] ?? ''} disabled={!g.ids.length}>
-                        {g.nombre}{!g.ids.length ? ' · Sin herencia individual para actualizar' : ''}
-                      </option>
-                    ))}
+                    {grupos.map((g, i) => {
+                      const tomaDelRol = !g.ids.length && Boolean(g.usuarioId);
+                      return (
+                        <option key={g.ids[0] ?? 'sin-' + i}
+                          value={g.ids[0] ?? (tomaDelRol ? PREFIJO_TOMAR_ROL + g.usuarioId : '')}
+                          disabled={!g.ids.length && !tomaDelRol}>
+                          {g.nombre}{tomaDelRol ? ' · Sin herencia propia: tomar la de su rol' : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
               )}

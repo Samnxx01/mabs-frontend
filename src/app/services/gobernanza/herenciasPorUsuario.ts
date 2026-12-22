@@ -3,12 +3,13 @@ import { getUsuariosParametrizablesSa } from './support/diosReglaAlcanceHelpers'
 import { idsPermisoRefsCoinciden, type SaJerarquiaMeta } from './support/parametrosGobernanzaPureHelpers';
 import type { HerenciasAsociadasPorId } from './support/gobernanzaTiposCompartidos';
 
-type Grupo = { nombre: string; ids: string[] };
+/** `usuarioId` solo en los grupos de un usuario: permite darle la herencia de su rol si aún no tiene una propia. */
+type Grupo = { nombre: string; ids: string[]; usuarioId?: string };
 
 export function gruposHerenciaSa(opciones: { id: string }[], datos: HerenciasAsociadasPorId, meta?: SaJerarquiaMeta) {
   const usuarios = getUsuariosParametrizablesSa(meta).filter(u => u.esPrincipal ? Boolean(meta?.usuarioId) : true);
   const grupos: Grupo[] = usuarios.map(u => ({
-    nombre: u.label + (u.esPrincipal ? ' · Principal' : ''), ids: [],
+    nombre: u.label + (u.esPrincipal ? ' · Principal' : ''), ids: [], usuarioId: u.id,
   }));
   const base: Grupo = { nombre: 'Herencia base del tenant', ids: [] };
   const otros: Grupo[] = [];
