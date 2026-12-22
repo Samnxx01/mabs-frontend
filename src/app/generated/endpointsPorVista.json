@@ -25321,6 +25321,12 @@
         "path": "/api/terceros/mi-contexto-facturacion"
       }
     ],
+    "useTomarHerenciaDelRol": [
+      {
+        "method": "POST",
+        "path": "/api/config/permisos/creacion/admin/tenant/global/sincronizar-usuario"
+      }
+    ],
     "useUsuarioHerencia": [
       {
         "method": "GET",
