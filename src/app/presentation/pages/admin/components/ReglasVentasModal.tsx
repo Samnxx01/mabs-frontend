@@ -14,6 +14,7 @@ import TipoReglaVentaModal from './TipoReglaVentaModal';
 import CatalogosParametrizacionModal from './CatalogosParametrizacionModal';
 import { useReglasVentasModal } from './hooks/useReglasVentasModal';
 import { ReglasVentasModalProps } from './hooks/reglasVentasModalTipos';
+import EstadoReglaVentaBadges from './EstadoReglaVentaBadges';
 import AlcanceFormularioCampos from '@/app/presentation/components/common/AlcanceFormularioCampos';
 
 export default function ReglasVentasModal(props: ReglasVentasModalProps): React.ReactElement {
@@ -293,6 +294,8 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                 <TableHead>Carrito</TableHead>
 
+                <TableHead>Estado</TableHead>
+
                 <TableHead className="text-right">Accion</TableHead>
 
               </TableRow>
@@ -303,10 +306,10 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
               {loading ? (
 
-                <TableRow><TableCell colSpan={6}><Precarga variante="seccion" mensaje="Cargando" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={7}><Precarga variante="seccion" mensaje="Cargando" /></TableCell></TableRow>
 
               ) : reglas.length === 0 ? (
-                <TableRow><TableCell colSpan={6} role={errorCarga ? 'alert' : 'status'}>
+                <TableRow><TableCell colSpan={7} role={errorCarga ? 'alert' : 'status'}>
                   {errorCarga || 'No se encontraron reglas propias o compartidas para los tenants de tu sesión. DIOS raíz puede aplicar alcance a las reglas existentes de otros propietarios.'}
                 </TableCell></TableRow>
               ) : reglas.map((regla) => (
@@ -322,6 +325,8 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
                   <TableCell className="text-muted-foreground">{resumenValorReglaVentaCatalogo(regla, tipos)}</TableCell>
 
                   <TableCell>{regla.aplicaEnCarrito ? 'Si' : 'No'}</TableCell>
+
+                  <TableCell><EstadoReglaVentaBadges regla={regla} tipos={tipos} className="flex-col items-start" /></TableCell>
 
                   <TableCell className="text-right">
 

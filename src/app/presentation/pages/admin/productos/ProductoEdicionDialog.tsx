@@ -5,6 +5,7 @@ import ProductoEstadosVentaPanel from './ProductoEstadosVentaPanel';
 import { GobernanzaModuloSearchableSelect } from "@/app/presentation/pages/admin/gobernanza/GobernanzaModuloSearchableSelect";
 import { backendId,mediaSrc,monedaCopId,PLACEHOLDER } from "@/app/services/admin/gestionProductosDatosService";
 import { vistaReglaVenta } from "@/app/services/admin/gestionProductosVistaService";
+import EstadoReglaVentaBadges from "@/app/presentation/pages/admin/components/EstadoReglaVentaBadges";
 import { esCategoriaPadre,esSubcategoriaDe } from "@/app/services/productosService";
 import { Button } from "@/components/ui/button";
 import { Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle } from "@/components/ui/dialog";
@@ -383,6 +384,7 @@ export function ProductoEdicionDialog({ modelo }: { modelo: ReturnType<typeof us
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{regla.nombre || codigo}</span>
                                 <span className="text-xs text-muted-foreground">{codigo}</span>
+                                <EstadoReglaVentaBadges regla={regla} tipos={tiposReglaVenta} className="mt-1" />
                               </span>
                             </label>
                             {checked && permiteValor ? (

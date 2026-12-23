@@ -162,6 +162,44 @@ export const etiquetaTipoReglaVenta = (
   tipos: TipoReglaVentaCatalogo[] = [],
 ): string => tipos.find((item) => item.codigo === tipo)?.nombre ?? tipo;
 
+/** Estado del tipo (catálogo) que usa una regla: ausente en el listado significa inactivo o no compartido con el tenant. */
+export type EstadoTipoReglaVenta = 'ACTIVO' | 'INACTIVO' | 'NO_DISPONIBLE';
+
+/** Estado visible de una regla y del tipo del que depende su cálculo. */
+export interface EstadoReglaVenta {
+  reglaActiva: boolean;
+  reglaTexto: string;
+  tipoEstado: EstadoTipoReglaVenta;
+  tipoTexto: string;
+  /** Falso cuando el carrito rechazaría el precio por regla inactiva o tipo sin configuración activa. */
+  utilizable: boolean;
+}
+
+/**
+ * Resume el estado de una regla de venta y de su tipo. Función pura: no consulta ni modifica nada.
+ * @param regla Regla del catálogo (solo se lee `tipo` y `estado`).
+ * @param tipos Tipos disponibles en la sesión; si el código no está, se informa como no disponible.
+ * @returns Estados y textos listos para mostrar.
+ */
+export const estadoReglaVenta = (
+  regla: Pick<ReglaVenta, 'tipo' | 'estado'>,
+  tipos: TipoReglaVentaCatalogo[] = [],
+): EstadoReglaVenta => {
+  const codigo = String(regla.tipo || '').trim().toUpperCase();
+  const tipo = tipos.find((item) => String(item.codigo || '').trim().toUpperCase() === codigo);
+  const reglaActiva = regla.estado !== false;
+  const tipoEstado: EstadoTipoReglaVenta = !tipo ? 'NO_DISPONIBLE' : tipo.estado === false ? 'INACTIVO' : 'ACTIVO';
+  const tipoTexto = tipoEstado === 'ACTIVO' ? 'Tipo activo'
+    : tipoEstado === 'INACTIVO' ? 'Tipo inactivo' : 'Tipo no disponible';
+  return {
+    reglaActiva,
+    reglaTexto: reglaActiva ? 'Regla activa' : 'Regla inactiva',
+    tipoEstado,
+    tipoTexto,
+    utilizable: reglaActiva && tipoEstado === 'ACTIVO',
+  };
+};
+
 /** Texto en el catalogo global: el valor se define por producto. */
 export const resumenValorReglaVentaCatalogo = (
   regla: Pick<ReglaVenta, 'tipo'>,
