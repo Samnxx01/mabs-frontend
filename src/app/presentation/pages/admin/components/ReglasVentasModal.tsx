@@ -22,6 +22,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
   const {
     tiposActivos,
     tiposEnSelect,
+    conservarTipo,
     resetForm,
     startEdit,
     handleSave,
@@ -106,6 +107,18 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
           {form ? (
 
             <div className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
+              {editingCodigo && !alcance.puedeParametrizar && <div className="md:col-span-2">
+                <Label htmlFor="rv-propietario">Tenant propietario</Label>
+                <select id="rv-propietario" className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  value={form.tenantPropietarioId || form.tenantId || ''}
+                  disabled={saving || alcance.loading || !alcance.opciones.length}
+                  onChange={e => cambiarAlcance({ tenantPropietarioId: e.target.value })}>
+                  {!alcance.opciones.some(o => o.tenantId === form.tenantId) &&
+                    <option value={form.tenantId}>Conservar propietario actual</option>}
+                  {alcance.opciones.map(o => <option key={o.tenantId} value={o.tenantId}>{o.label}</option>)}
+                </select>
+                <p className="mt-1 text-xs text-muted-foreground">Los cambios afectan a todos los tenants que usan esta regla.</p>
+              </div>}
               {alcance.puedeParametrizar && <div className="md:col-span-2">
                 <AlcanceFormularioCampos value={form} opciones={alcance.opciones}
                   tenantPredeterminado={form.tenantId || alcance.tenantId} loading={alcance.loading}
@@ -169,6 +182,9 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                   >
 
+                    {conservarTipo && !tiposEnSelect.some(t => t.codigo === form.tipo) && (
+                      <option value={form.tipo}>{form.tipo} (actual)</option>
+                    )}
                     {tiposEnSelect.map((tipo) => (
 
                       <option key={tipo.codigo} value={tipo.codigo} disabled={tipo.estado === false}>
@@ -256,7 +272,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                 || !form?.tipo
 
-                || !tiposActivos.some((t) => t.codigo === form.tipo)
+                || (!conservarTipo && !tiposActivos.some((t) => t.codigo === form.tipo))
 
               }
 
@@ -316,9 +332,14 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                 <TableRow key={regla.iud || regla._id || `${regla.tenantId}:${regla.codigo}`}>
 
-                  <TableCell className="font-mono text-xs">{regla.codigo}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {regla.codigo}
+                    {regla.tenantId && <span className="block max-w-48 break-all text-muted-foreground">
+                      {alcance.opciones.find(o => o.tenantId === regla.tenantId)?.label || regla.tenantId}
+                    </span>}
+                  </TableCell>
 
-                  <TableCell>{regla.nombre}{regla.editable === false && <span className="block text-xs text-muted-foreground">Compartida ? solo lectura</span>}</TableCell>
+                  <TableCell>{regla.nombre}{regla.editable === false && <span className="block text-xs text-muted-foreground">Sin permiso de edición</span>}</TableCell>
 
                   <TableCell>{labelPorCodigo(regla.tipo) || etiquetaTipoReglaVenta(regla.tipo, tipos)}</TableCell>
 
@@ -336,7 +357,7 @@ export default function ReglasVentasModal(props: ReglasVentasModalProps): React.
 
                     </Button>
 
-                    {!regla.esSistema && regla.editable !== false && (
+                    {!regla.esSistema && regla.eliminable !== false && regla.editable !== false && (
 
                       <Button variant="ghost" size="icon" onClick={() => { void handleDelete(regla); }}>
 

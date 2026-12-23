@@ -11,6 +11,8 @@ export interface FilaUsuarioSa {
   correo?: unknown;
   email?: unknown;
   usuarioPrincipalRol?: unknown;
+  /** Corporativo al que pertenece el usuario (se muestra para validar a qué tenant y corporativo corresponde). */
+  corporativoAsociado?: { label?: string | null } | null;
   /** Principal del que cuelga el usuario (colección usuarioprincipalrelaciones). */
   principalPadreId?: unknown;
 }
@@ -21,8 +23,9 @@ export interface FilaUsuarioSa {
  * @param filas Usuarios SuperAdmin de la jerarquía.
  * @param correoSesion Correo del usuario autenticado, en minúsculas.
  */
-export const idsUsuariosNoAsignables = (filas: FilaUsuarioSa[], correoSesion: string): Set<string> =>
-  new Set(
+export const idsUsuariosNoAsignables = (filas: FilaUsuarioSa[], correoSesion: string, esDios = false): Set<string> =>
+  // DIOS tiene la llave maestra: todos los usuarios del tenant son asignables (el backend valida la pertenencia).
+  esDios ? new Set<string>() : new Set(
     filas
       .filter((u) => {
         const esSesion = Boolean(correoSesion) && String(u?.correo ?? u?.email ?? '').trim().toLowerCase() === correoSesion;
@@ -85,11 +88,13 @@ const SANGRIA = '\u00A0\u00A0\u00A0';
  * @param filas Usuarios SuperAdmin de la jerarquía.
  * @param correoSesion Correo del usuario autenticado, en minúsculas.
  * @param tenantSuperAdminId Tenant cuyos usuarios se listan.
+ * @param esDios La sesión es DIOS: puede parametrizar a cualquier usuario de ese tenant, también a los principales.
  */
 export const opcionesUsuariosEnArbol = (
   filas: FilaUsuarioNoPrincipal[],
   correoSesion: string,
   tenantSuperAdminId: string,
+  esDios = false,
 ): OpcionUsuarioArbol[] => {
   const esSesion = (u: FilaUsuarioNoPrincipal): boolean =>
     Boolean(correoSesion) && String(u.correo || u.email || '').trim().toLowerCase() === correoSesion;
@@ -101,12 +106,14 @@ export const opcionesUsuariosEnArbol = (
     delTenant.map((u) => ({ ...u, usuarioPrincipalRol: u.usuarioPrincipalRol === true })),
   ).map((u) => {
     const esPrincipal = u.usuarioPrincipalRol === true;
-    const base = `${u.nombre ? `${u.nombre} · ` : ''}${u.correo || u.email || u.iud}`;
+    const corporativo = u.corporativoAsociado?.label ? ` · ${u.corporativoAsociado.label}` : '';
+    const base = `${u.nombre ? `${u.nombre} · ` : ''}${u.correo || u.email || u.iud}${corporativo}`;
     return {
       id: u.iud,
       etiqueta: `${SANGRIA.repeat(Math.min(u.profundidad, 6))}${u.profundidad ? '└ ' : ''}${base}${esPrincipal ? ' · principal' : ''}`,
       profundidad: u.profundidad,
-      seleccionable: esPrincipal ? esSesion(u) : !esSesion(u),
+      // DIOS (llave maestra) puede elegir a cualquiera del tenant, principales incluidos; el resto, solo no principales.
+      seleccionable: esDios ? true : esPrincipal ? esSesion(u) : !esSesion(u),
       esPrincipal,
     };
   });

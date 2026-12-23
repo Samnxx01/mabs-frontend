@@ -179,6 +179,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
   const startEdit = (regla: ReglaVenta): void => {
     if (regla.editable === false) { toast.info('Esta regla es compartida para uso. Su propietario conserva la edicion.'); return; }
 
+    alcance.marcarSucio(false);
     setEditingCodigo(regla.codigo);
 
     setForm({
@@ -210,6 +211,18 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
 
 
+  // Los códigos pueden repetirse entre propietarios.
+  const original = editingCodigo && reglas.find(r => r.codigo === editingCodigo && r.tenantId === form?.tenantId);
+  const conservarTipo = Boolean(original && original.tipo === form?.tipo);
+
+  // Los dos botones deben conservar los destinatarios si solo cambia el propietario.
+  const soloPropietario = (campos: AlcanceFormulario) => {
+    if (!original || !campos.tenantPropietarioId || campos.tenantPropietarioId === original.tenantId) return false;
+    const previos = new Set([campos.tenantPropietarioId, ...(original.tenantIds || [])]);
+    const actuales = new Set([campos.tenantPropietarioId, ...(campos.tenantIds || [])]);
+    return previos.size === actuales.size && [...previos].every(id => actuales.has(id));
+  };
+
   const handleSave = async (): Promise<void> => {
 
     if (!form) return;
@@ -221,7 +234,18 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
 
       if (editingCodigo) {
 
-        await reglasVentasService.actualizar(editingCodigo, prepararPayloadAlcance(form, alcance));
+        // Omitir el alcance intacto y evitar sincronizar productos por cambios de texto.
+        const cambios: Partial<ReglaVentaPayload> = prepararPayloadAlcance(form, {
+          tenantId: alcance.tenantId, puedeParametrizar: alcance.puedeParametrizar && alcance.dirty,
+        });
+        if (form.tenantPropietarioId && form.tenantPropietarioId !== form.tenantId) {
+          cambios.tenantPropietarioId = form.tenantPropietarioId;
+          if (soloPropietario(form)) delete cambios.tenantIds;
+        }
+        if (conservarTipo) delete cambios.tipo;
+        if (original && original.estado === form.estado) delete cambios.estado;
+        if (original && (original.aplicaEnCarrito !== false) === form.aplicaEnCarrito) delete cambios.aplicaEnCarrito;
+        await reglasVentasService.actualizar(editingCodigo, cambios);
 
         toast.success('Regla de venta actualizada');
 
@@ -299,8 +323,9 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     formulario: 'reglas-ventas', capacidad: alcance, valores: form || {}, tenantOriginal: form?.tenantId,
     bloqueado: saving || !form, onGuardado: async () => { await loadReglas(); onChanged?.(); },
     guardarRegistro: editingCodigo && form ? async campos => {
-      const actualizada = await reglasVentasService.actualizar(editingCodigo, { ...campos, tenantId: form.tenantId });
-      setForm(prev => prev ? { ...prev, tenantId: actualizada.tenantId } : prev);
+      const seleccion = soloPropietario(campos) ? { tenantPropietarioId: campos.tenantPropietarioId } : campos;
+      const actualizada = await reglasVentasService.actualizar(editingCodigo, { ...seleccion, tenantId: form.tenantId });
+      setForm(prev => prev ? { ...prev, tenantId: actualizada.tenantId, tenantPropietarioId: actualizada.tenantId, tenantIds: actualizada.tenantIds } : prev);
     } : undefined,
   });
   return {
@@ -309,6 +334,7 @@ export function useReglasVentasModal(props: ReglasVentasModalProps) {
     cambiarAlcance,
     tiposActivos,
     tiposEnSelect,
+    conservarTipo,
     resetForm,
     startEdit,
     handleSave,

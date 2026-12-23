@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esUsuarioDios } from '@/app/utils/esDios';
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import {
   opcionesUsuariosEnArbol,
@@ -24,7 +25,7 @@ export function useUsuariosArbolSa(tenantSuperAdminId: string): OpcionUsuarioArb
     getJerarquiaUsuarios()
       .then((res) => {
         if (!activo) return;
-        setOpciones(opcionesUsuariosEnArbol((res?.usuariosPorNivel?.sa ?? []) as FilaUsuarioNoPrincipal[], correoSesion, tenantSuperAdminId));
+        setOpciones(opcionesUsuariosEnArbol((res?.usuariosPorNivel?.sa ?? []) as FilaUsuarioNoPrincipal[], correoSesion, tenantSuperAdminId, esUsuarioDios(user)));
       })
       .catch(() => { if (activo) setOpciones([]); });
     return () => { activo = false; };

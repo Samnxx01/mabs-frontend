@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esUsuarioDios } from '@/app/utils/esDios';
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import { totalUsuariosAlcances } from '@/app/services/gobernanza/conteosGobernanza';
 import {
@@ -48,7 +49,7 @@ export function useDiosReglaAlcanceTenants({
       .then((res) => {
         if (!activo) return;
         const filas = (res?.usuariosPorNivel?.sa ?? []) as FilaUsuarioSa[];
-        setPrincipalIds(idsUsuariosNoAsignables(filas, correoSesion));
+        setPrincipalIds(idsUsuariosNoAsignables(filas, correoSesion, esUsuarioDios(usuarioSesion)));
         setFilasJerarquia(filas as FilaUsuarioNoPrincipal[]);
       })
       .catch(() => { if (activo) { setPrincipalIds(new Set()); setFilasJerarquia([]); } });
@@ -106,7 +107,7 @@ export function useDiosReglaAlcanceTenants({
   }, [disabled, endpointId, selectedTenants, metaById, usuariosPorTenantSel, onUsuariosChange]);
 
   /** Usuarios del tenant en árbol; vacío si la jerarquía no los trae (se usan entonces los del selector del tenant). */
-  const opcionesArbolDe = (saId: string): OpcionUsuarioArbol[] => opcionesUsuariosEnArbol(filasJerarquia, correoSesion, saId);
+  const opcionesArbolDe = (saId: string): OpcionUsuarioArbol[] => opcionesUsuariosEnArbol(filasJerarquia, correoSesion, saId, esUsuarioDios(usuarioSesion));
 
   const handleTenantsChange = (nextTenantIds: string[]) => {
     const prevSet = new Set(selectedTenants);

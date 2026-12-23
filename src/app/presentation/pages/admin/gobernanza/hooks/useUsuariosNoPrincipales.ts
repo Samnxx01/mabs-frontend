@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { esUsuarioDios } from '@/app/utils/esDios';
 import { getJerarquiaUsuarios, type JerarquiaUsuarioNivelApiRow } from '@/app/services/tenantUsuariosService';
 import { opcionesUsuariosEnArbol, type OpcionUsuarioArbol } from '@/app/services/gobernanza/usuariosPrincipalesAlcance';
 
@@ -38,7 +39,7 @@ export function useUsuariosNoPrincipales(tenantSuperAdminId: string, onChange?: 
       .then((res) => {
         if (!activo) return;
         const filas = (res?.usuariosPorNivel?.sa ?? []) as UsuarioFila[];
-        setOpciones(opcionesUsuariosEnArbol(filas, correoSesion, tenantSuperAdminId));
+        setOpciones(opcionesUsuariosEnArbol(filas, correoSesion, tenantSuperAdminId, esUsuarioDios(user)));
       })
       .catch(() => { if (activo) setOpciones([]); })
       .finally(() => { if (activo) setCargando(false); });

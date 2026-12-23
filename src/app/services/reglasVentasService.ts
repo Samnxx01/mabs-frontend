@@ -24,7 +24,8 @@ export interface TipoReglaVentaCatalogo extends AlcanceFormulario {
 }
 
 export interface ReglaVenta extends AlcanceFormulario {
-  /** Compartida fuera de la rama propietaria: visible para uso, sin habilitar edicion. */
+  eliminable?: boolean;
+  /** Edición autorizada por propiedad, cesión vigente o DIOS raíz. */
   editable?: boolean;
   iud?: string;
   _id?: string;

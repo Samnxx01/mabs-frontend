@@ -36,5 +36,5 @@ export function useAlcanceFormulario(abierto: boolean, formulario?: string) {
     return () => { vigente = false; };
   }, [abierto, revision, formulario]);
   useParametrizacionRealtime(['alcance-formularios', 'reglas-ventas'], () => setRevision(v => v + 1), abierto, dirty);
-  return { opciones, tenantId, error, loading, puedeParametrizar, marcarSucio, preferencia };
+  return { opciones, tenantId, error, loading, puedeParametrizar, dirty, marcarSucio, preferencia };
 }

@@ -17,11 +17,17 @@ type Props = {
 export function UsuariosNoPrincipalesSelect({ tenantSuperAdminId, onChange, disabled = false }: Props): React.ReactElement {
   const { cargando, seleccionado, seleccionar, opciones } = useUsuariosNoPrincipales(tenantSuperAdminId, onChange);
 
+  const id = React.useId();
+  // Evita mostrar usuarios del tenant anterior mientras se carga el nuevo.
+  const visibles = tenantSuperAdminId && !cargando ? opciones : [];
+
   return (
     <div>
-      <Label>Usuarios no principales del tenant</Label>
+      <Label htmlFor={id}>Usuarios no principales del tenant</Label>
       <select
-        className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+        id={id}
+        size={Math.min(8, Math.max(2, visibles.length + 1))}
+        className="mt-1 w-full [&>option]:py-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
         value={seleccionado}
         disabled={disabled || cargando || !tenantSuperAdminId}
         onChange={(e) => seleccionar(e.target.value)}
@@ -31,14 +37,17 @@ export function UsuariosNoPrincipalesSelect({ tenantSuperAdminId, onChange, disa
             ? 'Primero selecciona un SuperAdmin'
             : cargando
               ? 'Cargando usuarios…'
-              : opciones.some((o) => o.seleccionable)
+              : visibles.some((o) => o.seleccionable)
                 ? 'Selecciona un usuario'
-                : 'No hay usuarios no principales en este tenant'}
+                : opciones.length
+                  // Hay usuarios en el tenant pero todos son principales (o tu propia sesión): se ven en el árbol, sin poder elegirlos.
+                  ? `Los ${opciones.length} usuario(s) del tenant son principales o tu sesión: solo DIOS puede elegirlos`
+                  : 'No llegaron usuarios de este tenant en tu alcance (revisa la jerarquía)'}
         </option>
-        {opciones.map((o) => <option key={o.id} value={o.id} disabled={!o.seleccionable}>{o.etiqueta}</option>)}
+        {visibles.map((o) => <option key={o.id} value={o.id} disabled={!o.seleccionable}>{o.etiqueta}</option>)}
       </select>
       <p className="mt-1 text-xs text-muted-foreground">
-        Los usuarios se muestran en árbol bajo el principal del que dependen; solo se pueden elegir los que no son principales.
+        Los usuarios se muestran en árbol bajo el principal del que dependen, con su corporativo. DIOS puede elegir a cualquiera del tenant; el resto, solo a los que no son principales.
       </p>
     </div>
   );
