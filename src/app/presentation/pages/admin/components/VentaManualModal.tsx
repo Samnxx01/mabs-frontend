@@ -1,3 +1,4 @@
+import { mapProducto } from '@/app/services/productosService';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import VentaMetodoPagoSeccion from './venta-manual/VentaMetodoPagoSeccion';
 import AyudaVentaManual from './venta-manual/AyudaVentaManual';
@@ -22,6 +23,7 @@ export default function VentaManualModal(props: Props): React.ReactElement {
     stockSku,
     detalle,
     previewPorProducto,
+    efectivo, setEfectivo, recibido,
     total,
     guardar,
     metodosPago,
@@ -66,6 +68,7 @@ export default function VentaManualModal(props: Props): React.ReactElement {
     abrirPortalPago,
     confirmacionBloqueada,
   } = useVentaManualModal(props);
+  const descuento = preview?.items.reduce((s, i) => s + (i.descuentoLinea || 0), 0) ?? 0;
 
   return <Dialog open={open} onOpenChange={(value) => !saving && onOpenChange(value)}>
     <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto bg-background text-foreground">
@@ -89,7 +92,10 @@ export default function VentaManualModal(props: Props): React.ReactElement {
         </section>
         <section className="space-y-3 rounded-lg border bg-card p-4"><div className="flex items-center justify-between"><div><h3 className="font-semibold">Productos y cantidades</h3><p className="text-xs text-muted-foreground">La disponibilidad suma todas las bodegas y se vuelve a validar en backend.</p></div><div className="flex gap-2"><AyudaVentaManual modulo="productos" /><Button type="button" variant="outline" size="sm" onClick={agregarLinea}><Plus className="mr-1 h-4 w-4" />Agregar</Button></div></div>
           {detalle.map((row, index) => { const impuesto = previewPorProducto.get(row.productoId); const tarifas = textoTarifas(impuesto); const opciones = productosDeLinea(index); return <div key={index} className="grid items-end gap-2 xl:grid-cols-[minmax(15rem,1fr)_8rem_6rem_6rem_7rem_9rem_7rem_8rem_auto]">
-            <div><Label>Producto</Label><Popover open={selectorProductoAbierto === index} onOpenChange={(value) => setSelectorProductoAbierto(value ? index : null)}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" className="w-full justify-between font-normal"><span className="truncate">{row.producto ? `${row.producto.nombre} · ${row.producto.sku}` : 'Buscar producto por nombre o SKU'}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></PopoverTrigger><PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0"><div className="relative border-b border-border p-2"><Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input autoFocus className="pl-8" value={busquedasProducto[index] || ''} onChange={(e) => buscarProducto(index, e.target.value)} placeholder="Escribe nombre o SKU..." /></div><div className="max-h-64 overflow-y-auto p-1">{opciones.map((p) => { const pid = idProducto(p); return <button key={pid} type="button" className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => seleccionarProducto(index, pid)}><Check className={`h-4 w-4 ${row.productoId === pid ? 'opacity-100' : 'opacity-0'}`} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.nombre}</span><span className="block truncate text-xs text-muted-foreground">SKU {p.sku} · Disponible {stockSku.get(String(p.sku).toUpperCase()) || 0}</span></span></button>; })}{opciones.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No hay productos con stock que coincidan.</p>}</div></PopoverContent></Popover></div>
+            <div><Label>Producto</Label><Popover open={selectorProductoAbierto === index} onOpenChange={(value) => setSelectorProductoAbierto(value ? index : null)}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" className="w-full justify-between font-normal"><span className="truncate">{row.producto ? `${row.producto.nombre} · ${row.producto.sku}` : 'Buscar producto por nombre o SKU'}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></PopoverTrigger><PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0"><div className="relative border-b border-border p-2"><Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input autoFocus className="pl-8" value={busquedasProducto[index] || ''} onChange={(e) => buscarProducto(index, e.target.value)} placeholder="Escribe nombre o SKU..." /></div><div className="max-h-64 overflow-y-auto p-1">{opciones.map((p) => { const pid = idProducto(p); const oferta = mapProducto(p); return <button key={pid} type="button" className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => seleccionarProducto(index, pid)}><Check className={`h-4 w-4 ${row.productoId === pid ? 'opacity-100' : 'opacity-0'}`} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.nombre} {oferta.discount ? ' · Descuento ' + oferta.discount + '%' : ''}</span><span className="block truncate text-xs text-muted-foreground">SKU {p.sku} · Disponible {stockSku.get(String(p.sku).toUpperCase()) || 0}</span></span></button>; })}{opciones.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No hay productos con stock que coincidan.</p>}</div></PopoverContent></Popover>
+              {impuesto && <p className="mt-1 text-xs">Unidad {money.format(impuesto.precioUnitario)} × {row.cantidad}
+                {impuesto.descuentoLinea > 0 && <strong> · Descuento de línea −{money.format(impuesto.descuentoLinea)}</strong>}
+              </p>}</div>
             <div><Label>Color{row.colores.length > 0 ? ' *' : ''}</Label>{row.colores.length > 0 ? <Select value={row.colorPantone || ''} onValueChange={(value) => seleccionarColor(index, value)}><SelectTrigger className={row.faltaColor ? 'border-destructive' : ''}><SelectValue placeholder="Selecciona color" /></SelectTrigger><SelectContent>{row.colores.map((color) => <SelectItem key={color.valor} value={color.valor}><span className="inline-flex items-center gap-2"><span className="h-4 w-4 rounded-full border" style={{ backgroundColor: color.valor }} />{color.nombre || color.valor}</span></SelectItem>)}</SelectContent></Select> : <Input readOnly value="No aplica" />}</div>
             <div><Label>Disponible</Label><Input readOnly value={Number.isFinite(row.disponible) ? row.disponible : 'No aplica'} /></div>
             <div><Label>Cantidad</Label><Input type="number" min={1} className={row.excede ? 'border-destructive' : ''} value={row.cantidad} onChange={(e) => cambiarCantidad(index, e.target.value)} /></div>
@@ -100,10 +106,26 @@ export default function VentaManualModal(props: Props): React.ReactElement {
             <Button type="button" variant="ghost" size="icon" disabled={lineas.length === 1} onClick={() => quitarLinea(index)}><Trash2 className="h-4 w-4" /></Button>
           </div>; })}
           {lineas.length >= 4 && <Button type="button" variant="outline" size="sm" onClick={agregarLinea}><Plus className="mr-1 h-4 w-4" />Agregar línea</Button>}
-          <div className="ml-auto w-full max-w-sm space-y-1 border-t border-border pt-3 text-sm"><div className="flex justify-between"><span>Subtotal</span><span>{money.format(preview?.subtotal ?? total)}</span></div><div className="flex justify-between"><span>Total impuestos</span><span>{money.format(preview?.totalImpuestos || 0)}</span></div><div className="flex justify-between text-lg font-bold"><span>Total</span><span>{money.format(total)}</span></div></div>
+          {preview && <dl className="ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-1 border-t pt-3 text-sm [&>dd]:text-right">
+            <dt>Antes de descuentos</dt><dd>{money.format(preview.subtotal + descuento)}</dd>
+            <dt>Descuentos</dt><dd>−{money.format(descuento)}</dd>
+            <dt>Subtotal</dt><dd>{money.format(preview.subtotal)}</dd>
+            <dt>Base sin impuestos</dt><dd>{money.format(total - preview.totalImpuestos)}</dd>
+            <dt>Impuestos</dt><dd>{money.format(preview.totalImpuestos)}</dd>
+            <dt className="text-lg font-bold">Total</dt><dd className="text-lg font-bold">{money.format(total)}</dd>
+          </dl>}
         </section>
         <section className="space-y-3 rounded-lg border bg-card p-4"><div className="flex items-center gap-2"><Checkbox id="pipeline-b" checked={pipelineB} onCheckedChange={alternarPipelineB} /><Label htmlFor="pipeline-b" className="flex-1">Esta venta aplica comisión del flujo Pipeline B</Label><AyudaVentaManual modulo="pipelineB" /></div>{pipelineB && <div className="max-w-xl"><Label>Referidor con política BYPASS activa *</Label><Select value={sponsorUserId} onValueChange={setSponsorUserId} disabled={cargandoReferidores}><SelectTrigger><SelectValue placeholder={cargandoReferidores ? <Precarga variante="linea" mensaje="Cargando referidores" /> : 'Selecciona un referidor elegible'} /></SelectTrigger><SelectContent>{referidoresBypass.map((referidor) => <SelectItem key={referidor.id} value={referidor.id}><span className="font-medium">{referidor.nombre}</span><span className="ml-2 text-muted-foreground">{referidor.correo} · {referidor.politica.codigo} ({referidor.politica.decision})</span></SelectItem>)}</SelectContent></Select>{!cargandoReferidores && referidoresBypass.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">No hay usuarios con políticas BYPASS activas para VENTAS en Pipeline B.</p> : <p className="mt-1 text-xs text-muted-foreground">Solo se muestran usuarios autorizados por una política activa de VENTAS en Pipeline B.</p>}</div>}</section>
         <VentaMetodoPagoSeccion metodos={metodosPago} codigo={metodoPagoCodigo} onCodigo={setMetodoPagoCodigo} metodoEfectivo={metodoEfectivo} pagoEnEfectivo={pagoYaRecibido} onPagoEnEfectivo={alternarPagoEfectivo} />
+        {pagoYaRecibido && <div className="flex flex-wrap items-end gap-4 rounded-lg border p-4">
+          <div><Label htmlFor="efectivo-recibido">Efectivo recibido (COP) *</Label>
+            <Input id="efectivo-recibido" inputMode="numeric" value={efectivo} disabled={saving}
+              onChange={e => { if (/^[0-9]{0,15}$/.test(e.target.value)) setEfectivo(e.target.value); }} /></div>
+          <Button type="button" variant="outline" disabled={!preview || saving} onClick={() => setEfectivo(String(total))}>Pago exacto</Button>
+          {preview && efectivo && <strong role="status" className="ml-auto py-2">
+            {recibido < total ? 'Faltan ' : 'Devolución '}{money.format(Math.abs(recibido - total))}
+          </strong>}
+        </div>}
       </div>}
       <DialogFooter><Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>{enlacePago ? 'Cerrar' : 'Cancelar'}</Button>{!enlacePago && <Button disabled={confirmacionBloqueada} onClick={() => void guardar()}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{pagoYaRecibido ? 'Confirmar efectivo y generar factura' : 'Generar enlace de pago'}</Button>}</DialogFooter>
     </DialogContent>

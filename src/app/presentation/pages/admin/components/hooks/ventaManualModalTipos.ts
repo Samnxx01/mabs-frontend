@@ -5,7 +5,7 @@ import { type MetodoPagoPadre } from '@/app/services/metodoPagoService';
 export type Linea = { productoId: string; cantidad: number; colorPantone?: string };
 
 export type ImpuestoLinea = {
-  productoId: string; baseImponible: number; aplicaImpuesto: boolean;
+  productoId: string; precioUnitario: number; descuentoLinea: number; baseImponible: number; aplicaImpuesto: boolean;
   detalleImpuestos: Array<{ codigo?: string; nombre?: string; tarifa?: number; valor: number }>;
   totalImpuestos: number; totalConImpuestos: number;
 };

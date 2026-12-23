@@ -9,7 +9,7 @@ import { getCarritoCatalogosFacturacion } from '@/app/services/admin/ventaManual
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { conservarElementos } from '@/app/utils/conservarIgual';
-import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esMetodoEfectivo, filtrarProductosPorTexto, tiposDocumentoDePersona, Props } from './ventaManualModalTipos';
+import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esMetodoEfectivo, filtrarProductosPorTexto, tiposDocumentoDePersona, money, Props } from './ventaManualModalTipos';
 import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
@@ -39,6 +39,7 @@ export function useVentaManualModal(props: Props) {
 
   const [loading, setLoading] = useState(false);
 
+  const [efectivo, setEfectivo] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [pipelineB, setPipelineB] = useState(false);
@@ -68,7 +69,7 @@ export function useVentaManualModal(props: Props) {
 
 
   // Al abrir: marca la carga durante el render (sin cascada desde el efecto).
-  useAjustarAlCambiar([open], () => { if (open) setLoading(true); }, { incluirMontaje: true });
+  useAjustarAlCambiar([open], () => { if (open) { setLoading(true); setEfectivo(''); } }, { incluirMontaje: true });
   useEffect(() => {
     if (!open) return;
     void Promise.all([
@@ -226,8 +227,8 @@ export function useVentaManualModal(props: Props) {
     return open && !lineas.some((linea) => !linea.productoId || linea.cantidad < 1) && !faltaColor;
   };
 
-  // Con líneas incompletas se descarta la previsualización (durante el render, sin cascada desde el efecto).
-  useAjustarAlCambiar([open, lineas, productos], () => { if (!lineasListasParaPreview()) setPreview(null); }, { incluirMontaje: true });
+  // Al cambiar las líneas se descarta la previsualización (durante el render, sin cascada desde el efecto).
+  useAjustarAlCambiar([open, lineas, productos], () => { setPreview(null); }, { incluirMontaje: true });
   useEffect(() => {
     if (!lineasListasParaPreview()) return;
     let activo = true;
@@ -278,6 +279,9 @@ export function useVentaManualModal(props: Props) {
   const total = preview?.total ?? detalle.reduce((sum, row) => sum + row.importe, 0);
 
 
+  const recibido = Number(efectivo);
+  const efectivoInvalido = pagoYaRecibido && (!efectivo || !Number.isSafeInteger(recibido) || recibido < total);
+
   const guardar = async (): Promise<void> => {
     if (detalle.some((x) => !x.productoId || x.cantidad < 1 || x.excede)) { toast.error('Corrige productos, cantidades y disponibilidad.'); return; }
     if (detalle.some((x) => x.faltaColor)) { toast.error('Selecciona el color de cada producto que maneja colores.'); return; }
@@ -295,11 +299,27 @@ export function useVentaManualModal(props: Props) {
         aplicaComisionPipelineB: pipelineB,
         sponsorUserId: pipelineB ? sponsorUserId.trim() : undefined,
         pagoYaRecibido,
+        efectivoRecibido: pagoYaRecibido ? recibido : undefined,
       });
       if (pagoYaRecibido) {
-        toast.success(resp.data?.facturaId
+        const mensaje = resp.data?.facturaId
           ? `Factura ${resp.data.facturaId} creada y Kardex descontado.`
-          : 'Venta pagada procesada correctamente.');
+          : 'Venta pagada procesada correctamente.';
+        const cambio = resp.data?.devolucion;
+        const resumen = resp.data?.desglose as { subtotal: number; descuento: number; totalImpuestos: number; total: number } | undefined;
+        const detallePago = resumen && typeof cambio === 'number'
+          ? [
+              mensaje,
+              'Antes de descuentos: ' + money.format(resumen.subtotal + resumen.descuento),
+              'Descuento: ' + money.format(resumen.descuento),
+              'Base sin impuestos: ' + money.format(resumen.total - resumen.totalImpuestos),
+              'Impuestos: ' + money.format(resumen.totalImpuestos),
+              'Total: ' + money.format(resumen.total),
+              'Recibido: ' + money.format(recibido),
+              'Devolución: ' + money.format(cambio),
+            ].join('\n')
+          : mensaje;
+        toast.success(detallePago, { autoClose: 15000, style: { whiteSpace: 'pre-line' } });
         onOpenChange(false);
         await onCreated();
         return;
@@ -401,7 +421,7 @@ export function useVentaManualModal(props: Props) {
   };
 
   /** El botón de confirmar queda bloqueado mientras falten datos, cálculo o disponibilidad. */
-  const confirmacionBloqueada = loading || saving || calculandoImpuestos || !preview || !metodoPagoCodigo || total <= 0
+  const confirmacionBloqueada = efectivoInvalido || loading || saving || calculandoImpuestos || !preview || !metodoPagoCodigo || total <= 0
     || detalle.some((x) => x.excede || x.faltaColor);
 
 
@@ -428,6 +448,7 @@ export function useVentaManualModal(props: Props) {
     validacionDocumento,
     stockSku,
     detalle,
+    efectivo, setEfectivo, recibido,
     previewPorProducto,
     total,
     guardar,
