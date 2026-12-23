@@ -54,7 +54,7 @@ export function DiosReglaAlcanceTenantsPanel({
 }: Props): React.ReactElement {
 
   const {
-    principalIds, metaById, selectedTenants, dominioAncla, tenantOptionsFiltradas, handleTenantsChange,
+    principalIds, opcionesArbolDe, metaById, selectedTenants, dominioAncla, tenantOptionsFiltradas, handleTenantsChange,
     previewAlcances, totalUsuarios,
   } = useDiosReglaAlcanceTenants({
     endpointId, disabled, metas, jwtSaId, tenantsSel, usuariosPorTenantSel,
@@ -127,7 +127,18 @@ export function DiosReglaAlcanceTenantsPanel({
 
         const usuarios = getUsuariosParametrizablesSa(meta);
 
-        if (!requiereSelectorUsuariosSa(meta)) {
+        // Con la jerarquía cargada los usuarios salen en árbol (bajo su principal) y se pueden elegir los no principales;
+        // sin ella se mantiene la lista del selector del tenant.
+        const arbol = opcionesArbolDe(saId).filter((o) => o.seleccionable);
+        const userOptions = arbol.length
+          ? arbol.map((o) => ({ value: o.id, label: o.etiqueta }))
+          : usuarios.filter((u) => !principalIds.has(u.id)).map((u) => ({
+            value: u.id,
+            label: u.label,
+            hint: u.esPrincipal ? 'principal' : undefined,
+          }));
+
+        if (!requiereSelectorUsuariosSa(meta) && !arbol.length) {
 
           if (usuarios.length === 1) {
 
@@ -146,16 +157,6 @@ export function DiosReglaAlcanceTenantsPanel({
           return null;
 
         }
-
-        const userOptions = usuarios.filter((u) => !principalIds.has(u.id)).map((u) => ({
-
-          value: u.id,
-
-          label: u.label,
-
-          hint: u.esPrincipal ? 'principal' : undefined,
-
-        }));
 
         const selectedUsers = usuariosPorTenantSel[saId] ?? [];
 

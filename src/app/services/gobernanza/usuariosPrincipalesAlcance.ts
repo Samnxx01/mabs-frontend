@@ -1,6 +1,7 @@
 /**
  * Regla pura: qué usuarios SuperAdmin NO se ofrecen al asignar el alcance de una regla DIOS.
  */
+import { ordenarUsuariosComoArbol } from './usuariosArbolPrincipal';
 
 /** Fila de usuario tal como llega en la jerarquía. */
 export interface FilaUsuarioSa {
@@ -10,6 +11,8 @@ export interface FilaUsuarioSa {
   correo?: unknown;
   email?: unknown;
   usuarioPrincipalRol?: unknown;
+  /** Principal del que cuelga el usuario (colección usuarioprincipalrelaciones). */
+  principalPadreId?: unknown;
 }
 
 /**
@@ -61,3 +64,50 @@ export const opcionesUsuarioNoPrincipal = (usuarios: FilaUsuarioNoPrincipal[]): 
   usuarios
     .map((u) => ({ id: idDeFila(u), etiqueta: `${u.nombre ? `${u.nombre} · ` : ''}${u.correo || u.email || idDeFila(u)}` }))
     .filter((o) => o.id);
+
+/** Opción de usuario dentro del árbol de su tenant (reglas y herencias). */
+export interface OpcionUsuarioArbol {
+  id: string;
+  /** «Nombre · correo» con la sangría del nivel; los principales llevan la marca «principal». */
+  etiqueta: string;
+  /** 0 = raíz del tenant. */
+  profundidad: number;
+  /** false para los usuarios que no se asignan (principales y la propia sesión): solo dan contexto al árbol. */
+  seleccionable: boolean;
+  esPrincipal: boolean;
+}
+
+const SANGRIA = '\u00A0\u00A0\u00A0';
+
+/**
+ * Usuarios activos del tenant ordenados como árbol (el principal y bajo él sus hijos y miembros). Los principales y la
+ * sesión siguen sin ser asignables, pero se muestran para que se vea de quién depende cada usuario.
+ * @param filas Usuarios SuperAdmin de la jerarquía.
+ * @param correoSesion Correo del usuario autenticado, en minúsculas.
+ * @param tenantSuperAdminId Tenant cuyos usuarios se listan.
+ */
+export const opcionesUsuariosEnArbol = (
+  filas: FilaUsuarioNoPrincipal[],
+  correoSesion: string,
+  tenantSuperAdminId: string,
+): OpcionUsuarioArbol[] => {
+  const esSesion = (u: FilaUsuarioNoPrincipal): boolean =>
+    Boolean(correoSesion) && String(u.correo || u.email || '').trim().toLowerCase() === correoSesion;
+  const delTenant = filas
+    .filter((u) => u.estado !== false && String(u.tenantSuperAdminId || '') === tenantSuperAdminId)
+    .map((u) => ({ ...u, iud: idDeFila(u), principalPadreId: u.principalPadreId ? String(u.principalPadreId) : null }))
+    .filter((u) => u.iud);
+  return ordenarUsuariosComoArbol(
+    delTenant.map((u) => ({ ...u, usuarioPrincipalRol: u.usuarioPrincipalRol === true })),
+  ).map((u) => {
+    const esPrincipal = u.usuarioPrincipalRol === true;
+    const base = `${u.nombre ? `${u.nombre} · ` : ''}${u.correo || u.email || u.iud}`;
+    return {
+      id: u.iud,
+      etiqueta: `${SANGRIA.repeat(Math.min(u.profundidad, 6))}${u.profundidad ? '└ ' : ''}${base}${esPrincipal ? ' · principal' : ''}`,
+      profundidad: u.profundidad,
+      seleccionable: esPrincipal ? esSesion(u) : !esSesion(u),
+      esPrincipal,
+    };
+  });
+};

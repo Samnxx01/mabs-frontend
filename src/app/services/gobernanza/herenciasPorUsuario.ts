@@ -1,15 +1,26 @@
 import { esHerenciaBaseSa } from './herenciaBaseSa';
 import { getUsuariosParametrizablesSa } from './support/diosReglaAlcanceHelpers';
+import type { OpcionUsuarioArbol } from './usuariosPrincipalesAlcance';
 import { idsPermisoRefsCoinciden, type SaJerarquiaMeta } from './support/parametrosGobernanzaPureHelpers';
 import type { HerenciasAsociadasPorId } from './support/gobernanzaTiposCompartidos';
 
 /** `usuarioId` solo en los grupos de un usuario: permite darle la herencia de su rol si aún no tiene una propia. */
 type Grupo = { nombre: string; ids: string[]; usuarioId?: string };
 
-export function gruposHerenciaSa(opciones: { id: string }[], datos: HerenciasAsociadasPorId, meta?: SaJerarquiaMeta) {
-  const usuarios = getUsuariosParametrizablesSa(meta).filter(u => u.esPrincipal ? Boolean(meta?.usuarioId) : true);
+/**
+ * Agrupa las herencias por usuario. Con `arbol` (usuarios del tenant según usuarioprincipalrelaciones) los usuarios salen
+ * en orden de árbol, con su sangría, y se suman los no principales que el selector del tenant no traía.
+ */
+export function gruposHerenciaSa(opciones: { id: string }[], datos: HerenciasAsociadasPorId, meta?: SaJerarquiaMeta, arbol: OpcionUsuarioArbol[] = []) {
+  const baseUsuarios = getUsuariosParametrizablesSa(meta).filter(u => u.esPrincipal ? Boolean(meta?.usuarioId) : true);
+  const usuarios = arbol.length ? [
+    ...arbol
+      .filter(o => o.seleccionable || baseUsuarios.some(u => u.id === o.id))
+      .map(o => ({ id: o.id, label: o.etiqueta, esPrincipal: baseUsuarios.find(u => u.id === o.id)?.esPrincipal ?? o.esPrincipal })),
+    ...baseUsuarios.filter(u => !arbol.some(o => o.id === u.id)),
+  ] : baseUsuarios;
   const grupos: Grupo[] = usuarios.map(u => ({
-    nombre: u.label + (u.esPrincipal ? ' · Principal' : ''), ids: [], usuarioId: u.id,
+    nombre: u.label + (u.esPrincipal && !/· principal$/i.test(u.label) ? ' · Principal' : ''), ids: [], usuarioId: u.id,
   }));
   const base: Grupo = { nombre: 'Herencia base del tenant', ids: [] };
   const otros: Grupo[] = [];

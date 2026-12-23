@@ -1,5 +1,6 @@
 import { gruposHerenciaSa } from '@/app/services/gobernanza/herenciasPorUsuario';
 import { useTomarHerenciaDelRol } from '../hooks/useTomarHerenciaDelRol';
+import { useUsuariosArbolSa } from '../hooks/useUsuariosArbolSa';
 
 /** Valor de opción para un usuario sin herencia propia: elegirlo le da la herencia de su rol. */
 const PREFIJO_TOMAR_ROL = 'tomar-rol:';
@@ -34,6 +35,11 @@ export function GobernanzaCamposGenericos({ contexto, endpoint, opts, manejadore
     const tenantElegido = getFieldValue(endpoint.id, 'tenantGlobal').trim();
     if (tenantElegido) fetchHerenciasConReglasParaTenant(endpoint.id, tenantElegido);
   });
+  // Usuarios del tenant elegido en «Actualizar herencias», en árbol bajo su principal.
+  const tenantHerenciaElegido = getFieldValue(endpoint.id, 'tenantGlobal').trim();
+  const saHerenciaElegido = endpoint.id === 'perm-admin-tenant-global-actualizar-sa' && tenantHerenciaElegido.startsWith(TENANT_SUPERADMIN_SCOPE_PREFIX)
+    ? tenantHerenciaElegido.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length) : '';
+  const usuariosArbolHerencia = useUsuariosArbolSa(saHerenciaElegido);
 return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
         if ((endpoint.id === 'tenant-crear-dios-reglas' || endpoint.id === 'tenant-actualizar-dios-reglas') && field.name === 'tenantSuperAdmin') {
           const diosMetas = Array.from(buildDiosReglaSaMetasMap().values());
@@ -165,7 +171,7 @@ return <> {!opts?.omitGenericFields ? endpoint.fields.map((field) => {
           const saId = tenantGlobalSelected.startsWith(TENANT_SUPERADMIN_SCOPE_PREFIX)
             ? tenantGlobalSelected.slice(TENANT_SUPERADMIN_SCOPE_PREFIX.length) : '';
           const grupos = saId && endpoint.id === 'perm-admin-tenant-global-actualizar-sa'
-            ? gruposHerenciaSa(todas, datos, tenantSuperAdminsJerarquiaCounters.find(sa => sa.id === saId)) : [];
+            ? gruposHerenciaSa(todas, datos, tenantSuperAdminsJerarquiaCounters.find(sa => sa.id === saId), usuariosArbolHerencia) : [];
           const grupo = grupos.find(g => g.ids.includes(selectedId));
           const options = grupo ? todas.filter(o => grupo.ids.includes(o.id)) : todas;
           const elegir = (id: string) => {

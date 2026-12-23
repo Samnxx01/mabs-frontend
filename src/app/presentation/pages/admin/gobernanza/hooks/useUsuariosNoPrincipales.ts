@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getJerarquiaUsuarios, type JerarquiaUsuarioNivelApiRow } from '@/app/services/tenantUsuariosService';
-import {
-  opcionesUsuarioNoPrincipal,
-  usuariosNoPrincipalesDelTenant,
-} from '@/app/services/gobernanza/usuariosPrincipalesAlcance';
+import { opcionesUsuariosEnArbol, type OpcionUsuarioArbol } from '@/app/services/gobernanza/usuariosPrincipalesAlcance';
 
 type UsuarioFila = JerarquiaUsuarioNivelApiRow & { usuarioPrincipalRol?: boolean };
 
 /**
- * Carga los usuarios no principales del tenant elegido y controla la selección.
+ * Carga los usuarios del tenant elegido como árbol (principal → hijos y miembros) y controla la selección.
+ * Solo se pueden elegir los no principales; los principales se muestran para dar contexto.
  * @param tenantSuperAdminId Tenant cuyos usuarios se listan.
  * @param onChange Se invoca al elegir (o limpiar) un usuario.
  */
 export function useUsuariosNoPrincipales(tenantSuperAdminId: string, onChange?: (usuarioId: string) => void) {
-  const [usuarios, setUsuarios] = useState<UsuarioFila[]>([]);
+  const [opciones, setOpciones] = useState<OpcionUsuarioArbol[]>([]);
   // Nace en true si ya hay tenant: el efecto de abajo carga la lista al montar.
   const [cargando, setCargando] = useState(Boolean(tenantSuperAdminId));
   const [seleccionado, setSeleccionado] = useState('');
@@ -27,7 +25,7 @@ export function useUsuariosNoPrincipales(tenantSuperAdminId: string, onChange?: 
   // `cargando` no se toca (igual que antes: queda como estuviera); con tenant se enciende el indicador.
   useAjustarAlCambiar([tenantSuperAdminId], () => {
     setSeleccionado('');
-    if (!tenantSuperAdminId) setUsuarios([]);
+    if (!tenantSuperAdminId) setOpciones([]);
     else setCargando(true);
   });
 
@@ -40,15 +38,13 @@ export function useUsuariosNoPrincipales(tenantSuperAdminId: string, onChange?: 
       .then((res) => {
         if (!activo) return;
         const filas = (res?.usuariosPorNivel?.sa ?? []) as UsuarioFila[];
-        setUsuarios(usuariosNoPrincipalesDelTenant(filas, correoSesion, tenantSuperAdminId));
+        setOpciones(opcionesUsuariosEnArbol(filas, correoSesion, tenantSuperAdminId));
       })
-      .catch(() => { if (activo) setUsuarios([]); })
+      .catch(() => { if (activo) setOpciones([]); })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onChange (callback del padre) y correoSesion no deben relanzar la carga ni limpiar la selección: el efecto solo reacciona al cambio de tenant
   }, [tenantSuperAdminId]);
-
-  const opciones = useMemo(() => opcionesUsuarioNoPrincipal(usuarios), [usuarios]);
 
   /** Registra la elección y la notifica. */
   const seleccionar = (usuarioId: string): void => {

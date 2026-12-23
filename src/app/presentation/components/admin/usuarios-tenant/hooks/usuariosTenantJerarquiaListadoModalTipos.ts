@@ -8,13 +8,20 @@ export interface UsuariosTenantJerarquiaListadoModalProps {
 }
 
 
+export type EstadoListado = 'todos' | 'activos' | 'inactivos';
+
+export const usuarioActivo = (estado: boolean | string) =>
+  estado === true || (typeof estado === 'string' && ['activo', 'true'].includes(estado.trim().toLowerCase()));
+
 export function filtrarUsuarios(
   rows: UsuarioJerarquiaNivelRow[],
   busqueda: string,
+  estado: EstadoListado = 'todos',
 ): UsuarioJerarquiaNivelRow[] {
   const q = busqueda.trim().toLowerCase();
-  if (!q) return rows;
-  return rows.filter(
+  const visibles = estado === 'todos' ? rows : rows.filter(u => usuarioActivo(u.estado) === (estado === 'activos'));
+  if (!q) return visibles;
+  return visibles.filter(
     (u) =>
       u.nombre.toLowerCase().includes(q) ||
       u.correo.toLowerCase().includes(q) ||

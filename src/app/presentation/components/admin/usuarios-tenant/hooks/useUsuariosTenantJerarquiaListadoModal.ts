@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { getJerarquiaUsuarios, type JerarquiaEvaluacionUsuarios } from '@/app/services/tenantUsuariosService';
+import { ordenarUsuariosComoArbol, type FilaEnArbol } from '@/app/services/gobernanza/usuariosArbolPrincipal';
 import { buildUsuariosSaTgTcDesdeJerarquia, type NivelJerarquiaTenant, type UsuarioJerarquiaNivelRow } from '@/app/presentation/utils/jerarquiaUsuariosFlatten';
 import { useUserPresence } from '@/app/realtime/useUserPresence';
 import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
-import { filtrarUsuarios, UsuariosTenantJerarquiaListadoModalProps } from './usuariosTenantJerarquiaListadoModalTipos';
+import { type EstadoListado, filtrarUsuarios, UsuariosTenantJerarquiaListadoModalProps } from './usuariosTenantJerarquiaListadoModalTipos';
 
 /**
  * Estado, efectos y acciones de UsuariosTenantJerarquiaListadoModal. Las llamadas HTTP van por los servicios;
@@ -17,6 +18,7 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
 
   const [loading, setLoading] = useState(false);
 
+  const [estado, setEstado] = useState<EstadoListado>('activos');
   const [busqueda, setBusqueda] = useState('');
 
   const [tab, setTab] = useState<'todos' | NivelJerarquiaTenant>('todos');
@@ -48,7 +50,7 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
     ultimaCargaRef.current = Date.now();
     setLoading(true);
     try {
-      const jerarquia = await getJerarquiaUsuarios({ useAuth: true });
+      const jerarquia = await getJerarquiaUsuarios({ useAuth: true, incluirInactivos: true, forceRefresh: true });
       const data = buildUsuariosSaTgTcDesdeJerarquia(jerarquia);
       setSa(data.sa);
       setTg(data.tg);
@@ -75,6 +77,7 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
   // Al cerrar se limpian búsqueda y pestaña durante el render (no en el efecto).
   useAjustarAlCambiar([open], () => {
     if (!open) {
+      setEstado('activos');
       setBusqueda('');
       setTab('todos');
     }
@@ -98,40 +101,41 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
   }, [sa, tg, tc]);
 
 
-  const badgeSa = resumenCounters?.sa ?? sa.length;
+  const filtradosSa = useMemo(() => filtrarUsuarios(sa, busqueda, estado), [sa, busqueda, estado]);
 
-  const badgeTg = resumenCounters?.tg ?? tg.length;
+  const filtradosTg = useMemo(() => filtrarUsuarios(tg, busqueda, estado), [tg, busqueda, estado]);
 
-  const badgeTc = resumenCounters?.tc ?? tc.length;
+  const filtradosTc = useMemo(() => filtrarUsuarios(tc, busqueda, estado), [tc, busqueda, estado]);
 
-  const badgeTotal = resumenCounters?.total ?? todos.length;
+  const filtradosTodos = useMemo(() => filtrarUsuarios(todos, busqueda, estado), [todos, busqueda, estado]);
+
+
+  const badgeSa = filtradosSa.length;
+
+  const badgeTg = filtradosTg.length;
+
+  const badgeTc = filtradosTc.length;
+
+  const badgeTotal = filtradosTodos.length;
 
   const onlineVisibleCount = useMemo(
-    () => todos.reduce((total, usuario) => total + (
+    () => filtradosTodos.reduce((total, usuario) => total + (
       onlineUserIds.has(String(usuario.iud).trim().toLowerCase())
       || onlineUserIds.has(String(usuario.correo).trim().toLowerCase())
         ? 1
         : 0
     ), 0),
-    [todos, onlineUserIds],
+    [filtradosTodos, onlineUserIds],
   );
 
 
-  const filtradosSa = useMemo(() => filtrarUsuarios(sa, busqueda), [sa, busqueda]);
-
-  const filtradosTg = useMemo(() => filtrarUsuarios(tg, busqueda), [tg, busqueda]);
-
-  const filtradosTc = useMemo(() => filtrarUsuarios(tc, busqueda), [tc, busqueda]);
-
-  const filtradosTodos = useMemo(() => filtrarUsuarios(todos, busqueda), [todos, busqueda]);
-
-
-  const listasPorTab: Record<'todos' | NivelJerarquiaTenant, UsuarioJerarquiaNivelRow[]> = {
-    todos: filtradosTodos,
-    SA: filtradosSa,
-    TG: filtradosTg,
-    TC: filtradosTc,
-  };
+  // Cada lista se muestra como árbol: el usuario bajo el principal del que cuelga.
+  const listasPorTab: Record<'todos' | NivelJerarquiaTenant, FilaEnArbol<UsuarioJerarquiaNivelRow>[]> = useMemo(() => ({
+    todos: ordenarUsuariosComoArbol(filtradosTodos),
+    SA: ordenarUsuariosComoArbol(filtradosSa),
+    TG: ordenarUsuariosComoArbol(filtradosTg),
+    TC: ordenarUsuariosComoArbol(filtradosTc),
+  }), [filtradosTodos, filtradosSa, filtradosTg, filtradosTc]);
 
   return {
     onlineUserIds,
@@ -150,6 +154,7 @@ export function useUsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJera
     loading,
     busqueda,
     setBusqueda,
+    estado, setEstado,
     tab,
     setTab,
     mensajeAlcance,

@@ -77,7 +77,7 @@ export function buildDiosReglaAlcancesPayload(tenantIds: string[], usuariosPorTe
                 ? seleccionados
                 : usuarios.map((u) => u.id)
             : usuarios.length === 1
-                ? [usuarios[0].id]
+                ? (seleccionados.length ? seleccionados : [usuarios[0].id])
                 : seleccionados.length
                     ? seleccionados
                     : undefined;

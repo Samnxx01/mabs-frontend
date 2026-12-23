@@ -264,6 +264,10 @@ export type UsuarioJerarquiaNivelRow = UsuarioListaJerarquiaRow & {
   rolGlobal?: TenantUsuario['rolGlobal'];
   nivel: NivelJerarquiaTenant;
   contexto: string;
+  /** Marcado como principal (padre) de su rol y tenant. */
+  usuarioPrincipalRol?: boolean;
+  /** Principal del que cuelga (para armar el árbol entre usuarios). */
+  principalPadreId?: string | null;
   corporativoAsociado?: {
     id: string;
     razon_social?: string | null;
@@ -422,6 +426,8 @@ export function buildUsuariosSaTgTcDesdeJerarquia(
       nivel: row?.nivel ?? 'SA',
       contexto: String(row?.contexto ?? '-'),
       corporativoAsociado: row?.corporativoAsociado ?? null,
+      usuarioPrincipalRol: row?.usuarioPrincipalRol === true,
+      principalPadreId: row?.principalPadreId ?? null,
     };
   };
 

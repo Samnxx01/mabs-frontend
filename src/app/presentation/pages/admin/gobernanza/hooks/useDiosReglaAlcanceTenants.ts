@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
 import { totalUsuariosAlcances } from '@/app/services/gobernanza/conteosGobernanza';
-import { idsUsuariosNoAsignables, type FilaUsuarioSa } from '@/app/services/gobernanza/usuariosPrincipalesAlcance';
+import {
+  idsUsuariosNoAsignables,
+  opcionesUsuariosEnArbol,
+  type FilaUsuarioNoPrincipal,
+  type FilaUsuarioSa,
+  type OpcionUsuarioArbol,
+} from '@/app/services/gobernanza/usuariosPrincipalesAlcance';
 import {
   buildDiosReglaAlcancesPayload,
   getUsuariosParametrizablesSa,
@@ -32,6 +38,8 @@ export function useDiosReglaAlcanceTenants({
 }: Opciones) {
   // Los usuarios marcados como principales no se listan para asignarles la regla.
   const [principalIds, setPrincipalIds] = useState<Set<string>>(new Set());
+  // Usuarios de la jerarquía: dan el árbol (principal → hijos y miembros) y completan los que el tenant no trae.
+  const [filasJerarquia, setFilasJerarquia] = useState<FilaUsuarioNoPrincipal[]>([]);
   const { user: usuarioSesion } = useAuth();
   const correoSesion = String((usuarioSesion as { correo?: unknown } | null)?.correo || '').trim().toLowerCase();
   useEffect(() => {
@@ -41,8 +49,9 @@ export function useDiosReglaAlcanceTenants({
         if (!activo) return;
         const filas = (res?.usuariosPorNivel?.sa ?? []) as FilaUsuarioSa[];
         setPrincipalIds(idsUsuariosNoAsignables(filas, correoSesion));
+        setFilasJerarquia(filas as FilaUsuarioNoPrincipal[]);
       })
-      .catch(() => { if (activo) setPrincipalIds(new Set()); });
+      .catch(() => { if (activo) { setPrincipalIds(new Set()); setFilasJerarquia([]); } });
     return () => { activo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- la jerarquía se pide una sola vez al montar; reaccionar al correo de sesión repetiría la petición
   }, []);
@@ -89,11 +98,15 @@ export function useDiosReglaAlcanceTenants({
       const meta = metaById.get(saId);
       const usuarios = getUsuariosParametrizablesSa(meta);
       const current = usuariosPorTenantSel[saId] ?? [];
-      if (usuarios.length === 1 && current[0] !== usuarios[0].id) {
+      // Solo se autoselecciona si aún no hay elección: no debe pisar al usuario que se eligió del árbol.
+      if (usuarios.length === 1 && current.length === 0) {
         onUsuariosChange(endpointId, saId, [usuarios[0].id]);
       }
     }
   }, [disabled, endpointId, selectedTenants, metaById, usuariosPorTenantSel, onUsuariosChange]);
+
+  /** Usuarios del tenant en árbol; vacío si la jerarquía no los trae (se usan entonces los del selector del tenant). */
+  const opcionesArbolDe = (saId: string): OpcionUsuarioArbol[] => opcionesUsuariosEnArbol(filasJerarquia, correoSesion, saId);
 
   const handleTenantsChange = (nextTenantIds: string[]) => {
     const prevSet = new Set(selectedTenants);
@@ -112,6 +125,7 @@ export function useDiosReglaAlcanceTenants({
 
   return {
     principalIds,
+    opcionesArbolDe,
     metaById,
     selectedTenants,
     dominioAncla,

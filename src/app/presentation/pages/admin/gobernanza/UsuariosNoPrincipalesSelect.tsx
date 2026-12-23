@@ -11,8 +11,8 @@ type Props = {
 };
 
 /**
- * Select con los usuarios del tenant que NO están marcados como principales, para poder tomarlos (elegirlos)
- * desde el módulo de reglas. Solo selecciona: no asigna ni modifica nada por sí mismo.
+ * Select con los usuarios del tenant en árbol (según usuarioprincipalrelaciones); se pueden elegir los que NO están
+ * marcados como principales, para tomarlos desde el módulo de reglas. Solo selecciona: no asigna ni modifica nada por sí mismo.
  */
 export function UsuariosNoPrincipalesSelect({ tenantSuperAdminId, onChange, disabled = false }: Props): React.ReactElement {
   const { cargando, seleccionado, seleccionar, opciones } = useUsuariosNoPrincipales(tenantSuperAdminId, onChange);
@@ -31,14 +31,14 @@ export function UsuariosNoPrincipalesSelect({ tenantSuperAdminId, onChange, disa
             ? 'Primero selecciona un SuperAdmin'
             : cargando
               ? 'Cargando usuarios…'
-              : opciones.length
+              : opciones.some((o) => o.seleccionable)
                 ? 'Selecciona un usuario'
                 : 'No hay usuarios no principales en este tenant'}
         </option>
-        {opciones.map((o) => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}
+        {opciones.map((o) => <option key={o.id} value={o.id} disabled={!o.seleccionable}>{o.etiqueta}</option>)}
       </select>
       <p className="mt-1 text-xs text-muted-foreground">
-        Solo se listan los usuarios del tenant que no están marcados como principales.
+        Los usuarios se muestran en árbol bajo el principal del que dependen; solo se pueden elegir los que no son principales.
       </p>
     </div>
   );

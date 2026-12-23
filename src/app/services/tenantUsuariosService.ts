@@ -211,6 +211,10 @@ export interface JerarquiaUsuarioNivelApiRow {
     tenantCorporativoId?: string | null;
     corporativoCounterId?: string | null;
     corporativoAsociado?: CorporativoAsociadoJerarquia | null;
+    /** El usuario está marcado como principal (padre) de su rol y tenant. */
+    usuarioPrincipalRol?: boolean;
+    /** Principal del que cuelga: el padre de un principal o el principal raíz de un miembro. */
+    principalPadreId?: string | null;
 }
 
 export interface JerarquiaEvaluacionUsuarios {
@@ -507,16 +511,17 @@ export const invalidarCacheJerarquiaUsuarios = (): void => {
 };
 
 export const getJerarquiaUsuarios = async (
-    opts?: { useAuth?: boolean; forceRefresh?: boolean },
+    opts?: { useAuth?: boolean; forceRefresh?: boolean; incluirInactivos?: boolean },
 ): Promise<JerarquiaResponse> => {
-    const key = opts?.useAuth === false ? 'public' : 'auth';
+    const incluirInactivos = opts?.useAuth !== false && opts?.incluirInactivos === true;
+    const key = opts?.useAuth === false ? 'public' : incluirInactivos ? 'auth-todos' : 'auth';
     const cached = jerarquiaUsuariosCache.get(key);
     if (!opts?.forceRefresh && cached) {
         if (cached.data && Date.now() - cached.at < JERARQUIA_USUARIOS_TTL_MS) return cached.data;
         if (cached.promise) return cached.promise;
     }
     const fetcher = opts?.useAuth === false ? apiFetchPublic : apiFetch;
-    const promise = fetcher('/api/registro/jerarquia/usuarios', { method: 'GET' })
+    const promise = fetcher('/api/registro/jerarquia/usuarios' + (incluirInactivos ? '?incluirInactivos=true' : ''), { method: 'GET' })
         .then((res) => {
             const data = normalizeJerarquiaResponse(res as JerarquiaResponse);
             // Un refresh o cambio de identidad invalida el vuelo anterior; su respuesta no puede repoblar la cache.

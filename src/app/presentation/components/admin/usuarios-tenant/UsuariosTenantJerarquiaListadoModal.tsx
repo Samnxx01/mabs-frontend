@@ -8,8 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Building2, Circle, Globe, Loader2, RefreshCw, Search, Shield, Users } from 'lucide-react';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { type NivelJerarquiaTenant, type UsuarioJerarquiaNivelRow } from '@/app/presentation/utils/jerarquiaUsuariosFlatten';
+import { type FilaEnArbol } from '@/app/services/gobernanza/usuariosArbolPrincipal';
 import { useUsuariosTenantJerarquiaListadoModal } from './hooks/useUsuariosTenantJerarquiaListadoModal';
-import { UsuariosTenantJerarquiaListadoModalProps } from './hooks/usuariosTenantJerarquiaListadoModalTipos';
+import { usuarioActivo, UsuariosTenantJerarquiaListadoModalProps } from './hooks/usuariosTenantJerarquiaListadoModalTipos';
 
 const NIVEL_META: Record<
   NivelJerarquiaTenant,
@@ -42,7 +43,7 @@ function ListaUsuarios({
   onlineUserIds,
   onEditUsuario,
 }: {
-  rows: UsuarioJerarquiaNivelRow[];
+  rows: FilaEnArbol<UsuarioJerarquiaNivelRow>[];
   loading: boolean;
   onlineUserIds: ReadonlySet<string>;
   onEditUsuario?: (u: UsuarioJerarquiaNivelRow) => void;
@@ -56,7 +57,7 @@ function ListaUsuarios({
   if (rows.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-        No hay usuarios en este nivel dentro de tu alcance JWT.
+        No hay usuarios que coincidan con los filtros en este nivel.
       </p>
     );
   }
@@ -64,7 +65,7 @@ function ListaUsuarios({
   return (
     <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
       {rows.map((u) => {
-        const activo = u.estado === true || u.estado === 'activo';
+        const activo = usuarioActivo(u.estado);
         const online = onlineUserIds.has(String(u.iud).trim().toLowerCase())
           || onlineUserIds.has(String(u.correo).trim().toLowerCase());
         const nivelMeta = NIVEL_META[u.nivel];
@@ -72,6 +73,9 @@ function ListaUsuarios({
           <div
             key={u.iud}
             className="flex flex-wrap items-center justify-between gap-2 bg-background px-4 py-3 text-sm hover:bg-muted/20"
+            // Sangría por nivel del árbol (tope para que no se salga de la ventana).
+            style={{ paddingLeft: `${1 + Math.min(u.profundidad, 6) * 1.5}rem` }}
+            data-profundidad={u.profundidad}
           >
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-foreground">{u.correo || u.nombre}</p>
@@ -84,6 +88,13 @@ function ListaUsuarios({
                     <Circle className="h-2 w-2 fill-current" />
                     En línea
                   </Badge>
+                ) : null}
+                {u.usuarioPrincipalRol ? (
+                  <Badge variant="default" className="text-[10px]">
+                    Principal{u.hijosDirectos > 0 ? ` · ${u.hijosDirectos}` : ''}
+                  </Badge>
+                ) : u.profundidad > 0 ? (
+                  <Badge variant="outline" className="text-[10px]">Depende del principal</Badge>
                 ) : null}
                 <Badge variant="secondary" className="text-[10px]">
                   {u.rolGlobal?.nombre ?? u.rol}
@@ -155,6 +166,7 @@ export function UsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJerarqu
     loading,
     busqueda,
     setBusqueda,
+    estado, setEstado,
     tab,
     setTab,
     mensajeAlcance,
@@ -180,11 +192,11 @@ export function UsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJerarqu
               </>
             ) : null}
             {resumenCounters?.entidadesEnCounters &&
-            resumenCounters.entidadesEnCounters.total !== badgeTotal ? (
+            resumenCounters.entidadesEnCounters.total !== todos.length ? (
               <>
                 {' '}
                 En counters hay {resumenCounters.entidadesEnCounters.total} emisión(es) SA/TG/TC; listados{' '}
-                {badgeTotal} usuario(s) (RegisUsu + roles + tenantSuperAdmin + counters, scope JWT).
+                {todos.length} usuario(s) (RegisUsu + roles + tenantSuperAdmin + counters, scope JWT).
               </>
             ) : jerarquiaEvaluacion ? (
               <>
@@ -222,6 +234,12 @@ export function UsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJerarqu
                 className="h-9 pl-9"
               />
             </div>
+            <select aria-label="Estado del usuario" className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              value={estado} onChange={e => setEstado(e.target.value as typeof estado)}>
+              <option value="todos">Todos los estados</option>
+              <option value="activos">Activos</option>
+              <option value="inactivos">Inactivos</option>
+            </select>
             <Button type="button" variant="outline" size="sm" onClick={() => void cargar()} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             </Button>
