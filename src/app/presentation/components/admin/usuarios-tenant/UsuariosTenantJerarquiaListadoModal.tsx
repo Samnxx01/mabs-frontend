@@ -234,15 +234,21 @@ export function UsuariosTenantJerarquiaListadoModal(props: UsuariosTenantJerarqu
                 className="h-9 pl-9"
               />
             </div>
-            <select aria-label="Estado del usuario" className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-              value={estado} onChange={e => setEstado(e.target.value as typeof estado)}>
-              <option value="todos">Todos los estados</option>
-              <option value="activos">Activos</option>
-              <option value="inactivos">Inactivos</option>
-            </select>
             <Button type="button" variant="outline" size="sm" onClick={() => void cargar()} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             </Button>
+          </div>
+          <div role="group" aria-label="Estado del usuario" className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium">Estado</span>
+            <div className="grid flex-1 grid-cols-3 gap-1">
+              {(['todos', 'activos', 'inactivos'] as const).map(valor => (
+                <Button key={valor} type="button" size="sm" className="h-8 px-1 text-xs"
+                  variant={estado === valor ? 'default' : 'outline'}
+                  aria-pressed={estado === valor} onClick={() => setEstado(valor)}>
+                  {{ todos: 'Todos', activos: 'Activos', inactivos: 'Inactivos' }[valor]}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
 

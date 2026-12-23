@@ -12089,6 +12089,10 @@
         "path": "/api/inventario/reportes/stock-actual"
       },
       {
+        "method": "GET",
+        "path": "/api/invoices/:id/representacion-grafica"
+      },
+      {
         "method": "POST",
         "path": "/api/invoices/:id/transmit"
       },
@@ -23805,6 +23809,12 @@
       {
         "method": "GET",
         "path": "/api/dian/trazabilidad/factura/:id"
+      }
+    ],
+    "useFacturaElectronicaPdf": [
+      {
+        "method": "GET",
+        "path": "/api/invoices/:id/representacion-grafica"
       }
     ],
     "useFacturacionCheckout": [
