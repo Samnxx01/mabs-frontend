@@ -408,6 +408,15 @@ export async function descargarArchivoTrazabilidad(eventoId: string, formato: 'x
   return response.blob();
 }
 
+/**
+ * PDF (representación gráfica) de una factura aceptada por la DIAN, con CUFE, QR y fecha de validación.
+ * EN: Graphic representation PDF of a DIAN-accepted invoice.
+ */
+export async function descargarRepresentacionGraficaFactura(electronicInvoiceId: string): Promise<Blob> {
+  const response = await apiFetch<Response>(`/api/invoices/${encodeURIComponent(electronicInvoiceId.trim())}/representacion-grafica`, { method: 'GET', responseType: 'raw' });
+  return response.blob();
+}
+
 export interface FacturaDianOpcion { iud: string; invoiceNumber: string; cufe?: string; customer?: { name?: string }; transmission?: { status?: string } }
 /** Opciones reales de invoiceElectronic, filtradas por el servidor. */
 export function buscarFacturasDian(busqueda: string, signal?: AbortSignal): Promise<{ ok: boolean; data: FacturaDianOpcion[] }> {

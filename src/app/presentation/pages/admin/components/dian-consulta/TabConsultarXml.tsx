@@ -5,6 +5,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { XML_EJEMPLO, EstadoBadge } from '../../DianConsultaPartes';
 import { RespuestaJson } from './RespuestaJson';
+import { BotonAyudaDian, ReglasDianConAyuda } from '@/app/presentation/components/dian/AyudaDian';
+import { ayudaCodigoRespuestaDian } from '@/app/utils/ayudaDian';
 import { useTabConsultarXml } from './hooks/useTabConsultarXml';
 
 export function TabConsultarXml() {
@@ -63,7 +65,7 @@ export function TabConsultarXml() {
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <span className="text-muted-foreground text-xs">Código estado</span>
-              <p className="font-mono font-semibold">{resultado.data?.codigoEstado || '—'}</p>
+              <p className="flex items-center gap-1 font-mono font-semibold">{resultado.data?.codigoEstado || '—'}<BotonAyudaDian ayuda={ayudaCodigoRespuestaDian(resultado.data?.codigoEstado)} etiqueta="Ayuda del código de respuesta" /></p>
             </div>
             <div>
               <span className="text-muted-foreground text-xs">Descripción</span>
@@ -75,6 +77,7 @@ export function TabConsultarXml() {
               <strong>Error DIAN:</strong> {resultado.data.mensajeError}
             </div>
           )}
+          {resultado.data?.mensajeError ? <ReglasDianConAyuda fuente={resultado.data.mensajeError} /> : null}
           <RespuestaJson data={resultado} label="Respuesta completa" />
         </div>
       )}

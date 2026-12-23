@@ -6,6 +6,8 @@ import { type DianTrazabilidadEvento, type DianTrazabilidadTipoEvento } from '@/
 import { useQrScannerModal } from './hooks/useQrScannerModal';
 import { QrScannerModalProps } from './hooks/qrScannerModalTipos';
 import { RespuestaJson } from './components/dian-consulta/RespuestaJson';
+import { BotonAyudaDian, ReglasDianConAyuda } from '@/app/presentation/components/dian/AyudaDian';
+import { ayudaEventoDian, reglasDeRaw } from '@/app/utils/ayudaDian';
 
 /** Tipos, utilidades y piezas auxiliares de DianConsulta, separados del componente. */
 
@@ -133,6 +135,7 @@ export function EventoDetalleDialog({ evento, onClose }: { evento: DianTrazabili
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {evento && <EventoBadge tipoEvento={evento.tipoEvento} />}
+            {evento && <BotonAyudaDian ayuda={ayudaEventoDian(evento.tipoEvento)} etiqueta="Ayuda del evento" />}
             <span className="text-sm font-normal text-muted-foreground">
               {evento && formatearFecha(evento.createdAt)}
             </span>
@@ -163,6 +166,9 @@ export function EventoDetalleDialog({ evento, onClose }: { evento: DianTrazabili
                 {evento.mensaje}
               </div>
             )}
+            {(reglasDeRaw(evento.rawResponse) || evento.mensaje) ? (
+              <ReglasDianConAyuda fuente={reglasDeRaw(evento.rawResponse) ?? evento.mensaje} />
+            ) : null}
             {evento.rawResponse != null && (
               <RespuestaJson data={evento.rawResponse} label="Respuesta cruda DIAN" />
             )}

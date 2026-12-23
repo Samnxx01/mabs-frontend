@@ -5,6 +5,8 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { QrScannerModal, EstadoBadge } from '../../DianConsultaPartes';
 import { RespuestaJson } from './RespuestaJson';
+import { BotonAyudaDian, ReglasDianConAyuda } from '@/app/presentation/components/dian/AyudaDian';
+import { ayudaCodigoRespuestaDian } from '@/app/utils/ayudaDian';
 import { useTabConsultarCufe } from './hooks/useTabConsultarCufe';
 
 export function TabConsultarCufe() {
@@ -81,7 +83,7 @@ export function TabConsultarCufe() {
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <span className="text-muted-foreground text-xs">Código estado</span>
-              <p className="font-mono font-semibold">{resultado.data?.codigoEstado || '—'}</p>
+              <p className="flex items-center gap-1 font-mono font-semibold">{resultado.data?.codigoEstado || '—'}<BotonAyudaDian ayuda={ayudaCodigoRespuestaDian(resultado.data?.codigoEstado)} etiqueta="Ayuda del código de respuesta" /></p>
             </div>
             <div>
               <span className="text-muted-foreground text-xs">Descripción</span>
@@ -93,6 +95,7 @@ export function TabConsultarCufe() {
               <strong>Error DIAN:</strong> {resultado.data.mensajeError}
             </div>
           )}
+          {resultado.data?.mensajeError ? <ReglasDianConAyuda fuente={resultado.data.mensajeError} /> : null}
           <RespuestaJson data={resultado} label="Respuesta completa" />
         </div>
       )}
