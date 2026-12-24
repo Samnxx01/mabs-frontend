@@ -2,7 +2,7 @@ import { actualizarAutoVinculoDesdeRespuesta } from '@/app/services/autoVinculoE
 import { invalidateSplashLogoCache } from './splashLogoCache';
 import axios, { type AxiosResponse, type Method } from 'axios';
 import { emitirErrorApiReportable, esStatusReportable } from '@/app/services/reporteErrorBus';
-import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
+import { registrarRedireccion, registrarRechazo403 } from '@/app/router/redireccionDiagnostico';
 import { reportarPeticionLentaFrontend } from '@/app/observability/newRelicBrowser';
 import { guardarAvisoRedireccion } from '@/app/services/avisoRedireccion';
 import { validarHostSaliente } from '@/app/services/comun/guardiaHostSaliente';
@@ -382,12 +382,21 @@ const apiFetchDirecto = async (
             });
         }
         // 403: el cuerpo trae el motivo del motor de acceso (herencia, techo, política, principal…).
+        // La consola del navegador pasa por `consolaPrivada` (lista permitida): solo salen status, método y el código
+        // de motivo conocido. El detalle completo (endpoint, cuerpo) se guarda sin filtrar solo en memoria y se lee
+        // desde la consola con:  mabsDiagnostico.ultimo403()
         if (status === 403) {
-            console.warn('[API 403] Acceso rechazado por el backend', {
+            let motivoCodigo: unknown = null;
+            try {
+                const cuerpo = typeof axiosResponse.data === 'string' ? JSON.parse(axiosResponse.data) : axiosResponse.data;
+                motivoCodigo = cuerpo?.motivo ?? cuerpo?.code ?? null;
+            } catch { /* el cuerpo no es JSON: el texto completo queda en el detalle guardado */ }
+            console.warn('[ACCESO-DENEGADO]', { status, metodo: requestOptions.method ?? 'GET', motivo: motivoCodigo });
+            registrarRechazo403({
                 endpoint,
                 metodo: requestOptions.method ?? 'GET',
                 rutaSpa: typeof window !== 'undefined' ? window.location.pathname : '',
-                motivo: axiosResponse.data,
+                respuesta: axiosResponse.data,
             });
         }
         // El backend niega todo acceso privado a una cuenta sin rol ni tenant: se cierra la sesión local para que
