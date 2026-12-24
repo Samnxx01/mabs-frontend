@@ -301,6 +301,9 @@ function AdminEntryRedirect({ source = 'entrada', rutasAutorizadas = [] }: { sou
     useEffect(() => {
         // La entrada normal a /admin no es un error; solo se avisa cuando la pantalla no existe o no esta autorizada.
         if (source === 'entrada') return;
+        // `consolaPrivada` solo deja pasar esta etiqueta y códigos de motivo conocidos; la ruta y las rutas autorizadas
+        // quedan en memoria: mabsDiagnostico.ultimaRedireccion().
+        console.warn('[ACCESO-DENEGADO]', { motivo: 'VISTA_NO_REGISTRADA' });
         toast.warning('La pantalla solicitada no está disponible para tu usuario. Te redirigimos al inicio.', {
             toastId: 'redireccion-' + source,
         });
