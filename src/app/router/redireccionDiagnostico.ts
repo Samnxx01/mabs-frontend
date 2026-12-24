@@ -28,7 +28,8 @@ export const registrarRedireccion = (
     hacia,
     hora: new Date().toISOString(),
   };
-  // Sin salida en consola: el motivo solo se guarda en sessionStorage (ver la clave arriba) para consultarlo a demanda.
+  // Se imprime con console.warn (la compilación de producción elimina console.log) y se guarda en sessionStorage.
+  console.warn('[Redirección] ' + origen, { desde: motivo.desde, hacia, ...detalle });
   try {
     sessionStorage.setItem(CLAVE, JSON.stringify(motivo));
   } catch {

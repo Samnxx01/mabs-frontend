@@ -179,7 +179,8 @@ export function useAlcancePoliticaRuntime({ opcionesRuntime, setOpcionesRuntime 
           !u.tenantSuperAdminId && !u.tenantGlobalId && !u.tenantCorporativoId
         )).map((u) => u.id),
       });
-      toast.success(`Usuarios actualizados: ${opciones.usuarios.length}`);
+      // El número es la lista de usuarios disponibles para elegir, no los seleccionados en el alcance.
+      toast.success(`Lista actualizada: ${opciones.usuarios.length} usuarios disponibles para elegir`);
     } catch (e: unknown) {
       console.error('[PoliticasRuntime][Alcance] Error al actualizar opciones', e);
       toast.error(e instanceof Error ? e.message : 'No se pudieron actualizar los usuarios del alcance');

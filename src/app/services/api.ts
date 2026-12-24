@@ -381,6 +381,15 @@ const apiFetchDirecto = async (
                 respuesta: axiosResponse.data,
             });
         }
+        // 403: el cuerpo trae el motivo del motor de acceso (herencia, techo, política, principal…).
+        if (status === 403) {
+            console.warn('[API 403] Acceso rechazado por el backend', {
+                endpoint,
+                metodo: requestOptions.method ?? 'GET',
+                rutaSpa: typeof window !== 'undefined' ? window.location.pathname : '',
+                motivo: axiosResponse.data,
+            });
+        }
         // El backend niega todo acceso privado a una cuenta sin rol ni tenant: se cierra la sesión local para que
         // no pueda quedarse en una ruta privada (aunque la llamada tenga logoutOn401 en false).
         const cuentaSinAlcance = status === 403 && useAuth && typeof axiosResponse.data === 'string'

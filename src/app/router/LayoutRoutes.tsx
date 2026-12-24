@@ -7,6 +7,7 @@ import MarcadorConsumoVista from './MarcadorConsumoVista';
 import { registeredComponentRoute, rutaVistaConsumidora } from './registeredComponentRoute';
 import { getPrivateHomeRoute, normalizeAdminRouteComponent, readCachedPrivateHomeRoute } from '@/app/services/routeService';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
+import { flattenRouteConfigs } from '@/app/router/hooks/layoutRoutesTipos';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 import { persistHybridSpaPath } from '@/app/services/api';
 import { toast } from 'react-toastify';
@@ -295,7 +296,8 @@ function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: st
 // —— Admin redirect ———————————————————————————————————————————————————————————————
 
 
-function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactElement {
+function AdminEntryRedirect({ source = 'entrada', rutasAutorizadas = [] }: { source?: string; rutasAutorizadas?: string[] }): ReactElement {
+    const { pathname } = useLocation();
     useEffect(() => {
         // La entrada normal a /admin no es un error; solo se avisa cuando la pantalla no existe o no esta autorizada.
         if (source === 'entrada') return;
@@ -303,7 +305,18 @@ function AdminEntryRedirect({ source = 'entrada' }: { source?: string }): ReactE
             toastId: 'redireccion-' + source,
         });
     }, [source]);
-    return <RedireccionRegistrada to="/public/render/home" origen={'AdminEntryRedirect:' + source} />;
+    return (
+        <RedireccionRegistrada
+            to="/public/render/home"
+            origen={'AdminEntryRedirect:' + source}
+            detalle={{
+                rutaSolicitada: pathname,
+                motivo: 'La ruta no está en las rutas autorizadas que devolvió el backend (no depende de la política en el frontend).',
+                totalRutasAutorizadas: rutasAutorizadas.length,
+                rutasAutorizadas: rutasAutorizadas.slice(0, 120),
+            }}
+        />
+    );
 }
 
 // —— Layout routes ————————————————————————————————————————————————————————————————
@@ -354,6 +367,8 @@ export default function LayoutRoutes(): ReactElement {
     ...hybridStorefrontRoutes,
   ], 'DetalleProducto');
   const hybridAdminShellRoutes = authorizedRoutes.hybridAdminShellRoutes ?? [];
+  // Solo para el registro de diagnóstico de redirecciones (consola).
+  const rutasAdminAutorizadasLog = flattenRouteConfigs(authorizedRoutes.adminRoutes ?? []).map((r) => r.path);
 
   const renderFallbackElement = (route: RouteConfig): ReactElement => (
     <DynamicRouteFallback routePath={route.path} componentName={route.component} />
@@ -465,7 +480,7 @@ export default function LayoutRoutes(): ReactElement {
               ...route,
               path: route.path.replace(/^\/admin\/?/, ''),
             })), '', 'admin')}
-            <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" />} />
+            <Route path="*" element={<AdminEntryRedirect source="ruta-admin-no-registrada" rutasAutorizadas={rutasAdminAutorizadasLog} />} />
           </Route>
         )}
 
