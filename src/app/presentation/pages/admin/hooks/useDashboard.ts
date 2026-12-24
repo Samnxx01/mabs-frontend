@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { paginarFilas } from '@/app/services/listas/paginarFilas';
 import { getJerarquiaUsuarios, TenantGlobalInfo, TenantGlobalNode } from '@/app/services/tenantUsuariosService';
 import { type AlcanceMultinivel } from '../ParametrizacionGenyProcent/ParametrizacionGenyProcent';
 import { socketListeners, socketCleanup } from '@/app/socket/socketEvents';
@@ -50,6 +51,9 @@ export function useDashboard() {
   // ── Usuarios ──────────────────────────────────────────────────────────────
   const [usuarios, setUsuarios] = useState<DashboardUser[]>([]);
 
+  const [usuariosPagina, setUsuariosPagina] = useState(1);
+  const [usuariosPorPagina, setUsuariosPorPagina] = useState(10);
+  const [usuariosModalOpen, setUsuariosModalOpen] = useState(false);
   const [usuariosLoading, setUsuariosLoading] = useState(false);
 
   const [usuarioSearch, setUsuarioSearch] = useState('');
@@ -436,6 +440,19 @@ export function useDashboard() {
   }, [usuarioSearch, usuarios]);
 
 
+  /** Buscar vuelve siempre a la primera página. */
+  const buscarUsuarios = (texto: string): void => {
+    setUsuarioSearch(texto);
+    setUsuariosPagina(1);
+  };
+
+  const cambiarUsuariosPorPagina = (tamano: number): void => {
+    setUsuariosPorPagina(tamano);
+    setUsuariosPagina(1);
+  };
+
+  const paginaUsuarios = paginarFilas(filteredUsuarios, usuariosPagina, usuariosPorPagina);
+
   const usuariosOnlineCount = useMemo(
     () => usuarios.reduce((total, usuario) => {
       const id = adminEntityId(usuario).trim().toLowerCase();
@@ -473,7 +490,6 @@ export function useDashboard() {
     const body: Record<string, unknown> = {};
     if (userEditForm.correo) body.correo = userEditForm.correo;
     if (userEditForm.password) body.password = userEditForm.password;
-    if (userEditForm.rol) body.rol = userEditForm.rol;
     body.passwordCambioProgramado = userEditForm.passwordCambioProgramado;
     if (userEditForm.passwordCambioProgramado) {
       const dias = Number(userEditForm.passwordCambioDias);
@@ -715,6 +731,13 @@ export function useDashboard() {
     getUltimaConexion,
     loadUsuarios,
     filteredUsuarios,
+    paginaUsuarios,
+    usuariosPorPagina,
+    setUsuariosPagina,
+    cambiarUsuariosPorPagina,
+    buscarUsuarios,
+    usuariosModalOpen,
+    setUsuariosModalOpen,
     usuariosOnlineCount,
     openEditUser,
     closeEditUser,

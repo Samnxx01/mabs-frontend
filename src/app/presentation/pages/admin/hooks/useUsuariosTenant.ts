@@ -54,6 +54,16 @@ interface SelectsTenantGlobal {
  * Estado, efectos y acciones de UsuariosTenant. Las llamadas HTTP van por los servicios;
  * el componente solo pinta con lo que devuelve este hook.
  */
+/**
+ * Si el backend marcó al usuario como principal sin reglas ni herencias propias, queda sin acceso hasta que se
+ * parametrice: se avisa para que el administrador lo parametrice (Reglas y Herencias por usuario).
+ */
+const avisarSiRequiereParametrizacion = (respuesta: unknown): void => {
+  const datos = respuesta as { requiereParametrizacion?: boolean; avisoParametrizacion?: string } | null | undefined;
+  if (datos?.requiereParametrizacion !== true) return;
+  toast.warning(datos.avisoParametrizacion || 'El usuario principal debe parametrizarse; estará sin acceso hasta entonces.', { toastId: 'principal-sin-parametrizar', autoClose: 12000 });
+};
+
 export function useUsuariosTenant() {
   const { token, user: usuarioSesion } = useAuth();
 
@@ -198,8 +208,9 @@ export function useUsuariosTenant() {
   const handleGuardarGlobal = async (id: string, body: Record<string, string>) => {
     setEditUserSaving(true);
     try {
-      await updateUser(id, body);
+      const respuesta = await updateUser(id, body);
       toast.success('Guardado correctamente');
+      avisarSiRequiereParametrizacion(respuesta);
       cerrarSubmodalGobernanza(() => setEditUserModal(false));
       refetch();
     } catch (err: unknown) {
@@ -251,8 +262,9 @@ export function useUsuariosTenant() {
     setEditCorpSaving(true);
     setEditCorpError(null);
     try {
-      await updateUser(id, body);
+      const respuesta = await updateUser(id, body);
       toast.success('Guardado correctamente');
+      avisarSiRequiereParametrizacion(respuesta);
       setEditCorpModal(false);
       refetch();
     } catch (err: unknown) {

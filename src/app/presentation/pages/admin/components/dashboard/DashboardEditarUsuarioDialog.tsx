@@ -23,8 +23,8 @@ export function DashboardEditarUsuarioDialog({ ctx }: { ctx: DashboardEstado }):
               <Input value={userEditForm.correo} onChange={(e) => setUserEditForm((p) => ({ ...p, correo: e.target.value }))} placeholder="nuevo@correo.com" />
             </div>
             <div>
-              <Label>Rol</Label>
-              <Input value={userEditForm.rol} onChange={(e) => setUserEditForm((p) => ({ ...p, rol: e.target.value }))} placeholder="ADMIN_ROLE / USER_ROLE..." />
+              <Label htmlFor="usuario-rol">Rol</Label>
+              <Input id="usuario-rol" value={userEditForm.rol} readOnly disabled />
             </div>
             <div className="md:col-span-2 space-y-3 rounded-lg border p-4">
               <div>

@@ -8,7 +8,7 @@ import ParametrizacionRedirects from './ParametrizacionRedirects';
 import ParametrizacionModeloNegocio from './ParametrizacionModeloNegocio';
 import SeoDashboardCard from './components/SeoDashboardCard';
 import RedesSocialesDashboardCard from './components/RedesSocialesDashboardCard';
-import { Briefcase, Edit, HelpCircle, History, Loader2, Palette, Route, TriangleAlert } from 'lucide-react';
+import { Briefcase, Edit, HelpCircle, History, Loader2, Palette, Route, TriangleAlert, Users } from 'lucide-react';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import ParametrizacionCierreSesionDialog from './components/ParametrizacionCierreSesionDialog';
 import PerfilesUsuariosModal from './components/PerfilesUsuariosModal';
@@ -34,6 +34,7 @@ export default function Dashboard(): React.ReactElement {
     mostrarSeccionMultinivel,
     getUsuarioNombre,
     loadUsuarios,
+    setUsuariosModalOpen,
     handleSaveUser,
     abrirModalPaleta,
     abrirTextoDashboard,
@@ -65,10 +66,16 @@ export default function Dashboard(): React.ReactElement {
             {textoDashboard.descripcion}
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={abrirTextoDashboard} disabled={soloConsulta} title={tituloSoloConsulta}>
-          <Edit className="h-4 w-4" />
-          Parametrizar texto
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" onClick={() => setUsuariosModalOpen(true)}>
+            <Users className="h-4 w-4" />
+            Gestion de usuarios
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={abrirTextoDashboard} disabled={soloConsulta} title={tituloSoloConsulta}>
+            <Edit className="h-4 w-4" />
+            Parametrizar texto
+          </Button>
+        </div>
       </div>
 
       {/* ── Paleta de colores ─────────────────────────────────────────── */}
@@ -117,7 +124,7 @@ export default function Dashboard(): React.ReactElement {
       {/* ── SEO / buscadores ──────────────────────────────────────────── */}
       <SeoDashboardCard />
 
-      {/* ── Usuarios ──────────────────────────────────────────────────── */}
+      {/* ── Usuarios (modal) ──────────────────────────────────────────── */}
       <DashboardUsuariosCard ctx={ctx} />
 
       {/* ── Parametrizacion multinivel ────────────────────────────────── */}

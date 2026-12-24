@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import PedidosPagination from '@/app/presentation/pages/admin/components/PedidosPagination';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CalendarClock, Circle, Edit, Loader2, LogOut, Mail, RefreshCw, ShieldAlert, Trash2, Users } from 'lucide-react';
@@ -9,16 +10,17 @@ import AuditoriaCrudButton from '@/app/presentation/components/auditoria/Auditor
 import { GovernedButton, USER_MANAGEMENT_ACTION_IDS } from '@/app/presentation/actions';
 import type { DashboardEstado } from '@/app/presentation/pages/admin/hooks/useDashboard';
 
-/** Sección de Dashboard de administración (DashboardUsuariosCard); solo pinta con el ctx que le entrega `useDashboard`. */
+/** Modal de gestión de usuarios del Dashboard, anclado arriba y paginado; solo pinta con el ctx que le entrega `useDashboard`. */
 export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.ReactElement {
-  const { soloConsulta, tituloSoloConsulta, onlineUserKeys, getUsuarioNombre, getUsuarioRol, getUsuarioPerfil, getUltimaConexion, loadUsuarios, filteredUsuarios, usuariosOnlineCount, openEditUser, openEmailHistory, abrirCaducidadPassword, usuariosLoading, usuarioSearch, setUsuarioSearch, deletingUserId, setDeleteCandidate, setSessionCloseCandidate, closingSessionUserId, setParametrizacionCierreOpen, setPerfilesOpen, capacidadCerrarSesiones, capacidadParametrizarCierreSesiones, user } = ctx;
+  const { soloConsulta, tituloSoloConsulta, onlineUserKeys, getUsuarioNombre, getUsuarioRol, getUsuarioPerfil, getUltimaConexion, loadUsuarios, filteredUsuarios, paginaUsuarios, usuariosPorPagina, setUsuariosPagina, cambiarUsuariosPorPagina, buscarUsuarios, usuariosModalOpen, setUsuariosModalOpen, usuariosOnlineCount, openEditUser, openEmailHistory, abrirCaducidadPassword, usuariosLoading, usuarioSearch, deletingUserId, setDeleteCandidate, setSessionCloseCandidate, closingSessionUserId, setParametrizacionCierreOpen, setPerfilesOpen, capacidadCerrarSesiones, capacidadParametrizarCierreSesiones, user } = ctx;
   return (
-      <Card className="shadow-lg border-border">
-        <CardHeader className="pb-4">
+      <Dialog open={usuariosModalOpen} onOpenChange={setUsuariosModalOpen}>
+        <DialogContent className="top-2 max-w-[min(96vw,80rem)] translate-y-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:max-w-[min(96vw,80rem)]">
+        <DialogHeader className="text-left">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
-              <CardTitle>Gestion de Usuarios</CardTitle>
+              <DialogTitle>Gestion de Usuarios</DialogTitle>
               <Badge variant="outline" className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                 <Circle className="h-2 w-2 fill-current" />
                 En línea · {usuariosOnlineCount}
@@ -51,21 +53,21 @@ export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.
                 </Button>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">Busca y edita cualquier usuario del sistema.</p>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          <DialogDescription>Busca y edita cualquier usuario del sistema.</DialogDescription>
+        </DialogHeader>
+        <div className="min-w-0 space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               placeholder="Buscar por nombre, correo o rol..."
               value={usuarioSearch}
-              onChange={(e) => setUsuarioSearch(e.target.value)}
+              onChange={(e) => buscarUsuarios(e.target.value)}
               className="flex-1"
             />
             <Button variant="outline" size="icon" className="w-full shrink-0 sm:w-10" onClick={() => void loadUsuarios()} disabled={usuariosLoading}>
               {usuariosLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             </Button>
           </div>
-          <div className="max-h-[min(65dvh,44rem)] w-full overflow-auto overscroll-contain rounded-md border border-border/60 [scrollbar-gutter:stable]">
+          <div className="max-h-[min(50dvh,36rem)] w-full overflow-auto overscroll-contain rounded-md border border-border/60 [scrollbar-gutter:stable]">
             <Table className="min-w-[880px]">
               <TableHeader className="sticky top-0 z-10 bg-card [&_tr]:bg-card">
                 <TableRow>
@@ -78,8 +80,8 @@ export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsuarios.map((u, i) => {
-                  const uid = adminEntityId(u) || `usuario-${i}`;
+                {paginaUsuarios.visibles.map((u, i) => {
+                  const uid = adminEntityId(u) || `usuario-${paginaUsuarios.desde + i}`;
                   const online = onlineUserKeys.has(uid.trim().toLowerCase())
                     || onlineUserKeys.has(String(u?.correo || u?.email || '').trim().toLowerCase());
                   return (
@@ -167,7 +169,18 @@ export function DashboardUsuariosCard({ ctx }: { ctx: DashboardEstado }): React.
               </TableBody>
             </Table>
           </div>
-        </CardContent>
-      </Card>
+          <PedidosPagination
+            pagina={paginaUsuarios.paginaActual}
+            tamanoPagina={usuariosPorPagina}
+            total={filteredUsuarios.length}
+            filas={paginaUsuarios.visibles.length}
+            cargando={usuariosLoading}
+            onPaginaChange={setUsuariosPagina}
+            onTamanoChange={cambiarUsuariosPorPagina}
+            etiqueta="usuarios"
+          />
+        </div>
+        </DialogContent>
+      </Dialog>
   );
 }
