@@ -1,3 +1,4 @@
+import { PROGRESO_FACTURACION_KEY } from '@/app/utils/billingStorageKey';
 import { DATOS_FACTURACION_INVITADO_KEY } from '@/app/utils/billingStorageKey';
 
 /** Tipos, constantes y utilidades de DatosFacturacionInvitadoModal, separados del componente y de su hook. */
@@ -93,7 +94,7 @@ export interface FacturacionCatalogos {
  * sin esto, se perdería el documento y el código ya solicitado.
  */
 
-export const PROGRESO_FACTURACION_KEY = 'mabs:facturacion-modal-progreso';
+export { PROGRESO_FACTURACION_KEY };
 
 
 export interface ProgresoFacturacion {

@@ -1,6 +1,7 @@
 import { apiFetch } from './api';
 import { encodePublicIdForPath } from '@/app/utils/entityPublicId';
 import { normalizarPoliticasJson } from '@/app/utils/normalizarPoliticasJson';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 
 export type PoliticaRuntime = {
   iud?: string;
@@ -330,3 +331,5 @@ export async function eliminarPoliticaRuntimeCatalogoItem(
     { method: 'DELETE' }
   );
 }
+
+registrarCacheSesion(invalidarCatalogoPoliticasRuntime);

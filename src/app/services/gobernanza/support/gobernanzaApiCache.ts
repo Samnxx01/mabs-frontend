@@ -1,3 +1,4 @@
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 type CacheEntry<T> = {
     at: number;
     promise: Promise<T>;
@@ -8,7 +9,7 @@ export function gobernanzaApiCacheKey(parts: Record<string, string | boolean | n
     return Object.entries(parts)
         .filter(([, v]) => v !== undefined && v !== null && v !== '')
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([k, v]) => `${k}=${String(v)}`)
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
         .join('&');
 }
 /** GET gobernanza con deduplicación concurrente y TTL corto (navegación / StrictMode). */
@@ -44,3 +45,5 @@ export function invalidateGobernanzaApiCache(prefix?: string): void {
             cacheByKey.delete(key);
     }
 }
+
+registrarCacheSesion(() => invalidateGobernanzaApiCache());

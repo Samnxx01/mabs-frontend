@@ -1,6 +1,7 @@
 import { apiFetch } from '@/app/services/api';
 import { fetchAllSecurityRoutes } from '@/app/services/routeService';
 import { getJerarquiaUsuarios } from '@/app/services/tenantUsuariosService';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 export type HydrateBundle = 'selects' | 'selectsLite' | 'vistas' | 'acciones' | 'herencias' | 'reglas' | 'tenantsDestino' | 'contextos' | 'tenantCorp' | 'jerarquiaRutas' | 'jerarquiaUsuarios';
 const SELECTS_LITE_ENDPOINT_IDS = new Set([
     'perm-admin-tenant-global',
@@ -232,3 +233,8 @@ export async function fetchReglasTenantCached(params: FetchReglasParams = {}): P
 export function invalidarReglasCache(): void {
     _reglasCache.clear();
 }
+
+registrarCacheSesion(() => {
+    invalidarSelectsGobernanzaCache();
+    invalidarReglasCache();
+});

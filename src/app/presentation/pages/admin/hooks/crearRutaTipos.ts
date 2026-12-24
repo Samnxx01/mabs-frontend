@@ -1,4 +1,5 @@
 import { type RutaForm } from '../editar-ruta/editarRutaForm';
+import { currentCheckoutOwner } from '@/app/utils/checkoutSessionCache';
 
 /** Tipos, constantes y utilidades de CrearRuta, separados del componente y de su hook. */
 export const vacio = (): RutaForm => ({ name: '', path: '', component: '', icon: '', order: 0, tipoNodoId: '', padreId: '', heredaDeRuta: '', accessType: [], estadoRuta: true, mostrarEnNavbarPublico: false, mostrarEnSidebar: false, mostrarEnMenuUsuario: false });
@@ -11,7 +12,9 @@ export interface Borrador { form: RutaForm; pathManual: boolean }
 
 export const borradores = new Map<string, Borrador>();
 
-export const claveBorrador = (tipoNodoId: string): string => `crear-ruta-borrador:${tipoNodoId || 'sin-tipo'}`;
+// La llave incluye al usuario: otra persona en la misma pestaña no ve el borrador y el autor lo recupera al volver.
+export const claveBorrador = (tipoNodoId: string): string =>
+  `crear-ruta-borrador:${currentCheckoutOwner()}:${tipoNodoId || 'sin-tipo'}`;
 
 
 export const leerBorrador = (tipoNodoId: string): Borrador | null => {

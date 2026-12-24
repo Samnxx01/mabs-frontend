@@ -15,6 +15,7 @@ import type {
 } from './inventarioAutorizacionTipos';
 import type { UsuarioOption } from '../routesService';
 import { apiFetch } from '../api';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 
 const tenantSuperAdminIdQuery = (tenantSuperAdminId?: string): string => {
   const ancla = normalizePublicIdForApi(tenantSuperAdminId);
@@ -53,13 +54,15 @@ const getConCache = async <T>(key: string, loader: () => Promise<T>): Promise<T>
   const pendiente = getEnCurso.get(key);
   if (pendiente) return pendiente as Promise<T>;
 
-  const request = loader()
+  const request: Promise<T> = loader()
     .then((value) => {
+      // Si la sesión cambió mientras volaba, la respuesta no puede repoblar la cache.
+      if (getEnCurso.get(key) !== request) return value;
       getCache.set(key, { expiresAt: Date.now() + GET_CACHE_TTL_MS, value });
       return value;
     })
     .finally(() => {
-      getEnCurso.delete(key);
+      if (getEnCurso.get(key) === request) getEnCurso.delete(key);
     });
   getEnCurso.set(key, request);
   return request;
@@ -233,3 +236,8 @@ export const inventarioAutorizacionApi = {
     }
   },
 };
+
+registrarCacheSesion(() => {
+  getCache.clear();
+  getEnCurso.clear();
+});

@@ -27,6 +27,7 @@ function fixture(response) {
   const load = crearGobernanzaLoader({
     '@/app/services/api': { apiFetch: async (path, payload) => { calls.push({ path, ...payload }); return response; } },
     '@/app/services/routesService': {},
+    '@/app/services/sesion/cachesSesion': { registrarCacheSesion() {} },
     './gobernanzaModuloTipoDefaults': { canonicalGobernanzaTipoSection: (section) => section },
     './gobernanzaApiCache': {
       fetchGobernanzaCached: (_key, fetcher) => fetcher(),

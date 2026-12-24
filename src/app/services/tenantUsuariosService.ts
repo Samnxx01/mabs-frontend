@@ -3,6 +3,7 @@ import { comoLista, leerProp } from '@/app/services/comun/objetoAbierto';
 import type { ResultadoAltaUsuario } from '@/app/types/acceso/resultadoCorreo';
 import type { HerenciaClienteRelacion } from '@/app/modules/afiliado-permisos/types/marco.types';
 import { encodePublicIdForPath, normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -716,3 +717,5 @@ export const crearRegisUsuDirecto = async (body: Record<string, unknown>): Promi
     const response: unknown = await apiFetch('/api/registro/usuario/regisusu', { method: 'POST', body });
     return String(leerProp(response, 'msg') || 'Usuario RegisUsu creado correctamente.');
 };
+
+registrarCacheSesion(invalidarCacheJerarquiaUsuarios);

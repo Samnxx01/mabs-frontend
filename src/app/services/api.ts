@@ -16,6 +16,7 @@ import {
     haySesion,
     limpiarSesion,
 } from '@/app/services/sesionService';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 
 /**
  * Lee una propiedad de un valor desconocido sin lanzar (undefined si no es objeto).
@@ -507,6 +508,8 @@ const apiFetchDirecto = async (
 
 /** GET idénticos en vuelo: comparten una sola petición (no hay TTL; al resolverse, la siguiente llamada va al servidor). */
 const getsEnVuelo = new Map<string, Promise<unknown>>();
+// En modo cookie la llave no distingue usuarios: al cambiar de sesión nadie debe unirse a un GET de la anterior.
+registrarCacheSesion(() => getsEnVuelo.clear());
 
 /**
  * Misma firma y resultado que antes. Si varios componentes piden a la vez el mismo GET (mismo endpoint, sesión y
@@ -521,14 +524,17 @@ export const apiFetch = <T extends RespuestaApiAbierta = RespuestaApiAbierta>(
     const compartible = metodo === 'GET' && !options.body && !options.signal && options.responseType !== 'raw';
     if (!compartible) return apiFetchDirecto(endpoint, options);
 
-    const clave = [
+    // Tupla serializada: unir con un separador permitiría que dos combinaciones distintas produjeran la misma llave.
+    const clave = JSON.stringify([
         metodo, endpoint, getAuthToken() ?? '', options.useAuth ?? true, options.logoutOn401 ?? '', options.proposito ?? 'pantalla',
         typeof window !== 'undefined' ? window.location.pathname : '',
-        JSON.stringify(options.headers ?? {}),
-    ].join('|');
+        options.headers ?? {},
+    ]);
     let enVuelo = getsEnVuelo.get(clave);
     if (!enVuelo) {
-        enVuelo = apiFetchDirecto(endpoint, options).finally(() => { getsEnVuelo.delete(clave); });
+        const peticion: Promise<unknown> = apiFetchDirecto(endpoint, options)
+            .finally(() => { if (getsEnVuelo.get(clave) === peticion) getsEnVuelo.delete(clave); });
+        enVuelo = peticion;
         getsEnVuelo.set(clave, enVuelo);
     }
     return enVuelo.then((data) => (data && typeof data === 'object' && typeof structuredClone === 'function'

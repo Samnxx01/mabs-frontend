@@ -1,5 +1,6 @@
 import { apiFetch } from '@/app/services/api';
 import { leerProp } from '@/app/services/comun/objetoAbierto';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 
 const BASE = '/api/bloqueos-formulario';
 
@@ -79,3 +80,5 @@ const formularioBloqueoService = {
 };
 
 export default formularioBloqueoService;
+
+registrarCacheSesion(() => { listaCache = null; });

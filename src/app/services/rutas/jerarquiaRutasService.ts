@@ -1,6 +1,7 @@
 /** Jerarquía Suite/Módulo/Formulario/SubFormulario basada en countertiponodorutas. */
 import { apiFetch, resolveSeguridadRutasFetchOptions } from '../api';
 import type { JerarquiaOpcionesCounterResponse, SincronizarJerarquiaCounterResult } from './rutasApiTipos';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
@@ -61,3 +62,5 @@ export const migrarJerarquiaCounter = async (): Promise<{
   message?: string;
   data?: SincronizarJerarquiaCounterResult;
 }> => sincronizarJerarquiaCounter();
+
+registrarCacheSesion(() => _jerarquiaOpcionesCache.clear());

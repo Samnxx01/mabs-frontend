@@ -4,6 +4,7 @@ import { fetchGobernanzaCached, gobernanzaApiCacheKey, invalidateGobernanzaApiCa
 import { canonicalGobernanzaTipoSection } from '@/app/services/gobernanza/support/gobernanzaModuloTipoDefaults';
 import { getAccionesCatalogo, type AccionOption } from '@/app/services/routesService';
 import type { GobernanzaApiConsumoSyncData, GobernanzaApiConsumoSyncResponse, GobernanzaFormularioDetalleResponse, GobernanzaModuloFiltrosOpcionesResponse, GobernanzaModuloMenuResponse, GobernanzaModuloOperativoResponse, GobernanzaModuloRutasOpcionesResponse, GobernanzaModulosCatalogoResponse, GobernanzaModuloSembrarResponse, GobernanzaModuloTipoApi, GobernanzaModuloTiposResponse, } from '@/app/types/gobernanza/support/gobernanzaModuloApiTypes';
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
 const CATALOGO_PATH = '/api/config/global/gobernanza/modulos/catalogo';
 const BOTONES_CATALOGO_PATH = '/api/config/global/gobernanza/botones/catalogo';
 const CONFIGS_PATH = '/api/config/global/gobernanza/modulos/configs';
@@ -19,6 +20,9 @@ const TIPOS_PATH = '/api/config/global/gobernanza/modulos/tipos';
 const TIPOS_SECTIONS_PATH = '/api/config/global/gobernanza/modulos/tipos/sections';
 const TIPOS_UPSERT_PATH = '/api/config/global/gobernanza/modulos/tipos/upsert';
 let parametrizacionUiMemory: GobernanzaParametrizacionUi | null = null;
+/** Cambia con la sesión: una respuesta pedida por la sesión anterior no repuebla la memoria. */
+let generacionSesion = 0;
+registrarCacheSesion(() => { generacionSesion += 1; parametrizacionUiMemory = null; });
 export function seedGobernanzaParametrizacionUiCache(ui: GobernanzaParametrizacionUi | null | undefined): void {
     if (ui && typeof ui === 'object') {
         parametrizacionUiMemory = ui;
@@ -71,6 +75,7 @@ export async function fetchGobernanzaModuloOperativo(opts: string | FetchGoberna
     if (tipoSection)
         params.set('tipoSection', tipoSection);
     const url = `${OPERATIVO_PATH}?${params.toString()}`;
+    const generacion = generacionSesion;
     const payload = await fetchGobernanzaCached(gobernanzaApiCacheKey({
         operativo: true,
         section,
@@ -91,7 +96,7 @@ export async function fetchGobernanzaModuloOperativo(opts: string | FetchGoberna
         throw new Error(msg);
     }
     const response = payload as GobernanzaModuloOperativoResponse;
-    seedGobernanzaParametrizacionUiCache(response.parametrizacionUi);
+    if (generacion === generacionSesion) seedGobernanzaParametrizacionUiCache(response.parametrizacionUi);
     return response;
 }
 /** GET conjuntos UI (ocultar panel, reglas, jerarquía…) desde gobernanzaModuloConfigs. */
@@ -99,6 +104,7 @@ export async function fetchGobernanzaParametrizacionUi(): Promise<import('@/app/
     if (parametrizacionUiMemory) {
         return parametrizacionUiMemory;
     }
+    const generacion = generacionSesion;
     const payload = await fetchGobernanzaCached('parametrizacion-ui', async () => apiFetch(PARAMETRIZACION_UI_PATH, {
         method: 'GET',
         cache: 'no-store',
@@ -117,7 +123,7 @@ export async function fetchGobernanzaParametrizacionUi(): Promise<import('@/app/
     if (!ui || typeof ui !== 'object') {
         throw new Error('Respuesta de parametrización UI inválida');
     }
-    seedGobernanzaParametrizacionUiCache(ui as GobernanzaParametrizacionUi);
+    if (generacion === generacionSesion) seedGobernanzaParametrizacionUiCache(ui as GobernanzaParametrizacionUi);
     return ui as import('@/app/config/gobernanza/support/gobernanzaParametrizacionUi').GobernanzaParametrizacionUi;
 }
 /** GET crudo de gobernanzaModuloConfigs por sección. */

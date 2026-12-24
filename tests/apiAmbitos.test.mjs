@@ -7,7 +7,7 @@ let codigo = ts.transpileModule(fs.readFileSync(new URL('../src/app/services/api
 codigo = codigo.replace(/^import[\s\S]*?from ['"][^'"]+['"];$/gm, '').replaceAll('import.meta.env', '({ PROD: false })');
 globalThis.__axiosAmbitos = axios;
 globalThis.__validarHost = async () => {};
-const stubs = 'const axios=globalThis.__axiosAmbitos; const AUTH_COOKIE_MODE=true; const TOKEN_CENTINELA="cookie";'+
+const stubs = 'const registrarCacheSesion=()=>{}; const axios=globalThis.__axiosAmbitos; const AUTH_COOKIE_MODE=true; const TOKEN_CENTINELA="cookie";'+
 'const getAuthToken=()=>globalThis.__ambitoToken; const haySesion=()=>Boolean(getAuthToken()); const getCsrfToken=()=>"csrf-test";'+
 'const guardarCsrfToken=()=>{}; const limpiarSesion=()=>{}; const actualizarAutoVinculoDesdeRespuesta=()=>{}; const invalidateSplashLogoCache=()=>{};'+
 'const registrarRedireccion=()=>{}; const reportarPeticionLentaFrontend=()=>{}; const guardarAvisoRedireccion=()=>{};'+

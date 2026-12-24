@@ -1,4 +1,4 @@
-import { DATOS_FACTURACION_INVITADO_KEY } from './billingStorageKey';
+import { DATOS_FACTURACION_INVITADO_KEY, PROGRESO_FACTURACION_KEY } from './billingStorageKey';
 import type { DatosFacturacionInvitado } from '@/app/types/carrito/datosFacturacion';
 
 import { clearCheckoutConfirmacion } from '@/app/types/checkoutConfirmacion';
@@ -206,6 +206,19 @@ export function clearCartLocalCaches(): void {
     localStorage.removeItem(CART_IMAGES_KEY);
     localStorage.removeItem(CART_COLORS_KEY);
     localStorage.removeItem(CART_COLOR_QTY_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Al salir un usuario de la sesión: borra sus datos de compra (tercero, facturación, confirmación y carrito de pago).
+ * No se usa cuando un invitado inicia sesión, para no interrumpir la compra que está haciendo.
+ */
+export function clearDatosPrivadosCheckout(): void {
+  clearCheckoutSessionCompleta();
+  try {
+    sessionStorage.removeItem(PROGRESO_FACTURACION_KEY);
   } catch {
     /* ignore */
   }

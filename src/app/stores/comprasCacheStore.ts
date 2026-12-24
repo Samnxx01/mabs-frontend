@@ -12,6 +12,8 @@
  * Regla de capas: este archivo NO llama HTTP; recibe el `fetcher` (un método de un service) desde el hook.
  * EN: Keyed cache store with single-flight, prefix invalidation (stale-while-revalidate) and optimistic rollback.
  */
+import { registrarCacheSesion } from '@/app/services/sesion/cachesSesion';
+
 
 /** Entrada inmutable de la caché: se reemplaza (nueva referencia) en cada cambio para `useSyncExternalStore`. */
 export interface EntradaCache<T = unknown> {
@@ -47,6 +49,7 @@ class ComprasCacheStore {
   private readonly enVuelo = new Map<string, { promesa: Promise<unknown>; control: AbortController }>();
   private readonly retenciones = new Map<string, number>();
   private readonly escuchas = new Set<Escucha>();
+  private generacion = 0;
 
   /** Suscripción para `useSyncExternalStore`. @returns función que cancela la suscripción. */
   suscribir = (escucha: Escucha): (() => void) => {
@@ -84,15 +87,18 @@ class ComprasCacheStore {
     const previa = this.enVuelo.get(clave);
     if (previa) return previa.promesa as Promise<T>;
     const control = new AbortController();
+    const generacion = this.generacion;
     this.escribir(clave, { cargando: true, error: null });
     const promesa = fetcher(control.signal)
       .then((data) => {
+        if (generacion !== this.generacion) return data;
         // Si la clave se invalidó mientras volaba la petición, el dato podría ser viejo: se marca obsoleta de nuevo.
         const invalidadaEnVuelo = this.enVuelo.get(clave)?.control !== control;
         this.escribir(clave, { data, cargando: false, obsoleta: invalidadaEnVuelo, ts: Date.now(), error: null });
         return data;
       })
       .catch((error: unknown) => {
+        if (generacion !== this.generacion) throw error;
         this.escribir(clave, control.signal.aborted ? { cargando: false } : { cargando: false, error });
         throw error;
       })
@@ -123,6 +129,15 @@ class ComprasCacheStore {
     this.notificar();
   }
 
+  /** Borra todo y cancela lo que esté en vuelo (cambio de sesión): nada de la sesión anterior vuelve a escribirse. */
+  vaciar(): void {
+    this.generacion += 1;
+    for (const { control } of this.enVuelo.values()) control.abort();
+    this.enVuelo.clear();
+    this.entradas.clear();
+    this.notificar();
+  }
+
   /** Reemplaza el dato de una clave con una función pura. @returns función de rollback al dato previo. */
   actualizarOptimista<T>(clave: string, actualizar: (previo: T) => T): () => void {
     const previa = this.entradas.get(clave) as EntradaCache<T> | undefined;
@@ -146,6 +161,7 @@ class ComprasCacheStore {
 
 /** Instancia única del store del módulo de compras. */
 export const comprasCacheStore = new ComprasCacheStore();
+registrarCacheSesion(() => comprasCacheStore.vaciar());
 
 /** Prefijos de clave por dominio (única fuente; los hooks y la invalidación usan estas constantes). */
 export const CLAVES_COMPRAS = {
