@@ -7,7 +7,7 @@ import MarcadorConsumoVista from './MarcadorConsumoVista';
 import { registeredComponentRoute, rutaVistaConsumidora } from './registeredComponentRoute';
 import { getPrivateHomeRoute, normalizeAdminRouteComponent, readCachedPrivateHomeRoute } from '@/app/services/routeService';
 import { registrarRedireccion } from '@/app/router/redireccionDiagnostico';
-import { flattenRouteConfigs } from '@/app/router/hooks/layoutRoutesTipos';
+import { flattenRouteConfigs, separarRutasFueraDelPadre } from '@/app/router/hooks/layoutRoutesTipos';
 import { getGovernedPublicHomePath } from '@/app/services/governedNavigation';
 import { persistHybridSpaPath } from '@/app/services/api';
 import { toast } from 'react-toastify';
@@ -298,16 +298,25 @@ function RedireccionRegistrada({ to, origen, detalle }: { to: string; origen: st
 
 function AdminEntryRedirect({ source = 'entrada', rutasAutorizadas = [] }: { source?: string; rutasAutorizadas?: string[] }): ReactElement {
     const { pathname } = useLocation();
+    // La lista llega como arreglo nuevo en cada render: se lee por ref para avisar una sola vez por ruta.
+    const autorizadasRef = useRef(rutasAutorizadas);
+    useEffect(() => { autorizadasRef.current = rutasAutorizadas; });
     useEffect(() => {
+        const autorizadas = autorizadasRef.current;
         // La entrada normal a /admin no es un error; solo se avisa cuando la pantalla no existe o no esta autorizada.
         if (source === 'entrada') return;
         // `consolaPrivada` solo deja pasar esta etiqueta y códigos de motivo conocidos; la ruta y las rutas autorizadas
         // quedan en memoria: mabsDiagnostico.ultimaRedireccion().
         console.warn('[ACCESO-DENEGADO]', { motivo: 'VISTA_NO_REGISTRADA' });
-        toast.warning('La pantalla solicitada no está disponible para tu usuario. Te redirigimos al inicio.', {
+        // La ruta pedida se muestra en el aviso (la consola oculta los datos): es la dirección que el propio usuario abrió.
+        const ultimoTramo = pathname.split('/').filter(Boolean).pop() ?? '';
+        const parecidas = ultimoTramo
+            ? autorizadas.filter((ruta) => ruta.toLowerCase().includes(ultimoTramo.toLowerCase())).slice(0, 3)
+            : [];
+        toast.warning(`La pantalla solicitada no está disponible para tu usuario. Te redirigimos al inicio. Ruta: ${pathname} · autorizadas: ${autorizadas.length} · registradas parecidas: ${parecidas.length ? parecidas.join(' | ') : 'ninguna'}`, {
             toastId: 'redireccion-' + source,
         });
-    }, [source]);
+    }, [source, pathname]);
     return (
         <RedireccionRegistrada
             to="/public/render/home"
@@ -377,7 +386,19 @@ export default function LayoutRoutes(): ReactElement {
     <DynamicRouteFallback routePath={route.path} componentName={route.component} />
   );
 
+  /**
+   * Registra las rutas dinámicas. El menú agrupa por suite → módulo → formulario → subformulario, pero la URL
+   * de cada vista es su path propio: las que cuelgan de un padre con otro prefijo se registran al nivel raíz
+   * con su path completo (React Router solo anida rutas cuyo path empieza por el del padre). Aplica a todos
+   * los grupos (panel, públicas, auth, híbridas), no solo a una vista.
+   */
   const renderRoutes = (routes: RouteConfig[], parentPath = '', prefijoVista = ''): ReactElement[] => {
+    if (parentPath) return renderNivelRutas(routes, parentPath, prefijoVista);
+    const { arbol, separadas } = separarRutasFueraDelPadre(routes);
+    return [...renderNivelRutas(arbol, '', prefijoVista), ...renderNivelRutas(separadas, '', prefijoVista)];
+  };
+
+  const renderNivelRutas = (routes: RouteConfig[], parentPath = '', prefijoVista = ''): ReactElement[] => {
     return routes.map(route => {
       const normalizedParentPath = String(parentPath || '').replace(/^\/+|\/+$/g, '');
       const normalizedRoutePath = String(route.path || '').replace(/^\/+|\/+$/g, '');

@@ -7,6 +7,7 @@ import { getAuthToken } from '@/app/services/sesionService';
 import { normalizeRoutePath, toRelativeRoutePath } from '../routePathNormalizer';
 import { filterTreeByAllowedRoutes } from './arbolAdmin';
 import { isAdminLayout } from './clasificacionRutas';
+import { registrarDatoDiagnostico } from '@/app/router/redireccionDiagnostico';
 import { herenciaTenantCancelada, resolveAdminActorTipoFromToken } from './contextoActorRutas';
 import type { AdminActorTipo, AdminNavTreeItem, HerenciaAdminPermitida, HerenciaUsuarioResponse, RouteCatalogRow } from './rutasTipos';
 
@@ -140,6 +141,7 @@ export const fetchSaPuedeBypassHerencia = async (): Promise<boolean | null> => {
         }).then((res: { data?: { saPuedeBypassHerencia?: boolean | null } } | null) => {
             const raw = res?.data?.saPuedeBypassHerencia;
             const value = typeof raw === 'boolean' ? raw : null;
+            registrarDatoDiagnostico('saPuedeBypassHerencia', { valor: value, respuestaCruda: raw ?? null, hora: new Date().toISOString() });
             // No restaurar permisos anteriores si cambió la sesión durante la consulta.
             if (_saPuedeBypassHerenciaPending === task) {
                 _saPuedeBypassHerenciaCache = { at: Date.now(), value };

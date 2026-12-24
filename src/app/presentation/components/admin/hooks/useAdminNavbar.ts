@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTheme } from 'next-themes';
+import { useTheme } from '@/app/providers/TemaProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useVersionContenidoPublico } from '@/app/hooks/branding/useVersionContenidoPublico';
 import { useMenuSostenido } from '@/app/hooks/useMenuSostenido';

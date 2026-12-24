@@ -11,6 +11,20 @@
   <meta name="google" content="notranslate" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
+  <!-- Tema claro/oscuro antes del primer pintado (cookie `theme`; sin cookie, el del sistema). Sin script en React. -->
+  <script>
+(function () {
+  try {
+    var m = document.cookie.match(/(?:^|; )theme=([^;]*)/);
+    var t = m ? decodeURIComponent(m[1]) : 'system';
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    var r = document.documentElement;
+    r.classList.add(t);
+    r.style.colorScheme = t;
+  } catch (e) {}
+})();
+  </script>
+
   <!--
     Sync con ColorUtils.aplicarPaletaEnApp + DEFAULT_COLORES_APP (fallback si aún no carga el bundle).
     Sobrescribe las variables antes del primer paint post–CSS crítico.

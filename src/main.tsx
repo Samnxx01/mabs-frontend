@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 import LoadingProvider from './app/providers/LoadingProvider.jsx';
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider } from '@/app/providers/TemaProvider';
 import { sincronizarPaletaAlArrancar } from '@/app/bootstrap/sincronizarPaletaBootstrap';
 import { instalarGuardiaDominios } from '@/app/services/dominiosPermitidosService';
 import { reportarErrorFrontend, registrarEntornoNewRelic } from '@/app/observability/newRelicBrowser';
@@ -72,7 +72,7 @@ const root = createRoot(rootElement, {
 
 root.render(
   <StrictMode>
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider defaultTheme="system">
       <LoadingProvider>
         <App />
       </LoadingProvider>

@@ -1,5 +1,6 @@
-/** Tema claro/oscuro: estado del documento y preferencia guardada. */
+/** Tema claro/oscuro: estado del documento y preferencia guardada (cookie `theme`). */
 import { useState } from 'react';
+import { guardarTema } from '@/app/providers/TemaProvider';
 
 export type Tema = 'light' | 'dark';
 
@@ -12,7 +13,7 @@ export function useTema() {
   const toggleTheme = (): void => {
     const nuevo: Tema = theme === 'light' ? 'dark' : 'light';
     document.documentElement.classList.toggle('dark', nuevo === 'dark');
-    localStorage.setItem('theme', nuevo);
+    guardarTema(nuevo);
     setTheme(nuevo);
   };
 

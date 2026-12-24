@@ -15,6 +15,7 @@ import {
 import { resolveAdminActorTipoFromToken } from './contextoActorRutas';
 import { debeAplicarFiltroHerenciaSuperAdmin, getHerenciaAdminPermitida } from './herenciaAdmin';
 import { getAdminSidebarTreeWithContext } from './sidebarAdmin';
+import { registrarDatoDiagnostico } from '@/app/router/redireccionDiagnostico';
 import type { AdminNavTreeItem, AdminRouteConfig, AuthorizedRoutes, RouteCatalogRow } from './rutasTipos';
 
 /**
@@ -92,6 +93,24 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
             const hasHerenciaAdmin = herencia.idsPermitidos.size > 0 || herencia.pathsPermitidos.size > 0;
             const aplicarHerencia = await debeAplicarFiltroHerenciaSuperAdmin(actorTipo, herencia.tieneAsignacion);
             const filtrarPorHerencia = aplicarHerencia;
+            registrarDatoDiagnostico('calculoRutasAdmin', {
+                actorTipo,
+                filtraPorHerencia: filtrarPorHerencia,
+                tieneHerenciaEnApi: herencia.tieneAsignacion,
+                vistasEnHerenciaApi: herencia.idsPermitidos.size,
+                filasCatalogoAdmin: adminCatalogRows.length,
+                filasCatalogoAdminActivas: adminSource.length,
+                catalogoIncluyeNotas: adminCatalogRows.some((r) => /notas-debido-y-credito/i.test(String(r.path || ''))),
+                herenciaIncluyeNotas: Array.from(herencia.pathsPermitidos).some((p) => /notas-debido-y-credito/i.test(p)),
+                nodosArbolSidebar: tree.length,
+                filasExcluidasDelCatalogo: adminCatalogRows
+                    .filter((r) => !(r.estadoRuta && isAdminLayout(r.layout)))
+                    .map((r) => ({ path: r.path, estadoRuta: r.estadoRuta, layout: r.layout })),
+                filaNotas: adminCatalogRows
+                    .filter((r) => /notas-debido-y-credito/i.test(String(r.path || '')))
+                    .map((r) => ({ path: r.path, estadoRuta: r.estadoRuta, layout: r.layout, component: r.component })),
+                hora: new Date().toISOString(),
+            });
             let adminFiltrado = filtrarPorHerencia
                 ? adminSource.filter((r) => {
                     const routeIds = [r._id, r.iud]
@@ -181,6 +200,27 @@ export const getAuthorizedRoutes = async (): Promise<AuthorizedRoutes> => {
 
         }
 
+        /** Ubicación de una ruta dentro del árbol registrado: 'raiz' si es de primer nivel o el path de su padre. */
+        const ubicarEnArbol = (patron: RegExp): string | null => {
+            let ubicacion: string | null = null;
+            const recorrer = (items: AdminRouteConfig[], padre: string): void => {
+                items.forEach((item) => {
+                    if (patron.test(String(item.path || ''))) ubicacion = padre;
+                    if (Array.isArray(item.children)) recorrer(item.children, String(item.path || ''));
+                });
+            };
+            recorrer(adminRoutes, 'raiz');
+            return ubicacion;
+        };
+        registrarDatoDiagnostico('resultadoRutasAdmin', {
+            notasUbicadaBajo: ubicarEnArbol(/notas-debido-y-credito\/?$/i),
+            conceptosUbicadaBajo: ubicarEnArbol(/configuracion-de-conceptos\/?$/i),
+            totalAdminRoutes: flattenAdminRoutes(adminRoutes).length,
+            notasEnAdminRoutes: flattenAdminRoutes(adminRoutes).some((r) => /notas-debido-y-credito\/?$/i.test(String(r.path || ''))),
+            conceptosEnAdminRoutes: flattenAdminRoutes(adminRoutes).some((r) => /configuracion-de-conceptos\/?$/i.test(String(r.path || ''))),
+            rutasNotasYConceptos: flattenAdminRoutes(adminRoutes).map((r) => r.path).filter((p) => /notas|conceptos/i.test(String(p || ''))),
+            totalPrivateStandalone: privateStandaloneRoutes.length,
+        });
         return { publicRoutes, authRoutes, adminRoutes, privateStandaloneRoutes, hybridStorefrontRoutes, hybridAdminShellRoutes, warnings };
 
     } catch (error) {
