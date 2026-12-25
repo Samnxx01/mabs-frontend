@@ -92,13 +92,30 @@ export interface CrearNotaAjusteInput {
   fechaEmision?: string;
 }
 
+/**
+ * Códigos DIAN de concepto de corrección (Anexo Técnico v1.9). El mismo número significa cosas distintas según la naturaleza,
+ * por eso la etiqueta muestra ambos significados; el backend valida la pareja naturaleza + código.
+ * EN: DIAN correction concept codes; label shows the credit and debit meaning of each number.
+ */
+export const OPCIONES_CONCEPTO_DIAN: Array<{ valor: string; etiqueta: string }> = [
+  { valor: '1', etiqueta: '1 · Crédito: devolución parcial / Débito: intereses' },
+  { valor: '2', etiqueta: '2 · Crédito: anulación de factura / Débito: gastos por cobrar' },
+  { valor: '3', etiqueta: '3 · Crédito: rebaja o descuento / Débito: cambio del valor' },
+  { valor: '4', etiqueta: '4 · Crédito: ajuste de precio / Débito: otros' },
+  { valor: '5', etiqueta: '5 · Crédito: otros (no válido en débito)' },
+];
+
 /** Formularios de concepto (pantalla 4, §9.3): mismo formato que los catálogos de devolución. */
 export const CAMPOS_CONCEPTO_NOTA: CampoCatalogo[] = [
   { nombre: 'codigo', etiqueta: 'Código', tipo: 'texto', requerido: true },
   { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
   { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'texto' },
   { nombre: 'naturaleza', etiqueta: 'Naturaleza', tipo: 'texto', requerido: true, opciones: [{ valor: 'CREDITO', etiqueta: 'Crédito' }, { valor: 'DEBITO', etiqueta: 'Débito' }] },
-  { nombre: 'conceptoDianCodigo', etiqueta: 'Código de concepto DIAN', tipo: 'texto', requerido: true },
+  {
+    nombre: 'conceptoDianCodigo', etiqueta: 'Código de concepto DIAN', tipo: 'texto', requerido: true,
+    ayuda: 'Anexo técnico DIAN v1.9: crédito 1-5 (tabla 13.2.1), débito 1-4 (tabla 13.2.2). El 5 solo existe para crédito.',
+    opciones: OPCIONES_CONCEPTO_DIAN,
+  },
   { nombre: 'afectaCantidad', etiqueta: 'Afecta cantidad (kardex)', tipo: 'booleano' },
   { nombre: 'afectaCosto', etiqueta: 'Afecta costo', tipo: 'booleano' },
   { nombre: 'afectaImpuestos', etiqueta: 'Afecta impuestos', tipo: 'booleano' },
@@ -291,6 +308,41 @@ export async function obtenerResumenFactura(facturaProveedorId: string, signal?:
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudo cargar el resumen de la factura.');
   }
+}
+
+/**
+ * Arma las opciones del selector de concepto para un emisor: solo activos que admiten ese emisor, crédito primero,
+ * con la naturaleza visible en la etiqueta para no confundir una nota crédito con una débito. Función pura.
+ * EN: Builds concept select options for an issuer (active, issuer allowed, credit first, nature in the label).
+ * @param filas Conceptos tal como los entrega `listarConceptos`.
+ * @param emisor `EMPRESA` (nota de ajuste a documento soporte) o `PROVEEDOR` (XML importado).
+ */
+export function opcionesConceptoNota(filas: FilaCatalogo[], emisor: 'EMPRESA' | 'PROVEEDOR'): Array<{ valor: string; etiqueta: string }> {
+  const admite = (f: FilaCatalogo): boolean => {
+    const emisores = f.datos.emisoresPermitidos;
+    return !Array.isArray(emisores) || emisores.length === 0 || emisores.includes(emisor);
+  };
+  const orden = (n: unknown): number => (n === 'CREDITO' ? 0 : 1);
+  return filas
+    .filter((f) => f.activo && admite(f))
+    .sort((a, b) => orden(a.datos.naturaleza) - orden(b.datos.naturaleza) || String(a.datos.codigo ?? '').localeCompare(String(b.datos.codigo ?? '')))
+    .map((f) => ({
+      valor: String(f.datos.codigo ?? ''),
+      etiqueta: `${f.datos.naturaleza === 'DEBITO' ? 'Débito' : 'Crédito'} · ${String(f.datos.codigo ?? '')} · ${String(f.datos.nombre ?? '')}`,
+    }));
+}
+
+/**
+ * Carga los conceptos predeterminados de notas crédito y débito (semilla idempotente: crea lo que falta, no pisa ediciones).
+ * Endpoint: POST /api/inventario/compras/notas/config/conceptos/semilla — `{ ok, data: { dian, conceptos, totalPredeterminados } }`.
+ * Errores: ErrorCompras. Invalida la caché quien llama (hook useCargarPredeterminadosCompras).
+ */
+export function cargarConceptosPredeterminados(): Promise<{ creados: number; existentes: number }> {
+  return ejecutarAccionContable('notas-compra:conceptos:semilla', async (idempotencyKey) => {
+    const resp = await apiFetch(`${BASE}/config/conceptos/semilla`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO });
+    const c = leerProp(leerProp(resp, 'data'), 'conceptos');
+    return { creados: Number(leerProp(c, 'creados')) || 0, existentes: Number(leerProp(c, 'existentes')) || 0 };
+  });
 }
 
 /**

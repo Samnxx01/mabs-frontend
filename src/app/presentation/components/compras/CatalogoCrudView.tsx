@@ -29,6 +29,10 @@ interface Props {
   onGuardar: (id: string | null, valores: Record<string, unknown>) => Promise<boolean>;
   onAlternarActivo: (fila: FilaCatalogo) => void;
   onReintentar?: () => void;
+  /** Carga los valores predeterminados (semilla idempotente). Si se omite no se muestra el botón. */
+  onCargarPredeterminados?: () => void;
+  cargandoPredeterminados?: boolean;
+  mensajePredeterminados?: string;
 }
 
 /** Valor inicial de un campo a partir de la fila (o vacío al crear). */
@@ -76,9 +80,23 @@ export function CatalogoCrudView(p: Props): React.ReactElement {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="text-lg font-semibold">{p.titulo}</h2><p className="text-sm text-muted-foreground">{p.descripcion}</p></div>
-        <Button onClick={() => setEditando(null)} disabled={editando !== undefined}>Nuevo</Button>
+        <span className="flex gap-2">
+          {p.onCargarPredeterminados ? (
+            <Button variant="outline" onClick={p.onCargarPredeterminados} disabled={p.cargandoPredeterminados}>
+              {p.cargandoPredeterminados ? 'Cargando…' : 'Cargar predeterminados'}
+            </Button>
+          ) : null}
+          <Button onClick={() => setEditando(null)} disabled={editando !== undefined}>Nuevo</Button>
+        </span>
       </div>
       <BannerError mensaje={p.error} onReintentar={p.onReintentar} />
+      {p.mensajePredeterminados ? <p className="rounded-md border border-border bg-muted/40 p-3 text-sm" role="status">{p.mensajePredeterminados}</p> : null}
+      {!p.cargando && p.filas.length === 0 && p.onCargarPredeterminados && !p.mensajePredeterminados ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-border p-4 text-sm">
+          <span>Este catálogo está vacío. Cargue los valores predeterminados de devoluciones y notas crédito/débito; no modifica lo que ya exista.</span>
+          <Button onClick={p.onCargarPredeterminados} disabled={p.cargandoPredeterminados}>{p.cargandoPredeterminados ? 'Cargando…' : 'Cargar valores predeterminados'}</Button>
+        </div>
+      ) : null}
       {editando !== undefined ? <Formulario key={editando?.id ?? 'nuevo'} campos={p.campos} fila={editando} opcionesEstado={p.opcionesEstado ?? []} opcionesProveedor={p.opcionesProveedor ?? []} opcionesTipoProveedor={p.opcionesTipoProveedor ?? []} guardando={p.guardando} onGuardar={p.onGuardar} onCancelar={() => setEditando(undefined)} /> : null}
       {p.cargando ? <SkeletonFilas /> : (
         <DataTable

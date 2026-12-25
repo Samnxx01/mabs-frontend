@@ -515,6 +515,14 @@
         "path": "/api/config/permisos/listar/usu/tenant/libres"
       },
       {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/config/conceptos/semilla"
+      },
+      {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/admin"
       },
@@ -581,6 +589,14 @@
       {
         "method": "PATCH",
         "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/config/conceptos/semilla"
       }
     ],
     "ConfigDevolucionGeneral": [
@@ -629,6 +645,14 @@
       {
         "method": "PATCH",
         "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/config/conceptos/semilla"
       }
     ],
     "ConfigDevolucionPoliticas": [
@@ -689,6 +713,14 @@
       {
         "method": "PATCH",
         "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/config/conceptos/semilla"
       }
     ],
     "ConfigDevolucionTipos": [
@@ -715,6 +747,14 @@
       {
         "method": "PATCH",
         "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/config/conceptos/semilla"
       }
     ],
     "ConfigDevolucionTransiciones": [
@@ -741,6 +781,14 @@
       {
         "method": "PATCH",
         "path": "/api/inventario/compras/devoluciones/config/:id/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/notas/config/conceptos/semilla"
       }
     ],
     "ConfigWebhookBrevoPanel": [

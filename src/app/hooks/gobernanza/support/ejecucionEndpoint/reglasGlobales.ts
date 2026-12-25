@@ -13,7 +13,7 @@ export function aplicarPermisosReglasGlobales(endpoint: EndpointSpec, solicitud:
     const { body } = solicitud;
     const { vistasCatalogo } = getPermisosCatalog(endpoint.id);
     const selected = getCatalogSelection(endpoint.id);
-    const vistasBase = selected.vistas;
+    let vistasBase = selected.vistas;
     const accionesBase = selected.acciones;
     if (!vistasBase.length || !accionesBase.length) {
         throw new Error('Marca por check al menos una vista y una acción permitidas por el tenant padre');
@@ -25,9 +25,15 @@ export function aplicarPermisosReglasGlobales(endpoint: EndpointSpec, solicitud:
             // vistasCatalogo ya fue construido con aplicarTechoJerarquia aplicado; usarlo como
             // set permitido evita el mismatch raw-ObjectId vs iud-cifrado que causaba falsos positivos.
             const techoIds = new Set(vistasCatalogo.map((v) => v.id));
-            const fueraTecho = vistasBase.filter((vid: string) => !techoIds.has(vid) && !vistasCatalogo.some((v) => idsPermisoRefsCoinciden(v.id, vid)));
-            if (fueraTecho.length) {
-                throw new Error(`Vista(s) no permitidas por el techo del SA padre: ${fueraTecho.slice(0, 5).join(', ')}${fueraTecho.length > 5 ? '…' : ''}`);
+            const dentroDelTecho = vistasBase.filter((vid: string) => techoIds.has(vid) || vistasCatalogo.some((v) => idsPermisoRefsCoinciden(v.id, vid)));
+            // La selección se arrastra de la regla ya guardada (puede traer más vistas que el techo actual del SA) y
+            // el selector solo lista las del techo, así que esas vistas no se pueden desmarcar. El techo es un límite:
+            // lo que lo excede no se envía (nunca se amplía el alcance) y el guardado continúa con el resto.
+            if (dentroDelTecho.length !== vistasBase.length) {
+                vistasBase = dentroDelTecho;
+            }
+            if (!vistasBase.length) {
+                throw new Error('Ninguna de las vistas marcadas está permitida por el techo del SA padre');
             }
         }
     }

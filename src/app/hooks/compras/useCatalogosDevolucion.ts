@@ -12,6 +12,8 @@
  * - useCatalogosDevolucion: listarCatalogo('motivos') y ('tipos') con soloActivos, en paralelo al montar.
  * - useConceptosNotaActivos: notaCompraService#listarConceptos al montar; filtra los activos en el cliente.
  * - useCatalogoCrud: carga al montar; para transiciones pide transiciones y DESPUÉS estados (cascada). guardar y activar por acción.
+ * - useCargarPredeterminadosCompras: por acción del usuario, ejecutarSemilla y DESPUÉS cargarConceptosPredeterminados (cascada:
+ *   la segunda enlaza el tipo de movimiento que crea la primera); invalida toda la caché de catálogos.
  * - useConfigGeneralDevolucion: obtenerConfigGeneral al montar; guardarConfigGeneral, ejecutarSemilla y validarFlujo por acción.
  * Caché: stores/comprasCacheStore.ts, TTL 10 min. Limpieza: useConsultaCache libera la clave al desmontar.
  */
@@ -22,7 +24,7 @@ import {
   normalizarOrdenCatalogos,
   type ConfigGeneralDevolucion, type FilaCatalogo, type RecursoCatalogo, type ValidacionFlujo,
 } from '@/app/services/compras/catalogosDevolucionService';
-import { cambiarActivoConcepto, guardarConcepto, listarConceptos } from '@/app/services/compras/notaCompraService';
+import { cambiarActivoConcepto, cargarConceptosPredeterminados, guardarConcepto, listarConceptos, opcionesConceptoNota } from '@/app/services/compras/notaCompraService';
 import { ErrorCompras, traducirErrorCompras } from '@/app/services/compras/erroresComprasService';
 import { CLAVES_COMPRAS, comprasCacheStore } from '@/app/stores/comprasCacheStore';
 import { useConsultaCache } from './useConsultaCache';
@@ -44,9 +46,11 @@ export function useOpcionesProveedores() {
 }
 
 /** Conceptos de nota activos para selects (importar XML / nota de ajuste). */
-export function useConceptosNotaActivos() {
+export function useConceptosNotaActivos(emisor: 'EMPRESA' | 'PROVEEDOR' = 'PROVEEDOR') {
   const c = useConsultaCache<FilaCatalogo[]>(claveCatalogo('conceptos-nota:lista'), (s) => listarConceptos({}, s), { ttlMs: TTL_CATALOGO_MS });
-  return { conceptos: (c.data ?? []).filter((x) => x.activo), cargando: c.cargando };
+  const filas = c.data ?? [];
+  // `opciones`: solo los que admiten el emisor, crédito primero y con la naturaleza en la etiqueta.
+  return { conceptos: filas.filter((x) => x.activo), opciones: opcionesConceptoNota(filas, emisor), cargando: c.cargando };
 }
 
 /** Funciones que describen de dónde sale/dónde se guarda un catálogo (devolución o conceptos de nota). */
@@ -129,6 +133,32 @@ const fuentesPorRecurso = (recurso: RecursoCatalogo): FuentesCatalogo => {
 /** CRUD de un catálogo de devolución por nombre de recurso. */
 export function useCatalogoDevolucionCrud(recurso: RecursoCatalogo) {
   return useCatalogoCrud(fuentesPorRecurso(recurso));
+}
+
+/**
+ * Botón «Cargar valores predeterminados» de los catálogos vacíos (devolución y conceptos de nota).
+ * Corre primero la semilla de devolución (estados DEVOLUCION_COMPRA/NOTA_COMPRA, transiciones, motivos, tipos, tipo de
+ * movimiento) y luego la de conceptos crédito/débito, que enlaza ese tipo de movimiento. Ambas son idempotentes.
+ * EN: Loads default return catalogs and purchase-note concepts, in order; both seeds are idempotent.
+ */
+export function useCargarPredeterminadosCompras() {
+  const [cargandoPredeterminados, setCargando] = useState(false);
+  const [mensajePredeterminados, setMensaje] = useState('');
+  const [errorPredeterminados, setError] = useState<ErrorCompras | null>(null);
+  const cargarPredeterminados = useCallback(async (): Promise<void> => {
+    setCargando(true); setError(null); setMensaje('');
+    try {
+      await ejecutarSemilla();
+      const conceptos = await cargarConceptosPredeterminados();
+      setMensaje(`Valores predeterminados cargados. Conceptos de nota nuevos: ${conceptos.creados}; ya existentes: ${conceptos.existentes}. Lo que ya existía no se modificó.`);
+    } catch (e) {
+      setError(traducirErrorCompras(e));
+    } finally {
+      comprasCacheStore.invalidar(CLAVES_COMPRAS.catalogos);
+      setCargando(false);
+    }
+  }, []);
+  return { cargarPredeterminados, cargandoPredeterminados, mensajePredeterminados, errorPredeterminados };
 }
 
 /** Configuración general (§3.6) + semilla + validación del flujo. */

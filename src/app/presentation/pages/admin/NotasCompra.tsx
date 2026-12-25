@@ -56,13 +56,13 @@ function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.
 
 function Importar({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
   const i = useImportarXmlNota();
-  const { conceptos } = useConceptosNotaActivos();
+  const { opciones: conceptos } = useConceptosNotaActivos('PROVEEDOR');
   return (
     <>
       <EncabezadoPantalla titulo="Importar XML de nota" descripcion="Valide el documento antes de registrarlo." />
       <Suspense fallback={<SkeletonFilas />}>
         <ImportarXmlNotaView
-          form={i.form} conceptos={conceptos.map((c) => ({ valor: String(c.datos.codigo ?? ''), etiqueta: `${c.datos.codigo} · ${c.datos.nombre}` }))}
+          form={i.form} conceptos={conceptos}
           validacion={i.validacion} resultado={i.resultado} error={i.error?.message} validando={i.validando} registrando={i.registrando}
           onCambiar={i.cambiar} onArchivo={(f) => void i.cargarArchivo(f)} onValidar={() => void i.validar()} onRegistrar={() => void i.registrar()}
           onCerrar={() => (i.resultado ? onAbrir(i.resultado.nota.id) : onCerrar())}
@@ -74,12 +74,12 @@ function Importar({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: s
 
 function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
   const a = useNotaAjuste(onAbrir);
-  const { conceptos } = useConceptosNotaActivos();
+  const { opciones: conceptos } = useConceptosNotaActivos('EMPRESA');
   return (
     <>
       <EncabezadoPantalla titulo="Nota de ajuste a documento soporte" descripcion="Emitida por la empresa; referencia la orden de compra." />
       <Suspense fallback={<SkeletonFilas />}>
-        <NotaAjusteView valores={a.valores} conceptos={conceptos.map((c) => ({ valor: String(c.datos.codigo ?? ''), etiqueta: `${c.datos.codigo} · ${c.datos.nombre}` }))} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
+        <NotaAjusteView valores={a.valores} conceptos={conceptos} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
       </Suspense>
     </>
   );

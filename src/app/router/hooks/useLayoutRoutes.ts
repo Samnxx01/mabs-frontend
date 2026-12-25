@@ -72,9 +72,11 @@ export function useLayoutRoutes() {
     }
 
     const loadRoutes = async (silent = false, permitirRedireccion = true): Promise<void> => {
+      if (!activo) return;
+      // Fuera del try: el catch también descarta respuestas de solicitudes viejas con este turno.
+      // Declarado dentro, el catch lanzaba ReferenceError y el error de carga nunca se mostraba.
+      const turno = ++solicitud;
       try {
-        if (!activo) return;
-        const turno = ++solicitud;
         const [routes, tagsRes] = await Promise.all([
           getAuthorizedRoutes(),
           usuarioKey ? resolveCurrentRouteMenuTags({ menuTipo: 'USER_DROPDOWN' })
@@ -205,6 +207,8 @@ export function useLayoutRoutes() {
     window.addEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
 
     return () => {
+      // Al cambiar de usuario o desmontar, las respuestas en vuelo ya no deben tocar el estado.
+      activo = false;
       if (refreshTimer) clearTimeout(refreshTimer);
       window.removeEventListener('admin-routes-updated', handleRoutesUpdated);
       window.removeEventListener(GOBERNANZA_BROWSER_EVENT, handleRoutesUpdated);
