@@ -113,7 +113,7 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
                                             ) : (
                                                 <div className="min-w-0 flex-1 basis-40">
                                                     <span className="break-words font-mono font-medium">{r.rol}</span>
-                                                    <p className="break-words text-xs text-muted-foreground">{corporativosPorId.get(normalizePublicIdForApi(r.tenantCorporativo))?.coporativo?.razon_social || (r.tenantCorporativo ? 'Corporativo asignado' : 'Sin corporativo: puedes asignarlo al editar')}</p>
+                                                    <p className="break-words text-xs text-muted-foreground">{corporativosPorId.get(normalizePublicIdForApi(r.tenantCorporativo || r.perfilCorporativo))?.coporativo?.razon_social || (r.tenantCorporativo || r.perfilCorporativo ?'Corporativo asignado' : 'Sin corporativo: puedes asignarlo al editar')}</p>
                                                 </div>
                                             )}
                                             {enEdicion && <Select value={corporativoEditado || undefined} onValueChange={setCorporativoEditado} disabled={ocupado}>
@@ -125,7 +125,7 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
                                             <div className="flex flex-wrap items-center gap-1 ml-auto">
                                                 {!enEdicion && !confirmando && (
                                                     <Badge variant="outline" className="text-xs">
-                                                        {r.tenantCorporativo ? 'Corporativo asignado' : 'Sin corporativo'}
+                                                        {r.tenantCorporativo || r.perfilCorporativo ? 'Corporativo asignado' : 'Sin corporativo'}
                                                     </Badge>
                                                 )}
                                                 {enEdicion ? (
@@ -153,7 +153,7 @@ export const RolesCorporativosModal = ({ open, onClose }: RolesCorporativosModal
                                                             className="h-7 w-7"
                                                             disabled={!id}
                                                             title={plataforma ? 'Rol de plataforma: renombrarlo puede afectar el login y la membresía' : 'Editar nombre'}
-                                                            onClick={() => { setEditandoId(id); setNombreEditado(r.rol); setCorporativoEditado(normalizePublicIdForApi(r.tenantCorporativo) || (corporativos.length === 1 ? resolveEntityPublicId(corporativos[0]) : '')); setConfirmarDesactivarId(null); }}
+                                                            onClick={() => { setEditandoId(id); setNombreEditado(r.rol); setCorporativoEditado(normalizePublicIdForApi(r.tenantCorporativo || r.perfilCorporativo) ||(corporativos.length === 1 ? resolveEntityPublicId(corporativos[0]) : '')); setConfirmarDesactivarId(null); }}
                                                             aria-label="Editar rol"
                                                         >
                                                             <Pencil className="h-3.5 w-3.5" />

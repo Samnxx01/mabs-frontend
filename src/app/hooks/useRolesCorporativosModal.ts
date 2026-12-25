@@ -15,6 +15,8 @@ interface RolCorporativo {
     iud?: string;
     rol: string;
     tenantCorporativo?: string | { _id?: string; iud?: string } | null;
+    /** Perfil publicado asociado cuando el rol no tiene tenant corporativo. */
+    perfilCorporativo?: string | { _id?: string; iud?: string } | null;
 }
 
 
