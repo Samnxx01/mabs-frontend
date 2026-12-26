@@ -1,4 +1,5 @@
-import { apiFetch, apiFetchPublic } from './api';
+import { apiFetch } from './api';
+import { haySesion } from './sesionService';
 
 export type TipoPersonaAdmin = {
   iud?: string;
@@ -33,9 +34,14 @@ export type ListarTiposPersonaAdminResultado = {
 };
 
 const tipoPersonaService = {
-  /** Público: usado por el formulario de terceros (puede correr en checkout sin sesión). */
+  /**
+   * Tipos de persona activos. Envía la sesión cuando existe, porque la vista que consume la API puede estar
+   * parametrizada como privada; sin sesión la consulta sigue siendo anónima. Un 401 no cierra la sesión.
+   */
   async listarActivos(): Promise<TipoPersonaAdmin[]> {
-    const response = await apiFetchPublic('/api/catalogos/tipos-persona/activos', { method: 'GET' });
+    const response = await apiFetch('/api/catalogos/tipos-persona/activos', {
+      method: 'GET', useAuth: haySesion(), logoutOn401: false,
+    });
     return (response?.data as TipoPersonaAdmin[]) || [];
   },
 

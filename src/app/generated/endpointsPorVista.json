@@ -10768,6 +10768,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/inventario/compras/documentos-referencia"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/compras/notas"
       },
       {
@@ -14775,6 +14779,18 @@
       {
         "method": "POST",
         "path": "/api/bloqueos-formulario/renovar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/documentos-referencia"
+      },
+      {
+        "method": "POST",
+        "path": "/api/inventario/compras/facturas-proveedor"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/facturas-proveedor/:id/pdf"
       },
       {
         "method": "GET",

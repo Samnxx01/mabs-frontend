@@ -23,6 +23,9 @@ export function useProveedores() {
   const [proveedorResponsabilidades, setProveedorResponsabilidades] = useState<InventarioProveedor | null>(null);
   const [proveedorEditar, setProveedorEditar] = useState<InventarioProveedor | null>(null);
   const [proveedorEliminar, setProveedorEliminar] = useState<InventarioProveedor | null>(null);
+  /** Modal de factura de proveedor (registro manual o con PDF). */
+  const [facturaAbierta, setFacturaAbierta] = useState<boolean>(false);
+  const avisarFacturaRegistrada = (mensaje: string): void => { toast.success(mensaje); };
 
   /** Lee los proveedores; quien la invoque decide si marca `loading` antes. */
   const leerProveedores = (): Promise<void> => inventarioService.listarProveedoresCompra()
@@ -102,5 +105,6 @@ export function useProveedores() {
     proveedorResponsabilidades, setProveedorResponsabilidades,
     proveedorEditar, setProveedorEditar, proveedorEliminar, setProveedorEliminar,
     cargarProveedores, guardarProveedor, actualizarProveedor, eliminarProveedor,
+    facturaAbierta, setFacturaAbierta, avisarFacturaRegistrada,
   };
 }

@@ -16,10 +16,11 @@
  *   Prefetch del detalle al pasar el cursor por una fila (TTL 30 s).
  */
 import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useConceptosNotaActivos } from '@/app/hooks/compras/useCatalogosDevolucion';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
+import { useSelectorDocumentoCompra } from '@/app/hooks/compras/useFacturaProveedor';
 import { useImportarXmlNota, useNotaAjuste, useNotaCompra, useNotasCompra, useResumenFactura } from '@/app/hooks/compras/useNotasCompra';
 import { EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
 import { NotaDetalleView } from '@/app/presentation/components/compras/NotaDetalleView';
@@ -75,11 +76,19 @@ function Importar({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: s
 function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
   const a = useNotaAjuste(onAbrir);
   const { opciones: conceptos } = useConceptosNotaActivos('EMPRESA');
+  const { cambiar } = a;
+  const elegirOrden = useCallback((ordenCompraId: string) => cambiar('ordenCompraId', ordenCompraId), [cambiar]);
+  const sel = useSelectorDocumentoCompra(elegirOrden);
   return (
     <>
       <EncabezadoPantalla titulo="Nota de ajuste a documento soporte" descripcion="Emitida por la empresa; referencia la orden de compra." />
       <Suspense fallback={<SkeletonFilas />}>
-        <NotaAjusteView valores={a.valores} conceptos={conceptos} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
+        <NotaAjusteView
+          selector={{
+            buscar: sel.buscar, onBuscar: sel.setBuscar, data: sel.data, cargando: sel.cargando, error: sel.error?.message,
+            elegido: sel.elegido, abierto: sel.abierto, onAbrir: () => sel.setAbierto(true), onElegir: sel.elegir, onLimpiar: sel.limpiar,
+          }}
+          valores={a.valores} conceptos={conceptos} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
       </Suspense>
     </>
   );

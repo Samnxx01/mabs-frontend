@@ -174,6 +174,8 @@ export const CLAVES_COMPRAS = {
   notasResumen: 'notas-compra:resumen:',
   notasTodo: 'notas-compra:',
   catalogos: 'catalogos-devolucion:',
+  /** Órdenes, recepciones y facturas de proveedor para los selectores de referencia. */
+  documentosReferencia: 'documentos-referencia-compra:',
   dianTodo: 'dian:',
   dianConfig: 'dian:config',
   dianVersiones: 'dian:versiones',

@@ -1,9 +1,10 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
-import { Building2, Mail, MapPin, Pencil, Phone, RefreshCcw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { Building2, FilePlus2, Mail, MapPin, Pencil, Phone, RefreshCcw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { nombreTipoProveedor, ubicacionProveedor } from '@/app/services/inventario/proveedoresFormService';
 import InventarioProveedorModal from './components/InventarioProveedorModal';
 import ProveedorResponsabilidadesModal from './components/ProveedorResponsabilidadesModal';
+import FacturaProveedorModal from '@/app/presentation/components/compras/FacturaProveedorModal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,7 @@ export default function Proveedores(): React.ReactElement {
     proveedorResponsabilidades, setProveedorResponsabilidades,
     proveedorEditar, setProveedorEditar, proveedorEliminar, setProveedorEliminar,
     cargarProveedores, guardarProveedor, actualizarProveedor, eliminarProveedor,
+    facturaAbierta, setFacturaAbierta, avisarFacturaRegistrada,
   } = useProveedores();
 
   return (
@@ -30,6 +32,10 @@ export default function Proveedores(): React.ReactElement {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="button" variant="outline" onClick={() => setFacturaAbierta(true)} disabled={loading}>
+            <FilePlus2 className="mr-2 h-4 w-4" />
+            Factura de proveedor
+          </Button>
           <Button type="button" variant="outline" onClick={() => void cargarProveedores()} disabled={loading || saving}>
             <RefreshCcw className="mr-2 h-4 w-4" />
             Actualizar
@@ -153,6 +159,12 @@ export default function Proveedores(): React.ReactElement {
         </CardContent>
       </Card>
 
+      <FacturaProveedorModal
+        abierto={facturaAbierta}
+        proveedores={proveedores}
+        onCerrar={() => setFacturaAbierta(false)}
+        onRegistrada={avisarFacturaRegistrada}
+      />
       <ProveedorResponsabilidadesModal
         open={Boolean(proveedorResponsabilidades)}
         onOpenChange={(open) => {
