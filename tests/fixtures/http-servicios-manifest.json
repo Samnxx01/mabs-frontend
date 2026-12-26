@@ -842,7 +842,7 @@
     "type": "any"
    }
   ],
-  "originalArgs": "`/api/seguridad/pruebas/actualizar/registro/${id}`, { method: 'PUT', body: JSON.stringify(body) }"
+  "originalArgs": "`/api/seguridad/pruebas/actualizar/registro/${id}`, { method: 'PUT', body }"
  },
  {
   "service": "src/app/services/admin/usuarioHerenciaEstadoService.ts",

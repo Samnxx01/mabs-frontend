@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { mapearReciboEfectivo, type ReciboEfectivoVista } from '@/app/utils/carrito/reciboEfectivo';
 import carritoService from '@/app/services/carritoService';
 import productosService, { type BackendProducto } from '@/app/services/productosService';
 import inventarioService, { type StockActualItem } from '@/app/services/inventarioService';
@@ -9,7 +10,7 @@ import { getCarritoCatalogosFacturacion } from '@/app/services/admin/ventaManual
 import { useContenidoPublicoEnVivo } from '@/app/realtime/contenidoPublicoRealtime';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { conservarElementos } from '@/app/utils/conservarIgual';
-import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esMetodoEfectivo, filtrarProductosPorTexto, tiposDocumentoDePersona, money, Props } from './ventaManualModalTipos';
+import { Linea, ImpuestoLinea, ReferidorBypass, DepartamentoCatalogo, TipoDocumentoCatalogo, idProducto, esMetodoEfectivo, filtrarProductosPorTexto, tiposDocumentoDePersona, Props } from './ventaManualModalTipos';
 import { useAjustarAlCambiar } from '../../hooks/useAjustarAlCambiar';
 
 /**
@@ -59,6 +60,8 @@ export function useVentaManualModal(props: Props) {
   const [calculandoImpuestos, setCalculandoImpuestos] = useState(false);
 
   const [enlacePago, setEnlacePago] = useState<{ url: string; referencia: string } | null>(null);
+  /** Recibo del cambio tras confirmar en efectivo (modal aparte, sobrevive al cierre del formulario). */
+  const [reciboEfectivo, setReciboEfectivo] = useState<ReciboEfectivoVista | null>(null);
 
   const [cliente, setCliente] = useState({
     terceroId: '',
@@ -302,24 +305,8 @@ export function useVentaManualModal(props: Props) {
         efectivoRecibido: pagoYaRecibido ? recibido : undefined,
       });
       if (pagoYaRecibido) {
-        const mensaje = resp.data?.facturaId
-          ? `Factura ${resp.data.facturaId} creada y Kardex descontado.`
-          : 'Venta pagada procesada correctamente.';
-        const cambio = resp.data?.devolucion;
-        const resumen = resp.data?.desglose as { subtotal: number; descuento: number; totalImpuestos: number; total: number } | undefined;
-        const detallePago = resumen && typeof cambio === 'number'
-          ? [
-              mensaje,
-              'Antes de descuentos: ' + money.format(resumen.subtotal + resumen.descuento),
-              'Descuento: ' + money.format(resumen.descuento),
-              'Base sin impuestos: ' + money.format(resumen.total - resumen.totalImpuestos),
-              'Impuestos: ' + money.format(resumen.totalImpuestos),
-              'Total: ' + money.format(resumen.total),
-              'Recibido: ' + money.format(recibido),
-              'Devolución: ' + money.format(cambio),
-            ].join('\n')
-          : mensaje;
-        toast.success(detallePago, { autoClose: 15000, style: { whiteSpace: 'pre-line' } });
+        // El cambio, lo recibido y el token los devuelve el servidor (recibo guardado en ventapagosefectivo).
+        setReciboEfectivo(mapearReciboEfectivo(resp.data, recibido));
         onOpenChange(false);
         await onCreated();
         return;
@@ -476,5 +463,10 @@ export function useVentaManualModal(props: Props) {
     calculandoImpuestos,
     enlacePago,
     cliente,
+    reciboEfectivo,
+    cerrarReciboEfectivo: () => setReciboEfectivo(null),
+    copiarTokenEfectivo: () => {
+      if (reciboEfectivo?.token) void navigator.clipboard.writeText(reciboEfectivo.token).then(() => toast.success('Token copiado.'));
+    },
   };
 }

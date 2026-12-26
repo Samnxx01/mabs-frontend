@@ -59,6 +59,8 @@ export function UsuariosJerarquiaDialog({ isUserModalOpen, setIsUserModalOpen, u
                   value={userEditForm.rol}
                   onChange={(e) => setUserEditForm((p) => ({ ...p, rol: e.target.value }))}
                   placeholder="ADMIN_ROLE / USER_ROLE..."
+                  disabled={userEditForm.rolBloqueado}
+                  title={userEditForm.rolBloqueado ? 'No puedes cambiar tu propio rol.' : undefined}
                 />
               </div>
               <div>

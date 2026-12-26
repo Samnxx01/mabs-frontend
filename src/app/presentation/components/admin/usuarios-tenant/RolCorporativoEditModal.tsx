@@ -40,7 +40,7 @@ export const RolCorporativoEditModal = ({
     isUpdating = false,
     updateError,
 }: RolCorporativoEditModalProps): React.ReactElement => {
-    const { roles, loadingRoles, form, cambiarRol, cambiarPassword, bloqueo, handleSubmit } = useRolCorporativoEdit({
+    const { roles, loadingRoles, form, cambiarRol, cambiarPassword, bloqueo, rolBloqueado, handleSubmit } = useRolCorporativoEdit({
         open,
         onClose,
         usuario,
@@ -90,7 +90,7 @@ export const RolCorporativoEditModal = ({
                                     No hay roles corporativos configurados.
                                 </p>
                             ) : (
-                                <Select value={form.rol} onValueChange={cambiarRol}>
+                                <Select value={form.rol} onValueChange={cambiarRol} disabled={rolBloqueado}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Selecciona un rol" />
                                     </SelectTrigger>
@@ -102,6 +102,9 @@ export const RolCorporativoEditModal = ({
                                         ))}
                                     </SelectContent>
                                 </Select>
+                            )}
+                            {rolBloqueado && (
+                                <p className="text-xs text-muted-foreground">No puedes cambiar tu propio rol.</p>
                             )}
                         </div>
 

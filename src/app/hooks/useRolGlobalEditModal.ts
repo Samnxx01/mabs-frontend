@@ -4,6 +4,8 @@ import { listarRolesAdmin, listarRolesGlobalesTenantGlobalActivos } from '@/app/
 import { getJerarquiaUsuarios, getTenantsSuperAdmin, type TenantGlobalInfo, type TenantSuperAdminOption } from '@/app/services/tenantUsuariosService';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { esCuentaPropia } from '@/app/services/acceso/cuentaPropia';
 
 export interface RolGlobalEditModalProps {
     open: boolean;
@@ -89,6 +91,8 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
     // Usuario principal (padre) del que depende este usuario, si ya tiene uno: solo informativo.
     const [padreInfo, setPadreInfo] = useState<{ etiqueta: string } | null>(null);
     const usuarioId = resolveEntityPublicId(usuario);
+    const { user: sesion } = useAuth();
+    const rolBloqueado = esCuentaPropia(sesion, usuario);
     // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
     const bloqueo = useBloqueoFormulario('USUARIO_TENANT', normalizePublicIdForApi(usuarioId), open && Boolean(usuario));
     const usuarioRef = useRef(usuario);
@@ -238,7 +242,7 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
         if (!id) return;
 
         const body: Record<string, string> = {};
-        if (!usarRolesGlobales && form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
+        if (!rolBloqueado && !usarRolesGlobales && form.rol && form.rol !== (usuario?.rol ?? '')) body.rol = form.rol;
         if (form.password.trim()) body.password = form.password.trim();
         // Solo se envía si cambió: marcarlo quita la marca de principal a los demás del mismo rol y tenant.
         if (permitirUsuarioPrincipal && form.usuarioPrincipal !== (principalPersistido ?? Boolean(usuario?.usuarioPrincipalRol))) {
@@ -246,7 +250,8 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
         }
         // Siempre enviar el tenant seleccionado. Aunque visualmente sea el actual,
         // el backend debe poder reparar/materializar relaciones históricas faltantes.
-        if (esAlcanceSuperAdmin(scope) && form.parametrizarTenant && form.tenantDestinoId) {
+        // En la propia cuenta el tenant no se envía: cambiarlo cambiaría el rol y el servidor lo rechaza.
+        if (!rolBloqueado && esAlcanceSuperAdmin(scope) && form.parametrizarTenant && form.tenantDestinoId) {
             body.parametrizarTenant = 'true';
             body.tenantDestinoTipo = form.tenantDestinoTipo;
             if (form.tenantDestinoTipo === 'SA') {
@@ -258,13 +263,17 @@ export function useRolGlobalEditModal({ open, onClose, usuario, tenantGlobalActu
         }
 
         if (!Object.keys(body).length) return;
-        await onSave(normalizePublicIdForApi(id), body);
+        try {
+            await onSave(normalizePublicIdForApi(id), body);
+        } catch {
+            return; // Quien guarda ya muestra el motivo; el diálogo sigue abierto.
+        }
         onClose();
     };
 
     const tgLabel = tenantGlobalActual?.razon_social ?? tenantGlobalActual?.titulo ?? null;
 
-    return { roles, loadingRoles, loadingRolesGlobales, tenantsSuperAdmin, loadingTenants,
+    return { rolBloqueado, roles, loadingRoles, loadingRolesGlobales, tenantsSuperAdmin, loadingTenants,
         mostrarPassword, setMostrarPassword, padreInfo, form, setForm, bloqueo,
         usarRolesGlobales, rolesGlobalesDestino, handleSubmit, tgLabel };
 }

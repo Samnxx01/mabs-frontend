@@ -3,18 +3,19 @@ import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ChevronDown, ChevronRight, Download, Eye, Loader2, Mail, MapPin, ReceiptText, Truck, User } from 'lucide-react';
+import { Ban, ChevronDown, ChevronRight, Download, Eye, Loader2, Mail, MapPin, ReceiptText, Truck, User } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
 import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/governedActionCatalog';
 import { formatCOP, formatFecha, formatPorcentaje } from '../../hooks/pedidosAprobadosCarritoTipos';
 import { PedidosFacturaElectronicaBoton } from './PedidosFacturaElectronicaDialog';
 import { etiquetaEstadoDian, etiquetaMedioPago } from '@/app/services/carrito/facturaElectronicaEtiquetas';
+import { estadoAnulacion } from '@/app/utils/carrito/anulacionFactura';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
-type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'reenviarCorreoFactura' | 'pedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturaElectronicaLoadingId' | 'correoFacturaLoadingId' | 'facturaLoadingId' | 'estadosPedido' | 'actualizandoEstadoId'>;
+type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'abrirAnulacion' | 'reenviarCorreoFactura' | 'pedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturaElectronicaLoadingId' | 'correoFacturaLoadingId' | 'facturaLoadingId' | 'estadosPedido' | 'actualizandoEstadoId'>;
 
 /** Sección de Pedidos aprobados (PedidosTabla); solo pinta con el estado que le entrega `usePedidosAprobadosCarrito`. */
-export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, loading, qAplicada, expandidos, facturaElectronicaLoadingId, correoFacturaLoadingId, facturaLoadingId, estadosPedido, actualizandoEstadoId }: Props) {
+export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, loading, qAplicada, expandidos, facturaElectronicaLoadingId, correoFacturaLoadingId, facturaLoadingId, estadosPedido, actualizandoEstadoId }: Props) {
   return (
       <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground shadow-sm">
         <Table className="min-w-[1080px]">
@@ -323,6 +324,11 @@ export function PedidosTabla({ visualizarFactura, descargarFactura, actualizarEs
                                 ) : null}
                               </p>
                               <div className="flex flex-wrap items-center justify-end gap-2">
+                              {estadoAnulacion(pedido).visible ? (
+                                <Button type="button" variant="outline" size="sm" className="mr-auto border-destructive/50 text-destructive"
+                                  title={estadoAnulacion(pedido).requiereNotaCredito ? 'Transmitida a la DIAN: requiere nota crédito' : 'Anular en el sistema y reversar kardex'}
+                                  onClick={() => abrirAnulacion(pedido)}><Ban className="mr-1 h-4 w-4" />Anular factura</Button>
+                              ) : null}
                               {pedido.facturaElectronica ? (
                                 <Badge
                                   variant="outline"

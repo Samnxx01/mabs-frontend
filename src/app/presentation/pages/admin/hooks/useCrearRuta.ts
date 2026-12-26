@@ -6,6 +6,7 @@ import { invalidateSidebarCache } from '@/app/services/routeService';
 import { validarRutaForm, type RutaForm } from '../editar-ruta/editarRutaForm';
 import { vacio, leerBorrador, guardarBorrador, formularioSinCambios, CrearRutaProps } from './crearRutaTipos';
 import { useAjustarAlCambiar } from './useAjustarAlCambiar';
+import { conAccesoDeContenedor } from '@/app/utils/accesoContenedorRuta';
 
 /**
  * Estado, efectos y acciones de CrearRuta. Las llamadas HTTP van por los servicios;
@@ -55,23 +56,26 @@ export function useCrearRuta(props: CrearRutaProps) {
   }, [revision]);
 
 
+  // Suite y módulo se muestran (y envían) con el acceso privado ya marcado.
+  const formEfectivo = conAccesoDeContenedor(form, tipos, accesos);
+
   const crear = async () => {
     if (cargando || guardando || !permitido || error) return;
-    const mensaje = validarRutaForm(form, '', rutas, tipos, accesos);
+    const mensaje = validarRutaForm(formEfectivo, '', rutas, tipos, accesos);
     if (mensaje) { toast.error(mensaje); return; }
-    const tipo = tipos.find((item) => normalizeMongoId(item) === form.tipoNodoId)!;
-    const seleccionados = accesos.filter((item) => form.accessType.includes(normalizeMongoId(item)));
+    const tipo = tipos.find((item) => normalizeMongoId(item) === formEfectivo.tipoNodoId)!;
+    const seleccionados = accesos.filter((item) => formEfectivo.accessType.includes(normalizeMongoId(item)));
     const layouts = seleccionados.map((item) => item.layout).filter(Boolean);
     setGuardando(true);
     try {
       const response = await createRoute({
-        name: form.name.trim(), path: form.path.trim(), component: form.component.trim(), icon: form.icon.trim() || undefined,
-        layout: layouts.join(', '), tipoNodo: tipo.codigo, tipoNodoId: form.tipoNodoId,
-        padreId: form.padreId || null, heredaDeRuta: form.heredaDeRuta || null,
-        accessType: form.accessType, isActive: form.estadoRuta,
-        mostrarEnNavbarPublico: form.mostrarEnNavbarPublico && seleccionados.some((item) => item.accessType === 'PUBLIC'),
-        mostrarEnSidebar: form.mostrarEnSidebar && seleccionados.some((item) => item.accessType === 'PRIVATE'),
-        mostrarEnMenuUsuario: form.mostrarEnMenuUsuario, order: form.order,
+        name: formEfectivo.name.trim(), path: formEfectivo.path.trim(), component: formEfectivo.component.trim(), icon: formEfectivo.icon.trim() || undefined,
+        layout: layouts.join(', '), tipoNodo: tipo.codigo, tipoNodoId: formEfectivo.tipoNodoId,
+        padreId: formEfectivo.padreId || null, heredaDeRuta: formEfectivo.heredaDeRuta || null,
+        accessType: formEfectivo.accessType, isActive: formEfectivo.estadoRuta,
+        mostrarEnNavbarPublico: formEfectivo.mostrarEnNavbarPublico && seleccionados.some((item) => item.accessType === 'PUBLIC'),
+        mostrarEnSidebar: formEfectivo.mostrarEnSidebar && seleccionados.some((item) => item.accessType === 'PRIVATE'),
+        mostrarEnMenuUsuario: formEfectivo.mostrarEnMenuUsuario, order: formEfectivo.order,
       });
       if (!response.success) throw new Error(response.message || 'No se pudo crear la ruta.');
       invalidateSidebarCache(); window.dispatchEvent(new CustomEvent('admin-routes-updated'));
@@ -83,7 +87,7 @@ export function useCrearRuta(props: CrearRutaProps) {
 
   return {
     crear,
-    form,
+    form: formEfectivo,
     setForm,
     pathManual,
     setPathManual,

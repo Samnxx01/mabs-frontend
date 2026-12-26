@@ -9,10 +9,13 @@ import type { ImportarXmlForm } from '@/app/hooks/compras/useNotasCompra';
 import type { ResultadoImportacion } from '@/app/services/compras/notaCompraService';
 import type { ResultadoValidacionDocumento } from '@/app/services/compras/dianConfigService';
 import { BannerError, BannerInfo, Campo, CampoInput, CampoSelect, ListaMensajes } from './CompraUi';
+import SelectDevolucionCompraView, { type PropsSelectDevolucion } from './SelectDevolucionCompraView';
 
 interface Props {
   form: ImportarXmlForm;
   conceptos: Array<{ valor: string; etiqueta: string }>;
+  /** Opciones del selector de devolución (hook `useDevolucionesParaNota`). */
+  devolucion: Omit<PropsSelectDevolucion, 'valor' | 'onCambio'>;
   validacion: ResultadoValidacionDocumento | null;
   resultado: ResultadoImportacion | null;
   error?: string | null;
@@ -35,7 +38,7 @@ export default function ImportarXmlNotaView(p: Props): React.ReactElement {
         <CampoSelect etiqueta="Tipo de documento" valor={p.form.tipoEsperado} vacio="Detectar del XML" opciones={[{ valor: 'NOTA_CREDITO', etiqueta: 'Nota crédito' }, { valor: 'NOTA_DEBITO', etiqueta: 'Nota débito' }]} onCambio={(v) => p.onCambiar('tipoEsperado', (v || 'NOTA') as ImportarXmlForm['tipoEsperado'])} />
         <CampoSelect etiqueta="Concepto" valor={p.form.conceptoCodigo} opciones={p.conceptos} vacio="Según el XML" onCambio={(v) => p.onCambiar('conceptoCodigo', v)} />
         <CampoInput etiqueta="Factura del proveedor (id, opcional)" valor={p.form.facturaProveedorId} onCambio={(v) => p.onCambiar('facturaProveedorId', v)} />
-        <CampoInput etiqueta="Devolución de compra (id, opcional)" valor={p.form.devolucionCompraId} onCambio={(v) => p.onCambiar('devolucionCompraId', v)} />
+        <SelectDevolucionCompraView {...p.devolucion} valor={p.form.devolucionCompraId} onCambio={(v) => p.onCambiar('devolucionCompraId', v)} />
       </div>
       {p.form.nombreArchivo ? <Campo etiqueta={`Contenido de ${p.form.nombreArchivo}`}><Textarea readOnly rows={4} value={p.form.xml.slice(0, 1200)} /></Campo> : null}
       <BannerError mensaje={p.error} />

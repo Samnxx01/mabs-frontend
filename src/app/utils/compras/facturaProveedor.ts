@@ -7,7 +7,7 @@
  */
 
 /** Tipos de documento de referencia, distinguidos en los selectores. */
-export type TipoDocumentoCompra = 'ORDEN_COMPRA' | 'RECEPCION_COMPRA' | 'FACTURA_PROVEEDOR';
+export type TipoDocumentoCompra = 'ORDEN_COMPRA' | 'RECEPCION_COMPRA' | 'FACTURA_PROVEEDOR' | 'FACTURA_VENTA';
 /** Con qué número de la orden se relaciona la factura. */
 export type TipoReferenciaOrden = 'REMISION' | 'FACTURA_ELECTRONICA';
 
@@ -16,6 +16,8 @@ export const TIPOS_DOCUMENTO_COMPRA: Record<TipoDocumentoCompra, { etiqueta: str
   ORDEN_COMPRA: { etiqueta: 'Orden de compra', grupo: 'Órdenes de compra', clase: 'bg-sky-100 text-sky-800 border-sky-200' },
   RECEPCION_COMPRA: { etiqueta: 'Recepción', grupo: 'Recepciones de compra', clase: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
   FACTURA_PROVEEDOR: { etiqueta: 'Factura de proveedor', grupo: 'Facturas de proveedor', clase: 'bg-amber-100 text-amber-800 border-amber-200' },
+  // Factura de venta al cliente (invoice): se muestra para consulta; se corrige con nota electrónica de venta, no de compra.
+  FACTURA_VENTA: { etiqueta: 'Factura de venta', grupo: 'Facturas de venta (cliente)', clase: 'bg-violet-100 text-violet-800 border-violet-200' },
 };
 
 /** Etiquetas de la referencia a la orden. */
@@ -23,6 +25,17 @@ export const ETIQUETAS_REFERENCIA: Record<TipoReferenciaOrden, string> = {
   REMISION: 'Remisión',
   FACTURA_ELECTRONICA: 'Factura electrónica',
 };
+
+/**
+ * Clase de la factura de proveedor para la insignia: «Remisión» o «Factura electrónica» según la referencia registrada;
+ * una factura importada desde el XML de la DIAN (origen XML) es siempre electrónica. Vacío en órdenes y recepciones.
+ * EN: Supplier-invoice kind label (delivery note or e-invoice).
+ */
+export function claseFacturaProveedor(doc: Pick<DocumentoCompraVista, 'tipo' | 'referenciaTipo' | 'origen'>): string {
+  if (doc.tipo !== 'FACTURA_PROVEEDOR') return '';
+  if (doc.referenciaTipo) return ETIQUETAS_REFERENCIA[doc.referenciaTipo];
+  return String(doc.origen || '').toUpperCase() === 'XML' ? ETIQUETAS_REFERENCIA.FACTURA_ELECTRONICA : '';
+}
 
 /** Documento de referencia listo para mostrar. */
 export interface DocumentoCompraVista {
@@ -55,6 +68,8 @@ export interface DocumentosReferencia {
   ordenes: DocumentoCompraVista[];
   recepciones: DocumentoCompraVista[];
   facturas: DocumentoCompraVista[];
+  /** Facturas de venta al cliente (invoice); nunca seleccionables en una nota de compra. */
+  facturasVenta: DocumentoCompraVista[];
 }
 
 /** Datos del formulario de factura de proveedor. */

@@ -1,6 +1,7 @@
 /**
  * Pantalla "Notas crédito/débito de compras" (§12.3 punto 2): lista, importar XML (valida antes de registrar),
  * crear nota de ajuste a documento soporte y resumen por factura. Página delgada: hooks + vistas, sin HTTP.
+ * El modal «Secuencias» parametriza prefijo, ancho y número de continuación de las notas crédito/débito.
  * Importar XML y la nota de ajuste se cargan de forma diferida (lazy) al abrirse (§12.2).
  * EN: Purchase credit/debit notes screen.
  *
@@ -21,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { useConceptosNotaActivos } from '@/app/hooks/compras/useCatalogosDevolucion';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { useSelectorDocumentoCompra } from '@/app/hooks/compras/useFacturaProveedor';
+import { useDevolucionesParaNota } from '@/app/hooks/compras/useDevolucionesParaNota';
 import { useImportarXmlNota, useNotaAjuste, useNotaCompra, useNotasCompra, useResumenFactura } from '@/app/hooks/compras/useNotasCompra';
 import { EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
 import { NotaDetalleView } from '@/app/presentation/components/compras/NotaDetalleView';
@@ -28,17 +30,20 @@ import { NotasListaView } from '@/app/presentation/components/compras/NotasLista
 
 const ImportarXmlNotaView = lazy(() => import('@/app/presentation/components/compras/ImportarXmlNotaView'));
 const NotaAjusteView = lazy(() => import('@/app/presentation/components/compras/NotaAjusteView'));
+const SecuenciasNotaDialog = lazy(() => import('@/app/presentation/components/compras/SecuenciasNotaDialog'));
 
 type Vista = { modo: 'lista' } | { modo: 'importar' } | { modo: 'ajuste' } | { modo: 'detalle'; id: string };
 
 function Lista({ onAbrir, onImportar, onAjuste }: { onAbrir: (id: string) => void; onImportar: () => void; onAjuste: () => void }): React.ReactElement {
   const l = useNotasCompra();
+  const [secuencias, setSecuencias] = useState(false);
   return (
     <>
       <EncabezadoPantalla
         titulo="Notas crédito y débito de compras" descripcion="Notas del proveedor (XML) y notas de ajuste a documento soporte."
-        acciones={<><Button variant="outline" onClick={onAjuste}>Nota de ajuste</Button><Button onClick={onImportar}>Importar XML</Button></>}
+        acciones={<><Button variant="outline" onClick={() => setSecuencias(true)}>Secuencias</Button><Button variant="outline" onClick={onAjuste}>Nota de ajuste</Button><Button onClick={onImportar}>Importar XML</Button></>}
       />
+      {secuencias ? <Suspense fallback={null}><SecuenciasNotaDialog abierto={secuencias} onCerrar={() => setSecuencias(false)} /></Suspense> : null}
       <NotasListaView pagina={l.data} filtros={l.filtros} cargando={l.cargando} error={l.error?.message} onFiltro={l.cambiarFiltro} onPagina={l.irAPagina} onAbrir={onAbrir} onHover={l.prefetchDetalle} onReintentar={() => void l.recargar()} />
     </>
   );
@@ -58,12 +63,14 @@ function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.
 function Importar({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
   const i = useImportarXmlNota();
   const { opciones: conceptos } = useConceptosNotaActivos('PROVEEDOR');
+  const dev = useDevolucionesParaNota(i.form.devolucionCompraId);
   return (
     <>
       <EncabezadoPantalla titulo="Importar XML de nota" descripcion="Valide el documento antes de registrarlo." />
       <Suspense fallback={<SkeletonFilas />}>
         <ImportarXmlNotaView
           form={i.form} conceptos={conceptos}
+          devolucion={{ opciones: dev.opciones, aviso: dev.aviso, cargando: dev.cargando, error: dev.error?.message }}
           validacion={i.validacion} resultado={i.resultado} error={i.error?.message} validando={i.validando} registrando={i.registrando}
           onCambiar={i.cambiar} onArchivo={(f) => void i.cargarArchivo(f)} onValidar={() => void i.validar()} onRegistrar={() => void i.registrar()}
           onCerrar={() => (i.resultado ? onAbrir(i.resultado.nota.id) : onCerrar())}
@@ -79,6 +86,7 @@ function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: str
   const { cambiar } = a;
   const elegirOrden = useCallback((ordenCompraId: string) => cambiar('ordenCompraId', ordenCompraId), [cambiar]);
   const sel = useSelectorDocumentoCompra(elegirOrden);
+  const dev = useDevolucionesParaNota(a.valores.devolucionCompraId);
   return (
     <>
       <EncabezadoPantalla titulo="Nota de ajuste a documento soporte" descripcion="Emitida por la empresa; referencia la orden de compra." />
@@ -88,6 +96,7 @@ function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: str
             buscar: sel.buscar, onBuscar: sel.setBuscar, data: sel.data, cargando: sel.cargando, error: sel.error?.message,
             elegido: sel.elegido, abierto: sel.abierto, onAbrir: () => sel.setAbierto(true), onElegir: sel.elegir, onLimpiar: sel.limpiar,
           }}
+          devolucion={{ opciones: dev.opciones, aviso: dev.aviso, cargando: dev.cargando, error: dev.error?.message }}
           valores={a.valores} conceptos={conceptos} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
       </Suspense>
     </>

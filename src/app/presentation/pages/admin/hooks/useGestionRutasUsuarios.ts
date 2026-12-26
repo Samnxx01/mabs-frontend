@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { camposCambiados, esCuentaPropia } from '@/app/services/acceso/cuentaPropia';
 import { getJerarquiaUsuarios, type JerarquiaResponse } from '@/app/services/tenantUsuariosService';
 import { putSeguridadPruebasActualizarRegistro } from '@/app/services/admin/gestionRutasService';
 import {
@@ -34,7 +36,8 @@ export function useGestionRutasUsuarios() {
   const [usuariosLoading, setUsuariosLoading] = useState(false);
   const [usuarioSearch, setUsuarioSearch] = useState('');
   const [editingUser, setEditingUser] = useState<UsuarioEdicionRutas | null>(null);
-  const [userEditForm, setUserEditForm] = useState({ correo: '', password: '', rol: '' });
+  const [userEditForm, setUserEditForm] = useState({ correo: '', password: '', rol: '', rolBloqueado: false });
+  const { user: sesion } = useAuth();
   const [userEditSaving, setUserEditSaving] = useState(false);
 
   /** Carga la jerarquía de usuarios; sin `force` reutiliza la ya cargada. */
@@ -81,6 +84,7 @@ export function useGestionRutasUsuarios() {
       correo: String(u?.correo || u?.email || ''),
       password: '',
       rol: String(u?.rol || ''),
+      rolBloqueado: esCuentaPropia(sesion, u),
     });
   };
 
@@ -89,10 +93,14 @@ export function useGestionRutasUsuarios() {
     if (!editingUser) return;
     const id = String(editingUser?._id || editingUser?.iud || editingUser?.id || '');
     if (!id) { toast.error('Sin ID de usuario'); return; }
-    const body: Record<string, string> = {};
-    if (userEditForm.correo) body.correo = userEditForm.correo;
-    if (userEditForm.password) body.password = userEditForm.password;
-    if (userEditForm.rol) body.rol = userEditForm.rol;
+    // Solo viaja lo que cambió respecto a lo mostrado; el rol propio nunca.
+    const { rolBloqueado, correo, password, rol } = userEditForm;
+    const body = camposCambiados({ correo, password, rol }, {
+      correo: String(editingUser.correo || editingUser.email || ''),
+      rol: String(editingUser.rol || ''),
+    });
+    if (rolBloqueado) delete body.rol;
+    if (!Object.keys(body).length) { toast.info('No hay cambios que guardar.'); setEditingUser(null); return; }
     setUserEditSaving(true);
     try {
       await putSeguridadPruebasActualizarRegistro(id, body);

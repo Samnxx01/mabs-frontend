@@ -486,12 +486,17 @@ export function useDashboard() {
     if (!id) { toast.error('Sin ID de usuario'); return; }
     const correoOriginal = String(editingUser?.correo || editingUser?.email || '').trim().toLowerCase();
     const correoNuevo = userEditForm.correo.trim().toLowerCase();
-    if (correoNuevo !== correoOriginal && !correoConfirmado) { setEmailChangeConfirmOpen(true); return; }
+    const correoCambiado = Boolean(correoNuevo) && correoNuevo !== correoOriginal;
+    if (correoCambiado && !correoConfirmado) { setEmailChangeConfirmOpen(true); return; }
     const body: Record<string, unknown> = {};
-    if (userEditForm.correo) body.correo = userEditForm.correo;
+    // Solo viaja lo que cambió: reenviar el vencimiento sin cambios reiniciaba el plazo en el servidor.
+    if (correoCambiado) body.correo = userEditForm.correo;
     if (userEditForm.password) body.password = userEditForm.password;
-    body.passwordCambioProgramado = userEditForm.passwordCambioProgramado;
-    if (userEditForm.passwordCambioProgramado) {
+    const cambioVencimiento = userEditForm.passwordCambioProgramado !== Boolean(editingUser.passwordCambioProgramado)
+      || (userEditForm.passwordCambioProgramado
+        && userEditForm.passwordCambioDias !== String(editingUser.passwordCambioDias || 30));
+    if (cambioVencimiento) body.passwordCambioProgramado = userEditForm.passwordCambioProgramado;
+    if (cambioVencimiento && userEditForm.passwordCambioProgramado) {
       const dias = Number(userEditForm.passwordCambioDias);
       if (!Number.isInteger(dias) || dias < 1 || dias > 3650) {
         toast.error('El plazo debe estar entre 1 y 3650 días.');
@@ -499,13 +504,14 @@ export function useDashboard() {
       }
       body.passwordCambioDias = dias;
     }
+    if (!Object.keys(body).length) { toast.info('No hay cambios que guardar.'); closeEditUser(); return; }
     setUserEditSaving(true);
     try {
       await putSeguridadPruebasActualizarRegistro(id, body);
       setUsuarios((prev) => prev.map((u) => (
         sameAdminEntityId(u, id) ? { ...u, ...body, iud: adminEntityId(u) || id } : u
       )));
-      toast.warning(correoNuevo !== correoOriginal
+      toast.warning(correoCambiado
         ? 'Correo modificado. El cambio quedó registrado en auditoría y requiere verificación.'
         : 'Usuario actualizado');
       closeEditUser();

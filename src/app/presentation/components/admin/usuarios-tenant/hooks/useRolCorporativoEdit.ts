@@ -2,6 +2,8 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { listarRolesCorporativos } from '@/app/services/rolesTenantService';
 import { normalizePublicIdForApi, resolveEntityPublicId } from '@/app/utils/entityPublicId';
 import { useBloqueoFormulario } from '@/app/hooks/useBloqueoFormulario';
+import { useAuth } from '@/app/providers/AuthProvider';
+import { esCuentaPropia } from '@/app/services/acceso/cuentaPropia';
 import { useAjustarAlCambiar } from '@/app/hooks/useAjustarAlCambiar';
 import {
   cambiosRolCorporativo,
@@ -25,6 +27,8 @@ export function useRolCorporativoEdit({ open, onClose, usuario, onSave }: Opcion
   const [roles, setRoles] = useState<RolCorporativoOpcion[]>([]);
   const [loadingRoles, setLoadingRoles] = useState(false);
   const [form, setForm] = useState({ rol: '', password: '' });
+  const { user: sesion } = useAuth();
+  const rolBloqueado = esCuentaPropia(sesion, usuario);
   // Mientras este formulario está abierto, queda bloqueado para el resto de usuarios.
   const bloqueo = useBloqueoFormulario(
     'USUARIO_TENANT',
@@ -54,13 +58,18 @@ export function useRolCorporativoEdit({ open, onClose, usuario, onSave }: Opcion
     if (!id) return;
 
     const body = cambiosRolCorporativo(form, usuario?.rol);
+    if (rolBloqueado) delete body.rol;
     if (!Object.keys(body).length) return;
-    await onSave(id, body);
+    try {
+      await onSave(id, body);
+    } catch {
+      return; // Quien guarda ya muestra el motivo; el diálogo sigue abierto.
+    }
     onClose();
   };
 
   const cambiarRol = (rol: string) => setForm(f => ({ ...f, rol }));
   const cambiarPassword = (password: string) => setForm(f => ({ ...f, password }));
 
-  return { roles, loadingRoles, form, cambiarRol, cambiarPassword, bloqueo, handleSubmit };
+  return { roles, loadingRoles, form, cambiarRol, cambiarPassword, bloqueo, rolBloqueado, handleSubmit };
 }

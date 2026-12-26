@@ -3,6 +3,7 @@ import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRea
 import { conDetalleConciliacion } from '@/app/services/pagos/conciliacionPago';
 import { toast } from 'react-toastify';
 import carritoService, { type AuditoriaProductoCheck, type PedidoAprobado, type PedidoEstadoCatalogo, type ProcesoCarrito, type VentaReferenciaAdmin } from '@/app/services/carritoService';
+import { validarMotivoAnulacion } from '@/app/utils/carrito/anulacionFactura';
 import { usePedidosAprobadosRealtime } from '@/app/realtime/usePedidosAprobadosRealtime';
 import { useRealtimeConnectionStatus } from '@/app/realtime/useRealtimeConnectionStatus';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
@@ -407,6 +408,31 @@ export function usePedidosAprobadosCarrito() {
   };
 
 
+  /** Pedido cuya factura se va a anular (abre el diálogo), motivo y estado del envío. */
+  const [anulacionPedido, setAnulacionPedido] = useState<PedidoAprobado | null>(null);
+  const [motivoAnulacion, setMotivoAnulacion] = useState('');
+  const [anulando, setAnulando] = useState(false);
+  const abrirAnulacion = (pedido: PedidoAprobado): void => { setAnulacionPedido(pedido); setMotivoAnulacion(''); };
+  const cerrarAnulacion = (): void => { if (!anulando) setAnulacionPedido(null); };
+  /** Anula en el sistema (sin DIAN); si el backend responde que requiere nota crédito, lo muestra tal cual. */
+  const confirmarAnulacion = async (): Promise<void> => {
+    const pedido = anulacionPedido;
+    const invalido = validarMotivoAnulacion(motivoAnulacion);
+    if (!pedido?.invoiceId) return;
+    if (invalido) { toast.error(invalido); return; }
+    setAnulando(true);
+    try {
+      const r = await carritoService.anularFacturaPedido(pedido.invoiceId, motivoAnulacion);
+      toast.success(r.msg || 'Factura anulada y kardex reversado.');
+      setAnulacionPedido(null);
+      await cargar(qAplicada, { silencioso: true });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo anular la factura.', { autoClose: 12000 });
+    } finally {
+      setAnulando(false);
+    }
+  };
+
   const reenviarCorreoFactura = async (pedido: PedidoAprobado): Promise<void> => {
     setCorreoFacturaLoadingId(pedido.id);
     try {
@@ -466,6 +492,7 @@ export function usePedidosAprobadosCarrito() {
     reaplicarKardex,
     procesarFacturaElectronica,
     reenviarCorreoFactura,
+    anulacionPedido, motivoAnulacion, setMotivoAnulacion, anulando, abrirAnulacion, cerrarAnulacion, confirmarAnulacion,
     cambiarPagina,
     cambiarTamanoPagina,
     onBuscar,

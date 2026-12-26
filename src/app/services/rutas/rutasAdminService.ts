@@ -52,9 +52,11 @@ export const createRoute = async (routeData: CreateRouteDto): Promise<RouteRespo
   const normalizedAccessType = normalizeMongoIdList(routeData.accessType);
   const normalizedAcciones = normalizeMongoIdList(routeData.acciones);
   const hasAccessType = normalizedAccessType.length > 0;
+  // Se apartan del resto: un arreglo vacío (suite o módulo) no debe viajar, el backend lo rechaza.
+  const { accessType: _accessType, acciones: _acciones, ...datos } = routeData;
 
   const payload = {
-    ...routeData,
+    ...datos,
     tipoNodoId: normalizeMongoIdOrNull(routeData.tipoNodoId) ?? routeData.tipoNodoId,
     padreId: routeData.padreId != null ? normalizeMongoIdOrNull(routeData.padreId) : routeData.padreId,
     heredaDeRuta: routeData.heredaDeRuta != null ? normalizeMongoIdOrNull(routeData.heredaDeRuta) : routeData.heredaDeRuta,

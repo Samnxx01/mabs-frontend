@@ -49,7 +49,7 @@ export const RolGlobalEditModal = ({
     isDeactivating = false,
     updateError,
 }: RolGlobalEditModalProps): React.ReactElement => {
-    const { roles, loadingRoles, loadingRolesGlobales, tenantsSuperAdmin, loadingTenants,
+    const { rolBloqueado, roles, loadingRoles, loadingRolesGlobales, tenantsSuperAdmin, loadingTenants,
         mostrarPassword, setMostrarPassword, padreInfo, form, setForm, bloqueo,
         usarRolesGlobales, rolesGlobalesDestino, handleSubmit, tgLabel } = useRolGlobalEditModal({
         open, onClose, usuario, tenantsGlobales, tenantGlobalActual, scope, permitirUsuarioPrincipal, onSave,
@@ -99,7 +99,7 @@ export const RolGlobalEditModal = ({
                                     <Precarga variante="seccion" mensaje="Cargando roles globales" />
                                 ) : (
                                     <>
-                                        <Select value={form.rolGlobalId} onValueChange={v => setForm(f => ({ ...f, rolGlobalId: v }))}>
+                                        <Select disabled={rolBloqueado} value={form.rolGlobalId} onValueChange={v => setForm(f => ({ ...f, rolGlobalId: v }))}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={form.tenantDestinoId ? 'Selecciona un rol global' : 'Selecciona primero el tenant destino'} />
                                             </SelectTrigger>
@@ -124,7 +124,7 @@ export const RolGlobalEditModal = ({
                             ) : loadingRoles ? (
                                 <Precarga variante="seccion" mensaje="Cargando roles" />
                             ) : (
-                                <Select value={form.rol} onValueChange={v => setForm(f => ({ ...f, rol: v }))}>
+                                <Select disabled={rolBloqueado} value={form.rol} onValueChange={v => setForm(f => ({ ...f, rol: v }))}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Selecciona un rol" />
                                     </SelectTrigger>
@@ -138,6 +138,10 @@ export const RolGlobalEditModal = ({
                                 </Select>
                             )}
                         </div>
+
+                        {rolBloqueado && (
+                            <p className="text-xs text-muted-foreground">No puedes cambiar tu propio rol ni tu tenant.</p>
+                        )}
 
                         {/* Nueva contraseña */}
                         <div className="space-y-2">
@@ -199,7 +203,7 @@ export const RolGlobalEditModal = ({
                         )}
 
                         {/* Reasignar Tenant Global — solo SUPER_ADMIN */}
-                        {esAlcanceSuperAdmin(scope) && (
+                        {esAlcanceSuperAdmin(scope) && !rolBloqueado && (
                             <div className="space-y-4 rounded-md border border-border p-3">
                                 <label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/30 p-3">
                                     <input
@@ -335,7 +339,7 @@ export const RolGlobalEditModal = ({
                             <Button type="button" variant="outline" onClick={onClose} disabled={isUpdating || isDeactivating}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" disabled={bloqueo.soloLectura || isUpdating || isDeactivating || loadingRoles || (form.parametrizarTenant && !form.tenantDestinoId)}>
+                            <Button type="submit" disabled={bloqueo.soloLectura || isUpdating || isDeactivating || loadingRoles || (!rolBloqueado && form.parametrizarTenant && !form.tenantDestinoId)}>
                                 {isUpdating
                                     ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Guardando...</>
                                     : 'Guardar cambios'}

@@ -38,7 +38,7 @@ export const UserEditModal = ({
     isUpdating?: boolean;
     updateError?: Error | null;
 }): React.ReactElement => {
-    const { bloqueo, formData, handleChange, handleSelectChange, handleSubmit } =
+    const { bloqueo, rolBloqueado, formData, handleChange, handleSelectChange, handleSubmit } =
         useUserEditForm({ open, onClose, onSave, user });
 
     return (
@@ -78,7 +78,7 @@ export const UserEditModal = ({
                                 name="rol"
                                 value={formData.rol}
                                 onValueChange={handleSelectChange}
-                                required
+                                disabled={rolBloqueado}
                             >
                                 <SelectTrigger id="rol-select">
                                     <SelectValue placeholder="Selecciona un Rol" />
@@ -89,6 +89,9 @@ export const UserEditModal = ({
                                     <SelectItem value="CLIENTE">CLIENTE</SelectItem>
                                 </SelectContent>
                             </Select>
+                            {rolBloqueado && (
+                                <p className="text-xs text-muted-foreground">No puedes cambiar tu propio rol.</p>
+                            )}
                         </div>
 
                         {/* Mostrar error de actualización */}

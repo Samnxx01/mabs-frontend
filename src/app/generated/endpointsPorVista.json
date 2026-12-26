@@ -1447,6 +1447,18 @@
         "path": "/api/inventario/compras/devoluciones/:id/acciones/:id"
       },
       {
+        "method": "POST",
+        "path": "/api/inventario/compras/devoluciones/:id/evidencias"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/inventario/compras/devoluciones/:id/evidencias/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/:id/evidencias/:id"
+      },
+      {
         "method": "GET",
         "path": "/api/inventario/compras/devoluciones/config/:id"
       },
@@ -10764,6 +10776,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/inventario/compras/devoluciones"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/compras/devoluciones/config/transiciones/permitidas"
       },
       {
@@ -10789,6 +10805,14 @@
       {
         "method": "GET",
         "path": "/api/inventario/compras/notas/config/conceptos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/notas/config/secuencias"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/inventario/compras/notas/config/secuencias/:id"
       },
       {
         "method": "GET",
@@ -12047,6 +12071,10 @@
       {
         "method": "POST",
         "path": "/api/carrito/admin/estados-pedido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/admin/facturas/:id/anular"
       },
       {
         "method": "GET",
@@ -24791,6 +24819,10 @@
       {
         "method": "POST",
         "path": "/api/carrito/admin/estados-pedido"
+      },
+      {
+        "method": "POST",
+        "path": "/api/carrito/admin/facturas/:id/anular"
       },
       {
         "method": "GET",

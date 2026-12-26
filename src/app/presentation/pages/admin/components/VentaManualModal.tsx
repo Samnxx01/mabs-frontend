@@ -2,6 +2,7 @@ import { mapProducto } from '@/app/services/productosService';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import VentaMetodoPagoSeccion from './venta-manual/VentaMetodoPagoSeccion';
 import AyudaVentaManual from './venta-manual/AyudaVentaManual';
+import ReciboEfectivoDialog from './venta-manual/ReciboEfectivoDialog';
 import React from 'react';
 import { Check, ChevronsUpDown, Copy, ExternalLink, Loader2, Plus, ReceiptText, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,10 +68,15 @@ export default function VentaManualModal(props: Props): React.ReactElement {
     copiarEnlace,
     abrirPortalPago,
     confirmacionBloqueada,
+    reciboEfectivo,
+    cerrarReciboEfectivo,
+    copiarTokenEfectivo,
   } = useVentaManualModal(props);
   const descuento = preview?.items.reduce((s, i) => s + (i.descuentoLinea || 0), 0) ?? 0;
 
-  return <Dialog open={open} onOpenChange={(value) => !saving && onOpenChange(value)}>
+  return <>
+  <ReciboEfectivoDialog recibo={reciboEfectivo} onCerrar={cerrarReciboEfectivo} onCopiarToken={copiarTokenEfectivo} />
+  <Dialog open={open} onOpenChange={(value) => !saving && onOpenChange(value)}>
     <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto bg-background text-foreground">
       <DialogHeader><DialogTitle className="flex items-center gap-2"><ReceiptText className="h-5 w-5" />Generar factura manual<AyudaVentaManual modulo="general" /></DialogTitle>
         <DialogDescription>Valida existencias y cobra en efectivo o por enlace de pago. Con enlace, la factura y el descuento de inventario se ejecutan solo con pago APPROVED.</DialogDescription></DialogHeader>
@@ -129,6 +135,7 @@ export default function VentaManualModal(props: Props): React.ReactElement {
       </div>}
       <DialogFooter><Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>{enlacePago ? 'Cerrar' : 'Cancelar'}</Button>{!enlacePago && <Button disabled={confirmacionBloqueada} onClick={() => void guardar()}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{pagoYaRecibido ? 'Confirmar efectivo y generar factura' : 'Generar enlace de pago'}</Button>}</DialogFooter>
     </DialogContent>
-  </Dialog>;
+  </Dialog>
+  </>;
 
 }

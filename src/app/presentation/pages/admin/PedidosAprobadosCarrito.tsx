@@ -10,6 +10,7 @@ import { PedidosResumenCards } from './components/pedidos-aprobados/PedidosResum
 import { PedidosFiltrosPanel } from './components/pedidos-aprobados/PedidosFiltrosPanel';
 import { PedidosBarraAcciones } from './components/pedidos-aprobados/PedidosBarraAcciones';
 import { PedidosTabla } from './components/pedidos-aprobados/PedidosTabla';
+import { PedidosAnularFacturaDialog } from './components/pedidos-aprobados/PedidosAnularFacturaDialog';
 import { PedidosEstadosDialog } from './components/pedidos-aprobados/PedidosEstadosDialog';
 import { PedidosVentasDialog } from './components/pedidos-aprobados/PedidosVentasDialog';
 import { PedidosAuditoriaDialog } from './components/pedidos-aprobados/PedidosAuditoriaDialog';
@@ -89,6 +90,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     actualizandoEstadoId,
     estadoForm,
     setEstadoForm,
+    anulacionPedido, motivoAnulacion, setMotivoAnulacion, anulando, abrirAnulacion, cerrarAnulacion, confirmarAnulacion,
   } = usePedidosAprobadosCarrito();
 
   return (
@@ -102,7 +104,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
 
       <PedidosBarraAcciones cargarVentasReferencias={cargarVentasReferencias} cargarAuditorias={cargarAuditorias} cargarEstadosPedido={cargarEstadosPedido} cargar={cargar} onBuscar={onBuscar} loading={loading} busqueda={busqueda} setBusqueda={setBusqueda} setAuditoriaOpen={setAuditoriaOpen} setVentasOpen={setVentasOpen} setVentaManualOpen={setVentaManualOpen} setTercerosOpen={setTercerosOpen} setEstadosOpen={setEstadosOpen} />
 
-      <PedidosTabla visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturaElectronicaLoadingId={facturaElectronicaLoadingId} correoFacturaLoadingId={correoFacturaLoadingId} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} actualizandoEstadoId={actualizandoEstadoId} />
+      <PedidosTabla abrirAnulacion={abrirAnulacion} visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturaElectronicaLoadingId={facturaElectronicaLoadingId} correoFacturaLoadingId={correoFacturaLoadingId} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} actualizandoEstadoId={actualizandoEstadoId} />
       <PedidosPagination pagina={pagina} tamanoPagina={tamanoPagina} total={total}
         filas={pedidos.length} cargando={loading} onPaginaChange={cambiarPagina}
         onTamanoChange={cambiarTamanoPagina} />
@@ -112,6 +114,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
         onCreated={() => cargar()}
       />
       <TercerosCrudModal open={tercerosOpen} onOpenChange={setTercerosOpen} />
+      <PedidosAnularFacturaDialog pedido={anulacionPedido} motivo={motivoAnulacion} anulando={anulando} onMotivo={setMotivoAnulacion} onConfirmar={() => void confirmarAnulacion()} onCerrar={cerrarAnulacion} />
       <PedidosEstadosDialog guardarEstadoCatalogo={guardarEstadoCatalogo} estadosPedido={estadosPedido} estadosOpen={estadosOpen} setEstadosOpen={setEstadosOpen} estadosLoading={estadosLoading} estadoSaving={estadoSaving} estadoForm={estadoForm} setEstadoForm={setEstadoForm} />
       <PedidosVentasDialog realtimeConnected={realtimeConnected} cargarVentasReferencias={cargarVentasReferencias} reaplicarKardex={reaplicarKardex} reaplicandoId={reaplicandoId} ventasOpen={ventasOpen} setVentasOpen={setVentasOpen} setVentaDetalleId={setVentaDetalleId} ventasActualizadasEn={ventasActualizadasEn} ventas={ventas} ventasTotal={ventasTotal} ventasLoading={ventasLoading} ventasFiltros={ventasFiltros} setVentasFiltros={setVentasFiltros} />
       <VentaReferenciaDetalleModal

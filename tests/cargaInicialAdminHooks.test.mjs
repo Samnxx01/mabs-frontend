@@ -255,7 +255,7 @@ test('useAsientosContables: el aviso del socket marca carga y relee; en «compro
 });
 
 // ── useDashboard ─────────────────────────────────────────────────────────────
-function tablero(user) {
+function tablero(user, extra = {}) {
   const red = servidor({
     getJerarquiaUsuarios: { tenantsGlobales: [] },
     getRegistroListarRegistro: { data: [{ iud: 'u1' }] },
@@ -275,7 +275,7 @@ function tablero(user) {
     '@/app/realtime/useUserPresence': { useUserPresence: () => presencia },
     '@/app/realtime/useEventoRealtime': { useEventoRealtime: nada },
     '@/app/presentation/actions': { USER_MANAGEMENT_ACTION_IDS: {} },
-    '@/app/services/admin/dashboardService': red.servicios('getRegistroListarRegistro', 'getGovernanceParametrizacionGlobal'),
+    '@/app/services/admin/dashboardService': { ...red.servicios('getRegistroListarRegistro', 'getGovernanceParametrizacionGlobal'), ...extra },
     '@/app/presentation/pages/admin/hooks/dashboardTipos': {
       DEFAULT_DASHBOARD_TEXT_CONFIG: {}, DASHBOARD_TEXT_CONFIG_KEY: 'k', loadDashboardTextConfig: () => ({}), esSoloConsultaPorPrincipal: () => false,
       findTenantGlobalById: (lista, id) => lista.find((t) => t.iud === id), normalizeTenantGlobalInfo: (x) => x,
@@ -297,6 +297,29 @@ test('useDashboard: al montar pide usuarios, jerarquía, colores y parametrizaci
   assert.equal(caso.red.llamadas.length, 4);
   assert.equal(h.actual.modoReferir, 'SELECCION');
   assert.equal(h.actual.alcanceMultinivel, 'EDITAR');
+});
+
+test('useDashboard: al editar un usuario solo viaja lo cambiado y el vencimiento sin cambios no se reenvía', async () => {
+  const guardados = [];
+  const caso = tablero({ tenantSuperAdminId: 'sa' }, {
+    putSeguridadPruebasActualizarRegistro: async (id, body) => { guardados.push([id, JSON.parse(JSON.stringify(body))]); },
+  });
+  const h = await caso.montar();
+  await caso.red.responder(h);
+  const usuario = { iud: 'u1', correo: 'a@x.co', rol: 'ADMIN', passwordCambioProgramado: true, passwordCambioDias: 30 };
+  await h.actuar(() => h.actual.openEditUser(usuario));
+  await h.actuar(() => h.actual.handleSaveUser());
+  assert.deepEqual(guardados, [], 'sin cambios no se llama');
+  await h.actuar(() => h.actual.openEditUser(usuario));
+  await h.actuar(() => h.actual.setUserEditForm((p) => ({ ...p, password: 'secreta1' })));
+  await h.actuar(() => h.actual.handleSaveUser());
+  await h.actuar(() => h.actual.openEditUser(usuario));
+  await h.actuar(() => h.actual.setUserEditForm((p) => ({ ...p, passwordCambioDias: '60' })));
+  await h.actuar(() => h.actual.handleSaveUser());
+  assert.deepEqual(guardados, [
+    ['u1', { password: 'secreta1' }],
+    ['u1', { passwordCambioProgramado: true, passwordCambioDias: 60 }],
+  ]);
 });
 
 test('useDashboard: un actor sin tenant no pide jerarquía ni parametrización y no muestra carga', async () => {

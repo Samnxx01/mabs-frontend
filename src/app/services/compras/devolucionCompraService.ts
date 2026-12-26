@@ -49,6 +49,16 @@ export interface EventoHistorialVista {
   ip: string;
 }
 
+/** Evidencia adjunta (referencia; el archivo se descarga aparte). */
+export interface EvidenciaDevolucionVista {
+  id: string;
+  nombre: string;
+  mimetype: string;
+  esPdf: boolean;
+  tamanoTexto: string;
+  fechaTexto: string;
+}
+
 /** Devolución mapeada para la UI. `id` es el id público (`iud`). */
 export interface DevolucionVista {
   id: string;
@@ -73,6 +83,7 @@ export interface DevolucionVista {
   notasCompraIds: string[];
   conciliacion: { totalNotasTexto: string; diferenciaTexto: string; conciliada: boolean };
   comprobanteTexto: string;
+  evidencias: EvidenciaDevolucionVista[];
 }
 
 /**
@@ -176,7 +187,26 @@ export interface DevolucionDto {
   notasCompraIds?: unknown[];
   conciliacionNc?: { totalNotas?: unknown; diferencia?: unknown; conciliada?: unknown } | null;
   comprobanteContable?: { tipo?: unknown; numero?: unknown } | null;
+  evidencias?: Array<{ evidenciaId?: unknown; id?: unknown; nombre?: unknown; mimetype?: unknown; tamanoBytes?: unknown; fecha?: unknown }>;
 }
+
+/** Tamaño legible de un archivo. */
+const tamanoLegible = (bytes: unknown): string => {
+  const b = num(bytes);
+  return b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+};
+
+/** Mapea las evidencias de la devolución (solo las que tienen archivo propio: `evidenciaId`). */
+export const mapearEvidencias = (lista: DevolucionDto['evidencias']): EvidenciaDevolucionVista[] => (Array.isArray(lista) ? lista : [])
+  .filter((e) => e?.evidenciaId || e?.id)
+  .map((e) => ({
+    id: adminEntityId(e.evidenciaId ?? e.id),
+    nombre: String(e?.nombre ?? 'evidencia'),
+    mimetype: String(e?.mimetype ?? ''),
+    esPdf: String(e?.mimetype ?? '') === 'application/pdf',
+    tamanoTexto: tamanoLegible(e?.tamanoBytes),
+    fechaTexto: formatearFechaHora(e?.fecha),
+  }));
 
 /** Mapea un documento de la API al modelo de vista. @param d DTO crudo. */
 export const mapearDevolucion = (d: DevolucionDto | null | undefined): DevolucionVista => {
@@ -225,6 +255,7 @@ export const mapearDevolucion = (d: DevolucionDto | null | undefined): Devolucio
       conciliada: Boolean(d?.conciliacionNc?.conciliada),
     },
     comprobanteTexto: [d?.comprobanteContable?.tipo, d?.comprobanteContable?.numero].filter(Boolean).join(' ') || '',
+    evidencias: mapearEvidencias(d?.evidencias),
   };
 };
 
@@ -434,4 +465,44 @@ export function importarNotaCreditoDevolucion(id: string, datos: { xml: string; 
       method: 'POST', body: datos, headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO,
     })
   ));
+}
+
+/**
+ * Adjunta una evidencia (PNG, JPG o PDF) a la devolución en borrador. Multipart, campo `archivo`.
+ * Endpoint: POST /api/inventario/compras/devoluciones/{id}/evidencias — 201 `{ ok, msg, data }`. Errores: ErrorCompras. Hook: useEvidenciasDevolucion.
+ */
+export async function adjuntarEvidenciaDevolucion(id: string, archivo: File): Promise<EvidenciaDevolucionVista[]> {
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', archivo, archivo.name);
+    const resp = await apiFetch(`${BASE}/${adminEntityIdForPath(id)}/evidencias`, { method: 'POST', body: cuerpo, modulo: MODULO });
+    return mapearEvidencias(Array.isArray(resp?.data) ? resp.data.map((e: Record<string, unknown>) => ({ ...e, evidenciaId: e.id })) : []);
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo adjuntar la evidencia.');
+  }
+}
+
+/**
+ * Descarga una evidencia como Blob (imagen o PDF).
+ * Endpoint: GET /api/inventario/compras/devoluciones/{id}/evidencias/{evidenciaId}. Errores: ErrorCompras. Hook: useEvidenciasDevolucion.
+ */
+export async function descargarEvidenciaDevolucion(id: string, evidenciaId: string): Promise<Blob> {
+  try {
+    const response = await apiFetch<Response>(`${BASE}/${adminEntityIdForPath(id)}/evidencias/${adminEntityIdForPath(evidenciaId)}`, { method: 'GET', responseType: 'raw', modulo: MODULO });
+    return await response.blob();
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo abrir la evidencia.');
+  }
+}
+
+/**
+ * Quita una evidencia de la devolución en borrador.
+ * Endpoint: DELETE /api/inventario/compras/devoluciones/{id}/evidencias/{evidenciaId} — `{ ok, msg, data }`. Errores: ErrorCompras. Hook: useEvidenciasDevolucion.
+ */
+export async function quitarEvidenciaDevolucion(id: string, evidenciaId: string): Promise<void> {
+  try {
+    await apiFetch(`${BASE}/${adminEntityIdForPath(id)}/evidencias/${adminEntityIdForPath(evidenciaId)}`, { method: 'DELETE', modulo: MODULO });
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo quitar la evidencia.');
+  }
 }

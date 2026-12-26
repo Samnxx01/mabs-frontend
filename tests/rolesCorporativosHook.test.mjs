@@ -10,6 +10,8 @@ const compilar = ruta => ts.transpileModule(readFileSync(new URL(ruta, import.me
 }).outputText;
 const ids = {};
 vm.runInNewContext(compilar('../src/app/utils/entityPublicId.ts'), { exports: ids });
+const cuenta = {};
+vm.runInNewContext(compilar('../src/app/services/acceso/cuentaPropia.ts'), { exports: cuenta });
 
 function montar(servicios, globales = false, propsEdicion = {}) {
   const slots = [];
@@ -48,6 +50,8 @@ function montar(servicios, globales = false, propsEdicion = {}) {
     if (nombre.endsWith('/acceso/alcanceUsuarios')) return { esAlcanceSuperAdmin: scope => scope === 'SUPER_ADMIN' };
     if (nombre.endsWith('/useBloqueoFormulario')) return { useBloqueoFormulario: () => ({ soloLectura: false }) };
     if (nombre.endsWith('/entityPublicId')) return ids;
+    if (nombre.endsWith('/AuthProvider')) return { useAuth: () => ({ user: { _id: 'sesion', correo: 'yo@example.test' } }) };
+    if (nombre.endsWith('/acceso/cuentaPropia')) return cuenta;
     if (nombre.endsWith('/esDios')) return { esRolDiosExacto: valor => valor === 'DIOS' };
     if (nombre === 'react-toastify') return { toast: {
       error: msg => avisos.push(['error', msg]), success: msg => avisos.push(['success', msg]),

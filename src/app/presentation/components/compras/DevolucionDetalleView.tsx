@@ -9,6 +9,10 @@ import type { DevolucionVista, TransicionVista } from '@/app/services/compras/de
 import { AccionesTransicion } from './AccionesTransicion';
 import { BannerError, BannerInfo, EstadoBadge, SkeletonFilas } from './CompraUi';
 import { LineaTiempoEstados } from './LineaTiempoEstados';
+import { EvidenciasDevolucionView } from './EvidenciasDevolucionView';
+
+/** Props de la sección de evidencias (las da `useEvidenciasDevolucion`). */
+type PropsEvidencias = Omit<React.ComponentProps<typeof EvidenciasDevolucionView>, 'evidencias' | 'editable'>;
 
 interface Props {
   devolucion?: DevolucionVista;
@@ -20,9 +24,10 @@ interface Props {
   mensajeExito?: string;
   onEjecutar: (t: TransicionVista, comentario: string) => void;
   onReintentar: () => void;
+  evidencias?: PropsEvidencias;
 }
 
-export function DevolucionDetalleView({ devolucion, transiciones, cargando, procesando, error, errorAccion, mensajeExito, onEjecutar, onReintentar }: Props): React.ReactElement {
+export function DevolucionDetalleView({ devolucion, transiciones, cargando, procesando, error, errorAccion, mensajeExito, onEjecutar, onReintentar, evidencias }: Props): React.ReactElement {
   if (cargando) return <SkeletonFilas filas={6} />;
   if (!devolucion) return <BannerError mensaje={error ?? 'No se encontró la devolución.'} onReintentar={onReintentar} />;
   return (
@@ -58,6 +63,8 @@ export function DevolucionDetalleView({ devolucion, transiciones, cargando, proc
           </Table>
         </CardContent>
       </Card>
+
+      {evidencias ? <EvidenciasDevolucionView {...evidencias} evidencias={devolucion.evidencias} editable={!devolucion.bloqueada} /> : null}
 
       {devolucion.bloqueada ? null : (
         <Card>

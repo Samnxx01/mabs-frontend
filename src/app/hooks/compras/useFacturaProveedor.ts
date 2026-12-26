@@ -15,7 +15,7 @@ import {
   type DocumentoCompraVista, type DocumentosReferencia, type FacturaProveedorInput, type TipoReferenciaOrden,
 } from '@/app/utils/compras/facturaProveedor';
 
-const VACIO: DocumentosReferencia = { ordenes: [], recepciones: [], facturas: [] };
+const VACIO: DocumentosReferencia = { ordenes: [], recepciones: [], facturas: [], facturasVenta: [] };
 
 /**
  * Documentos de referencia (órdenes, recepciones y facturas) con caché por filtros.

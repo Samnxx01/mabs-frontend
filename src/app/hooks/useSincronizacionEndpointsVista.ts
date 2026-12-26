@@ -1,4 +1,5 @@
 import { autoVinculoHabilitado, suscribirEstadoAutoVinculo } from '@/app/services/autoVinculoEstado';
+import { haySesion } from '@/app/services/sesionService';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -24,6 +25,8 @@ interface EstadoSesion {
   fallo: Record<string, number>;
   /** El backend rechazó la política (auto-vínculo apagado, origen o rol): no se insiste en esta sesión. */
   apagado: boolean;
+  /** Tras un 401 (sesión no válida para vincular) no se envía nada automático hasta esta hora. */
+  pausaHasta?: number;
 }
 
 const leerEstado = (): EstadoSesion => {
@@ -68,7 +71,8 @@ export function useSincronizacionEndpointsVista(): void {
     if (ejecutandoRef.current) return;
     const estado = leerEstado();
     if (!manual && !autoVinculoHabilitado()) return;
-    if (!manual && estado.apagado) return;
+    // Vincular exige sesión: sin ella no se envía nada, y tras un 401 se espera antes de reintentar.
+    if (!manual && (estado.apagado || !haySesion() || Date.now() < (estado.pausaHasta ?? 0))) return;
 
     const vista = getVistaConsumidoraActual();
     const componente = getComponenteActual();
@@ -108,6 +112,7 @@ export function useSincronizacionEndpointsVista(): void {
       }
       estado.ok = [...ok];
       estado.apagado = false;
+      delete estado.pausaHasta;
       guardarEstado(estado);
 
       if (manual && resultado) {
@@ -126,7 +131,10 @@ export function useSincronizacionEndpointsVista(): void {
       if (mensaje.includes('[403]')) {
         guardarEstado({ ...estado, apagado: true });
         if (manual) toast.warn(mensaje.replace(/^\[\d+\]\s*/, ''));
-      } else if (manual) {
+        return;
+      }
+      if (mensaje.includes('[401]')) guardarEstado({ ...estado, pausaHasta: Date.now() + REINTENTO_FALLIDOS_MS });
+      if (manual) {
         toast.error(mensaje.replace(/^\[\d+\]\s*/, '') || 'No se pudo sincronizar la vista.');
       }
     } finally {

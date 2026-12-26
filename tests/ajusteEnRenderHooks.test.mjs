@@ -65,6 +65,7 @@ function formularioUsuario(props, { soloLectura = false } = {}) {
   const bloqueo = espia(() => ({ soloLectura }));
   const { useUserEditForm } = cargar('src/app/presentation/components/admin/hooks/useUserEditForm.ts', {
     ...avisos.modulos, '@/app/hooks/useBloqueoFormulario': { useBloqueoFormulario: bloqueo },
+    '@/app/providers/AuthProvider': { useAuth: () => ({ user: { _id: 'u-sesion', correo: 'yo@x.co' } }) },
   });
   const onSave = espia(async () => {});
   const onClose = espia();
@@ -82,21 +83,21 @@ test('useUserEditForm: montado ya abierto con usuario muestra su correo y rol de
   assert.deepEqual(caso.bloqueo.llamadas.at(-1), ['USUARIO_TENANT', 'u-ana', true]);
 });
 
-test('useUserEditForm: cambiar de usuario recarga el formulario (rol CLIENTE por defecto) y un repintado no pisa lo escrito', async () => {
+test('useUserEditForm: cambiar de usuario recarga el formulario (sin rol queda vacío) y un repintado no pisa lo escrito', async () => {
   const h = await formularioUsuario({ open: true, user: ana }).montar();
   await h.actuar(() => h.actual.handleChange({ target: { name: 'correo', value: 'nuevo@x.co' } }));
   await h.actuar(() => h.actual.handleSelectChange('VENDEDOR'));
   await h.actualizar({ onClose: () => {} });
   assert.deepEqual(h.actual.formData, { correo: 'nuevo@x.co', rol: 'VENDEDOR' });
   await h.actualizar({ user: luis });
-  assert.deepEqual(h.actual.formData, { correo: 'luis@x.co', rol: 'CLIENTE' });
+  assert.deepEqual(h.actual.formData, { correo: 'luis@x.co', rol: '' });
 });
 
 test('useUserEditForm: cerrar limpia y reabrir vuelve a los datos del usuario, no al borrador descartado', async () => {
   const h = await formularioUsuario({ open: true, user: ana }).montar();
   await h.actuar(() => h.actual.handleChange({ target: { name: 'correo', value: 'borrador@x.co' } }));
   await h.actualizar({ open: false });
-  assert.deepEqual(h.actual.formData, { correo: '', rol: 'CLIENTE' });
+  assert.deepEqual(h.actual.formData, { correo: '', rol: '' });
   await h.actualizar({ open: true });
   assert.deepEqual(h.actual.formData, { correo: 'ana@x.co', rol: 'ADMIN' });
 });
@@ -108,11 +109,12 @@ test('useUserEditForm: montado cerrado y abierto después carga el usuario', asy
   assert.deepEqual(h.actual.formData, { correo: 'ana@x.co', rol: 'ADMIN' });
 });
 
-test('useUserEditForm: guardar envía lo que se ve y cierra; bloqueado por otro usuario no guarda', async () => {
+test('useUserEditForm: guardar envía solo lo cambiado y cierra; bloqueado por otro usuario no guarda', async () => {
   const libre = formularioUsuario({ open: true, user: ana });
   const h = await libre.montar();
+  await h.actuar(() => h.actual.handleChange({ target: { name: 'correo', value: 'otra@x.co' } }));
   await h.actuar(() => h.actual.handleSubmit(evento()));
-  assert.deepEqual(libre.onSave.llamadas, [[{ correo: 'ana@x.co', rol: 'ADMIN' }]]);
+  assert.deepEqual(libre.onSave.llamadas, [[{ correo: 'otra@x.co' }]]);
   assert.equal(libre.onClose.llamadas.length, 1);
 
   const bloqueado = formularioUsuario({ open: true, user: ana }, { soloLectura: true });

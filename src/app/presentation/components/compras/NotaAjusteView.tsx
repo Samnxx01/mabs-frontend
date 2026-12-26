@@ -6,12 +6,15 @@
 import { Button } from '@/components/ui/button';
 import { BannerError, CampoInput, CampoSelect } from './CompraUi';
 import SelectorDocumentoCompraView from './SelectorDocumentoCompraView';
+import SelectDevolucionCompraView, { type PropsSelectDevolucion } from './SelectDevolucionCompraView';
 
 /** Props del selector de documento de compra (todo llega del hook `useSelectorDocumentoCompra`). */
 type PropsSelector = Omit<React.ComponentProps<typeof SelectorDocumentoCompraView>, 'etiqueta'>;
 
 interface Props {
   selector: PropsSelector;
+  /** Opciones del selector de devolución (hook `useDevolucionesParaNota`). */
+  devolucion: Omit<PropsSelectDevolucion, 'valor' | 'onCambio'>;
   valores: { ordenCompraId: string; conceptoCodigo: string; valorGlobal: string; devolucionCompraId: string };
   conceptos: Array<{ valor: string; etiqueta: string }>;
   error?: string | null;
@@ -28,7 +31,7 @@ export default function NotaAjusteView(p: Props): React.ReactElement {
         <SelectorDocumentoCompraView etiqueta="Documento de compra (orden, recepción o factura de proveedor)" {...p.selector} />
         <CampoSelect etiqueta="Concepto" valor={p.valores.conceptoCodigo} opciones={p.conceptos} onCambio={(v) => p.onCambiar('conceptoCodigo', v)} />
         <CampoInput etiqueta="Valor del ajuste" tipo="number" valor={p.valores.valorGlobal} onCambio={(v) => p.onCambiar('valorGlobal', v)} />
-        <CampoInput etiqueta="Devolución de compra (id, opcional)" valor={p.valores.devolucionCompraId} onCambio={(v) => p.onCambiar('devolucionCompraId', v)} />
+        <SelectDevolucionCompraView {...p.devolucion} valor={p.valores.devolucionCompraId} onCambio={(v) => p.onCambiar('devolucionCompraId', v)} />
       </div>
       <BannerError mensaje={p.error} />
       <div className="flex justify-end gap-2">

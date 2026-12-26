@@ -57,6 +57,7 @@ const carritoService = {
   actualizarEstadoPedido: pedidosAdminApi.actualizarEstadoPedido,
   generarFacturaElectronicaPedido: pedidosAdminApi.generarFacturaElectronicaPedido,
   reenviarCorreoFacturaPedido: pedidosAdminApi.reenviarCorreoFacturaPedido,
+  anularFacturaPedido: pedidosAdminApi.anularFacturaPedido,
   listarProcesosEnCurso: pedidosAdminApi.listarProcesosEnCurso,
   listarAuditoriasProducto: pedidosAdminApi.listarAuditoriasProducto,
   listarVentasReferencias: pedidosAdminApi.listarVentasReferencias,

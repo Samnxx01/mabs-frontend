@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { useCatalogosDevolucion } from '@/app/hooks/compras/useCatalogosDevolucion';
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { useCrearDevolucion, useDevolucionCompra, useDevolucionesCompra } from '@/app/hooks/compras/useDevolucionesCompra';
+import { useEvidenciasDevolucion } from '@/app/hooks/compras/useEvidenciasDevolucion';
 import { EncabezadoPantalla } from '@/app/presentation/components/compras/CompraUi';
 import { DevolucionCrearView } from '@/app/presentation/components/compras/DevolucionCrearView';
 import { DevolucionDetalleView } from '@/app/presentation/components/compras/DevolucionDetalleView';
@@ -43,6 +44,7 @@ function Lista({ onAbrir, onCrear }: { onAbrir: (id: string) => void; onCrear: (
 
 function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.ReactElement {
   const d = useDevolucionCompra(id);
+  const ev = useEvidenciasDevolucion(id, d.devolucion?.evidencias.length ?? 0);
   return (
     <>
       <EncabezadoPantalla titulo="Detalle de devolución" descripcion="Acciones disponibles según el estado y su rol." acciones={<Button variant="outline" onClick={onVolver}>Volver a la lista</Button>} />
@@ -50,6 +52,10 @@ function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.
         devolucion={d.devolucion} transiciones={d.transiciones} cargando={d.cargando} procesando={d.procesando}
         error={d.error?.message} errorAccion={d.errorAccion?.message} mensajeExito={d.mensajeExito}
         onEjecutar={(t, comentario) => void d.ejecutar(t, { comentario })} onReintentar={() => void d.recargar()}
+        evidencias={{
+          procesando: ev.procesando, error: ev.error?.message, mensaje: ev.mensaje,
+          onAdjuntar: (f) => void ev.adjuntar(f), onVer: (eid) => void ev.ver(eid), onQuitar: (eid) => void ev.quitar(eid),
+        }}
       />
     </>
   );

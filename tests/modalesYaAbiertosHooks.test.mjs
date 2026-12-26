@@ -120,6 +120,7 @@ test('useRolCorporativoEdit: montado abierto prellena el rol y marca la carga de
   const { useRolCorporativoEdit } = cargar('src/app/presentation/components/admin/usuarios-tenant/hooks/useRolCorporativoEdit.ts', {
     ...comunes(),
     '@/app/services/rolesTenantService': { listarRolesCorporativos: listar },
+    '@/app/providers/AuthProvider': { useAuth: () => ({ user: null }) },
     '@/app/services/rolCorporativoEdicion': { rolesCorporativosUnicos: (x) => x, cambiosRolCorporativo: () => ({}) },
   });
   const h = await montar(useRolCorporativoEdit, { open: true, onClose: nada, onSave: nada, usuario: { _id: 'u1', correo: 'a@x.co', rol: 'CAJERO' } });

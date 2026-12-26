@@ -2,7 +2,9 @@
  * Estado y envío del formulario de alta de usuario.
  */
 import React, { useState } from 'react';
+import { toast } from 'react-toastify';
 import type { UserFormModalProps } from '@/types/components';
+import { motivoDelError } from '@/app/services/acceso/cuentaPropia';
 
 interface FormData {
     correo: string;
@@ -57,7 +59,8 @@ export function useUserFormModal({
             await onSubmit(formData); // Llama a 'createUser'
             onClose(); // Cierra el modal solo si tiene éxito
         } catch (error) {
-            // El error ya se maneja en el hook, solo logueamos aquí
+            // El modal queda abierto y se muestra el motivo del servidor (403, 400…).
+            toast.error(motivoDelError(error, "No se pudo crear el usuario."));
             console.error("Fallo al crear usuario:", error);
         }
     };

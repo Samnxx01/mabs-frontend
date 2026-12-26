@@ -59,9 +59,9 @@ test('validación previa: campos obligatorios y PDF en modo PDF', () => {
   assert.equal(d.validarFacturaProveedor(ok, 'PDF', { type: 'application/pdf', size: 100 }), '');
 });
 
-test('cada tipo de documento tiene etiqueta, grupo y color distintos', () => {
+test('cada tipo de documento (orden, recepción, factura de proveedor y factura de venta) tiene etiqueta, grupo y color distintos', () => {
   const tipos = Object.values(d.TIPOS_DOCUMENTO_COMPRA);
-  assert.equal(tipos.length, 3);
-  assert.equal(new Set(tipos.map((t) => t.clase)).size, 3);
-  assert.equal(new Set(tipos.map((t) => t.etiqueta)).size, 3);
+  assert.equal(tipos.length, 4);
+  assert.equal(new Set(tipos.map((t) => t.clase)).size, 4);
+  assert.equal(new Set(tipos.map((t) => t.etiqueta)).size, 4);
 });

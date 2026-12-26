@@ -4,6 +4,7 @@ import { apiFetch } from '@/app/services/api';
 
 /**
  * Ejecuta `PUT /api/seguridad/pruebas/actualizar/registro/{id}` (cliente apiFetch; envía cuerpo).
+ * El cuerpo se entrega como objeto: apiFetch ya lo serializa (serializarlo aquí lo enviaba como texto JSON).
  * Extraída de `GestionRutas.tsx` para que el componente no haga llamadas HTTP; la URL, el método y el cuerpo se conservan tal cual estaban.
  *
  * @param id - Valor que se inserta en la ruta o en la query de la URL. (string)
@@ -12,4 +13,4 @@ import { apiFetch } from '@/app/services/api';
  * @returns Promesa con la respuesta del servidor, la misma que antes recibía el componente.
  */
 export const putSeguridadPruebasActualizarRegistro = (id: string, body: unknown) =>
-    apiFetch(`/api/seguridad/pruebas/actualizar/registro/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+    apiFetch(`/api/seguridad/pruebas/actualizar/registro/${id}`, { method: 'PUT', body });

@@ -41,6 +41,13 @@ export function mapearDocumento(d: Abierto, tipo: TipoDocumentoCompra): Document
   } else if (s(d?.numeroOrden)) {
     partes.push(`Orden ${s(d?.numeroOrden)}`);
   }
+  if (tipo === 'FACTURA_VENTA') {
+    const cliente = s(d?.clienteNombre) || s(d?.emailCliente);
+    if (cliente) partes.push(cliente);
+    if (s(d?.clienteDocumento)) partes.push(`Doc. ${s(d?.clienteDocumento)}`);
+    if (s(d?.estado) === 'CANCELADO') partes.push('Anulada');
+    if (s(d?.transmisionDian)) partes.push(`DIAN ${s(d?.transmisionDian)}`);
+  }
   if (tipo === 'FACTURA_PROVEEDOR') {
     partes.push(textoOrigen(s(d?.origen)));
     if (referenciaTipo) partes.push(`${ETIQUETAS_REFERENCIA[referenciaTipo]} ${s(ref?.numero)}`);
@@ -71,7 +78,7 @@ export function mapearDocumento(d: Abierto, tipo: TipoDocumentoCompra): Document
 
 /**
  * Lista los documentos de referencia de compra agrupados.
- * Endpoint: GET /api/inventario/compras/documentos-referencia — `{ ok, data: { ordenes, recepciones, facturas } }`.
+ * Endpoint: GET /api/inventario/compras/documentos-referencia — `{ ok, data: { ordenes, recepciones, facturas, facturasVenta } }`.
  * Errores: ErrorCompras. Caché: la pone el hook (useDocumentosReferenciaCompra).
  * @param filtros Texto de búsqueda y NIT del proveedor (opcionales). @param signal Cancelación.
  */
@@ -84,6 +91,7 @@ export async function listarDocumentosReferencia(filtros: { buscar?: string; pro
       ordenes: lista(data.ordenes).map((d) => mapearDocumento(d, 'ORDEN_COMPRA')),
       recepciones: lista(data.recepciones).map((d) => mapearDocumento(d, 'RECEPCION_COMPRA')),
       facturas: lista(data.facturas).map((d) => mapearDocumento(d, 'FACTURA_PROVEEDOR')),
+      facturasVenta: lista(data.facturasVenta).map((d) => mapearDocumento(d, 'FACTURA_VENTA')),
     };
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudieron cargar los documentos de compra.');

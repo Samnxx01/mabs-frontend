@@ -81,6 +81,15 @@ export const pedidosAdminApi = {
     });
   },
 
+  /**
+   * Anula una factura de venta NO transmitida a la DIAN y reversa su kardex con contrapartida.
+   * Endpoint: POST /api/carrito/admin/facturas/{id}/anular — 200 `{ ok, msg, data }`; 409 con `codigo: REQUIERE_NOTA_CREDITO`
+   * si ya fue transmitida.
+   */
+  async anularFacturaPedido(invoiceId: string, motivo: string): Promise<{ ok: boolean; msg?: string; data?: { facturaId: string; movimientosReversados: number; facturaElectronicaRevertida: boolean } }> {
+    return apiFetch(`/api/carrito/admin/facturas/${encodeURIComponent(invoiceId)}/anular`, { method: 'POST', body: { motivo: motivo.trim() } });
+  },
+
   async reenviarCorreoFacturaPedido(carritoId: string): Promise<{
     ok: boolean;
     msg?: string;
