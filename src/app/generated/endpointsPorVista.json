@@ -505,6 +505,56 @@
         "path": "/api/membresia/seguridad/listar/membresia/usuario"
       }
     ],
+    "ConceptosFacturacion": [
+      {
+        "method": "GET",
+        "path": "/api/billing/conceptos-facturacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/conceptos-facturacion"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/billing/conceptos-facturacion/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/billing/conceptos-facturacion/:id/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/conceptos-facturacion/iniciales"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/reglas-contables"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/unidades-medida"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
     "ConceptosNotaCompra": [
       {
         "method": "GET",
@@ -1719,6 +1769,64 @@
       {
         "method": "DELETE",
         "path": "/api/usuarios/inactivousuario/:id"
+      }
+    ],
+    "FacturaServicios": [
+      {
+        "method": "GET",
+        "path": "/api/billing/conceptos-facturacion"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/facturas-servicios"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/entorno"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/trazabilidad/evento/:id/archivo/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/trazabilidad/factura/:id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/metodos-pago/padres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/invoices/:id/representacion-grafica"
+      },
+      {
+        "method": "POST",
+        "path": "/api/invoices/:id/transmit"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/terceros/admin"
       }
     ],
     "GeneradorEnlaceAttribution": [

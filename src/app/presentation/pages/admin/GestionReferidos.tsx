@@ -1,5 +1,5 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React from 'react';
+import React, { useState } from 'react';
 import { formatOpaqueIdShort, formatUserDisplayLabel, isOpaqueDocumentId } from '@/app/utils/entityPublicId';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,13 +10,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import ArbolReferidosVouchers from './ArbolReferidosVouchers';
 import { Loader2, DollarSign, Users, TrendingUp, Calendar, CheckCircle, Clock, Network, Hash, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { useGestionReferidos } from '@/app/hooks/referidos/useGestionReferidos';
-import { totalesGlobalesReferidos } from '@/app/services/referidos/totalesComisiones';
+import type { ResumenRed } from '@/app/services/referidos/redReferidosTipos';
 import { DetailBox, ReferralChain } from './GestionReferidosPartes';
 
 function GestionReferidos(): React.ReactElement {
     const {
         loading,
-        data,
         error,
         selectedVoucher,
         modalOpen,
@@ -24,6 +23,7 @@ function GestionReferidos(): React.ReactElement {
         loadingVoucherDetail,
         referralChain,
     } = useGestionReferidos();
+    const [resumenRed, setResumenRed] = useState<ResumenRed | null>(null);
 
     const formatCurrency = (amount: number): string => {
         return new Intl.NumberFormat('es-CO', {
@@ -64,11 +64,10 @@ function GestionReferidos(): React.ReactElement {
         );
     }
 
-    const totalUsuarios = data?.usuarios.length || 0;
-    const totalesGlobales = totalesGlobalesReferidos(data?.usuarios ?? []);
-    const totalComisionesGlobales = totalesGlobales.generado;
-    const totalPagadoGlobal = totalesGlobales.pagado;
-    const totalPendienteGlobal = totalesGlobales.pendiente;
+    const totalUsuarios = resumenRed?.totalBeneficiarios ?? 0;
+    const totalComisionesGlobales = resumenRed?.totalGenerado ?? 0;
+    const totalPagadoGlobal = resumenRed?.totalPagado ?? 0;
+    const totalPendienteGlobal = resumenRed?.totalPendiente ?? 0;
 
     return (
         <div className="p-4 md:p-6 lg:p-8 bg-background min-h-screen">
@@ -100,7 +99,7 @@ function GestionReferidos(): React.ReactElement {
                                 </div>
                                 <div>
                                     <p className="text-2xl md:text-3xl font-bold text-foreground">{totalUsuarios}</p>
-                                    <p className="text-xs text-muted-foreground mt-1">Usuarios activos</p>
+                                    <p className="text-xs text-muted-foreground mt-1">Beneficiarios con comisiones</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -119,7 +118,7 @@ function GestionReferidos(): React.ReactElement {
                                     <p className="text-xl md:text-2xl font-bold text-foreground">
                                         {formatCurrency(totalComisionesGlobales)}
                                     </p>
-                                    <p className="text-xs text-muted-foreground mt-1">Total generado</p>
+                                    <p className="text-xs text-muted-foreground mt-1">Total generado en la red</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -165,7 +164,7 @@ function GestionReferidos(): React.ReactElement {
                 </div>
 
                 {/* Referidos directos y subarbol del usuario autenticado */}
-                <ArbolReferidosVouchers />
+                <ArbolReferidosVouchers onResumen={setResumenRed} />
             </div>
 
             {/* Modal - Detalle Voucher con Red de Referidos */}
