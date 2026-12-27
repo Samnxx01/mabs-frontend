@@ -28,7 +28,7 @@ function ContenidoFacturaServicios(): React.ReactElement {
     <div className="mx-auto max-w-4xl space-y-4 p-6">
       <EncabezadoPantalla titulo="Factura de servicios" descripcion="Emite una factura electrónica de venta por prestación de servicios." />
       {indicador}
-      {e.factura ? <FacturaEmitidaPanel key={e.factura.id} factura={e.factura} onNueva={e.nueva} /> : (
+      {e.factura ? <FacturaEmitidaPanel key={e.factura.id} factura={e.factura} aviso={e.aviso} onNueva={e.nueva} /> : (
         <fieldset disabled={e.emitiendo} className="space-y-4">
           <SelectorAdquirente adquirente={b.adquirente} onCambio={(adquirente) => e.cambiar({ adquirente })} />
           <LineasServicio lineas={b.lineas} onAgregar={e.agregarLinea} onCambiar={e.cambiarLinea} onQuitar={e.quitarLinea} />
@@ -47,7 +47,8 @@ function ContenidoFacturaServicios(): React.ReactElement {
           </p>
           <ListaMensajes mensajes={e.errores} />
           <BannerError mensaje={e.error} />
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            {e.claveUsada ? <Button type="button" variant="secondary" onClick={e.nueva}>Nueva factura</Button> : null}
             <Button type="button" onClick={e.revisar} disabled={e.emitiendo}>Revisar y emitir</Button>
           </div>
         </fieldset>

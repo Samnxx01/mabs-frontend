@@ -4,7 +4,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { nuevaIdempotencyKey } from '@/app/services/compras/erroresComprasService';
-import { emitirFacturaServicios } from '@/app/services/facturacion/facturaServicioService';
+import { emitirFacturaServicios, esFacturaDuplicada, facturaDeDuplicada } from '@/app/services/facturacion/facturaServicioService';
 import { extractApiErrorMessage } from '@/app/utils/apiErrorMessage';
 import { erroresFactura, hoyColombia, lineaDesdeConcepto, solicitudFactura, subtotalPrevio } from '@/app/utils/facturacionServicios';
 import type { BorradorFactura, ConceptoFacturacion, FacturaEmitida, LineaServicio } from '@/app/types/facturacionServicios';
@@ -21,7 +21,11 @@ export function useEmisionFacturaServicios() {
   const [errores, setErrores] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [factura, setFactura] = useState<FacturaEmitida | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [claveUsada, setClaveUsada] = useState(false);
   const enVuelo = useRef(false);
+  // Solicitudes distintas enviadas con la clave vigente.
+  const enviadas = useRef(new Set<string>());
 
   const cambiar = useCallback((cambios: Partial<BorradorFactura>) => {
     setBorrador((b) => ({ ...b, ...cambios }));
@@ -53,10 +57,21 @@ export function useEmisionFacturaServicios() {
     enVuelo.current = true;
     setEmitiendo(true);
     setError(null);
+    const solicitud = solicitudFactura(borrador, clave);
+    enviadas.current.add(JSON.stringify(solicitud));
     try {
-      setFactura(await emitirFacturaServicios(solicitudFactura(borrador, clave)));
+      setFactura(await emitirFacturaServicios(solicitud));
     } catch (e) {
-      setError(extractApiErrorMessage(e));
+      const existente = facturaDeDuplicada(e);
+      if (existente) {
+        const cambio = enviadas.current.size > 1
+          ? ' El formulario cambió después: esta es la factura emitida antes y esos cambios no se aplicaron.' : '';
+        setAviso(`${extractApiErrorMessage(e)}${cambio}`);
+        setFactura(existente);
+      } else {
+        setError(extractApiErrorMessage(e));
+        setClaveUsada(esFacturaDuplicada(e));
+      }
     } finally {
       enVuelo.current = false;
       setEmitiendo(false);
@@ -70,11 +85,14 @@ export function useEmisionFacturaServicios() {
     setFactura(null);
     setErrores([]);
     setError(null);
+    setAviso(null);
+    setClaveUsada(false);
+    enviadas.current.clear();
   }, []);
 
   return {
     borrador, cambiar, agregarLinea, cambiarLinea, quitarLinea,
     subtotal: subtotalPrevio(borrador.lineas),
-    errores, error, confirmando, emitiendo, factura, revisar, cancelar, emitir, nueva,
+    errores, error, aviso, claveUsada, confirmando, emitiendo, factura, revisar, cancelar, emitir, nueva,
   };
 }

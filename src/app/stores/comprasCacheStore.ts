@@ -27,10 +27,17 @@ export interface EntradaCache<T = unknown> {
   obsoleta: boolean;
   /** Marca de tiempo de la última carga exitosa (ms). */
   ts: number;
+  /**
+   * Contador de invalidaciones. Sube en cada `invalidar` aunque la entrada ya estuviera obsoleta: así el hook
+   * reconsulta siempre (antes, si `obsoleta` ya era true, una invalidación nueva no cambiaba nada y la pantalla
+   * se quedaba con el estado viejo, p. ej. botones de BORRADOR tras enviar la devolución).
+   * EN: Invalidation counter; bumps on every invalidation so consumers always refetch.
+   */
+  invalidaciones: number;
 }
 
 /** Entrada vacía compartida: referencia estable para claves nunca cargadas. */
-const ENTRADA_VACIA: EntradaCache = Object.freeze({ data: undefined, error: null, cargando: false, obsoleta: true, ts: 0 });
+const ENTRADA_VACIA: EntradaCache = Object.freeze({ data: undefined, error: null, cargando: false, obsoleta: true, ts: 0, invalidaciones: 0 });
 
 type Escucha = () => void;
 
@@ -117,7 +124,7 @@ class ComprasCacheStore {
     for (const [clave, entrada] of this.entradas) {
       if (prefijo !== '*' && !clave.startsWith(prefijo)) continue;
       this.enVuelo.delete(clave);
-      this.entradas.set(clave, { ...entrada, obsoleta: true });
+      this.entradas.set(clave, { ...entrada, obsoleta: true, invalidaciones: (entrada.invalidaciones ?? 0) + 1 });
       cambio = true;
     }
     if (cambio) this.notificar();
@@ -174,6 +181,8 @@ export const CLAVES_COMPRAS = {
   notasResumen: 'notas-compra:resumen:',
   notasTodo: 'notas-compra:',
   catalogos: 'catalogos-devolucion:',
+  /** Roles elegibles como aprobadores; prefijo propio para que guardar un catálogo no los vuelva a pedir. */
+  rolesAprobadores: 'roles-aprobadores-devolucion',
   /** Órdenes, recepciones y facturas de proveedor para los selectores de referencia. */
   documentosReferencia: 'documentos-referencia-compra:',
   dianTodo: 'dian:',

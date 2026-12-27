@@ -21,11 +21,11 @@ export function VentaResetTodasAlert({ filasResumen, ejecutarResetTodos, resetTo
                   {' '}
                   <span className="font-semibold text-foreground">{filasResumen.length}</span>
                   {' '}
-                  tipos en billingSecuencial y se
+                  tipos en billingSecuencial. Sus emisiones
                   {' '}
-                  <span className="font-semibold text-destructive">borrarán sus emisiones históricas</span>
-                  {' '}
-                  (inventarioDocumentoSoporteSecuencia y billingSecuencial).
+                  <span className="font-semibold text-foreground">se archivan, no se borran</span>
+                  , y cada reseteo queda auditado. Las facturas electrónicas que no hayan cumplido su ciclo DIAN
+                  quedan sin resetear.
                 </p>
                 <ul className="max-h-36 overflow-auto rounded-md border border-border bg-muted px-3 py-2 text-xs">
                   {filasResumen.map((fila) => (

@@ -9,15 +9,16 @@ import type { FacturaEmitida } from '@/app/types/facturacionServicios';
 
 const pesos = (valor: number | null): string => (valor == null ? '—' : `$ ${valor.toLocaleString('es-CO')}`);
 
-export default function FacturaEmitidaPanel({ factura, onNueva }: { factura: FacturaEmitida; onNueva: () => void }): React.ReactElement {
+export default function FacturaEmitidaPanel({ factura, aviso, onNueva }: { factura: FacturaEmitida; aviso?: string | null; onNueva: () => void }): React.ReactElement {
   const f = useFacturaEmitida(factura);
   const pdf = useFacturaElectronicaPdf(factura.id, factura.numero);
   const sinPdf = motivoSinPdf(f.estado);
   return (
     <div className="space-y-3 rounded-md border border-border p-4 text-sm">
       <h2 className="text-lg font-semibold">Factura {factura.numero} emitida</h2>
+      <BannerInfo tipo="warning" mensaje={aviso} />
       <p className="break-all"><strong>CUFE:</strong> <span className="font-mono text-xs">{factura.cufe || '—'}</span></p>
-      <p>Subtotal: {pesos(factura.subtotal)} · Impuestos: {pesos(factura.impuestos)} · <strong>Total: {pesos(factura.total)}</strong></p>
+      <p>Subtotal: {pesos(factura.subtotal)} · Impuestos: {pesos(factura.impuestos)} · Retenciones: {pesos(factura.retenciones)} · <strong>Total: {pesos(factura.total)}</strong></p>
       <p><strong>Estado ante la DIAN:</strong> {etiquetaEstadoDian(f.estado)}</p>
       <BannerError mensaje={f.error} onReintentar={f.actualizar} />
       <BannerError mensaje={pdf.error} />

@@ -49,6 +49,34 @@ test('emitir usa POST /api/billing/facturas-servicios y normaliza la respuesta',
   const factura = await s.emitirFacturaServicios({ claveIdempotencia: 'k' });
   assert.equal(globalThis.__calls[0].a[0], '/api/billing/facturas-servicios');
   assert.equal(globalThis.__calls[0].a[1].method, 'POST');
-  assert.deepEqual(factura, { id: 'f1', numero: 'SETT1', cufe: 'x', subtotal: 10, impuestos: 2, total: 12, estadoTransmision: 'PENDING' });
+  assert.deepEqual(factura, { id: 'f1', numero: 'SETT1', cufe: 'x', subtotal: 10, impuestos: 2, retenciones: null, total: 12, estadoTransmision: 'PENDING' });
   assert.throws(() => s.aFacturaEmitida(null), /no devolvió/);
+});
+
+test('409 de llave repetida entrega la factura existente con retenciones; otros errores no', async () => {
+  const s = await cargarServicio('src/app/services/facturacion/facturaServicioService.ts');
+  const data = { id: 'f1', numero: 'SETT1', cufe: 'x', totales: { subtotal: 10, impuestos: 2, retenciones: 1, total: 12 }, estadoTransmision: 'ACCEPTED' };
+  const factura = s.facturaDeDuplicada({ codigo: 'FACTURA_SERVICIO_DUPLICADA', data });
+  assert.equal(factura.id, 'f1');
+  assert.equal(factura.retenciones, 1);
+  assert.equal(s.facturaDeDuplicada({ codigo: 'CONFLICTO', data }), null);
+  assert.equal(s.facturaDeDuplicada({ codigo: 'FACTURA_SERVICIO_DUPLICADA' }), null);
+});
+
+test('la línea no precarga precio 0, recorta la descripción y rechaza valor 0', async () => {
+  const u = await utils();
+  const linea = u.lineaDesdeConcepto({ ...concepto, descripcion: 'a'.repeat(1000), precioReferencia: 0 }, 'u1');
+  assert.equal(linea.descripcion.length, 500);
+  assert.equal(linea.valorUnitario, '');
+  const f = { ...borrador(u), lineas: [{ ...linea, valorUnitario: '0' }] };
+  assert.match(u.erroresFactura(f, '2026-12-27')[0], /mayor que cero/);
+});
+
+test('las descargas DIAN muestran el msg del servidor y conservan el error sin él', async () => {
+  const s = await cargarServicio('src/app/services/dianService.ts');
+  prepararRed(null, Object.assign(new Error('Conflict'), { msgServidor: 'La factura no está aceptada.' }));
+  await assert.rejects(s.descargarRepresentacionGraficaFactura('f1'), { message: 'La factura no está aceptada.' });
+  await assert.rejects(s.descargarArchivoTrazabilidad('e1', 'xml'), { message: 'La factura no está aceptada.' });
+  prepararRed(null, new Error('Not Found'));
+  await assert.rejects(s.descargarRepresentacionGraficaFactura('f1'), { message: 'Not Found' });
 });

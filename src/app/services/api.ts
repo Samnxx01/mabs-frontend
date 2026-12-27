@@ -450,7 +450,21 @@ const apiFetchDirecto = async (
 
         if (requestOptions.responseType === 'raw') {
             if (!responseOk) {
-                throw new Error(axiosResponse.statusText || 'Error de red en respuesta raw');
+                // El mensaje sigue siendo el statusText; lo que dijo el servidor viaja aparte (aditivo).
+                const errorRaw = new Error(axiosResponse.statusText || 'Error de red en respuesta raw') as Error & {
+                    status?: number; msgServidor?: string; codigo?: string;
+                };
+                errorRaw.status = status;
+                try {
+                    const cuerpoRaw: unknown = axiosResponse.data;
+                    const texto = typeof cuerpoRaw === 'string' ? cuerpoRaw
+                        : typeof Blob !== 'undefined' && cuerpoRaw instanceof Blob ? await cuerpoRaw.text() : '';
+                    const json: unknown = JSON.parse(texto);
+                    const msg = leerProp(json, 'msg') || leerProp(json, 'message');
+                    if (typeof msg === 'string') errorRaw.msgServidor = msg;
+                    if (leerProp(json, 'codigo')) errorRaw.codigo = String(leerProp(json, 'codigo'));
+                } catch { /* cuerpo vacío o no JSON: queda el statusText */ }
+                throw errorRaw;
             }
             // Compatibilidad: los consumidores de 'raw' esperan un Response (.ok, .blob(), .text(), .json()).
             return new Response(NULL_BODY_STATUSES.includes(status) ? null : axiosResponse.data, {
@@ -498,7 +512,10 @@ const apiFetchDirecto = async (
                 detalle?: string;
                 codigo?: string;
                 errores?: Array<{ codigo?: string; mensaje?: string }>;
+                data?: unknown;
             };
+            // Aditivo: algunos errores traen el recurso afectado (p. ej. la factura ya emitida en un 409).
+            if (leerProp(data, 'data') !== undefined) err.data = leerProp(data, 'data');
             notificarErrorReportable(endpoint, requestOptions.method, status, String(backendMsg),
                 data, axiosResponse.headers as Record<string, unknown>, requestOptions.modulo, useAuth, contextoReporte);
             err.status = status;

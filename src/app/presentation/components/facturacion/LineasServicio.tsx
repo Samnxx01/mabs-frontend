@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useBusquedaConceptos } from '@/app/hooks/facturacion/useBusquedasFactura';
 import { BannerError, CampoInput, CampoSelect } from '@/app/presentation/components/compras/CompraUi';
-import { importeLinea } from '@/app/utils/facturacionServicios';
+import { importeLinea, LIMITE_DESCRIPCION_LINEA } from '@/app/utils/facturacionServicios';
 import type { ConceptoFacturacion, LineaServicio } from '@/app/types/facturacionServicios';
 
 interface Props {
@@ -35,7 +35,7 @@ export default function LineasServicio({ lineas, onAgregar, onCambiar, onQuitar 
             <span className="text-sm font-medium">{i + 1}. {l.conceptoEtiqueta}</span>
             <Button type="button" size="sm" variant="ghost" onClick={() => onQuitar(l.uid)}>Quitar</Button>
           </div>
-          <Textarea rows={2} maxLength={500} aria-label={`Descripción de la línea ${i + 1}`} value={l.descripcion} onChange={(e) => onCambiar(l.uid, { descripcion: e.target.value })} />
+          <Textarea rows={2} maxLength={LIMITE_DESCRIPCION_LINEA} aria-label={`Descripción de la línea ${i + 1}`} value={l.descripcion} onChange={(e) => onCambiar(l.uid, { descripcion: e.target.value })} />
           <div className="grid grid-cols-3 items-center gap-2 text-sm">
             <label className="space-y-1"><span>Cantidad</span><Input type="number" min="0" step="any" value={l.cantidad} onChange={(e) => onCambiar(l.uid, { cantidad: e.target.value })} /></label>
             <label className="space-y-1"><span>Valor unitario</span><Input type="number" min="0" step="any" value={l.valorUnitario} onChange={(e) => onCambiar(l.uid, { valorUnitario: e.target.value })} /></label>

@@ -647,6 +647,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/config/conceptos/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
       }
     ],
     "ConfigDevolucionGeneral": [
@@ -669,6 +673,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/devoluciones/config/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
       }
     ],
     "ConfigDevolucionMotivos": [
@@ -703,6 +711,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/config/conceptos/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
       }
     ],
     "ConfigDevolucionPoliticas": [
@@ -771,6 +783,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/config/conceptos/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
       }
     ],
     "ConfigDevolucionTipos": [
@@ -805,6 +821,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/config/conceptos/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
       }
     ],
     "ConfigDevolucionTransiciones": [
@@ -839,6 +859,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/config/conceptos/semilla"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/roles/admin"
       }
     ],
     "ConfigWebhookBrevoPanel": [
@@ -1363,12 +1387,20 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
+      },
+      {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/recalcular"
       },
       {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/resetear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/auditoria-reseteos"
       },
       {
         "method": "GET",
@@ -1563,10 +1595,6 @@
       {
         "method": "GET",
         "path": "/api/dian/trazabilidad/cufe/:id"
-      },
-      {
-        "method": "GET",
-        "path": "/api/dian/trazabilidad/evento/:id/archivo/:id"
       },
       {
         "method": "GET",
@@ -1794,19 +1822,11 @@
       },
       {
         "method": "GET",
-        "path": "/api/dian/trazabilidad/evento/:id/archivo/:id"
-      },
-      {
-        "method": "GET",
         "path": "/api/dian/trazabilidad/factura/:id"
       },
       {
         "method": "GET",
         "path": "/api/inventario/config/metodos-pago/padres"
-      },
-      {
-        "method": "GET",
-        "path": "/api/invoices/:id/representacion-grafica"
       },
       {
         "method": "POST",
@@ -1871,12 +1891,20 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
+      },
+      {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/recalcular"
       },
       {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/resetear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/auditoria-reseteos"
       },
       {
         "method": "GET",
@@ -12297,10 +12325,6 @@
         "path": "/api/inventario/reportes/stock-actual"
       },
       {
-        "method": "GET",
-        "path": "/api/invoices/:id/representacion-grafica"
-      },
-      {
         "method": "POST",
         "path": "/api/invoices/:id/transmit"
       },
@@ -12347,12 +12371,20 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
+      },
+      {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/recalcular"
       },
       {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/resetear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/auditoria-reseteos"
       },
       {
         "method": "GET",
@@ -14509,12 +14541,20 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
+      },
+      {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/recalcular"
       },
       {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/resetear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/auditoria-reseteos"
       },
       {
         "method": "GET",
@@ -21787,12 +21827,20 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
+      },
+      {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/recalcular"
       },
       {
         "method": "POST",
         "path": "/api/billing/facturacion-soporte-documento/:id/resetear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/facturacion-soporte-documento/auditoria-reseteos"
       },
       {
         "method": "GET",
@@ -24029,12 +24077,6 @@
       {
         "method": "GET",
         "path": "/api/dian/trazabilidad/factura/:id"
-      }
-    ],
-    "useFacturaElectronicaPdf": [
-      {
-        "method": "GET",
-        "path": "/api/invoices/:id/representacion-grafica"
       }
     ],
     "useFacturacionCheckout": [

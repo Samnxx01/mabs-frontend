@@ -1,5 +1,6 @@
 import Precarga from '@/app/presentation/components/common/Precarga';
-import { Download, Hash, Layers, Plus, Radio, RefreshCw, RotateCcw, Save } from 'lucide-react';
+import { useState } from 'react';
+import { ClipboardList, Download, Hash, Layers, Plus, Radio, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import { GovernedButton, PRODUCT_ACTION_IDS } from '@/app/presentation/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -8,6 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { etiquetaTipo, etiquetaCatalogo } from '../hooks/ventaWompiSecuenciaModalTipos';
 import { useAccionesSecuencias } from './hooks/useAccionesSecuencias';
+import { useEstadoReseteoSecuencia } from '@/app/hooks/billing/useEstadoReseteoSecuencia';
+import { EstadoReseteoSecuenciaPanel } from '@/app/presentation/components/billing/EstadoReseteoSecuenciaPanel';
+import { AuditoriaReseteosDialog } from '@/app/presentation/components/billing/AuditoriaReseteosDialog';
 import type { VentaWompiSecuenciaModalEstado } from '@/app/presentation/pages/admin/components/hooks/useVentaWompiSecuenciaModal';
 import type { Props as PropsDelComponente } from '@/app/presentation/pages/admin/components/hooks/ventaWompiSecuenciaModalTipos';
 
@@ -17,6 +21,11 @@ type Props = Pick<VentaWompiSecuenciaModalEstado, 'realtimeConnected' | 'metaTip
 export function VentaSecuenciasDialog(props: Props) {
   const { realtimeConnected, metaTipo, sinTiposConfigurados, codigoSeleccionadoFormulario, sinTipoSeleccionado, tipoLimite, conLimite, esProductosContador, tipoSeleccionado, etiquetaSeleccionada, codigoActivo, prefijoTipo, filasResumen, exportarParametrizacion, handleCambioTipoReferencia, abrirModalTipo, capacidadPorDigitos, maxRegistrosEfectivo, contadorUltimo, siguienteEfectivo, emisionesHistoricas, preview, ejecutarRecalcularTodos, limiteAlcanzado, disponibles, save, codigoSecuencia, loading, saving, reseteando, setResetTodosConfirmOpen, procesandoTodos, creandoTipo, catalogoDocumentos, tiposEnriquecidos, config, open, onOpenChange, codigoRestringido } = props;
   const { avisarTiempoReal, recalcular, pedirReset, cambiarNombre, cambiarDescripcion, cambiarDigitos, cambiarTipoLimite, cambiarMaximo, alternarSincronizacion } = useAccionesSecuencias(props);
+  // Estado del reseteo (sandbox/producción DIAN, ciclo e historial); se recarga cuando cambian contador o emisiones.
+  const reseteo = useEstadoReseteoSecuencia(codigoSeleccionadoFormulario, open && !esProductosContador, `${contadorUltimo}|${emisionesHistoricas}`);
+  const reseteoBloqueado = reseteo.estado ? !reseteo.estado.reseteoPermitido : false;
+  // Diálogo de auditoría de reseteos (estado de presentación: abierto/cerrado).
+  const [auditoriaAbierta, setAuditoriaAbierta] = useState(false);
   return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col overflow-hidden border-slate-200 bg-card p-3 text-foreground shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:p-5 lg:w-[min(1050px,calc(100vw-3rem))]">
@@ -28,9 +37,20 @@ export function VentaSecuenciasDialog(props: Props) {
                 type="button"
                 size="sm"
                 variant="outline"
+                className="ml-auto"
+                onClick={() => setAuditoriaAbierta(true)}
+                title="Ver la auditoría de reseteos de las secuencias"
+              >
+                <ClipboardList className="mr-1.5 h-3.5 w-3.5" />
+                Auditoría
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
                 className={realtimeConnected
-                  ? 'ml-auto border-emerald-500/60 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
-                  : 'ml-auto border-amber-500/60 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'}
+                  ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'border-amber-500/60 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'}
                 onClick={avisarTiempoReal}
                 title={realtimeConnected ? 'Secuencias sincronizadas en tiempo real' : 'Reconectar visualización en tiempo real'}
               >
@@ -40,8 +60,8 @@ export function VentaSecuenciasDialog(props: Props) {
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
               {codigoRestringido ? 'Administra la secuencia utilizada por este modulo.' : 'Administra las secuencias de venta.'} El consecutivo avanza al emitir;
-              recalcular sincroniza con las emisiones y resetear borra el histórico del tipo
-              (contador 0, próximo 1).
+              recalcular sincroniza con las emisiones y resetear archiva el histórico del tipo, lo audita y
+              empieza un ciclo nuevo (contador 0, próximo 1). La factura electrónica solo se resetea al cumplir su ciclo.
             </DialogDescription>
           </DialogHeader>
 
@@ -205,6 +225,10 @@ export function VentaSecuenciasDialog(props: Props) {
                 </>
               )}
             </div>
+
+            {codigoActivo && !esProductosContador ? (
+              <EstadoReseteoSecuenciaPanel estado={reseteo.estado} cargando={reseteo.cargando} error={reseteo.error} />
+            ) : null}
 
             <div id="parametrizacion-secuencia-form" className="grid gap-3 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
@@ -400,7 +424,8 @@ export function VentaSecuenciasDialog(props: Props) {
                 type="button"
                 className="h-auto min-h-10 w-full whitespace-normal border-destructive/50 text-destructive hover:bg-destructive/10 lg:w-auto"
                 onClick={pedirReset}
-                disabled={loading || saving || reseteando || procesandoTodos || sinTipoSeleccionado}
+                disabled={loading || saving || reseteando || procesandoTodos || sinTipoSeleccionado || reseteoBloqueado}
+                title={reseteoBloqueado ? reseteo.estado?.motivoBloqueo ?? undefined : undefined}
               >
                 <RotateCcw className={`mr-2 h-4 w-4 ${reseteando ? 'animate-spin' : ''}`} />
                 {reseteando
@@ -425,6 +450,12 @@ export function VentaSecuenciasDialog(props: Props) {
               </Button>
             </div>
           </DialogFooter>
+          {/* Anidado dentro del contenido para que Radix gestione foco y cierre por capas. */}
+          <AuditoriaReseteosDialog
+            open={auditoriaAbierta}
+            onOpenChange={setAuditoriaAbierta}
+            tipos={filasResumen.map((f) => ({ codigo: String(f.codigo), nombre: String(f.nombre) }))}
+          />
         </DialogContent>
       </Dialog>
   );

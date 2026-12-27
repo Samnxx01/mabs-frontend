@@ -49,11 +49,13 @@ export function useConsultaCache<T>(clave: string, fetcher: (signal: AbortSignal
     return () => comprasCacheStore.liberar(clave);
   }, [clave, activo]);
 
-  // Dispara la carga cuando la clave cambia o queda obsoleta; `cargar` ya reutiliza caché vigente y single-flight.
+  // Dispara la carga cuando la clave cambia, queda obsoleta o recibe una invalidación nueva (el contador cubre el caso
+  // de invalidar una entrada que ya estaba obsoleta); `cargar` ya reutiliza caché vigente y single-flight.
+  // EN: Reloads on key change, staleness or any new invalidation.
   useEffect(() => {
     if (!activo) return;
     comprasCacheStore.cargar(clave, (s) => fetcherRef.current(s), { ttlMs }).catch(() => undefined);
-  }, [clave, activo, entrada.obsoleta, ttlMs]);
+  }, [clave, activo, entrada.obsoleta, entrada.invalidaciones, ttlMs]);
 
   const recargar = useCallback(async (): Promise<void> => {
     if (!activo) return;

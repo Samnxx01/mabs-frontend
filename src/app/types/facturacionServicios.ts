@@ -75,6 +75,7 @@ export interface FacturaEmitida {
   cufe: string;
   subtotal: number | null;
   impuestos: number | null;
+  retenciones: number | null;
   total: number | null;
   estadoTransmision: string;
 }

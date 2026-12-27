@@ -95,3 +95,14 @@ test('guardia de dominios: un host no permitido se rechaza antes de llegar al ad
     globalThis.__validarHost = async () => {};
   }
 });
+
+test('errores: raw conserva el statusText y añade msg del servidor; JSON añade data', async () => {
+  preparar();
+  const adaptador = (data) => async config => ({ status: 409, statusText: 'Conflict', data, headers: { 'content-type': 'application/json' }, config });
+  api.axiosClient.defaults.adapter = adaptador(new Blob([JSON.stringify({ msg: 'No aceptada', codigo: 'CONFLICTO' })]));
+  await assert.rejects(api.apiFetch('/api/pdf', { responseType: 'raw' }), { message: 'Conflict', msgServidor: 'No aceptada', codigo: 'CONFLICTO', status: 409 });
+  api.axiosClient.defaults.adapter = adaptador('<html>');
+  await assert.rejects(api.apiFetch('/api/pdf', { responseType: 'raw' }), (e) => e.message === 'Conflict' && e.msgServidor === undefined);
+  api.axiosClient.defaults.adapter = adaptador(JSON.stringify({ msg: 'Repetida', data: { id: 'f1' } }));
+  await assert.rejects(api.apiFetch('/api/emitir', { method: 'POST', body: {} }), (e) => e.message === '[409] Repetida' && e.data.id === 'f1');
+});

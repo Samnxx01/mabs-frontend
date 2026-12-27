@@ -58,14 +58,17 @@ export const datosConcepto = (b: BorradorConcepto): DatosConcepto => ({
   codigoUnidadDian: b.codigoUnidadDian.trim().toUpperCase() || CODIGO_UNIDAD_DIAN_DEFECTO,
 });
 
+/** El backend admite menos texto en la línea que en el concepto. */
+export const LIMITE_DESCRIPCION_LINEA = 500;
+
 /** Línea precargada desde el concepto: la descripción y el valor quedan editables. */
 export const lineaDesdeConcepto = (c: ConceptoFacturacion, uid: string): LineaServicio => ({
   uid,
   conceptoId: c.id,
   conceptoEtiqueta: `${c.codigo} · ${c.nombre}`,
-  descripcion: c.descripcion || c.nombre,
+  descripcion: (c.descripcion || c.nombre).slice(0, LIMITE_DESCRIPCION_LINEA),
   cantidad: '1',
-  valorUnitario: c.precioReferencia == null ? '' : String(c.precioReferencia),
+  valorUnitario: c.precioReferencia != null && c.precioReferencia > 0 ? String(c.precioReferencia) : '',
 });
 
 export const importeLinea = (l: LineaServicio): number => {
@@ -87,7 +90,7 @@ export const erroresFactura = (f: BorradorFactura, hoy: string): string[] => {
     const n = i + 1;
     if (!l.descripcion.trim()) errores.push(`Línea ${n}: escriba la descripción.`);
     if (!(aNumero(l.cantidad) > 0)) errores.push(`Línea ${n}: la cantidad debe ser mayor que cero.`);
-    if (!(aNumero(l.valorUnitario) >= 0)) errores.push(`Línea ${n}: indique un valor unitario válido.`);
+    if (!(aNumero(l.valorUnitario) > 0)) errores.push(`Línea ${n}: el valor unitario debe ser mayor que cero.`);
   });
   if (!f.metodoPagoId) errores.push('Seleccione el medio de pago.');
   if (f.formaPago === 'CREDITO') {

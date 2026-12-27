@@ -42,11 +42,12 @@ export function VentaResetSecuenciaAlert({ codigoSeleccionadoFormulario, tipoSel
                   Reinicia el contador de este tipo: contador queda en 0 y el próximo
                   consecutivo en 1.
                   {' '}
-                  <span className="font-semibold text-destructive">
-                    Se borran las emisiones históricas del tipo
+                  <span className="font-semibold text-foreground">
+                    El histórico no se borra:
                   </span>
                   {' '}
-                  en inventarioDocumentoSoporteSecuencia y billingSecuencial.
+                  las emisiones del tipo se archivan como ciclo cerrado y queda una auditoría con quién y cuándo
+                  se reseteó.
                 </p>
 
                 <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs">

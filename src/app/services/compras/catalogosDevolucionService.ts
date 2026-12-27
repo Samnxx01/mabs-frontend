@@ -13,6 +13,7 @@ import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { armarQuery } from './comprasFormato';
 import { ejecutarAccionContable, traducirErrorCompras } from './erroresComprasService';
+import { normalizarNiveles, validarNiveles } from '@/app/utils/compras/nivelesAprobacion';
 
 const BASE = '/api/inventario/compras/devoluciones/config';
 const MODULO = 'Configuración de devoluciones de compra';
@@ -24,7 +25,8 @@ export type RecursoCatalogo = 'estados' | 'transiciones' | 'motivos' | 'tipos' |
 export interface CampoCatalogo {
   nombre: string;
   etiqueta: string;
-  tipo: 'texto' | 'numero' | 'booleano' | 'selectEstado' | 'selectProveedor' | 'selectTipoProveedor' | 'lista';
+  /** `nivelesAprobacion`: editor de niveles con roles por nombre (reemplaza el JSON manual de las reglas). */
+  tipo: 'texto' | 'numero' | 'booleano' | 'selectEstado' | 'selectProveedor' | 'selectTipoProveedor' | 'lista' | 'nivelesAprobacion';
   requerido?: boolean;
   ayuda?: string;
   opciones?: Array<{ valor: string; etiqueta: string }>;
@@ -114,7 +116,7 @@ export const CATALOGOS_DEVOLUCION: Record<RecursoCatalogo, DescriptorCatalogo> =
       { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto' },
       { nombre: 'montoDesde', etiqueta: 'Monto desde', tipo: 'numero', requerido: true },
       { nombre: 'montoHasta', etiqueta: 'Monto hasta (vacío = sin tope)', tipo: 'numero' },
-      { nombre: 'niveles', etiqueta: 'Niveles (JSON: orden, rolIds, minimoAprobadores)', tipo: 'lista', ayuda: 'Ej.: [{"orden":1,"rolIds":["<rol>"],"minimoAprobadores":1}]' },
+      { nombre: 'niveles', etiqueta: 'Niveles de aprobación', tipo: 'nivelesAprobacion', requerido: true },
     ],
   },
   politicas: {
@@ -160,6 +162,8 @@ export interface ConfigGeneralDevolucion {
   diasMaxEsperaNotaCredito: number;
   plazoMaximoDiasPorDefecto: number;
   toleranciaConciliacionNc: number;
+  /** Roles que aprueban cuando ninguna regla de aprobación aplica al monto. */
+  rolAprobadorPorDefectoIds: string[];
   [otro: string]: unknown;
 }
 
@@ -246,6 +250,13 @@ export async function guardarCatalogo(recurso: RecursoCatalogo, id: string | nul
       // Un selector sin elegir viaja como null: una cadena vacía no es un id válido.
       if ((c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') && !valores[c.nombre]) payload[c.nombre] = null;
       if (c.tipo === 'numero') payload[c.nombre] = valores[c.nombre] === '' || valores[c.nombre] == null ? null : Number(valores[c.nombre]);
+      if (c.tipo === 'nivelesAprobacion') {
+        // Se normaliza y valida aquí también: el editor ya lo hace, pero el payload no debe salir con niveles vacíos.
+        const niveles = normalizarNiveles(valores[c.nombre]);
+        const error = validarNiveles(niveles);
+        if (error) throw new Error(error);
+        payload[c.nombre] = niveles;
+      }
       if (c.tipo === 'lista' && typeof valores[c.nombre] === 'string') {
         try { payload[c.nombre] = JSON.parse(String(valores[c.nombre] || '[]')); } catch { throw new Error(`El campo "${c.etiqueta}" no es un JSON válido.`); }
       }
@@ -279,6 +290,14 @@ export async function cambiarActivoCatalogo(recurso: RecursoCatalogo, id: string
 const DEFECTO_GENERAL: ConfigGeneralDevolucion = {
   habilitado: true, metodoCosto: 'COSTO_ORIGEN', exigeNotaCreditoParaCerrar: false,
   diasMaxEsperaNotaCredito: 30, plazoMaximoDiasPorDefecto: 30, toleranciaConciliacionNc: 0,
+  rolAprobadorPorDefectoIds: [],
+};
+
+/** Completa con valores por defecto y expone los ids de roles como texto (pueden venir poblados u ofuscados). */
+const mapearConfigGeneral = (data: unknown): ConfigGeneralDevolucion => {
+  const config = { ...DEFECTO_GENERAL, ...((data && typeof data === 'object' ? data : {}) as Partial<ConfigGeneralDevolucion>) };
+  const roles: unknown[] = Array.isArray(config.rolAprobadorPorDefectoIds) ? config.rolAprobadorPorDefectoIds : [];
+  return { ...config, rolAprobadorPorDefectoIds: roles.map((r) => adminEntityId(r)).filter(Boolean) };
 };
 
 /**
@@ -288,7 +307,7 @@ const DEFECTO_GENERAL: ConfigGeneralDevolucion = {
 export async function obtenerConfigGeneral(signal?: AbortSignal): Promise<ConfigGeneralDevolucion> {
   try {
     const resp = await apiFetch(`${BASE}/general`, { method: 'GET', signal, modulo: MODULO });
-    return { ...DEFECTO_GENERAL, ...(resp?.data ?? {}) };
+    return mapearConfigGeneral(resp?.data);
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudo cargar la configuración general.');
   }
@@ -302,7 +321,7 @@ export async function obtenerConfigGeneral(signal?: AbortSignal): Promise<Config
 export async function guardarConfigGeneral(valores: Partial<ConfigGeneralDevolucion>): Promise<ConfigGeneralDevolucion> {
   try {
     const resp = await apiFetch(`${BASE}/general`, { method: 'PUT', body: valores, modulo: MODULO });
-    return { ...DEFECTO_GENERAL, ...(resp?.data ?? {}) };
+    return mapearConfigGeneral(resp?.data);
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudo guardar la configuración general.');
   }

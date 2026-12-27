@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import type { ConfigGeneralDevolucion } from '@/app/services/compras/catalogosDevolucionService';
+import { alternarRol } from '@/app/utils/compras/nivelesAprobacion';
 
 /**
  * Borrador de configuracion general. Reconciliacion de socket, conversion de campos y guardado viven en el hook.
@@ -44,5 +45,7 @@ export function useEditorConfigGeneralDevolucion({ config, onGuardar }: {
     cambiarDiasEspera: (valor: string) => poner('diasMaxEsperaNotaCredito', Number(valor)),
     cambiarPlazo: (valor: string) => poner('plazoMaximoDiasPorDefecto', Number(valor)),
     cambiarTolerancia: (valor: string) => poner('toleranciaConciliacionNc', Number(valor)),
+    /** Marca o desmarca un rol aprobador por defecto (se usa cuando ninguna regla de aprobación aplica). */
+    alternarRolAprobador: (rolId: string) => poner('rolAprobadorPorDefectoIds', alternarRol(valores.rolAprobadorPorDefectoIds ?? [], rolId)),
   };
 }

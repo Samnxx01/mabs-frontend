@@ -558,7 +558,7 @@ export function useVentaWompiSecuenciaModal(props: Props) {
       setResetConfirmOpen(false);
       await loadConfig(codigo);
       toast.success(
-        `${etiquetaSeleccionada} (${codigo}) reseteado. Histórico borrado · contador: 0 · próximo: ${previewTrasReset}.`,
+        `${etiquetaSeleccionada} (${codigo}) reseteado. Histórico archivado y auditado · contador: 0 · próximo: ${previewTrasReset}.`,
       );
     } catch (error) {
       console.error('Error reseteando secuencia:', error);
@@ -580,12 +580,13 @@ export function useVentaWompiSecuenciaModal(props: Props) {
       setResetTodosConfirmOpen(false);
       await loadConfig(codigoSeleccionadoFormulario || tipoInicial);
       if (resultado.errores?.length) {
+        // Las facturas electrónicas sin ciclo completo quedan fuera: se nombran con su motivo.
         toast.warn(
           `Reseteados ${resultado.reseteados}/${resultado.total}. `
-          + `${resultado.errores.length} con error.`,
+          + `${resultado.errores.length} sin resetear: ${resultado.errores.map((e) => `${e.codigo} (${e.msg})`).join('; ')}`,
         );
       } else {
-        toast.success(`Se resetearon ${resultado.reseteados} secuencias en billingSecuencial (histórico borrado, próximo consecutivo: 1).`);
+        toast.success(`Se resetearon ${resultado.reseteados} secuencias (histórico archivado y auditado, próximo consecutivo: 1).`);
       }
     } catch (error) {
       console.error('Error reseteando todas las secuencias:', error);

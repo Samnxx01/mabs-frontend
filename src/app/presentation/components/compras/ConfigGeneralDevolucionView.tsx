@@ -6,7 +6,8 @@
 import { useEditorConfigGeneralDevolucion } from '@/app/hooks/compras/useEditorConfigGeneralDevolucion';
 import { Button } from '@/components/ui/button';
 import type { ConfigGeneralDevolucion, ValidacionFlujo } from '@/app/services/compras/catalogosDevolucionService';
-import { BannerError, BannerInfo, CampoCheck, CampoInput, CampoSelect, ListaMensajes, SkeletonFilas } from './CompraUi';
+import { BannerError, BannerInfo, Campo, CampoCheck, CampoInput, CampoSelect, ListaMensajes, SkeletonFilas } from './CompraUi';
+import { SelectorRoles } from './NivelesAprobacionEditor';
 
 interface Props {
   config?: ConfigGeneralDevolucion;
@@ -19,11 +20,15 @@ interface Props {
   onSembrar: () => void;
   onNormalizarOrden: () => void;
   onValidar: () => void;
+  /** Roles elegibles como aprobador por defecto. */
+  roles: Array<{ valor: string; etiqueta: string }>;
+  cargandoRoles?: boolean;
+  errorRoles?: string | null;
 }
 
 function Editor({ config, ...p }: Props & { config: ConfigGeneralDevolucion }): React.ReactElement {
   const { valores: v, guardar, cambiarHabilitado, cambiarExigeNota, cambiarMetodo, cambiarDiasEspera,
-    cambiarPlazo, cambiarTolerancia } = useEditorConfigGeneralDevolucion({ config, onGuardar: p.onGuardar });
+    cambiarPlazo, cambiarTolerancia, alternarRolAprobador } = useEditorConfigGeneralDevolucion({ config, onGuardar: p.onGuardar });
   return (
     <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-2">
@@ -34,6 +39,9 @@ function Editor({ config, ...p }: Props & { config: ConfigGeneralDevolucion }): 
         <CampoInput etiqueta="Plazo máximo por defecto (días)" tipo="number" valor={v.plazoMaximoDiasPorDefecto} onCambio={cambiarPlazo} />
         <CampoInput etiqueta="Tolerancia de conciliación NC" tipo="number" valor={v.toleranciaConciliacionNc} onCambio={cambiarTolerancia} />
       </div>
+      <Campo etiqueta="Rol aprobador por defecto" ayuda="Aprueba las devoluciones cuando ninguna regla de aprobación aplica al monto. Queda fijado en cada devolución al enviarla.">
+        <SelectorRoles roles={p.roles} seleccionados={v.rolAprobadorPorDefectoIds ?? []} cargando={p.cargandoRoles} error={p.errorRoles} onAlternar={alternarRolAprobador} />
+      </Campo>
       <div className="flex flex-wrap gap-2">
         <Button disabled={p.guardando} onClick={() => void guardar()}>{p.guardando ? 'Guardando…' : 'Guardar configuración'}</Button>
         <Button variant="outline" disabled={p.guardando} onClick={p.onSembrar}>Ejecutar semilla</Button>

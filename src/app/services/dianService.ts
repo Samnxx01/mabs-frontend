@@ -404,10 +404,20 @@ export const eventosReintentables = (eventos: readonly DianTrazabilidadEvento[])
   return ids;
 };
 
+/** Descarga binaria de la API; si falla con mensaje del servidor, el error lo lleva. */
+async function descargarBlobDian(url: string): Promise<Blob> {
+  try {
+    const response = await apiFetch<Response>(url, { method: 'GET', responseType: 'raw' });
+    return await response.blob();
+  } catch (error) {
+    const msg = (error as { msgServidor?: string } | null)?.msgServidor;
+    throw msg ? new Error(msg) : error;
+  }
+}
+
 /** Descarga autenticada de los bytes conservados para un intento concreto. */
 export async function descargarArchivoTrazabilidad(eventoId: string, formato: 'xml' | 'zip'): Promise<Blob> {
-  const response = await apiFetch<Response>(`/api/dian/trazabilidad/evento/${encodeURIComponent(eventoId)}/archivo/${formato}`, { method: 'GET', responseType: 'raw' });
-  return response.blob();
+  return descargarBlobDian(`/api/dian/trazabilidad/evento/${encodeURIComponent(eventoId)}/archivo/${formato}`);
 }
 
 /**
@@ -415,8 +425,7 @@ export async function descargarArchivoTrazabilidad(eventoId: string, formato: 'x
  * EN: Graphic representation PDF of a DIAN-accepted invoice.
  */
 export async function descargarRepresentacionGraficaFactura(electronicInvoiceId: string): Promise<Blob> {
-  const response = await apiFetch<Response>(`/api/invoices/${encodeURIComponent(electronicInvoiceId.trim())}/representacion-grafica`, { method: 'GET', responseType: 'raw' });
-  return response.blob();
+  return descargarBlobDian(`/api/invoices/${encodeURIComponent(electronicInvoiceId.trim())}/representacion-grafica`);
 }
 
 export interface FacturaDianOpcion { iud: string; invoiceNumber: string; cufe?: string; customer?: { name?: string }; transmission?: { status?: string } }

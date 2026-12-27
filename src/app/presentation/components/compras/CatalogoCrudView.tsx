@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { DataTable } from '@/app/presentation/components/admin/DataTable';
 import type { CampoCatalogo, FilaCatalogo } from '@/app/services/compras/catalogosDevolucionService';
+import { normalizarNiveles, type NivelAprobacion } from '@/app/utils/compras/nivelesAprobacion';
 import { BannerError, CampoCheck, CampoInput, CampoSelect, SkeletonFilas, Campo } from './CompraUi';
+import { NivelesAprobacionEditor } from './NivelesAprobacionEditor';
 
 interface Props {
   titulo: string;
@@ -23,6 +25,10 @@ interface Props {
   /** Opciones para campos `selectProveedor` y `selectTipoProveedor`. */
   opcionesProveedor?: Array<{ valor: string; etiqueta: string }>;
   opcionesTipoProveedor?: Array<{ valor: string; etiqueta: string }>;
+  /** Roles para campos `nivelesAprobacion` (con su estado de carga). */
+  opcionesRol?: Array<{ valor: string; etiqueta: string }>;
+  cargandoRoles?: boolean;
+  errorRoles?: string | null;
   cargando: boolean;
   guardando: boolean;
   error?: string | null;
@@ -40,6 +46,7 @@ const valorInicial = (c: CampoCatalogo, datos: Record<string, unknown>): unknown
   const v = datos[c.nombre];
   if (c.tipo === 'booleano') return Boolean(v);
   if (c.tipo === 'lista') return JSON.stringify(v ?? [], null, 1);
+  if (c.tipo === 'nivelesAprobacion') return normalizarNiveles(v);
   if (c.tipo === 'selectEstado' || c.tipo === 'selectProveedor' || c.tipo === 'selectTipoProveedor') {
     // La referencia puede venir poblada (objeto con `iud`/`_id`) o como id plano.
     const ref = typeof v === 'object' && v !== null ? (v as { iud?: unknown; _id?: unknown }) : null;
@@ -48,7 +55,9 @@ const valorInicial = (c: CampoCatalogo, datos: Record<string, unknown>): unknown
   return v ?? '';
 };
 
-function Formulario({ campos, fila, opcionesEstado, opcionesProveedor, opcionesTipoProveedor, guardando, onGuardar, onCancelar }: { campos: CampoCatalogo[]; fila: FilaCatalogo | null; opcionesEstado: Array<{ valor: string; etiqueta: string }>; opcionesProveedor: Array<{ valor: string; etiqueta: string }>; opcionesTipoProveedor: Array<{ valor: string; etiqueta: string }>; guardando: boolean; onGuardar: Props['onGuardar']; onCancelar: () => void }): React.ReactElement {
+type Roles = Pick<Props, 'opcionesRol' | 'cargandoRoles' | 'errorRoles'>;
+
+function Formulario({ campos, fila, opcionesEstado, opcionesProveedor, opcionesTipoProveedor, roles, guardando, onGuardar, onCancelar }: { campos: CampoCatalogo[]; fila: FilaCatalogo | null; opcionesEstado: Array<{ valor: string; etiqueta: string }>; opcionesProveedor: Array<{ valor: string; etiqueta: string }>; opcionesTipoProveedor: Array<{ valor: string; etiqueta: string }>; roles: Roles; guardando: boolean; onGuardar: Props['onGuardar']; onCancelar: () => void }): React.ReactElement {
   const [valores, setValores] = useState<Record<string, unknown>>(() => Object.fromEntries(campos.map((c) => [c.nombre, valorInicial(c, fila?.datos ?? {})])));
   const poner = (nombre: string, v: unknown): void => setValores((x) => ({ ...x, [nombre]: v }));
   return (
@@ -61,6 +70,7 @@ function Formulario({ campos, fila, opcionesEstado, opcionesProveedor, opcionesT
           if (c.tipo === 'selectProveedor') return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={opcionesProveedor} onCambio={(s) => poner(c.nombre, s)} />;
           if (c.tipo === 'selectTipoProveedor') return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={opcionesTipoProveedor} onCambio={(s) => poner(c.nombre, s)} />;
           if (c.opciones) return <CampoSelect key={c.nombre} etiqueta={c.etiqueta} valor={String(v ?? '')} opciones={c.opciones} onCambio={(s) => poner(c.nombre, s)} />;
+          if (c.tipo === 'nivelesAprobacion') return <NivelesAprobacionEditor key={c.nombre} niveles={(v as NivelAprobacion[]) ?? []} roles={roles.opcionesRol ?? []} cargandoRoles={roles.cargandoRoles} errorRoles={roles.errorRoles} onCambio={(n) => poner(c.nombre, n)} />;
           if (c.tipo === 'lista') return <Campo key={c.nombre} etiqueta={c.etiqueta} ayuda={c.ayuda}><Textarea rows={4} value={String(v ?? '')} onChange={(e) => poner(c.nombre, e.target.value)} /></Campo>;
           return <CampoInput key={c.nombre} etiqueta={`${c.etiqueta}${c.requerido ? ' *' : ''}`} ayuda={c.ayuda} tipo={c.tipo === 'numero' ? 'number' : 'text'} valor={String(v ?? '')} onCambio={(s) => poner(c.nombre, s)} />;
         })}
@@ -97,7 +107,7 @@ export function CatalogoCrudView(p: Props): React.ReactElement {
           <Button onClick={p.onCargarPredeterminados} disabled={p.cargandoPredeterminados}>{p.cargandoPredeterminados ? 'Cargando…' : 'Cargar valores predeterminados'}</Button>
         </div>
       ) : null}
-      {editando !== undefined ? <Formulario key={editando?.id ?? 'nuevo'} campos={p.campos} fila={editando} opcionesEstado={p.opcionesEstado ?? []} opcionesProveedor={p.opcionesProveedor ?? []} opcionesTipoProveedor={p.opcionesTipoProveedor ?? []} guardando={p.guardando} onGuardar={p.onGuardar} onCancelar={() => setEditando(undefined)} /> : null}
+      {editando !== undefined ? <Formulario key={editando?.id ?? 'nuevo'} campos={p.campos} fila={editando} opcionesEstado={p.opcionesEstado ?? []} opcionesProveedor={p.opcionesProveedor ?? []} opcionesTipoProveedor={p.opcionesTipoProveedor ?? []} roles={{ opcionesRol: p.opcionesRol, cargandoRoles: p.cargandoRoles, errorRoles: p.errorRoles }} guardando={p.guardando} onGuardar={p.onGuardar} onCancelar={() => setEditando(undefined)} /> : null}
       {p.cargando ? <SkeletonFilas /> : (
         <DataTable
           minWidth="0"
