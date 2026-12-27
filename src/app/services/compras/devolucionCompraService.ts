@@ -47,6 +47,8 @@ export interface EventoHistorialVista {
   accionTexto: string;
   fechaTexto: string;
   ip: string;
+  /** Nombre de quien ejecutó la acción (auditoría: solo nombre). */
+  usuario: string;
 }
 
 /** Evidencia adjunta (referencia; el archivo se descarga aparte). */
@@ -57,6 +59,8 @@ export interface EvidenciaDevolucionVista {
   esPdf: boolean;
   tamanoTexto: string;
   fechaTexto: string;
+  /** Nombre de quien cargó la evidencia (auditoría: solo nombre). */
+  cargadoPor: string;
 }
 
 /** Devolución mapeada para la UI. `id` es el id público (`iud`). */
@@ -165,6 +169,7 @@ export interface HistorialEstadoDto {
   accion?: unknown;
   fecha?: unknown;
   ip?: unknown;
+  usuarioNombre?: unknown;
 }
 
 /** Devolución a proveedor tal como la entrega la API (campos opcionales; se normalizan al mapear). */
@@ -187,7 +192,7 @@ export interface DevolucionDto {
   notasCompraIds?: unknown[];
   conciliacionNc?: { totalNotas?: unknown; diferencia?: unknown; conciliada?: unknown } | null;
   comprobanteContable?: { tipo?: unknown; numero?: unknown } | null;
-  evidencias?: Array<{ evidenciaId?: unknown; id?: unknown; nombre?: unknown; mimetype?: unknown; tamanoBytes?: unknown; fecha?: unknown }>;
+  evidencias?: Array<{ evidenciaId?: unknown; id?: unknown; nombre?: unknown; mimetype?: unknown; tamanoBytes?: unknown; fecha?: unknown; cargadoPorNombre?: unknown }>;
 }
 
 /** Tamaño legible de un archivo. */
@@ -206,6 +211,7 @@ export const mapearEvidencias = (lista: DevolucionDto['evidencias']): EvidenciaD
     esPdf: String(e?.mimetype ?? '') === 'application/pdf',
     tamanoTexto: tamanoLegible(e?.tamanoBytes),
     fechaTexto: formatearFechaHora(e?.fecha),
+    cargadoPor: String(e?.cargadoPorNombre ?? ''),
   }));
 
 /** Mapea un documento de la API al modelo de vista. @param d DTO crudo. */
@@ -247,6 +253,7 @@ export const mapearDevolucion = (d: DevolucionDto | null | undefined): Devolucio
       accionTexto: etiquetaDeCodigo(String(h?.accion ?? '')),
       fechaTexto: formatearFechaHora(h?.fecha),
       ip: String(h?.ip ?? ''),
+      usuario: String(h?.usuarioNombre ?? ''),
     })),
     notasCompraIds: (Array.isArray(d?.notasCompraIds) ? d.notasCompraIds : []).map((n: unknown) => adminEntityId(n)),
     conciliacion: {

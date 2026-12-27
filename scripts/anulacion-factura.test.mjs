@@ -31,3 +31,10 @@ test('motivo de 5 a 300 caracteres', () => {
   assert.match(validarMotivoAnulacion('x'.repeat(301)), /300/);
   assert.equal(validarMotivoAnulacion('Cliente desistió'), null);
 });
+test('etiqueta «Anulada por …» solo con factura CANCELADO y datos de anulación', () => {
+  const { etiquetaAnulada } = modulo.exports;
+  assert.deepEqual({ ...etiquetaAnulada({ invoiceEstado: 'CANCELADO', anulacion: { anuladoPorNombre: 'Ana Ruiz', motivo: 'cliente desistió' } }) }, { texto: 'Anulada por Ana Ruiz', titulo: 'Motivo: cliente desistió' });
+  assert.equal(etiquetaAnulada({ invoiceEstado: 'CONFIRMADO', anulacion: null }), null);
+  assert.equal(etiquetaAnulada({ invoiceEstado: 'CANCELADO', anulacion: null }), null);
+  assert.match(etiquetaAnulada({ invoiceEstado: 'CANCELADO', anulacion: {} }).texto, /sin nombre/);
+});

@@ -58,7 +58,7 @@ export function NotaDetalleView({ nota, transiciones, resumen, cargando, procesa
       ) : null}
       <Card>
         <CardHeader><CardTitle className="text-base">Historial</CardTitle></CardHeader>
-        <CardContent><LineaTiempoEstados eventos={nota.historial.map((h) => ({ clave: h.clave, hacia: h.estadoNuevo, accionTexto: h.accionTexto, fechaTexto: h.fechaTexto, detalle: h.comentario || undefined }))} /></CardContent>
+        <CardContent><LineaTiempoEstados eventos={nota.historial.map((h) => ({ clave: h.clave, hacia: h.estadoNuevo, accionTexto: h.accionTexto, fechaTexto: h.fechaTexto, usuario: h.usuario, detalle: h.comentario || undefined }))} /></CardContent>
       </Card>
     </div>
   );

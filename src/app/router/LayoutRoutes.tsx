@@ -58,7 +58,8 @@ const buildComponentMap = (): ComponentMapType => {
     // 1. Registro automático por nombre de archivo con lazy loading
     for (const [filePath, mod] of Object.entries(_pageModules)) {
         const match = filePath.match(/\/([^/]+)\.tsx$/);
-        if (match?.[1]) {
+        // Módulo de nómina deshabilitado (el backend tampoco monta `/api/nomina`): su pantalla no se registra.
+        if (match?.[1] && match[1] !== 'NominaColombia') {
             const baseName = match[1];
             map[baseName] = lazy(() =>
                 mod().then((m: Record<string, React.ComponentType<object> | undefined>) => {
@@ -126,11 +127,6 @@ const buildComponentMap = (): ComponentMapType => {
         UsuariosGobernanza:            'GestionUsuarios',
         UsuariosGobernanzaPerfilCliente: 'Perfil',
         UsuariosGobernanzaAdministracionTenant: 'GestionUsuarios',
-        // Nómina Colombia
-        Nomina:                        'NominaColombia',
-        CalculoNomina:                 'NominaColombia',
-        NominaColombiaAdmin:           'NominaColombia',
-        LiquidacionNomina:             'NominaColombia',
         // Referidos: dashboard-de-referidos en BD puede apuntar a GestionReferidos.tsx
         DashboardReferidos:            'GestionReferidos',
         ReferidosPanel:                'GestionReferidos',

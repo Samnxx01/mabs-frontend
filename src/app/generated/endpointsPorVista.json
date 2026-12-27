@@ -911,6 +911,12 @@
         "path": "/api/seguridad/rutas/listarRutas/public"
       }
     ],
+    "ConfiguracionPayPal": [
+      {
+        "method": "POST",
+        "path": "/api/paypal/probar"
+      }
+    ],
     "Configuracionmembresia": [
       {
         "method": "GET",
@@ -10833,6 +10839,20 @@
       {
         "method": "GET",
         "path": "/api/seguridad/rutas/listarRutas/public"
+      }
+    ],
+    "PagoPayPal": [
+      {
+        "method": "POST",
+        "path": "/api/paypal/confirmar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/paypal/crear"
+      },
+      {
+        "method": "GET",
+        "path": "/api/paypal/estado"
       }
     ],
     "PaletaRutasPage": [

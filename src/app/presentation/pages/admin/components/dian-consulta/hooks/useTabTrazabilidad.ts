@@ -163,7 +163,11 @@ export function useTabTrazabilidad() {
       const res = await reenviarTransmisionDian(facturaId);
       toast.success(res.msg || `Reintento solicitado para ${evento.invoiceNumber || 'la factura'}.`);
       const busqueda = aplicadaRef.current;
-      if (busqueda) setEventos((await consultarTrazabilidad(busqueda)).data);
+      if (busqueda) {
+        const actualizada = await consultarTrazabilidad(busqueda);
+        // Si la búsqueda o la página cambiaron mientras tanto, se descarta la respuesta.
+        if (busqueda === aplicadaRef.current) setEventos(actualizada.data);
+      }
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Error solicitando el reintento a la DIAN');
     } finally {

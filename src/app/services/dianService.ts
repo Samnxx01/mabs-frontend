@@ -93,6 +93,8 @@ export interface DianTrazabilidadEvento {
   archivosDisponibles?: boolean;
   origen: 'AUTOMATIC' | 'MANUAL' | 'API';
   usuarioId?: string | null;
+  /** Nombre de quien ejecutó el evento manual (auditoría: solo nombre). */
+  usuarioNombre?: string | null;
   createdAt: string;
   updatedAt: string;
 }

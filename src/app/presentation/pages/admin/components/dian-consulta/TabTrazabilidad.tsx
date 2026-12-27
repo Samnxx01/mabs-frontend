@@ -96,6 +96,13 @@ export function TabTrazabilidad() {
       ),
     },
     {
+      field: 'usuarioNombre',
+      headerName: 'Usuario',
+      minWidth: 150,
+      // Auditoría: solo el nombre de quien ejecutó la acción; los eventos automáticos no tienen usuario.
+      render: (row: DianTrazabilidadEvento) => <span className="text-xs">{row.usuarioNombre || (row.origen === 'AUTOMATIC' ? 'Sistema' : '—')}</span>,
+    },
+    {
       field: 'mensaje',
       headerName: 'Detalle',
       minWidth: 320,

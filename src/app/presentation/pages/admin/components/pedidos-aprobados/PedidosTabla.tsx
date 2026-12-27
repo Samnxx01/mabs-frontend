@@ -9,13 +9,13 @@ import { APPROVED_ORDERS_ACTION_IDS } from '@/app/presentation/actions/registry/
 import { formatCOP, formatFecha, formatPorcentaje } from '../../hooks/pedidosAprobadosCarritoTipos';
 import { PedidosFacturaElectronicaBoton } from './PedidosFacturaElectronicaDialog';
 import { etiquetaEstadoDian, etiquetaMedioPago } from '@/app/services/carrito/facturaElectronicaEtiquetas';
-import { estadoAnulacion } from '@/app/utils/carrito/anulacionFactura';
+import { estadoAnulacion, etiquetaAnulada } from '@/app/utils/carrito/anulacionFactura';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
-type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'abrirAnulacion' | 'reenviarCorreoFactura' | 'pedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturaElectronicaLoadingId' | 'correoFacturaLoadingId' | 'facturaLoadingId' | 'estadosPedido' | 'actualizandoEstadoId'>;
+type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'abrirAnulacion' | 'reenviarCorreoFactura' | 'pedidos' | 'errorPedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturasElectronicasEnCurso' | 'correosFacturaEnCurso' | 'facturaLoadingId' | 'estadosPedido' | 'estadosEnCurso'>;
 
 /** Sección de Pedidos aprobados (PedidosTabla); solo pinta con el estado que le entrega `usePedidosAprobadosCarrito`. */
-export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, loading, qAplicada, expandidos, facturaElectronicaLoadingId, correoFacturaLoadingId, facturaLoadingId, estadosPedido, actualizandoEstadoId }: Props) {
+export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, errorPedidos, loading, qAplicada, expandidos, facturasElectronicasEnCurso, correosFacturaEnCurso, facturaLoadingId, estadosPedido, estadosEnCurso }: Props) {
   return (
       <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground shadow-sm">
         <Table className="min-w-[1080px]">
@@ -37,6 +37,12 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
             {loading && pedidos.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={10} className="py-12 text-center text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando pedidos" /></TableCell>
+              </TableRow>
+            ) : pedidos.length === 0 && errorPedidos ? (
+              <TableRow>
+                <TableCell colSpan={10} role="alert" className="py-12 text-center text-destructive">
+                  {errorPedidos}
+                </TableCell>
               </TableRow>
             ) : pedidos.length === 0 ? (
               <TableRow>
@@ -71,7 +77,11 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                         <div className="font-semibold text-primary">
                           {pedido.invoiceNumber || '—'}
                         </div>
-                        {pedido.invoiceEstado && (
+                        {etiquetaAnulada(pedido) ? (
+                          <Badge variant="destructive" className="mt-1 text-[10px] px-1.5 py-0" title={etiquetaAnulada(pedido)?.titulo}>
+                            {etiquetaAnulada(pedido)?.texto}
+                          </Badge>
+                        ) : pedido.invoiceEstado && (
                           <Badge variant="default" className="mt-1 text-[10px] px-1.5 py-0">
                             {pedido.invoiceEstado}
                           </Badge>
@@ -237,7 +247,7 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                               <select
                                 className="h-10 min-w-56 rounded-md border border-input bg-card px-3 text-sm text-card-foreground"
                                 value={pedido.seguimiento?.estadoActual?.codigo || 'APROBADO'}
-                                disabled={actualizandoEstadoId === pedido.id}
+                                disabled={estadosEnCurso.has(pedido.id)}
                                 onChange={(event) => void actualizarEstadoPedido(pedido, event.target.value)}
                               >
                                 {estadosPedido.filter((estado) => estado.activo).map((estado) => (
@@ -342,7 +352,7 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                               )}
                               {/* Reconstruir requiere una accion explicita; transmitir sigue siendo una accion separada. */}
                               {pedido.facturaElectronica && ['NOT_REQUESTED', 'FAILED', 'REJECTED'].includes(String(pedido.facturaElectronica.estadoTransmision || '').toUpperCase()) ? (
-                                <Button type="button" variant="outline" size="sm" disabled={facturaElectronicaLoadingId === pedido.id}
+                                <Button type="button" variant="outline" size="sm" disabled={facturasElectronicasEnCurso.has(pedido.id)}
                                   onClick={() => void procesarFacturaElectronica(pedido, true)}>Reconstruir con configuracion DIAN</Button>
                               ) : null}
                               {pedido.facturaElectronica ? <PedidosFacturaElectronicaBoton pedido={pedido} /> : null}
@@ -351,10 +361,10 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  disabled={facturaElectronicaLoadingId === pedido.id}
+                                  disabled={facturasElectronicasEnCurso.has(pedido.id)}
                                   onClick={() => void procesarFacturaElectronica(pedido)}
                                 >
-                                  {facturaElectronicaLoadingId === pedido.id ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ReceiptText className="h-4 w-4 mr-1" />}
+                                  {facturasElectronicasEnCurso.has(pedido.id) ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ReceiptText className="h-4 w-4 mr-1" />}
                                   {pedido.facturaElectronica ? 'Transmitir DIAN' : 'Construir factura electronica'}
                                 </Button>
                               ) : null}
@@ -362,13 +372,13 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                disabled={correoFacturaLoadingId === pedido.id}
+                                disabled={correosFacturaEnCurso.has(pedido.id)}
                                 onClick={() => void reenviarCorreoFactura(pedido)}
                                 title={String(pedido.facturaElectronica?.estadoTransmision || '').toUpperCase() === 'ACCEPTED'
                                   ? 'Reenvía la factura interna y la factura electrónica validada.'
                                   : 'Reenvía la factura interna; la electrónica se adjuntará cuando esté validada.'}
                               >
-                                {correoFacturaLoadingId === pedido.id ? (
+                                {correosFacturaEnCurso.has(pedido.id) ? (
                                   <Loader2 className="h-4 w-4 animate-spin mr-1" />
                                 ) : (
                                   <Mail className="h-4 w-4 mr-1" />

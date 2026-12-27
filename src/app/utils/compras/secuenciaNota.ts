@@ -16,6 +16,8 @@ export interface SecuenciaNota {
   ultimoUsado: number;
   siguiente: number;
   ejemplo: string;
+  /** Nombre de quien hizo el último cambio (auditoría: solo nombre). */
+  actualizadoPorNombre: string;
 }
 
 /** Valores editables del formulario (texto, como los entrega el input). */

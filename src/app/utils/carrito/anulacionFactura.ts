@@ -45,3 +45,20 @@ export function validarMotivoAnulacion(motivo: string): string | null {
   if (t.length > 300) return 'El motivo no puede superar 300 caracteres.';
   return null;
 }
+
+/** Datos mínimos de una factura anulada para la etiqueta. */
+export interface PedidoConAnulacion {
+  invoiceEstado?: string | null;
+  anulacion?: { motivo?: string | null; anuladoPorNombre?: string | null } | null;
+}
+
+/**
+ * Etiqueta «Anulada por …» de la lista de pedidos aprobados; null si la factura no está anulada.
+ * El título lleva el motivo para mostrarlo al pasar el cursor.
+ */
+export function etiquetaAnulada(pedido: PedidoConAnulacion): { texto: string; titulo: string } | null {
+  if (String(pedido.invoiceEstado || '').toUpperCase() !== 'CANCELADO' || !pedido.anulacion) return null;
+  const nombre = String(pedido.anulacion.anuladoPorNombre || '').trim() || 'usuario sin nombre registrado';
+  const motivo = String(pedido.anulacion.motivo || '').trim();
+  return { texto: `Anulada por ${nombre}`, titulo: motivo ? `Motivo: ${motivo}` : 'Factura anulada' };
+}

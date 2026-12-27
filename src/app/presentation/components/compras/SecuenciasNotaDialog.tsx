@@ -49,6 +49,7 @@ export default function SecuenciasNotaDialog({ abierto, onCerrar }: Props): Reac
                     <p className="text-xs text-muted-foreground">
                       Último número usado: {sec?.ultimoUsado ?? 0}{sec && !sec.parametrizada ? ' · valores por defecto' : ''}
                     </p>
+                    {sec?.actualizadoPorNombre ? <p className="text-xs text-muted-foreground">Último cambio por {sec.actualizadoPorNombre}</p> : null}
                   </header>
                   <div className="space-y-1">
                     <Label htmlFor={`prefijo-${clave}`}>Prefijo</Label>

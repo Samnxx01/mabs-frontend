@@ -10,6 +10,8 @@ export interface EventoLinea {
   accionTexto: string;
   fechaTexto: string;
   detalle?: string;
+  /** Nombre de quien ejecutó la acción (auditoría: solo nombre). */
+  usuario?: string;
 }
 
 export function LineaTiempoEstados({ eventos }: { eventos: EventoLinea[] }): React.ReactElement {
@@ -23,6 +25,7 @@ export function LineaTiempoEstados({ eventos }: { eventos: EventoLinea[] }): Rea
             <EstadoBadge codigo={e.hacia} />
             <span className="font-medium">{e.accionTexto}</span>
             <span className="text-muted-foreground">{e.fechaTexto}</span>
+            {e.usuario ? <span className="text-muted-foreground">· por <span className="font-medium text-foreground">{e.usuario}</span></span> : null}
           </div>
           {e.detalle ? <p className="text-xs text-muted-foreground">{e.detalle}</p> : null}
         </li>

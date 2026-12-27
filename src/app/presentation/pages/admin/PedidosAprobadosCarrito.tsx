@@ -39,6 +39,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     alcanceOpen,
     setAlcanceOpen,
     pedidos,
+    errorPedidos,
     total,
     totalVentasAprobadas,
     totalVentasSinImpuestos,
@@ -53,8 +54,8 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     tamanoPagina,
     expandidos,
     reaplicandoId,
-    facturaElectronicaLoadingId,
-    correoFacturaLoadingId,
+    facturasElectronicasEnCurso,
+    correosFacturaEnCurso,
     facturaLoadingId,
     facturaPreview,
     setFacturaPreview,
@@ -87,7 +88,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
     setEstadosOpen,
     estadosLoading,
     estadoSaving,
-    actualizandoEstadoId,
+    estadosEnCurso,
     estadoForm,
     setEstadoForm,
     anulacionPedido, motivoAnulacion, setMotivoAnulacion, anulando, abrirAnulacion, cerrarAnulacion, confirmarAnulacion,
@@ -104,7 +105,7 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
 
       <PedidosBarraAcciones cargarVentasReferencias={cargarVentasReferencias} cargarAuditorias={cargarAuditorias} cargarEstadosPedido={cargarEstadosPedido} cargar={cargar} onBuscar={onBuscar} loading={loading} busqueda={busqueda} setBusqueda={setBusqueda} setAuditoriaOpen={setAuditoriaOpen} setVentasOpen={setVentasOpen} setVentaManualOpen={setVentaManualOpen} setTercerosOpen={setTercerosOpen} setEstadosOpen={setEstadosOpen} />
 
-      <PedidosTabla abrirAnulacion={abrirAnulacion} visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturaElectronicaLoadingId={facturaElectronicaLoadingId} correoFacturaLoadingId={correoFacturaLoadingId} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} actualizandoEstadoId={actualizandoEstadoId} />
+      <PedidosTabla abrirAnulacion={abrirAnulacion} visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} errorPedidos={errorPedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturasElectronicasEnCurso={facturasElectronicasEnCurso} correosFacturaEnCurso={correosFacturaEnCurso} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} estadosEnCurso={estadosEnCurso} />
       <PedidosPagination pagina={pagina} tamanoPagina={tamanoPagina} total={total}
         filas={pedidos.length} cargando={loading} onPaginaChange={cambiarPagina}
         onTamanoChange={cambiarTamanoPagina} />

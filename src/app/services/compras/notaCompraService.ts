@@ -51,7 +51,8 @@ export interface NotaVista {
   inconsistente: boolean;
   mensajesValidacion: Array<{ codigo: string; mensaje: string }>;
   items: Array<{ clave: string; sku: string; cantidad: number; diferenciaTexto: string }>;
-  historial: Array<{ clave: string; estadoNuevo: string; accionTexto: string; fechaTexto: string; comentario: string }>;
+  /** `usuario`: nombre de quien ejecutó la acción (auditoría: solo nombre). */
+  historial: Array<{ clave: string; estadoNuevo: string; accionTexto: string; fechaTexto: string; comentario: string; usuario: string }>;
 }
 
 /** Página de notas. `hayMas` se deduce de que la página vino llena; el `total` que devuelve el backend no se usa. */
@@ -151,7 +152,7 @@ export interface NotaDto {
   totales?: { subtotal?: unknown; impuestos?: unknown; total?: unknown } | null;
   validacion?: { estado?: unknown; mensajes?: string[] } | null;
   items?: Array<{ sku?: unknown; cantidad?: unknown; diferencia?: unknown }>;
-  historialEstados?: Array<{ estadoNuevo?: unknown; accion?: unknown; fecha?: unknown; comentario?: unknown }>;
+  historialEstados?: Array<{ estadoNuevo?: unknown; accion?: unknown; fecha?: unknown; comentario?: unknown; usuarioNombre?: unknown }>;
 }
 
 /** Mapea una nota del backend a su vista. @param d DTO crudo. */
@@ -177,7 +178,7 @@ export const mapearNota = (d: NotaDto | null | undefined): NotaVista => ({
   })),
   historial: (Array.isArray(d?.historialEstados) ? d.historialEstados : []).map((h, n: number) => ({
     clave: `${n}-${h?.estadoNuevo ?? ''}`, estadoNuevo: String(h?.estadoNuevo ?? ''), accionTexto: etiquetaDeCodigo(String(h?.accion ?? '')),
-    fechaTexto: formatearFechaHora(h?.fecha), comentario: String(h?.comentario ?? ''),
+    fechaTexto: formatearFechaHora(h?.fecha), comentario: String(h?.comentario ?? ''), usuario: String(h?.usuarioNombre ?? ''),
   })),
 });
 

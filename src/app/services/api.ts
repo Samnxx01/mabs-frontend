@@ -243,6 +243,9 @@ const buildAbsoluteUrl = (endpoint: string): string => {
  */
 export const axiosClient = axios.create();
 
+/** Tiempo límite de las consultas (ver RENDIMIENTO.md). */
+const TIMEOUT_LECTURA_MS = 30_000;
+
 /** true si la URL es de la API propia (relativa o del origen configurado); nunca para APIs externas (Wompi, TRM…). */
 const esUrlApiPropia = (url?: string): boolean => {
     const u = String(url || '');
@@ -353,6 +356,9 @@ const apiFetchDirecto = async (
             headers: requestOptions.headers,
             data: requestOptions.body,
             signal: requestOptions.signal ?? undefined,
+            // Solo consultas: cortar una escritura o una descarga haría parecer fallido algo que el servidor sí completa.
+            timeout: String(requestOptions.method ?? 'GET').toUpperCase() === 'GET' && requestOptions.responseType !== 'raw' ? TIMEOUT_LECTURA_MS : 0,
+            timeoutErrorMessage: 'El servidor tardó demasiado en responder. Intenta de nuevo.',
             // En modo cookie la sesión viaja en una cookie HttpOnly; sin useAuth la petición va anónima (sin cookie).
             // El login (useAuth por defecto) sí la necesita para recibirla.
             withCredentials: AUTH_COOKIE_MODE && (useAuth || endpoint.includes('/login/') || endpoint === '/api/registro/logout'),

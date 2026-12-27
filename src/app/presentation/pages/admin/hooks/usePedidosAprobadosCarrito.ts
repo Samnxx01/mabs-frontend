@@ -10,6 +10,7 @@ import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { reenviarTransmisionDian } from '@/app/services/dianService';
 import { EstadoPedidoForm, ESTADO_FORM_VACIO } from './pedidosAprobadosCarritoTipos';
 import { useAjustarAlCambiar } from './useAjustarAlCambiar';
+import { useIdsEnCurso } from './useIdsEnCurso';
 
 /**
  * Estado, efectos y acciones de PedidosAprobadosCarrito. Las llamadas HTTP van por los servicios;
@@ -49,13 +50,17 @@ export function usePedidosAprobadosCarrito() {
 
   const pedidosRequestId = useRef(0);
 
+  const [errorPedidos, setErrorPedidos] = useState<string | null>(null);
+
+  const auditoriasRequestId = useRef(0);
+
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
 
   const [reaplicandoId, setReaplicandoId] = useState<string | null>(null);
 
-  const [facturaElectronicaLoadingId, setFacturaElectronicaLoadingId] = useState<string | null>(null);
+  const { ids: facturasElectronicasEnCurso, iniciar: iniciarFacturaElectronica, terminar: terminarFacturaElectronica } = useIdsEnCurso();
 
-  const [correoFacturaLoadingId, setCorreoFacturaLoadingId] = useState<string | null>(null);
+  const { ids: correosFacturaEnCurso, iniciar: iniciarCorreoFactura, terminar: terminarCorreoFactura } = useIdsEnCurso();
 
   const [facturaLoadingId, setFacturaLoadingId] = useState<string | null>(null);
 
@@ -105,7 +110,7 @@ export function usePedidosAprobadosCarrito() {
 
   const [estadoSaving, setEstadoSaving] = useState(false);
 
-  const [actualizandoEstadoId, setActualizandoEstadoId] = useState<string | null>(null);
+  const { ids: estadosEnCurso, iniciar: iniciarCambioEstado, terminar: terminarCambioEstado } = useIdsEnCurso();
 
   const [estadoForm, setEstadoForm] = useState<EstadoPedidoForm>({ ...ESTADO_FORM_VACIO });
 
@@ -153,14 +158,16 @@ export function usePedidosAprobadosCarrito() {
 
 
   const cargarAuditorias = async ({ silencioso = false }: { silencioso?: boolean } = {}): Promise<void> => {
+    const requestId = ++auditoriasRequestId.current;
     try {
       if (!silencioso) setAuditoriaLoading(true);
       const resp = await carritoService.listarAuditoriasProducto({ ...auditoriaFiltros, limit: 200 });
+      if (requestId !== auditoriasRequestId.current) return;
       setAuditorias(conDetalleConciliacion(resp.data));
       setAuditoriaTotal(resp.total);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las auditorías.');
-    } finally { if (!silencioso) setAuditoriaLoading(false); }
+      if (requestId === auditoriasRequestId.current) toast.error(error instanceof Error ? error.message : 'No se pudieron cargar las auditorías.');
+    } finally { if (requestId === auditoriasRequestId.current) setAuditoriaLoading(false); }
   };
 
 
@@ -280,6 +287,7 @@ export function usePedidosAprobadosCarrito() {
           setExpandidos(new Set());
           return;
         }
+        setErrorPedidos(null);
         setPedidos(resp.data);
         setTotal(resp.total);
         setTotalVentasAprobadas(resp.totalVentasAprobadas);
@@ -290,7 +298,9 @@ export function usePedidosAprobadosCarrito() {
       })
       .catch((err) => {
         if (requestId !== pedidosRequestId.current) return;
-        toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los pedidos');
+        const mensaje = err instanceof Error ? err.message : 'No se pudieron cargar los pedidos';
+        toast.error(mensaje);
+        setErrorPedidos(mensaje);
         setPedidos([]);
         setTotal(0);
         setTotalVentasAprobadas(0);
@@ -313,7 +323,7 @@ export function usePedidosAprobadosCarrito() {
 
   const actualizarEstadoPedido = async (pedido: PedidoAprobado, codigo: string): Promise<void> => {
     if (!codigo || codigo === pedido.seguimiento?.estadoActual?.codigo) return;
-    setActualizandoEstadoId(pedido.id);
+    if (!iniciarCambioEstado(pedido.id)) return;
     try {
       await carritoService.actualizarEstadoPedido(pedido.id, { codigo });
       toast.success('Seguimiento del pedido actualizado.');
@@ -321,7 +331,7 @@ export function usePedidosAprobadosCarrito() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el pedido.');
     } finally {
-      setActualizandoEstadoId(null);
+      terminarCambioEstado(pedido.id);
     }
   };
 
@@ -390,7 +400,7 @@ export function usePedidosAprobadosCarrito() {
 
 
   const procesarFacturaElectronica = async (pedido: PedidoAprobado, reconstruir = false): Promise<void> => {
-    setFacturaElectronicaLoadingId(pedido.id);
+    if (!iniciarFacturaElectronica(pedido.id)) return;
     try {
       if (reconstruir || !pedido.facturaElectronica?.id) {
         const result = await carritoService.generarFacturaElectronicaPedido(pedido.id);
@@ -403,7 +413,7 @@ export function usePedidosAprobadosCarrito() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo procesar la factura electronica.');
     } finally {
-      setFacturaElectronicaLoadingId(null);
+      terminarFacturaElectronica(pedido.id);
     }
   };
 
@@ -434,14 +444,14 @@ export function usePedidosAprobadosCarrito() {
   };
 
   const reenviarCorreoFactura = async (pedido: PedidoAprobado): Promise<void> => {
-    setCorreoFacturaLoadingId(pedido.id);
+    if (!iniciarCorreoFactura(pedido.id)) return;
     try {
       const result = await carritoService.reenviarCorreoFacturaPedido(pedido.id);
       toast.success(result.msg || 'Correo de factura reenviado correctamente.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo reenviar el correo de la factura.');
     } finally {
-      setCorreoFacturaLoadingId(null);
+      terminarCorreoFactura(pedido.id);
     }
   };
 
@@ -499,6 +509,7 @@ export function usePedidosAprobadosCarrito() {
     alcanceOpen,
     setAlcanceOpen,
     pedidos,
+    errorPedidos,
     total,
     totalVentasAprobadas,
     totalVentasSinImpuestos,
@@ -513,8 +524,8 @@ export function usePedidosAprobadosCarrito() {
     tamanoPagina,
     expandidos,
     reaplicandoId,
-    facturaElectronicaLoadingId,
-    correoFacturaLoadingId,
+    facturasElectronicasEnCurso,
+    correosFacturaEnCurso,
     facturaLoadingId,
     facturaPreview,
     setFacturaPreview,
@@ -547,7 +558,7 @@ export function usePedidosAprobadosCarrito() {
     setEstadosOpen,
     estadosLoading,
     estadoSaving,
-    actualizandoEstadoId,
+    estadosEnCurso,
     estadoForm,
     setEstadoForm,
   };

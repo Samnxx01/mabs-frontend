@@ -22,6 +22,7 @@ export function mapearSecuencia(dto: unknown): SecuenciaNota {
     ultimoUsado: Number(d.ultimoUsado) || 0,
     siguiente: Number(d.siguiente) || 1,
     ejemplo: typeof d.ejemplo === 'string' ? d.ejemplo : '',
+    actualizadoPorNombre: typeof d.actualizadoPorNombre === 'string' ? d.actualizadoPorNombre : '',
   };
 }
 

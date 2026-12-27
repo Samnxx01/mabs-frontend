@@ -76,7 +76,7 @@ export function DevolucionDetalleView({ devolucion, transiciones, cargando, proc
       <Card>
         <CardHeader><CardTitle className="text-base">Historial</CardTitle></CardHeader>
         <CardContent>
-          <LineaTiempoEstados eventos={devolucion.historial.map((h) => ({ clave: h.clave, hacia: h.hacia, accionTexto: h.accionTexto, fechaTexto: h.fechaTexto, detalle: h.desde ? `Desde ${h.desde}` : undefined }))} />
+          <LineaTiempoEstados eventos={devolucion.historial.map((h) => ({ clave: h.clave, hacia: h.hacia, accionTexto: h.accionTexto, fechaTexto: h.fechaTexto, usuario: h.usuario, detalle: h.desde ? `Desde ${h.desde}` : undefined }))} />
         </CardContent>
       </Card>
     </div>

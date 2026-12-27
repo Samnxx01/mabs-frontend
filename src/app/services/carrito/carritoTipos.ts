@@ -214,6 +214,8 @@ export interface PedidoAprobado {
   invoiceId: string | null;
   invoiceNumber: string | null;
   invoiceEstado: string | null;
+  /** Solo en facturas anuladas: motivo, fecha y nombre de quien anuló (auditoría: solo nombre). */
+  anulacion?: { motivo: string; fecha: string | null; anuladoPorNombre: string } | null;
   transactionId: string | null;
   emitidaEn: string | null;
   ventaReferencia: string | null;
