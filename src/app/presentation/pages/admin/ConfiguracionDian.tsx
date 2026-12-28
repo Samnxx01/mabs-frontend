@@ -13,6 +13,9 @@
  *   validarNumeroResolucion y guardarConfigDian por acción del usuario. Las dos vistas son módulos lazy.
  * - Recarga: caché por clave en stores/comprasCacheStore.ts (TTL 5 min); se invalida tras guardar (prefijo `dian:`) y por eventos de socket.
  * - validarDocumentoRecibido: NO EXISTE en esta pantalla.
+ * - «Consultar clave técnica DIAN» (prefijos DIST y DS, producción): diálogo lazy ClaveTecnicaDianDialog → hooks/compras/useClaveTecnicaDian.ts.
+ * - «Consultar resoluciones DIAN» (botón en Resoluciones de numeración, solo con configuración guardada): diálogo lazy
+ *   ResolucionesDianDialog → hooks/compras/useResolucionesDian.ts → consultarResolucionesDian / importarResolucionesDian.
  */
 import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import { lazy, Suspense, useState } from 'react';
@@ -22,19 +25,24 @@ import { useDianConfig } from '@/app/hooks/compras/useDianConfig';
 import { useEntornoDian } from '@/app/hooks/compras/useEntornoDian';
 import EntornoDianIndicador from '@/app/presentation/components/compras/EntornoDianIndicador';
 import { BannerError, EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 
 const ConfigDianFormView = lazy(() => import('@/app/presentation/components/compras/ConfigDianFormView'));
 const TransmisionDianView = lazy(() => import('@/app/presentation/components/compras/TransmisionDianView'));
 const DianHistorialView = lazy(() => import('@/app/presentation/components/compras/DianHistorialView'));
+const ResolucionesDianDialog = lazy(() => import('@/app/presentation/components/compras/ResolucionesDianDialog'));
+const ClaveTecnicaDianDialog = lazy(() => import('@/app/presentation/components/compras/ClaveTecnicaDianDialog'));
 
 function ContenidoConfiguracionDian(): React.ReactElement {
   useComprasRealtime();
   const [pestana, setPestana] = useState('configuracion');
+  const [consultaDianAbierta, setConsultaDianAbierta] = useState(false);
+  const [claveTecnicaAbierta, setClaveTecnicaAbierta] = useState(false);
   const d = useDianConfig(true, pestana === 'historial');
   const entorno = useEntornoDian();
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <EncabezadoPantalla titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. El mismo emisor se actualiza. Al cambiar de emisor, el anterior queda inactivo." />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.configDian} titulo="Configuración DIAN" descripcion="Datos del emisor, software, certificado y resoluciones. El mismo emisor se actualiza. Al cambiar de emisor, el anterior queda inactivo." />
       <EntornoDianIndicador entorno={entorno.entorno} error={entorno.error} cargando={entorno.cargando} avisos={entorno.avisos} />
       <BannerError mensaje={d.errorCarga?.message} />
       <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
@@ -49,10 +57,22 @@ function ContenidoConfiguracionDian(): React.ReactElement {
                 exito={d.exito} resultadoNumero={d.resultadoNumero} onEditar={d.editar} onAgregarResolucion={d.agregarResolucion}
                 onQuitarResolucion={d.quitarResolucion} onEditarResolucion={d.editarResolucion} onProbarNumero={(t, n) => void d.probarNumero(t, n)}
                 onGuardar={() => void d.guardar()} onDescartar={d.descartar}
+                onConsultarResolucionesDian={d.existe ? () => setConsultaDianAbierta(true) : undefined}
+                onConsultarClaveTecnicaDian={d.existe ? () => setClaveTecnicaAbierta(true) : undefined}
               />
             </Suspense>
           )}
         </TabsContent>
+        {consultaDianAbierta ? (
+          <Suspense fallback={null}>
+            <ResolucionesDianDialog abierto={consultaDianAbierta} onCerrar={() => setConsultaDianAbierta(false)} ambienteConfiguracion={d.form.ambiente} />
+          </Suspense>
+        ) : null}
+        {claveTecnicaAbierta ? (
+          <Suspense fallback={null}>
+            <ClaveTecnicaDianDialog abierto={claveTecnicaAbierta} onCerrar={() => setClaveTecnicaAbierta(false)} />
+          </Suspense>
+        ) : null}
         <TabsContent value="transmision">
           <Suspense fallback={<SkeletonFilas />}><TransmisionDianView /></Suspense>
         </TabsContent>

@@ -170,3 +170,24 @@ test('crear devolución: validación anticipada contra lo disponible que entrega
   assert.deepEqual(s.validarCreacion({ tipoDevolucionId: 't', motivoId: 'm', recepcionId: 'r', items: [{ recepcionItemIndex: 0, cantidad: 6 }] }, disp), []);
   assert.equal(s.calcularTotalesSeleccion([{ recepcionItemIndex: 0, cantidad: 3 }], disp).subtotal, 300);
 });
+
+test('crear devolución: el kardex limita lo devolvible solo si el tipo mueve inventario', async () => {
+  const s = await cargarServicio(`${SVC}/devolucionCompraService.ts`);
+  const linea = (indice, existencia) => s.mapearDisponible({ recepcionItemIndex: indice, sku: 'A', bodega: 'B1', disponible: 20, existencia });
+  assert.equal(s.maximoDevolvible(linea(0, 5)), 5);
+  assert.equal(s.maximoDevolvible(linea(0, 50)), 20);
+  assert.equal(s.maximoDevolvible(linea(0, 5), false), 20);
+  assert.equal(s.maximoDevolvible(linea(0, undefined)), 20);
+  const input = { tipoDevolucionId: 't', motivoId: 'm', recepcionId: 'r', items: [{ recepcionItemIndex: 0, cantidad: 3 }, { recepcionItemIndex: 1, cantidad: 3 }] };
+  const disp = [linea(0, 5), linea(1, 5)];
+  assert.match(s.validarCreacion(input, disp)[0], /existencia en kardex/);
+  assert.deepEqual(s.validarCreacion(input, disp, false), []);
+});
+
+test('crear devolución: avisa al escribir más de lo que hay en stock', async () => {
+  const s = await cargarServicio(`${SVC}/devolucionCompraService.ts`);
+  const d = s.mapearDisponible({ recepcionItemIndex: 0, sku: 'A', disponible: 20, existencia: 8 });
+  assert.equal(s.avisoCantidad(d, 8), '');
+  assert.match(s.avisoCantidad(d, 9), /Supera el stock/);
+  assert.match(s.avisoCantidad(d, 21, false), /pendiente de la recepción/);
+});

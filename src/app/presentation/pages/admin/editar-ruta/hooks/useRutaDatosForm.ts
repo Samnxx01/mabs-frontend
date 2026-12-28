@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { crearCambiosRutaForm } from '@/app/services/rutaDatosFormService';
+import { crearCambiosRutaForm, pathDesdePadre } from '@/app/services/rutaDatosFormService';
 import type { Route, TipoNodoRuta, AccessTypeOption } from '@/app/services/routesService';
 import { normalizeMongoId, resolveRouteApiId } from '@/app/utils/normalizeMongoId';
 import { getAvailableComponents } from '@/app/router/componentRegistry';
@@ -28,7 +28,6 @@ export function useRutaDatosForm({
 }: Opciones) {
   const [pathManualLocal, setPathManualLocal] = useState(false);
   const pathManual = pathManualExterno ?? pathManualLocal;
-  const setPathManual = (manual: boolean): void => { setPathManualLocal(manual); onPathManualChange?.(manual); };
   const componentes = useMemo(() => [...new Set(getAvailableComponents())].sort(), []);
   const tipo = tipos.find((item) => normalizeMongoId(item) === form?.tipoNodoId);
   const ordenes = [...new Set(tipos.map((item) => item.order))].sort((a, b) => a - b);
@@ -36,6 +35,14 @@ export function useRutaDatosForm({
   // Una suite (raíz) no tiene padre de donde heredar el path: ahí se escribe a mano.
   const esRaiz = anteriores.length === 0;
   const automatico = pathAutomatico && !pathManual && !esRaiz;
+  /** Al volver al modo automático el path se recalcula de inmediato, sin esperar otro cambio. */
+  const setPathManual = (manual: boolean): void => {
+    setPathManualLocal(manual);
+    onPathManualChange?.(manual);
+    if (manual || !pathAutomatico || esRaiz) return;
+    const padre = rutas.find((item) => resolveRouteApiId(item) === form.padreId);
+    onChange({ ...form, path: pathDesdePadre(padre, form.name) });
+  };
   const cadena = form ? cadenaRuta(form.padreId, rutas) : [];
   const seleccionAccesos = accesos.filter((item) => form?.accessType.includes(normalizeMongoId(item)));
   const publico = seleccionAccesos.some((item) => item.accessType === 'PUBLIC');
@@ -53,8 +60,11 @@ export function useRutaDatosForm({
     return { order, elegido, opciones, nombreNivel, bloqueadoPorPadre: indice > 0 && !padreAnterior };
   });
 
+  // Sin nodo padre no hay de dónde armar el path: se indica cuál falta elegir.
+  const nivelPendiente = automatico && !form.padreId ? niveles[0]?.nombreNivel || 'el nodo padre' : '';
+
   return {
-    pathManual, setPathManual, componentes, anteriores, esRaiz, automatico, niveles,
+    nivelPendiente, pathManual, setPathManual, componentes, anteriores, esRaiz, automatico, niveles,
     seleccionAccesos, publico, privado, conPath, cambiar,
     tiposDisponibles: tipos
       .filter((item) => item.estado || normalizeMongoId(item) === form.tipoNodoId)

@@ -132,6 +132,10 @@ export interface DisponibleItemVista {
   costoUnitario: number;
   disponibleTexto: string;
   costoUnitarioTexto: string;
+  /** Saldo actual del kardex (SKU + bodega); `null` si la API no puede determinarlo. */
+  existencia: number | null;
+  existenciaTexto: string;
+  bodega: string;
 }
 
 /** Línea elegida por el usuario al crear: cantidad pedida por índice de recepción. */
@@ -300,6 +304,8 @@ export interface DisponibleItemDto {
   devuelta?: unknown;
   disponible?: unknown;
   costoUnitario?: unknown;
+  existencia?: unknown;
+  bodega?: unknown;
 }
 
 /** Mapea una línea devolvible. @param d DTO crudo. */
@@ -312,7 +318,20 @@ export const mapearDisponible = (d: DisponibleItemDto | null | undefined): Dispo
   costoUnitario: num(d?.costoUnitario),
   disponibleTexto: formatearCantidad(d?.disponible),
   costoUnitarioTexto: formatearMoneda(d?.costoUnitario),
+  existencia: d?.existencia == null ? null : num(d.existencia),
+  existenciaTexto: d?.existencia == null ? '—' : formatearCantidad(d.existencia),
+  bodega: String(d?.bodega ?? ''),
 });
+
+/**
+ * Máximo a devolver de una línea: lo pendiente de la recepción y, si la devolución saca mercancía, nunca más que el kardex.
+ * @param d Línea devolvible.
+ * @param afectaInventario `false` solo para tipos de devolución que no mueven inventario.
+ */
+export function maximoDevolvible(d: DisponibleItemVista, afectaInventario = true): number {
+  if (!afectaInventario || d.existencia === null) return d.disponible;
+  return Math.max(0, Math.min(d.disponible, d.existencia));
+}
 
 /**
  * Lista devoluciones con filtros y paginación en el servidor.
@@ -370,11 +389,23 @@ export async function obtenerDisponibleRecepcion(recepcionId: string, signal?: A
 }
 
 /**
+ * Aviso inmediato de una línea cuando lo escrito supera lo que se puede devolver.
+ * @returns Texto del aviso, o `''` si la cantidad cabe.
+ */
+export function avisoCantidad(d: DisponibleItemVista, cantidad: number, afectaInventario = true): string {
+  if (!(cantidad > maximoDevolvible(d, afectaInventario))) return '';
+  if (afectaInventario && d.existencia !== null && d.existencia < d.disponible) return `Supera el stock: en kardex hay ${d.existenciaTexto}.`;
+  return `Supera lo pendiente de la recepción: ${d.disponibleTexto}.`;
+}
+
+/**
  * Validación ANTICIPADA de la selección (requeridos y cantidad <= disponible que entregó la API).
  * La regla de negocio real vive en el backend; esto solo da respuesta inmediata.
  * @returns Mensajes de error (vacío si todo está bien).
  */
-export function validarCreacion(input: Partial<CrearDevolucionInput>, disponible: DisponibleItemVista[]): string[] {
+export function validarCreacion(input: Partial<CrearDevolucionInput>, disponible: DisponibleItemVista[], afectaInventario = true): string[] {
+  // Varias líneas pueden compartir SKU y bodega: la existencia del kardex se consume entre todas.
+  const pedido = new Map<string, number>();
   const errores: string[] = [];
   if (!input.tipoDevolucionId) errores.push('Seleccione el tipo de devolución.');
   if (!input.motivoId) errores.push('Seleccione el motivo.');
@@ -386,6 +417,12 @@ export function validarCreacion(input: Partial<CrearDevolucionInput>, disponible
     if (!d) errores.push(`El ítem ${it.recepcionItemIndex} no pertenece a la recepción.`);
     else if (!(it.cantidad > 0)) errores.push(`La cantidad de ${d.sku} debe ser mayor a 0.`);
     else if (it.cantidad > d.disponible) errores.push(`La cantidad de ${d.sku} supera lo disponible (${d.disponibleTexto}).`);
+    else if (afectaInventario && d.existencia !== null) {
+      const clave = JSON.stringify([d.sku, d.bodega]);
+      const total = (pedido.get(clave) ?? 0) + it.cantidad;
+      pedido.set(clave, total);
+      if (total > d.existencia) errores.push(`La cantidad de ${d.sku} supera la existencia en kardex (${d.existenciaTexto}).`);
+    }
   });
   return errores;
 }

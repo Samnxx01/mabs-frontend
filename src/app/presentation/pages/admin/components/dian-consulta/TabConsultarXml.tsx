@@ -8,6 +8,11 @@ import { RespuestaJson } from './RespuestaJson';
 import { BotonAyudaDian, ReglasDianConAyuda } from '@/app/presentation/components/dian/AyudaDian';
 import { ayudaCodigoRespuestaDian } from '@/app/utils/ayudaDian';
 import { useTabConsultarXml } from './hooks/useTabConsultarXml';
+import { FacturacionDianLista } from './FacturacionDianLista';
+import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
+import { AYUDA_FLUJOS_DIAN } from '@/app/utils/dian/flujosConsultaDian';
+
+const AYUDA = AYUDA_FLUJOS_DIAN.facturacion;
 
 export function TabConsultarXml() {
   const {
@@ -17,11 +22,20 @@ export function TabConsultarXml() {
     resultado,
     error,
     handleConsultar,
+    facturacion,
   } = useTabConsultarXml();
 
   return (
     <div className="space-y-4">
+      <ModuleHelpButton id="ayuda-consultar-desde-xml" title={AYUDA.titulo} description={AYUDA.descripcion} details={[...AYUDA.pasos]} />
       <div className="space-y-2">
+        <h3 className="text-sm font-semibold">Mi facturación</h3>
+        <p className="text-xs text-muted-foreground">Facturas registradas en el sistema: consulte su estado en la DIAN y descargue su ZIP o XML sin entrar al portal.</p>
+        <FacturacionDianLista f={facturacion} />
+      </div>
+      <Separator />
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold">Otra factura (pegar XML)</h3>
         <div className="flex items-center justify-between">
           <Label htmlFor="xml-input">XML UBL 2.1 de la factura electrónica</Label>
           <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setXml(XML_EJEMPLO)}>

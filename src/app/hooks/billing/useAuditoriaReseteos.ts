@@ -3,10 +3,12 @@
  * - Petición: billingSecuencialService.listarAuditoriaReseteos al abrir, al cambiar de tipo o de página.
  * - Cancelación: aborta la petición anterior al cambiar filtro/página o al cerrar; descarta respuestas obsoletas.
  * - Caché: no. Límite: 50 por página.
+ * - Tiempo real: el evento de parametrización `secuencias` (reseteo confirmado en otra sesión) recarga la página visible.
  * EN: Paginated reset audit hook, filterable by sequence type.
  */
 import { useEffect, useState } from 'react';
 import billingSecuencialService from '@/app/services/billingSecuencialService';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import type { PaginaAuditoriaReseteos } from '@/app/utils/billing/estadoReseteoSecuencia';
 
 const LIMITE = 50;
@@ -18,6 +20,8 @@ export function useAuditoriaReseteos(abierto: boolean) {
   const [recarga, setRecarga] = useState(0);
   const [resultado, setResultado] = useState<{ clave: string; pagina: PaginaAuditoriaReseteos | null; error: string | null } | null>(null);
   const clave = `${codigo}|${page}|${recarga}`;
+  // Un reseteo confirmado (aquí o en otra sesión) agrega una fila de auditoría: se recarga solo con el diálogo abierto.
+  useParametrizacionRealtime(['secuencias'], () => setRecarga((n) => n + 1), abierto);
 
   useEffect(() => {
     if (!abierto) return undefined;

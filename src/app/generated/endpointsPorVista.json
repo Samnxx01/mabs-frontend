@@ -962,6 +962,22 @@
       },
       {
         "method": "GET",
+        "path": "/api/dian/configuracion/resoluciones/dian"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/resoluciones/dian/clave-tecnica"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion/resoluciones/dian/clave-tecnica"
+      },
+      {
+        "method": "POST",
+        "path": "/api/dian/configuracion/resoluciones/dian/importar"
+      },
+      {
+        "method": "GET",
         "path": "/api/dian/configuracion/versiones"
       },
       {

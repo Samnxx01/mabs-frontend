@@ -23,6 +23,7 @@ import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { useCrearDevolucion, useDevolucionCompra, useDevolucionesCompra } from '@/app/hooks/compras/useDevolucionesCompra';
 import { useEvidenciasDevolucion } from '@/app/hooks/compras/useEvidenciasDevolucion';
 import { EncabezadoPantalla } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 import { DevolucionCrearView } from '@/app/presentation/components/compras/DevolucionCrearView';
 import { DevolucionDetalleView } from '@/app/presentation/components/compras/DevolucionDetalleView';
 import { DevolucionesListaView } from '@/app/presentation/components/compras/DevolucionesListaView';
@@ -33,7 +34,7 @@ function Lista({ onAbrir, onCrear }: { onAbrir: (id: string) => void; onCrear: (
   const l = useDevolucionesCompra();
   return (
     <>
-      <EncabezadoPantalla titulo="Devoluciones a proveedor" descripcion="Devoluciones de mercancía comprada, con aprobación, despacho y nota crédito." acciones={<Button onClick={onCrear}>Nueva devolución</Button>} />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.devolucionesLista} titulo="Devoluciones a proveedor" descripcion="Devoluciones de mercancía comprada, con aprobación, despacho y nota crédito." acciones={<Button onClick={onCrear}>Nueva devolución</Button>} />
       <DevolucionesListaView
         pagina={l.data} filtros={l.filtros} cargando={l.cargando} refrescando={l.refrescando} error={l.error?.message}
         onFiltro={l.cambiarFiltro} onPagina={l.irAPagina} onAbrir={onAbrir} onHover={l.prefetchDetalle} onReintentar={() => void l.recargar()}
@@ -47,10 +48,10 @@ function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.
   const ev = useEvidenciasDevolucion(id, d.devolucion?.evidencias.length ?? 0);
   return (
     <>
-      <EncabezadoPantalla titulo="Detalle de devolución" descripcion="Acciones disponibles según el estado y su rol." acciones={<Button variant="outline" onClick={onVolver}>Volver a la lista</Button>} />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.devolucionDetalle} titulo="Detalle de devolución" descripcion="Acciones disponibles según el estado y su rol." acciones={<Button variant="outline" onClick={onVolver}>Volver a la lista</Button>} />
       <DevolucionDetalleView
         devolucion={d.devolucion} transiciones={d.transiciones} cargando={d.cargando} procesando={d.procesando}
-        error={d.error?.message} errorAccion={d.errorAccion?.message} mensajeExito={d.mensajeExito}
+        error={d.error?.message} errorAccion={d.errorAccion?.message} avisoAccion={d.avisoAccion} mensajeExito={d.mensajeExito}
         onEjecutar={(t, comentario) => void d.ejecutar(t, { comentario })} onReintentar={() => void d.recargar()}
         evidencias={{
           procesando: ev.procesando, error: ev.error?.message, mensaje: ev.mensaje,
@@ -62,11 +63,11 @@ function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.
 }
 
 function Crear({ onCreada, onCancelar }: { onCreada: (id: string) => void; onCancelar: () => void }): React.ReactElement {
-  const c = useCrearDevolucion(onCreada);
   const catalogos = useCatalogosDevolucion();
+  const c = useCrearDevolucion(onCreada, catalogos.tipos);
   return (
     <>
-      <EncabezadoPantalla titulo="Nueva devolución" descripcion="Elija la recepción y las cantidades a devolver. Se crea en borrador." />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.devolucionCrear} titulo="Nueva devolución" descripcion="Elija la recepción y las cantidades a devolver. Se crea en borrador." />
       <DevolucionCrearView
         recepciones={c.recepciones} tipos={catalogos.tipos} motivos={catalogos.motivos} disponible={c.disponible} cargandoDisponible={c.cargandoDisponible}
         valores={c.valores} subtotalTexto={c.totales.subtotalTexto} errores={c.errores} guardando={c.guardando}

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/app/presentation/components/admin/DataTable';
 import { BannerError, BannerInfo, CampoInput, CampoSelect, EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import ConceptoFormulario from '@/app/presentation/components/facturacion/ConceptoFormulario';
 import { useConceptosFacturacion, type FiltroEstadoConcepto } from '@/app/hooks/facturacion/useConceptosFacturacion';
@@ -21,7 +22,7 @@ function ContenidoConceptosFacturacion(): React.ReactElement {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <EncabezadoPantalla
-        titulo="Conceptos de facturación"
+        ayuda={AYUDA_PANTALLAS.conceptosFacturacion} titulo="Conceptos de facturación"
         descripcion="Servicios que se pueden facturar electrónicamente. Un concepto no se elimina; se inactiva."
         acciones={(
           <>

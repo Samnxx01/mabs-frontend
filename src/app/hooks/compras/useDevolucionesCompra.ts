@@ -14,9 +14,10 @@
  * Limpieza: useConsultaCache libera la clave al desmontar; el prefetch y las acciones en curso no se cancelan.
  */
 import { useCallback, useMemo, useState } from 'react';
+import type { FilaCatalogo } from '@/app/services/compras/catalogosDevolucionService';
 import inventarioService from '@/app/services/inventarioService';
 import {
-  calcularTotalesSeleccion, crearDevolucion, ejecutarAccionDevolucion, listarDevoluciones, obtenerDevolucion,
+  avisoCantidad, calcularTotalesSeleccion, crearDevolucion, ejecutarAccionDevolucion, listarDevoluciones, maximoDevolvible, obtenerDevolucion,
   obtenerDisponibleRecepcion, validarCreacion,
   type DetalleDevolucion, type DevolucionFiltros, type DevolucionVista, type PaginaDevoluciones, type SeleccionItem, type TransicionVista,
 } from '@/app/services/compras/devolucionCompraService';
@@ -102,7 +103,10 @@ export function useDevolucionCompra(id: string) {
     refrescando: consulta.refrescando,
     error: consulta.error,
     recargar: consulta.recargar,
-    procesando, errorAccion, mensajeExito, conflicto, ejecutar, limpiarMensajes,
+    procesando, mensajeExito, conflicto, ejecutar, limpiarMensajes,
+    // Falta de stock es un aviso para el usuario, no un fallo: se entrega aparte del error.
+    errorAccion: errorAccion?.codigo === 'STOCK_INSUFICIENTE' ? null : errorAccion,
+    avisoAccion: errorAccion?.codigo === 'STOCK_INSUFICIENTE' ? errorAccion.message : '',
   };
 }
 
@@ -110,7 +114,7 @@ export function useDevolucionCompra(id: string) {
 export interface RecepcionOpcion { id: string; etiqueta: string }
 
 /** Crear devolución desde una recepción (precarga lo disponible). */
-export function useCrearDevolucion(onCreada?: (id: string) => void) {
+export function useCrearDevolucion(onCreada?: (id: string) => void, tipos: FilaCatalogo[] = []) {
   const [recepcionId, setRecepcionId] = useState('');
   const [tipoDevolucionId, setTipoDevolucionId] = useState('');
   const [motivoId, setMotivoId] = useState('');
@@ -131,12 +135,23 @@ export function useCrearDevolucion(onCreada?: (id: string) => void) {
   // Memoizado: se recalcula solo si cambian las cantidades o lo disponible (§12.2).
   const totales = useMemo(() => calcularTotalesSeleccion(seleccion, disponible.data ?? []), [seleccion, disponible.data]);
 
+  // Mientras no se elija tipo se asume que mueve inventario (el límite más estricto).
+  const afectaInventario = tipos.find((t) => t.id === tipoDevolucionId)?.datos.afectaInventario !== false;
+  const lineas = useMemo(
+    () => (disponible.data ?? []).map((d) => ({
+      ...d,
+      maximo: maximoDevolvible(d, afectaInventario),
+      aviso: avisoCantidad(d, Number(cantidades[d.recepcionItemIndex] ?? 0), afectaInventario),
+    })),
+    [disponible.data, afectaInventario, cantidades],
+  );
+
   const elegirRecepcion = useCallback((id: string) => { setRecepcionId(id); setCantidades({}); setErrores([]); }, []);
   const cambiarCantidad = useCallback((indice: number, valor: string) => setCantidades((c) => ({ ...c, [indice]: valor })), []);
 
   const crear = useCallback(async (): Promise<void> => {
     const input = { tipoDevolucionId, motivoId, recepcionId, items: seleccion, observacion: observacion.trim() || undefined };
-    const locales = validarCreacion(input, disponible.data ?? []);
+    const locales = validarCreacion(input, disponible.data ?? [], afectaInventario);
     if (locales.length) { setErrores(locales); return; }
     setGuardando(true);
     setErrores([]);
@@ -150,11 +165,11 @@ export function useCrearDevolucion(onCreada?: (id: string) => void) {
     } finally {
       setGuardando(false);
     }
-  }, [tipoDevolucionId, motivoId, recepcionId, seleccion, observacion, disponible.data, onCreada]);
+  }, [tipoDevolucionId, motivoId, recepcionId, seleccion, observacion, disponible.data, afectaInventario, onCreada]);
 
   return {
     recepciones: recepciones.data ?? [], cargandoRecepciones: recepciones.cargando,
-    disponible: disponible.data ?? [], cargandoDisponible: disponible.cargando,
+    disponible: lineas, cargandoDisponible: disponible.cargando,
     valores: { recepcionId, tipoDevolucionId, motivoId, observacion, cantidades },
     elegirRecepcion, setTipoDevolucionId, setMotivoId, setObservacion, cambiarCantidad,
     totales, errores, guardando, crear,

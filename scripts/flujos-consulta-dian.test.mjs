@@ -1,0 +1,30 @@
+// Valores puros de los flujos de consulta DIAN: filtro de facturación, estado de clave técnica y ayudas.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const fuente = fs.readFileSync(new URL('../src/app/utils/dian/flujosConsultaDian.ts', import.meta.url), 'utf8');
+const codigo = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+const modulo = { exports: {} };
+vm.runInNewContext(codigo, { module: modulo, exports: modulo.exports });
+const { parametrosFacturas, estadoClave, etiquetaPrefijo, etiquetaTipoFactura, AYUDA_FLUJOS_DIAN } = modulo.exports;
+const plano = (v) => JSON.parse(JSON.stringify(v));
+
+test('sin imports', () => assert.doesNotMatch(fuente, /^import /m));
+test('filtro: TODAS no envía tipo; página mínima 1; búsqueda recortada', () => {
+  assert.deepEqual(plano(parametrosFacturas({ busqueda: '', tipo: 'TODAS', page: 0 })), { page: '1' });
+  assert.deepEqual(plano(parametrosFacturas({ busqueda: ' FE1 ', tipo: 'PURCHASE', page: 3 })), { page: '3', tipo: 'PURCHASE', busqueda: 'FE1' });
+  assert.equal(parametrosFacturas({ busqueda: 'x'.repeat(200), tipo: 'SALE', page: 1 }).busqueda.length, 120);
+});
+test('estado y etiquetas', () => {
+  assert.equal(estadoClave('COINCIDE'), 'COINCIDE');
+  assert.equal(estadoClave('otro'), 'PENDIENTE');
+  assert.equal(etiquetaPrefijo('DIST'), 'Factura electrónica');
+  assert.equal(etiquetaPrefijo('DS'), 'Documento soporte');
+  assert.equal(etiquetaTipoFactura('PURCHASE'), 'Compra');
+});
+test('cada flujo tiene ayuda con pasos', () => {
+  for (const clave of ['resoluciones', 'claveTecnica', 'facturacion']) assert.ok(AYUDA_FLUJOS_DIAN[clave].pasos.length >= 4, clave);
+});

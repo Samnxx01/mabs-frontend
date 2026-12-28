@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { DevolucionVista, TransicionVista } from '@/app/services/compras/devolucionCompraService';
 import { AccionesTransicion } from './AccionesTransicion';
-import { BannerError, BannerInfo, EstadoBadge, SkeletonFilas } from './CompraUi';
+import { BannerError, BannerInfo, EstadoBadge, ListaMensajes, SkeletonFilas } from './CompraUi';
 import { LineaTiempoEstados } from './LineaTiempoEstados';
 import { EvidenciasDevolucionView } from './EvidenciasDevolucionView';
 
@@ -21,19 +21,22 @@ interface Props {
   procesando: string | null;
   error?: string | null;
   errorAccion?: string | null;
+  /** Rechazo de negocio que se informa como advertencia (p. ej. falta de stock). */
+  avisoAccion?: string;
   mensajeExito?: string;
   onEjecutar: (t: TransicionVista, comentario: string) => void;
   onReintentar: () => void;
   evidencias?: PropsEvidencias;
 }
 
-export function DevolucionDetalleView({ devolucion, transiciones, cargando, procesando, error, errorAccion, mensajeExito, onEjecutar, onReintentar, evidencias }: Props): React.ReactElement {
+export function DevolucionDetalleView({ devolucion, transiciones, cargando, procesando, error, errorAccion, avisoAccion, mensajeExito, onEjecutar, onReintentar, evidencias }: Props): React.ReactElement {
   if (cargando) return <SkeletonFilas filas={6} />;
   if (!devolucion) return <BannerError mensaje={error ?? 'No se encontró la devolución.'} onReintentar={onReintentar} />;
   return (
     <div className="space-y-4">
       <BannerError mensaje={error} onReintentar={onReintentar} />
       <BannerError mensaje={errorAccion} />
+      <ListaMensajes tipo="warning" mensajes={avisoAccion ? [avisoAccion] : []} />
       <BannerInfo mensaje={mensajeExito} />
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-3 text-lg">{devolucion.numero} <EstadoBadge codigo={devolucion.estadoCodigo} /></CardTitle></CardHeader>

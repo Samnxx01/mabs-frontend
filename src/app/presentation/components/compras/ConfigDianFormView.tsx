@@ -35,6 +35,10 @@ interface Props {
   onCancelarCertificado: () => void;
   /** Lo que el servidor lee del certificado guardado (emisor, autofirmado, llave, vigencia, huella). */
   certificadoServidor?: CertificadoDian | null;
+  /** Abre «Consultar resoluciones DIAN» (GetNumberingRange). */
+  onConsultarResolucionesDian?: () => void;
+  /** Abre «Consultar clave técnica DIAN» (prefijos DIST y DS, producción). */
+  onConsultarClaveTecnicaDian?: () => void;
 }
 
 function FilaResolucion({ r, i, p }: { r: ResolucionForm; i: number; p: Props }): React.ReactElement {
@@ -123,7 +127,7 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="flex items-center justify-between text-base">Resoluciones de numeración <Button size="sm" onClick={p.onAgregarResolucion}>Agregar</Button></CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center justify-between text-base">Resoluciones de numeración <span className="flex gap-2">{p.onConsultarResolucionesDian ? <Button size="sm" variant="outline" disabled={p.sucio || p.guardando} title={p.sucio ? 'Guarde o descarte los cambios antes de consultar.' : undefined} onClick={p.onConsultarResolucionesDian}>Consultar resoluciones DIAN</Button> : null}{p.onConsultarClaveTecnicaDian ? <Button size="sm" variant="outline" disabled={p.sucio || p.guardando} title={p.sucio ? 'Guarde o descarte los cambios antes de consultar.' : undefined} onClick={p.onConsultarClaveTecnicaDian}>Consultar clave técnica DIAN</Button> : null}<Button size="sm" onClick={p.onAgregarResolucion}>Agregar</Button></span></CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {form.resoluciones.map((r, i) => <FilaResolucion key={`${i}-${r.numeroResolucion}`} r={r} i={i} p={p} />)}
           {!form.resoluciones.length ? <p className="text-sm text-muted-foreground">Sin resoluciones configuradas.</p> : null}

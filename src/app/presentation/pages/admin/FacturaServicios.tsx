@@ -9,6 +9,7 @@ import { useEntornoDian } from '@/app/hooks/compras/useEntornoDian';
 import { useMediosPago } from '@/app/hooks/facturacion/useBusquedasFactura';
 import { useEmisionFacturaServicios } from '@/app/hooks/facturacion/useEmisionFacturaServicios';
 import { BannerError, Campo, CampoInput, CampoSelect, EncabezadoPantalla, ListaMensajes } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 import EntornoDianIndicador from '@/app/presentation/components/compras/EntornoDianIndicador';
 import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVista';
 import FacturaEmitidaPanel from '@/app/presentation/components/facturacion/FacturaEmitidaPanel';
@@ -26,7 +27,7 @@ function ContenidoFacturaServicios(): React.ReactElement {
   const indicador = <EntornoDianIndicador entorno={entorno.entorno} error={entorno.error} cargando={entorno.cargando} avisos={entorno.avisos} />;
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-6">
-      <EncabezadoPantalla titulo="Factura de servicios" descripcion="Emite una factura electrónica de venta por prestación de servicios." />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.facturaServicios} titulo="Factura de servicios" descripcion="Emite una factura electrónica de venta por prestación de servicios." />
       {indicador}
       {e.factura ? <FacturaEmitidaPanel key={e.factura.id} factura={e.factura} aviso={e.aviso} onNueva={e.nueva} /> : (
         <fieldset disabled={e.emitiendo} className="space-y-4">

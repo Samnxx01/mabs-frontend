@@ -25,7 +25,7 @@ interface Props {
 /** Campos compartidos; cada acción conserva su propio componente y su API de escritura. */
 export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, rutaId = '', bloqueado = false, puedeCambiarEstado = true, pathAutomatico = false, ocultarHerencia = false, pathManual: pathManualExterno, onPathManualChange }: Props) {
   const {
-    pathManual, setPathManual, componentes, anteriores, esRaiz, automatico, niveles,
+    nivelPendiente, pathManual, setPathManual, componentes, anteriores, esRaiz, automatico, niveles,
     seleccionAccesos, publico, privado, conPath, cambiar, tiposDisponibles, rutasHeredables, accesosVisibles,
   } = useRutaDatosForm({
     form, onChange, rutas, tipos, accesos, rutaId, pathAutomatico,
@@ -43,6 +43,7 @@ export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, r
                 <Input id="editar-ruta-path" required value={form.path} readOnly={automatico}
                   placeholder={automatico ? 'Se arma con la suite, el módulo y el nombre' : undefined}
                   onChange={(e) => cambiar('path', e.target.value)} />
+                {nivelPendiente && <p className="text-xs text-amber-700">Selecciona {nivelPendiente} para completar la ruta.</p>}
                 {pathAutomatico && !esRaiz && (
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Checkbox checked={pathManual} onCheckedChange={(checked) => setPathManual(checked === true)} />

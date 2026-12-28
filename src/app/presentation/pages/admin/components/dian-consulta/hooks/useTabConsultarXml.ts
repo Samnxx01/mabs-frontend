@@ -1,19 +1,27 @@
-// Estado y acciones de la pestaña "Consultar desde XML".
-import { useState } from 'react';
+// Estado y acciones de la pestaña "Consultar desde XML": facturación propia (sin descargar XML del portal DIAN) y XML pegado.
+import { useCallback, useState } from 'react';
 import { consultarDesdeXml, type DianConsultaXmlResponse } from '@/app/services/dianService';
 import { notificarError } from '@/app/hooks/compras/useToastError';
+import { useFacturacionDian } from './useFacturacionDian';
 
-/** Extracción del CUFE desde un XML UBL y consulta a la DIAN. */
+/** Extracción del CUFE desde un XML UBL (o desde una factura del listado) y consulta a la DIAN. */
 export function useTabConsultarXml() {
   const [xml, setXml] = useState('');
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<DianConsultaXmlResponse | null>(null);
   const [error, setErrorBase] = useState<string | null>(null);
   /** El error se pinta en el recuadro y también sale como toast. */
-  const setError = (mensaje: string | null) => {
+  const setError = useCallback((mensaje: string | null) => {
     setErrorBase(mensaje);
     if (mensaje) notificarError(mensaje);
-  };
+  }, []);
+  /** Resultado de una factura del listado: mismo bloque de resultado que el XML pegado. */
+  const mostrarResultado = useCallback((res: DianConsultaXmlResponse) => {
+    setErrorBase(null);
+    setResultado(res);
+    if (res.data?.mensajeError) notificarError(`Error DIAN: ${res.data.mensajeError}`);
+  }, []);
+  const facturacion = useFacturacionDian(mostrarResultado, setError);
 
   const handleConsultar = async () => {
     if (!xml.trim()) {
@@ -41,5 +49,6 @@ export function useTabConsultarXml() {
     resultado,
     error,
     handleConsultar,
+    facturacion,
   };
 }

@@ -4,10 +4,12 @@
  *   `version` (contador/emisiones: tras resetear, recalcular o emitir).
  * - Cancelación: aborta la petición anterior al cambiar de secuencia o al desmontar; descarta respuestas obsoletas.
  * - Caché: no (dato pequeño y que cambia con cada reseteo).
+ * - Tiempo real: el evento `secuencias` (reseteo o emisión confirmados en otra sesión) vuelve a consultar el estado.
  * EN: Reset status hook for the selected sequence.
  */
 import { useEffect, useState } from 'react';
 import billingSecuencialService from '@/app/services/billingSecuencialService';
+import { useParametrizacionRealtime } from '@/app/realtime/useParametrizacionRealtime';
 import type { EstadoReseteoSecuencia } from '@/app/utils/billing/estadoReseteoSecuencia';
 
 /**
@@ -18,7 +20,10 @@ import type { EstadoReseteoSecuencia } from '@/app/utils/billing/estadoReseteoSe
 export function useEstadoReseteoSecuencia(codigo: string, habilitado: boolean, version: string) {
   const activo = habilitado && Boolean(codigo);
   const [resultado, setResultado] = useState<{ codigo: string; clave: string; estado: EstadoReseteoSecuencia | null; error: string | null } | null>(null);
-  const clave = `${codigo}|${version}`;
+  const [senal, setSenal] = useState(0);
+  const clave = `${codigo}|${version}|${senal}`;
+  // El ciclo y el historial cambian con cada reseteo aunque el contador visible no cambie.
+  useParametrizacionRealtime(['secuencias'], () => setSenal((n) => n + 1), activo);
 
   useEffect(() => {
     if (!activo) return undefined;

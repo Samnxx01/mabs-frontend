@@ -25,6 +25,7 @@ import { useSelectorDocumentoCompra } from '@/app/hooks/compras/useFacturaProvee
 import { useDevolucionesParaNota } from '@/app/hooks/compras/useDevolucionesParaNota';
 import { useImportarXmlNota, useNotaAjuste, useNotaCompra, useNotasCompra, useResumenFactura } from '@/app/hooks/compras/useNotasCompra';
 import { EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 import { NotaDetalleView } from '@/app/presentation/components/compras/NotaDetalleView';
 import { NotasListaView } from '@/app/presentation/components/compras/NotasListaView';
 
@@ -40,7 +41,7 @@ function Lista({ onAbrir, onImportar, onAjuste }: { onAbrir: (id: string) => voi
   return (
     <>
       <EncabezadoPantalla
-        titulo="Notas crédito y débito de compras" descripcion="Notas del proveedor (XML) y notas de ajuste a documento soporte."
+        ayuda={AYUDA_PANTALLAS.notasLista} titulo="Notas crédito y débito de compras" descripcion="Notas del proveedor (XML) y notas de ajuste a documento soporte."
         acciones={<><Button variant="outline" onClick={() => setSecuencias(true)}>Secuencias</Button><Button variant="outline" onClick={onAjuste}>Nota de ajuste</Button><Button onClick={onImportar}>Importar XML</Button></>}
       />
       {secuencias ? <Suspense fallback={null}><SecuenciasNotaDialog abierto={secuencias} onCerrar={() => setSecuencias(false)} /></Suspense> : null}

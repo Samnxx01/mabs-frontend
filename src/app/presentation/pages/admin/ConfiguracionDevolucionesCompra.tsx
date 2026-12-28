@@ -6,6 +6,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EncabezadoPantalla, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 import { PestanaVista } from '@/app/presentation/components/compras/PestanaVista';
 import { PESTANAS_CONFIG_DEVOLUCION } from '@/app/services/compras/vistasConfigDevolucion';
 
@@ -23,7 +24,7 @@ const Alcance = lazy(() => import('./devoluciones-config/ConfigDevolucionAlcance
 export default function ConfiguracionDevolucionesCompra(): React.ReactElement {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <EncabezadoPantalla titulo="Configuración de devoluciones de compra" descripcion="Flujo, motivos, tipos, reglas de aprobación y políticas por proveedor." />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.devolucionConfig} titulo="Configuración de devoluciones de compra" descripcion="Flujo, motivos, tipos, reglas de aprobación y políticas por proveedor." />
       <Tabs defaultValue="estados" className="space-y-4">
         <TabsList className="flex h-auto flex-wrap">
           {PESTANAS_CONFIG_DEVOLUCION.map((p) => <TabsTrigger key={p.id} value={p.id}>{p.titulo}</TabsTrigger>)}

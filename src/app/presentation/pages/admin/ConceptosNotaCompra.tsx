@@ -19,6 +19,7 @@ import { FUENTES_CONCEPTOS, useCargarPredeterminadosCompras, useCatalogoCrud } f
 import { useComprasRealtime } from '@/app/hooks/compras/useComprasRealtime';
 import { CatalogoCrudView } from '@/app/presentation/components/compras/CatalogoCrudView';
 import { EncabezadoPantalla } from '@/app/presentation/components/compras/CompraUi';
+import { AYUDA_PANTALLAS } from '@/app/presentation/components/compras/ayudaPantallas';
 import { CAMPOS_CONCEPTO_NOTA, COLUMNAS_CONCEPTO_NOTA } from '@/app/services/compras/notaCompraService';
 
 function ContenidoConceptosNotaCompra(): React.ReactElement {
@@ -27,7 +28,7 @@ function ContenidoConceptosNotaCompra(): React.ReactElement {
   const pred = useCargarPredeterminadosCompras();
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <EncabezadoPantalla titulo="Conceptos de nota de compra" descripcion="Definen qué efecto tiene cada nota sobre inventario, costo, contabilidad y aprobación." />
+      <EncabezadoPantalla ayuda={AYUDA_PANTALLAS.conceptosNota} titulo="Conceptos de nota de compra" descripcion="Definen qué efecto tiene cada nota sobre inventario, costo, contabilidad y aprobación." />
       <CatalogoCrudView
         titulo="Conceptos" descripcion="Un concepto en uso no se elimina; se desactiva." columnas={COLUMNAS_CONCEPTO_NOTA} campos={CAMPOS_CONCEPTO_NOTA}
         filas={crud.filas} cargando={crud.cargando} guardando={crud.guardando} error={(crud.error ?? crud.errorCarga ?? pred.errorPredeterminados)?.message}

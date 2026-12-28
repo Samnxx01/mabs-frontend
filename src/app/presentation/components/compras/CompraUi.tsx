@@ -4,6 +4,8 @@
  * La paginación y las tablas viven en `admin/DataTable` (reutilizado, ver REUTILIZACION.md).
  * EN: Shared presentational pieces: skeleton, banners, status badge, form fields.
  */
+import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
+import type { AyudaPantalla } from './ayudaPantallas';
 import type { ReactNode } from 'react';
 import { useToastError } from '@/app/hooks/compras/useToastError';
 import { Silueta } from '@/app/presentation/components/common/Precarga';
@@ -55,14 +57,14 @@ export function EstadoBadge({ codigo }: { codigo: string }): React.ReactElement 
 }
 
 /** Encabezado de pantalla. */
-export function EncabezadoPantalla({ titulo, descripcion, acciones }: { titulo: string; descripcion: string; acciones?: ReactNode }): React.ReactElement {
+export function EncabezadoPantalla({ titulo, descripcion, acciones, ayuda }: { titulo: string; descripcion: string; acciones?: ReactNode; ayuda?: AyudaPantalla }): React.ReactElement {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>
         <p className="text-sm text-muted-foreground">{descripcion}</p>
       </div>
-      {acciones ? <div className="flex gap-2">{acciones}</div> : null}
+      {acciones || ayuda ? <div className="flex gap-2">{ayuda ? <ModuleHelpButton {...ayuda} /> : null}{acciones}</div> : null}
     </div>
   );
 }

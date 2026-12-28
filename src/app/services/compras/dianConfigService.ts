@@ -12,6 +12,8 @@ import { apiFetch } from '@/app/services/api';
 import { leerProp } from '@/app/services/comun/objetoAbierto';
 import { armarQuery, aInputFecha, formatearFecha, formatearFechaHora } from './comprasFormato';
 import { ejecutarAccionContable, traducirErrorCompras, traducirListaErrores } from './erroresComprasService';
+import type { AmbienteDian, RangoDian } from '@/app/utils/compras/seleccionResolucionesDian';
+import { estadoClave, type EstadoClaveTecnica } from '@/app/utils/dian/flujosConsultaDian';
 
 const BASE = '/api/dian/configuracion';
 const MODULO = 'Configuración DIAN';
@@ -337,4 +339,135 @@ export async function validarDocumentoRecibido(datos: { xml: string; tipoEsperad
   } catch (error) {
     throw traducirErrorCompras(error, 'No se pudo validar el documento.');
   }
+}
+
+/** Resultado de consultar resoluciones en la DIAN (sin clave técnica: el backend nunca la devuelve). */
+export interface ConsultaResolucionesDian {
+  ambiente: AmbienteDian;
+  ambienteConfiguracion: string;
+  importable: boolean;
+  aviso: string | null;
+  version: number | null;
+  descripcion: string;
+  rangos: RangoDian[];
+}
+
+/** Resultado de importar resoluciones. */
+export interface ResultadoImportacionDian {
+  importadas: Array<{ tipoDocumento: string; numeroResolucion: string; prefijo: string; rangoDesde: number; rangoHasta: number }>;
+  omitidas: Array<{ id: string; motivo: string }>;
+  version: number | null;
+}
+
+/** Texto de una fecha de la DIAN (`AAAA-MM-DD`). */
+const textoFecha = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 10) : '');
+
+/** Mapea un rango del backend. */
+const mapearRangoDian = (r: Record<string, unknown>): RangoDian => ({
+  id: String(r.id ?? ''), numeroResolucion: String(r.numeroResolucion ?? ''), fechaResolucion: textoFecha(r.fechaResolucion),
+  prefijo: String(r.prefijo ?? ''), rangoDesde: Number(r.rangoDesde) || 0, rangoHasta: Number(r.rangoHasta) || 0,
+  vigenciaDesde: textoFecha(r.vigenciaDesde), vigenciaHasta: textoFecha(r.vigenciaHasta),
+  ambiente: r.ambiente === 'HABILITACION' ? 'HABILITACION' : 'PRODUCCION',
+  claveTecnicaDisponible: Boolean(r.claveTecnicaDisponible), yaRegistrada: Boolean(r.yaRegistrada),
+  registradaComo: typeof r.registradaComo === 'string' ? r.registradaComo : null,
+});
+
+/**
+ * Consulta GetNumberingRange en el ambiente elegido con la Configuración DIAN activa. Solo lectura.
+ * Endpoint: GET /api/dian/configuracion/resoluciones/dian?ambiente= — `{ ok, data: ConsultaResolucionesDian }`.
+ * Errores: ErrorCompras. Hook que la usa: useResolucionesDian. Sin caché (cada clic consulta la DIAN).
+ */
+export async function consultarResolucionesDian(ambiente: AmbienteDian, signal?: AbortSignal): Promise<ConsultaResolucionesDian> {
+  try {
+    const resp = await apiFetch(`${BASE}/resoluciones/dian${armarQuery({ ambiente })}`, { method: 'GET', signal, modulo: MODULO });
+    const d = resp?.data ?? {};
+    return {
+      ambiente: d.ambiente === 'HABILITACION' ? 'HABILITACION' : 'PRODUCCION', ambienteConfiguracion: String(d.ambienteConfiguracion ?? ''),
+      importable: Boolean(d.importable), aviso: typeof d.aviso === 'string' ? d.aviso : null,
+      version: Number.isInteger(d.version) ? d.version : null, descripcion: String(d.descripcion ?? ''),
+      rangos: (Array.isArray(d.rangos) ? d.rangos : []).map(mapearRangoDian),
+    };
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudieron consultar las resoluciones en la DIAN.');
+  }
+}
+
+/**
+ * Importa las resoluciones seleccionadas (el backend vuelve a consultar la DIAN y cifra la clave técnica).
+ * Acción contable: sin optimismo, con idempotencyKey. Endpoint: POST /api/dian/configuracion/resoluciones/dian/importar.
+ * Hook que la usa: useResolucionesDian.
+ */
+export function importarResolucionesDian(datos: { ambiente: AmbienteDian; version: number | null; seleccion: Array<{ id: string; tipoDocumento: string }> }): Promise<ResultadoImportacionDian> {
+  return ejecutarAccionContable('dian-config:importar-resoluciones', async (idempotencyKey) => {
+    const resp = await apiFetch(`${BASE}/resoluciones/dian/importar`, {
+      method: 'POST', body: { ambiente: datos.ambiente, seleccion: datos.seleccion, ...(datos.version ? { version: datos.version } : {}) },
+      headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO,
+    });
+    const d = resp?.data ?? {};
+    return { importadas: Array.isArray(d.importadas) ? d.importadas : [], omitidas: Array.isArray(d.omitidas) ? d.omitidas : [], version: d.version ?? null };
+  });
+}
+
+/** Resolución DIST/DS con el estado de su clave técnica (nunca el valor). */
+export interface ClaveTecnicaRango {
+  clave: string;
+  numeroResolucion: string;
+  prefijo: string;
+  rangoDesde: number;
+  rangoHasta: number;
+  vigenciaDesde: string;
+  vigenciaHasta: string;
+  tipoEsperado: string | null;
+  registradaComo: string[];
+  estado: EstadoClaveTecnica;
+}
+
+/** Resultado de «Consultar clave técnica DIAN». */
+export interface ConsultaClaveTecnica {
+  prefijos: string[];
+  ambienteConfiguracion: string;
+  guardable: boolean;
+  aviso: string | null;
+  version: number | null;
+  rangos: ClaveTecnicaRango[];
+}
+
+/**
+ * Consulta en producción la clave técnica de los prefijos (por defecto DIST y DS). Solo lectura; no trae la clave.
+ * Endpoint: GET /api/dian/configuracion/resoluciones/dian/clave-tecnica?prefijos= — `{ ok, data: ConsultaClaveTecnica }`.
+ * Errores: ErrorCompras. Hook que la usa: useClaveTecnicaDian. Sin caché.
+ */
+export async function consultarClaveTecnicaDian(signal?: AbortSignal): Promise<ConsultaClaveTecnica> {
+  try {
+    const resp = await apiFetch(`${BASE}/resoluciones/dian/clave-tecnica`, { method: 'GET', signal, modulo: MODULO });
+    const d = resp?.data ?? {};
+    return {
+      prefijos: Array.isArray(d.prefijos) ? d.prefijos.map(String) : [], ambienteConfiguracion: String(d.ambienteConfiguracion ?? ''),
+      guardable: Boolean(d.guardable), aviso: typeof d.aviso === 'string' ? d.aviso : null, version: Number.isInteger(d.version) ? d.version : null,
+      rangos: (Array.isArray(d.rangos) ? d.rangos : []).map((r: Record<string, unknown>) => ({
+        clave: `${r.prefijo}|${r.numeroResolucion}|${r.rangoDesde}`, numeroResolucion: String(r.numeroResolucion ?? ''), prefijo: String(r.prefijo ?? ''),
+        rangoDesde: Number(r.rangoDesde) || 0, rangoHasta: Number(r.rangoHasta) || 0,
+        vigenciaDesde: String(r.vigenciaDesde ?? ''), vigenciaHasta: String(r.vigenciaHasta ?? ''),
+        tipoEsperado: typeof r.tipoEsperado === 'string' ? r.tipoEsperado : null,
+        registradaComo: Array.isArray(r.registradaComo) ? r.registradaComo.map(String) : [], estado: estadoClave(r.estado),
+      })),
+    };
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo consultar la clave técnica en la DIAN.');
+  }
+}
+
+/**
+ * Guarda la clave técnica de una resolución (el servidor la toma de la DIAN y la cifra). Acción contable con idempotencyKey.
+ * Endpoint: POST /api/dian/configuracion/resoluciones/dian/clave-tecnica — `{ ok, data: { actualizada, tiposDocumento, version } }`.
+ * Hook que la usa: useClaveTecnicaDian.
+ */
+export function guardarClaveTecnicaDian(datos: { prefijo: string; numeroResolucion: string; version: number | null }): Promise<{ actualizada: boolean; tiposDocumento: string[] }> {
+  return ejecutarAccionContable('dian-config:clave-tecnica', async (idempotencyKey) => {
+    const resp = await apiFetch(`${BASE}/resoluciones/dian/clave-tecnica`, {
+      method: 'POST', body: { prefijo: datos.prefijo, numeroResolucion: datos.numeroResolucion, ...(datos.version ? { version: datos.version } : {}) },
+      headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO,
+    });
+    return { actualizada: Boolean(resp?.data?.actualizada), tiposDocumento: Array.isArray(resp?.data?.tiposDocumento) ? resp.data.tiposDocumento : [] };
+  });
 }

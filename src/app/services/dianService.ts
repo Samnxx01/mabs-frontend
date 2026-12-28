@@ -416,6 +416,14 @@ async function descargarBlobDian(url: string): Promise<Blob> {
 }
 
 /** Descarga autenticada de los bytes conservados para un intento concreto. */
+/**
+ * ZIP o XML de una factura desde «Consultar desde XML» (último envío con archivos conservados).
+ * Endpoint: GET /api/dian/trazabilidad/facturas/{id}/archivo/{formato}. Hook que la usa: useFacturacionDian.
+ */
+export async function descargarArchivoFacturaDian(facturaId: string, formato: 'xml' | 'zip'): Promise<Blob> {
+  return descargarBlobDian(`/api/dian/trazabilidad/facturas/${encodeURIComponent(facturaId)}/archivo/${formato}`);
+}
+
 export async function descargarArchivoTrazabilidad(eventoId: string, formato: 'xml' | 'zip'): Promise<Blob> {
   return descargarBlobDian(`/api/dian/trazabilidad/evento/${encodeURIComponent(eventoId)}/archivo/${formato}`);
 }
@@ -430,6 +438,19 @@ export async function descargarRepresentacionGraficaFactura(electronicInvoiceId:
 
 export interface FacturaDianOpcion { iud: string; invoiceNumber: string; cufe?: string; customer?: { name?: string }; transmission?: { status?: string } }
 /** Opciones reales de invoiceElectronic, filtradas por el servidor. */
+/** Factura propia en la lista paginada de «Consultar desde XML». */
+export interface FacturaDianListado extends FacturaDianOpcion { type?: string; issueDate?: string; total?: number; createdAt?: string; archivosDisponibles?: boolean }
+
+/**
+ * Facturación del tenant paginada (50 por página) y filtrada por tipo, para consultar sin descargar XML del portal DIAN.
+ * Endpoint: GET /api/dian/trazabilidad/facturas?page=&tipo=SALE|PURCHASE&busqueda= — `{ ok, data, page, hayMas }`.
+ * Hook que la usa: useFacturacionDian. Sin caché (la cancela el hook al cambiar filtro).
+ * @param parametros Ya armados por `parametrosFacturas` (utils/dian/flujosConsultaDian).
+ */
+export function listarFacturacionDian(parametros: Record<string, string>, signal?: AbortSignal): Promise<{ ok: boolean; data: FacturaDianListado[]; page: number; hayMas: boolean }> {
+  return apiFetch('/api/dian/trazabilidad/facturas?' + new URLSearchParams(parametros).toString(), { method: 'GET', signal });
+}
+
 export function buscarFacturasDian(busqueda: string, signal?: AbortSignal): Promise<{ ok: boolean; data: FacturaDianOpcion[] }> {
   return apiFetch('/api/dian/trazabilidad/facturas?busqueda=' + encodeURIComponent(busqueda), { method: 'GET', signal });
 }

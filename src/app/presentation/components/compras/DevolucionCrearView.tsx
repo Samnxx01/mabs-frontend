@@ -1,6 +1,6 @@
 /**
  * Formulario "crear devolución desde recepción" (§12.3 punto 1). Precarga lo disponible por ítem que entrega la API;
- * la cantidad máxima es el disponible (validación anticipada; la regla real vive en el backend).
+ * la cantidad máxima es el menor entre lo pendiente y el kardex (validación anticipada; la regla real vive en el backend).
  * Sin lógica: valores y handlers llegan del hook.
  * EN: Create-return-from-reception form view.
  */
@@ -15,7 +15,7 @@ interface Props {
   recepciones: Array<{ id: string; etiqueta: string }>;
   tipos: FilaCatalogo[];
   motivos: FilaCatalogo[];
-  disponible: DisponibleItemVista[];
+  disponible: Array<DisponibleItemVista & { maximo: number; aviso: string }>;
   cargandoDisponible: boolean;
   valores: { recepcionId: string; tipoDevolucionId: string; motivoId: string; observacion: string; cantidades: Record<number, string> };
   subtotalTexto: string;
@@ -42,21 +42,24 @@ export function DevolucionCrearView(p: Props): React.ReactElement {
       {p.valores.recepcionId ? (
         p.cargandoDisponible ? <SkeletonFilas /> : (
           <Table>
-            <TableHeader><TableRow><TableHead>SKU</TableHead><TableHead className="text-right">Disponible</TableHead><TableHead className="text-right">Costo</TableHead><TableHead className="w-40">Cantidad a devolver</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>SKU</TableHead><TableHead className="text-right">Por devolver (recepción)</TableHead><TableHead className="text-right">En kardex</TableHead><TableHead className="text-right">Costo</TableHead><TableHead className="w-40">Cantidad a devolver</TableHead></TableRow></TableHeader>
             <TableBody>
               {p.disponible.map((d) => (
                 <TableRow key={d.recepcionItemIndex}>
                   <TableCell>{d.sku}</TableCell>
                   <TableCell className="text-right">{d.disponibleTexto}</TableCell>
+                  <TableCell className="text-right">{d.existenciaTexto}</TableCell>
                   <TableCell className="text-right">{d.costoUnitarioTexto}</TableCell>
                   <TableCell>
                     <input
-                      type="number" min={0} max={d.disponible} step="any" disabled={d.disponible <= 0}
+                      type="number" min={0} max={d.maximo} step="any" disabled={d.maximo <= 0}
                       className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
                       value={p.valores.cantidades[d.recepcionItemIndex] ?? ''}
                       onChange={(e) => p.onCantidad(d.recepcionItemIndex, e.target.value)}
                       aria-label={`Cantidad de ${d.sku}`}
+                      aria-invalid={Boolean(d.aviso)}
                     />
+                    {d.aviso ? <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-400">{d.aviso}</p> : null}
                   </TableCell>
                 </TableRow>
               ))}
@@ -65,7 +68,7 @@ export function DevolucionCrearView(p: Props): React.ReactElement {
         )
       ) : <p className="text-sm text-muted-foreground">Seleccione una recepción para ver lo devolvible.</p>}
       <Campo etiqueta="Observación"><Textarea rows={2} value={p.valores.observacion} onChange={(e) => p.onObservacion(e.target.value)} /></Campo>
-      <ListaMensajes mensajes={p.errores} />
+      <ListaMensajes tipo="warning" mensajes={p.errores} />
       <div className="flex items-center justify-between">
         <span className="text-sm">Subtotal estimado: <strong>{p.subtotalTexto}</strong></span>
         <div className="flex gap-2">
