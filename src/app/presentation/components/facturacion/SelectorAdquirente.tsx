@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useBusquedaAdquirente } from '@/app/hooks/facturacion/useBusquedasFactura';
 import { BannerError, CampoInput } from '@/app/presentation/components/compras/CompraUi';
 import type { Adquirente } from '@/app/types/facturacionServicios';
+import ConsultaAdquirenteDian from './ConsultaAdquirenteDian';
 
 export default function SelectorAdquirente({ adquirente, onCambio }: { adquirente: Adquirente | null; onCambio: (a: Adquirente | null) => void }): React.ReactElement {
   const b = useBusquedaAdquirente();
@@ -17,6 +18,7 @@ export default function SelectorAdquirente({ adquirente, onCambio }: { adquirent
   return (
     <div className="space-y-2">
       <CampoInput etiqueta="Adquirente *" placeholder="Nombre o documento (mínimo 2 caracteres)" valor={b.texto} onCambio={b.setTexto} />
+      <ConsultaAdquirenteDian onSeleccion={(a) => { b.setTexto(''); onCambio(a); }} />
       <BannerError mensaje={b.error} />
       {b.cargando ? <p className="text-xs text-muted-foreground" role="status">Buscando…</p> : null}
       {!b.cargando && !b.error && b.texto.trim().length >= 2 && b.datos.length === 0 ? <p className="text-xs text-muted-foreground">Sin resultados. Registre el tercero antes de facturar.</p> : null}

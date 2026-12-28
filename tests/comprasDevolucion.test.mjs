@@ -191,3 +191,19 @@ test('crear devolución: avisa al escribir más de lo que hay en stock', async (
   assert.match(s.avisoCantidad(d, 9), /Supera el stock/);
   assert.match(s.avisoCantidad(d, 21, false), /pendiente de la recepción/);
 });
+
+test('nota de ajuste: el concepto decide qué se captura y arma los ítems', async () => {
+  const s = await cargarServicio('src/app/utils/compras/notaAjuste.ts');
+  assert.equal(s.modoPorBanderas(undefined), 'GLOBAL');
+  assert.equal(s.modoPorBanderas({ permiteSinItems: true }), 'GLOBAL');
+  assert.equal(s.modoPorBanderas({ afectaCantidad: true, requiereDevolucionCompra: true }), 'DEVOLUCION');
+  assert.equal(s.modoPorBanderas({ afectaCantidad: true }), 'CANTIDAD');
+  assert.equal(s.modoPorBanderas({ afectaCosto: true }), 'PRECIO');
+  assert.equal(s.modoPorBanderas({}), 'FALTANTE');
+  const lineas = s.lineasDeOrden([{ sku: 'a', cantidadRecibida: 20, costoUnitario: 595 }]);
+  assert.deepEqual(s.armarItemsAjuste(lineas, { A: { cantidad: '2', precio: '500' } }, 'PRECIO', 'CREDITO').items, [{ sku: 'A', cantidad: 2, valorUnitarioNuevo: 500 }]);
+  assert.match(s.armarItemsAjuste(lineas, { A: { cantidad: '2', precio: '600' } }, 'PRECIO', 'CREDITO').errores[0], /menor a 595/);
+  assert.match(s.armarItemsAjuste(lineas, { A: { cantidad: '25' } }, 'FALTANTE', 'CREDITO').errores[0], /supera lo recibido/);
+  assert.equal(s.armarItemsAjuste(lineas, { A: { cantidad: '25' } }, 'CANTIDAD', 'DEBITO').items[0].cantidad, 25);
+  assert.match(s.armarItemsAjuste(lineas, {}, 'FALTANTE', 'CREDITO').errores[0], /al menos un producto/);
+});

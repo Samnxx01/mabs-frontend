@@ -1825,6 +1825,54 @@
         "path": "/api/billing/facturas-servicios"
       },
       {
+        "method": "POST",
+        "path": "/api/billing/facturas-servicios/adquirente-dian"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/bloqueos-formulario/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/bloqueos-formulario/adquirir"
+      },
+      {
+        "method": "GET",
+        "path": "/api/bloqueos-formulario/estado"
+      },
+      {
+        "method": "POST",
+        "path": "/api/bloqueos-formulario/liberar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/bloqueos-formulario/renovar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/carrito/catalogos/facturacion"
+      },
+      {
+        "method": "GET",
+        "path": "/api/catalogos/tipos-persona/activos"
+      },
+      {
+        "method": "GET",
+        "path": "/api/catalogos/tipos-persona/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/catalogos/tipos-persona/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/catalogos/tipos-persona/admin/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/catalogos/tipos-persona/admin/:id/estado"
+      },
+      {
         "method": "GET",
         "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
       },
@@ -1863,6 +1911,18 @@
       {
         "method": "GET",
         "path": "/api/terceros/admin"
+      },
+      {
+        "method": "POST",
+        "path": "/api/terceros/admin"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/terceros/admin/:id"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/terceros/admin/:id/estado"
       }
     ],
     "GeneradorEnlaceAttribution": [
@@ -10938,6 +10998,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/inventario/compras/devoluciones/:id"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/compras/devoluciones/config/transiciones/permitidas"
       },
       {
@@ -10962,6 +11026,10 @@
       },
       {
         "method": "GET",
+        "path": "/api/inventario/compras/notas/:id/soporte"
+      },
+      {
+        "method": "GET",
         "path": "/api/inventario/compras/notas/config/conceptos"
       },
       {
@@ -10979,6 +11047,10 @@
       {
         "method": "POST",
         "path": "/api/inventario/compras/notas/importar-xml"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/compras/ordenes/:id"
       },
       {
         "method": "GET",

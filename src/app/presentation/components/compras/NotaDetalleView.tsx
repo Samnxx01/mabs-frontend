@@ -19,9 +19,10 @@ interface Props {
   error?: string | null;
   errorAccion?: string | null;
   onEjecutar: (t: TransicionVista) => void;
+  onVerSoporte: () => void;
 }
 
-export function NotaDetalleView({ nota, transiciones, resumen, cargando, procesando, error, errorAccion, onEjecutar }: Props): React.ReactElement {
+export function NotaDetalleView({ nota, transiciones, resumen, cargando, procesando, error, errorAccion, onEjecutar, onVerSoporte }: Props): React.ReactElement {
   if (cargando) return <SkeletonFilas filas={5} />;
   if (!nota) return <BannerError mensaje={error ?? 'No se encontró la nota.'} />;
   return (
@@ -37,6 +38,7 @@ export function NotaDetalleView({ nota, transiciones, resumen, cargando, procesa
           <div><span className="text-muted-foreground">Subtotal: </span>{nota.subtotalTexto}</div>
           <div><span className="text-muted-foreground">Impuestos: </span>{nota.impuestosTexto}</div>
           <div><span className="text-muted-foreground">Total: </span><strong>{nota.totalTexto}</strong></div>
+          {nota.soporteNombre ? <div className="sm:col-span-2 lg:col-span-4"><span className="text-muted-foreground">Soporte: </span><button type="button" className="underline" onClick={onVerSoporte}>{nota.soporteNombre}</button></div> : null}
           {nota.cude ? <div className="break-all sm:col-span-2 lg:col-span-4"><span className="text-muted-foreground">CUDE: </span>{nota.cude}</div> : null}
         </CardContent>
       </Card>

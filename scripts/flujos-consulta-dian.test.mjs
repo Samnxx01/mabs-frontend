@@ -9,7 +9,7 @@ const fuente = fs.readFileSync(new URL('../src/app/utils/dian/flujosConsultaDian
 const codigo = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const modulo = { exports: {} };
 vm.runInNewContext(codigo, { module: modulo, exports: modulo.exports });
-const { consultaFactura, resultadoDesdeZip, parametrosFacturas, estadoClave, etiquetaPrefijo, etiquetaTipoFactura, AYUDA_FLUJOS_DIAN } = modulo.exports;
+const { consultaFactura, resultadoDesdeZip, parametrosFacturas, estadoClave, etiquetaPrefijo, etiquetaTipoFactura, AYUDA_FLUJOS_DIAN, interpretarResultadoDian, terceroFactura } = modulo.exports;
 const plano = (v) => JSON.parse(JSON.stringify(v));
 
 test('sin imports', () => assert.doesNotMatch(fuente, /^import /m));
@@ -37,4 +37,19 @@ test('consulta por ZipKey si hubo envío; sin envío no consulta; si no, por CUF
   assert.deepEqual(plano([ok.data.esValida, ok.data.codigoEstado, ok.data.mensajeError]), [true, '00', null]);
   const mal = resultadoDesdeZip('c', { ok: true, data: { ok: false, status: 'Rechazado', errores: ['FAD09e', 'FAJ28'] } });
   assert.equal(mal.data.mensajeError, 'FAD09e; FAJ28');
+});
+test('interpretación: válida, 66 por CUFE explica set de pruebas, 66 por ZIP, 99 y genérico', () => {
+  assert.equal(interpretarResultadoDian({ esValida: true, codigoEstado: '00' }, 'CUFE').tono, 'exito');
+  const cufe66 = interpretarResultadoDian({ esValida: false, codigoEstado: '66' }, 'CUFE');
+  assert.equal(cufe66.tono, 'aviso');
+  assert.match(cufe66.explicacion, /ZipKey/);
+  assert.match(interpretarResultadoDian({ codigoEstado: '66' }, 'ZIP').explicacion, /ZipKey/);
+  assert.equal(interpretarResultadoDian({ codigoEstado: '99' }, 'XML').tono, 'error');
+  assert.equal(interpretarResultadoDian({ codigoEstado: '90', descripcion: 'X' }, 'XML').explicacion, 'X');
+});
+test('tercero: proveedor en compras, cliente en ventas', () => {
+  const f = { customer: { name: 'Cli', nit: '1' }, supplier: { name: 'Prov', nit: '9' } };
+  assert.deepEqual(plano(terceroFactura({ ...f, type: 'PURCHASE' })), { nombre: 'Prov', nit: '9' });
+  assert.deepEqual(plano(terceroFactura({ ...f, type: 'SALE' })), { nombre: 'Cli', nit: '1' });
+  assert.deepEqual(plano(terceroFactura({})), { nombre: '—', nit: '' });
 });

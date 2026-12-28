@@ -6,6 +6,7 @@
  * errores. La acción `aplicar` es contable: llave de idempotencia generada aquí y sin optimismo.
  * EN: Purchase credit/debit note service (list, import XML, adjustment note, actions, concepts).
  */
+import { modoPorBanderas, type ModoNotaAjuste } from '@/app/utils/compras/notaAjuste';
 import { apiFetch } from '@/app/services/api';
 import { adminEntityId, adminEntityIdForPath } from '@/app/utils/adminEntityId';
 import { leerProp } from '@/app/services/comun/objetoAbierto';
@@ -51,6 +52,8 @@ export interface NotaVista {
   inconsistente: boolean;
   mensajesValidacion: Array<{ codigo: string; mensaje: string }>;
   items: Array<{ clave: string; sku: string; cantidad: number; diferenciaTexto: string }>;
+  /** Nombre del archivo de soporte, o `''`. */
+  soporteNombre: string;
   /** `usuario`: nombre de quien ejecutó la acción (auditoría: solo nombre). */
   historial: Array<{ clave: string; estadoNuevo: string; accionTexto: string; fechaTexto: string; comentario: string; usuario: string }>;
 }
@@ -88,6 +91,8 @@ export interface CrearNotaAjusteInput {
   valorGlobal?: number;
   items?: Array<{ sku: string; cantidad: number; valorUnitarioNuevo?: number; recepcionItemIndex?: number }>;
   devolucionCompraId?: string;
+  /** Archivo de soporte; si viene, la petición se envía como multipart. */
+  soporte?: File | null;
   impuestoPorcentaje?: number;
   retencionPorcentaje?: number;
   fechaEmision?: string;
@@ -152,6 +157,7 @@ export interface NotaDto {
   totales?: { subtotal?: unknown; impuestos?: unknown; total?: unknown } | null;
   validacion?: { estado?: unknown; mensajes?: string[] } | null;
   items?: Array<{ sku?: unknown; cantidad?: unknown; diferencia?: unknown }>;
+  soporteAdjuntos?: unknown[];
   historialEstados?: Array<{ estadoNuevo?: unknown; accion?: unknown; fecha?: unknown; comentario?: unknown; usuarioNombre?: unknown }>;
 }
 
@@ -172,6 +178,7 @@ export const mapearNota = (d: NotaDto | null | undefined): NotaVista => ({
   impuestosTexto: formatearMoneda(d?.totales?.impuestos),
   totalTexto: formatearMoneda(d?.totales?.total),
   inconsistente: d?.validacion?.estado === 'INCONSISTENTE',
+  soporteNombre: String(d?.soporteAdjuntos?.[0] ?? ''),
   mensajesValidacion: traducirListaErrores((Array.isArray(d?.validacion?.mensajes) ? d.validacion.mensajes : []).map((m: string) => ({ mensaje: m }))),
   items: (Array.isArray(d?.items) ? d.items : []).map((i, n: number) => ({
     clave: `${n}-${i?.sku ?? ''}`, sku: String(i?.sku ?? ''), cantidad: num(i?.cantidad), diferenciaTexto: formatearMoneda(i?.diferencia),
@@ -268,9 +275,19 @@ export function importarXmlNota(datos: { xml: string; facturaProveedorId?: strin
  * Errores: ErrorCompras (erroresComprasService). Sin caché. Hook que la usa: useNotaAjuste.
  * @param datos Payload de creación.
  */
+const cuerpoNotaAjuste = ({ soporte, ...datos }: CrearNotaAjusteInput): FormData | Omit<CrearNotaAjusteInput, 'soporte'> => {
+  if (!soporte) return datos;
+  const cuerpo = new FormData();
+  Object.entries(datos).forEach(([campo, valor]) => {
+    if (valor !== undefined) cuerpo.append(campo, campo === 'items' ? JSON.stringify(valor) : String(valor));
+  });
+  cuerpo.append('soporte', soporte);
+  return cuerpo;
+};
+
 export function crearNotaAjuste(datos: CrearNotaAjusteInput): Promise<NotaVista> {
-  return ejecutarAccionContable(`nota-compra:ajuste:${datos.ordenCompraId}:${datos.conceptoId ?? datos.conceptoCodigo ?? ''}:${datos.valorGlobal ?? ''}`, async (idempotencyKey) => {
-    const resp = await apiFetch(BASE, { method: 'POST', body: datos, headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO });
+  return ejecutarAccionContable(`nota-compra:ajuste:${datos.ordenCompraId}:${datos.conceptoId ?? datos.conceptoCodigo ?? ''}:${datos.valorGlobal ?? ''}:${datos.devolucionCompraId ?? ''}:${JSON.stringify(datos.items ?? [])}`, async (idempotencyKey) => {
+    const resp = await apiFetch(BASE, { method: 'POST', body: cuerpoNotaAjuste(datos), headers: { 'Idempotency-Key': idempotencyKey }, modulo: MODULO });
     return mapearNota(resp?.data);
   });
 }
@@ -331,6 +348,22 @@ export function opcionesConceptoNota(filas: FilaCatalogo[], emisor: 'EMPRESA' | 
       valor: String(f.datos.codigo ?? ''),
       etiqueta: `${f.datos.naturaleza === 'DEBITO' ? 'Débito' : 'Crédito'} · ${String(f.datos.codigo ?? '')} · ${String(f.datos.nombre ?? '')}`,
     }));
+}
+
+/** Cómo se arma el valor de una nota de ajuste según las banderas de su concepto (ver `utils/compras/notaAjuste`). */
+export const modoNotaAjuste = (concepto: FilaCatalogo | undefined): ModoNotaAjuste => modoPorBanderas(concepto?.datos);
+
+/**
+ * Descarga el archivo de soporte de una nota.
+ * Endpoint: GET /api/inventario/compras/notas/{id}/soporte — binario. Errores: ErrorCompras. Sin caché. Hook: useNotaCompra.
+ */
+export async function descargarSoporteNota(id: string): Promise<Blob> {
+  try {
+    const response = await apiFetch<Response>(`${BASE}/${adminEntityIdForPath(id)}/soporte`, { method: 'GET', responseType: 'raw', modulo: MODULO });
+    return await response.blob();
+  } catch (error) {
+    throw traducirErrorCompras(error, 'No se pudo abrir el soporte de la nota.');
+  }
 }
 
 /**

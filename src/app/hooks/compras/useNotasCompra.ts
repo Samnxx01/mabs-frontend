@@ -11,14 +11,17 @@
  * - useImportarXmlNota: validarDocumentoRecibido (dianConfigService) e importarXmlNota por acción. useNotaAjuste: crearNotaAjuste por acción.
  * Limpieza: useConsultaCache libera la clave al desmontar; el prefetch y las acciones en curso no se cancelan.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { FilaCatalogo } from '@/app/services/compras/catalogosDevolucionService';
 import {
-  crearNotaAjuste, ejecutarAccionNota, importarXmlNota, listarNotas, obtenerDetalleNota, obtenerResumenFactura,
+  crearNotaAjuste, descargarSoporteNota, ejecutarAccionNota, modoNotaAjuste, importarXmlNota, listarNotas, obtenerDetalleNota, obtenerResumenFactura,
   type CrearNotaAjusteInput, type DetalleNota, type NotaFiltros, type PaginaNotas, type ResultadoImportacion, type ResumenFactura,
 } from '@/app/services/compras/notaCompraService';
 import { validarDocumentoRecibido, type ResultadoValidacionDocumento } from '@/app/services/compras/dianConfigService';
 import { ErrorCompras, traducirErrorCompras } from '@/app/services/compras/erroresComprasService';
-import type { TransicionVista } from '@/app/services/compras/devolucionCompraService';
+import { obtenerDevolucion, type DetalleDevolucion, type TransicionVista } from '@/app/services/compras/devolucionCompraService';
+import { inventarioComprasApi } from '@/app/services/inventario/inventarioComprasApi';
+import { armarItemsAjuste, lineasDeOrden, type EntradaLinea, type LineaOrden, type ModoCaptura } from '@/app/utils/compras/notaAjuste';
 import { CLAVES_COMPRAS, claveFiltros, comprasCacheStore } from '@/app/stores/comprasCacheStore';
 import { useConsultaCache } from './useConsultaCache';
 import { useDebouncedValue } from './useDebouncedValue';
@@ -47,6 +50,15 @@ export function useNotaCompra(id: string) {
   const [procesando, setProcesando] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<ErrorCompras | null>(null);
 
+  /** Abre el archivo de soporte en otra pestaña. */
+  const verSoporte = useCallback(async (): Promise<void> => {
+    try {
+      const url = URL.createObjectURL(await descargarSoporteNota(id));
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) { setErrorAccion(traducirErrorCompras(e, 'No se pudo abrir el soporte de la nota.')); }
+  }, [id]);
+
   /** Ejecuta una transición sin optimismo: bloquea hasta la respuesta e invalida detalle/lista/resúmenes. */
   const ejecutar = useCallback(async (t: TransicionVista): Promise<boolean> => {
     if (!id || procesando) return false;
@@ -65,7 +77,7 @@ export function useNotaCompra(id: string) {
     }
   }, [id, procesando, clave]);
 
-  return { nota: consulta.data?.nota, transiciones: consulta.data?.transiciones ?? [], cargando: consulta.cargando, error: consulta.error, procesando, errorAccion, ejecutar };
+  return { nota: consulta.data?.nota, transiciones: consulta.data?.transiciones ?? [], cargando: consulta.cargando, error: consulta.error, verSoporte, procesando, errorAccion, ejecutar };
 }
 
 /** Resumen de compra por factura (valor original, notas, saldo neto). */
@@ -147,20 +159,57 @@ export function useImportarXmlNota(onImportada?: (resultado: ResultadoImportacio
 }
 
 /** Formulario de nota de ajuste a documento soporte (emisor EMPRESA; exige `ordenCompraId`). */
-export function useNotaAjuste(onCreada?: (id: string) => void) {
+export function useNotaAjuste(onCreada?: (id: string) => void, conceptos: FilaCatalogo[] = []) {
   const [valores, setValores] = useState({ ordenCompraId: '', conceptoCodigo: '', valorGlobal: '', devolucionCompraId: '' });
   const [error, setError] = useState<ErrorCompras | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   const cambiar = useCallback((campo: keyof typeof valores, valor: string) => setValores((v) => ({ ...v, [campo]: valor })), []);
 
+  const concepto = conceptos.find((c) => c.datos.codigo === valores.conceptoCodigo);
+  const modo = modoNotaAjuste(concepto);
+  const idDevolucion = modo === 'DEVOLUCION' ? valores.devolucionCompraId : '';
+  const devolucion = useConsultaCache<DetalleDevolucion>(
+    idDevolucion ? `${CLAVES_COMPRAS.devolucionDetalle}${idDevolucion}` : '',
+    (s) => obtenerDevolucion(idDevolucion, s),
+    { ttlMs: TTL_DETALLE_MS },
+  );
+  const lineas = useMemo(() => (idDevolucion ? devolucion.data?.devolucion.items ?? [] : []), [idDevolucion, devolucion.data]);
+
+  const captura: ModoCaptura | null = modo === 'PRECIO' || modo === 'FALTANTE' || modo === 'CANTIDAD' ? modo : null;
+  const idOrden = captura ? valores.ordenCompraId : '';
+  const orden = useConsultaCache<LineaOrden[]>(
+    idOrden ? `${CLAVES_COMPRAS.notaLineasOrden}${idOrden}` : '',
+    async () => lineasDeOrden((await inventarioComprasApi.obtenerOrdenCompra(idOrden)).items ?? []),
+    { ttlMs: TTL_DETALLE_MS },
+  );
+  const lineasOrden = useMemo(() => (idOrden ? orden.data ?? [] : []), [idOrden, orden.data]);
+  // Lo escrito se guarda junto a su orden: al cambiar de orden deja de aplicar.
+  const [escrito, setEscrito] = useState<{ orden: string; lineas: Record<string, EntradaLinea> }>({ orden: '', lineas: {} });
+  const entradas = useMemo(() => (escrito.orden === idOrden ? escrito.lineas : {}), [escrito, idOrden]);
+  const cambiarLinea = useCallback((sku: string, campo: keyof EntradaLinea, valor: string) => setEscrito((e) => {
+    const previas = e.orden === idOrden ? e.lineas : {};
+    return { orden: idOrden, lineas: { ...previas, [sku]: { ...previas[sku], [campo]: valor } } };
+  }), [idOrden]);
+  const [soporte, setSoporte] = useState<File | null>(null);
+  const requiereSoporte = concepto?.datos.requiereSoporte === true;
+
   const crear = useCallback(async (): Promise<void> => {
-    if (!valores.ordenCompraId.trim() || !valores.conceptoCodigo.trim() || !(Number(valores.valorGlobal) > 0)) {
-      setError(new ErrorCompras('Indique la orden de compra, el concepto y un valor mayor a 0.')); return;
+    if (!valores.ordenCompraId.trim() || !valores.conceptoCodigo.trim()) {
+      setError(new ErrorCompras('Indique la orden de compra y el concepto.')); return;
     }
+    if (modo === 'GLOBAL' && !(Number(valores.valorGlobal) > 0)) { setError(new ErrorCompras('Indique un valor mayor a 0.')); return; }
+    if (modo === 'DEVOLUCION' && !lineas.length) { setError(new ErrorCompras('Elija la devolución de compra de la que salen los productos.')); return; }
+    const armado = captura ? armarItemsAjuste(lineasOrden, entradas, captura, concepto?.datos.naturaleza === 'DEBITO' ? 'DEBITO' : 'CREDITO') : null;
+    if (armado?.errores.length) { setError(new ErrorCompras(armado.errores.join(' '))); return; }
+    if (requiereSoporte && !soporte) { setError(new ErrorCompras('Este concepto exige adjuntar un soporte (PNG, JPG o PDF).')); return; }
     setGuardando(true); setError(null);
     const payload: CrearNotaAjusteInput = {
-      ordenCompraId: valores.ordenCompraId.trim(), conceptoCodigo: valores.conceptoCodigo.trim(), valorGlobal: Number(valores.valorGlobal),
+      ordenCompraId: valores.ordenCompraId.trim(), conceptoCodigo: valores.conceptoCodigo.trim(),
+      ...(modo === 'DEVOLUCION' ? { items: lineas.map((i) => ({ sku: i.sku, cantidad: i.cantidad, recepcionItemIndex: i.recepcionItemIndex })) } : {}),
+      ...(armado ? { items: armado.items } : {}),
+      ...(modo === 'GLOBAL' ? { valorGlobal: Number(valores.valorGlobal) } : {}),
+      ...(soporte ? { soporte } : {}),
       devolucionCompraId: valores.devolucionCompraId.trim() || undefined,
     };
     try {
@@ -168,7 +217,8 @@ export function useNotaAjuste(onCreada?: (id: string) => void) {
       comprasCacheStore.invalidar(CLAVES_COMPRAS.notasTodo);
       onCreada?.(nota.id);
     } catch (e) { setError(traducirErrorCompras(e)); } finally { setGuardando(false); }
-  }, [valores, onCreada]);
+  }, [valores, onCreada, modo, lineas, captura, lineasOrden, entradas, concepto, requiereSoporte, soporte]);
 
-  return { valores, cambiar, error, guardando, crear };
+  return { valores, cambiar, error, guardando, crear, modo, lineas, cargandoLineas: (Boolean(idDevolucion) && devolucion.cargando) || (Boolean(idOrden) && orden.cargando),
+    lineasOrden, entradas, cambiarLinea, errorLineas: orden.error?.message, requiereSoporte, setSoporte };
 }

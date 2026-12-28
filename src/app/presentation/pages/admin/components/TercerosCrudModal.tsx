@@ -17,6 +17,8 @@ import { Props, idTercero, esEmpresa } from './hooks/tercerosCrudModalTipos';
 export default function TercerosCrudModal(props: Props): React.ReactElement {
   const { open, onOpenChange, renderMode = 'modal' } = props;
   const {
+    soloEditor,
+    cerrarEditor,
     bloqueo,
     cargar,
     seleccionarTipoPersona,
@@ -38,7 +40,6 @@ export default function TercerosCrudModal(props: Props): React.ReactElement {
     loading,
     saving,
     editorOpen,
-    setEditorOpen,
     editando,
     draft,
     setDraft,
@@ -59,7 +60,7 @@ export default function TercerosCrudModal(props: Props): React.ReactElement {
 
 
   return <>
-    {renderMode === 'page' ? (
+    {soloEditor ? null : renderMode === 'page' ? (
       <div className="container mx-auto max-w-7xl px-3 py-5 text-foreground sm:px-4 sm:py-8">
         <div className="mb-6">
           <h1 className="flex items-center gap-2 text-2xl font-bold md:text-3xl"><UserRoundCog className="h-7 w-7 text-primary" />Administrar terceros</h1>
@@ -76,7 +77,7 @@ export default function TercerosCrudModal(props: Props): React.ReactElement {
       </DialogContent></Dialog>
     )}
 
-    <Dialog open={editorOpen} onOpenChange={(value) => !saving && setEditorOpen(value)}><DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto bg-background text-foreground"><DialogHeader><DialogTitle>{editando ? 'Editar tercero' : 'Nuevo tercero'}</DialogTitle><DialogDescription>{editando ? 'El número de documento no puede modificarse porque identifica las relaciones históricas.' : 'Registra un cliente para facturación y ventas.'}</DialogDescription></DialogHeader><BloqueoFormularioAviso estado={bloqueo} /><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <Dialog open={editorOpen} onOpenChange={(value) => { if (!saving && !value) cerrarEditor(); }}><DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto bg-background text-foreground"><DialogHeader><DialogTitle>{editando ? 'Editar tercero' : 'Nuevo tercero'}</DialogTitle><DialogDescription>{editando ? 'El número de documento no puede modificarse porque identifica las relaciones históricas.' : 'Registra un cliente para facturación y ventas.'}</DialogDescription></DialogHeader><BloqueoFormularioAviso estado={bloqueo} /><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <div>
         <div className="flex items-center justify-between gap-2"><Label>Tipo persona *</Label><Button type="button" size="icon" variant="ghost" className="h-6 w-6" title="Parametrizar tipos de persona" onClick={() => setTipoPersonaModalOpen(true)}><Settings2 className="h-3.5 w-3.5" /></Button></div>
         <Select value={draft.tipoPersona} onValueChange={(value: 'NATURAL' | 'JURIDICA') => { const disponibles = catalogos.tiposDocumento.filter((tipo) => value === 'JURIDICA' ? esEmpresa(tipo) : !esEmpresa(tipo)); setDraft({ ...draft, tipoPersona: value, tipoDocumento: disponibles[0]?.codigo || '', nombreCompleto: '', razonSocial: '' }); }}>
@@ -100,7 +101,7 @@ export default function TercerosCrudModal(props: Props): React.ReactElement {
       <div><Label>Email *</Label><Input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} /></div><div><Label>Teléfono *</Label><Input value={draft.telefono} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} /></div><div className="lg:col-span-3"><Label>Dirección *</Label><Input value={draft.direccion} onChange={(e) => setDraft({ ...draft, direccion: e.target.value })} /></div>
       <div><Label>Departamento *</Label><Select value={draft.departamentoId} onValueChange={(value) => { const dep = catalogos.departamentos.find((item) => item.departamentoId === value); setDraft({ ...draft, departamentoId: value, departamento: dep?.nombre || '', ciudadId: '', ciudad: '' }); }}><SelectTrigger><SelectValue placeholder="Selecciona" /></SelectTrigger><SelectContent>{catalogos.departamentos.map((item) => <SelectItem key={item.departamentoId} value={item.departamentoId}>{item.nombre}</SelectItem>)}</SelectContent></Select></div>
       <div><Label>Ciudad *</Label><Select disabled={!draft.departamentoId} value={draft.ciudadId} onValueChange={(value) => { const ciudad = ciudades.find((item) => item.ciudadId === value); setDraft({ ...draft, ciudadId: value, ciudad: ciudad?.nombre || '' }); }}><SelectTrigger><SelectValue placeholder="Selecciona" /></SelectTrigger><SelectContent>{ciudades.map((item) => <SelectItem key={item.ciudadId} value={item.ciudadId}>{item.nombre}</SelectItem>)}</SelectContent></Select></div>
-    </div><DialogFooter><Button variant="outline" onClick={() => setEditorOpen(false)} disabled={saving}>Cancelar</Button><Button onClick={() => void guardar()} disabled={saving || bloqueo.soloLectura}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar</Button></DialogFooter></DialogContent></Dialog>
+    </div><DialogFooter><Button variant="outline" onClick={cerrarEditor} disabled={saving}>Cancelar</Button><Button onClick={() => void guardar()} disabled={saving || bloqueo.soloLectura}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar</Button></DialogFooter></DialogContent></Dialog>
 
     <TipoPersonaCrudSubModal open={tipoPersonaModalOpen} onOpenChange={setTipoPersonaModalOpen} onSelect={seleccionarTipoPersona} />
 

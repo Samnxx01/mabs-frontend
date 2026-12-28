@@ -175,6 +175,7 @@ export const CLAVES_COMPRAS = {
   devolucionesLista: 'devoluciones-compra:list:',
   devolucionDetalle: 'devoluciones-compra:detail:',
   devolucionDisponible: 'devoluciones-compra:disponible:',
+  notaLineasOrden: 'notas-compra:lineas-orden:',
   devolucionesTodo: 'devoluciones-compra:',
   notasLista: 'notas-compra:list:',
   notaDetalle: 'notas-compra:detail:',

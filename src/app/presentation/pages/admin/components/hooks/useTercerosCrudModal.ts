@@ -11,6 +11,7 @@ import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 import { conservarIgual } from '@/app/utils/conservarIgual';
 import { getCarritoCatalogosFacturacion } from '@/app/services/admin/tercerosCrudModalService';
 import { Catalogos, Draft, vacio, idTercero, esEmpresa, Props } from './tercerosCrudModalTipos';
+import { codigoCatalogoDesdeDian } from '@/app/utils/facturacion/adquirenteDian';
 
 /**
  * Estado, efectos y acciones de TercerosCrudModal. Las llamadas HTTP van por los servicios;
@@ -18,6 +19,9 @@ import { Catalogos, Draft, vacio, idTercero, esEmpresa, Props } from './terceros
  */
 export function useTercerosCrudModal(props: Props) {
   const { open } = props;
+  /** Solo el formulario de alta, abierto desde el inicio con los datos recibidos (facturación). */
+  const soloEditor = props.renderMode === 'editor';
+  const prefillTipoDocumento = soloEditor ? props.prefill?.tipoDocumento ?? '' : '';
 
 
 
@@ -30,14 +34,14 @@ export function useTercerosCrudModal(props: Props) {
 
   const [saving, setSaving] = useState(false);
 
-  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(soloEditor);
 
   const [editando, setEditando] = useState<TerceroAdmin | null>(null);
 
   // Mientras se edita un registro existente, queda bloqueado para el resto de usuarios.
   const bloqueo = useBloqueoFormulario('TERCERO', editando ? idTercero(editando) : '', editorOpen && Boolean(editando));
 
-  const [draft, setDraft] = useState<Draft>(vacio);
+  const [draft, setDraft] = useState<Draft>(() => (soloEditor ? { ...vacio, ...props.prefill } : vacio));
 
   const [catalogos, setCatalogos] = useState<Catalogos>({ tiposDocumento: [], departamentos: [] });
 
@@ -65,7 +69,7 @@ export function useTercerosCrudModal(props: Props) {
     {
       clave: `${qAplicada}|${estado}|${tipoPersonaFiltro}`,
       tamano: 25,
-      activo: open,
+      activo: open && !soloEditor,
       alFallar: (error) => toast.error(error instanceof Error ? error.message : 'No se pudieron cargar los terceros.'),
     },
   );
@@ -91,9 +95,14 @@ export function useTercerosCrudModal(props: Props) {
     if (!open) return;
     void cargarTiposPersona();
     void getCarritoCatalogosFacturacion()
-      .then((response) => setCatalogos(response.data as Catalogos))
+      .then((response) => {
+        const datos = response.data as Catalogos;
+        setCatalogos(datos);
+        // El alta desde facturación llega con el código DIAN del documento: se traduce al código del catálogo.
+        if (prefillTipoDocumento) setDraft((prev) => ({ ...prev, tipoDocumento: codigoCatalogoDesdeDian(datos.tiposDocumento, prefillTipoDocumento) }));
+      })
       .catch(() => toast.error('No se pudieron cargar los catálogos de facturación.'));
-  }, [open, cargarTiposPersona]);
+  }, [open, cargarTiposPersona, prefillTipoDocumento]);
 
   // Catálogos cambiados con el diálogo abierto: se releen en silencio sin tocar el borrador.
   const recargarCatalogos = (): void => {
@@ -154,7 +163,15 @@ export function useTercerosCrudModal(props: Props) {
     setSaving(true);
     try {
       if (editando) await terceroService.actualizarAdmin(idTercero(editando), draft);
-      else await terceroService.crearAdmin(draft);
+      else {
+        const creado = await terceroService.crearAdmin(draft);
+        if (soloEditor) {
+          toast.success('Tercero creado.');
+          props.onGuardado?.(creado);
+          props.onOpenChange(false);
+          return;
+        }
+      }
       toast.success(editando ? 'Tercero actualizado.' : 'Tercero creado.');
       setEditorOpen(false);
       await cargar();
@@ -170,7 +187,15 @@ export function useTercerosCrudModal(props: Props) {
     } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el estado.'); }
   };
 
+  /** Cierra el editor; en modo solo editor cierra todo el diálogo. */
+  const cerrarEditor = (): void => {
+    if (soloEditor) props.onOpenChange(false);
+    else setEditorOpen(false);
+  };
+
   return {
+    soloEditor,
+    cerrarEditor,
     bloqueo,
     cargar,
     seleccionarTipoPersona,

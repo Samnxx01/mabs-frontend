@@ -56,7 +56,7 @@ function Detalle({ id, onVolver }: { id: string; onVolver: () => void }): React.
   return (
     <>
       <EncabezadoPantalla titulo="Detalle de nota" descripcion="Acciones según el estado de la nota." acciones={<Button variant="outline" onClick={onVolver}>Volver a la lista</Button>} />
-      <NotaDetalleView nota={n.nota} transiciones={n.transiciones} resumen={r.resumen} cargando={n.cargando} procesando={n.procesando} error={n.error?.message} errorAccion={n.errorAccion?.message} onEjecutar={(t) => void n.ejecutar(t)} />
+      <NotaDetalleView nota={n.nota} transiciones={n.transiciones} resumen={r.resumen} cargando={n.cargando} procesando={n.procesando} error={n.error?.message} errorAccion={n.errorAccion?.message} onEjecutar={(t) => void n.ejecutar(t)} onVerSoporte={() => void n.verSoporte()} />
     </>
   );
 }
@@ -82,8 +82,8 @@ function Importar({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: s
 }
 
 function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: string) => void }): React.ReactElement {
-  const a = useNotaAjuste(onAbrir);
-  const { opciones: conceptos } = useConceptosNotaActivos('EMPRESA');
+  const { opciones: conceptos, conceptos: catalogo } = useConceptosNotaActivos('EMPRESA');
+  const a = useNotaAjuste(onAbrir, catalogo);
   const { cambiar } = a;
   const elegirOrden = useCallback((ordenCompraId: string) => cambiar('ordenCompraId', ordenCompraId), [cambiar]);
   const sel = useSelectorDocumentoCompra(elegirOrden);
@@ -98,6 +98,8 @@ function Ajuste({ onCerrar, onAbrir }: { onCerrar: () => void; onAbrir: (id: str
             elegido: sel.elegido, abierto: sel.abierto, onAbrir: () => sel.setAbierto(true), onElegir: sel.elegir, onLimpiar: sel.limpiar,
           }}
           devolucion={{ opciones: dev.opciones, aviso: dev.aviso, cargando: dev.cargando, error: dev.error?.message }}
+          modo={a.modo} lineas={a.lineas} cargandoLineas={a.cargandoLineas}
+          lineasOrden={a.lineasOrden} entradas={a.entradas} onLinea={a.cambiarLinea} errorLineas={a.errorLineas} requiereSoporte={a.requiereSoporte} onSoporte={a.setSoporte}
           valores={a.valores} conceptos={conceptos} error={a.error?.message} guardando={a.guardando} onCambiar={a.cambiar} onCrear={() => void a.crear()} onCerrar={onCerrar} />
       </Suspense>
     </>

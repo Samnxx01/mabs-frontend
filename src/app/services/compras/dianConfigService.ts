@@ -237,7 +237,6 @@ export function validarConfigLocal(f: ConfigDianForm): string[] {
   const e: string[] = [];
   if (!f.emisor.nit.trim() || !f.emisor.dv.trim()) e.push('El NIT y su dígito de verificación son obligatorios.');
   if (!f.emisor.razonSocial.trim()) e.push('La razón social es obligatoria.');
-  if (f.ambiente === 'PRODUCCION' && !f.software.testSetId.trim()) e.push('Para PRODUCCIÓN se requiere un TestSetId aprobado.');
   f.resoluciones.forEach((r, i) => {
     if (!r.numeroResolucion.trim()) e.push(`Resolución ${i + 1}: falta el número de resolución.`);
     if (Number(r.rangoDesde) > Number(r.rangoHasta)) e.push(`Resolución ${i + 1}: el rango inicial supera al final.`);
