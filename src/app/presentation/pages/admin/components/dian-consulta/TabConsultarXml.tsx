@@ -3,10 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
-import { XML_EJEMPLO, EstadoBadge } from '../../DianConsultaPartes';
-import { RespuestaJson } from './RespuestaJson';
-import { BotonAyudaDian, ReglasDianConAyuda } from '@/app/presentation/components/dian/AyudaDian';
-import { ayudaCodigoRespuestaDian } from '@/app/utils/ayudaDian';
+import { XML_EJEMPLO } from '../../DianConsultaPartes';
+import { ResultadoConsultaDian } from './ResultadoConsultaDian';
 import { useTabConsultarXml } from './hooks/useTabConsultarXml';
 import { FacturacionDianLista } from './FacturacionDianLista';
 import ModuleHelpButton from '@/app/presentation/components/common/ModuleHelpButton';
@@ -20,6 +18,7 @@ export function TabConsultarXml() {
     setXml,
     loading,
     resultado,
+    origen,
     error,
     handleConsultar,
     facturacion,
@@ -65,36 +64,7 @@ export function TabConsultarXml() {
         </div>
       )}
 
-      {resultado && (
-        <div className="space-y-3">
-          <Separator />
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Resultado</span>
-            <EstadoBadge esValida={resultado.data?.esValida ?? false} />
-          </div>
-          <div className="rounded-md bg-muted px-3 py-2 text-xs">
-            <span className="text-muted-foreground">CUFE extraído: </span>
-            <span className="font-mono break-all">{resultado.cufe || '—'}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <span className="text-muted-foreground text-xs">Código estado</span>
-              <p className="flex items-center gap-1 font-mono font-semibold">{resultado.data?.codigoEstado || '—'}<BotonAyudaDian ayuda={ayudaCodigoRespuestaDian(resultado.data?.codigoEstado)} etiqueta="Ayuda del código de respuesta" /></p>
-            </div>
-            <div>
-              <span className="text-muted-foreground text-xs">Descripción</span>
-              <p className="font-semibold">{resultado.data?.descripcion || '—'}</p>
-            </div>
-          </div>
-          {resultado.data?.mensajeError && (
-            <div className="rounded-md bg-warning/10 border border-warning/20 px-3 py-2 text-xs text-warning">
-              <strong>Error DIAN:</strong> {resultado.data.mensajeError}
-            </div>
-          )}
-          {resultado.data?.mensajeError ? <ReglasDianConAyuda fuente={resultado.data.mensajeError} /> : null}
-          <RespuestaJson data={resultado} label="Respuesta completa" />
-        </div>
-      )}
+      {resultado ? <ResultadoConsultaDian resultado={resultado} via={origen.via} numero={origen.numero} /> : null}
     </div>
   );
 }

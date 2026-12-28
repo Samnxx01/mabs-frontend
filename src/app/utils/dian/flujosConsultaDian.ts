@@ -49,6 +49,92 @@ export const parametrosFacturas = (f: { busqueda: string; tipo: FiltroTipoFactur
   ...(f.busqueda.trim() ? { busqueda: f.busqueda.trim().slice(0, 120) } : {}),
 });
 
+/** Cómo se consulta una factura en la DIAN. EN: How an invoice is queried at DIAN. */
+export type ConsultaFactura = 'ZIP' | 'CUFE' | 'SIN_ENVIAR';
+
+/**
+ * Elige la consulta: con ZipKey → GetStatusZip (lo único que la DIAN responde para el set de pruebas de habilitación);
+ * sin envío → no se consulta; si no, GetStatus por CUFE.
+ * EN: Picks the DIAN query: ZipKey first, unsent invoices are not queried, else CUFE.
+ */
+export function consultaFactura(f: { cufe?: string; transmission?: { status?: string; responseMetadata?: { zipKey?: string | null } } }): ConsultaFactura {
+  if (typeof f.transmission?.responseMetadata?.zipKey === 'string' && f.transmission.responseMetadata.zipKey.trim()) return 'ZIP';
+  const estado = f.transmission?.status ?? 'NOT_REQUESTED';
+  if (estado === 'NOT_REQUESTED' || estado === 'PENDING' || !f.cufe) return 'SIN_ENVIAR';
+  return 'CUFE';
+}
+
+/** Texto del botón según la consulta. EN: Button label. */
+export const ETIQUETA_CONSULTA_FACTURA: Record<ConsultaFactura, string> = {
+  ZIP: 'Consultar en DIAN (ZipKey)',
+  CUFE: 'Consultar en DIAN (CUFE)',
+  SIN_ENVIAR: 'Sin enviar a la DIAN',
+};
+
+/**
+ * Convierte la respuesta de GetStatusZip al bloque de resultado de la pestaña (el mismo que la consulta por CUFE).
+ * EN: Maps the GetStatusZip reply to the tab result block.
+ */
+export function resultadoDesdeZip(cufe: string, r: { ok?: boolean; data?: { ok?: boolean; status?: string; errores?: string[]; raw?: unknown[] } }) {
+  const primero = Array.isArray(r.data?.raw) ? (r.data?.raw[0] as Record<string, unknown> | undefined) : undefined;
+  const esValida = Boolean(r.data?.ok);
+  return {
+    ok: Boolean(r.ok),
+    cufe,
+    data: {
+      ok: esValida, esValida, cufe,
+      codigoEstado: typeof primero?.StatusCode === 'string' ? primero.StatusCode : '',
+      descripcion: r.data?.status ?? '',
+      mensajeError: esValida ? null : (r.data?.errores ?? []).join('; ') || null,
+    },
+  };
+}
+
+/**
+ * Tercero de la factura: proveedor en compras, cliente en ventas.
+ * EN: Invoice counterparty (supplier for purchases, customer for sales).
+ */
+export function terceroFactura(f: { type?: string; customer?: { name?: string; nit?: string }; supplier?: { name?: string; nit?: string } }): { nombre: string; nit: string } {
+  const t = f.type === 'PURCHASE' ? f.supplier : f.customer;
+  return { nombre: t?.name || '—', nit: t?.nit || '' };
+}
+
+/** Por dónde se consultó. EN: Query channel. */
+export type ViaConsulta = 'XML' | 'CUFE' | 'ZIP';
+
+/** Vía y número de factura con que se hizo la consulta. EN: Query origin. */
+export interface OrigenConsulta { via: ViaConsulta; numero?: string }
+
+/** Texto de la vía de consulta. EN: Query channel label. */
+export const ETIQUETA_VIA: Record<ViaConsulta, string> = {
+  XML: 'XML pegado (CUFE extraído) · GetStatus',
+  CUFE: 'CUFE · GetStatus',
+  ZIP: 'ZipKey del envío · GetStatusZip',
+};
+
+/** Tono visual del resultado. EN: Result tone. */
+export type TonoResultado = 'exito' | 'error' | 'aviso';
+
+/**
+ * Título, tono y explicación en lenguaje claro de una respuesta de la DIAN.
+ * EN: Plain-language title, tone and explanation of a DIAN reply.
+ */
+export function interpretarResultadoDian(r: { esValida?: boolean; codigoEstado?: string; descripcion?: string }, via: ViaConsulta): { tono: TonoResultado; titulo: string; explicacion: string } {
+  const codigo = String(r.codigoEstado ?? '').trim();
+  if (r.esValida) return { tono: 'exito', titulo: 'Válida ante la DIAN', explicacion: r.descripcion || 'La DIAN procesó el documento correctamente.' };
+  if (codigo === '66') {
+    return {
+      tono: 'aviso',
+      titulo: 'La DIAN no encuentra el documento',
+      explicacion: via === 'ZIP'
+        ? 'La DIAN no reconoce ese ZipKey. Puede que el envío aún no se haya registrado o que pertenezca a otro ambiente.'
+        : 'La DIAN no tiene un documento con ese CUFE en el ambiente consultado. En habilitación, las facturas del set de pruebas solo se consultan por ZipKey; y una factura que no se ha enviado no existe en la DIAN.',
+    };
+  }
+  if (codigo === '99') return { tono: 'error', titulo: 'Rechazada por validaciones', explicacion: 'La DIAN encontró reglas incumplidas. Revise el detalle de errores y reconstruya la factura antes de reenviar.' };
+  return { tono: 'error', titulo: 'No válida ante la DIAN', explicacion: r.descripcion || 'La DIAN no validó el documento.' };
+}
+
 /** Ayuda de cada flujo (botón «Ayuda»). EN: Help content per flow. */
 export const AYUDA_FLUJOS_DIAN = {
   resoluciones: {
@@ -82,7 +168,9 @@ export const AYUDA_FLUJOS_DIAN = {
     pasos: [
       'Filtre por Ventas, Compras o Todas y busque por número, CUFE o cliente.',
       'Se muestran 50 por página, de la más reciente a la más antigua; «Cargar más» trae la siguiente página.',
-      '«Consultar en DIAN» pregunta el estado de la factura con su CUFE (GetStatus). Es solo lectura: no reenvía ni modifica la factura.',
+      '«Consultar en DIAN» usa el ZipKey del envío (GetStatusZip) cuando existe: es la única consulta que la DIAN responde para el set de pruebas de habilitación. Sin ZipKey usa el CUFE (GetStatus).',
+      'Una factura «Sin enviar a la DIAN» (NOT_REQUESTED) no existe en la DIAN: por eso no se consulta.',
+      'La consulta no reenvía la factura. Como en la pestaña ZipKey, queda en Trazabilidad y, si la DIAN ya dio un resultado definitivo, actualiza el estado SENT a ACCEPTED o REJECTED.',
       'Para una factura de otro sistema pegue su XML abajo: se extrae el CUFE (cbc:UUID) y se consulta igual.',
       'La consulta usa el ambiente al que apunta el sistema (recuadro superior).',
     ],

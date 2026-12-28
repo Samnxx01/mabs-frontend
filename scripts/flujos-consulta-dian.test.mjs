@@ -9,7 +9,7 @@ const fuente = fs.readFileSync(new URL('../src/app/utils/dian/flujosConsultaDian
 const codigo = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const modulo = { exports: {} };
 vm.runInNewContext(codigo, { module: modulo, exports: modulo.exports });
-const { parametrosFacturas, estadoClave, etiquetaPrefijo, etiquetaTipoFactura, AYUDA_FLUJOS_DIAN } = modulo.exports;
+const { consultaFactura, resultadoDesdeZip, parametrosFacturas, estadoClave, etiquetaPrefijo, etiquetaTipoFactura, AYUDA_FLUJOS_DIAN } = modulo.exports;
 const plano = (v) => JSON.parse(JSON.stringify(v));
 
 test('sin imports', () => assert.doesNotMatch(fuente, /^import /m));
@@ -27,4 +27,14 @@ test('estado y etiquetas', () => {
 });
 test('cada flujo tiene ayuda con pasos', () => {
   for (const clave of ['resoluciones', 'claveTecnica', 'facturacion']) assert.ok(AYUDA_FLUJOS_DIAN[clave].pasos.length >= 4, clave);
+});
+test('consulta por ZipKey si hubo envío; sin envío no consulta; si no, por CUFE', () => {
+  assert.equal(consultaFactura({ cufe: 'a', transmission: { status: 'ACCEPTED', responseMetadata: { zipKey: 'z-1' } } }), 'ZIP');
+  assert.equal(consultaFactura({ cufe: 'a', transmission: { status: 'NOT_REQUESTED' } }), 'SIN_ENVIAR');
+  assert.equal(consultaFactura({ cufe: 'a' }), 'SIN_ENVIAR');
+  assert.equal(consultaFactura({ cufe: 'a', transmission: { status: 'ACCEPTED' } }), 'CUFE');
+  const ok = resultadoDesdeZip('c', { ok: true, data: { ok: true, status: 'Procesado Correctamente.', raw: [{ StatusCode: '00' }] } });
+  assert.deepEqual(plano([ok.data.esValida, ok.data.codigoEstado, ok.data.mensajeError]), [true, '00', null]);
+  const mal = resultadoDesdeZip('c', { ok: true, data: { ok: false, status: 'Rechazado', errores: ['FAD09e', 'FAJ28'] } });
+  assert.equal(mal.data.mensajeError, 'FAD09e; FAJ28');
 });

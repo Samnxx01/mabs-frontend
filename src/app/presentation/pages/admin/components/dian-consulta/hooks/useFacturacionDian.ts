@@ -11,9 +11,9 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  consultarCufe, descargarArchivoFacturaDian, listarFacturacionDian, type DianConsultaXmlResponse, type FacturaDianListado,
+  consultarCufe, consultarEstadoZip, descargarArchivoFacturaDian, listarFacturacionDian, type DianConsultaXmlResponse, type FacturaDianListado,
 } from '@/app/services/dianService';
-import { parametrosFacturas, type FiltroTipoFactura } from '@/app/utils/dian/flujosConsultaDian';
+import { consultaFactura, parametrosFacturas, resultadoDesdeZip, type FiltroTipoFactura, type OrigenConsulta } from '@/app/utils/dian/flujosConsultaDian';
 import { useEventoRealtime } from '@/app/realtime/useEventoRealtime';
 
 const DEBOUNCE_MS = 300;
@@ -22,7 +22,7 @@ const DEBOUNCE_MS = 300;
  * @param onResultado Recibe el resultado de la consulta por CUFE (se pinta con el mismo bloque que la consulta por XML).
  * @param onError Recibe los errores de consulta o descarga.
  */
-export function useFacturacionDian(onResultado: (r: DianConsultaXmlResponse) => void, onError: (mensaje: string) => void) {
+export function useFacturacionDian(onResultado: (r: DianConsultaXmlResponse, origen: OrigenConsulta) => void, onError: (mensaje: string) => void) {
   const [tipo, setTipo] = useState<FiltroTipoFactura>('SALE');
   const [busqueda, setBusqueda] = useState('');
   const [page, setPage] = useState(1);
@@ -61,13 +61,20 @@ export function useFacturacionDian(onResultado: (r: DianConsultaXmlResponse) => 
   const cambiarBusqueda = useCallback((valor: string) => { setBusqueda(valor); setPage(1); }, []);
   const cargarMas = useCallback(() => { if (hayMas && !cargando) setPage((p) => p + 1); }, [hayMas, cargando]);
 
-  /** Consulta el estado en la DIAN con el CUFE guardado (solo lectura). */
+  /** Consulta el estado en la DIAN: por ZipKey si hubo envío asíncrono (set de pruebas), si no por CUFE. */
   const consultar = useCallback(async (f: FacturaDianListado) => {
-    if (!f.cufe) { onError('La factura no tiene CUFE.'); return; }
+    const via = consultaFactura(f);
+    if (via === 'SIN_ENVIAR') { onError('La factura no se ha enviado a la DIAN: no existe allí todavía.'); return; }
     setOcupadoId(f.iud);
     try {
-      const r = await consultarCufe(f.cufe);
-      onResultado({ ok: r.ok, cufe: f.cufe, data: r.data });
+      const zipKey = f.transmission?.responseMetadata?.zipKey;
+      if (via === 'ZIP' && zipKey) {
+        onResultado(resultadoDesdeZip(f.cufe ?? '', await consultarEstadoZip(zipKey)), { via: 'ZIP', numero: f.invoiceNumber });
+        setRecarga((n) => n + 1); // el estado SENT pudo pasar a ACCEPTED/REJECTED
+        return;
+      }
+      const r = await consultarCufe(f.cufe ?? '');
+      onResultado({ ok: r.ok, cufe: f.cufe ?? '', data: r.data }, { via: 'CUFE', numero: f.invoiceNumber });
     } catch (err: unknown) {
       onError((err as Error)?.message || 'Error consultando la DIAN');
     } finally { setOcupadoId(null); }

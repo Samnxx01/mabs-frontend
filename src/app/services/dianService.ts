@@ -439,7 +439,11 @@ export async function descargarRepresentacionGraficaFactura(electronicInvoiceId:
 export interface FacturaDianOpcion { iud: string; invoiceNumber: string; cufe?: string; customer?: { name?: string }; transmission?: { status?: string } }
 /** Opciones reales de invoiceElectronic, filtradas por el servidor. */
 /** Factura propia en la lista paginada de «Consultar desde XML». */
-export interface FacturaDianListado extends FacturaDianOpcion { type?: string; issueDate?: string; total?: number; createdAt?: string; archivosDisponibles?: boolean }
+export interface FacturaDianListado extends Omit<FacturaDianOpcion, 'transmission'> {
+  type?: string; issueDate?: string; total?: number; createdAt?: string; archivosDisponibles?: boolean;
+  customer?: { name?: string; nit?: string }; supplier?: { name?: string; nit?: string };
+  transmission?: { status?: string; responseMetadata?: { zipKey?: string | null } };
+}
 
 /**
  * Facturación del tenant paginada (50 por página) y filtrada por tipo, para consultar sin descargar XML del portal DIAN.
