@@ -79,3 +79,32 @@ export interface FacturaEmitida {
   total: number | null;
   estadoTransmision: string;
 }
+
+/** Impuesto o retención de la vista previa (cálculo del servidor). */
+export interface ImpuestoVistaPrevia {
+  nombre: string;
+  tarifa: number;
+  base: number;
+  valor: number;
+  retencion: boolean;
+}
+
+/**
+ * Factura tal como se emitiría, calculada por el servidor sin tomar consecutivo ni guardar.
+ * El número y el CUFE se asignan solo al emitir.
+ */
+export interface VistaPreviaFactura {
+  ambiente: string;
+  emisor: { razonSocial: string; nit: string; dv: string };
+  adquirente: { nombre: string; tipoDocumento: string; documento: string; dv: string; email: string; direccion: string; ciudad: string };
+  resolucion: { numeroResolucion: string; prefijo: string; rangoDesde: string; rangoHasta: string; vigenciaHasta: string };
+  fechaEmision: string;
+  formaPago: FormaPago;
+  fechaVencimiento: string | null;
+  medioPago: string;
+  observaciones: string;
+  lineas: Array<{ codigo: string; descripcion: string; cantidad: number; valorUnitario: number; subtotal: number; impuestos: ImpuestoVistaPrevia[] }>;
+  impuestos: ImpuestoVistaPrevia[];
+  totales: { subtotal: number; impuestos: number; retenciones: number; total: number };
+  avisos: string[];
+}

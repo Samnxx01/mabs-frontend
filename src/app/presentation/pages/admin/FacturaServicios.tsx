@@ -1,6 +1,7 @@
 /**
  * Emisión de factura electrónica por prestación de servicios. Los importes en pantalla son una vista previa sin impuestos:
- * mandan los del servidor. Antes de confirmar se muestra el ambiente DIAN.
+ * mandan los del servidor. «Revisar y emitir» abre la vista previa calculada por el servidor (sin tomar consecutivo)
+ * y solo desde ella se emite.
  */
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -15,6 +16,7 @@ import { VistaPantalla } from '@/app/presentation/components/compras/PestanaVist
 import FacturaEmitidaPanel from '@/app/presentation/components/facturacion/FacturaEmitidaPanel';
 import LineasServicio from '@/app/presentation/components/facturacion/LineasServicio';
 import SelectorAdquirente from '@/app/presentation/components/facturacion/SelectorAdquirente';
+import VistaPreviaFacturaServicios from '@/app/presentation/components/facturacion/VistaPreviaFacturaServicios';
 import type { FormaPago } from '@/app/types/facturacionServicios';
 
 const FORMAS = [{ valor: 'CONTADO', etiqueta: 'Contado' }, { valor: 'CREDITO', etiqueta: 'Crédito' }];
@@ -50,22 +52,25 @@ function ContenidoFacturaServicios(): React.ReactElement {
           <BannerError mensaje={e.error} />
           <div className="flex justify-end gap-2">
             {e.claveUsada ? <Button type="button" variant="secondary" onClick={e.nueva}>Nueva factura</Button> : null}
-            <Button type="button" onClick={e.revisar} disabled={e.emitiendo}>Revisar y emitir</Button>
+            <Button type="button" onClick={() => { void e.revisar(); }} disabled={e.emitiendo || e.previsualizando}>Revisar y emitir</Button>
           </div>
         </fieldset>
       )}
       <Dialog open={e.confirmando} onOpenChange={(abierto) => { if (!abierto) e.cancelar(); }}>
-        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-          <DialogHeader><DialogTitle>Confirmar emisión</DialogTitle></DialogHeader>
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Vista previa de la factura</DialogTitle></DialogHeader>
           {indicador}
-          <p className="text-sm">
-            Adquirente: <strong>{b.adquirente?.nombre}</strong><br />
-            Líneas: {b.lineas.length} · Subtotal sin impuestos (vista previa): $ {e.subtotal.toLocaleString('es-CO')}
-          </p>
-          <p className="text-xs text-muted-foreground">La emisión consume un consecutivo de la resolución y no se puede deshacer desde esta pantalla.</p>
+          {e.previsualizando ? <p className="py-8 text-center text-sm text-muted-foreground">Calculando la factura en el servidor…</p> : null}
+          <BannerError mensaje={e.errorVista} />
+          {e.vistaPrevia ? <VistaPreviaFacturaServicios vista={e.vistaPrevia} /> : null}
+          {e.vistaPrevia ? (
+            <p className="text-xs text-muted-foreground">Revise que todo esté correcto. La emisión consume un consecutivo de la resolución y no se puede deshacer desde esta pantalla.</p>
+          ) : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={e.cancelar} disabled={e.emitiendo}>Volver</Button>
-            <Button type="button" onClick={() => { void e.emitir(); }} disabled={e.emitiendo || entorno.cargando}>{e.emitiendo ? 'Emitiendo…' : 'Confirmar y emitir'}</Button>
+            <Button type="button" variant="outline" onClick={e.cancelar} disabled={e.emitiendo}>Volver y corregir</Button>
+            <Button type="button" onClick={() => { void e.emitir(); }} disabled={!e.vistaPrevia || e.emitiendo || e.previsualizando || entorno.cargando}>
+              {e.emitiendo ? 'Emitiendo…' : 'Todo correcto, emitir'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

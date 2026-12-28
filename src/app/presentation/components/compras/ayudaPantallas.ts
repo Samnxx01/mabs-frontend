@@ -70,7 +70,7 @@ export const AYUDA_PANTALLAS = {
     '1. Revise el ambiente DIAN que muestra la pantalla.',
     '2. Elija el adquirente y agregue las líneas de servicio.',
     '3. Indique forma y medio de pago; a crédito exige fecha de vencimiento.',
-    '4. «Revisar y emitir» y luego confirme. Consume un consecutivo y no se puede deshacer desde aquí.',
+    '4. «Revisar y emitir» muestra la vista previa con impuestos y totales del servidor, sin consumir consecutivo. Si todo está bien, «Todo correcto, emitir»: consume un consecutivo y no se puede deshacer desde aquí.',
     'El subtotal es una vista previa: el servidor calcula impuestos y total.',
   ]),
 } as const;
