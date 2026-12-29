@@ -15,6 +15,8 @@ interface Props {
   rutaId?: string; bloqueado?: boolean; puedeCambiarEstado?: boolean;
   /** Al crear: la ruta se arma sola como path del padre (suite/módulo) + nombre en formato slug. */
   pathAutomatico?: boolean;
+  /** Al editar: ruta guardada. La ruta sigue al nodo padre y se muestra el valor anterior. */
+  original?: RutaForm | null;
   /** Oculta «Heredar de otra ruta» (al crear no se usa; el editor de rutas existentes lo conserva). */
   ocultarHerencia?: boolean;
   /** Estado de «Editar la ruta manualmente» controlado desde fuera (para conservarlo en el borrador). */
@@ -23,12 +25,12 @@ interface Props {
 }
 
 /** Campos compartidos; cada acción conserva su propio componente y su API de escritura. */
-export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, rutaId = '', bloqueado = false, puedeCambiarEstado = true, pathAutomatico = false, ocultarHerencia = false, pathManual: pathManualExterno, onPathManualChange }: Props) {
+export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, rutaId = '', bloqueado = false, puedeCambiarEstado = true, pathAutomatico = false, original, ocultarHerencia = false, pathManual: pathManualExterno, onPathManualChange }: Props) {
   const {
-    nivelPendiente, pathManual, setPathManual, componentes, anteriores, esRaiz, automatico, niveles,
+    nivelPendiente, pathManual, setPathManual, componentes, anteriores, puedeAutomatizar, pathAnterior, automatico, niveles,
     seleccionAccesos, publico, privado, conPath, cambiar, tiposDisponibles, rutasHeredables, accesosVisibles,
   } = useRutaDatosForm({
-    form, onChange, rutas, tipos, accesos, rutaId, pathAutomatico,
+    form, onChange, rutas, tipos, accesos, rutaId, pathAutomatico, original,
     pathManualExterno, onPathManualChange,
   });
   return (
@@ -44,7 +46,8 @@ export default function RutaDatosForm({ form, onChange, rutas, tipos, accesos, r
                   placeholder={automatico ? 'Se arma con la suite, el módulo y el nombre' : undefined}
                   onChange={(e) => cambiar('path', e.target.value)} />
                 {nivelPendiente && <p className="text-xs text-amber-700">Selecciona {nivelPendiente} para completar la ruta.</p>}
-                {pathAutomatico && !esRaiz && (
+                {pathAnterior && <p className="break-all text-xs text-muted-foreground">Ruta anterior: {pathAnterior}</p>}
+                {puedeAutomatizar && (
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Checkbox checked={pathManual} onCheckedChange={(checked) => setPathManual(checked === true)} />
                     Editar la ruta manualmente

@@ -39,6 +39,10 @@ export interface ItemHistorialReseteo {
 export interface EstadoReseteoSecuencia {
   codigo: string;
   esFacturaElectronica: boolean;
+  /** Ambiente elegido en la secuencia; null = sigue la Configuración DIAN activa. */
+  ambienteSecuencia: AmbienteDian | null;
+  /** Ambiente de la Configuración DIAN activa (con ella se firma y se envía). */
+  ambienteConfiguracion: AmbienteDian | null;
   reseteoPermitido: boolean;
   motivoBloqueo: string | null;
   ambientes: AmbienteReseteo[];
@@ -128,11 +132,37 @@ export function mapearEstadoReseteo(data: unknown): EstadoReseteoSecuencia {
   return {
     codigo: txt(d.codigo),
     esFacturaElectronica: d.esFacturaElectronica === true,
+    ambienteSecuencia: ambienteValido(d.ambienteSecuencia),
+    ambienteConfiguracion: ambienteValido(d.ambienteConfiguracion),
     reseteoPermitido: d.reseteoPermitido !== false,
     motivoBloqueo: d.motivoBloqueo ? txt(d.motivoBloqueo) : null,
     ambientes,
     historial,
   };
+}
+
+/** Valor del selector de ambiente de la secuencia ('' = seguir la Configuración DIAN activa). */
+export type OpcionAmbienteSecuencia = '' | AmbienteDian;
+
+/** Opciones del selector; la primera dice cuál es el ambiente de la configuración activa. */
+export function opcionesAmbienteSecuencia(ambienteConfiguracion: AmbienteDian | null): Array<{ valor: OpcionAmbienteSecuencia; etiqueta: string }> {
+  const activa = ambienteConfiguracion ? ETIQUETA_AMBIENTE[ambienteConfiguracion] : 'sin configuración activa';
+  return [
+    { valor: '', etiqueta: `Seguir la Configuración DIAN activa (${activa})` },
+    { valor: 'HABILITACION', etiqueta: ETIQUETA_AMBIENTE.HABILITACION },
+    { valor: 'PRODUCCION', etiqueta: ETIQUETA_AMBIENTE.PRODUCCION },
+  ];
+}
+
+/**
+ * Aviso cuando el ambiente elegido en la secuencia no es el de la Configuración DIAN activa: en ese caso la emisión de
+ * facturas electrónicas con esta secuencia se rechaza (la firma y el envío salen de la configuración activa).
+ */
+export function avisoAmbienteSecuencia(e: Pick<EstadoReseteoSecuencia, 'ambienteSecuencia' | 'ambienteConfiguracion'>): string | null {
+  if (!e.ambienteSecuencia || e.ambienteSecuencia === e.ambienteConfiguracion) return null;
+  const activa = e.ambienteConfiguracion ? ETIQUETA_AMBIENTE[e.ambienteConfiguracion] : 'ningún ambiente';
+  return `La secuencia está en ${ETIQUETA_AMBIENTE[e.ambienteSecuencia]} y la Configuración DIAN activa es de ${activa}: `
+    + 'mientras no coincidan, esta secuencia no emitirá facturas electrónicas.';
 }
 
 /** Texto del ciclo de un ambiente (solo el activo lo mide). */

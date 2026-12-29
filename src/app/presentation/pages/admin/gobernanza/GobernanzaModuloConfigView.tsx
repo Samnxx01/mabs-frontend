@@ -46,6 +46,7 @@ buildGobernanzaModuloAutorizacionPayload,
 } from './gobernanzaModuloSeedPayload';
 import { accionesCatalogDesdeConfig } from './gobernanzaModuloParametrizarOpciones';
 import { GobernanzaModuloParametrizarButton } from './GobernanzaModuloParametrizarButton';
+import { useFiltroModulosPorNombre } from '@/app/hooks/gobernanza/useFiltroModulosPorNombre';
 import { getGobernanzaModuloCatalogoLocal,normalizeGobernanzaModuloSlug } from './gobernanzaModulosCatalog';
 import { METHOD_STYLE } from './parametrosGobernanzaSectionUi';
 
@@ -101,6 +102,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
   const esDios = esRolPrincipalSesionDios(user);
 
   const { grid, loading, modulosDesdeApi, refresh } = useGobernanzaModulosCatalogo();
+  const { nombreBuscado, setNombreBuscado, modulosFiltrados } = useFiltroModulosPorNombre(grid);
   const parametrizarSectionSlug = useMemo(
     () => (grid[0] ? resolveParametrizarSlug(grid[0]) : 'permisos'),
     [grid]
@@ -192,10 +194,21 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
           </div>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <Input
+            type="search"
+            aria-label="Filtrar por nombre de módulo"
+            placeholder="Filtrar por nombre de módulo"
+            className="col-span-full sm:max-w-sm"
+            value={nombreBuscado}
+            onChange={(e) => setNombreBuscado(e.target.value)}
+          />
+          {!loading && modulosFiltrados.length === 0 ? (
+            <p className="col-span-full text-sm text-muted-foreground">No hay módulos con ese nombre.</p>
+          ) : null}
           {loading ? (
             <Precarga variante="seccion" mensaje="Cargando módulos" className="col-span-full" />
           ) : (
-              grid.map((item) => {
+              modulosFiltrados.map((item) => {
                 const Icon = item.icon ?? Building2;
                 const busy = busySlug === item.slug;
                 const filtrosCount = contarAlcancesParametrizados(item.filtrosVista);

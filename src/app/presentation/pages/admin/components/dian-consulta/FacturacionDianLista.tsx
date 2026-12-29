@@ -1,15 +1,18 @@
 /**
- * Lista de la facturación propia en «Consultar desde XML»: filtro Ventas/Compras/Todas, búsqueda, consulta de estado por CUFE
- * y descarga de ZIP/XML conservados. Sin lógica: estado y acciones llegan de `useFacturacionDian`.
+ * Lista de la facturación propia en «Consultar desde XML»: filtro Ventas/Compras/Todas, búsqueda, paginación
+ * (Anterior/Siguiente y tamaño de página), consulta de estado por CUFE y descarga de ZIP/XML conservados. Sin lógica: estado y acciones llegan de `useFacturacionDian`.
  * EN: Own invoices list (presentational).
  */
-import { Download, FileSearch, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileSearch, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { useFacturacionDian } from './hooks/useFacturacionDian';
 import type { FacturaDianListado } from '@/app/services/dianService';
-import { ETIQUETA_CONSULTA_FACTURA, OPCIONES_TIPO_FACTURA, consultaFactura, etiquetaTipoFactura, terceroFactura, type FiltroTipoFactura } from '@/app/utils/dian/flujosConsultaDian';
+import {
+  ETIQUETA_CONSULTA_FACTURA, OPCIONES_TIPO_FACTURA, TAMANOS_PAGINA_FACTURAS, consultaFactura, etiquetaTipoFactura, terceroFactura,
+  type FiltroTipoFactura, type TamanoPaginaFacturas,
+} from '@/app/utils/dian/flujosConsultaDian';
 
 interface Props {
   f: ReturnType<typeof useFacturacionDian>;
@@ -68,7 +71,19 @@ export function FacturacionDianLista({ f }: Props) {
         {!f.cargando && !f.facturas.length && !f.errorLista ? <p className="p-3 text-sm text-muted-foreground">No hay facturas con este filtro.</p> : null}
         {f.cargando ? <p className="flex items-center gap-2 p-3 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Cargando facturación…</p> : null}
       </div>
-      {f.hayMas ? <Button variant="outline" size="sm" disabled={f.cargando} onClick={f.cargarMas}>Cargar más</Button> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <label className="flex items-center gap-2">
+          Por página
+          <select aria-label="Facturas por página" className="h-8 rounded-md border border-input bg-background px-2" value={f.limite} disabled={f.cargando} onChange={(e) => f.cambiarLimite(Number(e.target.value) as TamanoPaginaFacturas)}>
+            {TAMANOS_PAGINA_FACTURAS.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={f.page <= 1 || f.cargando} onClick={f.paginaAnterior}><ChevronLeft className="mr-1 h-4 w-4" />Anterior</Button>
+          <span aria-live="polite">Página {f.page}</span>
+          <Button variant="outline" size="sm" disabled={!f.hayMas || f.cargando} onClick={f.paginaSiguiente}>Siguiente<ChevronRight className="ml-1 h-4 w-4" /></Button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -9,7 +9,7 @@ const fuente = fs.readFileSync(new URL('../src/app/utils/billing/estadoReseteoSe
 const codigo = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const modulo = { exports: {} };
 vm.runInNewContext(codigo, { module: modulo, exports: modulo.exports });
-const { mapearEstadoReseteo, textoCiclo } = modulo.exports;
+const { mapearEstadoReseteo, textoCiclo, opcionesAmbienteSecuencia, avisoAmbienteSecuencia } = modulo.exports;
 const plano = (v) => JSON.parse(JSON.stringify(v));
 
 const respuesta = {
@@ -57,4 +57,16 @@ test('auditoría general: tipo, nombre, paginas y valores por defecto', () => {
   assert.equal(p.paginas, 3);
   const vacia = mapearAuditoriaReseteos(undefined);
   assert.equal(vacia.page, 1); assert.equal(vacia.paginas, 1); assert.equal(vacia.items.length, 0);
+});
+
+test('ambiente de la secuencia: mapeo, opciones y aviso cuando no coincide con la configuración activa', () => {
+  const e = mapearEstadoReseteo({ ...respuesta, ambienteSecuencia: 'HABILITACION', ambienteConfiguracion: 'PRODUCCION' });
+  assert.equal(e.ambienteSecuencia, 'HABILITACION');
+  assert.equal(e.ambienteConfiguracion, 'PRODUCCION');
+  assert.equal(mapearEstadoReseteo({ ...respuesta, ambienteSecuencia: 'QA' }).ambienteSecuencia, null);
+  assert.deepEqual(plano(opcionesAmbienteSecuencia('PRODUCCION')).map((o) => o.valor), ['', 'HABILITACION', 'PRODUCCION']);
+  assert.match(opcionesAmbienteSecuencia('PRODUCCION')[0].etiqueta, /Seguir la Configuración DIAN activa \(Producción\)/);
+  assert.match(avisoAmbienteSecuencia(e), /Sandbox \(habilitación\).*Producción.*no emitirá/);
+  assert.equal(avisoAmbienteSecuencia({ ambienteSecuencia: null, ambienteConfiguracion: 'PRODUCCION' }), null);
+  assert.equal(avisoAmbienteSecuencia({ ambienteSecuencia: 'PRODUCCION', ambienteConfiguracion: 'PRODUCCION' }), null);
 });

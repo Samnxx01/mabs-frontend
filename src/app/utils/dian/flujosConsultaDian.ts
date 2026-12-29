@@ -42,9 +42,17 @@ export const OPCIONES_TIPO_FACTURA: ReadonlyArray<{ valor: FiltroTipoFactura; et
 /** Etiqueta del tipo de una factura guardada. EN: Saved invoice type label. */
 export const etiquetaTipoFactura = (tipo: unknown): string => (tipo === 'SALE' ? 'Venta' : tipo === 'PURCHASE' ? 'Compra' : '—');
 
-/** Parámetros de la consulta paginada de facturas (TODAS no envía tipo). EN: Paginated query params. */
-export const parametrosFacturas = (f: { busqueda: string; tipo: FiltroTipoFactura; page: number }): Record<string, string> => ({
+/** Tamaños de página que acepta el backend en «Mi facturación». EN: Allowed page sizes. */
+export const TAMANOS_PAGINA_FACTURAS = [10, 20, 50] as const;
+export type TamanoPaginaFacturas = (typeof TAMANOS_PAGINA_FACTURAS)[number];
+
+/**
+ * Parámetros de la consulta paginada de facturas (TODAS no envía tipo; sin `limite` el backend usa 50).
+ * EN: Paginated query params.
+ */
+export const parametrosFacturas = (f: { busqueda: string; tipo: FiltroTipoFactura; page: number; limite?: number }): Record<string, string> => ({
   page: String(Math.max(1, Math.trunc(f.page) || 1)),
+  ...(f.limite !== undefined && (TAMANOS_PAGINA_FACTURAS as readonly number[]).includes(f.limite) ? { limite: String(f.limite) } : {}),
   ...(f.tipo === 'TODAS' ? {} : { tipo: f.tipo }),
   ...(f.busqueda.trim() ? { busqueda: f.busqueda.trim().slice(0, 120) } : {}),
 });

@@ -17,6 +17,8 @@ test('filtro: TODAS no envía tipo; página mínima 1; búsqueda recortada', () 
   assert.deepEqual(plano(parametrosFacturas({ busqueda: '', tipo: 'TODAS', page: 0 })), { page: '1' });
   assert.deepEqual(plano(parametrosFacturas({ busqueda: ' FE1 ', tipo: 'PURCHASE', page: 3 })), { page: '3', tipo: 'PURCHASE', busqueda: 'FE1' });
   assert.equal(parametrosFacturas({ busqueda: 'x'.repeat(200), tipo: 'SALE', page: 1 }).busqueda.length, 120);
+  assert.deepEqual(plano(parametrosFacturas({ busqueda: '', tipo: 'TODAS', page: 2, limite: 10 })), { page: '2', limite: '10' });
+  assert.deepEqual(plano(parametrosFacturas({ busqueda: '', tipo: 'TODAS', page: 1, limite: 30 })), { page: '1' });
 });
 test('estado y etiquetas', () => {
   assert.equal(estadoClave('COINCIDE'), 'COINCIDE');

@@ -99,6 +99,10 @@ export function useGobernanzaModuloParametrizar({
   const modalInicializadoRef = useRef(false);
   const usuarioEligioNuevoRef = useRef(false);
   const accionesSeleccionInicializadaRef = useRef(false);
+  /** Última configuración volcada al formulario: recargar tipos o el detalle no debe pisar lo elegido. */
+  const configAplicadaRef = useRef<GobernanzaModuloConfigApi | null>(null);
+  /** La ruta de la tarjeta solo se preselecciona una vez por apertura; después manda el usuario. */
+  const [rutaMenuAplicada, setRutaMenuAplicada] = useState(false);
 
   const accionesCatalogo = useMemo(
     () => buildAccionesCatalogoDinamico(moduloConfigs, accionesCatalogoParam),
@@ -327,6 +331,7 @@ export function useGobernanzaModuloParametrizar({
   useAjustarAlCambiar([open], () => {
     if (open) return;
     setConfigCargada(false);
+    setRutaMenuAplicada(false);
     setEsModoNuevo(false);
     setTipoId('');
     setAccionesCatalogoParam([]);
@@ -337,6 +342,7 @@ export function useGobernanzaModuloParametrizar({
       modalInicializadoRef.current = false;
       usuarioEligioNuevoRef.current = false;
       accionesSeleccionInicializadaRef.current = false;
+      configAplicadaRef.current = null;
       return;
     }
     if (modalInicializadoRef.current) return;
@@ -421,11 +427,12 @@ export function useGobernanzaModuloParametrizar({
   const tipoUnico = moduloTipos.length === 1 ? moduloTipos[0].id : '';
   if (open && configCargada && !tipoId && tipoUnico) setTipoId(tipoUnico);
 
-  // Ruta por defecto (ajuste durante el render, misma lógica que el efecto anterior): la del menú inicial si existe;
-  // si no hay ruta elegida, la sugerida, la vinculada al módulo o la primera. Cada rama se detiene al quedar rutaId igual.
+  // Ruta por defecto (ajuste durante el render): la del menú inicial, una sola vez por apertura;
+  // si no hay ruta elegida, la sugerida, la vinculada al módulo o la primera.
   if (open && configCargada && rutas.length) {
     const ridMenu = menuPathInicialNorm ? rutaIdDesdePath(rutas, menuPathInicialNorm) : '';
-    if (ridMenu) {
+    if (ridMenu && !rutaMenuAplicada) {
+      setRutaMenuAplicada(true);
       if (ridMenu !== rutaId) setRutaId(ridMenu);
     } else if (!rutaId) {
       const destino = sugerida?.id
@@ -457,8 +464,10 @@ export function useGobernanzaModuloParametrizar({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- este efecto mezcla estado con la ref accionesSeleccionInicializadaRef (que solo puede escribirse en efectos/handlers) y precede en el mismo commit al efecto de selección inicial, que lee esa ref; separarlos al render cambiaría el orden en que se reinician las acciones.
       setAccionesPublicadas([]);
       accionesSeleccionInicializadaRef.current = false;
+      configAplicadaRef.current = null;
       return;
     }
+    if (configAplicadaRef.current === cfg) return;
 
     setConfigSlug(cfg.slug);
     if (cfg.label?.trim() || cfg.nombre?.trim()) setLabel(String(cfg.label || cfg.nombre || '').trim());
@@ -466,6 +475,8 @@ export function useGobernanzaModuloParametrizar({
 
     const tid = resolverTipoIdDesdeConfig(cfg);
     if (tid) setTipoId(tid);
+    // Si el tipo solo trae código y aún no cargó la lista, se reintenta cuando llegue.
+    if (tid || !cfg.tipoCodigo) configAplicadaRef.current = cfg;
 
     const publicadas = publicadasDesdeConfig(cfg);
     setAccionesPublicadas(publicadas.filter((a) => a.id));

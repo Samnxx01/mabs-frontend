@@ -4,7 +4,7 @@ import { upsertGobernanzaModulo } from '../gobernanzaModuloService';
 import { prepararGuardadoModulo, type DatosGuardadoModulo } from './reglasModuloParametrizar';
 
 type Opciones = DatosGuardadoModulo & {
-  recargarConfig: () => Promise<void>;
+  recargarConfig: (opts?: { aplicarPrincipal?: boolean }) => Promise<void>;
   onMenuRefresh?: () => void | Promise<void>;
   onSaved?: () => void;
 };
@@ -29,7 +29,8 @@ export function useGuardadoModuloParametrizar({ recargarConfig, onMenuRefresh, o
           ? `Menú «${nombre}» actualizado en gobernanzaModuloConfigs.`
           : `Menú «${nombre}» guardado en gobernanzaModuloConfigs.`
       );
-      await recargarConfig();
+      // Se refresca la lista sin volver a cargar en el formulario la configuración anterior.
+      await recargarConfig({ aplicarPrincipal: false });
       await onMenuRefresh?.();
       onSaved?.();
     } catch (err: unknown) {

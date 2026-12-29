@@ -112,6 +112,19 @@ const billingSecuencialService = {
   },
 
   /**
+   * Ambiente DIAN en que numera una secuencia de factura electrónica: 'HABILITACION' (sandbox), 'PRODUCCION' o null
+   * (seguir la Configuración DIAN activa). No cambia el contador.
+   * Endpoint: PUT /api/billing/facturacion-soporte-documento/{codigo}/ambiente-dian — body `{ ambiente }` → `{ ok, data: { codigo, ambienteDian } }`.
+   * Errores: 400 código o ambiente inválido, 404 tipo sin parametrización. Caché: no. Hook: useEstadoReseteoSecuencia.
+   */
+  async asignarAmbienteDian(codigo: string, ambiente: 'HABILITACION' | 'PRODUCCION' | null): Promise<void> {
+    await apiFetch(`/api/billing/facturacion-soporte-documento/${encodeURIComponent(codigo)}/ambiente-dian`, {
+      method: 'PUT',
+      body: { ambiente },
+    });
+  },
+
+  /**
    * Auditoría general de reseteos de secuencias de venta, filtrable por tipo y paginada.
    * Endpoint: GET /api/billing/facturacion-soporte-documento/auditoria-reseteos?codigo=&page=&limit= — `{ ok, data: { items, total, page, limit } }`.
    * Errores: 400 parámetros inválidos. Caché: no. Hook: useAuditoriaReseteos.

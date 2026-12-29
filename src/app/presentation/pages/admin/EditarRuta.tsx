@@ -73,7 +73,7 @@ export default function EditarRuta(props: EditarRutaProps = {}) {
         <CardContent>
           {!editable && <p className="mb-5 flex items-center gap-2 rounded-lg bg-muted p-3 text-sm"><ShieldCheck className="h-4 w-4" /> Tu acceso a esta ruta es de consulta.</p>}
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); revisar(); }}>
-            <RutaDatosForm form={form} onChange={setForm} rutas={rutas} tipos={tipos} accesos={accesos} rutaId={rutaId} bloqueado={bloqueado} puedeCambiarEstado={ruta.puedeCambiarEstado !== false && seleccionadaListado?.puedeCambiarEstado !== false} />
+            <RutaDatosForm form={form} onChange={setForm} rutas={rutas} tipos={tipos} accesos={accesos} rutaId={rutaId} original={original} bloqueado={bloqueado} puedeCambiarEstado={ruta.puedeCambiarEstado !== false && seleccionadaListado?.puedeCambiarEstado !== false} />
             <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:justify-end"><Button type="button" variant="outline" disabled={guardando || !modificado} onClick={() => setPendiente(rutaId)}>Descartar cambios</Button><Button type="submit" disabled={bloqueado || !modificado}><Save className="mr-2 h-4 w-4" /> Actualizar ruta</Button></div>
           </form>
         </CardContent>

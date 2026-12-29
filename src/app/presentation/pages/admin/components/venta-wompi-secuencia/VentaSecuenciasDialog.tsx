@@ -227,7 +227,10 @@ export function VentaSecuenciasDialog(props: Props) {
             </div>
 
             {codigoActivo && !esProductosContador ? (
-              <EstadoReseteoSecuenciaPanel estado={reseteo.estado} cargando={reseteo.cargando} error={reseteo.error} />
+              <EstadoReseteoSecuenciaPanel
+                estado={reseteo.estado} cargando={reseteo.cargando} error={reseteo.error}
+                onCambiarAmbiente={(v) => void reseteo.cambiarAmbiente(v)} guardandoAmbiente={reseteo.guardandoAmbiente} errorAmbiente={reseteo.errorAmbiente}
+              />
             ) : null}
 
             <div id="parametrizacion-secuencia-form" className="grid gap-3 md:grid-cols-2">

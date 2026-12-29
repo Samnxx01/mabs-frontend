@@ -1403,6 +1403,10 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "PUT",
+        "path": "/api/billing/facturacion-soporte-documento/:id/ambiente-dian"
+      },
+      {
         "method": "GET",
         "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
       },
@@ -1829,6 +1833,10 @@
         "path": "/api/billing/facturas-servicios/adquirente-dian"
       },
       {
+        "method": "POST",
+        "path": "/api/billing/facturas-servicios/previsualizar"
+      },
+      {
         "method": "DELETE",
         "path": "/api/bloqueos-formulario/:id"
       },
@@ -1965,6 +1973,10 @@
       {
         "method": "PUT",
         "path": "/api/billing/facturacion-soporte-documento/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/billing/facturacion-soporte-documento/:id/ambiente-dian"
       },
       {
         "method": "GET",
@@ -12459,6 +12471,10 @@
         "path": "/api/billing/facturacion-soporte-documento/:id"
       },
       {
+        "method": "PUT",
+        "path": "/api/billing/facturacion-soporte-documento/:id/ambiente-dian"
+      },
+      {
         "method": "GET",
         "path": "/api/billing/facturacion-soporte-documento/:id/estado-reseteo"
       },
@@ -14627,6 +14643,10 @@
       {
         "method": "PUT",
         "path": "/api/billing/facturacion-soporte-documento/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/billing/facturacion-soporte-documento/:id/ambiente-dian"
       },
       {
         "method": "GET",
@@ -21913,6 +21933,10 @@
       {
         "method": "PUT",
         "path": "/api/billing/facturacion-soporte-documento/:id"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/billing/facturacion-soporte-documento/:id/ambiente-dian"
       },
       {
         "method": "GET",
