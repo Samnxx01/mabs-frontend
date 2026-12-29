@@ -80,4 +80,11 @@ export const AYUDA_PANTALLAS = {
     '4. IVA 0, 5 o 19 %. La ReteIVA (15 o 100 %) se calcula sobre el IVA; la ReteRenta, sobre el subtotal. Las retenciones se informan y no se restan del total.',
     '5. «Revisar y emitir» muestra los totales del servidor sin consumir consecutivo. «Todo correcto, emitir» consume el consecutivo y envía a la DIAN.',
   ]),
+  posElectronico: ayuda('pos-electronico', 'Cómo vender con el POS electrónico', 'Venta de mostrador con documento equivalente electrónico tiquete POS (Resolución DIAN 000165 de 2023).', [
+    '1. Solo funciona en producción, con una resolución DIAN de tipo POS que tenga su código de secuencia y con el fabricante del software diligenciado en la Configuración DIAN (Software).',
+    '2. Abra el turno en una caja libre (es el mismo turno del POS de mostrador: el cierre suma ventas y tiquetes).',
+    '3. Escanee o digite el SKU. Sin cliente, el tiquete se emite a «Consumidor Final» (222222222222); puede elegir un cliente de Terceros.',
+    '4. «Revisar y emitir» muestra los impuestos de las reglas contables de cada producto, el total y el cambio, sin tomar número ni descargar inventario. Si los pagos no alcanzan, «Completar en efectivo».',
+    '5. «Todo correcto, emitir» descarga el inventario (rechaza si no hay stock), aplica las reglas de la caja, consume el número de la resolución POS y envía el tiquete a la DIAN. Un reintento con la misma venta no la duplica.',
+  ]),
 } as const;

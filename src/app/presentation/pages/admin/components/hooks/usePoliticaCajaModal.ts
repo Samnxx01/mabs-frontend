@@ -9,6 +9,8 @@ export function usePoliticaCajaModal(catalogo: CatalogoCaja, politica: PoliticaC
   const [borrador, setBorrador] = React.useState<ContenidoPoliticaCaja>(() => borradorPolitica(catalogo, politica));
   const [guardando, setGuardando] = React.useState(false);
   const [error, setError] = React.useState('');
+  // Pestaña abierta: la usa la ayuda contextual del formulario.
+  const [pestana, setPestana] = React.useState('general');
 
   const cambiar = (cambios: Partial<ContenidoPoliticaCaja>) => setBorrador((p) => ({ ...p, ...cambios }));
   const cambiarAlcance = (cambios: Partial<AlcanceCaja>) => setBorrador((p) => ({ ...p, alcance: { ...p.alcance, ...cambios } }));
@@ -31,5 +33,5 @@ export function usePoliticaCajaModal(catalogo: CatalogoCaja, politica: PoliticaC
     }
   };
 
-  return { codigo, setCodigo, borrador, cambiar, cambiarAlcance, cambiarRegla, guardar, guardando, error };
+  return { codigo, setCodigo, borrador, cambiar, cambiarAlcance, cambiarRegla, guardar, guardando, error, pestana, setPestana };
 }

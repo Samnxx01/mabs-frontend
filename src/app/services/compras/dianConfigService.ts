@@ -63,7 +63,7 @@ export interface ConfigDianForm {
     nit: string; dv: string; razonSocial: string; tipoPersona: 'JURIDICA' | 'NATURAL'; regimen: string;
     responsabilidadesFiscales: string; direccion: string; municipioCodigo: string; ciudad: string; codigoPostal: string; correoRecepcion: string;
   };
-  software: { nombre: string; softwareId: string; pin: string; pinConfigurado: boolean; testSetId: string; urlServicio: string; proveedorTecnologico: string };
+  software: { nombre: string; fabricanteNombre: string; fabricanteRazonSocial: string; softwareId: string; pin: string; pinConfigurado: boolean; testSetId: string; urlServicio: string; proveedorTecnologico: string };
   certificado: { referencia: string; vence: string; huella: string; archivo: string; clave: string; configurado: boolean };
   resoluciones: ResolucionForm[];
   recepcion: {
@@ -124,7 +124,7 @@ export const crearResolucionVacia = (): ResolucionForm => ({
 export const crearConfigVacia = (): ConfigDianForm => ({
   version: null, vigenteDesde: aInputFecha(new Date()), ambiente: 'HABILITACION',
   emisor: { nit: '', dv: '', razonSocial: '', tipoPersona: 'JURIDICA', regimen: '', responsabilidadesFiscales: '', direccion: '', municipioCodigo: '', ciudad: '', codigoPostal: '', correoRecepcion: '' },
-  software: { nombre: '', softwareId: '', pin: '', pinConfigurado: false, testSetId: '', urlServicio: '', proveedorTecnologico: '' },
+  software: { nombre: '', fabricanteNombre: '', fabricanteRazonSocial: '', softwareId: '', pin: '', pinConfigurado: false, testSetId: '', urlServicio: '', proveedorTecnologico: '' },
   certificado: { referencia: '', vence: '', huella: '', archivo: '', clave: '', configurado: false },
   resoluciones: [],
   recepcion: { validarFirma: true, validarNitReceptor: true, validarCufeCude: true, exigirFacturaReferenciadaEnNotas: true, bloquearNotasSiFacturaAceptada: false, toleranciaValores: 0, diasMaximosAntiguedadDocumento: '' },
@@ -159,7 +159,7 @@ export interface ConfigDianDto {
     nit?: unknown; dv?: unknown; razonSocial?: unknown; tipoPersona?: string; regimen?: unknown;
     responsabilidadesFiscales?: string[]; direccion?: unknown; municipioCodigo?: unknown; ciudad?: unknown; codigoPostal?: unknown; correoRecepcion?: unknown;
   };
-  software?: { nombre?: unknown; softwareId?: unknown; pin?: unknown; pinConfigurado?: unknown; testSetId?: unknown; urlServicio?: unknown; proveedorTecnologico?: unknown };
+  software?: { nombre?: unknown; fabricanteNombre?: unknown; fabricanteRazonSocial?: unknown; softwareId?: unknown; pin?: unknown; pinConfigurado?: unknown; testSetId?: unknown; urlServicio?: unknown; proveedorTecnologico?: unknown };
   certificado?: { referencia?: unknown; vence?: unknown; huella?: unknown; archivo?: unknown; clave?: unknown; configurado?: unknown };
   resoluciones?: ResolucionDto[];
   recepcion?: {
@@ -185,7 +185,8 @@ export const mapearConfigAForm = (d: ConfigDianDto | null | undefined): ConfigDi
       codigoPostal: String(d.emisor?.codigoPostal ?? ''), correoRecepcion: String(d.emisor?.correoRecepcion ?? ''),
     },
     software: {
-      nombre: String(d.software?.nombre ?? ''), softwareId: String(d.software?.softwareId ?? ''), pin: String(d.software?.pin ?? ''), pinConfigurado: Boolean(d.software?.pinConfigurado),
+      nombre: String(d.software?.nombre ?? ''), fabricanteNombre: String(d.software?.fabricanteNombre ?? ''), fabricanteRazonSocial: String(d.software?.fabricanteRazonSocial ?? ''),
+      softwareId: String(d.software?.softwareId ?? ''), pin: String(d.software?.pin ?? ''), pinConfigurado: Boolean(d.software?.pinConfigurado),
       testSetId: String(d.software?.testSetId ?? ''), urlServicio: String(d.software?.urlServicio ?? ''), proveedorTecnologico: String(d.software?.proveedorTecnologico ?? ''),
     },
     certificado: {
@@ -217,7 +218,7 @@ export const prepararPayloadConfig = (f: ConfigDianForm): Record<string, unknown
   vigenteDesde: f.vigenteDesde || undefined,
   ambiente: f.ambiente,
   emisor: { ...f.emisor, responsabilidadesFiscales: f.emisor.responsabilidadesFiscales.split(',').map((x) => x.trim()).filter(Boolean) },
-  software: { nombre: f.software.nombre.trim(), softwareId: f.software.softwareId, pin: f.software.pin, testSetId: f.software.testSetId, urlServicio: f.software.urlServicio, proveedorTecnologico: f.software.proveedorTecnologico || null },
+  software: { nombre: f.software.nombre.trim(), fabricanteNombre: f.software.fabricanteNombre.trim(), fabricanteRazonSocial: f.software.fabricanteRazonSocial.trim(), softwareId: f.software.softwareId, pin: f.software.pin, testSetId: f.software.testSetId, urlServicio: f.software.urlServicio, proveedorTecnologico: f.software.proveedorTecnologico || null },
   certificado: { referencia: f.certificado.referencia, vence: f.certificado.vence || null, huella: f.certificado.huella, archivo: f.certificado.archivo, clave: f.certificado.clave },
   resoluciones: f.resoluciones.map((r) => ({
     tipoDocumento: r.tipoDocumento, numeroResolucion: r.numeroResolucion, fechaResolucion: r.fechaResolucion || null, prefijo: r.prefijo,

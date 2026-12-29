@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import type { CatalogoCaja, OpcionesCaja, PoliticaCaja } from '@/app/services/cajasParametrizacionService';
 import { usePoliticaCajaModal } from '../hooks/usePoliticaCajaModal';
+import AyudaPoliticaCaja from './AyudaPoliticaCaja';
+import { PESTANAS_FIJAS_CAJA } from './contenidoAyudaPoliticaCaja';
 import CampoReglaCaja from './CampoReglaCaja';
 import SeleccionMultiple from './SeleccionMultiple';
 import { aInputFecha, deInputFecha } from './cajasUtils';
@@ -37,8 +39,11 @@ export default function PoliticaCajaModal({ catalogo, opciones, politica, onClos
         <DialogHeader>
           <DialogTitle>{politica ? `${politica.codigo}: nueva versión (${politica.version + 1})` : 'Nueva política de caja'}</DialogTitle>
         </DialogHeader>
+        <AyudaPoliticaCaja id="btn-ayuda-politica-caja" pestana={m.pestana}
+          pestanas={[...PESTANAS_FIJAS_CAJA, ...catalogo.secciones.map((s) => s.codigo)]}
+          etiquetas={Object.fromEntries(catalogo.secciones.map((s) => [s.codigo, s.etiqueta]))} />
         {m.error ? <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{m.error}</div> : null}
-        <Tabs defaultValue="general">
+        <Tabs value={m.pestana} onValueChange={m.setPestana}>
           <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="general">General y vigencia</TabsTrigger>
             <TabsTrigger value="alcance">Alcance</TabsTrigger>

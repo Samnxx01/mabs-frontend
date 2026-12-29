@@ -11007,6 +11007,16 @@
         "path": "/api/referido/enlace/attribution/padre-defecto"
       }
     ],
+    "ModulosDesactivados": [
+      {
+        "method": "POST",
+        "path": "/api/config/global/gobernanza/modulos/catalogo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/config/global/gobernanza/modulos/desactivar"
+      }
+    ],
     "NominaColombia": [
       {
         "method": "POST",
@@ -14477,6 +14487,72 @@
       {
         "method": "POST",
         "path": "/api/seguridad/politicas-runtime/simular"
+      }
+    ],
+    "PosElectronico": [
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/entorno"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/cajas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/documentos-equivalentes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/documentos-equivalentes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/documentos-equivalentes/previsualizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/productos/buscar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/turnos/:id"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/turnos/:id/cerrar"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/turnos/abrir"
+      },
+      {
+        "method": "GET",
+        "path": "/api/pos/turnos/mi-turno"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/terceros/admin"
       }
     ],
     "PosMostrador": [

@@ -114,6 +114,8 @@ export default function ConfigDianFormView(p: Props): React.ReactElement {
           <CampoInput etiqueta="PIN del software" tipo="password" valor={form.software.pin} onCambio={(v) => sw({ pin: v })} ayuda={form.software.pinConfigurado ? 'Configurado: déjelo como está para conservarlo.' : undefined} />
           <CampoInput etiqueta="TestSetId (para habilitación)" valor={form.software.testSetId} onCambio={(v) => sw({ testSetId: v })} />
           <CampoInput etiqueta="URL del servicio" valor={form.software.urlServicio} onCambio={(v) => sw({ urlServicio: v })} />
+          <CampoInput etiqueta="Fabricante del software: nombres y apellidos" valor={form.software.fabricanteNombre} onCambio={(v) => sw({ fabricanteNombre: v })} ayuda="Obligatorio para el tiquete POS electrónico (grupo FabricanteSoftware del XML)." />
+          <CampoInput etiqueta="Fabricante del software: razón social" valor={form.software.fabricanteRazonSocial} onCambio={(v) => sw({ fabricanteRazonSocial: v })} ayuda="Opcional. Empresa que desarrolló el software." />
           <CampoInput etiqueta="Proveedor tecnológico" valor={form.software.proveedorTecnologico} onCambio={(v) => sw({ proveedorTecnologico: v })} />
           <CampoInput etiqueta="Referencia del certificado" valor={form.certificado.referencia} onCambio={(v) => ce({ referencia: v })} />
           <CampoInput etiqueta="Vence" tipo="date" valor={form.certificado.vence} onCambio={(v) => ce({ vence: v })} />
