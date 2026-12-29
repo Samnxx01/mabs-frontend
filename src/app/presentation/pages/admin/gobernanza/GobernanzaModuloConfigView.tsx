@@ -1,7 +1,7 @@
 import { useGobernanzaModuloConfig } from '@/app/hooks/gobernanza/useGobernanzaModuloConfig';
 import { normalizarIdFiltro,puedeAutorizarModuloConfig,puedeEliminarModuloConfig } from '@/app/services/gobernanza/moduloConfigFormulario';
 import Precarga from '@/app/presentation/components/common/Precarga';
-import React,{ useMemo } from 'react';
+import React,{ useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
@@ -46,6 +46,7 @@ buildGobernanzaModuloAutorizacionPayload,
 import { accionesCatalogDesdeConfig } from './gobernanzaModuloParametrizarOpciones';
 import { GobernanzaModuloParametrizarButton } from './GobernanzaModuloParametrizarButton';
 import { BotonEliminarModulo } from './BotonEliminarModulo';
+import { ModulosDesactivados } from './ModulosDesactivados';
 import { useFiltroModulosPorNombre } from '@/app/hooks/gobernanza/useFiltroModulosPorNombre';
 import { getGobernanzaModuloCatalogoLocal,normalizeGobernanzaModuloSlug } from './gobernanzaModulosCatalog';
 import { METHOD_STYLE } from './parametrosGobernanzaSectionUi';
@@ -103,6 +104,7 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
 
   const { grid, loading, modulosDesdeApi, refresh } = useGobernanzaModulosCatalogo();
   const { nombreBuscado, setNombreBuscado, modulosFiltrados } = useFiltroModulosPorNombre(grid);
+  const [verDesactivados, setVerDesactivados] = useState(false);
   const parametrizarSectionSlug = useMemo(
     () => (grid[0] ? resolveParametrizarSlug(grid[0]) : 'permisos'),
     [grid]
@@ -194,18 +196,33 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
           </div>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <Input
-            type="search"
-            aria-label="Filtrar por nombre de módulo"
-            placeholder="Filtrar por nombre de módulo"
-            className="col-span-full sm:max-w-sm"
-            value={nombreBuscado}
-            onChange={(e) => setNombreBuscado(e.target.value)}
-          />
-          {!loading && modulosFiltrados.length === 0 ? (
+          <div className="col-span-full flex flex-wrap items-center gap-3">
+            <Input
+              type="search"
+              aria-label="Filtrar por nombre de módulo"
+              placeholder="Filtrar por nombre de módulo"
+              className="sm:max-w-sm"
+              value={nombreBuscado}
+              onChange={(e) => setNombreBuscado(e.target.value)}
+            />
+            {esDios ? (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={verDesactivados} onCheckedChange={(checked) => setVerDesactivados(checked === true)} />
+                Ver desactivados
+              </label>
+            ) : null}
+          </div>
+          {verDesactivados ? (
+            <ModulosDesactivados
+              nombreBuscado={nombreBuscado}
+              cardClassName={GOBERNANZA_INVENTARIO_CARD}
+              pathClassName={GOBERNANZA_INVENTARIO_PATH_BAR}
+            />
+          ) : null}
+          {!verDesactivados && !loading && modulosFiltrados.length === 0 ? (
             <p className="col-span-full text-sm text-muted-foreground">No hay módulos con ese nombre.</p>
           ) : null}
-          {loading ? (
+          {verDesactivados ? null : loading ? (
             <Precarga variante="seccion" mensaje="Cargando módulos" className="col-span-full" />
           ) : (
               modulosFiltrados.map((item) => {

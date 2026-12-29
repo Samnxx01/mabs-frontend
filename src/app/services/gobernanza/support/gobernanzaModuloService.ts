@@ -45,6 +45,22 @@ export async function fetchGobernanzaModulosCatalogo(): Promise<GobernanzaModulo
     }
     return payload as GobernanzaModulosCatalogoResponse;
 }
+export type GobernanzaModuloDesactivado = {
+    id: string;
+    slug: string;
+    section: string;
+    label: string;
+    description: string;
+    menuPath: string;
+};
+/** Módulos desactivados (solo administrador raíz). Sin caché: se consulta al abrir el filtro. */
+export async function fetchGobernanzaModulosDesactivados(): Promise<GobernanzaModuloDesactivado[]> {
+    const payload = await apiFetch(CATALOGO_PATH, { method: 'POST', body: { desactivados: true } });
+    if (!payload || payload.ok === false) {
+        throw new Error(payload?.msg || 'No se pudieron cargar los módulos desactivados');
+    }
+    return Array.isArray(payload.modulos) ? payload.modulos : [];
+}
 export type FetchGobernanzaModuloMenuOptions = {
     modulo?: string;
     menuPath?: string;
@@ -292,10 +308,10 @@ export async function sincronizarGobernanzaApiConsumo(): Promise<GobernanzaApiCo
 }
 const DESACTIVAR_PATH = '/api/config/global/gobernanza/modulos/desactivar';
 /** Desactiva el módulo o, con `definitivo`, lo borra físicamente. */
-export async function desactivarGobernanzaModulo(slug: string, definitivo = false): Promise<unknown> {
+export async function desactivarGobernanzaModulo(slug: string, definitivo = false, desactivado = false): Promise<unknown> {
     const payload = await apiFetch(DESACTIVAR_PATH, {
         method: 'POST',
-        body: definitivo ? { slug, definitivo: true } : { slug },
+        body: definitivo ? { slug, definitivo: true, ...(desactivado ? { desactivado: true } : {}) } : { slug },
     });
     if (!payload || payload.ok === false) {
         throw new Error(payload?.msg || 'No se pudo desactivar el módulo');
