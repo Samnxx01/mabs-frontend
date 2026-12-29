@@ -150,13 +150,13 @@ export function useGobernanzaModuloConfig({ refresh, buildPayload }: {
     } catch (error) { if (activo.current) toast.error(error instanceof Error ? error.message : 'Error al sincronizar APIs'); }
     finally { operacion.current = false; if (activo.current) setSincronizando(false); }
   };
-  const eliminarModulo = async (item: ModuloConfigDestino) => {
+  const eliminarModulo = async (item: ModuloConfigDestino, definitivo = false) => {
     if (!activo.current || operacion.current) return;
     if (!puedeEliminarModuloConfig(item)) { toast.warning('Este módulo aún no está publicado en gobernanzaModuloConfigs.'); return; }
     operacion.current = true; setBusySlug(item.slug);
     try {
-      await desactivarGobernanzaModulo(item.slug); if (!activo.current) return;
-      toast.success(`Módulo «${item.slug}» desactivado.`); await refresh();
+      await desactivarGobernanzaModulo(item.slug, definitivo); if (!activo.current) return;
+      toast.success(`Módulo «${item.slug}» ${definitivo ? 'eliminado definitivamente' : 'desactivado'}.`); await refresh();
     } catch (error) { if (activo.current) toast.error(error instanceof Error ? error.message : 'Error al eliminar'); }
     finally { operacion.current = false; if (activo.current) setBusySlug(null); }
   };

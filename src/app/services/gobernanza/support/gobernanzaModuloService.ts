@@ -291,10 +291,11 @@ export async function sincronizarGobernanzaApiConsumo(): Promise<GobernanzaApiCo
     return data;
 }
 const DESACTIVAR_PATH = '/api/config/global/gobernanza/modulos/desactivar';
-export async function desactivarGobernanzaModulo(slug: string): Promise<unknown> {
+/** Desactiva el módulo o, con `definitivo`, lo borra físicamente. */
+export async function desactivarGobernanzaModulo(slug: string, definitivo = false): Promise<unknown> {
     const payload = await apiFetch(DESACTIVAR_PATH, {
         method: 'POST',
-        body: { slug },
+        body: definitivo ? { slug, definitivo: true } : { slug },
     });
     if (!payload || payload.ok === false) {
         throw new Error(payload?.msg || 'No se pudo desactivar el módulo');

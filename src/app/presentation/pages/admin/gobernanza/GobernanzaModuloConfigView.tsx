@@ -11,7 +11,6 @@ Link2,
 Loader2,
 RefreshCw,
 Settings2,
-Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { esRolPrincipalSesionDios } from '@/app/utils/esDios';
@@ -46,6 +45,7 @@ buildGobernanzaModuloAutorizacionPayload,
 } from './gobernanzaModuloSeedPayload';
 import { accionesCatalogDesdeConfig } from './gobernanzaModuloParametrizarOpciones';
 import { GobernanzaModuloParametrizarButton } from './GobernanzaModuloParametrizarButton';
+import { BotonEliminarModulo } from './BotonEliminarModulo';
 import { useFiltroModulosPorNombre } from '@/app/hooks/gobernanza/useFiltroModulosPorNombre';
 import { getGobernanzaModuloCatalogoLocal,normalizeGobernanzaModuloSlug } from './gobernanzaModulosCatalog';
 import { METHOD_STYLE } from './parametrosGobernanzaSectionUi';
@@ -265,22 +265,14 @@ export function GobernanzaModuloConfigView({ className }: GobernanzaModuloConfig
                       </Button>
                       {esDios ? (
                         <>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
+                          <BotonEliminarModulo
+                            nombre={item.title}
+                            ocupado={busy}
                             className={GOBERNANZA_INVENTARIO_BTN_CARD}
                             disabled={busy || !puedeEliminarModuloConfig(item)}
                             title={tituloEliminarModulo(item)}
-                            onClick={() => void eliminarModulo(item)}
-                          >
-                            {busy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3.5 w-3.5" />
-                            )}
-                            Eliminar
-                          </Button>
+                            onEliminar={(definitivo) => void eliminarModulo(item, definitivo)}
+                          />
                         </>
                       ) : null}
                       {item.moduloId ? (
