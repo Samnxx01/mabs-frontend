@@ -73,4 +73,11 @@ export const AYUDA_PANTALLAS = {
     '4. «Revisar y emitir» muestra la vista previa con impuestos y totales del servidor, sin consumir consecutivo. Si todo está bien, «Todo correcto, emitir»: consume un consecutivo y no se puede deshacer desde aquí.',
     'El subtotal es una vista previa: el servidor calcula impuestos y total.',
   ]),
+  documentoSoporte: ayuda('documento-soporte', 'Cómo generar un documento soporte', 'Soporta compras a proveedores no obligados a facturar electrónicamente.', [
+    '1. Solo funciona en producción y con una resolución DIAN de documento soporte que tenga su código de secuencia.',
+    '2. Elija el vendedor en Terceros e indique si es residente (con NIT y dirección en Colombia) o no residente.',
+    '3. Agregue las líneas con su fecha de compra (no futura). «Acumulado semanal» agrupa las compras de una semana.',
+    '4. IVA 0, 5 o 19 %. La ReteIVA (15 o 100 %) se calcula sobre el IVA; la ReteRenta, sobre el subtotal. Las retenciones se informan y no se restan del total.',
+    '5. «Revisar y emitir» muestra los totales del servidor sin consumir consecutivo. «Todo correcto, emitir» consume el consecutivo y envía a la DIAN.',
+  ]),
 } as const;

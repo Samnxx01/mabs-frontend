@@ -1681,6 +1681,52 @@
         "path": "/api/docs-models/sincronizar"
       }
     ],
+    "DocumentoSoporte": [
+      {
+        "method": "GET",
+        "path": "/api/billing/documentos-soporte"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/documentos-soporte"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/documentos-soporte/previsualizar"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/global/creacion/usu/tenant/global/bypass-herencia"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/permisos/listar/usu/tenant/libres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/dian/configuracion/entorno"
+      },
+      {
+        "method": "GET",
+        "path": "/api/inventario/config/metodos-pago/padres"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/arbol/admin"
+      },
+      {
+        "method": "GET",
+        "path": "/api/seguridad/rutas/listarRutas/public"
+      },
+      {
+        "method": "GET",
+        "path": "/api/terceros/admin"
+      }
+    ],
     "DocumentosCorporativos": [
       {
         "method": "POST",
