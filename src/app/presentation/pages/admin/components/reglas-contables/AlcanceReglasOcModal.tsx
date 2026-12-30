@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { reglasContablesUi } from './reglasContablesUi';
 import { useAlcanceReglasOcModal } from './hooks/useAlcanceReglasOcModal';
 import { AlcanceReglasOcModalProps } from './hooks/alcanceReglasOcModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ALCANCE_REGLAS_OC } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): React.ReactElement {
   const { open, onOpenChange } = props;
@@ -37,6 +39,7 @@ export default function AlcanceReglasOcModal(props: AlcanceReglasOcModalProps): 
             Sin selección, el alcance es dinámico y considera todas las reglas.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-alcancereglasocmodal-1" tema="alcance de reglas en órdenes de compra" bloques={AYUDA_ALCANCE_REGLAS_OC} />
 
         {loading ? (
           <Precarga variante="seccion" mensaje="Cargando ámbitos" />

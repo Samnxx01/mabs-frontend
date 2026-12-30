@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCatalogoMediosPagoDianModal } from '../hooks/useCatalogoMediosPagoDianModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CATALOGO_MEDIOS_DIAN } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Props = {
   open: boolean;
@@ -41,6 +43,7 @@ export default function CatalogoMediosPagoDianModal({
             Parametrice los códigos de la Lista 15A enviados como PaymentMeansCode en la factura electrónica.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-catalogo-medios-dian" tema="catálogo DIAN de medios de pago" bloques={AYUDA_CATALOGO_MEDIOS_DIAN} />
 
         <div className="space-y-4">
           <div className="max-h-72 overflow-auto rounded-md border bg-background text-foreground">

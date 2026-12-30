@@ -13,6 +13,8 @@ import { Building2, Loader2, Pencil, Plus, RefreshCw, Save, ShieldCheck, Trash2 
 import React from 'react';
 import { useInventarioProveedorModal } from './hooks/useInventarioProveedorModal';
 import { InventarioProveedorModalProps, getTipoProveedorId, getDepartamentoNombre } from './hooks/inventarioProveedorModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_PROVEEDOR, AYUDA_TIPO_PROVEEDOR } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 export type { InventarioProveedorDraft } from '@/app/types/inventarioProductosPresentacion';
 
@@ -79,6 +81,7 @@ export default function InventarioProveedorModal(props: InventarioProveedorModal
               Registra el proveedor para usar sus datos al crear ordenes de compra.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventarioproveedormodal-1" tema="proveedor" bloques={AYUDA_PROVEEDOR} />
           <BloqueoFormularioAviso estado={bloqueo} />
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -305,6 +308,7 @@ export default function InventarioProveedorModal(props: InventarioProveedorModal
               Administra el catálogo usado en el formulario de proveedores: crea, edita o elimina tipos que no tengan proveedores asociados.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventarioproveedormodal-2" tema="tipo de proveedor" bloques={AYUDA_TIPO_PROVEEDOR} />
 
           <div className="max-h-44 space-y-2 overflow-y-auto rounded-md border border-border bg-muted/20 p-2">
             {tiposProveedor.length === 0 ? (

@@ -5,6 +5,8 @@ import { Textarea } from '@/components/ui/textarea';
 import type { EstadoSucursales } from '../hooks/useSucursales';
 import { fechaHora } from '../cajas/cajasUtils';
 import { tituloCambio } from './sucursalUtils';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CAMBIO_SUCURSAL, AYUDA_HISTORIAL_VERSIONES } from '@/app/presentation/components/ayuda/contenidos/ayudaCajasPos';
 
 /** Confirmación con motivo (estado o asignación) e historial de versiones. */
 export default function SucursalDialogos({ estado }: { estado: EstadoSucursales }) {
@@ -14,6 +16,7 @@ export default function SucursalDialogos({ estado }: { estado: EstadoSucursales 
       <Dialog open={Boolean(cambio)} onOpenChange={(abierto) => { if (!abierto) estado.setCambio(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>{tituloCambio(cambio)}</DialogTitle></DialogHeader>
+          <AyudaFlujo id="btn-ayuda-cambio-sucursal" tema="cambio de sucursal" bloques={AYUDA_CAMBIO_SUCURSAL} />
           <div className="space-y-1">
             <Label htmlFor="suc-motivo-cambio">Motivo</Label>
             <Textarea id="suc-motivo-cambio" value={estado.motivo} onChange={(e) => estado.setMotivo(e.target.value)} />
@@ -27,6 +30,7 @@ export default function SucursalDialogos({ estado }: { estado: EstadoSucursales 
       <Dialog open={Boolean(historial)} onOpenChange={(abierto) => { if (!abierto) estado.setHistorial(null); }}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>Historial de {historial?.[0]?.codigo}</DialogTitle></DialogHeader>
+          <AyudaFlujo id="btn-ayuda-historial-sucursal" tema="historial de versiones" bloques={AYUDA_HISTORIAL_VERSIONES} />
           <ul className="space-y-2">
             {historial?.map((v) => (
               <li key={v.version} className="rounded-md border border-border p-2 text-sm">

@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_HISTORICO_VALOR } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 export type InventarioHistoricoValorModalProps = {
   open: boolean;
@@ -45,6 +47,7 @@ export default function InventarioHistoricoValorModal({
             {skuLabel ? ` · SKU ${skuLabel}` : ''}
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariohistoricovalormodal-1" tema="histórico de valor" bloques={AYUDA_HISTORICO_VALOR} />
 
         <div className="min-h-0 flex-1 overflow-auto rounded-md border">
           <Table>

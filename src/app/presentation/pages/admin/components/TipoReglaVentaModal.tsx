@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import TipoReglaVentaFormSubmodal from './TipoReglaVentaFormSubmodal';
 import { useTipoReglaVentaModal } from './hooks/useTipoReglaVentaModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_REGLA_VENTA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 export type TipoReglaVentaModalProps = {
   open: boolean;
@@ -50,6 +52,7 @@ export default function TipoReglaVentaModal({
               &quot;Agregar tipo&quot;; no se generan automaticamente.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-tiporeglaventamodal-1" tema="tipos de regla de venta" bloques={AYUDA_TIPOS_REGLA_VENTA} />
           <div className="overflow-x-auto">
           <Table>
             <TableHeader>

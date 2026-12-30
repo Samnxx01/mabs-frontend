@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useInventarioOrdenCompraDetalles } from './hooks/useInventarioOrdenCompraDetalles';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_DETALLE_ORDEN_COMPRA } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 const moneyCo = (n: number): string =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
@@ -68,6 +70,7 @@ export default function InventarioOrdenCompraDetallesModal({
             Detalle de la orden de compra, ítems y acción de confirmación contable.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventarioordencompradetallesmodal-1" tema="detalle de orden de compra" bloques={AYUDA_DETALLE_ORDEN_COMPRA} />
 
         {!orden ? (
           <div className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">No hay orden seleccionada.</div>

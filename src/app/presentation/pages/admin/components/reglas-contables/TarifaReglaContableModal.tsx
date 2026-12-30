@@ -8,6 +8,8 @@ import { reglasContablesUi } from './reglasContablesUi';
 import AuditoriaResumenCell from './AuditoriaResumenCell';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { useTarifaReglaContableModal } from './hooks/useTarifaReglaContableModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TARIFAS_REGLA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 export type TarifaReglaContableModalProps = {
   open: boolean;
@@ -49,6 +51,7 @@ export default function TarifaReglaContableModal({
               Porcentajes parametrizados para asignar rápidamente a las reglas contables.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-tarifareglacontablemodal-1" tema="tarifas" bloques={AYUDA_TARIFAS_REGLA} />
           <div className={reglasContablesUi.tableWrap}>
             <Table>
               <TableHeader>

@@ -18,6 +18,8 @@ import InventarioDireccionAjusteSelect from './InventarioDireccionAjusteSelect';
 import { CODIGOS_TIPO_AJUSTE_PRESET } from './inventarioAjusteCatalogConstants';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPO_AJUSTE_FORM } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 type InventarioTipoAjusteFormSubmodalProps = {
   open: boolean;
@@ -54,6 +56,7 @@ export default function InventarioTipoAjusteFormSubmodal({
               : 'Elige un código predefinido o regístralo manualmente. La dirección es fija en catálogo (entrada/salida).'}
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariotipoajusteformsubmodal-1" tema="tipo de ajuste" bloques={AYUDA_TIPO_AJUSTE_FORM} />
         <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={catalogoAjusteUi.section}>

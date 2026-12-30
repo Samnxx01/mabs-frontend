@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { reglasContablesUi } from './reglasContablesUi';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { useAmbitoReglaContableFormSubmodal } from './hooks/useAmbitoReglaContableFormSubmodal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_AMBITOS_REGLA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 
 type AmbitoReglaContableFormSubmodalProps = {
@@ -59,6 +61,7 @@ export default function AmbitoReglaContableFormSubmodal({
             Los ámbitos clasifican si una regla aplica en compra, venta o en ambos flujos.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-ambitoreglacontableformsubmodal-1" tema="ámbito" bloques={AYUDA_AMBITOS_REGLA} />
         <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={reglasContablesUi.section}>

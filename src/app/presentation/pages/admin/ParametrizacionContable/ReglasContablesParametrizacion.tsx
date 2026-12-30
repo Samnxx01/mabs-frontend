@@ -21,6 +21,8 @@ import AuditoriaResumenCell from '../components/reglas-contables/AuditoriaResume
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { useReglasContablesParametrizacion } from './hooks/useReglasContablesParametrizacion';
 import { ReglasContablesParametrizacionProps } from './hooks/reglasContablesParametrizacionTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ELIMINAR_REGLA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 export type { ReglasContablesParametrizacionProps } from './hooks/reglasContablesParametrizacionTipos';
 
 export default function ReglasContablesParametrizacion(props: ReglasContablesParametrizacionProps): React.ReactElement {
@@ -658,6 +660,7 @@ export default function ReglasContablesParametrizacion(props: ReglasContablesPar
                 : 'Esta acción no se puede deshacer.'}
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-reglascontablesparametrizacion-1" tema="eliminar regla" bloques={AYUDA_ELIMINAR_REGLA} />
 
           <div className="rounded-md border border-border bg-muted/30 p-3 text-sm">
             <p className="font-semibold">{reglaAEliminar?.codigo}</p>

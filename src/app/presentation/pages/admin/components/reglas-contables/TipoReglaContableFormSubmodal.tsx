@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { reglasContablesUi } from './reglasContablesUi';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { useTipoReglaContableFormSubmodal } from './hooks/useTipoReglaContableFormSubmodal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_REGLA_CONTABLE } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 type Props = {
   open: boolean;
@@ -45,6 +47,7 @@ export default function TipoReglaContableFormSubmodal({
             Clasificación de la regla: IVA, retención, margen, etc.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-tiporeglacontableformsubmodal-1" tema="tipo de regla contable" bloques={AYUDA_TIPOS_REGLA_CONTABLE} />
         <BloqueoFormularioAviso estado={bloqueo} />
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">

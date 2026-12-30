@@ -22,6 +22,8 @@ import InventarioProveedorModal from './InventarioProveedorModal';
 import ReglasContablesModal from './ReglasContablesModal';
 import { useInventarioOrdenComprasTab } from './hooks/useInventarioOrdenComprasTab';
 import { InventarioOrdenComprasTabProps } from './hooks/inventarioOrdenComprasTabTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_DESACTIVAR_PROVEEDOR, AYUDA_ELIMINAR_ORDEN_COMPRA } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasTabProps): React.ReactElement {
   const { proveedorModalOpen, ordenCompraModalOpen, saving, ordenesCompra = [], bodegas = [], productosSku = [], ordenEdicion, setProveedorModalOpen, onOrdenCompraModalChange, abrirNuevaOrdenCompra, onOrdenCreada, refreshStockYKardex, esTenantSuperAdmin = false, config = null, nombreCorporativo, onIrAParametrizacionReglas } = props;
@@ -370,6 +372,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
               El proveedor dejará de aparecer en el catálogo y no podrá seleccionarse en nuevas órdenes de compra.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventarioordencomprastab-1" tema="desactivar proveedor" bloques={AYUDA_DESACTIVAR_PROVEEDOR} />
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
             <span className="font-medium text-foreground">{proveedorEliminar?.nombre}</span>
             <span className="block text-muted-foreground">NIT {proveedorEliminar?.nit}</span>
@@ -401,6 +404,7 @@ export default function InventarioOrdenComprasTab(props: InventarioOrdenComprasT
                 : 'Solo se eliminan ordenes en verificacion y sin comprobantes de entrada asociados.'}
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventarioordencomprastab-2" tema="eliminar orden de compra" bloques={AYUDA_ELIMINAR_ORDEN_COMPRA} />
 
           <div className="space-y-3">
             <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">

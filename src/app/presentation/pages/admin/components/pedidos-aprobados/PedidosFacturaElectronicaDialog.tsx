@@ -14,6 +14,8 @@ import { EventoBadge, formatearFecha } from '../../DianConsultaPartes';
 import { useFacturaElectronicaPdf } from '../../hooks/useFacturaElectronicaPdf';
 import { BotonAyudaDian, ReglasDianConAyuda } from '@/app/presentation/components/dian/AyudaDian';
 import { ayudaEstadoDian, ayudaEventoDian, reglasDeRaw } from '@/app/utils/ayudaDian';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_FACTURA_ELECTRONICA_PEDIDO } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Factura = NonNullable<PedidoAprobado['facturaElectronica']>;
 
@@ -143,6 +145,7 @@ export const PedidosFacturaElectronicaBoton = memo(function PedidosFacturaElectr
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Factura electrónica {factura.numero}</DialogTitle></DialogHeader>
+          <AyudaFlujo id="btn-ayuda-factura-electronica-pedido" tema="factura electrónica" bloques={AYUDA_FACTURA_ELECTRONICA_PEDIDO} />
           {abierto ? <Contenido pedido={pedido} factura={factura} /> : null}
         </DialogContent>
       </Dialog>

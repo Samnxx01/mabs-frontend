@@ -4,6 +4,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { EstadoParametrizacionCajas } from '../hooks/useParametrizacionCajas';
 import { fechaHora } from './cajasUtils';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ESTADO_POLITICA_CAJA, AYUDA_HISTORIAL_VERSIONES } from '@/app/presentation/components/ayuda/contenidos/ayudaCajasPos';
 
 /** Confirmación de activar/desactivar (con motivo) e historial de versiones. */
 export default function PoliticaCajaDialogos({ estado }: { estado: EstadoParametrizacionCajas }) {
@@ -13,6 +15,7 @@ export default function PoliticaCajaDialogos({ estado }: { estado: EstadoParamet
       <Dialog open={Boolean(cambio)} onOpenChange={(abierto) => { if (!abierto) estado.setCambio(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>{cambio?.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'} {cambio?.nombre}</DialogTitle></DialogHeader>
+          <AyudaFlujo id="btn-ayuda-estado-politica-caja" tema="estado de la política" bloques={AYUDA_ESTADO_POLITICA_CAJA} />
           <div className="space-y-1">
             <Label htmlFor="caja-motivo-estado">Motivo</Label>
             <Textarea id="caja-motivo-estado" value={estado.motivo} onChange={(e) => estado.setMotivo(e.target.value)} />
@@ -26,6 +29,7 @@ export default function PoliticaCajaDialogos({ estado }: { estado: EstadoParamet
       <Dialog open={Boolean(historial)} onOpenChange={(abierto) => { if (!abierto) estado.setHistorial(null); }}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>Historial de {historial?.[0]?.codigo}</DialogTitle></DialogHeader>
+          <AyudaFlujo id="btn-ayuda-historial-politica-caja" tema="historial de versiones" bloques={AYUDA_HISTORIAL_VERSIONES} />
           <ul className="space-y-2">
             {historial?.map((v) => (
               <li key={v.version} className="rounded-md border border-border p-2 text-sm">

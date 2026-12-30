@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSecuenciasNota } from '@/app/hooks/compras/useSecuenciasNota';
 import type { NaturalezaNota } from '@/app/utils/compras/secuenciaNota';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_SECUENCIAS_NOTA } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 const NATURALEZAS: Array<{ clave: NaturalezaNota; titulo: string }> = [
   { clave: 'CREDITO', titulo: 'Nota crédito' },
@@ -33,6 +35,7 @@ export default function SecuenciasNotaDialog({ abierto, onCerrar }: Props): Reac
             Las notas de ajuste a documento soporte conservan la numeración de su resolución DIAN.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-secuencias-nota" tema="secuencias de notas" bloques={AYUDA_SECUENCIAS_NOTA} />
         {s.cargando ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Cargando secuencias…</p>
         ) : (

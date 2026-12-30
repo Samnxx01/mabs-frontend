@@ -17,6 +17,8 @@ import {
   RESPONSABILIDADES_OFICIALES,
   useProveedorResponsabilidades,
 } from './hooks/useProveedorResponsabilidades';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_RESPONSABILIDADES_PROVEEDOR } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 const NOMBRE_POR_CODIGO: Record<string, string> = {
   'O-13': 'Gran contribuyente',
@@ -85,6 +87,7 @@ export default function ProveedorResponsabilidadesModal({
               : 'Selecciona un proveedor.'}
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-proveedorresponsabilidadesmodal-1" tema="responsabilidades fiscales" bloques={AYUDA_RESPONSABILIDADES_PROVEEDOR} />
 
         <Alert>
           <ShieldCheck className="h-4 w-4" />

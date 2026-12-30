@@ -13,6 +13,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { reglasContablesUi } from './reglasContablesUi';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ALCANCE_REGLAS_PRODUCTOS } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 type Props = {
   open: boolean;
@@ -45,6 +47,7 @@ export default function AlcanceReglasProductosModal({
             Sin selección se mostrarán todas las reglas activas.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-alcancereglasproductosmodal-1" tema="alcance de reglas en productos" bloques={AYUDA_ALCANCE_REGLAS_PRODUCTOS} />
         {loading ? (
           <Precarga variante="seccion" mensaje="Cargando ámbitos" />
         ) : (

@@ -12,6 +12,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { GobernanzaModuloDynamicMultiSelect } from '@/app/presentation/pages/admin/gobernanza/GobernanzaModuloDynamicMultiSelect';
 import { useInventarioEstadoOrdenCompraConfigModal } from './hooks/useInventarioEstadoOrdenCompraConfigModal';
 import type { InventarioEstadoOrdenCompraConfigModalProps } from './hooks/inventarioEstadoOrdenCompraConfigModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ESTADOS_ORDEN_COMPRA, AYUDA_TIPO_MOVIMIENTO_ESTADO } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { InventarioEstadoOrdenCompraConfigModalProps } from './hooks/inventarioEstadoOrdenCompraConfigModalTipos';
 
 export default function InventarioEstadoOrdenCompraConfigModal(props: InventarioEstadoOrdenCompraConfigModalProps): React.ReactElement {
@@ -51,6 +53,7 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
             {description}
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventarioestadoordencompraconfigmodal-1" tema="estados de orden de compra" bloques={AYUDA_ESTADOS_ORDEN_COMPRA} />
 
         {dominio === 'INVENTORY_LEDGER' ? (
           <div className="space-y-2">
@@ -254,6 +257,7 @@ export default function InventarioEstadoOrdenCompraConfigModal(props: Inventario
               <DialogTitle>Parametrizar tipo de movimiento–estado</DialogTitle>
               <DialogDescription>Seleccione un estado del catálogo y configure cómo participa en el flujo del tipo de movimiento actual.</DialogDescription>
             </DialogHeader>
+            <AyudaFlujo id="btn-ayuda-inventarioestadoordencompraconfigmodal-2" tema="tipo de movimiento y estado" bloques={AYUDA_TIPO_MOVIMIENTO_ESTADO} />
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Estado *</Label>

@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pencil,Plus,Save,Trash2,X } from 'lucide-react';
 import React from 'react';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_PRODUCTO } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { TipoProductoDraft } from '@/app/types/inventarioProductosPresentacion';
 
 
@@ -61,6 +63,7 @@ export default function InventarioTipoProductoModal({
             Crea, modifica o desactiva los tipos disponibles para clasificar productos.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariotipoproductomodal-1" tema="tipos de producto" bloques={AYUDA_TIPOS_PRODUCTO} />
 
         <div className="space-y-2">
           {tipos.length === 0 ? (

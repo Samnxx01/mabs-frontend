@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { etiquetaClasificacionConId } from '@/app/utils/tiposSecuenciaClasificacion';
 import { etiquetaTipo, VALOR_NUEVO_TIPO_MODAL, blankNuevoTipoDraft, blankClasificacionDraft } from '../hooks/ventaWompiSecuenciaModalTipos';
 import type { VentaWompiSecuenciaModalEstado } from '@/app/presentation/pages/admin/components/hooks/useVentaWompiSecuenciaModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPO_REFERENCIA } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Props = Pick<VentaWompiSecuenciaModalEstado, 'opcionesClasificacion' | 'tiposModalOpciones' | 'esNuevoTipoModal' | 'handleSeleccionTipoModal' | 'esEdicionMismoCodigo' | 'previewModalTipo' | 'registrarClasificacionPersonalizada' | 'guardarTipoDesdeModal' | 'nuevoTipoOpen' | 'setNuevoTipoOpen' | 'creandoTipo' | 'nuevoTipoDraft' | 'setNuevoTipoDraft' | 'tipoModalSeleccionado' | 'setTipoModalSeleccionado' | 'cargandoClasificaciones' | 'guardandoClasificacion' | 'agregarClasificacionOpen' | 'setAgregarClasificacionOpen' | 'nuevaClasificacionDraft' | 'setNuevaClasificacionDraft'>;
 
@@ -37,6 +39,7 @@ export function VentaTipoReferenciaDialog({ opcionesClasificacion, tiposModalOpc
                 : 'Define un tipo de secuencia de venta. El padre se guarda en facturacionSoporteDocumento.'}
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-tipo-referencia" tema="tipo de referencia" bloques={AYUDA_TIPO_REFERENCIA} />
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-0.5 sm:pr-1">
             <div className="space-y-2">
               <Label htmlFor="nuevo-tipo-selector">Nombre en selector *</Label>

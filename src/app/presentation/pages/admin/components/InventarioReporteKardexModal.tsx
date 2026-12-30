@@ -7,6 +7,8 @@ import { GovernedButton, INVENTORY_REPORT_ACTION_IDS } from '@/app/presentation/
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import InventarioReporteKardexEntrada from './InventarioReporteKardexEntrada';
 import { useInventarioReporteKardexModal } from './hooks/useInventarioReporteKardexModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_REPORTE_KARDEX } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 export type InventarioReporteKardexModalProps = {
   open: boolean;
@@ -48,6 +50,7 @@ export default function InventarioReporteKardexModal({
             {tieneReporte ? <Badge variant="outline">inventarioMovimiento · inventarioSaldo</Badge> : null}
           </DialogTitle>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventarioreportekardexmodal-1" tema="reporte kardex" bloques={AYUDA_REPORTE_KARDEX} />
 
         {loading ? (
           <Precarga variante="seccion" mensaje="Cargando reporte" />

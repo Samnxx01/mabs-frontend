@@ -10,6 +10,8 @@ import { reglasContablesUi } from '../reglas-contables/reglasContablesUi';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { nombreBancoVisible } from '@/app/utils/nombreBanco';
 import { useMetodoPagoFormSubmodal } from '../hooks/useMetodoPagoFormSubmodal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_METODO_PAGO } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Props = {
   open: boolean;
@@ -48,6 +50,7 @@ export default function MetodoPagoFormSubmodal({
             Defina el método y a qué medio de pago DIAN (Lista 15A) mapea para la factura electrónica.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-metodo-pago" tema="método de pago" bloques={AYUDA_METODO_PAGO} />
         <BloqueoFormularioAviso estado={bloqueo} />
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">

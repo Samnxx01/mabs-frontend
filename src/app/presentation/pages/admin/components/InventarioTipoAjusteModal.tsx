@@ -13,6 +13,8 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import InventarioTipoAjusteFormSubmodal from './inventario-ajuste/InventarioTipoAjusteFormSubmodal';
 import { catalogoAjusteUi } from './inventario-ajuste/inventarioAjusteCatalogStyles';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_AJUSTE } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 type InventarioTipoAjusteModalProps = {
   open: boolean;
@@ -49,6 +51,7 @@ export default function InventarioTipoAjusteModal({
               Catálogo de tipos con dirección de entrada o salida en kardex. Solo comprobantes APROBADOS y confirmados al solicitar ajustes.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventariotipoajustemodal-1" tema="tipos de ajuste" bloques={AYUDA_TIPOS_AJUSTE} />
 
           <div className={catalogoAjusteUi.tableWrap}>
             <Table>

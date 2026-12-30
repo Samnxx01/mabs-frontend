@@ -14,6 +14,8 @@ import { EstadoReseteoSecuenciaPanel } from '@/app/presentation/components/billi
 import { AuditoriaReseteosDialog } from '@/app/presentation/components/billing/AuditoriaReseteosDialog';
 import type { VentaWompiSecuenciaModalEstado } from '@/app/presentation/pages/admin/components/hooks/useVentaWompiSecuenciaModal';
 import type { Props as PropsDelComponente } from '@/app/presentation/pages/admin/components/hooks/ventaWompiSecuenciaModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_SECUENCIAS_VENTA } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Props = Pick<VentaWompiSecuenciaModalEstado, 'realtimeConnected' | 'metaTipo' | 'sinTiposConfigurados' | 'codigoSeleccionadoFormulario' | 'sinTipoSeleccionado' | 'tipoLimite' | 'conLimite' | 'esProductosContador' | 'tipoSeleccionado' | 'etiquetaSeleccionada' | 'codigoActivo' | 'prefijoTipo' | 'filasResumen' | 'exportarParametrizacion' | 'loadConfig' | 'handleCambioTipoReferencia' | 'abrirModalTipo' | 'capacidadPorDigitos' | 'maxRegistrosEfectivo' | 'contadorUltimo' | 'siguienteEfectivo' | 'emisionesHistoricas' | 'preview' | 'ejecutarRecalcularTodos' | 'limiteAlcanzado' | 'disponibles' | 'save' | 'codigoSecuencia' | 'loading' | 'setLoading' | 'saving' | 'reseteando' | 'setResetConfirmOpen' | 'setResetTodosConfirmOpen' | 'procesandoTodos' | 'creandoTipo' | 'catalogoDocumentos' | 'tiposEnriquecidos' | 'config' | 'setConfig'> & Pick<PropsDelComponente, 'open' | 'onOpenChange' | 'codigoRestringido'>;
 
@@ -64,6 +66,7 @@ export function VentaSecuenciasDialog(props: Props) {
               empieza un ciclo nuevo (contador 0, próximo 1). La factura electrónica solo se resetea al cumplir su ciclo.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-secuencias-venta" tema="secuencias de venta" bloques={AYUDA_SECUENCIAS_VENTA} />
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-0.5 sm:pr-1">
             {filasResumen.length > 0 ? (

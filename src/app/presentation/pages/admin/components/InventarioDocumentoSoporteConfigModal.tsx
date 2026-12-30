@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useInventarioDocumentoSoporteConfigModal } from './hooks/useInventarioDocumentoSoporteConfigModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CONFIG_DOCUMENTO_SOPORTE } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 export type { DocumentoSoporteTipoConfig } from '@/app/types/inventario/documentoSoporte';
 
 export { formatDocNumero, labelDocumentoSoporte, nextDocNumero, consumeDocNumero };
@@ -48,6 +50,7 @@ export default function InventarioDocumentoSoporteConfigModal({
             Define el tipo (código), prefijo y secuencia por documento. Activos: {activeCount}/{rows.length || 0}
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-config-documento-soporte" tema="documento soporte" bloques={AYUDA_CONFIG_DOCUMENTO_SOPORTE} />
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">

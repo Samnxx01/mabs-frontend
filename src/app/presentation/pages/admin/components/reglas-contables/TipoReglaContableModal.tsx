@@ -8,6 +8,8 @@ import { reglasContablesUi } from './reglasContablesUi';
 import AuditoriaResumenCell from './AuditoriaResumenCell';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { useTipoReglaContableModal } from './hooks/useTipoReglaContableModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_REGLA_CONTABLE } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 export type TipoReglaContableModalProps = {
   open: boolean;
@@ -46,6 +48,7 @@ export default function TipoReglaContableModal({
               Parametrice IVA, retenciones, márgenes y demás tipos usados al crear reglas.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-tiporeglacontablemodal-1" tema="tipos de regla contable" bloques={AYUDA_TIPOS_REGLA_CONTABLE} />
           <div className={reglasContablesUi.tableWrap}>
             <Table>
               <TableHeader>

@@ -11,6 +11,8 @@ import InventarioReporteKardexEntrada from './InventarioReporteKardexEntrada';
 import { textoUsuarioAuditoria } from '@/app/presentation/pages/admin/utils/ordenCompraIdUtils';
 import { useInventarioComprobanteEntradaVistaModal } from './hooks/useInventarioComprobanteEntradaVistaModal';
 import { moneyCo, formatQty, formatDateTimeCo, InventarioComprobanteEntradaVistaModalProps } from './hooks/inventarioComprobanteEntradaVistaModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_COMPROBANTE_ENTRADA, AYUDA_ANULAR_COMPROBANTE_ENTRADA } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { InventarioComprobanteEntradaVistaModalProps } from './hooks/inventarioComprobanteEntradaVistaModalTipos';
 
 export default function InventarioComprobanteEntradaVistaModal(props: InventarioComprobanteEntradaVistaModalProps): React.ReactElement {
@@ -110,6 +112,7 @@ export default function InventarioComprobanteEntradaVistaModal(props: Inventario
             Consulta del comprobante de entrada, líneas recibidas y movimiento en kardex.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariocomprobanteentradavistamodal-1" tema="comprobante de entrada" bloques={AYUDA_COMPROBANTE_ENTRADA} />
 
         {loading ? (
           <Precarga variante="seccion" mensaje="Cargando comprobante" />
@@ -310,6 +313,7 @@ export default function InventarioComprobanteEntradaVistaModal(props: Inventario
                 podrá regenerarlo reutilizando la misma secuencia y los mismos items.
               </DialogDescription>
             </DialogHeader>
+            <AyudaFlujo id="btn-ayuda-inventariocomprobanteentradavistamodal-2" tema="anular comprobante de entrada" bloques={AYUDA_ANULAR_COMPROBANTE_ENTRADA} />
             <textarea
               value={justificacionAnulacion}
               onChange={(event) => setJustificacionAnulacion(event.target.value)}

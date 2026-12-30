@@ -16,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { catalogoAjusteUi } from './inventarioAjusteCatalogStyles';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CAUSAL_AJUSTE_FORM } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 type InventarioCausalAjusteFormSubmodalProps = {
   open: boolean;
@@ -52,6 +54,7 @@ export default function InventarioCausalAjusteFormSubmodal({
               : 'Registra una causal dinámica y relaciónala con un tipo de movimiento activo.'}
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariocausalajusteformsubmodal-1" tema="causal de ajuste" bloques={AYUDA_CAUSAL_AJUSTE_FORM} />
         <BloqueoFormularioAviso estado={bloqueo} />
 
         <div className={`${catalogoAjusteUi.section} p-3 sm:p-4`}>

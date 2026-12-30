@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CampoInput } from '@/app/presentation/components/compras/CompraUi';
 import type { useTurnoPosElectronico } from '@/app/hooks/pos/useTurnoPosElectronico';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CIERRE_TURNO } from '@/app/presentation/components/ayuda/contenidos/ayudaCajasPos';
 
 const cop = (n: number): string => `$ ${n.toLocaleString('es-CO')}`;
 
@@ -19,6 +21,7 @@ export default function CierreTurnoPosElectronicoDialog({ t }: { t: ReturnType<t
     <Dialog open={t.cierre.abierto} onOpenChange={(abierto) => t.setCierre((c) => ({ ...c, abierto }))}>
       <DialogContent>
         <DialogHeader><DialogTitle>Cerrar turno</DialogTitle></DialogHeader>
+        <AyudaFlujo id="btn-ayuda-cierre-turno-pos-e" tema="cierre de turno" bloques={AYUDA_CIERRE_TURNO} />
         <div className="space-y-3 text-sm">
           <p className="flex justify-between"><span>Base</span><span>{cop(turno.apertura.baseEfectivo)}</span></p>
           {turno.saldoOculto ? <p className="text-muted-foreground">Arqueo ciego: cuente el efectivo y digite el valor.</p> : (

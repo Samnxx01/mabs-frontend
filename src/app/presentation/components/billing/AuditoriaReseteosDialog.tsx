@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuditoriaReseteos } from '@/app/hooks/billing/useAuditoriaReseteos';
 import { ETIQUETA_AMBIENTE } from '@/app/utils/billing/estadoReseteoSecuencia';
 import { formatearFechaHoraColombia } from '@/app/utils/fechaColombia';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_AUDITORIA_RESETEOS } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 interface Props {
   open: boolean;
@@ -28,6 +30,7 @@ export function AuditoriaReseteosDialog({ open, onOpenChange, tipos }: Props): R
           <DialogTitle>Auditoría de reseteos</DialogTitle>
           <DialogDescription>Cada reseteo de una secuencia de venta: quién, cuándo, en qué número iba y cuántas emisiones se archivaron.</DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-auditoria-reseteos" tema="auditoría de reseteos" bloques={AYUDA_AUDITORIA_RESETEOS} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor="auditoria-reseteos-tipo" className="font-medium">Tipo</label>
           <select

@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { PedidoAprobado } from '@/app/services/carritoService';
 import { estadoAnulacion } from '@/app/utils/carrito/anulacionFactura';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ANULAR_FACTURA } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 interface Props {
   pedido: PedidoAprobado | null;
@@ -30,6 +32,7 @@ export function PedidosAnularFacturaDialog({ pedido, motivo, anulando, onMotivo,
           <DialogTitle className="flex items-center gap-2"><Ban className="h-5 w-5" />Anular factura {pedido?.invoiceNumber || ''}</DialogTitle>
           <DialogDescription>{estado?.aviso}</DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-anular-factura" tema="anular factura" bloques={AYUDA_ANULAR_FACTURA} />
         {estado?.requiereNotaCredito ? (
           <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Esta factura existe ante la DIAN. Para corregirla cree una nota crédito electrónica; la anulación interna no está permitida.</p>
         ) : (

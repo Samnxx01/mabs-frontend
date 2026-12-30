@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { usePeriodicidadesLibroFiscal } from './hooks/usePeriodicidadesLibroFiscal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_LIBRO_FISCAL_PERIODICIDADES } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 type Props = {
   open: boolean;
@@ -29,6 +31,7 @@ export default function InventarioLibroFiscalPeriodicidadesModal({
         <DialogHeader>
           <DialogTitle>Periodicidades de {libro?.codigo || 'libro fiscal'}</DialogTitle>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariolibrofiscalperiodicidadesmodal-1" tema="periodicidades de libro fiscal" bloques={AYUDA_LIBRO_FISCAL_PERIODICIDADES} />
 
         <div className="grid gap-3 md:grid-cols-[1fr_1.4fr_auto]">
           <div className="space-y-2">

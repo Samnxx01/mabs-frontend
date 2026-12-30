@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ReciboEfectivoVista } from '@/app/utils/carrito/reciboEfectivo';
 import { money } from '../hooks/ventaManualModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_RECIBO_EFECTIVO } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 interface Props {
   recibo: ReciboEfectivoVista | null;
@@ -24,6 +26,7 @@ export default function ReciboEfectivoDialog({ recibo, onCerrar, onCopiarToken }
           <DialogTitle className="flex items-center gap-2"><HandCoins className="h-5 w-5" />Venta en efectivo confirmada</DialogTitle>
           <DialogDescription>{recibo?.facturaId ? `Factura ${recibo.facturaId} creada y Kardex descontado.` : 'Venta pagada procesada.'}</DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-recibo-efectivo" tema="venta en efectivo" bloques={AYUDA_RECIBO_EFECTIVO} />
         {recibo ? (
           <div className="space-y-4">
             <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-center">

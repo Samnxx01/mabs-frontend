@@ -10,6 +10,8 @@ import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { reglasContablesUi } from './reglasContablesUi';
 import { useCatalogoCodigosDianModal } from './hooks/useCatalogoCodigosDianModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CODIGOS_DIAN } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 type Props = {
   open: boolean;
@@ -45,6 +47,7 @@ export default function CatalogoCodigosDianModal({ open, onOpenChange }: Props):
             (retención) al total — las reglas contables lo heredan al seleccionarlo.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-catalogocodigosdianmodal-1" tema="códigos DIAN" bloques={AYUDA_CODIGOS_DIAN} />
 
         <div className="space-y-4">
           <div className="flex justify-end">

@@ -15,6 +15,8 @@ import InventarioFormulariosTenantModal from './InventarioFormulariosTenantModal
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { useConfigInventario } from './hooks/useConfigInventario';
 import { ConfigInventarioProps } from './hooks/configInventarioTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TARJETA_INVENTARIO, AYUDA_METODO_VALUACION } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 export default function ConfigInventario(props: ConfigInventarioProps): React.ReactElement {
   const { saving, onNavigateTab } = props;
@@ -306,6 +308,7 @@ export default function ConfigInventario(props: ConfigInventarioProps): React.Re
               <code className="rounded bg-muted px-1 text-xs">PUT /api/inventario/config/tarjetas/:id</code>
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-configinventario-1" tema="tarjeta de inventario" bloques={AYUDA_TARJETA_INVENTARIO} />
           {editarTarjetaForm ? (
             <div className="grid gap-4 py-2">
               <div className="space-y-2">
@@ -552,6 +555,7 @@ export default function ConfigInventario(props: ConfigInventarioProps): React.Re
               Opciones desde el servidor (GET). Al guardar se aplica con PUT.
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-configinventario-3" tema="método de valuación" bloques={AYUDA_METODO_VALUACION} />
           <div className="space-y-3 py-2">
             <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
               <div className="space-y-2">

@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { reglasContablesUi } from './reglasContablesUi';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { useTarifaReglaContableFormSubmodal } from './hooks/useTarifaReglaContableFormSubmodal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TARIFAS_REGLA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 type Props = {
   open: boolean;
@@ -43,6 +45,7 @@ export default function TarifaReglaContableFormSubmodal({
             Porcentajes predefinidos (IVA 19%, margen 30%, etc.) asociables a un ámbito del catálogo.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-tarifareglacontableformsubmodal-1" tema="tarifa" bloques={AYUDA_TARIFAS_REGLA} />
         <BloqueoFormularioAviso estado={bloqueo} />
         <div className={reglasContablesUi.section}>
           <div className="space-y-2">

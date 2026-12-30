@@ -11,6 +11,8 @@ import InventarioDocumentoSoporteConfigModal from './InventarioDocumentoSoporteC
 import { labelDocumentoSoporte } from '@/app/services/inventario/documentoSoporteNumeracion';
 import { useInventarioComprobanteEntradaParamModal } from './hooks/useInventarioComprobanteEntradaParamModal';
 import { InventarioComprobanteEntradaParamModalProps, USO_TIPO_CATALOGO } from './hooks/inventarioComprobanteEntradaParamModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_PARAM_COMPROBANTE_ENTRADA } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export { buildRecepcionItems, ordenCompraTienePendienteRecepcion } from './hooks/inventarioComprobanteEntradaParamModalTipos';
 export type { InventarioComprobanteEntradaParamValues, InventarioComprobanteEntradaParamModalProps } from './hooks/inventarioComprobanteEntradaParamModalTipos';
 
@@ -70,6 +72,7 @@ export default function InventarioComprobanteEntradaParamModal(props: Inventario
             </Button>
           </div>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariocomprobanteentradaparammodal-1" tema="comprobante de entrada" bloques={AYUDA_PARAM_COMPROBANTE_ENTRADA} />
 
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

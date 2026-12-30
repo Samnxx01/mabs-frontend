@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import BloqueoFormularioAviso from '@/app/presentation/components/admin/BloqueoFormularioAviso';
 import { useTipoReglaVentaFormSubmodal } from './hooks/useTipoReglaVentaFormSubmodal';
 import AlcanceFormularioCampos from '@/app/presentation/components/common/AlcanceFormularioCampos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_REGLA_VENTA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 type Props = {
   open: boolean;
@@ -49,6 +51,7 @@ export default function TipoReglaVentaFormSubmodal({
             en cada producto al marcar la regla de venta correspondiente.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-tiporeglaventaformsubmodal-1" tema="tipo de regla de venta" bloques={AYUDA_TIPOS_REGLA_VENTA} />
         <BloqueoFormularioAviso estado={bloqueo} />
         <div className="space-y-3">
           {alcance.puedeParametrizar && <AlcanceFormularioCampos value={draft} opciones={alcance.opciones}

@@ -23,6 +23,8 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import InventarioCausalAjusteFormSubmodal from './inventario-ajuste/InventarioCausalAjusteFormSubmodal';
 import { catalogoAjusteUi } from './inventario-ajuste/inventarioAjusteCatalogStyles';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CAUSALES_AJUSTE } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 type InventarioCausalAjusteModalProps = {
   open: boolean;
@@ -63,6 +65,7 @@ export default function InventarioCausalAjusteModal({
               {description}
             </DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventariocausalajustemodal-1" tema="causales de ajuste" bloques={AYUDA_CAUSALES_AJUSTE} />
 
           <div className={`${catalogoAjusteUi.tableWrap} hidden md:block`}>
             <Table>

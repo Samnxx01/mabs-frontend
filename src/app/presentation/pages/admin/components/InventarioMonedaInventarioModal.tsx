@@ -22,6 +22,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_MONEDA_INVENTARIO, AYUDA_VISOR_CONVERSIONES } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 export type InventarioMonedaInventarioModalProps = {
   open: boolean;
@@ -66,6 +68,7 @@ export default function InventarioMonedaInventarioModal({
             Define la moneda operativa y registra conversiones monetarias para compras, costos e inventario.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariomonedainventariomodal-1" tema="moneda de inventario" bloques={AYUDA_MONEDA_INVENTARIO} />
 
         <div className="flex justify-end">
           <Button
@@ -172,6 +175,7 @@ export default function InventarioMonedaInventarioModal({
                 Registros asociados a la configuracion de moneda de inventario.
               </DialogDescription>
             </DialogHeader>
+            <AyudaFlujo id="btn-ayuda-inventariomonedainventariomodal-2" tema="conversiones" bloques={AYUDA_VISOR_CONVERSIONES} />
             <div className="rounded-md border border-border bg-card">
               <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
                 <p className="text-sm font-medium">Conversiones parametrizadas</p>

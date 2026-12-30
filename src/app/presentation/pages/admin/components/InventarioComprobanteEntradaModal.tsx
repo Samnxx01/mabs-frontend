@@ -16,6 +16,8 @@ import { Ban,CheckCircle2,FileText,Loader2 } from 'lucide-react';
 import React from 'react';
 import InventarioReporteKardexEntrada from './InventarioReporteKardexEntrada';
 import { useInventarioComprobanteEntradaModal } from './hooks/useInventarioComprobanteEntradaModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_COMPROBANTE_ENTRADA, AYUDA_ANULAR_COMPROBANTE_ENTRADA } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { DocumentoSoporte } from '@/app/types/inventarioProductosPresentacion';
 
 export type ComprobanteEntradaPrintFooterConfig = PrintDocumentFooterConfig;
@@ -85,6 +87,7 @@ export default function InventarioComprobanteEntradaModal({
             Detalle del comprobante de entrada físico vinculado a la orden de compra.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariocomprobanteentradamodal-1" tema="comprobante de entrada" bloques={AYUDA_COMPROBANTE_ENTRADA} />
 
         {!dataUi || !orden ? (
           <div className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
@@ -256,6 +259,7 @@ export default function InventarioComprobanteEntradaModal({
                 Indique la justificacion. Si existen movimientos de kardex se crearán reversiones independientes; si no existen, solo cambia el estado.
               </DialogDescription>
             </DialogHeader>
+            <AyudaFlujo id="btn-ayuda-inventariocomprobanteentradamodal-2" tema="anular comprobante de entrada" bloques={AYUDA_ANULAR_COMPROBANTE_ENTRADA} />
             <textarea
               value={justificacionAnulacion}
               onChange={(event) => setJustificacionAnulacion(event.target.value)}

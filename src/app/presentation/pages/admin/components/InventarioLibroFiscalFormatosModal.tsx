@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useFormatosLibroFiscal } from './hooks/useFormatosLibroFiscal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_LIBRO_FISCAL_FORMATOS } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 
 type Props = {
   open: boolean;
@@ -29,6 +31,7 @@ export default function InventarioLibroFiscalFormatosModal({
         <DialogHeader>
           <DialogTitle>Formatos de {libro?.codigo || 'libro fiscal'}</DialogTitle>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariolibrofiscalformatosmodal-1" tema="formatos de libro fiscal" bloques={AYUDA_LIBRO_FISCAL_FORMATOS} />
 
         <div className="grid gap-3 md:grid-cols-[1fr_1.4fr_auto]">
           <div className="space-y-2">

@@ -12,6 +12,8 @@ import { type PosMedioPago } from '@/app/services/posService';
 import { usePosMostrador } from './hooks/usePosMostrador';
 import { cambioPos, cantidadDigitadaPos, precioDigitadoPos } from '@/app/services/pos/cobroPos';
 import { MEDIOS, SELECT_CLS, cop } from './hooks/posMostradorTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_CIERRE_TURNO } from '@/app/presentation/components/ayuda/contenidos/ayudaCajasPos';
 
 export default function PosMostrador() {
   const {
@@ -227,6 +229,7 @@ export default function PosMostrador() {
       <Dialog open={cierreOpen} onOpenChange={setCierreOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Cerrar turno</DialogTitle></DialogHeader>
+          <AyudaFlujo id="btn-ayuda-cierre-turno-pos" tema="cierre de turno" bloques={AYUDA_CIERRE_TURNO} />
           <div className="space-y-3 text-sm">
             <div className="flex justify-between"><span>Base</span><span>{cop(turno.apertura.baseEfectivo)}</span></div>
             {turno.saldoOculto ? (

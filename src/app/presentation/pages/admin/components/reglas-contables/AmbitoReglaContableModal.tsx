@@ -8,6 +8,8 @@ import { reglasContablesUi } from './reglasContablesUi';
 import AuditoriaResumenCell from './AuditoriaResumenCell';
 import AuditoriaCrudButton from '@/app/presentation/components/auditoria/AuditoriaCrudButton';
 import { useAmbitoReglaContableModal } from './hooks/useAmbitoReglaContableModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_AMBITOS_REGLA } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 export type AmbitoReglaContableModalProps = {
   open: boolean;
@@ -54,6 +56,7 @@ export default function AmbitoReglaContableModal({
             </DialogTitle>
             <DialogDescription className={reglasContablesUi.description}>{description}</DialogDescription>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-ambitoreglacontablemodal-1" tema="ámbitos" bloques={AYUDA_AMBITOS_REGLA} />
 
           <div className={reglasContablesUi.tableWrap}>
             <Table>

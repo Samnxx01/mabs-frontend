@@ -7,6 +7,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { reglasContablesUi } from './reglas-contables/reglasContablesUi';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_REGLAS_CONTABLES } from '@/app/presentation/components/ayuda/contenidos/ayudaContabilidad';
 
 type ReglasContablesModalProps = {
   open: boolean;
@@ -38,6 +40,7 @@ export default function ReglasContablesModal({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className={reglasContablesUi.description}>{description}</DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-reglascontablesmodal-1" tema="reglas contables" bloques={AYUDA_REGLAS_CONTABLES} />
         <ReglasContablesParametrizacion
           embedded
           saving={saving}

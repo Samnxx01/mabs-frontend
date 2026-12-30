@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useInventarioOrdenCompraModal } from './hooks/useInventarioOrdenCompraModal';
 import { moneyCo, topeDescuentoLinea, calcSubtotalLinea, calcTotalLinea, getProveedorId, InventarioOrdenCompraModalProps } from './hooks/inventarioOrdenCompraModalTipos';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ORDEN_COMPRA } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { InventarioOrdenCompraModalProps } from './hooks/inventarioOrdenCompraModalTipos';
 
 export default function InventarioOrdenCompraModal(props: InventarioOrdenCompraModalProps): React.ReactElement {
@@ -132,6 +134,7 @@ export default function InventarioOrdenCompraModal(props: InventarioOrdenCompraM
               </div>
             ) : null}
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-inventarioordencompramodal-1" tema="orden de compra" bloques={AYUDA_ORDEN_COMPRA} />
 
           <div className="min-h-0 w-full flex-1 space-y-4 overflow-x-hidden overflow-y-scroll overscroll-y-contain pr-1 [-webkit-overflow-scrolling:touch] [touch-action:pan-y]">
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">

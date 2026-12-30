@@ -16,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
 import { Pencil,Save,Trash2 } from 'lucide-react';
 import React from 'react';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_TIPOS_MOVIMIENTO } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { TipoMovimientoDraft } from '@/app/types/inventarioProductosPresentacion';
 
 
@@ -65,6 +67,7 @@ export default function InventarioTipoMovimientoModal({
             Crea tipos de entrada o salida que luego quedan relacionados al movimiento del kardex.
           </DialogDescription>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariotipomovimientomodal-1" tema="tipos de movimiento" bloques={AYUDA_TIPOS_MOVIMIENTO} />
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">

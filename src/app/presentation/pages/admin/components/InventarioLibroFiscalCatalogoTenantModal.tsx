@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useInventarioLibroFiscalCatalogoTenantModal, type CatalogoTenantModo } from './hooks/useInventarioLibroFiscalCatalogoTenantModal';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_LIBRO_FISCAL_CATALOGO } from '@/app/presentation/components/ayuda/contenidos/ayudaInventario';
 export type { CatalogoTenantModo } from './hooks/useInventarioLibroFiscalCatalogoTenantModal';
 
 type Props = {
@@ -45,6 +47,7 @@ export default function InventarioLibroFiscalCatalogoTenantModal({
         <DialogHeader>
           <DialogTitle>{titulos[modo]}</DialogTitle>
         </DialogHeader>
+        <AyudaFlujo id="btn-ayuda-inventariolibrofiscalcatalogotenantmodal-1" tema="catálogo de libros fiscales" bloques={AYUDA_LIBRO_FISCAL_CATALOGO} />
 
         <div className="grid gap-3 md:grid-cols-[1fr_1.4fr_auto]">
           <div className="space-y-2">

@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_VISTA_FACTURA } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Props = Pick<PedidosAprobadosCarritoEstado, 'facturaPreview' | 'setFacturaPreview'>;
 
@@ -30,6 +32,7 @@ export function PedidosFacturaPreviewDialog({ facturaPreview, setFacturaPreview 
               ) : null}
             </div>
           </DialogHeader>
+          <AyudaFlujo id="btn-ayuda-vista-factura" tema="vista de la factura" bloques={AYUDA_VISTA_FACTURA} />
           {facturaPreview ? (
             <iframe
               className="min-h-0 w-full flex-1 rounded-md border bg-card"

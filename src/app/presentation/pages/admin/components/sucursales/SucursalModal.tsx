@@ -10,6 +10,7 @@ import { useSucursalModal } from '../hooks/useSucursalModal';
 import SeleccionMultiple from '../cajas/SeleccionMultiple';
 import { aInputFecha, deInputFecha } from '../cajas/cajasUtils';
 import { CAMPOS_TEXTO_SUCURSAL } from './sucursalUtils';
+import AyudaSucursal from './AyudaSucursal';
 
 type Props = { sucursal: Sucursal | null; bodegas: { id: string; nombre: string }[]; onClose: () => void; onSaved: () => Promise<void> };
 
@@ -23,6 +24,7 @@ export default function SucursalModal({ sucursal, bodegas, onClose, onSaved }: P
         <DialogHeader>
           <DialogTitle>{sucursal ? `${sucursal.codigo}: nueva versión (${sucursal.version + 1})` : 'Nueva sucursal'}</DialogTitle>
         </DialogHeader>
+        <AyudaSucursal id="btn-ayuda-sucursal" />
         {m.error ? <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{m.error}</div> : null}
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">

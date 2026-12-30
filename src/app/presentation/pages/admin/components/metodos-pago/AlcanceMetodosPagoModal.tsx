@@ -4,6 +4,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 import { useAlcanceMetodosPago } from '../hooks/useAlcanceMetodosPago';
+import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
+import { AYUDA_ALCANCE_METODOS_PAGO } from '@/app/presentation/components/ayuda/contenidos/ayudaFacturacion';
 
 type Props = { open: boolean; onClose: () => void; onSaved: () => void };
 export default function AlcanceMetodosPagoModal({ open, onClose, onSaved }: Props) {
@@ -13,6 +15,7 @@ export default function AlcanceMetodosPagoModal({ open, onClose, onSaved }: Prop
       <DialogHeader><DialogTitle>Dar alcance SA / TG</DialogTitle>
         <DialogDescription>DIOS raíz aplica los tenants seleccionados a los métodos de pago y catálogos existentes y futuros, aunque tengan otro propietario. Conserva sus estados y propietarios.</DialogDescription>
       </DialogHeader>
+      <AyudaFlujo id="btn-ayuda-alcance-metodos-pago" tema="alcance de métodos de pago" bloques={AYUDA_ALCANCE_METODOS_PAGO} />
       <div className="max-h-72 overflow-y-auto space-y-3">
         {!loading && !puedeParametrizar && <p className="text-sm">Solo DIOS con tenant raíz puede parametrizar el alcance.</p>}
         {loading ? <Precarga variante="seccion" mensaje="Cargando tenants" /> : errorCarga ? <p>No se pudo cargar el alcance. Cierra y vuelve a abrir.</p> : tenants.map((tenant) => <label key={tenant.tenantId} className="flex items-center gap-3">
