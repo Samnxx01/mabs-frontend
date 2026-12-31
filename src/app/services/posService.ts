@@ -97,6 +97,17 @@ export interface PosVentaResultado {
   duplicada: boolean;
 }
 
+/**
+ * El backend camufla los ids: en las respuestas `_id` llega como `iud` (id público). Cajas y turnos se usan por `_id`
+ * en todo el POS, así que se normalizan aquí; el backend traduce el id público de vuelta en rutas y body.
+ * EN: Responses expose `iud` instead of `_id`; normalize POS registers and shifts.
+ */
+const conId = <T extends { _id?: string }>(fila: T): T => {
+  const crudo = fila as T & { iud?: string };
+  return { ...fila, _id: String(crudo._id ?? crudo.iud ?? '') };
+};
+const conIdONulo = <T extends { _id?: string }>(fila: T | null | undefined): T | null => (fila ? conId(fila) : null);
+
 interface ApiEnvelope<T> {
   ok: boolean;
   data: T;
@@ -124,33 +135,33 @@ export const posService = {
 
   async listarCajas(): Promise<PosCaja[]> {
     const r: ApiEnvelope<PosCaja[]> = await apiFetch('/api/pos/cajas', { method: 'GET' });
-    return r.data;
+    return (r.data ?? []).map(conId);
   },
 
   /** Alta de caja: la sucursal es obligatoria y la bodega debe estar relacionada con ella (validado en backend). */
   async crearCaja(body: { codigo: string; nombre: string; bodegaId: string; sucursalCodigo: string }): Promise<PosCaja> {
     const r: ApiEnvelope<PosCaja> = await apiFetch('/api/pos/cajas', { method: 'POST', body, headers: cabeceraTenantObjetivoCajas() });
-    return r.data;
+    return conId(r.data);
   },
 
   async miTurno(): Promise<PosTurno | null> {
     const r: ApiEnvelope<PosTurno | null> = await apiFetch('/api/pos/turnos/mi-turno', { method: 'GET' });
-    return r.data;
+    return conIdONulo(r.data);
   },
 
   async obtenerTurno(id: string): Promise<PosTurno> {
     const r: ApiEnvelope<PosTurno> = await apiFetch(`/api/pos/turnos/${id}`, { method: 'GET' });
-    return r.data;
+    return conId(r.data);
   },
 
   async abrirTurno(body: { cajaId: string; baseEfectivo: number }): Promise<PosTurno> {
     const r: ApiEnvelope<PosTurno> = await apiFetch('/api/pos/turnos/abrir', { method: 'POST', body });
-    return r.data;
+    return conId(r.data);
   },
 
   async cerrarTurno(id: string, body: { efectivoContado: number; observacion?: string }): Promise<PosTurno> {
     const r: ApiEnvelope<PosTurno> = await apiFetch(`/api/pos/turnos/${id}/cerrar`, { method: 'POST', body });
-    return r.data;
+    return conId(r.data);
   },
 
   async buscarProducto(q: string, cajaId: string): Promise<PosProductoBusqueda> {

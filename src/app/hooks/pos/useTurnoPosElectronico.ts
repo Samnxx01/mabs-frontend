@@ -20,7 +20,7 @@ export function useTurnoPosElectronico() {
   const [cierre, setCierre] = useState({ abierto: false, contado: '', observacion: '' });
   const [ocupado, setOcupado] = useState(false);
   /** Regla consultada y la caja a la que pertenece: si el cajero cambia de caja deja de aplicarse sola. */
-  const [reglaConsultada, setReglaConsultada] = useState<{ cajaId: string; regla: ReglaAperturaPos } | null>(null);
+  const [reglaConsultada, setReglaConsultada] = useState<{ cajaId: string; regla: ReglaAperturaPos | null; error: string } | null>(null);
 
   const leer = useCallback((): Promise<void> => Promise.all([posService.listarCajas(), posService.miTurno()])
     .then(([cs, t]) => { setCajas(cs); setTurno(t); })
@@ -41,13 +41,19 @@ export function useTurnoPosElectronico() {
     posService.reglasApertura(cajaId)
       .then((regla) => {
         if (!vigente) return;
-        setReglaConsultada({ cajaId, regla });
+        setReglaConsultada({ cajaId, regla, error: '' });
         setApertura((a) => ({ ...a, base: baseSugerida(regla, a.base) }));
       })
-      .catch(() => { /* Sin la consulta, el backend igual valida la base al abrir el turno. */ });
+      // Sin la consulta el backend igual valida la base al abrir; se muestra el motivo para poder corregirlo
+      // (por ejemplo, 403 si la API no está vinculada a la vista).
+      .catch((e: unknown) => { if (vigente) setReglaConsultada({ cajaId, regla: null, error: extractApiErrorMessage(e) }); });
     return () => { vigente = false; };
   }, [apertura.cajaId]);
-  const reglaApertura = reglaConsultada?.cajaId === apertura.cajaId ? reglaConsultada.regla : null;
+  const consultaVigente = reglaConsultada?.cajaId === apertura.cajaId ? reglaConsultada : null;
+  const reglaApertura = consultaVigente?.regla ?? null;
+  const errorReglaApertura = consultaVigente?.error
+    ? `No se pudo consultar la regla de base de la política (${consultaVigente.error}). El servidor la valida igual al abrir el turno.`
+    : '';
   const textoApertura = textoReglaApertura(reglaApertura);
   const baseBloqueada = reglaApertura?.baseModo === 'FIJA' && reglaApertura.baseFija !== null;
 
@@ -99,7 +105,7 @@ export function useTurnoPosElectronico() {
   }, [turno, ocupado, cierre, leer]);
 
   return {
-    cargando, cajasLibres, turno, cajaDelTurno, efectivoEsperado, apertura, setApertura, abrirTurno, textoApertura, baseBloqueada,
+    cargando, cajasLibres, turno, cajaDelTurno, efectivoEsperado, apertura, setApertura, abrirTurno, textoApertura, baseBloqueada, errorReglaApertura,
     cierre, setCierre, abrirCierre, cerrarTurno, ocupado, refrescarTurno,
   };
 }

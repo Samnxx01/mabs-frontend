@@ -22,6 +22,7 @@ export default function AperturaTurnoPosElectronico({ t }: { t: ReturnType<typeo
         <CampoInput etiqueta="Base de efectivo" tipo="number" valor={t.apertura.base} deshabilitado={t.baseBloqueada}
           onCambio={(base) => t.setApertura((a) => ({ ...a, base }))} />
         {t.textoApertura ? <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">{t.textoApertura}</p> : null}
+        {t.errorReglaApertura ? <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{t.errorReglaApertura}</p> : null}
         <Button className="w-full" disabled={!t.apertura.cajaId || t.ocupado} onClick={() => { void t.abrirTurno(); }}>Abrir turno</Button>
       </CardContent>
     </Card>
