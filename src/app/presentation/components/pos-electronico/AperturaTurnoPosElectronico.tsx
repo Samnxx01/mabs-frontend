@@ -19,7 +19,9 @@ export default function AperturaTurnoPosElectronico({ t }: { t: ReturnType<typeo
       <CardContent className="space-y-4">
         <CampoSelect etiqueta="Caja" valor={t.apertura.cajaId} opciones={opciones} onCambio={(cajaId) => t.setApertura((a) => ({ ...a, cajaId }))} />
         {opciones.length === 0 ? <p className="text-xs text-muted-foreground">No hay cajas libres. Cree una caja o cierre el turno que la ocupa.</p> : null}
-        <CampoInput etiqueta="Base de efectivo" tipo="number" valor={t.apertura.base} onCambio={(base) => t.setApertura((a) => ({ ...a, base }))} />
+        <CampoInput etiqueta="Base de efectivo" tipo="number" valor={t.apertura.base} deshabilitado={t.baseBloqueada}
+          onCambio={(base) => t.setApertura((a) => ({ ...a, base }))} />
+        {t.textoApertura ? <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">{t.textoApertura}</p> : null}
         <Button className="w-full" disabled={!t.apertura.cajaId || t.ocupado} onClick={() => { void t.abrirTurno(); }}>Abrir turno</Button>
       </CardContent>
     </Card>

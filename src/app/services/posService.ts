@@ -1,5 +1,6 @@
 import { apiFetch } from './api';
 import { cabeceraTenantObjetivoCajas } from './cajasTenantObjetivo';
+import type { ReglaAperturaPos } from './pos/reglaAperturaPos';
 
 export type PosMedioPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'OTRO';
 
@@ -115,6 +116,12 @@ export const nuevaIdempotencyKey = (): string =>
     : `pos-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 
 export const posService = {
+  /** Regla de base inicial que rige para el usuario en la caja (solo lectura; la exige el backend al abrir turno). */
+  async reglasApertura(cajaId: string): Promise<ReglaAperturaPos> {
+    const r: ApiEnvelope<ReglaAperturaPos> = await apiFetch(`/api/pos/cajas/${encodeURIComponent(cajaId)}/reglas-apertura`, { method: 'GET' });
+    return r.data;
+  },
+
   async listarCajas(): Promise<PosCaja[]> {
     const r: ApiEnvelope<PosCaja[]> = await apiFetch('/api/pos/cajas', { method: 'GET' });
     return r.data;

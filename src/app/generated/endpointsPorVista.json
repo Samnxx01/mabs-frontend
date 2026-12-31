@@ -23,6 +23,24 @@
         "path": "/api/membresia/seguridad/referidos/mi-red"
       }
     ],
+    "AsignarCajas": [
+      {
+        "method": "GET",
+        "path": "/api/cajas/tenants-objetivo"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/cajas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/sucursales"
+      },
+      {
+        "method": "POST",
+        "path": "/api/sucursales"
+      }
+    ],
     "AuditoriaCorreoActivacionDialog": [
       {
         "method": "GET",
@@ -11289,6 +11307,18 @@
       {
         "method": "POST",
         "path": "/api/cajas"
+      },
+      {
+        "method": "GET",
+        "path": "/api/cajas/tenants-objetivo"
+      },
+      {
+        "method": "GET",
+        "path": "/api/perfil/seguridad/listar/paises/departamentos/ciudades"
+      },
+      {
+        "method": "POST",
+        "path": "/api/pos/cajas"
       },
       {
         "method": "GET",

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import { posService, type PosCaja, type PosTurno } from '@/app/services/posService';
 import { efectivoEsperadoPos } from '@/app/services/pos/cobroPos';
+import { baseSugerida, textoReglaApertura, type ReglaAperturaPos } from '@/app/services/pos/reglaAperturaPos';
 import { extractApiErrorMessage } from '@/app/utils/apiErrorMessage';
 
 export function useTurnoPosElectronico() {
@@ -18,6 +19,8 @@ export function useTurnoPosElectronico() {
   const [apertura, setApertura] = useState({ cajaId: '', base: '0' });
   const [cierre, setCierre] = useState({ abierto: false, contado: '', observacion: '' });
   const [ocupado, setOcupado] = useState(false);
+  /** Regla consultada y la caja a la que pertenece: si el cajero cambia de caja deja de aplicarse sola. */
+  const [reglaConsultada, setReglaConsultada] = useState<{ cajaId: string; regla: ReglaAperturaPos } | null>(null);
 
   const leer = useCallback((): Promise<void> => Promise.all([posService.listarCajas(), posService.miTurno()])
     .then(([cs, t]) => { setCajas(cs); setTurno(t); })
@@ -28,6 +31,25 @@ export function useTurnoPosElectronico() {
   useInventarioRealtime((evento) => {
     if (evento?.scopes?.includes('pos')) return leer();
   });
+
+  // Al elegir caja se consulta la regla de base que rige para este usuario y se sugiere la base.
+  // Se descarta la respuesta si el cajero cambia de caja antes de que llegue.
+  useEffect(() => {
+    const cajaId = apertura.cajaId;
+    if (!cajaId) return undefined;
+    let vigente = true;
+    posService.reglasApertura(cajaId)
+      .then((regla) => {
+        if (!vigente) return;
+        setReglaConsultada({ cajaId, regla });
+        setApertura((a) => ({ ...a, base: baseSugerida(regla, a.base) }));
+      })
+      .catch(() => { /* Sin la consulta, el backend igual valida la base al abrir el turno. */ });
+    return () => { vigente = false; };
+  }, [apertura.cajaId]);
+  const reglaApertura = reglaConsultada?.cajaId === apertura.cajaId ? reglaConsultada.regla : null;
+  const textoApertura = textoReglaApertura(reglaApertura);
+  const baseBloqueada = reglaApertura?.baseModo === 'FIJA' && reglaApertura.baseFija !== null;
 
   const cajaDelTurno = useMemo(() => cajas.find((c) => c._id === turno?.cajaId) ?? null, [cajas, turno]);
   const cajasLibres = useMemo(() => cajas.filter((c) => c.estado === 'ACTIVA' && !c.turnoActualId), [cajas]);
@@ -77,7 +99,7 @@ export function useTurnoPosElectronico() {
   }, [turno, ocupado, cierre, leer]);
 
   return {
-    cargando, cajasLibres, turno, cajaDelTurno, efectivoEsperado, apertura, setApertura, abrirTurno,
+    cargando, cajasLibres, turno, cajaDelTurno, efectivoEsperado, apertura, setApertura, abrirTurno, textoApertura, baseBloqueada,
     cierre, setCierre, abrirCierre, cerrarTurno, ocupado, refrescarTurno,
   };
 }
