@@ -11,6 +11,7 @@ import { reenviarTransmisionDian } from '@/app/services/dianService';
 import { EstadoPedidoForm, ESTADO_FORM_VACIO } from './pedidosAprobadosCarritoTipos';
 import { useAjustarAlCambiar } from './useAjustarAlCambiar';
 import { useIdsEnCurso } from './useIdsEnCurso';
+import { useFacturacionMasiva } from './useFacturacionMasiva';
 
 /**
  * Estado, efectos y acciones de PedidosAprobadosCarrito. Las llamadas HTTP van por los servicios;
@@ -488,7 +489,16 @@ export function usePedidosAprobadosCarrito() {
     setPagina(1);
   };
 
+  const facturacionMasiva = useFacturacionMasiva({
+    pedidos,
+    reiniciarAl: [pagina, tamanoPagina, qAplicada],
+    iniciar: iniciarFacturaElectronica,
+    terminar: terminarFacturaElectronica,
+    recargar: () => cargar(qAplicada, { silencioso: true }),
+  });
+
   return {
+    facturacionMasiva,
     realtimeConnected,
     cargarVentasReferencias,
     cargarAuditorias,

@@ -1,6 +1,6 @@
 /**
- * Adaptador HTTP del documento equivalente electrónico POS: `POST /api/pos/documentos-equivalentes` (emite y
- * transmite), `POST /api/pos/documentos-equivalentes/previsualizar` (sin efectos) y `GET /api/pos/documentos-equivalentes`
+ * Adaptador HTTP del documento equivalente electrónico POS: `POST /api/pos/documentos-equivalentes` (emite; transmite
+ * si la caja está en envío automático), `POST …/{id}/transmitir` (envío manual), `POST /api/pos/documentos-equivalentes/previsualizar` (sin efectos) y `GET /api/pos/documentos-equivalentes`
  * (página). Normaliza las respuestas a los tipos de la aplicación.
  * EN: HTTP adapter of the POS electronic equivalent document.
  */
@@ -47,6 +47,7 @@ export const aDocumentoPos = (valor: unknown): DocumentoPosEmitido => {
     comprador: comprador ? { numero: texto(comprador.numero), nombre: texto(comprador.nombre) } : null,
     totales: aTotales(d.totales), recibido: numero(d.recibido), cambio: numero(d.cambio),
     estado: ESTADOS.find((e) => e === d.estado) ?? 'PENDIENTE',
+    modoEnvio: d.modoEnvio === 'MANUAL' ? 'MANUAL' : 'AUTOMATICO',
     ambiente: d.ambiente ? texto(d.ambiente) : null,
     mensaje: d.mensaje ? texto(d.mensaje) : null,
     creadoEn: d.creadoEn ? texto(d.creadoEn) : null,
@@ -100,6 +101,14 @@ export async function previsualizarDocumentoPos(solicitud: SolicitudDocumentoPos
 /** Descarga inventario, toma número, guarda y transmite a la DIAN; `estado` dice el resultado. */
 export async function emitirDocumentoPos(solicitud: SolicitudDocumentoPos): Promise<DocumentoPosEmitido> {
   return aDocumentoPos(cuerpo(await apiFetch(RUTA, { method: 'POST', body: solicitud, modulo: MODULO })));
+}
+
+/**
+ * Envía a la DIAN un tiquete en modo MANUAL que quedó pendiente o falló (`POST …/{id}/transmitir`). El servidor lo toma
+ * una sola vez (409 si ya se envió o se está enviando). No se reintenta solo: es una escritura.
+ */
+export async function transmitirDocumentoPos(id: string): Promise<DocumentoPosEmitido> {
+  return aDocumentoPos(cuerpo(await apiFetch(`${RUTA}/${encodeURIComponent(id)}/transmitir`, { method: 'POST', body: {}, modulo: MODULO })));
 }
 
 /** Página de documentos del tenant (opcionalmente de un turno), del más reciente al más antiguo. */

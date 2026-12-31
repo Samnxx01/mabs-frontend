@@ -78,6 +78,38 @@ export interface ResultadoSimulacion {
   requiereSupervisor: string[];
 }
 
+/** Estado del PIN personal de un supervisor; el servidor nunca devuelve el PIN. */
+export interface EstadoPinSupervisor {
+  configurado: boolean;
+  modo: 'ALEATORIO' | 'PERSONALIZADO' | null;
+  actualizadoEn: string | null;
+  ultimoUsoEn: string | null;
+  usos: number;
+  bloqueadoHasta: string | null;
+}
+export type ModoPinSupervisor = 'ALEATORIO' | 'PERSONALIZADO';
+/** Supervisor del alcance de las políticas (roles de «Roles que pueden autorizar»). `propio`: el usuario autenticado. */
+export interface SupervisorCaja { id: string; nombre: string; roles: string[]; politicas: string[]; propio: boolean; pin: EstadoPinSupervisor }
+/** Política con su alcance y los roles que autorizan. */
+export interface PoliticaSupervisores { codigo: string; nombre: string; rige: boolean; alcance: Partial<AlcanceCaja>; rolesSupervisores: string[] }
+export interface PanelSupervisores { politicas: PoliticaSupervisores[]; supervisores: SupervisorCaja[]; puedoCrearPin: boolean }
+/** Resultado de crear el PIN propio: `pinGenerado` solo llega en ALEATORIO, y solo esta vez. */
+/** Solicitud remota vista por el supervisor (sin token ni datos de pago). */
+export interface DetalleAutorizacionRemota {
+  estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'CANCELADA' | 'VENCIDA';
+  operacion: string;
+  operacionEtiqueta: string;
+  monto: number;
+  venceEn: string;
+  solicitadaEn: string | null;
+  caja: { codigo: string; nombre: string; sucursalCodigo: string | null };
+  cajera: string;
+  politica: string | null;
+  tengoPin: boolean;
+}
+
+export interface PinSupervisorGuardado { pin: EstadoPinSupervisor; pinGenerado: string | null }
+
 const BASE = '/api/cajas';
 const leer = async <T>(ruta: string): Promise<T> => (await apiFetch(`${BASE}${ruta}`, { method: 'GET', headers: cabeceraTenantObjetivoCajas() }))?.data as T;
 const enviar = async <T>(ruta: string, body: unknown): Promise<T> => (await apiFetch(`${BASE}${ruta}`, { method: 'POST', body: body as Record<string, unknown>, headers: cabeceraTenantObjetivoCajas() }))?.data as T;
@@ -97,6 +129,22 @@ export const cajasParametrizacionService = {
   simular: (simulacion: SimulacionCaja) => enviar<ResultadoSimulacion>('/politicas/simular', simulacion),
   autorizaciones: async () => (await leer<AutorizacionCaja[]>('/autorizaciones')) ?? [],
   autorizar: (datos: NuevaAutorizacionCaja) => enviar<AutorizacionCaja>('/autorizaciones', datos),
+  supervisores: (politica?: string) => leer<PanelSupervisores>(`/supervisores${politica ? `?politica=${enRuta(politica)}` : ''}`),
+  /** Crea o cambia el PIN del usuario autenticado; exige su contraseña de inicio de sesión. */
+  configurarMiPin: (modo: ModoPinSupervisor, contrasena: string, pin?: string) =>
+    enviar<PinSupervisorGuardado>('/supervisores/mi-pin', modo === 'PERSONALIZADO' ? { modo, pin, contrasena } : { modo, contrasena }),
+  restablecerPin: (usuarioId: string) => enviar<EstadoPinSupervisor>(`/supervisores/${enRuta(usuarioId)}/restablecer-pin`, {}),
+};
+
+/**
+ * Link de autorización remota: el token de la URL identifica la solicitud y la empresa, por eso estas llamadas no
+ * envían la cabecera de empresa objetivo. El backend valida la sesión del supervisor, su rol y su PIN.
+ */
+const rutaRemota = (token: string) => `${BASE}/autorizacion-remota/${encodeURIComponent(token)}`;
+export const autorizacionRemotaService = {
+  ver: async (token: string) => (await apiFetch(rutaRemota(token), { method: 'GET' }))?.data as DetalleAutorizacionRemota,
+  aprobar: async (token: string, pin: string) => (await apiFetch(`${rutaRemota(token)}/aprobar`, { method: 'POST', body: { pin } }))?.data as { estado: string },
+  rechazar: async (token: string, motivo: string) => (await apiFetch(`${rutaRemota(token)}/rechazar`, { method: 'POST', body: { motivo } }))?.data as { estado: string },
 };
 
 export default cajasParametrizacionService;

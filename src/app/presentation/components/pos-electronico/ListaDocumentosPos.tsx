@@ -1,16 +1,18 @@
 /**
- * Tiquetes POS emitidos en el turno, paginados (Anterior / Siguiente y tamaño de página). Solo presentación: los datos
- * vienen de `useDocumentosPos`.
+ * Tiquetes POS emitidos en el turno, paginados (Anterior / Siguiente y tamaño de página), con «Enviar a la DIAN» en los
+ * tiquetes de envío manual pendientes o fallidos. Solo presentación: los datos vienen de `useDocumentosPos` y el envío
+ * de `useEnvioDocumentoPos`.
  * EN: Paginated list of the shift's POS documents (presentation only).
  */
 import { Button } from '@/components/ui/button';
 import { BannerError, CampoSelect, SkeletonFilas } from '@/app/presentation/components/compras/CompraUi';
-import { etiquetaEstadoPos } from '@/app/utils/documentoPos';
+import { etiquetaEstadoPos, puedeEnviarPos } from '@/app/utils/documentoPos';
+import type { EnvioDocumentoPos } from '@/app/hooks/pos/useEnvioDocumentoPos';
 import type { TamanoPaginaPos, useDocumentosPos } from '@/app/hooks/pos/useDocumentosPos';
 
 const TAMANOS = [10, 20, 50].map((n) => ({ valor: String(n), etiqueta: String(n) }));
 
-export default function ListaDocumentosPos({ lista }: { lista: ReturnType<typeof useDocumentosPos> }): React.ReactElement {
+export default function ListaDocumentosPos({ lista, envio }: { lista: ReturnType<typeof useDocumentosPos>; envio: EnvioDocumentoPos }): React.ReactElement {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -25,7 +27,7 @@ export default function ListaDocumentosPos({ lista }: { lista: ReturnType<typeof
       {!lista.cargando && lista.datos.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead><tr className="border-b border-border"><th className="py-1">#</th><th>Número</th><th>Hora</th><th>Cliente</th><th>Total</th><th>Estado DIAN</th></tr></thead>
+            <thead><tr className="border-b border-border"><th className="py-1">#</th><th>Número</th><th>Hora</th><th>Cliente</th><th>Total</th><th>Estado DIAN</th><th /></tr></thead>
             <tbody>
               {lista.datos.map((d) => (
                 <tr key={d.id} className="border-b border-border">
@@ -35,6 +37,13 @@ export default function ListaDocumentosPos({ lista }: { lista: ReturnType<typeof
                   <td>{d.comprador?.nombre ?? 'Consumidor Final'}</td>
                   <td>$ {d.totales.total.toLocaleString('es-CO')}</td>
                   <td title={d.mensaje ?? undefined}>{etiquetaEstadoPos(d.estado)}</td>
+                  <td className="text-right">
+                    {puedeEnviarPos(d) ? (
+                      <Button type="button" size="sm" variant="outline" disabled={envio.enviandoId !== null} onClick={() => void envio.enviar(d.id)}>
+                        {envio.enviandoId === d.id ? 'Enviando…' : 'Enviar a la DIAN'}
+                      </Button>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>

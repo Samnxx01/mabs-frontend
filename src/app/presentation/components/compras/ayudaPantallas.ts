@@ -85,6 +85,7 @@ export const AYUDA_PANTALLAS = {
     '2. Abra el turno en una caja libre (es el mismo turno del POS de mostrador: el cierre suma ventas y tiquetes).',
     '3. Escanee o digite el SKU. Sin cliente, el tiquete se emite a «Consumidor Final» (222222222222); puede elegir un cliente de Terceros.',
     '4. «Revisar y emitir» muestra los impuestos de las reglas contables de cada producto, el total y el cambio, sin tomar número ni descargar inventario. Si los pagos no alcanzan, «Completar en efectivo».',
-    '5. «Todo correcto, emitir» descarga el inventario (rechaza si no hay stock), aplica las reglas de la caja, consume el número de la resolución POS y envía el tiquete a la DIAN. Un reintento con la misma venta no la duplica.',
+    '5. «Todo correcto, emitir» descarga el inventario (rechaza si no hay stock), aplica las reglas de la caja, consume el número de la resolución POS y guarda el tiquete. Un reintento con la misma venta no la duplica.',
+    '6. Envío a la DIAN (junto al turno): «Manual» por defecto, el tiquete queda pendiente y se envía con «Enviar a la DIAN» en el resultado o en la lista del turno; «Automático» lo envía al emitir. Cambiar el modo lo confirma un supervisor con su PIN y queda auditado; emitir nunca pide PIN.',
   ]),
 } as const;

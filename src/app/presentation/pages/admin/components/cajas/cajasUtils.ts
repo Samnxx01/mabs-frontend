@@ -26,7 +26,8 @@ export const borradorPolitica = (catalogo: CatalogoCaja, base?: PoliticaCaja | n
   motivoCambio: '',
 });
 
-export const resumenAlcance = (politica: PoliticaCaja): string => {
+/** Resumen del alcance de una política (sirve también para el panel de supervisores). */
+export const resumenAlcance = (politica: { alcance?: Partial<PoliticaCaja['alcance']> | null }): string => {
   const { sucursales = [], puntosVenta = [], roles = [], usuarios = [] } = politica.alcance ?? {};
   const partes = [
     sucursales.length ? `${sucursales.length} sucursal(es)` : '',

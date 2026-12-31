@@ -10,6 +10,7 @@ import { PedidosResumenCards } from './components/pedidos-aprobados/PedidosResum
 import { PedidosFiltrosPanel } from './components/pedidos-aprobados/PedidosFiltrosPanel';
 import { PedidosBarraAcciones } from './components/pedidos-aprobados/PedidosBarraAcciones';
 import { PedidosTabla } from './components/pedidos-aprobados/PedidosTabla';
+import { PedidosFacturacionMasiva } from './components/pedidos-aprobados/PedidosFacturacionMasiva';
 import { PedidosAnularFacturaDialog } from './components/pedidos-aprobados/PedidosAnularFacturaDialog';
 import { PedidosEstadosDialog } from './components/pedidos-aprobados/PedidosEstadosDialog';
 import { PedidosVentasDialog } from './components/pedidos-aprobados/PedidosVentasDialog';
@@ -20,6 +21,7 @@ import { PedidosFacturaPreviewDialog } from './components/pedidos-aprobados/Pedi
 
 export default function PedidosAprobadosCarrito(): React.ReactElement {
   const {
+    facturacionMasiva,
     realtimeConnected,
     cargarVentasReferencias,
     cargarAuditorias,
@@ -105,7 +107,9 @@ export default function PedidosAprobadosCarrito(): React.ReactElement {
 
       <PedidosBarraAcciones cargarVentasReferencias={cargarVentasReferencias} cargarAuditorias={cargarAuditorias} cargarEstadosPedido={cargarEstadosPedido} cargar={cargar} onBuscar={onBuscar} loading={loading} busqueda={busqueda} setBusqueda={setBusqueda} setAuditoriaOpen={setAuditoriaOpen} setVentasOpen={setVentasOpen} setVentaManualOpen={setVentaManualOpen} setTercerosOpen={setTercerosOpen} setEstadosOpen={setEstadosOpen} />
 
-      <PedidosTabla abrirAnulacion={abrirAnulacion} visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} errorPedidos={errorPedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturasElectronicasEnCurso={facturasElectronicasEnCurso} correosFacturaEnCurso={correosFacturaEnCurso} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} estadosEnCurso={estadosEnCurso} />
+      <PedidosFacturacionMasiva {...facturacionMasiva} />
+
+      <PedidosTabla facturacionMasiva={facturacionMasiva} abrirAnulacion={abrirAnulacion} visualizarFactura={visualizarFactura} descargarFactura={descargarFactura} actualizarEstadoPedido={actualizarEstadoPedido} toggleExpand={toggleExpand} procesarFacturaElectronica={procesarFacturaElectronica} reenviarCorreoFactura={reenviarCorreoFactura} pedidos={pedidos} errorPedidos={errorPedidos} loading={loading} qAplicada={qAplicada} expandidos={expandidos} facturasElectronicasEnCurso={facturasElectronicasEnCurso} correosFacturaEnCurso={correosFacturaEnCurso} facturaLoadingId={facturaLoadingId} estadosPedido={estadosPedido} estadosEnCurso={estadosEnCurso} />
       <PedidosPagination pagina={pagina} tamanoPagina={tamanoPagina} total={total}
         filas={pedidos.length} cargando={loading} onPaginaChange={cambiarPagina}
         onTamanoChange={cambiarTamanoPagina} />

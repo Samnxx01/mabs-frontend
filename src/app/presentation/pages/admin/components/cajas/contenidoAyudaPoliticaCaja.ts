@@ -120,7 +120,9 @@ export const AYUDA_POLITICA_CAJA: Record<string, AyudaSeccionCaja> = {
       'Operaciones que siempre exigen supervisor: cada vez que se ejecuten. Hoy tiene efecto en apertura, cierre y venta.',
       'Montos superiores a: exigen supervisor las operaciones con monto mayor a este valor (hoy, la venta). No aplica a la base de apertura ni al cierre.',
       'Cada autorización sirve para una operación, una caja y una cajera, de un solo uso, con monto máximo opcional, y vence a los minutos indicados (15 por defecto).',
-      'Sin autorización vigente, la operación se rechaza; la cajera reintenta cuando el supervisor la conceda. Si la operación falla, la autorización no se gasta.',
+      'Sin autorización concedida, el POS pide supervisor: el supervisor elige su nombre y digita su PIN personal. Si es correcto la operación sigue y queda una autorización a su nombre en la pestaña «Autorizaciones»; si no, se rechaza. Si la operación falla, la autorización no se gasta.',
+      'PIN de supervisores (botón junto a la ayuda, se habilita al existir una política): cada supervisor crea su propio PIN, aleatorio de 6 dígitos (se muestra una vez) o personalizado de 4 a 8 dígitos, confirmando su contraseña. Nadie más lo ve; un administrador solo puede restablecerlo. Al crear una política se abre solo, con su alcance.',
+      'Tras 5 PIN incorrectos seguidos, el PIN de ese supervisor se bloquea 15 minutos.',
     ],
   },
   anulaciones: {

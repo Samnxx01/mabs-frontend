@@ -1,8 +1,15 @@
 import { apiFetch } from './api';
 import { cabeceraTenantObjetivoCajas } from './cajasTenantObjetivo';
 import type { ReglaAperturaPos } from './pos/reglaAperturaPos';
+import type { SolicitudRemotaPos, SupervisorCajaPos } from './pos/supervisorPos';
+
+/** Supervisor que autoriza con su PIN personal (solo cuando el servidor lo pide). */
+export interface AutorizacionPinPos { usuarioId: string; pin: string }
 
 export type PosMedioPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'OTRO';
+
+/** Envío del tiquete POS a la DIAN: MANUAL (por defecto, con botón) o AUTOMATICO (al emitir). */
+export type ModoEnvioDianPos = 'MANUAL' | 'AUTOMATICO';
 
 export interface PosCaja {
   _id: string;
@@ -11,6 +18,8 @@ export interface PosCaja {
   bodega: string;
   estado: 'ACTIVA' | 'INACTIVA';
   turnoActualId: string | null;
+  /** Sin dato el backend lo trata como MANUAL. */
+  envioDian?: ModoEnvioDianPos;
 }
 
 export interface PosTurnoTotales {
@@ -149,17 +158,46 @@ export const posService = {
     return conIdONulo(r.data);
   },
 
+  /** Pide autorización remota: devuelve el token del link (solo esta vez). */
+  async solicitarAutorizacionRemota(body: { cajaId: string; operacion: string; monto: number }): Promise<SolicitudRemotaPos & { token: string }> {
+    const r: ApiEnvelope<SolicitudRemotaPos & { token: string }> = await apiFetch('/api/pos/autorizaciones-remotas', { method: 'POST', body });
+    return r.data;
+  },
+
+  async estadoAutorizacionRemota(id: string): Promise<SolicitudRemotaPos> {
+    const r: ApiEnvelope<SolicitudRemotaPos> = await apiFetch(`/api/pos/autorizaciones-remotas/${encodeURIComponent(id)}`, { method: 'GET' });
+    return r.data;
+  },
+
+  async cancelarAutorizacionRemota(id: string): Promise<SolicitudRemotaPos> {
+    const r: ApiEnvelope<SolicitudRemotaPos> = await apiFetch(`/api/pos/autorizaciones-remotas/${encodeURIComponent(id)}/cancelar`, { method: 'POST', body: {} });
+    return r.data;
+  },
+
+  /** Supervisores que pueden autorizar al usuario en la caja (según la política que le rige). */
+  async supervisoresCaja(cajaId: string): Promise<SupervisorCajaPos[]> {
+    const r: ApiEnvelope<SupervisorCajaPos[]> = await apiFetch(`/api/pos/cajas/${encodeURIComponent(cajaId)}/supervisores`, { method: 'GET' });
+    return Array.isArray(r.data) ? r.data : [];
+  },
+
+  /** Cambia el envío a la DIAN de la caja; lo confirma un supervisor con su PIN personal (se audita). */
+  async cambiarEnvioDian(cajaId: string, body: { modo: ModoEnvioDianPos; supervisor: AutorizacionPinPos }): Promise<{ envioDian: ModoEnvioDianPos }> {
+    const r: ApiEnvelope<{ envioDian: ModoEnvioDianPos }> = await apiFetch(`/api/pos/cajas/${encodeURIComponent(cajaId)}/envio-dian`, { method: 'POST', body });
+    return r.data;
+  },
+
   async obtenerTurno(id: string): Promise<PosTurno> {
     const r: ApiEnvelope<PosTurno> = await apiFetch(`/api/pos/turnos/${id}`, { method: 'GET' });
     return conId(r.data);
   },
 
-  async abrirTurno(body: { cajaId: string; baseEfectivo: number }): Promise<PosTurno> {
+  /** `supervisor`: quién autoriza con su PIN, solo cuando el servidor lo pidió (código REQUIERE_SUPERVISOR). */
+  async abrirTurno(body: { cajaId: string; baseEfectivo: number; supervisor?: AutorizacionPinPos }): Promise<PosTurno> {
     const r: ApiEnvelope<PosTurno> = await apiFetch('/api/pos/turnos/abrir', { method: 'POST', body });
     return conId(r.data);
   },
 
-  async cerrarTurno(id: string, body: { efectivoContado: number; observacion?: string }): Promise<PosTurno> {
+  async cerrarTurno(id: string, body: { efectivoContado: number; observacion?: string; supervisor?: AutorizacionPinPos }): Promise<PosTurno> {
     const r: ApiEnvelope<PosTurno> = await apiFetch(`/api/pos/turnos/${id}/cerrar`, { method: 'POST', body });
     return conId(r.data);
   },

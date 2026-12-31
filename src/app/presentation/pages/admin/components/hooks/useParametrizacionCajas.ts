@@ -18,6 +18,8 @@ export function useParametrizacionCajas() {
   const [historial, setHistorial] = React.useState<PoliticaCaja[] | null>(null);
   const [cambio, setCambio] = React.useState<PoliticaCaja | null>(null);
   const [motivo, setMotivo] = React.useState('');
+  /** Modal «PIN de supervisores»: undefined = cerrado; '' = todas las políticas; código = esa política. */
+  const [pinSupervisores, setPinSupervisores] = React.useState<string | undefined>(undefined);
   const [guardando, setGuardando] = React.useState(false);
 
   const cargar = React.useCallback((): Promise<void> => Promise.all([servicio.catalogo(), servicio.opciones(), servicio.listar()])
@@ -64,6 +66,13 @@ export function useParametrizacionCajas() {
     catalogo, opciones, politicas, cargando, error, cargar,
     edicion, setEdicion, historial, setHistorial, verHistorial,
     cambio, setCambio, motivo, setMotivo, guardando, pedirCambioEstado, confirmarCambioEstado,
+    pinSupervisores, setPinSupervisores,
+    /** Tras guardar: cierra el formulario, recarga y, si la política es nueva, abre el modal de PIN con su alcance. */
+    alGuardarPolitica: async (codigo: string, nueva: boolean) => {
+      setEdicion(undefined);
+      await cargar();
+      if (nueva) setPinSupervisores(codigo);
+    },
   };
 }
 

@@ -9,6 +9,8 @@ import type { Socket } from 'socket.io-client';
 /** Relación entre el nombre del evento en el socket (clave interna) y el evento de ventana que lo repite. */
 export const EVENTOS_DOMINIO = {
   accionesRol: { socket: 'acciones-rol:invalidado', browser: 'mabs:acciones-rol-invalidado' },
+  /** Aviso privado a la cajera: su autorización remota fue aprobada o rechazada (reconsulta el estado). */
+  autorizacionCaja: { socket: 'autorizacion-caja:resuelta', browser: 'mabs:autorizacion-caja-resuelta' },
   catalogoTenant: { socket: 'catalogo-tenant:invalidado', browser: 'mabs:catalogo-tenant-invalidado' },
   catalogosPerfil: { socket: 'catalogos-perfil:invalidado', browser: 'mabs:catalogos-perfil-invalidado' },
   codigosDescuento: { socket: 'codigos-descuento:invalidado', browser: 'mabs:codigos-descuento-invalidado' },

@@ -19,6 +19,10 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
 
 export const etiquetaEstadoPos = (estado: string): string => ETIQUETAS_ESTADO[estado] ?? estado;
 
+/** Un tiquete en envío MANUAL pendiente o fallido se puede enviar a la DIAN con el botón. */
+export const puedeEnviarPos = (d: { modoEnvio: string; estado: string }): boolean =>
+  d.modoEnvio === 'MANUAL' && (d.estado === 'PENDIENTE' || d.estado === 'FALLIDO');
+
 /** Suma una unidad si el SKU ya está; si no, lo agrega con el precio del catálogo. */
 export function agregarAlCarritoPos(lineas: Linea[], p: Producto): Linea[] {
   const i = lineas.findIndex((l) => l.sku === p.sku);

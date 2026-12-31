@@ -2,6 +2,7 @@ import Precarga from '@/app/presentation/components/common/Precarga';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Ban, ChevronDown, ChevronRight, Download, Eye, Loader2, Mail, MapPin, ReceiptText, Truck, User } from 'lucide-react';
 import { GovernedButton } from '@/app/presentation/actions/GovernedButton';
@@ -10,17 +11,28 @@ import { formatCOP, formatFecha, formatPorcentaje } from '../../hooks/pedidosApr
 import { PedidosFacturaElectronicaBoton } from './PedidosFacturaElectronicaDialog';
 import { etiquetaEstadoDian, etiquetaMedioPago } from '@/app/services/carrito/facturaElectronicaEtiquetas';
 import { estadoAnulacion, etiquetaAnulada } from '@/app/utils/carrito/anulacionFactura';
+import { seleccionable } from '@/app/utils/carrito/facturacionMasiva';
+import type { FacturacionMasivaEstado } from '../../hooks/useFacturacionMasiva';
 import type { PedidosAprobadosCarritoEstado } from '@/app/presentation/pages/admin/hooks/usePedidosAprobadosCarrito';
 
-type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'abrirAnulacion' | 'reenviarCorreoFactura' | 'pedidos' | 'errorPedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturasElectronicasEnCurso' | 'correosFacturaEnCurso' | 'facturaLoadingId' | 'estadosPedido' | 'estadosEnCurso'>;
+type Props = Pick<PedidosAprobadosCarritoEstado, 'visualizarFactura' | 'descargarFactura' | 'actualizarEstadoPedido' | 'toggleExpand' | 'procesarFacturaElectronica' | 'abrirAnulacion' | 'reenviarCorreoFactura' | 'pedidos' | 'errorPedidos' | 'loading' | 'qAplicada' | 'expandidos' | 'facturasElectronicasEnCurso' | 'correosFacturaEnCurso' | 'facturaLoadingId' | 'estadosPedido' | 'estadosEnCurso'> & { facturacionMasiva: FacturacionMasivaEstado };
 
 /** Sección de Pedidos aprobados (PedidosTabla); solo pinta con el estado que le entrega `usePedidosAprobadosCarrito`. */
-export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, errorPedidos, loading, qAplicada, expandidos, facturasElectronicasEnCurso, correosFacturaEnCurso, facturaLoadingId, estadosPedido, estadosEnCurso }: Props) {
+export function PedidosTabla({ facturacionMasiva, abrirAnulacion, visualizarFactura, descargarFactura, actualizarEstadoPedido, toggleExpand, procesarFacturaElectronica, reenviarCorreoFactura, pedidos, errorPedidos, loading, qAplicada, expandidos, facturasElectronicasEnCurso, correosFacturaEnCurso, facturaLoadingId, estadosPedido, estadosEnCurso }: Props) {
+  const { seleccionados, totalSeleccionables, progreso, alternar, alternarTodos } = facturacionMasiva;
   return (
       <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground shadow-sm">
-        <Table className="min-w-[1080px]">
+        <Table className="min-w-[1120px]">
           <TableHeader>
             <TableRow>
+              <TableHead className="w-10">
+                <Checkbox
+                  aria-label="Seleccionar todos los pedidos de la página"
+                  checked={seleccionados.size === 0 ? false : seleccionados.size === totalSeleccionables ? true : 'indeterminate'}
+                  disabled={!totalSeleccionables || progreso !== null}
+                  onCheckedChange={alternarTodos}
+                />
+              </TableHead>
               <TableHead className="w-10" />
               <TableHead>Factura</TableHead>
               <TableHead>Referencia</TableHead>
@@ -36,17 +48,17 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
           <TableBody>
             {loading && pedidos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="py-12 text-center text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando pedidos" /></TableCell>
+                <TableCell colSpan={11} className="py-12 text-center text-muted-foreground"><Precarga variante="seccion" mensaje="Cargando pedidos" /></TableCell>
               </TableRow>
             ) : pedidos.length === 0 && errorPedidos ? (
               <TableRow>
-                <TableCell colSpan={10} role="alert" className="py-12 text-center text-destructive">
+                <TableCell colSpan={11} role="alert" className="py-12 text-center text-destructive">
                   {errorPedidos}
                 </TableCell>
               </TableRow>
             ) : pedidos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="py-12 text-center text-muted-foreground">
+                <TableCell colSpan={11} className="py-12 text-center text-muted-foreground">
                   No hay pedidos aprobados{qAplicada ? ` para "${qAplicada}"` : ''}.
                 </TableCell>
               </TableRow>
@@ -56,6 +68,14 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                 return (
                   <React.Fragment key={pedido.id}>
                     <TableRow className="hover:bg-muted/40">
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Seleccionar ${pedido.invoiceNumber || 'pedido'}`}
+                          checked={seleccionados.has(pedido.id)}
+                          disabled={!seleccionable(pedido) || progreso !== null}
+                          onCheckedChange={() => alternar(pedido.id)}
+                        />
+                      </TableCell>
                       <TableCell>
                         <GovernedButton
                           actionId={APPROVED_ORDERS_ACTION_IDS.VIEW_DETAIL}
@@ -183,7 +203,7 @@ export function PedidosTabla({ abrirAnulacion, visualizarFactura, descargarFactu
                     </TableRow>
                     {abierto && (
                       <TableRow className="bg-muted/20">
-                        <TableCell colSpan={10} className="p-0">
+                        <TableCell colSpan={11} className="p-0">
                           <div className="px-6 py-4 space-y-3">
                             <div className="flex flex-wrap gap-4 text-sm rounded-md border bg-background/80 px-4 py-3">
                               <div>

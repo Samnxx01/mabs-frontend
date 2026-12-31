@@ -19,7 +19,8 @@ type Props = {
   opciones: OpcionesCaja;
   politica: PoliticaCaja | null;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  /** Recibe el código guardado y si fue una política nueva (para abrir el modal de PIN de supervisores). */
+  onSaved: (codigo: string, nueva: boolean) => Promise<void>;
 };
 
 /** Alta de una política o creación de su siguiente versión. Se monta solo mientras está abierto. */

@@ -145,11 +145,16 @@ export function useVentaPosElectronico({ turnoId, cajaId, alEmitir }: { turnoId:
     setTimeout(() => scanRef.current?.focus(), 0);
   }, []);
 
+  /** Reemplaza el documento mostrado (por ejemplo, tras «Enviar a la DIAN») sin tocar la venta. */
+  const actualizarDocumento = useCallback((documento: DocumentoPosEmitido) => {
+    setResultado((r) => (r.documento?.id === documento.id ? { ...r, documento } : r));
+  }, []);
+
   const subtotal = subtotalCarritoPos(lineas);
   return {
     scanRef, scan, setScan, buscando, agregarProducto, lineas, cambiarLinea, quitarLinea,
     pagos, cambiarPago, agregarPago, quitarPago, completarConEfectivo,
     cliente, setCliente, subtotal, recibido: recibidoPagosPos(pagos), errores,
-    vista, revisar, cancelar, emitir, emitiendo, resultado, nuevaVenta,
+    vista, revisar, cancelar, emitir, emitiendo, resultado, nuevaVenta, actualizarDocumento,
   };
 }

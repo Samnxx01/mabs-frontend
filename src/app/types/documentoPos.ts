@@ -74,6 +74,8 @@ export interface DocumentoPosEmitido {
   recibido: number;
   cambio: number;
   estado: EstadoDocumentoPos;
+  /** MANUAL: se envía con «Enviar a la DIAN»; AUTOMATICO: se envió al emitir. */
+  modoEnvio: 'MANUAL' | 'AUTOMATICO';
   ambiente: string | null;
   mensaje: string | null;
   creadoEn: string | null;

@@ -4,7 +4,7 @@ import servicio, { type AlcanceCaja, type CatalogoCaja, type ContenidoPoliticaCa
 import { borradorPolitica, mensajeError } from '../cajas/cajasUtils';
 
 /** Borrador de una política (nueva o siguiente versión). La validación definitiva la hace el backend. */
-export function usePoliticaCajaModal(catalogo: CatalogoCaja, politica: PoliticaCaja | null, alGuardar: () => Promise<void>) {
+export function usePoliticaCajaModal(catalogo: CatalogoCaja, politica: PoliticaCaja | null, alGuardar: (codigo: string, nueva: boolean) => Promise<void>) {
   const [codigo, setCodigo] = React.useState(politica?.codigo ?? '');
   const [borrador, setBorrador] = React.useState<ContenidoPoliticaCaja>(() => borradorPolitica(catalogo, politica));
   const [guardando, setGuardando] = React.useState(false);
@@ -22,10 +22,11 @@ export function usePoliticaCajaModal(catalogo: CatalogoCaja, politica: PoliticaC
     setGuardando(true);
     setError('');
     try {
-      if (politica) await servicio.versionar(politica.codigo, politica.version, borrador);
-      else await servicio.crear(codigo, borrador);
+      const guardada = politica
+        ? await servicio.versionar(politica.codigo, politica.version, borrador)
+        : await servicio.crear(codigo, borrador);
       toast.success('Política guardada.');
-      await alGuardar();
+      await alGuardar(guardada?.codigo || politica?.codigo || codigo.trim().toUpperCase(), !politica);
     } catch (err) {
       setError(mensajeError(err, 'No se pudo guardar la política.'));
     } finally {
