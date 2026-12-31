@@ -37,7 +37,10 @@ export default function SucursalesPanel({ alCambiar }: { alCambiar: () => Promis
               <TableRow><TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">Aún no hay sucursales.</TableCell></TableRow>
             ) : estado.sucursales.map((s) => (
               <TableRow key={s.codigo}>
-                <TableCell><div className="font-medium">{s.nombre}</div><div className="font-mono text-xs text-muted-foreground">{s.codigo}</div></TableCell>
+                <TableCell>
+                  <div className="font-medium">{s.nombre}</div><div className="font-mono text-xs text-muted-foreground">{s.codigo}</div>
+                  <div className="text-xs text-muted-foreground">{s.corporativoNombre || 'Sin corporativo'}</div>
+                </TableCell>
                 <TableCell className="text-sm">{s.direccion || '—'}<div className="text-xs text-muted-foreground">{s.ciudad}</div></TableCell>
                 <TableCell className="max-w-48 text-sm">{nombresBodegas(s)}</TableCell>
                 <TableCell>
@@ -60,10 +63,10 @@ export default function SucursalesPanel({ alCambiar }: { alCambiar: () => Promis
       </div>
       <AsignacionPuntosVenta estado={estado} />
       {estado.edicion !== undefined ? (
-        <SucursalModal sucursal={estado.edicion} bodegas={estado.bodegas} onClose={() => estado.setEdicion(undefined)} onSaved={estado.alGuardar} />
+        <SucursalModal sucursal={estado.edicion} bodegas={estado.bodegas} corporativo={estado.corporativo} onClose={() => estado.setEdicion(undefined)} onSaved={estado.alGuardar} />
       ) : null}
       <SucursalDialogos estado={estado} />
-      <NuevoPuntoVentaModal estado={nuevoPuntoVenta} bodegas={estado.bodegas} />
+      <NuevoPuntoVentaModal estado={nuevoPuntoVenta} sucursales={estado.sucursales} bodegas={estado.bodegas} />
     </div>
   );
 }

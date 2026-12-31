@@ -1,6 +1,6 @@
 import React from 'react';
 import { toast } from 'sonner';
-import servicio, { type PanelSucursales, type PuntoVentaSucursal, type Sucursal } from '@/app/services/sucursalesService';
+import servicio, { CORPORATIVO_VACIO, type PanelSucursales, type PuntoVentaSucursal, type Sucursal } from '@/app/services/sucursalesService';
 import { useInventarioRealtime } from '@/app/hooks/inventario/useInventarioRealtime';
 import { mensajeError } from '../cajas/cajasUtils';
 import { SIN_SUCURSAL } from '../sucursales/sucursalUtils';
@@ -12,7 +12,7 @@ export type CambioSucursal =
 
 /** Datos y acciones de la pestaña de sucursales. `alCambiar` refresca las opciones de alcance. */
 export function useSucursales(alCambiar: () => Promise<void>) {
-  const [datos, setDatos] = React.useState<PanelSucursales>({ sucursales: [], bodegas: [], puntosVenta: [] });
+  const [datos, setDatos] = React.useState<PanelSucursales>({ sucursales: [], corporativo: CORPORATIVO_VACIO, bodegas: [], puntosVenta: [] });
   const [cargando, setCargando] = React.useState(true);
   const [error, setError] = React.useState('');
   /** undefined = modal cerrado; null = sucursal nueva. */

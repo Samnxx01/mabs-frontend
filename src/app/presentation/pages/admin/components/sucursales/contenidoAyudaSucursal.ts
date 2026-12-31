@@ -20,6 +20,15 @@ export const AYUDA_SUCURSAL: AyudaBloqueSucursal[] = [
     ],
   },
   {
+    titulo: 'Corporativo',
+    puntos: [
+      'Toda sucursal activa queda asociada a un corporativo (la empresa registrada con razón social y NIT).',
+      'Si no eres super usuario, no eliges: se usa siempre el corporativo de tu empresa. Si tu empresa no tiene uno, no podrás guardar una sucursal activa.',
+      'El super usuario elige cualquier corporativo activo y no se valida contra el de su empresa.',
+      'Desactivar una sucursal conserva el corporativo que tenía.',
+    ],
+  },
+  {
     titulo: 'Código y nombre',
     puntos: [
       'Código: obligatorio, de 2 a 40 caracteres: letras, números, guion o guion bajo. Se guarda en mayúsculas.',

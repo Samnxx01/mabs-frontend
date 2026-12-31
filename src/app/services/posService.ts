@@ -120,7 +120,8 @@ export const posService = {
     return r.data;
   },
 
-  async crearCaja(body: { codigo: string; nombre: string; bodegaId: string }): Promise<PosCaja> {
+  /** Alta de caja: la sucursal es obligatoria y la bodega debe estar relacionada con ella (validado en backend). */
+  async crearCaja(body: { codigo: string; nombre: string; bodegaId: string; sucursalCodigo: string }): Promise<PosCaja> {
     const r: ApiEnvelope<PosCaja> = await apiFetch('/api/pos/cajas', { method: 'POST', body, headers: cabeceraTenantObjetivoCajas() });
     return r.data;
   },

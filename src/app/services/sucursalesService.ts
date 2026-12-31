@@ -10,6 +10,11 @@ export interface ContenidoSucursal {
   departamento: string;
   telefono: string;
   responsable: string;
+  /**
+   * Corporativo (perfilCoportaivoEmpresa). Para quien no es super usuario el backend usa siempre el de su empresa;
+   * se envía el guardado para no cambiarlo sin querer. null = que el backend tome el de la empresa.
+   */
+  corporativoId: string | null;
   /** Ids de las bodegas relacionadas. */
   bodegas: string[];
   estado: EstadoSucursal;
@@ -28,6 +33,8 @@ export interface Sucursal extends Omit<ContenidoSucursal, 'bodegas'> {
   /** Activa y dentro de vigencia en este momento. */
   operativa?: boolean;
   creadoPorCorreo?: string;
+  /** Razón social del corporativo al guardar la versión. */
+  corporativoNombre?: string;
   createdAt: string;
   hash: string;
 }
@@ -41,8 +48,28 @@ export interface PuntoVentaSucursal {
   bodega: string | null;
 }
 
+/** Corporativo resumido: id, razón social y NIT. */
+export interface CorporativoResumen {
+  id: string;
+  nombre: string;
+  nit: string;
+}
+
+/**
+ * Corporativo de la pantalla. Super usuario: elige entre todos los activos (`opciones`).
+ * Resto: solo el de su empresa (`propio`, null si no tiene uno activo).
+ */
+export interface CorporativoPanel {
+  superUsuario: boolean;
+  propio: CorporativoResumen | null;
+  opciones: CorporativoResumen[];
+}
+
+export const CORPORATIVO_VACIO: CorporativoPanel = { superUsuario: false, propio: null, opciones: [] };
+
 export interface PanelSucursales {
   sucursales: Sucursal[];
+  corporativo: CorporativoPanel;
   bodegas: Array<{ id: string; nombre: string }>;
   puntosVenta: PuntoVentaSucursal[];
 }
@@ -84,7 +111,13 @@ const enRuta = (valor: string) => encodeURIComponent(valor);
 
 /** Sucursales del tenant (no son bodegas). Propaga los errores del cliente HTTP (400, 401, 403, 404, 409, 500 y red). */
 export const sucursalesService = {
-  panel: async (): Promise<PanelSucursales> => (await leer<PanelSucursales>('')) ?? { sucursales: [], bodegas: [], puntosVenta: [] },
+  panel: async (): Promise<PanelSucursales> => {
+    const panel = await leer<Partial<PanelSucursales>>('');
+    return {
+      sucursales: panel?.sucursales ?? [], bodegas: panel?.bodegas ?? [], puntosVenta: panel?.puntosVenta ?? [],
+      corporativo: panel?.corporativo ?? CORPORATIVO_VACIO,
+    };
+  },
   historial: async (codigo: string) => (await leer<Sucursal[]>(`/${enRuta(codigo)}/historial`)) ?? [],
   crear: (codigo: string, contenido: ContenidoSucursal) => enviar<Sucursal>('', { codigo, ...contenido }),
   versionar: (codigo: string, versionBase: number, contenido: ContenidoSucursal) =>

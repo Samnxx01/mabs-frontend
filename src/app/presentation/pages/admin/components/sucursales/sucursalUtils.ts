@@ -1,4 +1,4 @@
-import type { ContenidoSucursal, DepartamentoUbicacion, PuntoVentaSucursal, Sucursal } from '@/app/services/sucursalesService';
+import type { ContenidoSucursal, CorporativoResumen, DepartamentoUbicacion, PuntoVentaSucursal, Sucursal } from '@/app/services/sucursalesService';
 import type { CambioSucursal } from '../hooks/useSucursales';
 
 /** Valor del selector para «sin sucursal» (el componente Select no admite vacío). */
@@ -51,6 +51,7 @@ export const borradorSucursal = (base?: Sucursal | null): ContenidoSucursal => (
   departamento: base?.departamento ?? '',
   telefono: base?.telefono ?? '',
   responsable: base?.responsable ?? '',
+  corporativoId: base?.corporativoId ?? null,
   bodegas: base?.bodegas?.map((b) => b.bodegaId) ?? [],
   estado: base?.estado ?? 'ACTIVO',
   // Una versión nueva rige desde ya, salvo que se programe.
@@ -84,3 +85,19 @@ export const opcionesAsignacion = (sucursales: Sucursal[], caja: PuntoVentaSucur
     .filter((s) => (s.operativa && tieneBodega(s, caja.bodegaId)) || s.codigo === caja.sucursalCodigo)
     .map((s) => ({ id: s.codigo, nombre: `${s.codigo} · ${s.nombre}${s.operativa ? '' : ' (no operativa)'}` })),
 ];
+
+/** Texto de un corporativo en los selectores: razón social y NIT. EN: Corporate label for pickers. */
+export const etiquetaCorporativo = (c: CorporativoResumen) => (c.nit ? `${c.nombre} · NIT ${c.nit}` : c.nombre);
+
+/** Sucursales donde se puede crear un punto de venta: activas en su última versión. EN: Active branches for new registers. */
+export const sucursalesParaPuntoVenta = (sucursales: Sucursal[]) =>
+  sucursales.filter((s) => s.estado === 'ACTIVO').map((s) => ({ id: s.codigo, nombre: `${s.codigo} · ${s.nombre}` }));
+
+/**
+ * Bodegas relacionadas con la sucursal que además siguen activas (y visibles para la empresa).
+ * EN: Warehouses linked to the branch that are still active.
+ */
+export const bodegasDeSucursal = (sucursal: Sucursal | undefined, activas: { id: string; nombre: string }[]) => {
+  const relacionadas = new Set((sucursal?.bodegas ?? []).map((b) => b.bodegaId));
+  return activas.filter((b) => relacionadas.has(b.id));
+};

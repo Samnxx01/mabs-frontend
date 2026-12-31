@@ -1,6 +1,7 @@
 /**
  * Formulario de alta de un punto de venta (caja POS). Solo presentación: el estado y la llamada viven en `useNuevoPuntoVenta`.
- * EN: Create POS cash register dialog (presentation only).
+ * Orden: sucursal (obligatoria, activa) → bodega relacionada con esa sucursal. Muestra el corporativo de la sucursal.
+ * EN: Create POS cash register dialog (presentation only): branch first, then one of its warehouses.
  */
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,13 +10,22 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AyudaFlujo from '@/app/presentation/components/ayuda/AyudaFlujo';
 import { AYUDA_NUEVO_PUNTO_VENTA } from '@/app/presentation/components/ayuda/contenidos/ayudaCajasPos';
+import type { Sucursal } from '@/app/services/sucursalesService';
 import SelectorSimple from '../cajas/SelectorSimple';
 import type { useNuevoPuntoVenta } from '../hooks/useNuevoPuntoVenta';
+import { bodegasDeSucursal, sucursalesParaPuntoVenta } from './sucursalUtils';
 
-type Props = { estado: ReturnType<typeof useNuevoPuntoVenta>; bodegas: { id: string; nombre: string }[] };
+type Props = {
+  estado: ReturnType<typeof useNuevoPuntoVenta>;
+  sucursales: Sucursal[];
+  bodegas: { id: string; nombre: string }[];
+};
 
-export default function NuevoPuntoVentaModal({ estado, bodegas }: Props) {
+export default function NuevoPuntoVentaModal({ estado, sucursales, bodegas }: Props) {
   const { borrador, cambiar, guardando } = estado;
+  const opcionesSucursal = sucursalesParaPuntoVenta(sucursales);
+  const sucursal = sucursales.find((s) => s.codigo === borrador.sucursalCodigo);
+  const opcionesBodega = bodegasDeSucursal(sucursal, bodegas);
   return (
     <Dialog open={estado.abierto} onOpenChange={(abierto) => { if (!abierto) estado.cerrar(); }}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-lg">
@@ -33,11 +43,22 @@ export default function NuevoPuntoVentaModal({ estado, bodegas }: Props) {
             <Input id="pv-nombre" value={borrador.nombre} maxLength={100} disabled={guardando} placeholder="Caja principal"
               onChange={(e) => cambiar({ nombre: e.target.value })} />
           </div>
-          {bodegas.length === 0 ? (
-            <p className="text-sm text-destructive">No hay bodegas activas. Cree o active una bodega en Inventario.</p>
+          {opcionesSucursal.length === 0 ? (
+            <p className="text-sm text-destructive">No hay sucursales activas. Cree primero una sucursal activa con sus bodegas.</p>
           ) : (
-            <SelectorSimple etiqueta="Bodega de la que vende" valor={borrador.bodegaId} opciones={bodegas} onChange={(bodegaId) => cambiar({ bodegaId })} />
+            <SelectorSimple etiqueta="Sucursal" valor={borrador.sucursalCodigo} opciones={opcionesSucursal} onChange={estado.elegirSucursal} />
           )}
+          {sucursal ? (
+            <p className="text-xs text-muted-foreground">
+              Corporativo: {sucursal.corporativoNombre || 'sin corporativo (edite la sucursal para asignarlo)'}
+            </p>
+          ) : null}
+          {sucursal && opcionesBodega.length === 0 ? (
+            <p className="text-sm text-destructive">Esta sucursal no tiene bodegas activas relacionadas. Edítela para relacionar una.</p>
+          ) : null}
+          {sucursal && opcionesBodega.length > 0 ? (
+            <SelectorSimple etiqueta="Bodega de la que vende" valor={borrador.bodegaId} opciones={opcionesBodega} onChange={(bodegaId) => cambiar({ bodegaId })} />
+          ) : null}
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={guardando} onClick={estado.cerrar}>Cancelar</Button>

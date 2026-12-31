@@ -5,18 +5,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import type { Sucursal } from '@/app/services/sucursalesService';
+import type { CorporativoPanel, Sucursal } from '@/app/services/sucursalesService';
 import { useSucursalModal } from '../hooks/useSucursalModal';
 import SeleccionMultiple from '../cajas/SeleccionMultiple';
 import { aInputFecha, deInputFecha } from '../cajas/cajasUtils';
 import { CAMPOS_TEXTO_SUCURSAL } from './sucursalUtils';
 import AyudaSucursal from './AyudaSucursal';
 import SelectorUbicacionSucursal from './SelectorUbicacionSucursal';
+import SelectorCorporativoSucursal from './SelectorCorporativoSucursal';
 
-type Props = { sucursal: Sucursal | null; bodegas: { id: string; nombre: string }[]; onClose: () => void; onSaved: () => Promise<void> };
+type Props = {
+  sucursal: Sucursal | null;
+  bodegas: { id: string; nombre: string }[];
+  corporativo: CorporativoPanel;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+};
 
 /** Alta de una sucursal o creación de su siguiente versión. Se monta solo mientras está abierto. */
-export default function SucursalModal({ sucursal, bodegas, onClose, onSaved }: Props) {
+export default function SucursalModal({ sucursal, bodegas, corporativo, onClose, onSaved }: Props) {
   const m = useSucursalModal(sucursal, onSaved);
   const { borrador, cambiar, guardando } = m;
   return (
@@ -32,6 +39,8 @@ export default function SucursalModal({ sucursal, bodegas, onClose, onSaved }: P
             <Label htmlFor="suc-codigo">Código</Label>
             <Input id="suc-codigo" value={m.codigo} maxLength={40} disabled={Boolean(sucursal) || guardando} onChange={(e) => m.setCodigo(e.target.value.toUpperCase())} />
           </div>
+          <SelectorCorporativoSucursal corporativo={corporativo} valor={borrador.corporativoId} nombreGuardado={sucursal?.corporativoNombre}
+            onChange={(corporativoId) => cambiar({ corporativoId })} />
           {CAMPOS_TEXTO_SUCURSAL.map((campo) => (
             <div key={campo.clave} className="space-y-1">
               <Label htmlFor={`suc-${campo.clave}`}>{campo.etiqueta}</Label>

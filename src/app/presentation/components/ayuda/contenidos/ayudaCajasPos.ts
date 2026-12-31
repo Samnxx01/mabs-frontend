@@ -112,13 +112,15 @@ export const AYUDA_NUEVO_PUNTO_VENTA: readonly BloqueAyuda[] = [
     puntos: [
       'Código: obligatorio, se guarda en mayúsculas y no puede repetirse en la empresa (si existe, el servidor responde «Registro duplicado»).',
       'Nombre: obligatorio.',
-      'Bodega: la bodega de la que descuenta el inventario. Debe existir y estar activa.',
+      'Sucursal: obligatoria. Solo aparecen las sucursales activas de la empresa.',
+      'Bodega: la bodega de la que descuenta el inventario. Solo aparecen las bodegas activas relacionadas con la sucursal elegida.',
+      'Corporativo: la caja toma el de la sucursal. Si no eres super usuario, la sucursal debe ser del corporativo de tu empresa; si no tiene corporativo, edítela antes.',
     ],
   },
   {
     titulo: 'Después de crearla',
     puntos: [
-      'Asígnela abajo a una sucursal que tenga esa misma bodega relacionada.',
+      'Queda asignada a la sucursal elegida. Puede moverla abajo, en la asignación de puntos de venta, a otra sucursal que tenga su bodega relacionada.',
       'Para abrir turno la sucursal debe estar activa y vigente (operativa), y la bodega de la caja debe estar relacionada con ella.',
       'Una caja con turno abierto no aparece como libre hasta que se cierre el turno.',
     ],
