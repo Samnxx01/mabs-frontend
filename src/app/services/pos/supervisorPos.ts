@@ -27,7 +27,12 @@ export function codigoDeError(error: unknown): string {
 /** ¿Se resuelve eligiendo un supervisor y digitando su PIN? EN: Solved by a supervisor PIN? */
 export function pideSupervisor(error: unknown): boolean {
   const codigo = codigoDeError(error);
-  return codigo === 'REQUIERE_SUPERVISOR' || codigo in TEXTOS;
+  if (codigo === 'REQUIERE_SUPERVISOR' || codigo in TEXTOS) return true;
+  // Respaldo: un 403 cuyo texto es el de la regla de caja (por ejemplo, si un intermediario o una versión anterior
+  // del servidor no dejó el código) también abre el diálogo en lugar de quedarse en un aviso sin salida.
+  if (!error || typeof error !== 'object') return false;
+  const { status, message } = error as { status?: unknown; message?: unknown };
+  return status === 403 && typeof message === 'string' && /requiere autorizaci[oó]n de supervisor/i.test(message);
 }
 
 /** Texto del diálogo según el error. EN: Dialog text for the error. */
