@@ -11,6 +11,7 @@ import SeleccionMultiple from '../cajas/SeleccionMultiple';
 import { aInputFecha, deInputFecha } from '../cajas/cajasUtils';
 import { CAMPOS_TEXTO_SUCURSAL } from './sucursalUtils';
 import AyudaSucursal from './AyudaSucursal';
+import SelectorUbicacionSucursal from './SelectorUbicacionSucursal';
 
 type Props = { sucursal: Sucursal | null; bodegas: { id: string; nombre: string }[]; onClose: () => void; onSaved: () => Promise<void> };
 
@@ -37,6 +38,8 @@ export default function SucursalModal({ sucursal, bodegas, onClose, onSaved }: P
               <Input id={`suc-${campo.clave}`} value={borrador[campo.clave]} maxLength={campo.maximo} disabled={guardando} onChange={(e) => cambiar({ [campo.clave]: e.target.value })} />
             </div>
           ))}
+          <SelectorUbicacionSucursal catalogo={m.ubicaciones} estado={m.estadoUbicaciones} departamento={borrador.departamento} ciudad={borrador.ciudad}
+            disabled={guardando} onDepartamento={m.elegirDepartamento} onCiudad={(ciudad) => cambiar({ ciudad })} />
           <div className="space-y-1">
             <Label htmlFor="suc-desde">Vigente desde (vacío: ahora)</Label>
             <Input id="suc-desde" type="datetime-local" value={aInputFecha(borrador.vigenciaDesde)} disabled={guardando} onChange={(e) => cambiar({ vigenciaDesde: deInputFecha(e.target.value) })} />

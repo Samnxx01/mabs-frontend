@@ -98,3 +98,29 @@ export const AYUDA_CAMBIO_SUCURSAL: readonly BloqueAyuda[] = [
     ],
   },
 ];
+
+/** Alta de un punto de venta (`posCajaService.crear`). */
+export const AYUDA_NUEVO_PUNTO_VENTA: readonly BloqueAyuda[] = [
+  {
+    titulo: 'Qué es',
+    puntos: [
+      'Un punto de venta es una caja registradora. Sin cajas no se puede abrir turno ni en POS de mostrador ni en POS electrónico, ni dar autorizaciones de caja.',
+    ],
+  },
+  {
+    titulo: 'Campos',
+    puntos: [
+      'Código: obligatorio, se guarda en mayúsculas y no puede repetirse en la empresa (si existe, el servidor responde «Registro duplicado»).',
+      'Nombre: obligatorio.',
+      'Bodega: la bodega de la que descuenta el inventario. Debe existir y estar activa.',
+    ],
+  },
+  {
+    titulo: 'Después de crearla',
+    puntos: [
+      'Asígnela abajo a una sucursal que tenga esa misma bodega relacionada.',
+      'Para abrir turno la sucursal debe estar activa y vigente (operativa), y la bodega de la caja debe estar relacionada con ella.',
+      'Una caja con turno abierto no aparece como libre hasta que se cierre el turno.',
+    ],
+  },
+];

@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { cabeceraTenantObjetivoCajas } from './cajasTenantObjetivo';
 
 export type TipoCampoRegla = 'booleano' | 'dinero' | 'numero' | 'opcion' | 'multiopcion' | 'roles';
 export interface OpcionRegla { codigo: string; etiqueta: string }
@@ -78,8 +79,8 @@ export interface ResultadoSimulacion {
 }
 
 const BASE = '/api/cajas';
-const leer = async <T>(ruta: string): Promise<T> => (await apiFetch(`${BASE}${ruta}`, { method: 'GET' }))?.data as T;
-const enviar = async <T>(ruta: string, body: unknown): Promise<T> => (await apiFetch(`${BASE}${ruta}`, { method: 'POST', body: body as Record<string, unknown> }))?.data as T;
+const leer = async <T>(ruta: string): Promise<T> => (await apiFetch(`${BASE}${ruta}`, { method: 'GET', headers: cabeceraTenantObjetivoCajas() }))?.data as T;
+const enviar = async <T>(ruta: string, body: unknown): Promise<T> => (await apiFetch(`${BASE}${ruta}`, { method: 'POST', body: body as Record<string, unknown>, headers: cabeceraTenantObjetivoCajas() }))?.data as T;
 const enRuta = (codigo: string) => encodeURIComponent(codigo);
 
 /** Parametrización de cajas y cajeras. Propaga los errores del cliente HTTP (400, 401, 403, 404, 409, 500 y red). */

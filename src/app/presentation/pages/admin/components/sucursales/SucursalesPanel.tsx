@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Precarga from '@/app/presentation/components/common/Precarga';
 import { useSucursales } from '../hooks/useSucursales';
+import { useNuevoPuntoVenta } from '../hooks/useNuevoPuntoVenta';
+import NuevoPuntoVentaModal from './NuevoPuntoVentaModal';
 import { fechaHora } from '../cajas/cajasUtils';
 import AsignacionPuntosVenta from './AsignacionPuntosVenta';
 import SucursalModal from './SucursalModal';
@@ -13,11 +15,13 @@ import { nombresBodegas } from './sucursalUtils';
 /** Parametrización de sucursales (unidad organizativa, distinta de la bodega) y sus puntos de venta. */
 export default function SucursalesPanel({ alCambiar }: { alCambiar: () => Promise<void> }) {
   const estado = useSucursales(alCambiar);
+  const nuevoPuntoVenta = useNuevoPuntoVenta(estado.refrescar);
   if (estado.cargando) return <Precarga mensaje="Cargando sucursales" />;
   return (
     <div className="space-y-4">
       {estado.error ? <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{estado.error}</div> : null}
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={nuevoPuntoVenta.abrir}><Plus className="h-4 w-4" />Nuevo punto de venta</Button>
         <Button type="button" size="sm" onClick={() => estado.setEdicion(null)}><Plus className="h-4 w-4" />Nueva sucursal</Button>
       </div>
       <div className="overflow-x-auto rounded-md border border-border">
@@ -59,6 +63,7 @@ export default function SucursalesPanel({ alCambiar }: { alCambiar: () => Promis
         <SucursalModal sucursal={estado.edicion} bodegas={estado.bodegas} onClose={() => estado.setEdicion(undefined)} onSaved={estado.alGuardar} />
       ) : null}
       <SucursalDialogos estado={estado} />
+      <NuevoPuntoVentaModal estado={nuevoPuntoVenta} bodegas={estado.bodegas} />
     </div>
   );
 }

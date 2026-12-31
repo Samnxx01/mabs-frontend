@@ -1,8 +1,8 @@
 import React from 'react';
 import { toast } from 'sonner';
-import servicio, { type ContenidoSucursal, type Sucursal } from '@/app/services/sucursalesService';
+import servicio, { type ContenidoSucursal, type DepartamentoUbicacion, type Sucursal } from '@/app/services/sucursalesService';
 import { mensajeError } from '../cajas/cajasUtils';
-import { borradorSucursal } from '../sucursales/sucursalUtils';
+import { borradorSucursal, cambioDepartamento } from '../sucursales/sucursalUtils';
 
 /** Borrador de una sucursal (nueva o siguiente versión). La validación definitiva la hace el backend. */
 export function useSucursalModal(sucursal: Sucursal | null, alGuardar: () => Promise<void>) {
@@ -11,7 +11,23 @@ export function useSucursalModal(sucursal: Sucursal | null, alGuardar: () => Pro
   const [guardando, setGuardando] = React.useState(false);
   const [error, setError] = React.useState('');
 
+  const [ubicaciones, setUbicaciones] = React.useState<DepartamentoUbicacion[]>([]);
+  const [estadoUbicaciones, setEstadoUbicaciones] = React.useState<'cargando' | 'listo' | 'error'>('cargando');
+
   const cambiar = (cambios: Partial<ContenidoSucursal>) => setBorrador((p) => ({ ...p, ...cambios }));
+
+  // Catálogo geográfico parametrizado: se pide una vez al abrir; se descarta si el modal se cierra antes.
+  React.useEffect(() => {
+    let vigente = true;
+    servicio.ubicaciones()
+      .then((lista) => { if (vigente) { setUbicaciones(lista); setEstadoUbicaciones('listo'); } })
+      .catch(() => { if (vigente) setEstadoUbicaciones('error'); });
+    return () => { vigente = false; };
+  }, []);
+
+  /** Elegir departamento limpia la ciudad si no pertenece a él. */
+  const elegirDepartamento = (departamento: string) =>
+    setBorrador((p) => ({ ...p, ...cambioDepartamento(ubicaciones, departamento, p.ciudad) }));
 
   const guardar = async () => {
     setGuardando(true);
@@ -30,5 +46,5 @@ export function useSucursalModal(sucursal: Sucursal | null, alGuardar: () => Pro
 
   const incompleto = !codigo.trim() || !borrador.nombre.trim() || !borrador.motivoCambio.trim();
 
-  return { codigo, setCodigo, borrador, cambiar, guardar, guardando, error, incompleto };
+  return { codigo, setCodigo, borrador, cambiar, guardar, guardando, error, incompleto, ubicaciones, estadoUbicaciones, elegirDepartamento };
 }

@@ -30,8 +30,10 @@ export const AYUDA_SUCURSAL: AyudaBloqueSucursal[] = [
   {
     titulo: 'Datos de contacto',
     puntos: [
-      'Responsable (máx. 120), dirección (máx. 200), teléfono (máx. 40), ciudad y departamento (máx. 100 cada uno).',
-      'Son opcionales e informativos: no se validan contra la DIAN ni contra el catálogo de municipios.',
+      'Responsable (máx. 120), dirección (máx. 200) y teléfono (máx. 40): opcionales e informativos.',
+      'Departamento y ciudad se eligen del catálogo geográfico ya parametrizado (el mismo de las bodegas). Primero el departamento; la ciudad muestra solo sus municipios.',
+      'Al cambiar de departamento, la ciudad se borra si no pertenece al nuevo. Se guarda el nombre, como antes.',
+      'Si una sucursal antigua tiene un valor que ya no está en el catálogo, aparece marcado «no está en el catálogo» para conservarlo o corregirlo.',
     ],
   },
   {

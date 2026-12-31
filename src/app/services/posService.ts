@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { cabeceraTenantObjetivoCajas } from './cajasTenantObjetivo';
 
 export type PosMedioPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'OTRO';
 
@@ -120,7 +121,7 @@ export const posService = {
   },
 
   async crearCaja(body: { codigo: string; nombre: string; bodegaId: string }): Promise<PosCaja> {
-    const r: ApiEnvelope<PosCaja> = await apiFetch('/api/pos/cajas', { method: 'POST', body });
+    const r: ApiEnvelope<PosCaja> = await apiFetch('/api/pos/cajas', { method: 'POST', body, headers: cabeceraTenantObjetivoCajas() });
     return r.data;
   },
 

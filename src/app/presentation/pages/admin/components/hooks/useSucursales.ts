@@ -76,7 +76,7 @@ export function useSucursales(alCambiar: () => Promise<void>) {
 
   return {
     ...datos, cargando, error, edicion, setEdicion, alGuardar, historial, setHistorial, verHistorial,
-    cambio, setCambio, motivo, setMotivo, guardando, pedirCambio, pedirAsignacion, confirmarCambio,
+    cambio, setCambio, motivo, setMotivo, guardando, pedirCambio, pedirAsignacion, confirmarCambio, refrescar,
   };
 }
 

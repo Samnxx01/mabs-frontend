@@ -1,4 +1,4 @@
-import type { ContenidoSucursal, PuntoVentaSucursal, Sucursal } from '@/app/services/sucursalesService';
+import type { ContenidoSucursal, DepartamentoUbicacion, PuntoVentaSucursal, Sucursal } from '@/app/services/sucursalesService';
 import type { CambioSucursal } from '../hooks/useSucursales';
 
 /** Valor del selector para «sin sucursal» (el componente Select no admite vacío). */
@@ -9,9 +9,40 @@ export const CAMPOS_TEXTO_SUCURSAL = [
   { clave: 'responsable', etiqueta: 'Responsable', maximo: 120 },
   { clave: 'direccion', etiqueta: 'Dirección', maximo: 200 },
   { clave: 'telefono', etiqueta: 'Teléfono', maximo: 40 },
-  { clave: 'ciudad', etiqueta: 'Ciudad', maximo: 100 },
-  { clave: 'departamento', etiqueta: 'Departamento', maximo: 100 },
 ] as const;
+
+/** Opción de un selector de ubicación. `fueraCatalogo` marca un valor guardado que ya no existe en el catálogo. */
+export type OpcionUbicacion = { valor: string; fueraCatalogo: boolean };
+
+/** Agrega el valor guardado si no está en la lista, para no perderlo al editar una sucursal antigua. */
+const conValorActual = (nombres: string[], actual: string): OpcionUbicacion[] => {
+  const opciones = nombres.map((valor) => ({ valor, fueraCatalogo: false }));
+  const limpio = actual.trim();
+  return limpio && !nombres.includes(limpio) ? [{ valor: limpio, fueraCatalogo: true }, ...opciones] : opciones;
+};
+
+/**
+ * Departamentos del catálogo parametrizado más el guardado si ya no figura.
+ * EN: Catalog departments plus the stored value when missing.
+ */
+export const opcionesDepartamento = (catalogo: DepartamentoUbicacion[], actual: string): OpcionUbicacion[] =>
+  conValorActual(catalogo.map((d) => d.nombre), actual);
+
+/**
+ * Municipios del departamento elegido más la ciudad guardada si ya no figura.
+ * EN: Cities of the selected department plus the stored value when missing.
+ */
+export const opcionesCiudad = (catalogo: DepartamentoUbicacion[], departamento: string, actual: string): OpcionUbicacion[] =>
+  conValorActual(catalogo.find((d) => d.nombre === departamento)?.ciudades ?? [], actual);
+
+/**
+ * Cambios al elegir departamento: la ciudad se conserva solo si pertenece al nuevo departamento.
+ * EN: On department change, keep the city only if it belongs to the new department.
+ */
+export const cambioDepartamento = (catalogo: DepartamentoUbicacion[], departamento: string, ciudadActual: string) => {
+  const ciudades = catalogo.find((d) => d.nombre === departamento)?.ciudades ?? [];
+  return { departamento, ciudad: ciudades.includes(ciudadActual) ? ciudadActual : '' };
+};
 
 export const borradorSucursal = (base?: Sucursal | null): ContenidoSucursal => ({
   nombre: base?.nombre ?? '',

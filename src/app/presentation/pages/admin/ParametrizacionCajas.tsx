@@ -11,9 +11,29 @@ import PoliticaCajaDialogos from './components/cajas/PoliticaCajaDialogos';
 import AutorizacionesCajaPanel from './components/cajas/AutorizacionesCajaPanel';
 import SimuladorCajaPanel from './components/cajas/SimuladorCajaPanel';
 import { AYUDA_CAJAS } from './components/cajas/cajasUtils';
+import { useEmpresaCajas } from './components/hooks/useEmpresaCajas';
+import SelectorSimple from './components/cajas/SelectorSimple';
 
-/** Administración de las reglas operativas de cajas y cajeras. */
+/**
+ * Administración de las reglas operativas de cajas y cajeras. El super usuario elige la empresa (el backend lo valida);
+ * el contenido se remonta al cambiarla para recargar todo con esa empresa.
+ */
 export default function ParametrizacionCajas() {
+  const empresa = useEmpresaCajas();
+  if (!empresa.listo) return <Precarga mensaje="Cargando parametrización de cajas" />;
+  return (
+    <div className="space-y-3">
+      {empresa.disponible ? (
+        <div className="max-w-md">
+          <SelectorSimple etiqueta="Empresa a parametrizar (solo super usuario)" valor={empresa.seleccion} opciones={empresa.opciones} onChange={empresa.elegir} />
+        </div>
+      ) : null}
+      <ContenidoParametrizacionCajas key={empresa.clave} />
+    </div>
+  );
+}
+
+function ContenidoParametrizacionCajas() {
   const estado = useParametrizacionCajas();
   if (estado.cargando) return <Precarga mensaje="Cargando parametrización de cajas" />;
   return (
